@@ -319,17 +319,17 @@ The workflow is divided into narrow stages with explicit responsibilities:
 
 | Stage | Main responsibility | Typed output |
 |---|---|---|
-| 1. Repository discovery | Find candidate repositories and collect objective metadata | `RepoManifest` |
+| 1. Repository discovery | Find and pin candidates, collect requirement evidence, and screen clear incompatibilities | `RepoManifest` |
 | 2. License gate | Decide whether code, data, models, and generated artifacts may be used and redistributed | `LicenseDecision` |
 | 3. Paper linking | Resolve the official paper, version, venue, supplement, and implementation relationship | `PaperManifest` |
 | 4. Quality and suitability triage | Score research quality separately from suitability for ALE task production | `SuitabilityReport` |
-| 5. Reproducibility analysis | Identify concrete tables, figures, algorithms, metrics, and experiments worth reproducing | `ReproductionPlan` |
+| 5. Reproducibility analysis | Select bounded targets, assess profile feasibility, and specify evidence still needed from execution | `ReproductionPlan` |
 | 6. Environment building and source baseline | Pin dependencies, pass setup checks, and reproduce the selected original experiment | `EnvironmentManifest` + `SourceBaselineResult` |
 | 7. Task mining and workspace construction | Propose bounded tasks, apply their transformations, and freeze each initial workspace | `TaskSpec[]` / `TaskGraph` + a `TaskWorkspaceManifest` per task |
 | 8. Task reference reproduction | Produce a successful solution for each task variant and replay it under that task's execution limits | `ReferenceResult` |
 | 9. Verifier building | Check scientific outcomes without requiring the candidate patch to match the reference patch | `VerifierSpec` |
 | 10. Candidate rollouts | Run the target agent repeatedly in the isolated task environment | `RolloutResult[]` |
-| 11. Difficulty and quality filtering | Estimate empirical difficulty, diagnose failures, and accept, revise, or reject the task | `DifficultyReport` |
+| 11. Difficulty and quality filtering | Verify current admission evidence, calibrate empirical difficulty, and accept, revise, or reject each task | `DifficultyReport` |
 | 12. Packaging | Freeze the accepted public and private artifacts into a releaseable unit | `ALEInstance` |
 
 ```mermaid
@@ -401,6 +401,75 @@ Each stage must:
 7. stop downstream execution when a mandatory gate fails.
 
 This makes failures local and auditable. A broken environment should be distinguishable from a bad source, an invalid license decision, a weak task specification, a faulty verifier, and a genuinely difficult task.
+
+### Admission policy and evidence by stage
+
+The first production profile admits **CPU-only, fully computational, bounded, automatically verifiable tasks**. This is ALE-factory's initial production policy, not a claim about the requirements or domain coverage of the official ALE benchmark. The following requirements are design specifications; the current scaffolds do not implement these gates or fields yet.
+
+Admission has three scopes: the **source repository**, a **selected experiment or workflow**, and a **generated task revision**. Stages 1, 5, and 11 are the main screening, feasibility, and final difficulty decision points. Stage 2 retains license approval; stages 6, 8, and 9 produce the execution and verification evidence needed to close the corresponding gates. A failure blocks the affected scope and its dependent artifacts, while other usable experiments and sibling tasks may continue.
+
+#### Initial production criteria
+
+| Criterion | Required condition for the initial profile | Information needed to verify it |
+|---|---|---|
+| Computational execution | The selected workflow can be completed through code in a sandbox, without new physical sampling, instrument operation, wet-lab work, or other manual experimental steps. | Workflow steps; external inputs and how they are obtained; any hardware or human intervention required. |
+| CPU-only execution | The selected source experiment, task solution replay, candidate experiment code, and verifier run without a GPU. GPU-optional code elsewhere in the repository does not disqualify an eligible experiment. | CPU entry points and dependency configuration; accelerator requirements; execution logs from the selected CPU environment. |
+| Bounded resources | Setup, source baseline, task execution, and verification have explicit resource budgets. CPU-only execution must still fit the production budget. | CPU cores, peak RAM, disk and asset sizes, wall time, timeouts, and measured costs for the applicable phases. |
+| Rebuildable environment | Required software runs in the supported Linux container environment with pinned dependencies and a repeatable setup and reset procedure. | OS and architecture, dependency versions, installation commands, image/environment references, setup logs, and reset checks. |
+| Available inputs and services | Required data and weights can be acquired and versioned during preparation; task execution and verification need no human login, ad hoc access request, paid API call, or changing live service. | Asset inventory, versions and sizes, access conditions, download/setup steps, and a feasible execution path without live services. |
+| Permitted use | Code, papers, data, weights, dependencies, and packaged artifacts satisfy the configured intended-use and distribution policy. | Per-asset provenance and license evidence plus an applicable `LicenseDecision`; a repository license does not approve every external asset. |
+| Observable and stable success | A bounded goal, expected artifacts, and executable success criteria exist; repeated evaluation is sufficiently stable. | Metrics, justified numerical tolerances or exact checks, scientific invariants, seeds/repeat policy, verifier checks, and repeat-run results. |
+| Demonstrated solvability | The selected source workflow has a validated baseline or validated repair, and each resulting task has a successful reference solution replayed within its own limits. | Source failure/repair evidence where relevant, `SourceBaselineResult`, and task-specific `ReferenceResult`. |
+| Substantive work and calibrated difficulty | The transformed task requires meaningful expert work and meets the configured difficulty band for the specified target agent. | Public workspace and shortcut checks; required reasoning/implementation/debugging steps; valid rollout counts, successes, failure diagnoses, and cost. |
+
+Physics, chemistry, and biology remain eligible domains: numerical simulation or analysis of supplied experimental data can qualify. A target requiring a new material synthesis or cell-culture experiment does not qualify for this profile. Eligibility follows the selected execution path rather than the field name.
+
+The GPU restriction covers experiment execution and evaluation. Model inference for the factory or candidate agent has a separate budget. Required assets may be prepared once, but their acquisition, rights, size, and preparation cost must be recorded; hidden per-rollout setup costs must not disappear from the budget. A GPU-intensive training repo may yield a CPU inference or algorithm task if that target independently satisfies these conditions. Record the exact reproduced claim, configuration, and scale; validate any reduced-scale result without describing it as full reproduction of the original training experiment.
+
+Resource limits belong in a versioned policy, with later implementation in `configs/budgets.yaml` and `configs/pipeline.yaml`. These configuration files are currently placeholders. Numeric limits must be set for an actual production run; this design does not invent universal runtime, memory, or rollout thresholds.
+
+#### Stage ownership and required evidence
+
+| Stage / artifact | Information the stage must collect or consume | Gate decision and handoff |
+|---|---|---|
+| 1. `repo_discovery` / `RepoManifest` | Repository identity and pinned commit; relevant README, code, dependency and license files; available workflows; stated CPU/GPU, physical-experiment, data, service and platform requirements, each with source evidence. | Exclude clearly incompatible candidates at the narrowest supported scope. Preserve unknowns for later verification. This is a static screen, not proof of execution or license approval. |
+| 2. `license_gate` / `LicenseDecision` | The relevant asset inventory, per-asset terms, intended use/distribution, and unresolved permissions. | Apply the mandatory license policy. Newly discovered or substituted assets return to this gate; unresolved required permissions block their use. |
+| 4. `quality_suitability_triage` / `SuitabilityReport` | Repository and paper evidence, method clarity, workflow relevance, likely verifiability, and obvious feasibility or cost risks. | Rank research quality separately from production suitability. Carry unresolved runtime claims to stage 5; paper reputation is not an empirical difficulty result. |
+| 5. `reproducibility_analysis` / `ReproductionPlan` | A selected experiment/workflow ID and exact target; paper-to-code mapping; task-type possibilities; required data and dependencies; ordered commands; expected outputs, metrics and tolerances; seeds; resource estimates; known failures and repair hypotheses; unresolved checks. | Decide whether there is an actionable plan within the profile, a repair investigation, or a confirmed blocker. Attach concrete checks for stage 6. Estimates and README claims remain unverified until execution provides evidence. |
+| 6. `repo_env_building` / `EnvironmentManifest` + `SourceBaselineResult` | Stage 5's plan and unresolved checks; actual CPU-only installation, input access, reset/smoke results, bounded source execution, scientific metrics, resource measurements, and failure/repair logs. | Confirm or overturn feasibility using measured evidence. Installation or a smoke test alone cannot pass scientific reproduction. A failed source can enter the bounded repair path below. |
+| 7–9. Task construction, reference reproduction, and verifier building / `TaskSpec`, `TaskWorkspaceManifest`, `ReferenceResult`, `VerifierSpec` | Exact transformed task and initial state; public inputs and allowed tools; private reference separation; task-specific budgets; successful reference replay; verifier acceptance of valid outputs and rejection of meaningful failures; reset and stability evidence. | Establish that this particular task is solvable and checkable within the profile. Recheck changed dependencies, assets and resources; inherited source evidence does not automatically validate a transformed task. |
+| 10. `candidate_rollouts` / `RolloutResult[]` | Fixed task/workspace/environment/verifier versions; model and harness configuration; tool/network policy; trial seeds and limits; outcomes, logs, costs and failure categories. | Produce valid empirical observations. Distinguish infrastructure/verifier failures from valid candidate failures; retain invalid attempts for diagnosis and cost accounting. |
+| 11. `difficulty_quality_filtering` / `DifficultyReport` | Current upstream eligibility decisions, source and task reference evidence, verifier health, all rollout outcomes, valid trial count, successes/pass rate, failure diagnoses, execution costs, and versioned acceptance policy. | Make final task-level quality and difficulty admission. Pass, request revision/revalidation, assign another difficulty band, or reject for the current pool. Missing mandatory evidence cannot be waived because the measured success rate is low. |
+
+`DifficultyReport` is the output of stage 11, after task generation and stage 10 rollouts. Any difficulty estimate made during discovery, triage, or reproducibility analysis is provisional. Computational expense and repository complexity do not establish agent difficulty.
+
+#### Reproduction and repair require different evidence
+
+| Task type | Permitted initial state | Required evidence before task release |
+|---|---|---|
+| Reproduce | The source contains a bounded result with enough material to reconstruct it. | A successful source baseline and a successful task-specific reference replay, both checked against explicit outcomes. |
+| Repair / diagnose | The selected initial implementation, configuration, dependency integration, or environment may fail. | A reproducible initial failure, externally specified expected behavior, a validated repair, and a verifier that distinguishes the broken and repaired states. Preserve the broken state for the candidate and the repair as private reference evidence. |
+| Complete / port / extend / other transformations | The initial task can differ from the working source workflow and may not pass initially. | A task-specific goal, workspace and environment plus a new successful reference replay; the source baseline alone does not establish solvability. |
+
+For a naturally broken source, stage 5 records the failure hypothesis and a bounded repair plan; stage 6 preserves the original failure and validates a repaired baseline. Stage 7 can then construct a repair task from the recorded broken snapshot, and stage 8 must replay a successful repair from that snapshot under task limits. The agent environment must still start and provide the tools needed to attempt the repair. If a working outcome cannot be established, keep the candidate pending or reject it; do not publish the unresolved failure as a difficult task.
+
+#### Keep observations, policy, and decisions separate
+
+The planned contracts should carry the following information in their relevant artifacts or shared stage records; these are design fields, not an additional implemented schema or top-level stage.
+
+| Information | Planned contents |
+|---|---|
+| Subject and lineage | `source_id`, pinned commit, `experiment_id` or workflow ID, `task_id` and `task_revision` when applicable; `scope = repo / experiment / task`. |
+| Observed facts | `requires_gpu`, `requires_physical_experiment`, `requires_external_service`, environment/data requirements, and estimated or measured resource usage. Requirement flags support `true / false / unknown`; absence of a README warning is not evidence of `false`. |
+| Evidence | Repository path/URL and revision, paper section, artifact/log/measurement references, collection time, and whether a finding is declared, inferred, or measured. Keep unresolved assumptions and confidence where relevant. |
+| Applied policy | Policy ID/version, allowed execution profile, resource limits, required checks, and target-agent difficulty band. Preserve source facts when the policy changes. |
+| Check and decision | Stage and criterion, `pass / reject / needs_validation`, reason, supporting evidence, and affected scope. Stage 11's aggregate accept/revise/reject decision remains separate from individual check results. |
+| Follow-up | Missing evidence, next check and responsible stage, or a bounded revision/repair request. |
+| Evidence freshness | Upstream artifact and environment/verifier versions. Changed inputs invalidate affected decisions and downstream evidence. |
+
+`pass` means the checks owned by that stage and scope are satisfied; it is not blanket approval for release. `needs_validation` permits only the preparation or diagnostic steps needed to resolve the uncertainty, subject to existing permission and resource gates. It cannot satisfy a mandatory release check. `reject` blocks the named subject and its dependent artifacts under the current policy, while retaining the reason for possible later reconsideration.
+
+A task that misses the current difficulty band need not invalidate its mother repository. It can be revised or routed to another configured pool, while other experiments and task variants remain independently eligible.
 
 ### Source baseline and task reference
 
@@ -492,6 +561,8 @@ It should instead execute the candidate and check tests, scientific invariants, 
 ### Empirical difficulty calibration
 
 Difficulty is measured against specified target agents rather than inferred from paper reputation or code size. For each candidate task, the factory records the model, harness, tool policy, rollout count, successes, failure categories, and execution cost.
+
+Stage 11 applies the [stage-specific admission requirements](#admission-policy-and-evidence-by-stage) to the current task revision. Success-rate denominators use valid candidate evaluations; infrastructure outages and verifier faults require diagnosis and replacement trials, not counting as evidence of task difficulty. The report retains total, valid, and invalid attempt counts and their costs. A candidate-caused timeout under a healthy, correctly configured environment can be a valid failure. Enough valid trials must satisfy the configured policy before admission.
 
 For an acceptance policy such as 4–8 rollouts with at most one success, a result can be recorded as:
 
@@ -597,19 +668,13 @@ The licensed-software filter is useful for discovering realistic professional wo
 
 ### 2. Source eligibility
 
-A source should satisfy most of the following conditions before entering the factory:
+Use the [admission policy and evidence by stage](#admission-policy-and-evidence-by-stage) to distinguish discovery candidates from validated experiments and releasable tasks. All mandatory conditions for the selected profile must pass before release; they are not a majority-vote checklist applied to the entire repository.
 
-- [ ] The project contains a meaningful executable workflow.
-- [ ] The expected outputs are explicit or recoverable.
-- [ ] Important outcomes can be checked automatically.
-- [ ] The environment can be reproduced or sandboxed.
-- [ ] The task requires multiple dependent steps.
-- [ ] Completion requires non-trivial domain or software knowledge.
-- [ ] The workflow cannot be reduced to running one existing command.
-- [ ] The required data and software can be used under their licenses.
-- [ ] A trusted reference execution succeeds under a pinned environment.
+- **Discovery candidate:** pinned provenance, a plausible computational workflow, requirement evidence, and explicit unknowns; license approval remains stage 2's responsibility.
+- **Validated experiment:** permitted and available assets, CPU-only execution, a rebuildable Linux environment, measured resource compliance, explicit scientific outcomes, and a working baseline or validated repair.
+- **Releasable task:** a frozen initial workspace, sufficient public information, substantive work without an exposed answer shortcut, a successful task-specific reference replay, stable private verification, and empirical difficulty within the configured target band.
 
-A source that cannot pass reference reproduction must not enter the production task pool.
+A one-command source baseline can still provide useful raw material for a transformed task. An initially broken repository can enter a bounded repair investigation; unresolved source failures cannot enter the released task pool. Admission and rejection apply to the identified repository, experiment, or task scope.
 
 ### 3. Raw research bundle
 
@@ -815,9 +880,11 @@ A task enters the released pool only if it passes all applicable gates:
 5. **Non-triviality:** the task cannot be completed by invoking an exposed answer script.
 6. **Verification:** success and important failure modes are machine-checkable.
 7. **Stability:** reruns are reliable under the pinned environment.
-8. **Cost:** runtime and resource requirements fit the target evaluation setting.
+8. **Execution profile and cost:** the selected workflow is fully computational, runs in the supported CPU-only Linux environment without runtime manual access or live-service dependencies, and fits explicit preparation, execution, and verification budgets.
 9. **Difficulty:** repeated model rollouts place the task in the intended band.
 10. **Realism:** the transformed task remains representative of expert work.
+
+These gates are closed progressively using the [stage-owned evidence](#admission-policy-and-evidence-by-stage). Stage 11's `DifficultyReport` must reference current decisions and execution evidence; stage 12 packages only the accepted task revision. Missing mandatory evidence remains `needs_validation`, not a pass.
 
 ## Leakage and contamination controls
 
