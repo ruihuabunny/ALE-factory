@@ -65,6 +65,242 @@ flowchart TD
     K -- 是 --> M["ALE 风格任务族"]
 ```
 
+## Agent workflow 与强类型 contracts
+
+规模化的瓶颈并不只是如何更快地阅读论文，而是如何将异构科研资源稳定地编译成 agent 环境。因此，ALE-factory 应被设计为一个**多阶段编译系统**，而不是让单个“大 agent”拿到仓库 URL 后一路自由发挥，直到输出一条 ALE 任务。
+
+生产流程拆分为职责明确的阶段：
+
+| 阶段 | 核心职责 | 强类型输出 |
+|---|---|---|
+| 1. 仓库发现 | 搜索候选仓库并收集客观元数据 | `RepoManifest` |
+| 2. 许可准入 | 判断代码、数据、模型和生成产物是否可以使用及再分发 | `LicenseDecision` |
+| 3. 论文关联 | 确认官方论文、版本、会议、补充材料及代码实现关系 | `PaperManifest` |
+| 4. 质量与适用性初筛 | 分开评估科研质量与 ALE 数据生产适用性 | `SuitabilityReport` |
+| 5. 可复现性分析 | 找出值得复现的表格、图像、算法、指标和实验 | `ReproductionPlan` |
+| 6. 环境构建 | 固定依赖并使原始仓库能够成功执行 | `EnvironmentManifest` |
+| 7. 任务挖掘 | 将可复现目标转化为边界明确的任务或带依赖的任务图 | `TaskSpec[]` / `TaskGraph` |
+| 8. 可信参考复现 | 产出至少一条成功实现及其参考结果 | `ReferenceResult` |
+| 9. 验证器构建 | 验证科学结果，而不是要求候选 patch 与参考 patch 相同 | `VerifierSpec` |
+| 10. 候选 agent rollout | 在隔离环境中多次运行目标 agent | `RolloutResult[]` |
+| 11. 难度与质量筛选 | 估计经验难度、诊断失败并接受、修改或拒绝任务 | `DifficultyReport` |
+| 12. 打包 | 将通过验收的公开与私有资源固定为可发布单元 | `ALEInstance` |
+
+```mermaid
+flowchart TD
+    A["仓库发现"] --> B["许可准入"]
+    B --> C["论文关联"]
+    C --> D["质量与适用性初筛"]
+    D --> E["可复现性分析"]
+    E --> F["环境构建"]
+    F --> G["任务挖掘"]
+    G --> H["可信参考复现"]
+    H --> I["验证器构建"]
+    I --> J["候选 agent rollout"]
+    J --> K["难度与质量筛选"]
+    K --> L["版本化 ALE 实例"]
+```
+
+### 确定性程序优先，仅在需要判断时使用 agent
+
+凡是能够确定性完成的操作，都应实现为 parser、规则或可执行检查。仓库元数据、commit SHA、许可文件、依赖文件、测试、Dockerfile、论文标识符、checksum 和 benchmark 输出，不应由语言模型反复重新解释。
+
+agent 更适合承担不可避免的语义判断：
+
+- 判断仓库和论文的实际贡献；
+- 区分官方实现、作者实现和第三方复现；
+- 将科研质量与 ALE 适用性分开；
+- 选择有意义的复现目标；
+- 挖掘真实的任务边界与任务图；
+- 提出保持原始语义的任务变换；
+- 诊断参考执行或候选执行失败的原因；
+- 为领域专用科学结果设计验证逻辑。
+
+这种分工能够降低成本与方差，并使 agent 的判断过程可以审计。
+
+### 阶段间 contract
+
+每个阶段只接收已通过验证的强类型产物，并输出新的强类型产物。各 agent 通过 contracts 通信，而不是互相传递无结构总结：
+
+```text
+RepoManifest
+    ↓
+LicenseDecision
+    ↓
+PaperManifest
+    ↓
+SuitabilityReport
+    ↓
+ReproductionPlan
+    ↓
+EnvironmentManifest
+    ↓
+TaskSpec / TaskGraph
+    ↓
+ReferenceResult
+    ↓
+VerifierSpec
+    ↓
+RolloutResult[]
+    ↓
+DifficultyReport
+    ↓
+ALEInstance
+```
+
+建议的 schema 目录为：
+
+```text
+schemas/
+├── repo_manifest.schema.json
+├── license_decision.schema.json
+├── paper_manifest.schema.json
+├── suitability_report.schema.json
+├── reproduction_plan.schema.json
+├── environment_manifest.schema.json
+├── task_spec.schema.json
+├── verifier_spec.schema.json
+├── reference_result.schema.json
+├── rollout_result.schema.json
+├── difficulty_report.schema.json
+└── ale_instance.schema.json
+```
+
+每个阶段必须：
+
+1. 在执行前验证全部必需输入；
+2. 输出满足 schema 的产物，或输出强类型失败记录；
+3. 保留数据源标识及全部上游产物版本；
+4. 记录所使用的 agent、prompt、toolchain 和 pipeline 版本；
+5. 对涉及判断的字段给出置信度、证据和未解决假设；
+6. 支持独立重试，无需重启整个 workflow；
+7. 在强制准入项失败时阻止下游继续执行。
+
+这样可以使故障局部化并保持可审计性：环境损坏、数据源质量差、许可无效、任务描述有缺陷、验证器错误和任务本身确实困难，必须能够被明确区分。
+
+### 论文质量不等于 ALE 适用性
+
+论文质量与 ALE 适用性必须使用不同字段表示。一篇重要论文可能因为需要专有数据、极端算力、主观评价或耗时一个月且不稳定的实验而不适合 ALE。反过来，一篇科研贡献相对普通，但仓库完整、指标客观、执行路径可复现的论文，可能是非常好的原材料。
+
+因此，适用性报告应保存结构化证据，例如：
+
+```yaml
+research_quality:
+  venue_quality: 0.9
+  method_clarity: 0.8
+  experimental_completeness: 0.9
+
+ale_suitability:
+  reproducible: true
+  objective_metrics: true
+  machine_checkable_outputs: true
+  proprietary_data_required: false
+  proprietary_api_required: false
+  extreme_compute_required: false
+  implementation_alignment: 0.95
+```
+
+工厂主要根据 `ale_suitability` 进行筛选，同时保留科研质量信号，用于数据源排序和数据集分析。
+
+### 参考复现与验证器分离
+
+可信参考复现器可以使用更强模型、更长上下文、更多工具、网络访问以及人工 fallback。它的目标是证明任务可解，并生成参考输出、指标、日志和一份成功 patch。
+
+验证器不能要求：
+
+```text
+candidate_patch == reference_patch
+```
+
+它应执行候选方案，并检查测试、科学不变量、数值指标、交付产物、隐藏输入、资源约束和多次运行统计。当多种实现满足同一个可观测 contract 时，验证器必须接受它们。
+
+### 经验难度校准
+
+难度应针对指定目标 agent 实测，而不是根据论文声誉或代码规模推测。对于每条候选任务，工厂需要记录模型、harness、工具策略、rollout 次数、成功次数、失败类别和执行成本。
+
+如果准入要求为 4–8 次 rollout 且最多成功 1 次，可以记录为：
+
+```yaml
+difficulty:
+  evaluated_model: target-model
+  harness_version: v0.1
+  rollouts: 8
+  successes: 1
+  pass_rate: 0.125
+  accepted: true
+```
+
+每次 rollout 都成功的任务，对目标难度区间而言过于简单。0 次成功也不能自动视为好题：它可能确实很难，也可能是环境损坏、信息不足或根本不可解。0-success 任务必须先通过可信参考复现，并接受额外的环境和验证器检查。
+
+### 最终 ALE instance contract
+
+打包后的数据单元需要严格隔离公开任务资源与私有真值：
+
+```yaml
+task_id: ale_example_000173
+
+source:
+  repository:
+    url: https://github.com/owner/project
+    commit: "<frozen-commit>"
+    license: Apache-2.0
+  paper:
+    title: "<paper-title>"
+    identifier: "<doi-or-arxiv-id>"
+
+environment:
+  image: "<immutable-image-reference>"
+  setup: "<versioned-setup-spec>"
+  network: disabled
+  resource_limits:
+    cpu: 16
+    memory_gb: 32
+    time_seconds: 1800
+
+task:
+  instruction: "<bounded-research-task>"
+  workspace: /workspace/project
+  allowed_tools: [shell, python, git]
+
+private:
+  reference_result: "<private-reference>"
+  hidden_tests: "<private-tests>"
+
+verifier:
+  type: compound
+  checks:
+    - unit_tests
+    - numerical_metric
+    - scientific_invariant
+    - artifact_check
+
+difficulty:
+  evaluated_model: "<model-id>"
+  rollouts: 8
+  successes: 1
+
+provenance:
+  pipeline_version: v0.1
+  task_miner_version: v0.1
+  verifier_builder_version: v0.1
+  generated_at: "<timestamp>"
+```
+
+provenance 是强制字段，因为数据发现规则、prompt、模型、环境构建器、任务挖掘器和验证器的变化，都可能改变数据质量。
+
+### 开发策略
+
+第一个里程碑应使用约 20–30 组经过人工筛选的高质量 repository–paper pairs 作为 development set。目标是先让所有阶段、contracts、validators、失败路径和重试机制端到端跑通。只有工厂稳定后，才从几十个项目扩展到数百或数千个项目。在下游 contracts 尚不可靠时就收集巨量仓库，只会形成原料库存，而不是可用的 ALE 数据。
+
+因此，该项目的三个核心研究问题是：
+
+1. **Workflow：** 如何将科研资源编译为可执行的 agent 任务？
+2. **Contracts：** 专用 agent 如何可靠协作、从失败中恢复并保持可审计？
+3. **验证与校准：** 如何证明任务正确、可解、非平凡，并处于预期难度区间？
+
+workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与经验难度校准决定最终数据是否真正有价值。
+
+
 ### 1. 数据源发现
 
 候选数据源包括：
