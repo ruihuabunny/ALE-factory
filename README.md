@@ -59,14 +59,14 @@ Real projects provide **realism**; controlled transformations and mutations prov
 ```mermaid
 flowchart TD
     A["Paper and repository discovery"] --> B["Raw research bundle"]
-    B --> C["Reference reproduction"]
-    C --> D{"Reference run passes?"}
+    B --> C["Source baseline execution"]
+    C --> D{"Source baseline passes?"}
     D -- No --> X["Reject or repair source"]
     D -- Yes --> E["Workflow mining"]
     E --> F["Task decomposition"]
     F --> G["Task transformation and mutation"]
-    G --> H["Sandbox construction"]
-    H --> I["Private truth and verifier"]
+    G --> H["Task workspace construction"]
+    H --> I["Task reference and verifier"]
     I --> J["Frontier-model rollouts"]
     J --> K{"Quality and difficulty gates pass?"}
     K -- No --> L["Revise or discard task"]
@@ -86,9 +86,9 @@ The workflow is divided into narrow stages with explicit responsibilities:
 | 3. Paper linking | Resolve the official paper, version, venue, supplement, and implementation relationship | `PaperManifest` |
 | 4. Quality and suitability triage | Score research quality separately from suitability for ALE task production | `SuitabilityReport` |
 | 5. Reproducibility analysis | Identify concrete tables, figures, algorithms, metrics, and experiments worth reproducing | `ReproductionPlan` |
-| 6. Environment building | Pin dependencies and make the source repository execute successfully | `EnvironmentManifest` |
-| 7. Task mining | Convert reproducible targets into bounded tasks or a dependency-aware task graph | `TaskSpec[]` / `TaskGraph` |
-| 8. Reference reproduction | Produce at least one trusted successful implementation and its outputs | `ReferenceResult` |
+| 6. Environment building and source baseline | Pin dependencies, pass setup checks, and reproduce the selected original experiment | `EnvironmentManifest` + `SourceBaselineResult` |
+| 7. Task mining and workspace construction | Propose bounded tasks, apply their transformations, and freeze each initial workspace | `TaskSpec[]` / `TaskGraph` + a `TaskWorkspaceManifest` per task |
+| 8. Task reference reproduction | Produce a successful solution for each task variant and replay it under that task's execution limits | `ReferenceResult` |
 | 9. Verifier building | Check scientific outcomes without requiring the candidate patch to match the reference patch | `VerifierSpec` |
 | 10. Candidate rollouts | Run the target agent repeatedly in the isolated task environment | `RolloutResult[]` |
 | 11. Difficulty and quality filtering | Estimate empirical difficulty, diagnose failures, and accept, revise, or reject the task | `DifficultyReport` |
@@ -100,9 +100,9 @@ flowchart TD
     B --> C["Paper linking"]
     C --> D["Quality and suitability triage"]
     D --> E["Reproducibility analysis"]
-    E --> F["Environment building"]
-    F --> G["Task mining"]
-    G --> H["Reference reproduction"]
+    E --> F["Environment and source baseline"]
+    F --> G["Task mining and workspace construction"]
+    G --> H["Task reference reproduction"]
     H --> I["Verifier building"]
     I --> J["Candidate rollouts"]
     J --> K["Difficulty and quality filtering"]
@@ -128,50 +128,28 @@ This division reduces cost and variance while making agent decisions inspectable
 
 ### Stage contract
 
-Every stage consumes validated typed artifacts and emits a new artifact. Agents communicate through these contracts rather than through unstructured summaries:
+Every stage consumes validated typed artifacts and emits a new artifact. Agents communicate through these contracts rather than through unstructured summaries. A stage reads all required upstream artifacts, not only the preceding stage's output.
 
-```text
-RepoManifest
-    ↓
-LicenseDecision
-    ↓
-PaperManifest
-    ↓
-SuitabilityReport
-    ↓
-ReproductionPlan
-    ↓
-EnvironmentManifest
-    ↓
-TaskSpec / TaskGraph
-    ↓
-ReferenceResult
-    ↓
-VerifierSpec
-    ↓
-RolloutResult[]
-    ↓
-DifficultyReport
-    ↓
-ALEInstance
-```
+The source-level `EnvironmentManifest` and `SourceBaselineResult` feed task mining. Each proposed task is materialized as a `TaskWorkspaceManifest` before reference execution. Reference validation, candidate rollouts, and packaging use the same versioned task definition and initial workspace. The stage table above defines the remaining artifact dependencies.
 
-A practical schema layout is:
+The target generated schema layout is:
 
 ```text
 schemas/
-├── repo_manifest.schema.json
-├── license_decision.schema.json
-├── paper_manifest.schema.json
-├── suitability_report.schema.json
-├── reproduction_plan.schema.json
-├── environment_manifest.schema.json
-├── task_spec.schema.json
-├── verifier_spec.schema.json
-├── reference_result.schema.json
-├── rollout_result.schema.json
-├── difficulty_report.schema.json
-└── ale_instance.schema.json
+    repo_manifest.schema.json
+    license_decision.schema.json
+    paper_manifest.schema.json
+    suitability_report.schema.json
+    reproduction_plan.schema.json
+    environment_manifest.schema.json
+    source_baseline_result.schema.json
+    task_spec.schema.json
+    task_workspace_manifest.schema.json
+    verifier_spec.schema.json
+    reference_result.schema.json
+    rollout_result.schema.json
+    difficulty_report.schema.json
+    ale_instance.schema.json
 ```
 
 Each stage must:
@@ -185,6 +163,56 @@ Each stage must:
 7. stop downstream execution when a mandatory gate fails.
 
 This makes failures local and auditable. A broken environment should be distinguishable from a bad source, an invalid license decision, a weak task specification, a faulty verifier, and a genuinely difficult task.
+
+### Source baseline and task reference
+
+Two execution records serve different purposes:
+
+| Record | Evidence | Reuse boundary |
+|---|---|---|
+| `SourceBaselineResult` | The selected original experiment runs and meets its scientific acceptance criteria | Tasks sharing the same source revision, experiment, data, and environment |
+| `ReferenceResult` | A particular transformed task has a working solution | One task revision and its materialized workspace |
+
+Stage 6 owns the source baseline after installation and smoke checks; a smoke check alone does not establish scientific reproduction. The baseline covers the selected bounded experiment, not necessarily the whole paper. Stage 7 uses this evidence to mine and construct tasks, and stage 8 validates every resulting variant. This separates the source reproduction before mining from the task reproduction after transformation.
+
+The trusted agent may spend more effort finding a solution. Its final solution must still be replayed from the frozen task workspace under the task's allowed runtime tools, network policy, and execution resource limits. Reference-only access must not be necessary to execute that solution. Private tests and expected outputs remain on the evaluator side.
+
+### Materializing a task workspace
+
+Stage 7 owns the deterministic `build_task_workspace(...)` operation, delegated to `sandbox/`. The mining agent proposes transformations; the stage applies them, checks the resulting files and environment, and emits a `TaskWorkspaceManifest`. This is a substep of stage 7, not an additional top-level stage.
+
+The manifest records the task ID and revision, base source/environment references, applied transformations and parameters, effective task environment, frozen initial workspace, public asset list, and reset procedure. Withheld reference resources remain in evaluator storage and are not included in the candidate's workspace or image.
+
+Porting and migration tasks may require different dependencies from the source baseline. Construct and validate a task-specific environment when needed. Each rollout starts from the same initial state; successful reference output must never become the next candidate's starting state. Packaging reuses the evaluated workspace and environment without rebuilding them into a different task.
+
+### One authoritative schema definition
+
+| Location | Planned responsibility |
+|---|---|
+| `src/contracts/*.py` | Authoritative typed data models, retaining the existing per-stage split |
+| `schemas/*.schema.json` | Generated exchange schemas derived from those models |
+| `src/contracts/common.py` | Shared artifact references, version metadata, and evidence references |
+| `src/contracts/validation.py` | Cross-field and cross-artifact consistency checks |
+| `src/verification/` | Execute submissions and evaluate scientific outcomes |
+
+Do not independently maintain Python field definitions and JSON Schemas. A second monolithic `schema.py` is unnecessary with the existing contract split. Keep `schema_version` separate from `task_revision`: changing task content or acceptance criteria invalidates affected downstream evidence even when the data format is unchanged.
+
+The table and schema layout describe planned interfaces. The current schema files are empty placeholders. The existing `repo_env_manifest.schema.json` and `ALE_Instance.schema.json` are to be standardized as `environment_manifest.schema.json` and `ale_instance.schema.json` during implementation; this documentation update does not rename them. Planned helper modules and new schemas are not implemented yet.
+
+### Batch identity, retries, and artifact storage
+
+| Scope | Unit of execution |
+|---|---|
+| Stages 1–6 | Source revision and selected reproduction targets |
+| Stage 7 | One source produces one or more task definitions and initial workspaces |
+| Stages 8–12 | Each task revision progresses independently |
+| Stage 10 trials | Each target-agent configuration and rollout attempt |
+
+Execution records must identify `source_id`, `task_id` (absent for source-only stages), `task_revision`, `stage_name`, and `attempt_id`, together with input artifact versions and relevant configuration. Rollout records additionally identify the evaluated model and harness. The existing `RunContext`, `StageRun`, `StageFailure`, and `PipelineRun` design carries these records.
+
+Persist dependencies between artifacts so that a failed variant blocks its descendants, while sibling tasks and successful source preparation remain reusable. Changing a task, environment, or verifier invalidates the affected downstream reference, evaluation, or packaging evidence; recovery starts at the earliest affected stage. Stage 12 uses only accepted evidence bound to the current artifact versions.
+
+The existing artifact-type directories under `outputs/` can remain. Paths or registry entries must distinguish sources, tasks, revisions, and attempts, and keep internal reference artifacts inaccessible to candidates. Large downloads, logs, images, and reference outputs belong in runtime storage; only small curated examples should be committed under `task_examples/`.
 
 ### Quality is not the same as task suitability
 
@@ -246,6 +274,10 @@ The packaged unit keeps public task resources separate from private truth:
 
 ```yaml
 task_id: ale_example_000173
+schema_version: "0.1"
+task_revision: 1
+source_baseline_ref: "<validated-source-baseline>"
+task_workspace_ref: "<evaluated-task-workspace-manifest>"
 
 source:
   repository:
@@ -298,7 +330,9 @@ Provenance is mandatory because changes to discovery rules, prompts, models, env
 
 ### Development strategy
 
-The first milestone should use a curated development set of roughly 20–30 high-quality repository–paper pairs. The objective is to make every stage, contract, validator, failure path, and retry mechanism work end to end. Only after the factory is stable should discovery expand from tens of projects to hundreds or thousands. Collecting a very large raw repository pool before the downstream contracts are reliable creates inventory, not usable ALE data.
+Begin with one manually selected repository–paper pair and one bounded task. Implement the contracts, source baseline, task workspace, reference replay, verifier, candidate rollout, and packaging end to end. Then expand to a curated development set of roughly 20–30 high-quality pairs to exercise stage validation, failures, retries, and recovery. Only after the factory is stable should discovery expand to hundreds or thousands of projects. Collecting a very large raw repository pool before the downstream contracts are reliable creates inventory, not usable ALE data.
+
+Keep the `agents/`, `stages/`, and `contracts/` separation described in [the source architecture guide](src/README.md). Planned engineering preparation includes adding `pyproject.toml`, adopting `src/ale_factory/` as the installable package layout, and excluding runtime artifacts through `.gitignore`. These are future implementation tasks; the current update changes documentation only and does not move code, rename schemas, or change configuration files.
 
 The core research questions are therefore:
 
@@ -355,9 +389,9 @@ raw_bundle/
 
 Commits, datasets, dependencies, seeds, hardware assumptions, and software versions must be recorded. This makes task generation auditable and prevents silent changes in upstream projects.
 
-### 4. Reference reproduction
+### 4. Source baseline reproduction
 
-A trusted executor runs the original workflow before task transformation. It records:
+A trusted executor runs the selected original workflow in stage 6, before task transformation, and produces `SourceBaselineResult`. It records:
 
 - successful commands and intermediate states;
 - output files and schemas;
@@ -367,7 +401,7 @@ A trusted executor runs the original workflow before task transformation. It rec
 - tables, figures, logs, and checkpoints;
 - environment and dependency information.
 
-The resulting artifacts become **private truth**. They remain inaccessible to the evaluated agent.
+These artifacts form source-level **private reference evidence** and must remain inaccessible to the evaluated agent. They do not replace the task-specific `ReferenceResult` produced after each transformation in stage 8.
 
 ### 5. Workflow mining and task decomposition
 

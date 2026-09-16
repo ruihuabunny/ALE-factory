@@ -51,14 +51,14 @@ ALE-factory 将每个可复现的科研项目作为一个**种子环境（seed e
 ```mermaid
 flowchart TD
     A["发现论文与代码仓库"] --> B["原始科研资源包"]
-    B --> C["参考复现"]
-    C --> D{"参考运行通过？"}
+    B --> C["原始项目 baseline 执行"]
+    C --> D{"原始 baseline 通过？"}
     D -- 否 --> X["拒绝或修复数据源"]
     D -- 是 --> E["工作流挖掘"]
     E --> F["任务拆解"]
     F --> G["任务变换与变异"]
-    G --> H["构建沙箱"]
-    H --> I["私有参考结果与验证器"]
+    G --> H["构建任务初始工作区"]
+    H --> I["任务变体参考复现与验证器"]
     I --> J["前沿模型多次 rollout"]
     J --> K{"质量与难度验收通过？"}
     K -- 否 --> L["修改或丢弃任务"]
@@ -78,9 +78,9 @@ flowchart TD
 | 3. 论文关联 | 确认官方论文、版本、会议、补充材料及代码实现关系 | `PaperManifest` |
 | 4. 质量与适用性初筛 | 分开评估科研质量与 ALE 数据生产适用性 | `SuitabilityReport` |
 | 5. 可复现性分析 | 找出值得复现的表格、图像、算法、指标和实验 | `ReproductionPlan` |
-| 6. 环境构建 | 固定依赖并使原始仓库能够成功执行 | `EnvironmentManifest` |
-| 7. 任务挖掘 | 将可复现目标转化为边界明确的任务或带依赖的任务图 | `TaskSpec[]` / `TaskGraph` |
-| 8. 可信参考复现 | 产出至少一条成功实现及其参考结果 | `ReferenceResult` |
+| 6. 环境构建与原始 baseline | 固定依赖，通过安装检查，并复现选定的原始实验 | `EnvironmentManifest` + `SourceBaselineResult` |
+| 7. 任务挖掘与工作区构建 | 提出边界明确的任务，执行变换，并固定每个任务的初始工作区 | `TaskSpec[]` / `TaskGraph` + 每个任务的 `TaskWorkspaceManifest` |
+| 8. 任务变体参考复现 | 为每个变体取得成功解，并在该任务的执行限制内回放 | `ReferenceResult` |
 | 9. 验证器构建 | 验证科学结果，而不是要求候选 patch 与参考 patch 相同 | `VerifierSpec` |
 | 10. 候选 agent rollout | 在隔离环境中多次运行目标 agent | `RolloutResult[]` |
 | 11. 难度与质量筛选 | 估计经验难度、诊断失败并接受、修改或拒绝任务 | `DifficultyReport` |
@@ -92,9 +92,9 @@ flowchart TD
     B --> C["论文关联"]
     C --> D["质量与适用性初筛"]
     D --> E["可复现性分析"]
-    E --> F["环境构建"]
-    F --> G["任务挖掘"]
-    G --> H["可信参考复现"]
+    E --> F["环境构建与原始 baseline"]
+    F --> G["任务挖掘与工作区构建"]
+    G --> H["任务变体参考复现"]
     H --> I["验证器构建"]
     I --> J["候选 agent rollout"]
     J --> K["难度与质量筛选"]
@@ -120,50 +120,28 @@ agent 更适合承担不可避免的语义判断：
 
 ### 阶段间 contract
 
-每个阶段只接收已通过验证的强类型产物，并输出新的强类型产物。各 agent 通过 contracts 通信，而不是互相传递无结构总结：
+每个阶段只接收已通过验证的强类型产物，并输出新的强类型产物。各 agent 通过 contracts 通信，而不是互相传递无结构总结。阶段读取所有必需的上游产物，不限于前一阶段的输出。
 
-```text
-RepoManifest
-    ↓
-LicenseDecision
-    ↓
-PaperManifest
-    ↓
-SuitabilityReport
-    ↓
-ReproductionPlan
-    ↓
-EnvironmentManifest
-    ↓
-TaskSpec / TaskGraph
-    ↓
-ReferenceResult
-    ↓
-VerifierSpec
-    ↓
-RolloutResult[]
-    ↓
-DifficultyReport
-    ↓
-ALEInstance
-```
+数据源级的 `EnvironmentManifest` 和 `SourceBaselineResult` 共同输入任务挖掘。每个候选任务先实际构建为 `TaskWorkspaceManifest`，再执行参考复现。参考解验收、候选 rollout 和打包使用同一版本的任务定义与初始工作区，其余产物依赖见上面的阶段表。
 
-建议的 schema 目录为：
+目标生成 schema 目录为：
 
 ```text
 schemas/
-├── repo_manifest.schema.json
-├── license_decision.schema.json
-├── paper_manifest.schema.json
-├── suitability_report.schema.json
-├── reproduction_plan.schema.json
-├── environment_manifest.schema.json
-├── task_spec.schema.json
-├── verifier_spec.schema.json
-├── reference_result.schema.json
-├── rollout_result.schema.json
-├── difficulty_report.schema.json
-└── ale_instance.schema.json
+    repo_manifest.schema.json
+    license_decision.schema.json
+    paper_manifest.schema.json
+    suitability_report.schema.json
+    reproduction_plan.schema.json
+    environment_manifest.schema.json
+    source_baseline_result.schema.json
+    task_spec.schema.json
+    task_workspace_manifest.schema.json
+    verifier_spec.schema.json
+    reference_result.schema.json
+    rollout_result.schema.json
+    difficulty_report.schema.json
+    ale_instance.schema.json
 ```
 
 每个阶段必须：
@@ -177,6 +155,56 @@ schemas/
 7. 在强制准入项失败时阻止下游继续执行。
 
 这样可以使故障局部化并保持可审计性：环境损坏、数据源质量差、许可无效、任务描述有缺陷、验证器错误和任务本身确实困难，必须能够被明确区分。
+
+### 原始 baseline 与任务变体 reference
+
+两类执行记录分别证明不同的事实：
+
+| 记录 | 证明内容 | 复用边界 |
+|---|---|---|
+| `SourceBaselineResult` | 选定的原始实验能运行，并满足科学结果的验收标准 | 使用同一数据源版本、实验、数据和环境的任务 |
+| `ReferenceResult` | 一个经过变换的具体任务存在可运行的成功解 | 一个任务版本及其已构建的工作区 |
+
+第 6 阶段在安装和 smoke checks 后执行原始 baseline；仅通过 smoke check 不代表科学复现成功。baseline 针对选定的有限实验，不要求复现整篇论文。第 7 阶段依据这些证据挖掘并构建任务，第 8 阶段分别验证所有变体。这样明确区分挖掘前的原始复现与变换后的任务复现。
+
+可信 agent 可以花更多预算寻找解，但最终解必须从固定的任务工作区出发，在任务允许的运行工具、网络策略和执行资源限制内回放通过。执行该解不能依赖只有参考执行器才具备的额外访问权限。隐藏测试和预期输出仍由评测端持有。
+
+### 实际构建任务工作区
+
+第 7 阶段负责确定性的 `build_task_workspace(...)` 操作，并调用 `sandbox/` 实现。挖掘 agent 提出变换方案，阶段程序实际应用变换、检查文件与环境，并输出 `TaskWorkspaceManifest`。它是第 7 阶段内部步骤，不必新增顶层阶段。
+
+该 manifest 记录任务 ID 与版本、原始数据源和环境引用、已应用的变换及参数、实际任务环境、固定的初始工作区、公开资源清单和恢复方法。被扣留的参考资源保存在评测端，不进入候选 agent 的工作区或镜像。
+
+迁移任务可能需要与原始 baseline 不同的依赖，因此需要时应构建并验证任务专用环境。每次 rollout 从同一初始状态开始，参考复现成功后的工作区不能成为候选 agent 的起点。打包直接引用已评测的工作区与环境，避免重新构建出不同的任务。
+
+### Schema 的唯一权威定义
+
+| 位置 | 计划职责 |
+|---|---|
+| `src/contracts/*.py` | 数据模型的权威定义，保留现有按阶段拆分的方式 |
+| `schemas/*.schema.json` | 从上述模型生成的交换格式 |
+| `src/contracts/common.py` | 共享的工件引用、版本信息和证据引用 |
+| `src/contracts/validation.py` | 跨字段、跨产物的一致性校验 |
+| `src/verification/` | 执行提交并检查科学结果 |
+
+不要分别手写 Python 字段定义和 JSON Schema。现有 contracts 已按阶段拆分，无需再维护一个包含所有模型的大 `schema.py`。`schema_version` 与 `task_revision` 分开管理：任务内容或验收标准改变后，即使数据格式不变，也应使受影响的下游证据失效。
+
+上述表格和 schema 目录描述的是计划接口。当前 schema 文件仍为空占位文件。已有的 `repo_env_manifest.schema.json` 和 `ALE_Instance.schema.json` 计划在实现时统一为 `environment_manifest.schema.json` 与 `ale_instance.schema.json`；本次文档更新不重命名这些文件。新增 helper 模块和 schema 也尚未实现。
+
+### 批处理身份、重试与产物存储
+
+| 范围 | 执行单位 |
+|---|---|
+| 第 1–6 阶段 | 数据源版本及选定复现目标 |
+| 第 7 阶段 | 一个数据源产生多个任务定义及初始工作区 |
+| 第 8–12 阶段 | 每个任务版本独立推进 |
+| 第 10 阶段内部 | 每个目标 agent 配置下的各次 rollout |
+
+执行记录必须包含 `source_id`、`task_id`（数据源阶段可为空）、`task_revision`、`stage_name`、`attempt_id`，以及输入产物版本和相关配置。rollout 记录还需要绑定被评测模型和 harness。现有 `RunContext`、`StageRun`、`StageFailure` 与 `PipelineRun` 设计承载这些记录。
+
+持久化产物依赖关系，使一个变体失败时仅阻断其下游，同源的其他任务和已成功的数据源准备工作仍可复用。任务、环境或验证器改变后，使受影响的参考结果、评测或打包证据失效，并从最早受影响的阶段恢复。第 12 阶段只接受与当前产物版本绑定且通过验收的证据。
+
+现有按产物类型划分的 `outputs/` 可以保留，但路径或索引必须区分 source、task、revision 和 attempt，并保持内部参考产物对候选 agent 不可访问。大型下载、日志、镜像和参考输出放在运行存储中；Git 仓库仅在 `task_examples/` 保留小型精选示例。
 
 ### 论文质量不等于 ALE 适用性
 
@@ -238,6 +266,10 @@ difficulty:
 
 ```yaml
 task_id: ale_example_000173
+schema_version: "0.1"
+task_revision: 1
+source_baseline_ref: "<validated-source-baseline>"
+task_workspace_ref: "<evaluated-task-workspace-manifest>"
 
 source:
   repository:
@@ -290,7 +322,9 @@ provenance 是强制字段，因为数据发现规则、prompt、模型、环境
 
 ### 开发策略
 
-第一个里程碑应使用约 20–30 组经过人工筛选的高质量 repository–paper pairs 作为 development set。目标是先让所有阶段、contracts、validators、失败路径和重试机制端到端跑通。只有工厂稳定后，才从几十个项目扩展到数百或数千个项目。在下游 contracts 尚不可靠时就收集巨量仓库，只会形成原料库存，而不是可用的 ALE 数据。
+先选一组人工挑选的 repository–paper pair 和一个边界明确的任务，端到端实现 contracts、原始 baseline、任务工作区、参考解回放、验证器、候选 rollout 和打包。随后扩展到约 20–30 组高质量资源作为 development set，验证阶段校验、失败路径、重试和恢复。只有工厂稳定后，才扩展到数百或数千个项目。在下游 contracts 尚不可靠时就收集巨量仓库，只会形成原料库存，而不是可用的 ALE 数据。
+
+保留[代码架构说明](src/README.md)中的 `agents/`、`stages/`、`contracts/` 分工。后续工程准备包括增加 `pyproject.toml`、采用 `src/ale_factory/` 作为可安装包目录，以及在 `.gitignore` 中排除运行产物。这些属于后续实现任务；本次仅更新文档，不移动代码、不重命名 schema，也不修改配置文件。
 
 因此，该项目的三个核心研究问题是：
 
@@ -346,9 +380,9 @@ workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与�
 
 必须记录 commit、数据集、依赖、随机种子、硬件假设与软件版本，使任务生成过程可审计，并避免上游项目的静默更新改变任务。
 
-### 4. 参考复现
+### 4. 原始 baseline 复现
 
-在任务变换前，由可信执行器运行原始工作流，并记录：
+在任务变换前，由第 6 阶段的可信执行器运行选定的原始工作流，产出 `SourceBaselineResult`，并记录：
 
 - 成功执行的命令与中间状态；
 - 输出文件及其 schema；
@@ -358,7 +392,7 @@ workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与�
 - 表格、图像、日志和 checkpoints；
 - 环境与依赖信息。
 
-这些产物构成**私有参考结果（private truth）**，对被评测 agent 保持不可访问。
+这些产物构成数据源级的**私有参考证据**，对被评测 agent 保持不可访问。它们不能代替每个任务变换后由第 8 阶段产生的 `ReferenceResult`。
 
 ### 5. 工作流挖掘与任务拆解
 
