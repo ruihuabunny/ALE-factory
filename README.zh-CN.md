@@ -48,26 +48,241 @@ ALE-factory 将每个可复现的科研项目作为一个**种子环境（seed e
 
 ## 项目结构
 
-仓库沿用现有 `src/` 布局，已建立 Python 文档骨架。每个 Python 文件（包括包的 `__init__.py`）都声明 `Goal`，阶段、agent、contract 和基础模块还说明计划输入、输出与职责。这些文件尚未实现可调用阶段、数据模型、schema 校验或外部服务。
+当前代码仍是带 Goal 的文档骨架；下图按已存在的模块展示预期调用和产物流向，箭头不表示调用逻辑已经实现。目录索引以当前 Git 跟踪的文件和文件夹为准，每个路径均可点击查看。
 
-| 路径 | 当前内容与预期职责 |
+### 代码模块关系
+
+```mermaid
+flowchart TD
+    C["src/cli.py"] --> P["src/pipeline/"]
+    P --> S["src/stages/"]
+    S --> A["src/agents/"]
+    S --> V["src/verification/"]
+    S --> B["src/sandbox/"]
+    S --> E["src/exporters/"]
+    A --> I["src/integrations/"]
+    V --> B
+```
+
+### Contract 与产物流向
+
+```mermaid
+flowchart TD
+    CFG["configs/"] --> P["src/pipeline/"]
+    P --> S["src/stages/"]
+    C["src/contracts/"] -.-> S
+    C --> J["schemas/"]
+    S --> ST["src/storage/"]
+    S --> E["src/exporters/"]
+    ST --> O["outputs/"]
+    E --> O
+```
+
+### 文件与文件夹用途索引
+
+| 文件／文件夹 | 作用 |
 |---|---|
-| [src/cli.py](src/cli.py) | 完整运行、单阶段、状态查询和恢复的 CLI 入口骨架 |
-| [src/agents/](src/agents/) | 语义分析 agent 与被评测 agent 适配器；[prompts/](src/agents/prompts/README.md) 说明后续版本化 prompt 的存放约定 |
-| [src/stages/](src/stages/) | 12 个阶段入口，以及原始 baseline、任务工作区构建子步骤 |
-| [src/contracts/](src/contracts/) | 按阶段组织的数据模型说明，共享记录、语义校验和 schema 导出骨架 |
-| [src/pipeline/](src/pipeline/) | 阶段定义、流程编排、持久化状态与恢复 |
-| [src/integrations/](src/integrations/) | GitHub、论文获取和模型调用接口 |
-| [src/sandbox/](src/sandbox/) | 环境构建、初始工作区、隔离执行和资源策略 |
-| [src/verification/](src/verification/) | 验证器执行、科学结果检查与可靠性审计 |
-| [src/storage/](src/storage/) | 工件数据、身份、版本索引和依赖记录 |
-| [src/exporters/](src/exporters/) | 内部任务包导出，以及对实际下游 ALE contract 的格式适配 |
-| [schemas/](schemas/) | 空 JSON Schema 占位文件，后续从已实现模型生成有效 schema |
-| [configs/](configs/) | pipeline、model、budget 的空配置占位文件 |
-| [outputs/](outputs/) | 按产物类型组织的目录，目前仅含 `.gitkeep` |
-| [task_examples/](task_examples/) 与 [tests/](tests/) | 首个示例和后续实现检查的预留位置 |
+| [.gitignore](.gitignore) | Git 忽略规则，当前仅排除根目录虚拟环境 |
+| [README.md](README.md) | 英文项目设计、结构图和文件用途索引 |
+| [README.zh-CN.md](README.zh-CN.md) | 中文项目设计、结构图和文件用途索引 |
+| [configs/](configs/) | 流水线、模型和资源预算配置占位文件 |
+| [outputs/](outputs/) | 按产物类型组织的生产输出目录 |
+| [schemas/](schemas/) | 交换 schema 空占位文件，后续由已实现模型生成 |
+| [src/](src/) | Python 包骨架与代码架构说明 |
+| [task_examples/](task_examples/) | 小型精选可运行任务示例的预留位置 |
+| [tests/](tests/) | 后续 contract、流水线和评测检查的预留位置 |
 
-两个阶段子步骤分别为第 6 阶段的 [run_source_baseline.py](src/stages/repo_env_building/run_source_baseline.py) 和第 7 阶段的 [build_task_workspace.py](src/stages/task_mining/build_task_workspace.py)。共享 contract 工具为 [common.py](src/contracts/common.py)、[validation.py](src/contracts/validation.py)、[schema_export.py](src/contracts/schema_export.py)。完整阶段对应表和基础模块文件 Goal 见 [src/README.md](src/README.md)。
+<details>
+<summary>入口、说明与子目录</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [src/README.md](src/README.md) | 详细代码职责、阶段对应表和 contract 边界 |
+| [src/__init__.py](src/__init__.py) | 声明 src 包职责：Python 包骨架与代码架构说明；当前不导出运行对象 |
+| [src/agents/](src/agents/) | 语义分析 agent 与被评测 agent 适配器 |
+| [src/cli.py](src/cli.py) | 解析命令行请求，调度完整流程、单阶段、状态查看和恢复 |
+| [src/contracts/](src/contracts/) | 权威数据模型说明、共享记录及 contract 工具 |
+| [src/exporters/](src/exporters/) | 已验收任务导出及交付格式适配 |
+| [src/integrations/](src/integrations/) | 仓库、论文和模型服务接口 |
+| [src/pipeline/](src/pipeline/) | 阶段依赖声明、流程调度与恢复 |
+| [src/sandbox/](src/sandbox/) | 环境构建、初始工作区、隔离执行及预算 |
+| [src/stages/](src/stages/) | 12 个生产阶段及其内部子步骤 |
+| [src/storage/](src/storage/) | 工件存储及版本化执行、依赖索引 |
+| [src/verification/](src/verification/) | 科学结果检查、验证器执行与审计 |
+
+</details>
+
+<details>
+<summary>agents：语义 agent、候选适配与 prompt</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [src/agents/__init__.py](src/agents/__init__.py) | 声明 src/agents 包职责：语义分析 agent 与被评测 agent 适配器；当前不导出运行对象 |
+| [src/agents/candidate_rollouts.py](src/agents/candidate_rollouts.py) | 适配被评测 agent 与 harness，采集受控执行轨迹 |
+| [src/agents/difficulty_quality_filtering.py](src/agents/difficulty_quality_filtering.py) | 诊断 rollout 失败原因并提出修改建议，准入由阶段规则决定 |
+| [src/agents/paper_linking.py](src/agents/paper_linking.py) | 判断论文与实现关系，区分官方、作者和第三方复现 |
+| [src/agents/prompts/](src/agents/prompts/) | 版本化 agent prompt 模板的预留位置 |
+| [src/agents/prompts/README.md](src/agents/prompts/README.md) | prompt 版本、输入输出 contract 与上下文可见范围约定 |
+| [src/agents/quality_suitability_triage.py](src/agents/quality_suitability_triage.py) | 分开评估科研质量与 ALE 任务生产适用性 |
+| [src/agents/reference_reproduction.py](src/agents/reference_reproduction.py) | 寻找可信成功解，并在任务执行限制内回放验证 |
+| [src/agents/repo_discovery.py](src/agents/repo_discovery.py) | 依据证据判断候选仓库的领域相关性和科研贡献 |
+| [src/agents/repo_env_building.py](src/agents/repo_env_building.py) | 诊断环境与原始 baseline 失败，提出有证据的修复方案 |
+| [src/agents/reproducibility_analysis.py](src/agents/reproducibility_analysis.py) | 选择复现目标并分析数据、依赖、实验步骤和预算 |
+| [src/agents/task_mining.py](src/agents/task_mining.py) | 提出任务边界、依赖和变换方案，交由阶段程序构建工作区 |
+| [src/agents/verifier_building.py](src/agents/verifier_building.py) | 设计科学不变量、指标、隐藏测试和交付检查 |
+
+</details>
+
+<details>
+<summary>contracts：数据模型与校验工具</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [src/contracts/__init__.py](src/contracts/__init__.py) | 声明 src/contracts 包职责：权威数据模型说明、共享记录及 contract 工具；当前不导出运行对象 |
+| [src/contracts/candidate_rollouts.py](src/contracts/candidate_rollouts.py) | 描述 RolloutResult：单次候选执行、工件、评分、失败与成本 |
+| [src/contracts/common.py](src/contracts/common.py) | 定义共享工件引用、版本信息和证据记录 |
+| [src/contracts/difficulty_quality_filtering.py](src/contracts/difficulty_quality_filtering.py) | 描述 DifficultyReport：实测难度、质量证据和准入决定 |
+| [src/contracts/license_decision.py](src/contracts/license_decision.py) | 描述 LicenseDecision：各资源的许可证据、准入决定和要求 |
+| [src/contracts/paper_linking.py](src/contracts/paper_linking.py) | 描述 PaperManifest：论文版本、材料引用和实现关系 |
+| [src/contracts/quality_suitability_triage.py](src/contracts/quality_suitability_triage.py) | 描述 SuitabilityReport：科研质量与生产适用性报告 |
+| [src/contracts/reference_reproduction.py](src/contracts/reference_reproduction.py) | 描述 ReferenceResult：成功实现、受限回放及私有参考证据 |
+| [src/contracts/repo_discovery.py](src/contracts/repo_discovery.py) | 描述 RepoManifest：仓库身份、固定版本和来源证据 |
+| [src/contracts/repo_env_building.py](src/contracts/repo_env_building.py) | 描述 EnvironmentManifest 与 SourceBaselineResult：环境及原始实验科学证据 |
+| [src/contracts/reports.py](src/contracts/reports.py) | 描述 FactoryReport，汇总产量、拒绝原因、评测质量和执行成本 |
+| [src/contracts/reproducibility_analysis.py](src/contracts/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
+| [src/contracts/run.py](src/contracts/run.py) | 描述 RunContext、StageRun、StageFailure、PipelineRun，记录身份、尝试、依赖和恢复状态 |
+| [src/contracts/schema_export.py](src/contracts/schema_export.py) | 从权威模型生成 JSON Schema 并维护文件名映射 |
+| [src/contracts/task_mining.py](src/contracts/task_mining.py) | 描述 TaskSpec、TaskGraph、TaskWorkspaceManifest：任务定义、依赖及初始状态 |
+| [src/contracts/task_packaging.py](src/contracts/task_packaging.py) | 描述 ALEInstance：通过验收的版本化任务与公开、私有资源 |
+| [src/contracts/validation.py](src/contracts/validation.py) | 校验阶段输入输出及跨字段、跨产物的一致性 |
+| [src/contracts/verifier_building.py](src/contracts/verifier_building.py) | 描述 VerifierSpec：检查入口、隐藏输入、指标和评分规则 |
+
+</details>
+
+<details>
+<summary>stages：12 个阶段与子步骤</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [src/stages/__init__.py](src/stages/__init__.py) | 声明 src/stages 包职责：12 个生产阶段及其内部子步骤；当前不导出运行对象 |
+| [src/stages/candidate_rollouts/](src/stages/candidate_rollouts/) | 第 10 阶段：隔离运行候选 agent 并记录评测结果 |
+| [src/stages/candidate_rollouts/__init__.py](src/stages/candidate_rollouts/__init__.py) | 声明 src/stages/candidate_rollouts 包职责：第 10 阶段：隔离运行候选 agent 并记录评测结果；当前不导出运行对象 |
+| [src/stages/candidate_rollouts/run_rollouts.py](src/stages/candidate_rollouts/run_rollouts.py) | 隔离运行候选 agent 并记录评测结果；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/difficulty_quality_filtering/](src/stages/difficulty_quality_filtering/) | 第 11 阶段：按实测结果执行难度与质量准入 |
+| [src/stages/difficulty_quality_filtering/__init__.py](src/stages/difficulty_quality_filtering/__init__.py) | 声明 src/stages/difficulty_quality_filtering 包职责：第 11 阶段：按实测结果执行难度与质量准入；当前不导出运行对象 |
+| [src/stages/difficulty_quality_filtering/filter_difficulty_quality.py](src/stages/difficulty_quality_filtering/filter_difficulty_quality.py) | 按实测结果执行难度与质量准入；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/license_gate/](src/stages/license_gate/) | 第 2 阶段：按策略执行资源许可准入 |
+| [src/stages/license_gate/__init__.py](src/stages/license_gate/__init__.py) | 声明 src/stages/license_gate 包职责：第 2 阶段：按策略执行资源许可准入；当前不导出运行对象 |
+| [src/stages/license_gate/hard_license_gate.py](src/stages/license_gate/hard_license_gate.py) | 按确定性策略校验许可证据、输出准入决定并阻断未通过资源 |
+| [src/stages/paper_linking/](src/stages/paper_linking/) | 第 3 阶段：关联仓库、论文版本及研究材料 |
+| [src/stages/paper_linking/__init__.py](src/stages/paper_linking/__init__.py) | 声明 src/stages/paper_linking 包职责：第 3 阶段：关联仓库、论文版本及研究材料；当前不导出运行对象 |
+| [src/stages/paper_linking/link_paper.py](src/stages/paper_linking/link_paper.py) | 关联仓库、论文版本及研究材料；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/quality_suitability_triage/](src/stages/quality_suitability_triage/) | 第 4 阶段：分别评估科研质量与任务生产适用性 |
+| [src/stages/quality_suitability_triage/__init__.py](src/stages/quality_suitability_triage/__init__.py) | 声明 src/stages/quality_suitability_triage 包职责：第 4 阶段：分别评估科研质量与任务生产适用性；当前不导出运行对象 |
+| [src/stages/quality_suitability_triage/check_quality_suitability.py](src/stages/quality_suitability_triage/check_quality_suitability.py) | 分别评估科研质量与任务生产适用性；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | 第 8 阶段：为每个任务变体寻找并回放成功解 |
+| [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | 声明 src/stages/reference_reproduction 包职责：第 8 阶段：为每个任务变体寻找并回放成功解；当前不导出运行对象 |
+| [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | 为每个任务变体寻找并回放成功解；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/repo_discovery/](src/stages/repo_discovery/) | 第 1 阶段：发现候选仓库并固定版本 |
+| [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | 声明 src/stages/repo_discovery 包职责：第 1 阶段：发现候选仓库并固定版本；当前不导出运行对象 |
+| [src/stages/repo_discovery/discover.py](src/stages/repo_discovery/discover.py) | 发现候选仓库并固定版本；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/repo_env_building/](src/stages/repo_env_building/) | 第 6 阶段：构建数据源环境并验证原始 baseline |
+| [src/stages/repo_env_building/__init__.py](src/stages/repo_env_building/__init__.py) | 声明 src/stages/repo_env_building 包职责：第 6 阶段：构建数据源环境并验证原始 baseline；当前不导出运行对象 |
+| [src/stages/repo_env_building/build_repo_env.py](src/stages/repo_env_building/build_repo_env.py) | 构建数据源环境并验证原始 baseline；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/repo_env_building/run_source_baseline.py](src/stages/repo_env_building/run_source_baseline.py) | 第 6 阶段子步骤：执行并验收选定原始实验 |
+| [src/stages/reproducibility_analysis/](src/stages/reproducibility_analysis/) | 第 5 阶段：选择有限的科学复现目标并制定计划 |
+| [src/stages/reproducibility_analysis/__init__.py](src/stages/reproducibility_analysis/__init__.py) | 声明 src/stages/reproducibility_analysis 包职责：第 5 阶段：选择有限的科学复现目标并制定计划；当前不导出运行对象 |
+| [src/stages/reproducibility_analysis/reproducibility_analysis.py](src/stages/reproducibility_analysis/reproducibility_analysis.py) | 选择有限的科学复现目标并制定计划；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/task_mining/](src/stages/task_mining/) | 第 7 阶段：挖掘任务变体并实际构建初始工作区 |
+| [src/stages/task_mining/__init__.py](src/stages/task_mining/__init__.py) | 声明 src/stages/task_mining 包职责：第 7 阶段：挖掘任务变体并实际构建初始工作区；当前不导出运行对象 |
+| [src/stages/task_mining/build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) | 第 7 阶段子步骤：调用沙箱构建任务初始状态并登记 manifest |
+| [src/stages/task_mining/propose_tasks.py](src/stages/task_mining/propose_tasks.py) | 挖掘任务变体并实际构建初始工作区；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/task_packaging/](src/stages/task_packaging/) | 第 12 阶段：将通过验收的任务打包并隔离公开与私有资源 |
+| [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 12 阶段：将通过验收的任务打包并隔离公开与私有资源；当前不导出运行对象 |
+| [src/stages/task_packaging/package_instance.py](src/stages/task_packaging/package_instance.py) | 确定性装配已验收资源，核对版本并隔离公开任务与私有评测资源 |
+| [src/stages/verifier_building/](src/stages/verifier_building/) | 第 9 阶段：构建并审计科学结果验证器 |
+| [src/stages/verifier_building/__init__.py](src/stages/verifier_building/__init__.py) | 声明 src/stages/verifier_building 包职责：第 9 阶段：构建并审计科学结果验证器；当前不导出运行对象 |
+| [src/stages/verifier_building/build_verifier.py](src/stages/verifier_building/build_verifier.py) | 构建并审计科学结果验证器；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+
+</details>
+
+<details>
+<summary>基础层：pipeline、integrations、sandbox、verification、storage、exporters</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [src/exporters/__init__.py](src/exporters/__init__.py) | 声明 src/exporters 包职责：已验收任务导出及交付格式适配；当前不导出运行对象 |
+| [src/exporters/ale.py](src/exporters/ale.py) | 依据实际下游规范转换 ALE 交付格式 |
+| [src/exporters/internal.py](src/exporters/internal.py) | 导出已验收的内部任务包、清单及分离的资源 |
+| [src/integrations/__init__.py](src/integrations/__init__.py) | 声明 src/integrations 包职责：仓库、论文和模型服务接口；当前不导出运行对象 |
+| [src/integrations/github.py](src/integrations/github.py) | 获取固定版本的仓库元数据、代码快照和资源证据 |
+| [src/integrations/model_client.py](src/integrations/model_client.py) | 统一模型调用、结构化输出候选、调用成本和失败记录 |
+| [src/integrations/papers.py](src/integrations/papers.py) | 提取论文标识并获取版本化论文与研究材料 |
+| [src/pipeline/__init__.py](src/pipeline/__init__.py) | 声明 src/pipeline 包职责：阶段依赖声明、流程调度与恢复；当前不导出运行对象 |
+| [src/pipeline/runner.py](src/pipeline/runner.py) | 编排数据源准备、任务派生和各任务的独立评测 |
+| [src/pipeline/stages.py](src/pipeline/stages.py) | 声明阶段入口、输入输出、执行粒度、依赖和重试条件 |
+| [src/pipeline/state.py](src/pipeline/state.py) | 管理尝试状态、依赖失效、重试和恢复范围 |
+| [src/sandbox/__init__.py](src/sandbox/__init__.py) | 声明 src/sandbox 包职责：环境构建、初始工作区、隔离执行及预算；当前不导出运行对象 |
+| [src/sandbox/builder.py](src/sandbox/builder.py) | 构建可复现的数据源环境和必要的任务专用环境 |
+| [src/sandbox/resources.py](src/sandbox/resources.py) | 将时间、算力、网络和访问策略转换为后端执行限制 |
+| [src/sandbox/runner.py](src/sandbox/runner.py) | 在指定隔离上下文中执行受限命令并采集运行证据 |
+| [src/sandbox/workspace.py](src/sandbox/workspace.py) | 应用任务变换，固定初始工作区，并创建隔离恢复副本 |
+| [src/storage/__init__.py](src/storage/__init__.py) | 声明 src/storage 包职责：工件存储及版本化执行、依赖索引；当前不导出运行对象 |
+| [src/storage/artifacts.py](src/storage/artifacts.py) | 存取版本化工件并区分公开资源和内部参考证据 |
+| [src/storage/registry.py](src/storage/registry.py) | 持久化 source、task revision、attempt 和工件依赖索引 |
+| [src/verification/__init__.py](src/verification/__init__.py) | 声明 src/verification 包职责：科学结果检查、验证器执行与审计；当前不导出运行对象 |
+| [src/verification/audit.py](src/verification/audit.py) | 通过参考解、错误样例、重复执行和隔离检查审计评测可靠性 |
+| [src/verification/checks.py](src/verification/checks.py) | 评估交付文件、科学不变量、数值指标和资源要求 |
+| [src/verification/runner.py](src/verification/runner.py) | 运行私有验证器并将结果绑定到提交和任务版本 |
+
+</details>
+
+<details>
+<summary>configs：三个配置文件</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [configs/budgets.yaml](configs/budgets.yaml) | 模型调用及沙箱资源预算的空配置占位 |
+| [configs/models.yaml](configs/models.yaml) | 工厂 agent 与被评测模型、harness 设置的空配置占位 |
+| [configs/pipeline.yaml](configs/pipeline.yaml) | 数据源选择、启用阶段和执行策略的空配置占位 |
+
+</details>
+
+<details>
+<summary>schemas 与 outputs：逐项 schema、输出目录及占位文件</summary>
+
+所有 JSON Schema 文件仍为空占位，后续由 `src/contracts/schema_export.py` 从已实现模型生成。各输出目录当前仅有 `.gitkeep`，其作用是让 Git 保留空目录；表内记录描述预期产物，目前没有生产数据。
+
+| Schema 文件 | 输出目录与占位文件 | 对应数据的作用 |
+|---|---|---|
+| [schemas/ale_instance.schema.json](schemas/ale_instance.schema.json) | [outputs/ale_instance/](outputs/ale_instance/); [outputs/ale_instance/.gitkeep](outputs/ale_instance/.gitkeep) | ALEInstance 输出目录：通过验收且区分公开、私有资源的任务包 |
+| [schemas/difficulty_report.schema.json](schemas/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | DifficultyReport 输出目录：有效 rollout 统计与任务准入决定 |
+| [schemas/environment_manifest.schema.json](schemas/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | EnvironmentManifest 输出目录：固定环境、依赖、安装方式和资源策略 |
+| [schemas/license_decision.schema.json](schemas/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | LicenseDecision 输出目录：按资源记录的准入决定及附带要求 |
+| [schemas/paper_manifest.schema.json](schemas/paper_manifest.schema.json) | [outputs/paper_manifest/](outputs/paper_manifest/); [outputs/paper_manifest/.gitkeep](outputs/paper_manifest/.gitkeep) | PaperManifest 输出目录：论文版本及仓库与论文的关联证据 |
+| [schemas/reference_result.schema.json](schemas/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | ReferenceResult 输出目录：任务成功解及私有回放证据 |
+| [schemas/repo_manifest.schema.json](schemas/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | RepoManifest 输出目录：固定版本的仓库身份、来源信息与证据 |
+| [schemas/reproduction_plan.schema.json](schemas/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | ReproductionPlan 输出目录：选定实验、命令、指标和资源假设 |
+| [schemas/rollout_result.schema.json](schemas/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | RolloutResult 输出目录：一次候选执行的工件、评分、失败情况和成本 |
+| [schemas/source_baseline_result.schema.json](schemas/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | SourceBaselineResult 输出目录：原始实验结果与科学验收证据 |
+| [schemas/suitability_report.schema.json](schemas/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | SuitabilityReport 输出目录：分开记录科研质量与 ALE 适用性评估 |
+| [schemas/task_spec.schema.json](schemas/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | TaskSpec 输出目录：任务目标、公开输入、交付要求和验收标准 |
+| [schemas/task_workspace_manifest.schema.json](schemas/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | TaskWorkspaceManifest 输出目录：已应用变换、实际环境、初始状态和恢复方法 |
+| [schemas/verifier_spec.schema.json](schemas/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | VerifierSpec 输出目录：可执行检查、隐藏输入、数值标准和评分策略 |
+
+</details>
+
+<details>
+<summary>task_examples 与 tests：示例和测试占位</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [task_examples/.gitkeep](task_examples/.gitkeep) | 保留空的示例目录，目前尚无任务示例 |
+| [tests/.gitkeep](tests/.gitkeep) | 保留空的测试目录，目前尚无运行测试 |
+
+</details>
+
+阶段之间的输入输出和实现边界详见 [src/README.md](src/README.md)。`__init__.py` 只声明所在包的职责，目前不导入或导出运行对象；配置文件为空，示例和测试目录也仍为占位。
 
 ## 拟议生产流程
 

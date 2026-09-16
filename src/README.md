@@ -6,6 +6,34 @@
 
 当前骨架保留 12 个顶层阶段，已补齐原始 baseline 执行、任务工作区构建、共享 contract 工具和各基础层文件。所有 Python 文件（含 `__init__.py`）都用模块 docstring 写明 `Goal`；相关旧文件的输入输出说明已同步。文件存在不代表类型或功能已经实现，schema 仍为空占位文件。
 
+## 当前代码结构图
+
+结构图使用已存在的模块路径。箭头表示职责设计中的调用或数据依赖，当前各 Python 文件仍为 docstring 骨架。
+
+```mermaid
+flowchart TD
+    C["src/cli.py"] --> P["src/pipeline/"]
+    P --> S["src/stages/"]
+    S --> A["src/agents/"]
+    S --> V["src/verification/"]
+    S --> B["src/sandbox/"]
+    S --> E["src/exporters/"]
+    A --> I["src/integrations/"]
+    V --> B
+```
+
+```mermaid
+flowchart TD
+    CFG["configs/"] --> P["src/pipeline/"]
+    P --> S["src/stages/"]
+    C["src/contracts/"] -.-> S
+    C --> J["schemas/"]
+    S --> ST["src/storage/"]
+    S --> E["src/exporters/"]
+    ST --> O["outputs/"]
+    E --> O
+```
+
 ## 三层职责
 
 - `agents/`：负责需要语义判断的分析、方案生成和失败诊断，以及被评测 agent 的调用适配。
@@ -112,36 +140,154 @@
 每个阶段后续都需要实现：验证输入、输出符合 contract 的产物或 `StageFailure`、记录全部上游产物版本、记录 agent/prompt/toolchain/pipeline 版本、保存判断证据和置信度、支持独立重试，以及在强制准入失败时阻止下游继续执行。
 参考实现、预期结果和隐藏测试属于私有资源，不得进入被评测 agent 的公开输入。
 
-## 基础模块文件与 Goal
+## 每个代码文件与文件夹的作用
 
-以下文件均已创建 docstring 骨架，各基础包的 `__init__.py` 也说明包职责，不导入或导出未实现对象。
+下面逐项列出 `src/` 内当前存在的文件和子目录，包括每个包的 `__init__.py`。每个 Python 文件都保留模块 Goal；职责说明不代表对应类型、函数或服务已经实现。根目录的配置、schema 和输出目录见[中文总览](../README.zh-CN.md#项目结构)或[英文总览](../README.md#repository-structure)。
 
-| 文件 | Goal |
+<details>
+<summary>入口、说明与子目录</summary>
+
+| 文件／文件夹 | 作用 |
 |---|---|
-| [contracts/common.py](contracts/common.py) | 定义共享工件引用、版本和证据记录 |
-| [contracts/validation.py](contracts/validation.py) | 校验阶段边界的数据和跨产物一致性 |
-| [contracts/schema_export.py](contracts/schema_export.py) | 从唯一权威模型生成 JSON Schema |
-| [pipeline/stages.py](pipeline/stages.py) | 声明 12 个阶段的输入、输出、执行粒度、依赖与重试条件 |
-| [pipeline/runner.py](pipeline/runner.py) | 编排数据源准备、任务派生和独立任务评测 |
-| [pipeline/state.py](pipeline/state.py) | 管理状态、重试、版本失效和恢复范围 |
-| [integrations/github.py](integrations/github.py) | 获取固定版本的仓库元数据和科研代码资源 |
-| [integrations/papers.py](integrations/papers.py) | 获取论文标识、版本和研究材料 |
-| [integrations/model_client.py](integrations/model_client.py) | 统一工厂 agent 的模型调用、结构化输出与调用成本记录 |
-| [sandbox/builder.py](sandbox/builder.py) | 构建数据源环境及必要的任务专用环境 |
-| [sandbox/workspace.py](sandbox/workspace.py) | 应用任务变换并固定、恢复初始工作区 |
-| [sandbox/runner.py](sandbox/runner.py) | 在隔离环境内运行受预算约束的命令并记录证据 |
-| [sandbox/resources.py](sandbox/resources.py) | 将资源、网络和访问策略转换为执行限制 |
-| [verification/runner.py](verification/runner.py) | 使用私有验证器评估特定提交并绑定版本 |
-| [verification/checks.py](verification/checks.py) | 检查交付文件、科学不变量、指标及资源要求 |
-| [verification/audit.py](verification/audit.py) | 通过参考解、错误样例和隔离检查审计验证器可靠性 |
-| [storage/registry.py](storage/registry.py) | 持久化 source、task、attempt 和工件依赖索引 |
-| [storage/artifacts.py](storage/artifacts.py) | 存取版本化工件，区分公开资源与内部证据 |
-| [exporters/internal.py](exporters/internal.py) | 导出通过验收的内部任务包和资源清单 |
-| [exporters/ale.py](exporters/ale.py) | 按实际提供的下游 ALE schema 转换交付格式 |
-| [stages/repo_env_building/run_source_baseline.py](stages/repo_env_building/run_source_baseline.py) | 在第 6 阶段验证选定原始实验的科学结果 |
-| [stages/task_mining/build_task_workspace.py](stages/task_mining/build_task_workspace.py) | 在第 7 阶段构建并登记具体任务的初始工作区 |
+| [README.md](README.md) | 详细代码职责、阶段对应表和 contract 边界 |
+| [__init__.py](__init__.py) | 声明 src 包职责：Python 包骨架与代码架构说明；当前不导出运行对象 |
+| [agents/](agents/) | 语义分析 agent 与被评测 agent 适配器 |
+| [cli.py](cli.py) | 解析命令行请求，调度完整流程、单阶段、状态查看和恢复 |
+| [contracts/](contracts/) | 权威数据模型说明、共享记录及 contract 工具 |
+| [exporters/](exporters/) | 已验收任务导出及交付格式适配 |
+| [integrations/](integrations/) | 仓库、论文和模型服务接口 |
+| [pipeline/](pipeline/) | 阶段依赖声明、流程调度与恢复 |
+| [sandbox/](sandbox/) | 环境构建、初始工作区、隔离执行及预算 |
+| [stages/](stages/) | 12 个生产阶段及其内部子步骤 |
+| [storage/](storage/) | 工件存储及版本化执行、依赖索引 |
+| [verification/](verification/) | 科学结果检查、验证器执行与审计 |
 
-[agents/prompts/README.md](agents/prompts/README.md) 说明后续版本化 prompt 的存放和上下文要求；目前尚无可执行 prompt 模板。`exporters/ale.py` 的骨架不代表已经兼容任何官方 ALE 格式，实际映射取决于交付方提供的 schema。
+</details>
+
+<details>
+<summary>agents：语义 agent、候选适配与 prompt</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [agents/__init__.py](agents/__init__.py) | 声明 src/agents 包职责：语义分析 agent 与被评测 agent 适配器；当前不导出运行对象 |
+| [agents/candidate_rollouts.py](agents/candidate_rollouts.py) | 适配被评测 agent 与 harness，采集受控执行轨迹 |
+| [agents/difficulty_quality_filtering.py](agents/difficulty_quality_filtering.py) | 诊断 rollout 失败原因并提出修改建议，准入由阶段规则决定 |
+| [agents/paper_linking.py](agents/paper_linking.py) | 判断论文与实现关系，区分官方、作者和第三方复现 |
+| [agents/prompts/](agents/prompts/) | 版本化 agent prompt 模板的预留位置 |
+| [agents/prompts/README.md](agents/prompts/README.md) | prompt 版本、输入输出 contract 与上下文可见范围约定 |
+| [agents/quality_suitability_triage.py](agents/quality_suitability_triage.py) | 分开评估科研质量与 ALE 任务生产适用性 |
+| [agents/reference_reproduction.py](agents/reference_reproduction.py) | 寻找可信成功解，并在任务执行限制内回放验证 |
+| [agents/repo_discovery.py](agents/repo_discovery.py) | 依据证据判断候选仓库的领域相关性和科研贡献 |
+| [agents/repo_env_building.py](agents/repo_env_building.py) | 诊断环境与原始 baseline 失败，提出有证据的修复方案 |
+| [agents/reproducibility_analysis.py](agents/reproducibility_analysis.py) | 选择复现目标并分析数据、依赖、实验步骤和预算 |
+| [agents/task_mining.py](agents/task_mining.py) | 提出任务边界、依赖和变换方案，交由阶段程序构建工作区 |
+| [agents/verifier_building.py](agents/verifier_building.py) | 设计科学不变量、指标、隐藏测试和交付检查 |
+
+</details>
+
+<details>
+<summary>contracts：数据模型与校验工具</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [contracts/__init__.py](contracts/__init__.py) | 声明 src/contracts 包职责：权威数据模型说明、共享记录及 contract 工具；当前不导出运行对象 |
+| [contracts/candidate_rollouts.py](contracts/candidate_rollouts.py) | 描述 RolloutResult：单次候选执行、工件、评分、失败与成本 |
+| [contracts/common.py](contracts/common.py) | 定义共享工件引用、版本信息和证据记录 |
+| [contracts/difficulty_quality_filtering.py](contracts/difficulty_quality_filtering.py) | 描述 DifficultyReport：实测难度、质量证据和准入决定 |
+| [contracts/license_decision.py](contracts/license_decision.py) | 描述 LicenseDecision：各资源的许可证据、准入决定和要求 |
+| [contracts/paper_linking.py](contracts/paper_linking.py) | 描述 PaperManifest：论文版本、材料引用和实现关系 |
+| [contracts/quality_suitability_triage.py](contracts/quality_suitability_triage.py) | 描述 SuitabilityReport：科研质量与生产适用性报告 |
+| [contracts/reference_reproduction.py](contracts/reference_reproduction.py) | 描述 ReferenceResult：成功实现、受限回放及私有参考证据 |
+| [contracts/repo_discovery.py](contracts/repo_discovery.py) | 描述 RepoManifest：仓库身份、固定版本和来源证据 |
+| [contracts/repo_env_building.py](contracts/repo_env_building.py) | 描述 EnvironmentManifest 与 SourceBaselineResult：环境及原始实验科学证据 |
+| [contracts/reports.py](contracts/reports.py) | 描述 FactoryReport，汇总产量、拒绝原因、评测质量和执行成本 |
+| [contracts/reproducibility_analysis.py](contracts/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
+| [contracts/run.py](contracts/run.py) | 描述 RunContext、StageRun、StageFailure、PipelineRun，记录身份、尝试、依赖和恢复状态 |
+| [contracts/schema_export.py](contracts/schema_export.py) | 从权威模型生成 JSON Schema 并维护文件名映射 |
+| [contracts/task_mining.py](contracts/task_mining.py) | 描述 TaskSpec、TaskGraph、TaskWorkspaceManifest：任务定义、依赖及初始状态 |
+| [contracts/task_packaging.py](contracts/task_packaging.py) | 描述 ALEInstance：通过验收的版本化任务与公开、私有资源 |
+| [contracts/validation.py](contracts/validation.py) | 校验阶段输入输出及跨字段、跨产物的一致性 |
+| [contracts/verifier_building.py](contracts/verifier_building.py) | 描述 VerifierSpec：检查入口、隐藏输入、指标和评分规则 |
+
+</details>
+
+<details>
+<summary>stages：12 个阶段与子步骤</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [stages/__init__.py](stages/__init__.py) | 声明 src/stages 包职责：12 个生产阶段及其内部子步骤；当前不导出运行对象 |
+| [stages/candidate_rollouts/](stages/candidate_rollouts/) | 第 10 阶段：隔离运行候选 agent 并记录评测结果 |
+| [stages/candidate_rollouts/__init__.py](stages/candidate_rollouts/__init__.py) | 声明 src/stages/candidate_rollouts 包职责：第 10 阶段：隔离运行候选 agent 并记录评测结果；当前不导出运行对象 |
+| [stages/candidate_rollouts/run_rollouts.py](stages/candidate_rollouts/run_rollouts.py) | 隔离运行候选 agent 并记录评测结果；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/difficulty_quality_filtering/](stages/difficulty_quality_filtering/) | 第 11 阶段：按实测结果执行难度与质量准入 |
+| [stages/difficulty_quality_filtering/__init__.py](stages/difficulty_quality_filtering/__init__.py) | 声明 src/stages/difficulty_quality_filtering 包职责：第 11 阶段：按实测结果执行难度与质量准入；当前不导出运行对象 |
+| [stages/difficulty_quality_filtering/filter_difficulty_quality.py](stages/difficulty_quality_filtering/filter_difficulty_quality.py) | 按实测结果执行难度与质量准入；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/license_gate/](stages/license_gate/) | 第 2 阶段：按策略执行资源许可准入 |
+| [stages/license_gate/__init__.py](stages/license_gate/__init__.py) | 声明 src/stages/license_gate 包职责：第 2 阶段：按策略执行资源许可准入；当前不导出运行对象 |
+| [stages/license_gate/hard_license_gate.py](stages/license_gate/hard_license_gate.py) | 按确定性策略校验许可证据、输出准入决定并阻断未通过资源 |
+| [stages/paper_linking/](stages/paper_linking/) | 第 3 阶段：关联仓库、论文版本及研究材料 |
+| [stages/paper_linking/__init__.py](stages/paper_linking/__init__.py) | 声明 src/stages/paper_linking 包职责：第 3 阶段：关联仓库、论文版本及研究材料；当前不导出运行对象 |
+| [stages/paper_linking/link_paper.py](stages/paper_linking/link_paper.py) | 关联仓库、论文版本及研究材料；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/quality_suitability_triage/](stages/quality_suitability_triage/) | 第 4 阶段：分别评估科研质量与任务生产适用性 |
+| [stages/quality_suitability_triage/__init__.py](stages/quality_suitability_triage/__init__.py) | 声明 src/stages/quality_suitability_triage 包职责：第 4 阶段：分别评估科研质量与任务生产适用性；当前不导出运行对象 |
+| [stages/quality_suitability_triage/check_quality_suitability.py](stages/quality_suitability_triage/check_quality_suitability.py) | 分别评估科研质量与任务生产适用性；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/reference_reproduction/](stages/reference_reproduction/) | 第 8 阶段：为每个任务变体寻找并回放成功解 |
+| [stages/reference_reproduction/__init__.py](stages/reference_reproduction/__init__.py) | 声明 src/stages/reference_reproduction 包职责：第 8 阶段：为每个任务变体寻找并回放成功解；当前不导出运行对象 |
+| [stages/reference_reproduction/ref_reproduction_trajectory.py](stages/reference_reproduction/ref_reproduction_trajectory.py) | 为每个任务变体寻找并回放成功解；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/repo_discovery/](stages/repo_discovery/) | 第 1 阶段：发现候选仓库并固定版本 |
+| [stages/repo_discovery/__init__.py](stages/repo_discovery/__init__.py) | 声明 src/stages/repo_discovery 包职责：第 1 阶段：发现候选仓库并固定版本；当前不导出运行对象 |
+| [stages/repo_discovery/discover.py](stages/repo_discovery/discover.py) | 发现候选仓库并固定版本；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/repo_env_building/](stages/repo_env_building/) | 第 6 阶段：构建数据源环境并验证原始 baseline |
+| [stages/repo_env_building/__init__.py](stages/repo_env_building/__init__.py) | 声明 src/stages/repo_env_building 包职责：第 6 阶段：构建数据源环境并验证原始 baseline；当前不导出运行对象 |
+| [stages/repo_env_building/build_repo_env.py](stages/repo_env_building/build_repo_env.py) | 构建数据源环境并验证原始 baseline；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/repo_env_building/run_source_baseline.py](stages/repo_env_building/run_source_baseline.py) | 第 6 阶段子步骤：执行并验收选定原始实验 |
+| [stages/reproducibility_analysis/](stages/reproducibility_analysis/) | 第 5 阶段：选择有限的科学复现目标并制定计划 |
+| [stages/reproducibility_analysis/__init__.py](stages/reproducibility_analysis/__init__.py) | 声明 src/stages/reproducibility_analysis 包职责：第 5 阶段：选择有限的科学复现目标并制定计划；当前不导出运行对象 |
+| [stages/reproducibility_analysis/reproducibility_analysis.py](stages/reproducibility_analysis/reproducibility_analysis.py) | 选择有限的科学复现目标并制定计划；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/task_mining/](stages/task_mining/) | 第 7 阶段：挖掘任务变体并实际构建初始工作区 |
+| [stages/task_mining/__init__.py](stages/task_mining/__init__.py) | 声明 src/stages/task_mining 包职责：第 7 阶段：挖掘任务变体并实际构建初始工作区；当前不导出运行对象 |
+| [stages/task_mining/build_task_workspace.py](stages/task_mining/build_task_workspace.py) | 第 7 阶段子步骤：调用沙箱构建任务初始状态并登记 manifest |
+| [stages/task_mining/propose_tasks.py](stages/task_mining/propose_tasks.py) | 挖掘任务变体并实际构建初始工作区；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [stages/task_packaging/](stages/task_packaging/) | 第 12 阶段：将通过验收的任务打包并隔离公开与私有资源 |
+| [stages/task_packaging/__init__.py](stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 12 阶段：将通过验收的任务打包并隔离公开与私有资源；当前不导出运行对象 |
+| [stages/task_packaging/package_instance.py](stages/task_packaging/package_instance.py) | 确定性装配已验收资源，核对版本并隔离公开任务与私有评测资源 |
+| [stages/verifier_building/](stages/verifier_building/) | 第 9 阶段：构建并审计科学结果验证器 |
+| [stages/verifier_building/__init__.py](stages/verifier_building/__init__.py) | 声明 src/stages/verifier_building 包职责：第 9 阶段：构建并审计科学结果验证器；当前不导出运行对象 |
+| [stages/verifier_building/build_verifier.py](stages/verifier_building/build_verifier.py) | 构建并审计科学结果验证器；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+
+</details>
+
+<details>
+<summary>基础层：pipeline、integrations、sandbox、verification、storage、exporters</summary>
+
+| 文件／文件夹 | 作用 |
+|---|---|
+| [exporters/__init__.py](exporters/__init__.py) | 声明 src/exporters 包职责：已验收任务导出及交付格式适配；当前不导出运行对象 |
+| [exporters/ale.py](exporters/ale.py) | 依据实际下游规范转换 ALE 交付格式 |
+| [exporters/internal.py](exporters/internal.py) | 导出已验收的内部任务包、清单及分离的资源 |
+| [integrations/__init__.py](integrations/__init__.py) | 声明 src/integrations 包职责：仓库、论文和模型服务接口；当前不导出运行对象 |
+| [integrations/github.py](integrations/github.py) | 获取固定版本的仓库元数据、代码快照和资源证据 |
+| [integrations/model_client.py](integrations/model_client.py) | 统一模型调用、结构化输出候选、调用成本和失败记录 |
+| [integrations/papers.py](integrations/papers.py) | 提取论文标识并获取版本化论文与研究材料 |
+| [pipeline/__init__.py](pipeline/__init__.py) | 声明 src/pipeline 包职责：阶段依赖声明、流程调度与恢复；当前不导出运行对象 |
+| [pipeline/runner.py](pipeline/runner.py) | 编排数据源准备、任务派生和各任务的独立评测 |
+| [pipeline/stages.py](pipeline/stages.py) | 声明阶段入口、输入输出、执行粒度、依赖和重试条件 |
+| [pipeline/state.py](pipeline/state.py) | 管理尝试状态、依赖失效、重试和恢复范围 |
+| [sandbox/__init__.py](sandbox/__init__.py) | 声明 src/sandbox 包职责：环境构建、初始工作区、隔离执行及预算；当前不导出运行对象 |
+| [sandbox/builder.py](sandbox/builder.py) | 构建可复现的数据源环境和必要的任务专用环境 |
+| [sandbox/resources.py](sandbox/resources.py) | 将时间、算力、网络和访问策略转换为后端执行限制 |
+| [sandbox/runner.py](sandbox/runner.py) | 在指定隔离上下文中执行受限命令并采集运行证据 |
+| [sandbox/workspace.py](sandbox/workspace.py) | 应用任务变换，固定初始工作区，并创建隔离恢复副本 |
+| [storage/__init__.py](storage/__init__.py) | 声明 src/storage 包职责：工件存储及版本化执行、依赖索引；当前不导出运行对象 |
+| [storage/artifacts.py](storage/artifacts.py) | 存取版本化工件并区分公开资源和内部参考证据 |
+| [storage/registry.py](storage/registry.py) | 持久化 source、task revision、attempt 和工件依赖索引 |
+| [verification/__init__.py](verification/__init__.py) | 声明 src/verification 包职责：科学结果检查、验证器执行与审计；当前不导出运行对象 |
+| [verification/audit.py](verification/audit.py) | 通过参考解、错误样例、重复执行和隔离检查审计评测可靠性 |
+| [verification/checks.py](verification/checks.py) | 评估交付文件、科学不变量、数值指标和资源要求 |
+| [verification/runner.py](verification/runner.py) | 运行私有验证器并将结果绑定到提交和任务版本 |
+
+</details>
 
 ## 命名约定
 

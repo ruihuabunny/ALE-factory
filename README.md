@@ -56,26 +56,241 @@ Real projects provide **realism**; controlled transformations and mutations prov
 
 ## Repository structure
 
-The repository contains Python documentation scaffolds following the existing `src/` layout. Every Python file, including package initializers, declares its `Goal`; stage, agent, contract, and infrastructure files also describe their planned inputs, outputs, and responsibilities. These files do not yet implement callable stages, models, schema validation, or external services.
+The code remains a goal-documented scaffold. The diagrams use existing modules to show intended calls and artifact flow; arrows do not imply implemented runtime behavior. The catalog below lists the currently tracked files and directories, with a link and purpose for every path.
 
-| Path | Current contents and intended role |
+### Code module relationships
+
+```mermaid
+flowchart TD
+    C["src/cli.py"] --> P["src/pipeline/"]
+    P --> S["src/stages/"]
+    S --> A["src/agents/"]
+    S --> V["src/verification/"]
+    S --> B["src/sandbox/"]
+    S --> E["src/exporters/"]
+    A --> I["src/integrations/"]
+    V --> B
+```
+
+### Contract and artifact flow
+
+```mermaid
+flowchart TD
+    CFG["configs/"] --> P["src/pipeline/"]
+    P --> S["src/stages/"]
+    C["src/contracts/"] -.-> S
+    C --> J["schemas/"]
+    S --> ST["src/storage/"]
+    S --> E["src/exporters/"]
+    ST --> O["outputs/"]
+    E --> O
+```
+
+### File and directory reference
+
+| File / directory | Purpose |
 |---|---|
-| [src/cli.py](src/cli.py) | CLI entry-point scaffold for full runs, individual stages, status, and recovery |
-| [src/agents/](src/agents/) | Semantic agents and the evaluated-agent adapter; [prompts/](src/agents/prompts/README.md) documents future versioned prompt assets |
-| [src/stages/](src/stages/) | Twelve stage entry points plus source-baseline and workspace-construction substeps |
-| [src/contracts/](src/contracts/) | Per-stage model descriptions, shared records, consistency validation, and schema-export scaffolds |
-| [src/pipeline/](src/pipeline/) | Stage definitions, orchestration, and persisted-state recovery |
-| [src/integrations/](src/integrations/) | GitHub, paper retrieval, and model-call interfaces |
-| [src/sandbox/](src/sandbox/) | Environment building, initial workspaces, isolated execution, and resource policies |
-| [src/verification/](src/verification/) | Verifier execution, scientific checks, and reliability audits |
-| [src/storage/](src/storage/) | Artifact data, identities, version indexes, and dependency records |
-| [src/exporters/](src/exporters/) | Internal bundle export and adaptation to a supplied downstream ALE contract |
-| [schemas/](schemas/) | Empty JSON Schema placeholders; valid schemas will be generated from implemented models |
-| [configs/](configs/) | Empty pipeline, model, and budget configuration placeholders |
-| [outputs/](outputs/) | Artifact-type directories containing only `.gitkeep` placeholders |
-| [task_examples/](task_examples/) and [tests/](tests/) | Reserved locations for a first example and later implementation checks |
+| [.gitignore](.gitignore) | Git exclusion rules; currently excludes only the root virtual environment |
+| [README.md](README.md) | English project design, structure diagrams, and file reference |
+| [README.zh-CN.md](README.zh-CN.md) | Chinese project design, structure diagrams, and file reference |
+| [configs/](configs/) | Pipeline, model, and resource-budget configuration placeholders |
+| [outputs/](outputs/) | Artifact-type directories reserved for production outputs |
+| [schemas/](schemas/) | Empty exchange-schema placeholders, to be generated from implemented models |
+| [src/](src/) | Python package scaffolds and source architecture documentation |
+| [task_examples/](task_examples/) | Reserved location for small, curated runnable task examples |
+| [tests/](tests/) | Reserved location for later contract, pipeline, and evaluation checks |
 
-The two stage substeps are [run_source_baseline.py](src/stages/repo_env_building/run_source_baseline.py) in stage 6 and [build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) in stage 7. Shared contract helpers are [common.py](src/contracts/common.py), [validation.py](src/contracts/validation.py), and [schema_export.py](src/contracts/schema_export.py). See [src/README.md](src/README.md) for the complete stage mapping and infrastructure-file goals.
+<details>
+<summary>Entry points, documentation, and source packages</summary>
+
+| File / directory | Purpose |
+|---|---|
+| [src/README.md](src/README.md) | Detailed source responsibilities, stage mapping, and contract boundaries |
+| [src/__init__.py](src/__init__.py) | Declare the src package purpose: python package scaffolds and source architecture documentation; no runtime exports |
+| [src/agents/](src/agents/) | Semantic analysis agents and the evaluated-agent adapter |
+| [src/cli.py](src/cli.py) | provide the command-line entry point for ALE factory runs. |
+| [src/contracts/](src/contracts/) | Authoritative model descriptions, shared records, and contract utilities |
+| [src/exporters/](src/exporters/) | Accepted-task export and consumer-format adapters |
+| [src/integrations/](src/integrations/) | Repository, paper, and model-service interfaces |
+| [src/pipeline/](src/pipeline/) | Stage dependency declarations, scheduling, and recovery |
+| [src/sandbox/](src/sandbox/) | Environment building, initial workspaces, isolated execution, and budgets |
+| [src/stages/](src/stages/) | Twelve production stages and their internal substeps |
+| [src/storage/](src/storage/) | Artifact storage and versioned execution/dependency indexes |
+| [src/verification/](src/verification/) | Scientific checks, verifier execution, and verifier audits |
+
+</details>
+
+<details>
+<summary>agents: semantic agents, evaluated adapter, and prompts</summary>
+
+| File / directory | Purpose |
+|---|---|
+| [src/agents/__init__.py](src/agents/__init__.py) | Declare the src/agents package purpose: semantic analysis agents and the evaluated-agent adapter; no runtime exports |
+| [src/agents/candidate_rollouts.py](src/agents/candidate_rollouts.py) | Connect the selected evaluated agent to a versioned harness so repeated, isolated task attempts provide comparable empirical difficulty evidence. |
+| [src/agents/difficulty_quality_filtering.py](src/agents/difficulty_quality_filtering.py) | Explain rollout failures and recommend evidence-based task revisions while distinguishing genuine difficulty from broken or underspecified tasks. |
+| [src/agents/paper_linking.py](src/agents/paper_linking.py) | Establish the paper, version, supplementary material, and implementation relationship that explain an admitted repository's scientific workflow. |
+| [src/agents/prompts/](src/agents/prompts/) | Reserved home for versioned agent prompt templates |
+| [src/agents/prompts/README.md](src/agents/prompts/README.md) | Prompt versioning, input/output contracts, and context-visibility guidelines |
+| [src/agents/quality_suitability_triage.py](src/agents/quality_suitability_triage.py) | Assess a repository-paper pair as a source of executable, meaningful, affordable, and automatically verifiable agent tasks. |
+| [src/agents/reference_reproduction.py](src/agents/reference_reproduction.py) | Demonstrate that each proposed task is solvable in its fixed environment and produce private scientific reference results from an actual successful run. |
+| [src/agents/repo_discovery.py](src/agents/repo_discovery.py) | Identify repositories in requested fields, subjects, journals, or conferences that contain meaningful scientific workflows and plausible task sources. |
+| [src/agents/repo_env_building.py](src/agents/repo_env_building.py) | Help construct the source environment and diagnose failures in the selected original experiment while retaining fixed dependencies and resource assumptions. |
+| [src/agents/reproducibility_analysis.py](src/agents/reproducibility_analysis.py) | Identify worthwhile, bounded scientific results that can plausibly be reproduced from a repository and its corresponding paper. |
+| [src/agents/task_mining.py](src/agents/task_mining.py) | Turn reproducible scientific workflow segments into meaningful multi-step tasks with explicit deliverables, dependencies, and observable success criteria. |
+| [src/agents/verifier_building.py](src/agents/verifier_building.py) | Define checks that accept valid alternative implementations and detect incorrect scientific results, missing deliverables, and resource violations. |
+
+</details>
+
+<details>
+<summary>contracts: data models and validation utilities</summary>
+
+| File / directory | Purpose |
+|---|---|
+| [src/contracts/__init__.py](src/contracts/__init__.py) | Declare the src/contracts package purpose: authoritative model descriptions, shared records, and contract utilities; no runtime exports |
+| [src/contracts/candidate_rollouts.py](src/contracts/candidate_rollouts.py) | Specify the planned RolloutResult for one measured execution of the target candidate agent in an isolated task environment. |
+| [src/contracts/common.py](src/contracts/common.py) | Define shared artifact, version, and evidence records used by all stage contracts. |
+| [src/contracts/difficulty_quality_filtering.py](src/contracts/difficulty_quality_filtering.py) | Specify the planned DifficultyReport measuring empirical difficulty for a particular target agent and deciding whether to accept, revise, or reject a task after diagnosing evaluation failures. |
+| [src/contracts/license_decision.py](src/contracts/license_decision.py) | Specify the planned LicenseDecision used to enforce the commercial-use gate for source code, data, models, and generated artifacts. |
+| [src/contracts/paper_linking.py](src/contracts/paper_linking.py) | Specify the planned PaperManifest linking an approved repository version to its scientific paper and associated research materials. |
+| [src/contracts/quality_suitability_triage.py](src/contracts/quality_suitability_triage.py) | Specify the planned SuitabilityReport, keeping research quality separate from suitability for producing executable, verifiable ALE tasks. |
+| [src/contracts/reference_reproduction.py](src/contracts/reference_reproduction.py) | Specify the planned ReferenceResult establishing at least one successful execution of a task under its pinned environment and acceptance criteria. |
+| [src/contracts/repo_discovery.py](src/contracts/repo_discovery.py) | Specify the planned RepoManifest describing a candidate source repository using objective, traceable metadata rather than an unstructured summary. |
+| [src/contracts/repo_env_building.py](src/contracts/repo_env_building.py) | Specify EnvironmentManifest for the source environment and SourceBaselineResult for the selected original experiment's successful scientific reproduction. |
+| [src/contracts/reports.py](src/contracts/reports.py) | Specify the planned FactoryReport summarizing stage outcomes, source acceptance, task production, evaluation quality, and execution cost. This module describes a report artifact; it does not execute the pipeline. |
+| [src/contracts/reproducibility_analysis.py](src/contracts/reproducibility_analysis.py) | Specify the planned ReproductionPlan connecting meaningful scientific targets to concrete execution steps and observable acceptance criteria. |
+| [src/contracts/run.py](src/contracts/run.py) | Specify planned RunContext, StageRun, StageFailure, and PipelineRun records for auditable orchestration, independent retries, and localized failures. This module describes execution data; it is not a script runner. |
+| [src/contracts/schema_export.py](src/contracts/schema_export.py) | Generate JSON Schemas from the authoritative Python contract models. |
+| [src/contracts/task_mining.py](src/contracts/task_mining.py) | Specify TaskSpec and TaskGraph for bounded research tasks, and TaskWorkspaceManifest for each task's materialized initial state. |
+| [src/contracts/task_packaging.py](src/contracts/task_packaging.py) | Specify the planned ALEInstance: a versioned, publishable environment, task, and verifier bundle with strict public and private resource separation. |
+| [src/contracts/validation.py](src/contracts/validation.py) | Validate structural and semantic consistency at stage boundaries. |
+| [src/contracts/verifier_building.py](src/contracts/verifier_building.py) | Specify the planned VerifierSpec for checking observable scientific results while accepting different implementations that satisfy the same task. |
+
+</details>
+
+<details>
+<summary>stages: twelve stages and their substeps</summary>
+
+| File / directory | Purpose |
+|---|---|
+| [src/stages/__init__.py](src/stages/__init__.py) | Declare the src/stages package purpose: twelve production stages and their internal substeps; no runtime exports |
+| [src/stages/candidate_rollouts/](src/stages/candidate_rollouts/) | Stage 10: run isolated evaluated-agent attempts and collect scores |
+| [src/stages/candidate_rollouts/__init__.py](src/stages/candidate_rollouts/__init__.py) | Declare the src/stages/candidate_rollouts package purpose: stage 10: run isolated evaluated-agent attempts and collect scores; no runtime exports |
+| [src/stages/candidate_rollouts/run_rollouts.py](src/stages/candidate_rollouts/run_rollouts.py) | measure target-agent performance through isolated trials (stage 10). |
+| [src/stages/difficulty_quality_filtering/](src/stages/difficulty_quality_filtering/) | Stage 11: apply empirical difficulty and quality gates |
+| [src/stages/difficulty_quality_filtering/__init__.py](src/stages/difficulty_quality_filtering/__init__.py) | Declare the src/stages/difficulty_quality_filtering package purpose: stage 11: apply empirical difficulty and quality gates; no runtime exports |
+| [src/stages/difficulty_quality_filtering/filter_difficulty_quality.py](src/stages/difficulty_quality_filtering/filter_difficulty_quality.py) | decide whether a task meets empirical difficulty and quality (stage 11). |
+| [src/stages/license_gate/](src/stages/license_gate/) | Stage 2: apply source and resource license admission rules |
+| [src/stages/license_gate/__init__.py](src/stages/license_gate/__init__.py) | Declare the src/stages/license_gate package purpose: stage 2: apply source and resource license admission rules; no runtime exports |
+| [src/stages/license_gate/hard_license_gate.py](src/stages/license_gate/hard_license_gate.py) | enforce source license eligibility before further processing (stage 02). |
+| [src/stages/paper_linking/](src/stages/paper_linking/) | Stage 3: link repositories to versioned papers and materials |
+| [src/stages/paper_linking/__init__.py](src/stages/paper_linking/__init__.py) | Declare the src/stages/paper_linking package purpose: stage 3: link repositories to versioned papers and materials; no runtime exports |
+| [src/stages/paper_linking/link_paper.py](src/stages/paper_linking/link_paper.py) | associate an eligible repository with its research paper (stage 03). |
+| [src/stages/quality_suitability_triage/](src/stages/quality_suitability_triage/) | Stage 4: assess research quality and task-production suitability separately |
+| [src/stages/quality_suitability_triage/__init__.py](src/stages/quality_suitability_triage/__init__.py) | Declare the src/stages/quality_suitability_triage package purpose: stage 4: assess research quality and task-production suitability separately; no runtime exports |
+| [src/stages/quality_suitability_triage/check_quality_suitability.py](src/stages/quality_suitability_triage/check_quality_suitability.py) | assess research quality and ALE suitability separately (stage 04). |
+| [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | Stage 8: find and replay a valid solution for each task variant |
+| [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | Declare the src/stages/reference_reproduction package purpose: stage 8: find and replay a valid solution for each task variant; no runtime exports |
+| [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | produce a successful trusted solution and private evidence (stage 08). |
+| [src/stages/repo_discovery/](src/stages/repo_discovery/) | Stage 1: discover and pin candidate repositories |
+| [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | Declare the src/stages/repo_discovery package purpose: stage 1: discover and pin candidate repositories; no runtime exports |
+| [src/stages/repo_discovery/discover.py](src/stages/repo_discovery/discover.py) | discover and freeze candidate research repositories (stage 01). |
+| [src/stages/repo_env_building/](src/stages/repo_env_building/) | Stage 6: build source environments and validate original baselines |
+| [src/stages/repo_env_building/__init__.py](src/stages/repo_env_building/__init__.py) | Declare the src/stages/repo_env_building package purpose: stage 6: build source environments and validate original baselines; no runtime exports |
+| [src/stages/repo_env_building/build_repo_env.py](src/stages/repo_env_building/build_repo_env.py) | build the source environment and validate its selected baseline (stage 06). |
+| [src/stages/repo_env_building/run_source_baseline.py](src/stages/repo_env_building/run_source_baseline.py) | Reproduce the selected original experiment as a substep of stage 6. |
+| [src/stages/reproducibility_analysis/](src/stages/reproducibility_analysis/) | Stage 5: plan bounded scientific reproduction targets |
+| [src/stages/reproducibility_analysis/__init__.py](src/stages/reproducibility_analysis/__init__.py) | Declare the src/stages/reproducibility_analysis package purpose: stage 5: plan bounded scientific reproduction targets; no runtime exports |
+| [src/stages/reproducibility_analysis/reproducibility_analysis.py](src/stages/reproducibility_analysis/reproducibility_analysis.py) | select bounded reproduction targets and plan their execution (stage 05). |
+| [src/stages/task_mining/](src/stages/task_mining/) | Stage 7: mine task variants and materialize their initial workspaces |
+| [src/stages/task_mining/__init__.py](src/stages/task_mining/__init__.py) | Declare the src/stages/task_mining package purpose: stage 7: mine task variants and materialize their initial workspaces; no runtime exports |
+| [src/stages/task_mining/build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) | Turn an admitted task proposal into a materialized initial workspace within stage 7. |
+| [src/stages/task_mining/propose_tasks.py](src/stages/task_mining/propose_tasks.py) | propose bounded ALE tasks and materialize their initial states (stage 07). |
+| [src/stages/task_packaging/](src/stages/task_packaging/) | Stage 12: package accepted tasks with separate public and private assets |
+| [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | Declare the src/stages/task_packaging package purpose: stage 12: package accepted tasks with separate public and private assets; no runtime exports |
+| [src/stages/task_packaging/package_instance.py](src/stages/task_packaging/package_instance.py) | assemble accepted tasks into versioned ALE instances (stage 12). |
+| [src/stages/verifier_building/](src/stages/verifier_building/) | Stage 9: construct and audit scientific-result verifiers |
+| [src/stages/verifier_building/__init__.py](src/stages/verifier_building/__init__.py) | Declare the src/stages/verifier_building package purpose: stage 9: construct and audit scientific-result verifiers; no runtime exports |
+| [src/stages/verifier_building/build_verifier.py](src/stages/verifier_building/build_verifier.py) | build and calibrate an outcome-based task verifier (stage 09). |
+
+</details>
+
+<details>
+<summary>Infrastructure: pipeline, integrations, sandbox, verification, storage, exporters</summary>
+
+| File / directory | Purpose |
+|---|---|
+| [src/exporters/__init__.py](src/exporters/__init__.py) | Declare the src/exporters package purpose: accepted-task export and consumer-format adapters; no runtime exports |
+| [src/exporters/ale.py](src/exporters/ale.py) | Adapt accepted factory instances to a supplied downstream ALE delivery contract. |
+| [src/exporters/internal.py](src/exporters/internal.py) | Export accepted ALEInstance artifacts in the factory's versioned internal format. |
+| [src/integrations/__init__.py](src/integrations/__init__.py) | Declare the src/integrations package purpose: repository, paper, and model-service interfaces; no runtime exports |
+| [src/integrations/github.py](src/integrations/github.py) | Collect versioned repository metadata and source artifacts through a GitHub client. |
+| [src/integrations/model_client.py](src/integrations/model_client.py) | Provide a shared model-call boundary for the factory's semantic agents. |
+| [src/integrations/papers.py](src/integrations/papers.py) | Retrieve paper identifiers, versions, and available research materials. |
+| [src/pipeline/__init__.py](src/pipeline/__init__.py) | Declare the src/pipeline package purpose: stage dependency declarations, scheduling, and recovery; no runtime exports |
+| [src/pipeline/runner.py](src/pipeline/runner.py) | Orchestrate source preparation, task production, and independent task evaluation. |
+| [src/pipeline/stages.py](src/pipeline/stages.py) | Describe the twelve production stages and their artifact dependencies. |
+| [src/pipeline/state.py](src/pipeline/state.py) | Track stage attempts and determine what must rerun after failures or revisions. |
+| [src/sandbox/__init__.py](src/sandbox/__init__.py) | Declare the src/sandbox package purpose: environment building, initial workspaces, isolated execution, and budgets; no runtime exports |
+| [src/sandbox/builder.py](src/sandbox/builder.py) | Build reproducible source and task environments from explicit specifications. |
+| [src/sandbox/resources.py](src/sandbox/resources.py) | Translate configured execution budgets and access policies into sandbox limits. |
+| [src/sandbox/runner.py](src/sandbox/runner.py) | Execute bounded commands in isolated source, reference, candidate, or verifier contexts. |
+| [src/sandbox/workspace.py](src/sandbox/workspace.py) | Materialize and restore the exact initial workspace for a task revision. |
+| [src/storage/__init__.py](src/storage/__init__.py) | Declare the src/storage package purpose: artifact storage and versioned execution/dependency indexes; no runtime exports |
+| [src/storage/artifacts.py](src/storage/artifacts.py) | Store and retrieve versioned production artifacts with explicit visibility boundaries. |
+| [src/storage/registry.py](src/storage/registry.py) | Persist source, task, artifact, and execution identities for resumable production. |
+| [src/verification/__init__.py](src/verification/__init__.py) | Declare the src/verification package purpose: scientific checks, verifier execution, and verifier audits; no runtime exports |
+| [src/verification/audit.py](src/verification/audit.py) | Establish that a verifier and task environment provide trustworthy evaluation evidence. |
+| [src/verification/checks.py](src/verification/checks.py) | Evaluate observable deliverables and scientific results under a task contract. |
+| [src/verification/runner.py](src/verification/runner.py) | Run a task's private verifier against a specific submitted solution. |
+
+</details>
+
+<details>
+<summary>configs: three configuration files</summary>
+
+| File / directory | Purpose |
+|---|---|
+| [configs/budgets.yaml](configs/budgets.yaml) | Empty placeholder for model-call and sandbox resource budgets |
+| [configs/models.yaml](configs/models.yaml) | Empty placeholder for factory and evaluated-agent model/harness settings |
+| [configs/pipeline.yaml](configs/pipeline.yaml) | Empty placeholder for source selection, enabled stages, and execution policy |
+
+</details>
+
+<details>
+<summary>schemas and outputs: each schema, output directory, and placeholder</summary>
+
+All JSON Schema files are empty placeholders, to be generated by `src/contracts/schema_export.py` after the models are implemented. Each output directory currently contains only `.gitkeep`, which keeps the empty directory tracked by Git. The record descriptions below refer to intended artifacts; no production data is included.
+
+| Schema file | Output directory and placeholder | Purpose of the record |
+|---|---|---|
+| [schemas/ale_instance.schema.json](schemas/ale_instance.schema.json) | [outputs/ale_instance/](outputs/ale_instance/); [outputs/ale_instance/.gitkeep](outputs/ale_instance/.gitkeep) | Reserved output directory for ALEInstance: accepted task bundle with separated public and private resources |
+| [schemas/difficulty_report.schema.json](schemas/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | Reserved output directory for DifficultyReport: valid-rollout statistics and task acceptance decisions |
+| [schemas/environment_manifest.schema.json](schemas/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | Reserved output directory for EnvironmentManifest: pinned environment, dependencies, setup, and resource policy |
+| [schemas/license_decision.schema.json](schemas/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | Reserved output directory for LicenseDecision: resource-specific admission decisions and obligations |
+| [schemas/paper_manifest.schema.json](schemas/paper_manifest.schema.json) | [outputs/paper_manifest/](outputs/paper_manifest/); [outputs/paper_manifest/.gitkeep](outputs/paper_manifest/.gitkeep) | Reserved output directory for PaperManifest: paper versions and repository-to-paper evidence |
+| [schemas/reference_result.schema.json](schemas/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | Reserved output directory for ReferenceResult: successful task solution and private replay evidence |
+| [schemas/repo_manifest.schema.json](schemas/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | Reserved output directory for RepoManifest: pinned repository identity, source metadata, and evidence |
+| [schemas/reproduction_plan.schema.json](schemas/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | Reserved output directory for ReproductionPlan: selected experiments, commands, metrics, and resource assumptions |
+| [schemas/rollout_result.schema.json](schemas/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | Reserved output directory for RolloutResult: one candidate attempt, its artifacts, score, failures, and cost |
+| [schemas/source_baseline_result.schema.json](schemas/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | Reserved output directory for SourceBaselineResult: original experiment results and scientific acceptance evidence |
+| [schemas/suitability_report.schema.json](schemas/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | Reserved output directory for SuitabilityReport: separate research-quality and ale-suitability assessments |
+| [schemas/task_spec.schema.json](schemas/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | Reserved output directory for TaskSpec: task objective, public inputs, deliverables, and acceptance criteria |
+| [schemas/task_workspace_manifest.schema.json](schemas/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | Reserved output directory for TaskWorkspaceManifest: applied transformations, effective environment, initial state, and reset |
+| [schemas/verifier_spec.schema.json](schemas/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | Reserved output directory for VerifierSpec: executable checks, hidden inputs, numerical criteria, and scoring policy |
+
+</details>
+
+<details>
+<summary>task_examples and tests: example and test placeholders</summary>
+
+| File / directory | Purpose |
+|---|---|
+| [task_examples/.gitkeep](task_examples/.gitkeep) | Track the empty example directory; no task example is included yet |
+| [tests/.gitkeep](tests/.gitkeep) | Track the empty test directory; no runtime tests are included yet |
+
+</details>
+
+See [src/README.md](src/README.md) for stage inputs, outputs, and implementation boundaries. Package initializers declare responsibilities without runtime imports or exports. Configuration files are empty, and examples and tests remain placeholders.
 
 ## Proposed pipeline
 
