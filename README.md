@@ -73,6 +73,242 @@ flowchart TD
     K -- Yes --> M["ALE-style task family"]
 ```
 
+## Agent workflow and typed contracts
+
+The scaling bottleneck is not merely reading papers faster. It is compiling heterogeneous research artifacts into reliable agent environments. ALE-factory therefore treats the production system as a **multi-stage compiler**, not a single monolithic agent that receives a repository URL and improvises until an ALE task appears.
+
+The workflow is divided into narrow stages with explicit responsibilities:
+
+| Stage | Main responsibility | Typed output |
+|---|---|---|
+| 1. Repository discovery | Find candidate repositories and collect objective metadata | `RepoManifest` |
+| 2. License gate | Decide whether code, data, models, and generated artifacts may be used and redistributed | `LicenseDecision` |
+| 3. Paper linking | Resolve the official paper, version, venue, supplement, and implementation relationship | `PaperManifest` |
+| 4. Quality and suitability triage | Score research quality separately from suitability for ALE task production | `SuitabilityReport` |
+| 5. Reproducibility analysis | Identify concrete tables, figures, algorithms, metrics, and experiments worth reproducing | `ReproductionPlan` |
+| 6. Environment building | Pin dependencies and make the source repository execute successfully | `EnvironmentManifest` |
+| 7. Task mining | Convert reproducible targets into bounded tasks or a dependency-aware task graph | `TaskSpec[]` / `TaskGraph` |
+| 8. Reference reproduction | Produce at least one trusted successful implementation and its outputs | `ReferenceResult` |
+| 9. Verifier building | Check scientific outcomes without requiring the candidate patch to match the reference patch | `VerifierSpec` |
+| 10. Candidate rollouts | Run the target agent repeatedly in the isolated task environment | `RolloutResult[]` |
+| 11. Difficulty and quality filtering | Estimate empirical difficulty, diagnose failures, and accept, revise, or reject the task | `DifficultyReport` |
+| 12. Packaging | Freeze the accepted public and private artifacts into a releaseable unit | `ALEInstance` |
+
+```mermaid
+flowchart TD
+    A["Repository discovery"] --> B["License gate"]
+    B --> C["Paper linking"]
+    C --> D["Quality and suitability triage"]
+    D --> E["Reproducibility analysis"]
+    E --> F["Environment building"]
+    F --> G["Task mining"]
+    G --> H["Reference reproduction"]
+    H --> I["Verifier building"]
+    I --> J["Candidate rollouts"]
+    J --> K["Difficulty and quality filtering"]
+    K --> L["Versioned ALE instance"]
+```
+
+### Deterministic code first, agents where judgment is needed
+
+Any operation that can be made deterministic should be implemented as a parser, rule, or executable check. Repository metadata, commit SHAs, license files, dependency files, tests, Dockerfiles, paper identifiers, checksums, and benchmark outputs should not be repeatedly reinterpreted by language models.
+
+Agents are most valuable where semantic judgment is unavoidable:
+
+- deciding what a repository and paper actually contribute;
+- distinguishing the official implementation from a third-party reproduction;
+- separating research quality from ALE suitability;
+- selecting meaningful reproduction targets;
+- mining realistic task boundaries and task graphs;
+- proposing semantic-preserving task transformations;
+- diagnosing why a reference or candidate execution failed;
+- designing verifier logic for domain-specific scientific outcomes.
+
+This division reduces cost and variance while making agent decisions inspectable.
+
+### Stage contract
+
+Every stage consumes validated typed artifacts and emits a new artifact. Agents communicate through these contracts rather than through unstructured summaries:
+
+```text
+RepoManifest
+    ↓
+LicenseDecision
+    ↓
+PaperManifest
+    ↓
+SuitabilityReport
+    ↓
+ReproductionPlan
+    ↓
+EnvironmentManifest
+    ↓
+TaskSpec / TaskGraph
+    ↓
+ReferenceResult
+    ↓
+VerifierSpec
+    ↓
+RolloutResult[]
+    ↓
+DifficultyReport
+    ↓
+ALEInstance
+```
+
+A practical schema layout is:
+
+```text
+schemas/
+├── repo_manifest.schema.json
+├── license_decision.schema.json
+├── paper_manifest.schema.json
+├── suitability_report.schema.json
+├── reproduction_plan.schema.json
+├── environment_manifest.schema.json
+├── task_spec.schema.json
+├── verifier_spec.schema.json
+├── reference_result.schema.json
+├── rollout_result.schema.json
+├── difficulty_report.schema.json
+└── ale_instance.schema.json
+```
+
+Each stage must:
+
+1. validate all required inputs before execution;
+2. emit schema-valid output or a typed failure record;
+3. preserve source identifiers and upstream artifact versions;
+4. record the agent, prompt, toolchain, and pipeline version used;
+5. expose confidence, evidence, and unresolved assumptions where judgment is involved;
+6. support independent retries without restarting the entire workflow;
+7. stop downstream execution when a mandatory gate fails.
+
+This makes failures local and auditable. A broken environment should be distinguishable from a bad source, an invalid license decision, a weak task specification, a faulty verifier, and a genuinely difficult task.
+
+### Quality is not the same as task suitability
+
+Paper quality and ALE suitability must be represented by separate fields. A scientifically important paper may be unsuitable because it requires proprietary data, extreme compute, subjective evaluation, or an unstable month-long experiment. A more modest paper with a complete repository, objective metrics, and a reproducible execution path may be excellent raw material.
+
+A suitability report should therefore include structured evidence such as:
+
+```yaml
+research_quality:
+  venue_quality: 0.9
+  method_clarity: 0.8
+  experimental_completeness: 0.9
+
+ale_suitability:
+  reproducible: true
+  objective_metrics: true
+  machine_checkable_outputs: true
+  proprietary_data_required: false
+  proprietary_api_required: false
+  extreme_compute_required: false
+  implementation_alignment: 0.95
+```
+
+The factory primarily filters on `ale_suitability`, while retaining research-quality signals for ranking and dataset analysis.
+
+### Reference and verifier separation
+
+The trusted reference reproducer may use a stronger model, longer context, more tools, network access, and human fallback. Its purpose is to establish that the task is solvable and to generate reference outputs, metrics, logs, and a successful patch.
+
+The verifier must not require:
+
+```text
+candidate_patch == reference_patch
+```
+
+It should instead execute the candidate and check tests, scientific invariants, numerical metrics, artifacts, hidden inputs, resource constraints, and repeated-run statistics. Multiple valid implementations must be accepted when they satisfy the same observable contract.
+
+### Empirical difficulty calibration
+
+Difficulty is measured against specified target agents rather than inferred from paper reputation or code size. For each candidate task, the factory records the model, harness, tool policy, rollout count, successes, failure categories, and execution cost.
+
+For an acceptance policy such as 4–8 rollouts with at most one success, a result can be recorded as:
+
+```yaml
+difficulty:
+  evaluated_model: target-model
+  harness_version: v0.1
+  rollouts: 8
+  successes: 1
+  pass_rate: 0.125
+  accepted: true
+```
+
+A task solved in every rollout is too easy for the target band. A task solved in zero rollouts is not automatically good: it may be genuinely difficult, but it may also be broken, underspecified, or impossible. Zero-success tasks require a successful trusted reference run and additional environment and verifier checks before acceptance.
+
+### Final ALE instance contract
+
+The packaged unit keeps public task resources separate from private truth:
+
+```yaml
+task_id: ale_example_000173
+
+source:
+  repository:
+    url: https://github.com/owner/project
+    commit: "<frozen-commit>"
+    license: Apache-2.0
+  paper:
+    title: "<paper-title>"
+    identifier: "<doi-or-arxiv-id>"
+
+environment:
+  image: "<immutable-image-reference>"
+  setup: "<versioned-setup-spec>"
+  network: disabled
+  resource_limits:
+    cpu: 16
+    memory_gb: 32
+    time_seconds: 1800
+
+task:
+  instruction: "<bounded-research-task>"
+  workspace: /workspace/project
+  allowed_tools: [shell, python, git]
+
+private:
+  reference_result: "<private-reference>"
+  hidden_tests: "<private-tests>"
+
+verifier:
+  type: compound
+  checks:
+    - unit_tests
+    - numerical_metric
+    - scientific_invariant
+    - artifact_check
+
+difficulty:
+  evaluated_model: "<model-id>"
+  rollouts: 8
+  successes: 1
+
+provenance:
+  pipeline_version: v0.1
+  task_miner_version: v0.1
+  verifier_builder_version: v0.1
+  generated_at: "<timestamp>"
+```
+
+Provenance is mandatory because changes to discovery rules, prompts, models, environment builders, task miners, and verifiers can all change dataset quality.
+
+### Development strategy
+
+The first milestone should use a curated development set of roughly 20–30 high-quality repository–paper pairs. The objective is to make every stage, contract, validator, failure path, and retry mechanism work end to end. Only after the factory is stable should discovery expand from tens of projects to hundreds or thousands. Collecting a very large raw repository pool before the downstream contracts are reliable creates inventory, not usable ALE data.
+
+The core research questions are therefore:
+
+1. **Workflow:** how can research artifacts be compiled into executable agent tasks?
+2. **Contracts:** how can specialized agents collaborate reliably, recover from failure, and remain auditable?
+3. **Verification and calibration:** how can the factory prove that a task is valid, solvable, non-trivial, and in the intended difficulty band?
+
+The workflow and contracts determine whether ALE data can be produced at scale; verifier quality and empirical calibration determine whether the resulting data is valuable.
+
+
 ### 1. Source discovery
 
 Candidate sources may include:
