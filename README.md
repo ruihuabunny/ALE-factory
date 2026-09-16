@@ -1,5 +1,7 @@
 # ALE-factory
 
+English | [简体中文](README.zh-CN.md)
+
 **A scalable factory for producing Agent Last Exam (ALE)-style tasks from real research workflows.**
 
 ALE-factory turns papers, research repositories, benchmark data, and professional software environments into long-horizon, executable, and automatically verifiable agent tasks.
