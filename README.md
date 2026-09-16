@@ -54,6 +54,8 @@ For example, one optimization paper may yield tasks that ask an agent to:
 
 Real projects provide **realism**; controlled transformations and mutations provide **scale**.
 
+For long-horizon reproduction tasks, the preferred mining unit is **one selected scientific conclusion and the dependent milestones needed to establish it**. Preserve that chain as one end-to-end task; use individual milestones as optional curriculum variants. Independent tasks remain useful when the paper contains genuinely independent targets. See [sequential milestone mining and reproduction](#sequential-milestone-mining-and-reproduction): more steps alone do not establish ALE-level difficulty.
+
 ## Repository structure
 
 The code remains a goal-documented scaffold. The diagrams use existing modules to show intended calls and artifact flow; arrows do not imply implemented runtime behavior. The catalog below lists the currently tracked files and directories, with a link and purpose for every path.
@@ -321,16 +323,16 @@ The workflow is divided into narrow stages with explicit responsibilities:
 |---|---|---|
 | 1. Repository discovery | Find and pin candidates, collect requirement evidence, and screen clear incompatibilities | `RepoManifest` |
 | 2. License gate | Decide whether code, data, models, and generated artifacts may be used and redistributed | `LicenseDecision` |
-| 3. Paper linking | Resolve the official paper, version, venue, supplement, and implementation relationship | `PaperManifest` |
-| 4. Quality and suitability triage | Score research quality separately from suitability for ALE task production | `SuitabilityReport` |
-| 5. Reproducibility analysis | Select bounded targets, assess profile feasibility, and specify evidence still needed from execution | `ReproductionPlan` |
-| 6. Environment building and source baseline | Pin dependencies, pass setup checks, and reproduce the selected original experiment | `EnvironmentManifest` + `SourceBaselineResult` |
-| 7. Task mining and workspace construction | Propose bounded tasks, apply their transformations, and freeze each initial workspace | `TaskSpec[]` / `TaskGraph` + a `TaskWorkspaceManifest` per task |
-| 8. Task reference reproduction | Produce a successful solution for each task variant and replay it under that task's execution limits | `ReferenceResult` |
-| 9. Verifier building | Check scientific outcomes without requiring the candidate patch to match the reference patch | `VerifierSpec` |
-| 10. Candidate rollouts | Run the target agent repeatedly in the isolated task environment | `RolloutResult[]` |
-| 11. Difficulty and quality filtering | Verify current admission evidence, calibrate empirical difficulty, and accept, revise, or reject each task | `DifficultyReport` |
-| 12. Packaging | Freeze the accepted public and private artifacts into a releaseable unit | `ALEInstance` |
+| 3. Paper linking | Resolve and pin the official paper, version, venue, supplement, and implementation relationship; locate candidate claims and supporting experiments | `PaperManifest` |
+| 4. Quality and suitability triage | Score research quality separately from production suitability; prioritize bounded claims with meaningful milestone dependencies and checkable outcomes | `SuitabilityReport` |
+| 5. Reproducibility analysis | Assess profile feasibility; work backward from a selected conclusion to milestones, acceptance checks, cumulative resource estimates, and unresolved execution evidence | `ReproductionPlan` |
+| 6. Environment building and source baseline | Pin dependencies, pass setup checks, and reproduce the original milestone chain, retaining private intermediate evidence and measured costs | `EnvironmentManifest` + `SourceBaselineResult` |
+| 7. Task mining and workspace construction | Mine a bounded parent task with dependent milestones, apply transformations, and freeze its clean initial workspace; declare any curriculum variants separately | `TaskSpec[]` / `TaskGraph` + a `TaskWorkspaceManifest` per task |
+| 8. Task reference reproduction | Reproduce each transformed task milestone by milestone, validate handoffs and checkpoints, then replay the complete solution from the initial state under task limits | `ReferenceResult` |
+| 9. Verifier building | Check milestone artifacts, cross-step consistency, and the final scientific conclusion; separate partial credit from full pass and accept valid alternative implementations | `VerifierSpec` |
+| 10. Candidate rollouts | Use labeled milestone probes for inexpensive screening; repeatedly evaluate promising complete tasks from the same initial state under a fixed total budget | `RolloutResult[]` |
+| 11. Difficulty and quality filtering | Verify admission evidence and diagnose milestone failures; accept, revise, or reject using valid end-to-end evidence tied to model, harness, reasoning effort, and budget | `DifficultyReport` |
+| 12. Packaging | Freeze the accepted whole task and milestone definitions; separate public inputs, private reference/checkpoints, and explicitly labeled curriculum or trajectory exports | `ALEInstance` |
 
 ```mermaid
 flowchart TD
@@ -483,6 +485,68 @@ Two execution records serve different purposes:
 Stage 6 owns the source baseline after installation and smoke checks; a smoke check alone does not establish scientific reproduction. The baseline covers the selected bounded experiment, not necessarily the whole paper. Stage 7 uses this evidence to mine and construct tasks, and stage 8 validates every resulting variant. This separates the source reproduction before mining from the task reproduction after transformation.
 
 The trusted agent may spend more effort finding a solution. Its final solution must still be replayed from the frozen task workspace under the task's allowed runtime tools, network policy, and execution resource limits. Reference-only access must not be necessary to execute that solution. Private tests and expected outputs remain on the evaluator side.
+
+### Sequential milestone mining and reproduction
+
+**Design status:** this method extends the existing 12 stages and their planned contracts. It is a documentation-level design; milestone execution, checkpoint handling, and trajectory export are not implemented.
+
+#### Mine a conclusion and its dependencies
+
+Stages 3–5 identify one bounded scientific conclusion and trace backward to the evidence needed to establish it. Stage 7 turns the validated source workflow into a transformed task with explicit milestone dependencies. For example:
+
+| Milestone | Required artifact | Dependency and acceptance evidence |
+|---|---|---|
+| M1: define the experiment | Prepared inputs, mathematical formulation, fixed evaluation protocol | Validate dimensions, assumptions, data splits, and input provenance |
+| M2: implement the method | Executable algorithm or repaired component | Consume M1's inputs and satisfy its specification and scientific invariants |
+| M3: reproduce the main experiment | Computed metrics, result tables, and execution records | Run the actual M2 implementation under M1's protocol |
+| M4: establish the selected conclusion | Baseline/ablation comparison and supported conclusion | Derive the comparison from the recorded experiments; run required controls |
+
+Prefer real producer–consumer dependencies. A list of unrelated tasks, or a longer sequence of downloads and existing scripts, is not sufficient. Preserve genuine branches as a DAG and execute them in dependency order; do not invent serial dependencies between independent experiments. The endpoint is the selected conclusion, not necessarily every claim in the paper. If available evidence does not support that claim, revise the target or reject it rather than manufacture agreement.
+
+One end-to-end parent `TaskSpec` owns the milestone graph and final deliverable. Its milestones are internal work units, not automatically independent benchmark tasks. Separately derived curriculum tasks may start from an explicitly supplied predecessor checkpoint; each has its own task identity, initial workspace, and evaluation conditions. Public instructions specify goals, required deliverables, and relevant constraints. The factory's detailed solution plan and private intermediate answers remain withheld.
+
+#### Reproduce in sequence, then validate the complete execution
+
+Stage 6 follows the planned milestones using the original source workflow to establish `SourceBaselineResult`. Stage 8 repeats this process for each transformed task; the original baseline alone cannot prove that a task with removed or repaired components is solvable.
+
+1. Start from the frozen task workspace and pinned environment. Before each milestone, check its declared inputs and acceptance conditions.
+2. Execute it using the actual validated artifacts from its predecessors. Save commands, patches, observations, outputs, input/output artifact references, seeds, checks, elapsed time, and resource use.
+3. Save a checkpoint only with its originating task revision, environment, predecessor versions, and validation status. Construction may retry a failed milestone from a compatible checkpoint; record failed attempts, extra hints, manual repairs, and reference-only access.
+4. When an upstream artifact or rule changes, invalidate affected downstream checkpoints and results. Recompute those descendants before reusing the chain.
+5. After the final milestone, replay the complete solution from the original initial state under the task's allowed tools and execution resources. Regenerate intermediate artifacts; do not import private reference checkpoints into this replay. Stage 9 audits this evidence with the final verifier and routes failures back for repair.
+
+The whole task has a cumulative execution budget; reaching a milestone does not reset its time, token, or tool-call limits where configured. Reference search and construction costs are recorded separately from final replay and candidate rollout costs. Milestone checks guide construction, while the final verifier establishes full-task acceptance. Full pass requires the declared mandatory deliverables, scientific constraints, and final-result criteria; a high average milestone score alone does not suffice. Accept alternative implementations and execution orders that satisfy those requirements.
+
+#### Reference workflow and agent trajectory are different artifacts
+
+Sequential construction produces a useful **reference workflow**, including checkpoints and repair history. Merging milestone logs is allowed as an indexed construction record, but does not by itself create a successful autonomous rollout.
+
+A combined execution record must have compatible boundary states, actual predecessor artifacts, and all interventions recorded. A scripted replay can establish execution feasibility; it does not establish that an agent discovered the solution. Exporting an agent training trajectory additionally requires authentic prompts, observations, actions, and context handoffs using only the declared information and tool policy. Do not insert fabricated transitions or silently remove oracle hints. If these conditions cannot be established, retain the segments as reference evidence or run a fresh complete agent rollout. Label assisted curriculum traces separately.
+
+#### Screen cheaply and calibrate the whole task
+
+After reference and verifier validation, stages 10–11 use two levels of evaluation:
+
+- **Milestone probes:** use explicitly declared starting checkpoints, hints, and small budgets to locate understanding, implementation, and integration bottlenecks. These are screening or curriculum measurements; a local failure or short-budget timeout is not an end-to-end difficulty claim.
+- **Complete rollouts:** evaluate promising parent tasks repeatedly from their clean initial state under a fixed, sufficient total budget. Retain model/version, harness, reasoning effort, context/tool policy, valid trial counts, full-pass rate, partial score, milestone progress, failures, and cost. Do not supply reference checkpoints between milestones.
+
+Local pass rates cannot be multiplied into a whole-task pass rate: mistakes, recovery, and context accumulate across the chain. Diagnose broken inputs and verifiers separately from valid agent failures. Dependency depth and longer runtime are useful descriptors, but neither proves ALE-level difficulty. Any comparison to an ALE evaluation must identify the benchmark version, task scope, and budget used.
+
+#### Carry milestone evidence through existing contracts
+
+These are planned extensions to existing records, not new schema implementations or additional production stages.
+
+| Existing record | Milestone information to carry |
+|---|---|
+| `ReproductionPlan` | Selected conclusion, paper evidence, milestone IDs and dependencies, required inputs/outputs, acceptance criteria, feasibility gaps, and estimated cumulative budget |
+| `SourceBaselineResult` | Original milestone execution evidence, intermediate artifacts, validation status, and measured costs |
+| `TaskSpec` / `TaskGraph` + `TaskWorkspaceManifest` | Parent task and milestone ownership, transformed dependencies, public visibility, frozen start/reset policy, and any separately declared curriculum checkpoint |
+| `ReferenceResult` | Per-milestone attempts and checkpoint lineage, interventions, complete replay evidence, and whether a record is a reference workflow or an actual agent rollout |
+| `VerifierSpec` | Milestone checks, cross-step consistency, final-result conditions, and separate partial-credit/full-pass rules |
+| `RolloutResult` / `DifficultyReport` | Probe versus complete-run mode, supplied assistance, configuration and total budget, milestone progress, end-to-end outcomes, failure diagnosis, and costs |
+| `ALEInstance` | Accepted parent task, milestone graph, matched verifier/evidence versions, and separate public inputs, private reference evidence, and labeled optional curriculum/trajectory exports |
+
+Stage 12 packages the full task as one evaluation unit. Reference checkpoints are private unless explicitly exposed in a separate curriculum variant. Keep the parent, its milestone variants, and related mutations in the same dataset split to prevent a training checkpoint or intermediate answer leaking into the corresponding evaluation task.
 
 ### Materializing a task workspace
 
@@ -725,7 +789,7 @@ experiment execution
 analysis and artifact generation
 ```
 
-A bounded subgraph becomes a candidate task. Task boundaries should preserve a meaningful long-horizon workflow while keeping execution cost and verification manageable.
+A bounded subgraph supporting a selected conclusion becomes one candidate parent task. Preserve its producer–consumer dependencies as internal milestones; do not flatten the chain into unrelated tasks. Stage 8 reproduces those milestones in sequence and validates the full execution. Standalone milestone tasks are optional, explicitly assisted curriculum variants. See [sequential milestone mining and reproduction](#sequential-milestone-mining-and-reproduction) for checkpoint, trajectory, and evaluation rules.
 
 ### 6. Task transformation
 
@@ -868,6 +932,8 @@ Verifier design is the central bottleneck. Domains with strong executable semant
 | 5 | Partial repository; agent builds most of the pipeline from the paper | Long-horizon expert research work |
 
 Difficulty is empirical, not assumed. Candidate tasks should be calibrated with repeated frontier-model rollouts and filtered using success rate, trajectory quality, execution cost, and failure-mode diversity.
+
+The milestone graph provides a second curriculum axis: begin with a declared predecessor checkpoint, expand the required suffix of the workflow, and eventually evaluate the whole chain from the original initial state. These variants need separate difficulty measurements and remain in the same dataset split. More milestones or less assistance does not guarantee a particular pass rate.
 
 ## Quality gates
 
