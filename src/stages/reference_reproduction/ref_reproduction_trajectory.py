@@ -1,6 +1,6 @@
 """Goal: produce a successful trusted solution and private evidence (stage 08).
 
-Planned inputs: TaskSpec, EnvironmentManifest, and ReproductionPlan.
+Planned inputs: TaskSpec, TaskWorkspaceManifest, effective EnvironmentManifest, and ReproductionPlan.
 Planned output: ReferenceResult for each task variant.
 
 Responsibilities:
@@ -10,6 +10,9 @@ Responsibilities:
     and repeatability evidence; verify the requested scientific targets.
     Store reference truth privately and block unverifiable or failed tasks from
     acceptance. A successful patch is evidence, not the required candidate patch.
+    Replay that solution from TaskWorkspaceManifest under the task's runtime tools,
+    network policy, and execution limits. Reference search may use a larger budget;
+    its extra access must not be required to execute the delivered solution.
 
 Corresponding agent: src/agents/reference_reproduction.py.
 Corresponding contract: src/contracts/reference_reproduction.py.

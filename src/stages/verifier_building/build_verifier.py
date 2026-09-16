@@ -1,6 +1,6 @@
 """Goal: build and calibrate an outcome-based task verifier (stage 09).
 
-Planned inputs: TaskSpec, EnvironmentManifest, and a successful ReferenceResult.
+Planned inputs: TaskSpec, TaskWorkspaceManifest, effective EnvironmentManifest, and a successful ReferenceResult.
 Planned output: VerifierSpec.
 
 Responsibilities:

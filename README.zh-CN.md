@@ -46,6 +46,29 @@ ALE-factory 将每个可复现的科研项目作为一个**种子环境（seed e
 
 真实项目提供**真实性**；受控的任务变换与变异提供**规模化能力**。
 
+## 项目结构
+
+仓库沿用现有 `src/` 布局，已建立 Python 文档骨架。每个 Python 文件（包括包的 `__init__.py`）都声明 `Goal`，阶段、agent、contract 和基础模块还说明计划输入、输出与职责。这些文件尚未实现可调用阶段、数据模型、schema 校验或外部服务。
+
+| 路径 | 当前内容与预期职责 |
+|---|---|
+| [src/cli.py](src/cli.py) | 完整运行、单阶段、状态查询和恢复的 CLI 入口骨架 |
+| [src/agents/](src/agents/) | 语义分析 agent 与被评测 agent 适配器；[prompts/](src/agents/prompts/README.md) 说明后续版本化 prompt 的存放约定 |
+| [src/stages/](src/stages/) | 12 个阶段入口，以及原始 baseline、任务工作区构建子步骤 |
+| [src/contracts/](src/contracts/) | 按阶段组织的数据模型说明，共享记录、语义校验和 schema 导出骨架 |
+| [src/pipeline/](src/pipeline/) | 阶段定义、流程编排、持久化状态与恢复 |
+| [src/integrations/](src/integrations/) | GitHub、论文获取和模型调用接口 |
+| [src/sandbox/](src/sandbox/) | 环境构建、初始工作区、隔离执行和资源策略 |
+| [src/verification/](src/verification/) | 验证器执行、科学结果检查与可靠性审计 |
+| [src/storage/](src/storage/) | 工件数据、身份、版本索引和依赖记录 |
+| [src/exporters/](src/exporters/) | 内部任务包导出，以及对实际下游 ALE contract 的格式适配 |
+| [schemas/](schemas/) | 空 JSON Schema 占位文件，后续从已实现模型生成有效 schema |
+| [configs/](configs/) | pipeline、model、budget 的空配置占位文件 |
+| [outputs/](outputs/) | 按产物类型组织的目录，目前仅含 `.gitkeep` |
+| [task_examples/](task_examples/) 与 [tests/](tests/) | 首个示例和后续实现检查的预留位置 |
+
+两个阶段子步骤分别为第 6 阶段的 [run_source_baseline.py](src/stages/repo_env_building/run_source_baseline.py) 和第 7 阶段的 [build_task_workspace.py](src/stages/task_mining/build_task_workspace.py)。共享 contract 工具为 [common.py](src/contracts/common.py)、[validation.py](src/contracts/validation.py)、[schema_export.py](src/contracts/schema_export.py)。完整阶段对应表和基础模块文件 Goal 见 [src/README.md](src/README.md)。
+
 ## 拟议生产流程
 
 ```mermaid
@@ -171,7 +194,7 @@ schemas/
 
 ### 实际构建任务工作区
 
-第 7 阶段负责确定性的 `build_task_workspace(...)` 操作，并调用 `sandbox/` 实现。挖掘 agent 提出变换方案，阶段程序实际应用变换、检查文件与环境，并输出 `TaskWorkspaceManifest`。它是第 7 阶段内部步骤，不必新增顶层阶段。
+第 7 阶段通过 `build_task_workspace.py` 子步骤负责确定性的 `build_task_workspace(...)` 操作，并调用 `src/sandbox/workspace.py` 与 `builder.py`。挖掘 agent 提出变换方案，阶段程序实际应用变换、检查文件与环境，并输出 `TaskWorkspaceManifest`。这些模块当前仅包含 Goal 等职责说明；它仍是第 7 阶段内部步骤，不新增顶层阶段。
 
 该 manifest 记录任务 ID 与版本、原始数据源和环境引用、已应用的变换及参数、实际任务环境、固定的初始工作区、公开资源清单和恢复方法。被扣留的参考资源保存在评测端，不进入候选 agent 的工作区或镜像。
 
@@ -185,11 +208,12 @@ schemas/
 | `schemas/*.schema.json` | 从上述模型生成的交换格式 |
 | `src/contracts/common.py` | 共享的工件引用、版本信息和证据引用 |
 | `src/contracts/validation.py` | 跨字段、跨产物的一致性校验 |
+| `src/contracts/schema_export.py` | 生成交换 schema，并维护模型到文件名的映射 |
 | `src/verification/` | 执行提交并检查科学结果 |
 
 不要分别手写 Python 字段定义和 JSON Schema。现有 contracts 已按阶段拆分，无需再维护一个包含所有模型的大 `schema.py`。`schema_version` 与 `task_revision` 分开管理：任务内容或验收标准改变后，即使数据格式不变，也应使受影响的下游证据失效。
 
-上述表格和 schema 目录描述的是计划接口。当前 schema 文件仍为空占位文件。已有的 `repo_env_manifest.schema.json` 和 `ALE_Instance.schema.json` 计划在实现时统一为 `environment_manifest.schema.json` 与 `ale_instance.schema.json`；本次文档更新不重命名这些文件。新增 helper 模块和 schema 也尚未实现。
+上述 helper 模块已创建带 Goal 的骨架。schema 命名已统一为 `environment_manifest.schema.json` 与 `ale_instance.schema.json`，对应输出目录为 `outputs/environment_manifest/` 和 `outputs/ale_instance/`。`source_baseline_result.schema.json`、`task_workspace_manifest.schema.json` 及对应输出目录也已创建。所有 schema 文件仍为空占位文件，尚未实现生成和校验。
 
 ### 批处理身份、重试与产物存储
 
@@ -324,7 +348,7 @@ provenance 是强制字段，因为数据发现规则、prompt、模型、环境
 
 先选一组人工挑选的 repository–paper pair 和一个边界明确的任务，端到端实现 contracts、原始 baseline、任务工作区、参考解回放、验证器、候选 rollout 和打包。随后扩展到约 20–30 组高质量资源作为 development set，验证阶段校验、失败路径、重试和恢复。只有工厂稳定后，才扩展到数百或数千个项目。在下游 contracts 尚不可靠时就收集巨量仓库，只会形成原料库存，而不是可用的 ALE 数据。
 
-保留[代码架构说明](src/README.md)中的 `agents/`、`stages/`、`contracts/` 分工。后续工程准备包括增加 `pyproject.toml`、采用 `src/ale_factory/` 作为可安装包目录，以及在 `.gitignore` 中排除运行产物。这些属于后续实现任务；本次仅更新文档，不移动代码、不重命名 schema，也不修改配置文件。
+保留[代码架构说明](src/README.md)中的 `agents/`、`stages/`、`contracts/` 分工。当前骨架沿用 `src/` 包布局；增加 `pyproject.toml`、迁移到 `src/ale_factory/`、在 `.gitignore` 中排除生成的运行产物，留到后续实现阶段处理。当前未增加依赖或可执行配置。
 
 因此，该项目的三个核心研究问题是：
 
@@ -646,4 +670,4 @@ ALE-factory 可以融合两类互补数据源：
 
 ## 当前状态
 
-本仓库目前处于设计阶段。上述架构描述的是拟建设的生产系统，以及首个面向优化领域的 MVP。随着真实种子项目被复现并转化为经过验证的任务族，接口与 schema 将继续演进。
+本仓库目前处于设计与代码骨架阶段。12 个生产阶段及其 agent、contract、两个阶段子步骤和基础模块均已建立文件并写明 Goal。运行逻辑、强类型模型、schema 生成、模型调用和端到端执行尚未实现。随着真实种子项目被复现并转化为经过验证的任务族，接口与 schema 将继续演进。ALE exporter 目前仅为骨架，格式兼容性需要以实际下游交付规范为准。

@@ -1,6 +1,6 @@
 """Goal: decide whether a task meets empirical difficulty and quality (stage 11).
 
-Planned inputs: TaskSpec, EnvironmentManifest, ReferenceResult, VerifierSpec,
+Planned inputs: TaskSpec, TaskWorkspaceManifest, effective EnvironmentManifest, ReferenceResult, VerifierSpec,
     RolloutResult[], and the configured acceptance policy.
 Planned output: DifficultyReport with accept, revise, or reject status.
 

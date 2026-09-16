@@ -5,7 +5,8 @@ Goal:
     candidate agent in an isolated task environment.
 
 Planned data:
-    Rollout identifier, task and environment versions, VerifierSpec reference,
+    Rollout and attempt identifiers, task revision, TaskWorkspaceManifest and
+    effective environment versions, VerifierSpec reference,
     target model identity, harness version, prompt and tool-policy versions,
     seeds, execution limits, trajectory and logs, candidate patch or artifact
     references, verifier observations, success status, failure category,

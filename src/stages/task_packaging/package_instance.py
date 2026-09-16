@@ -1,7 +1,8 @@
 """Goal: assemble accepted tasks into versioned ALE instances (stage 12).
 
 Planned inputs: RepoManifest, LicenseDecision, PaperManifest, SuitabilityReport,
-    ReproductionPlan, EnvironmentManifest, TaskSpec, ReferenceResult, VerifierSpec,
+    ReproductionPlan, source EnvironmentManifest, SourceBaselineResult, TaskSpec,
+    TaskWorkspaceManifest, ReferenceResult, VerifierSpec,
     RolloutResult[], an accepted DifficultyReport, and PipelineRun provenance.
 Planned output: ALEInstance with immutable public/private artifact references.
 
@@ -12,6 +13,8 @@ Responsibilities:
     reference implementations, hidden tests, and verifier truth.
     Check package completeness and isolation before producing a release-ready
     artifact; retain resource limits and empirical difficulty metadata.
+    Reuse the exact evaluated workspace and effective task environment; do not
+    rebuild task content or accept evidence bound to earlier artifact versions.
 
 Corresponding agent: none; assembly and final checks are deterministic.
 Corresponding contract: src/contracts/task_packaging.py.

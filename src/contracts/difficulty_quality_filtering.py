@@ -6,7 +6,8 @@ Goal:
     a task after diagnosing evaluation failures.
 
 Planned data:
-    Task, ReferenceResult, VerifierSpec, and RolloutResult references; evaluated
+    Task revision, TaskWorkspaceManifest, ReferenceResult, VerifierSpec, and
+    RolloutResult references; evaluated
     model, harness, and tool policy; rollout and success counts; pass rate;
     failure categories; evaluation costs; acceptance policy and version;
     environment and verifier health evidence; decision and supporting reasons.
@@ -14,6 +15,8 @@ Planned data:
     is conditional on the measured agent and configuration, not paper reputation
     or repository size. A zero-success task requires a successful trusted
     reference and additional environment and verifier checks before acceptance.
+    Reject stale evidence that refers to an earlier workspace, environment, or
+    verifier version.
 
 Producer:
     src/stages/difficulty_quality_filtering/filter_difficulty_quality.py, with

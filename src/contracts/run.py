@@ -6,9 +6,11 @@ Goal:
     This module describes execution data; it is not a script runner.
 
 Planned data:
-    RunContext: run and source identifiers, configuration and pipeline versions,
-    artifact locations, execution budgets, and relevant toolchain identity.
-    StageRun: stage identifier, attempt number, upstream artifact versions,
+    RunContext: pipeline run and source identifiers, source revision, optional
+    task_id and task_revision, configuration and pipeline versions, artifact
+    locations, execution budgets, and relevant toolchain identity.
+    StageRun: source and optional task revision, stage_name, attempt_id and
+    attempt number, upstream artifact versions,
     validation results, agent and prompt versions where applicable, timestamps,
     status, output artifact references, logs, and consumed resources.
     StageFailure: failing stage and attempt, typed failure category, evidence,
@@ -20,6 +22,10 @@ Planned data:
     environments, invalid task definitions, reference failures, verifier errors,
     and candidate execution outcomes. A failed mandatory gate blocks dependent
     stages; successful upstream artifacts remain available for independent retry.
+    Stages 1-6 prepare source evidence, stage 7 expands tasks and workspaces,
+    and stages 8-12 progress per task revision. Rollouts retain their own
+    attempt and model/harness identity. Changed input versions invalidate only
+    dependent evidence; sibling tasks must not overwrite each other's records.
 
 Producer:
     Pipeline orchestration and every src/stages/ entry record validated attempts

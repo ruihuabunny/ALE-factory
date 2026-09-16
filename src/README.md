@@ -4,7 +4,7 @@
 每个代码文件通过模块 docstring 写明目标；阶段入口、agent 和 contract 文件进一步说明输入输出、职责或数据内容，以及对应模块。
 **当前只创建文件骨架和目标说明，尚未实现运行逻辑、类型定义、schema 校验或模型调用。** 文中的类型名均为待实现的 contract。
 
-本文补充的是后续实现设计：保留现有 12 个顶层阶段，明确原始 baseline、任务工作区构建、schema 权威来源和批处理粒度。本次仅更新 Markdown；现有 Python docstring 尚未同步这些新增接口，schema 占位文件、配置和目录结构均未改动。
+当前骨架保留 12 个顶层阶段，已补齐原始 baseline 执行、任务工作区构建、共享 contract 工具和各基础层文件。所有 Python 文件（含 `__init__.py`）都用模块 docstring 写明 `Goal`；相关旧文件的输入输出说明已同步。文件存在不代表类型或功能已经实现，schema 仍为空占位文件。
 
 ## 三层职责
 
@@ -46,13 +46,13 @@
 | `SourceBaselineResult` | 第 6 阶段，计划定义在 `contracts/repo_env_building.py` | 选定原始实验满足科学验收标准；仅在数据源版本、目标实验、数据和环境一致时供多个任务复用 |
 | `ReferenceResult` | 第 8 阶段，定义位置仍为 `contracts/reference_reproduction.py` | 特定任务版本及其实际工作区存在成功解；每个变体分别验证 |
 
-第 6 阶段先安装环境、运行 smoke checks，再执行选定的有限实验。安装成功和 smoke checks 不能代替科学复现；也不要求一次复现整篇论文。baseline 的命令、指标、验收依据和结果作为内部证据输入第 7 阶段。
+第 6 阶段入口在完成环境和 smoke checks 后，调用 [run_source_baseline.py](stages/repo_env_building/run_source_baseline.py) 执行选定的有限实验。安装成功和 smoke checks 不能代替科学复现；也不要求一次复现整篇论文。baseline 的命令、指标、验收依据和结果作为内部证据输入第 7 阶段。
 
 第 8 阶段可以用更强的 agent 或更多搜索预算寻找解，但最终解必须从固定初始工作区出发，在任务允许的运行工具、网络策略和执行资源限制内回放通过。解的执行不能依赖参考执行器独有的额外资源。参考代码、输出和隐藏测试继续保存在评测端。
 
 ## 任务工作区构建接口
 
-第 7 阶段先由 agent 提出 `TaskSpec` 和变换方案，再调用确定性的 `build_task_workspace(...)`。实际文件操作、任务环境构建和初始状态恢复由 `sandbox/` 承担，可在实现时放入 `sandbox/workspace.py`。阶段负责校验、记录和保存输出，不增加第 13 个顶层阶段。
+第 7 阶段先由 agent 提出 `TaskSpec` 和变换方案，再调用 [build_task_workspace.py](stages/task_mining/build_task_workspace.py) 中待实现的 `build_task_workspace(...)`。阶段子步骤负责校验、记录和保存输出；实际文件变换与状态恢复由 [sandbox/workspace.py](sandbox/workspace.py) 承担，环境构建委托 [sandbox/builder.py](sandbox/builder.py)。这些文件均已创建骨架，不增加第 13 个顶层阶段。
 
 计划在 `contracts/task_mining.py` 中定义 `TaskWorkspaceManifest`，至少记录：
 
@@ -77,11 +77,12 @@
 | 仓库根目录 `schemas/*.schema.json` | 从模型生成的交换 schema，不独立手写另一套字段 |
 | `contracts/common.py` | 共享的 `ArtifactRef`、版本信息和证据引用 |
 | `contracts/validation.py` | 校验工件是否存在、字段是否一致、上游版本是否匹配等跨字段和跨产物约束 |
+| `contracts/schema_export.py` | 从已实现模型导出 JSON Schema，维护类型到文件名的映射 |
 | `verification/` | 执行解或提交，检查测试、指标、科学不变量与交付要求 |
 
 无需再增加包含全部模型的大 `schema.py`。区分数据格式的 `schema_version` 和具体任务内容的 `task_revision`；任务目标、初始状态或验收标准变化后，需要更新任务版本并重新生成受影响的证据。
 
-`common.py`、`validation.py` 和 JSON Schema 生成工具是后续实现项。`SourceBaselineResult` 与 `TaskWorkspaceManifest` 计划分别生成 `source_baseline_result.schema.json`、`task_workspace_manifest.schema.json`；当前没有创建这些文件。
+`common.py`、`validation.py` 和 `schema_export.py` 已有带 Goal 的骨架。`SourceBaselineResult` 与 `TaskWorkspaceManifest` 对应的 `source_baseline_result.schema.json`、`task_workspace_manifest.schema.json` 已创建为空占位文件；模型实现后由导出工具生成有效 schema，当前不能用于校验。
 
 ## 批处理与恢复粒度
 
@@ -111,7 +112,36 @@
 每个阶段后续都需要实现：验证输入、输出符合 contract 的产物或 `StageFailure`、记录全部上游产物版本、记录 agent/prompt/toolchain/pipeline 版本、保存判断证据和置信度、支持独立重试，以及在强制准入失败时阻止下游继续执行。
 参考实现、预期结果和隐藏测试属于私有资源，不得进入被评测 agent 的公开输入。
 
-现有 `pipeline/`、`integrations/`、`sandbox/`、`storage/`、`verification/`、`exporters/` 目录继续作为后续编排、外部服务接入、沙箱、存储、验证执行和导出功能的预留位置。
+## 基础模块文件与 Goal
+
+以下文件均已创建 docstring 骨架，各基础包的 `__init__.py` 也说明包职责，不导入或导出未实现对象。
+
+| 文件 | Goal |
+|---|---|
+| [contracts/common.py](contracts/common.py) | 定义共享工件引用、版本和证据记录 |
+| [contracts/validation.py](contracts/validation.py) | 校验阶段边界的数据和跨产物一致性 |
+| [contracts/schema_export.py](contracts/schema_export.py) | 从唯一权威模型生成 JSON Schema |
+| [pipeline/stages.py](pipeline/stages.py) | 声明 12 个阶段的输入、输出、执行粒度、依赖与重试条件 |
+| [pipeline/runner.py](pipeline/runner.py) | 编排数据源准备、任务派生和独立任务评测 |
+| [pipeline/state.py](pipeline/state.py) | 管理状态、重试、版本失效和恢复范围 |
+| [integrations/github.py](integrations/github.py) | 获取固定版本的仓库元数据和科研代码资源 |
+| [integrations/papers.py](integrations/papers.py) | 获取论文标识、版本和研究材料 |
+| [integrations/model_client.py](integrations/model_client.py) | 统一工厂 agent 的模型调用、结构化输出与调用成本记录 |
+| [sandbox/builder.py](sandbox/builder.py) | 构建数据源环境及必要的任务专用环境 |
+| [sandbox/workspace.py](sandbox/workspace.py) | 应用任务变换并固定、恢复初始工作区 |
+| [sandbox/runner.py](sandbox/runner.py) | 在隔离环境内运行受预算约束的命令并记录证据 |
+| [sandbox/resources.py](sandbox/resources.py) | 将资源、网络和访问策略转换为执行限制 |
+| [verification/runner.py](verification/runner.py) | 使用私有验证器评估特定提交并绑定版本 |
+| [verification/checks.py](verification/checks.py) | 检查交付文件、科学不变量、指标及资源要求 |
+| [verification/audit.py](verification/audit.py) | 通过参考解、错误样例和隔离检查审计验证器可靠性 |
+| [storage/registry.py](storage/registry.py) | 持久化 source、task、attempt 和工件依赖索引 |
+| [storage/artifacts.py](storage/artifacts.py) | 存取版本化工件，区分公开资源与内部证据 |
+| [exporters/internal.py](exporters/internal.py) | 导出通过验收的内部任务包和资源清单 |
+| [exporters/ale.py](exporters/ale.py) | 按实际提供的下游 ALE schema 转换交付格式 |
+| [stages/repo_env_building/run_source_baseline.py](stages/repo_env_building/run_source_baseline.py) | 在第 6 阶段验证选定原始实验的科学结果 |
+| [stages/task_mining/build_task_workspace.py](stages/task_mining/build_task_workspace.py) | 在第 7 阶段构建并登记具体任务的初始工作区 |
+
+[agents/prompts/README.md](agents/prompts/README.md) 说明后续版本化 prompt 的存放和上下文要求；目前尚无可执行 prompt 模板。`exporters/ale.py` 的骨架不代表已经兼容任何官方 ALE 格式，实际映射取决于交付方提供的 schema。
 
 ## 命名约定
 
@@ -124,13 +154,14 @@
 - `reproducibiliy_analysis` → `reproducibility_analysis`
 - `difficulity_quality_filtering` → `difficulty_quality_filtering`
 
-环境和实例 contract 分别命名为 `EnvironmentManifest`、`ALEInstance`；现有 schema 占位文件仍为 `schemas/repo_env_manifest.schema.json` 和 `schemas/ALE_Instance.schema.json`。
-后续实现时计划统一为 `schemas/environment_manifest.schema.json` 和 `schemas/ale_instance.schema.json`。当前没有重命名文件；schema 尚未实现，不代表骨架具备数据校验能力。
+环境和实例 contract 分别命名为 `EnvironmentManifest`、`ALEInstance`，schema 占位文件已统一为 `schemas/environment_manifest.schema.json` 和 `schemas/ale_instance.schema.json`，对应输出目录为 `outputs/environment_manifest/` 和 `outputs/ale_instance/`。
+
+原始 baseline 和任务工作区新增 `schemas/source_baseline_result.schema.json`、`schemas/task_workspace_manifest.schema.json`，以及同名的 `outputs/` 子目录。输出目录当前只含 `.gitkeep`；schema 仍为空占位文件。
 
 ## 实现顺序与工程准备
 
 先用一个人工选择的数据源和一个任务跑通 contracts、原始 baseline、工作区构建、参考解回放、验证器、rollout 和打包，再扩展为批处理与自动发现。
 
-后续增加 `pyproject.toml` 并采用 `src/ale_factory/` 包布局，现有模块职责保持不变，届时一起更新导入和文档路径。本次不创建项目配置或移动模块。
+当前沿用 `src/` 包布局。后续实现阶段再增加 `pyproject.toml` 并迁移到 `src/ale_factory/`，届时统一更新导入和文档路径；此次骨架补齐不增加依赖或打包配置。
 
-后续完善 `.gitignore`，排除生成日志、下载数据、镜像和私有参考产物；运行产物放在配置的存储位置，Git 仅保留小型 `task_examples/`。本次不修改 `.gitignore` 或输出目录。
+后续完善 `.gitignore`，排除生成日志、下载数据、镜像和私有参考产物；运行产物放在配置的存储位置，Git 仅保留小型 `task_examples/`。当前未生成运行产物，配置文件、示例目录和测试目录仍为占位。

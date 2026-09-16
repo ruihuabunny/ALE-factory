@@ -5,7 +5,8 @@ Goal:
     while accepting different implementations that satisfy the same task.
 
 Planned data:
-    Versioned TaskSpec, EnvironmentManifest, and ReferenceResult references;
+    Versioned TaskSpec, TaskWorkspaceManifest, effective environment, and
+    ReferenceResult references;
     verifier implementation and entry point; tests and scientific invariants;
     expected artifact schemas; numerical metrics and tolerances; hidden inputs;
     resource limits; repeated-run statistics; scoring rules; and validation

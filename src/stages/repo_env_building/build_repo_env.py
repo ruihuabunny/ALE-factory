@@ -1,7 +1,7 @@
-"""Goal: build a pinned, executable environment for the source repo (stage 06).
+"""Goal: build the source environment and validate its selected baseline (stage 06).
 
 Planned inputs: RepoManifest, LicenseDecision, and ReproductionPlan.
-Planned output: EnvironmentManifest.
+Planned outputs: EnvironmentManifest and SourceBaselineResult.
 
 Responsibilities:
     Build from the frozen source, pin dependencies and data checksums, and record
@@ -10,7 +10,10 @@ Responsibilities:
     failures and propose recorded repairs within the execution budget.
     Preserve commands and logs; block downstream work when setup fails. Smoke
     checks establish executability, not successful scientific reproduction.
+    Call run_source_baseline.py to execute the selected original experiment and
+    record scientific acceptance evidence before dependent task mining proceeds.
 
+Stage substep: src/stages/repo_env_building/run_source_baseline.py.
 Corresponding agent: src/agents/repo_env_building.py.
 Corresponding contract: src/contracts/repo_env_building.py.
 Previous stage: src/stages/reproducibility_analysis/reproducibility_analysis.py.

@@ -8,7 +8,8 @@ Goal:
 Planned data:
     Report identifier and version, covered run identifiers and time window,
     PipelineRun and StageRun references, source and task counts, gate outcomes,
-    StageFailure categories, retry counts, successful reference reproductions,
+    StageFailure categories, retry counts, successful source baselines and
+    task reference reproductions, workspace construction outcomes,
     verifier health, rollout counts and success rates by model and harness,
     difficulty decisions, produced ALEInstance references, timings, and costs.
     Retain separate research-quality and ALE-suitability signals, clearly

@@ -7,14 +7,17 @@ Goal:
 Planned data:
     Instance and task identifiers and versions; source repository URL, frozen
     commit, license decision and obligations; paper identity; complete upstream
-    artifact provenance; immutable environment reference and setup specification;
+    artifact provenance, SourceBaselineResult and TaskWorkspaceManifest references;
+    immutable effective task environment and setup specification;
     network policy and resource limits; public instructions, workspace, allowed
     tools, starter resources, and deliverable requirements.
     Keep private reference implementations, expected results, hidden tests, and
     verifier secrets in separately identified resources. Include the verifier
     specification, accepted DifficultyReport, bundle paths and checksums, and
     schema and pipeline versions. All mandatory license, reference, verifier,
-    and difficulty gates must pass before an instance is releasable.
+    and difficulty gates must pass before an instance is releasable. Preserve the
+    exact initial workspace and environment used for accepted reference replay and
+    rollouts; packaging must not silently rebuild different task content.
 
 Producer:
     src/stages/task_packaging/package_instance.py validates and assembles approved

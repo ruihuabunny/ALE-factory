@@ -4,7 +4,7 @@ Goal:
     Explain rollout failures and recommend evidence-based task revisions while
     distinguishing genuine difficulty from broken or underspecified tasks.
 Planned inputs:
-    TaskSpec, EnvironmentManifest, ReferenceResult, VerifierSpec, RolloutResult[],
+    TaskSpec, TaskWorkspaceManifest, effective EnvironmentManifest, ReferenceResult, VerifierSpec, RolloutResult[],
     and configured difficulty and quality criteria.
 Planned output:
     Evidence-backed diagnoses and revision recommendations for DifficultyReport;

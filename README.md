@@ -54,6 +54,29 @@ For example, one optimization paper may yield tasks that ask an agent to:
 
 Real projects provide **realism**; controlled transformations and mutations provide **scale**.
 
+## Repository structure
+
+The repository contains Python documentation scaffolds following the existing `src/` layout. Every Python file, including package initializers, declares its `Goal`; stage, agent, contract, and infrastructure files also describe their planned inputs, outputs, and responsibilities. These files do not yet implement callable stages, models, schema validation, or external services.
+
+| Path | Current contents and intended role |
+|---|---|
+| [src/cli.py](src/cli.py) | CLI entry-point scaffold for full runs, individual stages, status, and recovery |
+| [src/agents/](src/agents/) | Semantic agents and the evaluated-agent adapter; [prompts/](src/agents/prompts/README.md) documents future versioned prompt assets |
+| [src/stages/](src/stages/) | Twelve stage entry points plus source-baseline and workspace-construction substeps |
+| [src/contracts/](src/contracts/) | Per-stage model descriptions, shared records, consistency validation, and schema-export scaffolds |
+| [src/pipeline/](src/pipeline/) | Stage definitions, orchestration, and persisted-state recovery |
+| [src/integrations/](src/integrations/) | GitHub, paper retrieval, and model-call interfaces |
+| [src/sandbox/](src/sandbox/) | Environment building, initial workspaces, isolated execution, and resource policies |
+| [src/verification/](src/verification/) | Verifier execution, scientific checks, and reliability audits |
+| [src/storage/](src/storage/) | Artifact data, identities, version indexes, and dependency records |
+| [src/exporters/](src/exporters/) | Internal bundle export and adaptation to a supplied downstream ALE contract |
+| [schemas/](schemas/) | Empty JSON Schema placeholders; valid schemas will be generated from implemented models |
+| [configs/](configs/) | Empty pipeline, model, and budget configuration placeholders |
+| [outputs/](outputs/) | Artifact-type directories containing only `.gitkeep` placeholders |
+| [task_examples/](task_examples/) and [tests/](tests/) | Reserved locations for a first example and later implementation checks |
+
+The two stage substeps are [run_source_baseline.py](src/stages/repo_env_building/run_source_baseline.py) in stage 6 and [build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) in stage 7. Shared contract helpers are [common.py](src/contracts/common.py), [validation.py](src/contracts/validation.py), and [schema_export.py](src/contracts/schema_export.py). See [src/README.md](src/README.md) for the complete stage mapping and infrastructure-file goals.
+
 ## Proposed pipeline
 
 ```mermaid
@@ -179,7 +202,7 @@ The trusted agent may spend more effort finding a solution. Its final solution m
 
 ### Materializing a task workspace
 
-Stage 7 owns the deterministic `build_task_workspace(...)` operation, delegated to `sandbox/`. The mining agent proposes transformations; the stage applies them, checks the resulting files and environment, and emits a `TaskWorkspaceManifest`. This is a substep of stage 7, not an additional top-level stage.
+Stage 7 owns the deterministic `build_task_workspace(...)` operation through its `build_task_workspace.py` substep, delegated to `src/sandbox/workspace.py` and `builder.py`. The mining agent proposes transformations; the stage applies them, checks the resulting files and environment, and emits a `TaskWorkspaceManifest`. These modules currently contain goal documentation only. This is a substep of stage 7, not an additional top-level stage.
 
 The manifest records the task ID and revision, base source/environment references, applied transformations and parameters, effective task environment, frozen initial workspace, public asset list, and reset procedure. Withheld reference resources remain in evaluator storage and are not included in the candidate's workspace or image.
 
@@ -193,11 +216,12 @@ Porting and migration tasks may require different dependencies from the source b
 | `schemas/*.schema.json` | Generated exchange schemas derived from those models |
 | `src/contracts/common.py` | Shared artifact references, version metadata, and evidence references |
 | `src/contracts/validation.py` | Cross-field and cross-artifact consistency checks |
+| `src/contracts/schema_export.py` | Generate exchange schemas and maintain the model-to-filename mapping |
 | `src/verification/` | Execute submissions and evaluate scientific outcomes |
 
 Do not independently maintain Python field definitions and JSON Schemas. A second monolithic `schema.py` is unnecessary with the existing contract split. Keep `schema_version` separate from `task_revision`: changing task content or acceptance criteria invalidates affected downstream evidence even when the data format is unchanged.
 
-The table and schema layout describe planned interfaces. The current schema files are empty placeholders. The existing `repo_env_manifest.schema.json` and `ALE_Instance.schema.json` are to be standardized as `environment_manifest.schema.json` and `ale_instance.schema.json` during implementation; this documentation update does not rename them. Planned helper modules and new schemas are not implemented yet.
+The helper modules now exist as goal-documented scaffolds. Schema names have been standardized to `environment_manifest.schema.json` and `ale_instance.schema.json`, with matching `outputs/environment_manifest/` and `outputs/ale_instance/` directories. `source_baseline_result.schema.json` and `task_workspace_manifest.schema.json` and their output directories have also been added. All schema files remain empty placeholders; generation and validation are not implemented yet.
 
 ### Batch identity, retries, and artifact storage
 
@@ -332,7 +356,7 @@ Provenance is mandatory because changes to discovery rules, prompts, models, env
 
 Begin with one manually selected repository–paper pair and one bounded task. Implement the contracts, source baseline, task workspace, reference replay, verifier, candidate rollout, and packaging end to end. Then expand to a curated development set of roughly 20–30 high-quality pairs to exercise stage validation, failures, retries, and recovery. Only after the factory is stable should discovery expand to hundreds or thousands of projects. Collecting a very large raw repository pool before the downstream contracts are reliable creates inventory, not usable ALE data.
 
-Keep the `agents/`, `stages/`, and `contracts/` separation described in [the source architecture guide](src/README.md). Planned engineering preparation includes adding `pyproject.toml`, adopting `src/ale_factory/` as the installable package layout, and excluding runtime artifacts through `.gitignore`. These are future implementation tasks; the current update changes documentation only and does not move code, rename schemas, or change configuration files.
+Keep the `agents/`, `stages/`, and `contracts/` separation described in [the source architecture guide](src/README.md). The current scaffold retains the existing `src/` package layout. Adding `pyproject.toml`, migrating to `src/ale_factory/`, and excluding generated runtime artifacts through `.gitignore` remain later implementation tasks; no dependencies or executable configuration have been added at this stage.
 
 The core research questions are therefore:
 
@@ -685,4 +709,4 @@ A mixed curriculum can use synthetic tasks for scale and controlled coverage, wh
 
 ## Current status
 
-This repository is at the design stage. The architecture above defines the intended production system and the first optimization-focused MVP. Interfaces and schemas will evolve as real seed projects are reproduced and converted into validated task families.
+This repository is at the design and code-scaffold stage. The twelve production stages, their agents and contracts, two stage substeps, and supporting infrastructure modules have files with explicit goals. Runtime logic, typed model definitions, schema generation, model calls, and end-to-end execution are not implemented. Interfaces and schemas will evolve as real seed projects are reproduced and converted into validated task families. The ALE exporter is only a scaffold; compatibility requires the actual downstream delivery specification.

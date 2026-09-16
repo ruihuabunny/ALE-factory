@@ -4,7 +4,7 @@ Goal:
     Define checks that accept valid alternative implementations and detect
     incorrect scientific results, missing deliverables, and resource violations.
 Planned inputs:
-    TaskSpec, EnvironmentManifest, and a successful private ReferenceResult.
+    TaskSpec, TaskWorkspaceManifest, effective EnvironmentManifest, and a successful ReferenceResult.
 Planned output:
     VerifierSpec with executable checks, hidden inputs, tolerances, resource
     limits, stochastic-run policy, and validation evidence.

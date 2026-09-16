@@ -1,11 +1,13 @@
 """Goal: measure target-agent performance through isolated trials (stage 10).
 
-Planned inputs: TaskSpec, EnvironmentManifest, VerifierSpec, and rollout settings.
+Planned inputs: TaskSpec, TaskWorkspaceManifest, effective EnvironmentManifest, VerifierSpec, and rollout settings.
 Planned output: RolloutResult[] with one result per attempted trial.
 
 Responsibilities:
     Start every candidate rollout from a fresh transformed workspace using the
     configured model, harness, tools, seeds, budgets, and network policy.
+    Restore the exact TaskWorkspaceManifest for each attempt; never start from a
+    completed reference workspace or the preceding candidate's working state.
     Expose only public task resources to the candidate adapter; run private
     verifier checks separately on its submission and record observed outcomes.
     Capture trajectories, costs, timeouts, and categorized failures, distinguishing

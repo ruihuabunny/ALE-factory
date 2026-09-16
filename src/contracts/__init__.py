@@ -7,11 +7,15 @@ Goal:
 
 Planned data:
     RepoManifest -> LicenseDecision -> PaperManifest -> SuitabilityReport ->
-    ReproductionPlan -> EnvironmentManifest -> TaskSpec / TaskGraph ->
-    ReferenceResult -> VerifierSpec -> RolloutResult[] -> DifficultyReport ->
+    ReproductionPlan -> EnvironmentManifest and SourceBaselineResult ->
+    TaskSpec / TaskGraph and TaskWorkspaceManifest -> ReferenceResult ->
+    VerifierSpec -> RolloutResult[] -> DifficultyReport ->
     ALEInstance. RunContext, StageRun, StageFailure, PipelineRun, and FactoryReport
     provide shared execution records and reporting contracts.
 
+    Per-stage models are the authoritative definitions. common.py supplies shared
+    records, validation.py checks consistency, and schema_export.py will generate
+    JSON Schema files rather than maintaining duplicate field definitions.
     Every artifact will retain a schema version, stable source identifiers,
     upstream artifact versions, and agent, prompt, toolchain, and pipeline
     versions where applicable. Judgment fields will carry evidence, confidence,
