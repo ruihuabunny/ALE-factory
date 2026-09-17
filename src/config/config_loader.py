@@ -7,7 +7,7 @@ from typing import Any
 
 import yaml
 
-from .contracts.models.repo_discovery import DiscoverySpec
+from ..contracts.models.repo_discovery import DiscoverySpec
 
 def read_yaml(config_path: str | Path) -> dict[str, Any]:
     '''

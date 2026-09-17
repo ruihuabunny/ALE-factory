@@ -18,3 +18,24 @@ Related modules:
 
 This module is a documentation scaffold; its types and runtime behavior are not implemented yet.
 """
+import json
+from pathlib import Path
+
+from .repo_discovery import DiscoverySpec
+
+
+def main() -> None:
+    # 从 contract 类生成 schema 字典
+    schema = DiscoverySpec.model_json_schema()
+
+    # 写入 JSON 文件
+    output_path = Path("schemas/discovery_spec.schema.json")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        json.dumps(schema, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
+if __name__ == "__main__":
+    main()

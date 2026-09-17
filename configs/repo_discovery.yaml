@@ -1,0 +1,9 @@
+schema_version: "0.1"
+
+subjects:
+  - optimisation
+
+seed_repositories:
+  - https://github.com/osqp/osqp
+
+max_candidates: 5
