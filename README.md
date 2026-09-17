@@ -58,7 +58,7 @@ For long-horizon reproduction tasks, the preferred mining unit is **one selected
 
 ## Repository structure
 
-The code remains a goal-documented scaffold. The diagrams use existing modules to show intended calls and artifact flow; arrows do not imply implemented runtime behavior. The catalog below lists the currently tracked files and directories, with a link and purpose for every path.
+The current branch has started implementing repo discovery infrastructure, including the Codex runner, GitHub client, and some contracts; most stages and agents remain goal-documented scaffolds. The diagrams show intended calls and artifact flow, not a fully implemented call chain. The catalog describes module responsibilities and related files, with runtime and schema paths updated to match this branch.
 
 ### Code module relationships
 
@@ -71,8 +71,13 @@ flowchart TD
     S --> B["src/sandbox/"]
     S --> E["src/exporters/"]
     A --> I["src/integrations/"]
+    A --> R["src/runtime/"]
     V --> B
 ```
+
+`src/runtime/` is the shared execution adapter layer for stage agents, responsible for invoking Codex, Claude Code, and tools or services through MCP. `src/agents/` assembles task context, prompts, and expected outputs; `src/runtime/` manages backend invocation, timeouts, logs, failure states, and returned results; `src/integrations/` provides external-resource interfaces such as GitHub and papers; `src/pipeline/` orchestrates multiple stages.
+
+The current branch implements `src/runtime/codex_runner.py`: it invokes `codex exec` as a subprocess, supplies the prompt, workspace, and output schema, saves event logs, stderr, run metadata, and final JSON, and supports timeout cleanup and an optional output-validation callback. This implementation uses the Codex CLI; Claude Code and direct MCP adapters are future extensions of this layer. The repo discovery agent and stage remain scaffolds, so the diagram's call paths are not yet connected end to end.
 
 ### Contract and artifact flow
 
@@ -97,7 +102,7 @@ flowchart TD
 | [README.zh-CN.md](README.zh-CN.md) | Chinese project design, structure diagrams, and file reference |
 | [configs/](configs/) | Pipeline, model, and resource-budget configuration placeholders |
 | [outputs/](outputs/) | Artifact-type directories reserved for production outputs |
-| [schemas/](schemas/) | Empty exchange-schema placeholders, to be generated from implemented models |
+| [schemas/](schemas/) | Exchange-schema placeholders grouped by production stage, to be generated from implemented models |
 | [src/](src/) | Python package scaffolds and source architecture documentation |
 | [task_examples/](task_examples/) | Reserved location for small, curated runnable task examples |
 | [tests/](tests/) | Reserved location for later contract, pipeline, and evaluation checks |
@@ -115,6 +120,7 @@ flowchart TD
 | [src/exporters/](src/exporters/) | Accepted-task export and consumer-format adapters |
 | [src/integrations/](src/integrations/) | Repository, paper, and model-service interfaces |
 | [src/pipeline/](src/pipeline/) | Stage dependency declarations, scheduling, and recovery |
+| [src/runtime/](src/runtime/) | Shared execution adapters for Codex, Claude Code, and MCP calls; the Codex CLI runner is currently implemented |
 | [src/sandbox/](src/sandbox/) | Environment building, initial workspaces, isolated execution, and budgets |
 | [src/stages/](src/stages/) | Twelve production stages and their internal substeps |
 | [src/storage/](src/storage/) | Artifact storage and versioned execution/dependency indexes |
@@ -161,7 +167,7 @@ flowchart TD
 | [src/contracts/reports.py](src/contracts/reports.py) | Specify the planned FactoryReport summarizing stage outcomes, source acceptance, task production, evaluation quality, and execution cost. This module describes a report artifact; it does not execute the pipeline. |
 | [src/contracts/reproducibility_analysis.py](src/contracts/reproducibility_analysis.py) | Specify the planned ReproductionPlan connecting meaningful scientific targets to concrete execution steps and observable acceptance criteria. |
 | [src/contracts/run.py](src/contracts/run.py) | Specify planned RunContext, StageRun, StageFailure, and PipelineRun records for auditable orchestration, independent retries, and localized failures. This module describes execution data; it is not a script runner. |
-| [src/contracts/schema_export.py](src/contracts/schema_export.py) | Generate JSON Schemas from the authoritative Python contract models. |
+| [src/contracts/models/schema_export.py](src/contracts/models/schema_export.py) | Generate JSON Schemas from the authoritative Python contract models. |
 | [src/contracts/task_mining.py](src/contracts/task_mining.py) | Specify TaskSpec and TaskGraph for bounded research tasks, and TaskWorkspaceManifest for each task's materialized initial state. |
 | [src/contracts/task_packaging.py](src/contracts/task_packaging.py) | Specify the planned ALEInstance: a versioned, publishable environment, task, and verifier bundle with strict public and private resource separation. |
 | [src/contracts/validation.py](src/contracts/validation.py) | Validate structural and semantic consistency at stage boundaries. |
@@ -217,7 +223,7 @@ flowchart TD
 </details>
 
 <details>
-<summary>Infrastructure: pipeline, integrations, sandbox, verification, storage, exporters</summary>
+<summary>Infrastructure: pipeline, runtime, integrations, sandbox, verification, storage, exporters</summary>
 
 | File / directory | Purpose |
 |---|---|
@@ -232,6 +238,7 @@ flowchart TD
 | [src/pipeline/runner.py](src/pipeline/runner.py) | Orchestrate source preparation, task production, and independent task evaluation. |
 | [src/pipeline/stages.py](src/pipeline/stages.py) | Describe the twelve production stages and their artifact dependencies. |
 | [src/pipeline/state.py](src/pipeline/state.py) | Track stage attempts and determine what must rerun after failures or revisions. |
+| [src/runtime/codex_runner.py](src/runtime/codex_runner.py) | Run one Codex CLI task with timeout handling and logs; return the final JSON path or raise an error carrying the log location; support an optional output-validation callback |
 | [src/sandbox/__init__.py](src/sandbox/__init__.py) | Declare the src/sandbox package purpose: environment building, initial workspaces, isolated execution, and budgets; no runtime exports |
 | [src/sandbox/builder.py](src/sandbox/builder.py) | Build reproducible source and task environments from explicit specifications. |
 | [src/sandbox/resources.py](src/sandbox/resources.py) | Translate configured execution budgets and access policies into sandbox limits. |
@@ -261,24 +268,25 @@ flowchart TD
 <details>
 <summary>schemas and outputs: each schema, output directory, and placeholder</summary>
 
-All JSON Schema files are empty placeholders, to be generated by `src/contracts/schema_export.py` after the models are implemented. Each output directory currently contains only `.gitkeep`, which keeps the empty directory tracked by Git. The record descriptions below refer to intended artifacts; no production data is included.
+All JSON Schema files are empty placeholders, to be generated by `src/contracts/models/schema_export.py` after the models are implemented. Each output directory currently contains only `.gitkeep`, which keeps the empty directory tracked by Git. The record descriptions below refer to intended artifacts; no production data is included.
 
 | Schema file | Output directory and placeholder | Purpose of the record |
 |---|---|---|
-| [schemas/ale_instance.schema.json](schemas/ale_instance.schema.json) | [outputs/ale_instance/](outputs/ale_instance/); [outputs/ale_instance/.gitkeep](outputs/ale_instance/.gitkeep) | Reserved output directory for ALEInstance: accepted task bundle with separated public and private resources |
-| [schemas/difficulty_report.schema.json](schemas/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | Reserved output directory for DifficultyReport: valid-rollout statistics and task acceptance decisions |
-| [schemas/environment_manifest.schema.json](schemas/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | Reserved output directory for EnvironmentManifest: pinned environment, dependencies, setup, and resource policy |
-| [schemas/license_decision.schema.json](schemas/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | Reserved output directory for LicenseDecision: resource-specific admission decisions and obligations |
-| [schemas/paper_manifest.schema.json](schemas/paper_manifest.schema.json) | [outputs/paper_manifest/](outputs/paper_manifest/); [outputs/paper_manifest/.gitkeep](outputs/paper_manifest/.gitkeep) | Reserved output directory for PaperManifest: paper versions and repository-to-paper evidence |
-| [schemas/reference_result.schema.json](schemas/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | Reserved output directory for ReferenceResult: successful task solution and private replay evidence |
-| [schemas/repo_manifest.schema.json](schemas/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | Reserved output directory for RepoManifest: pinned repository identity, source metadata, and evidence |
-| [schemas/reproduction_plan.schema.json](schemas/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | Reserved output directory for ReproductionPlan: selected experiments, commands, metrics, and resource assumptions |
-| [schemas/rollout_result.schema.json](schemas/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | Reserved output directory for RolloutResult: one candidate attempt, its artifacts, score, failures, and cost |
-| [schemas/source_baseline_result.schema.json](schemas/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | Reserved output directory for SourceBaselineResult: original experiment results and scientific acceptance evidence |
-| [schemas/suitability_report.schema.json](schemas/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | Reserved output directory for SuitabilityReport: separate research-quality and ale-suitability assessments |
-| [schemas/task_spec.schema.json](schemas/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | Reserved output directory for TaskSpec: task objective, public inputs, deliverables, and acceptance criteria |
-| [schemas/task_workspace_manifest.schema.json](schemas/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | Reserved output directory for TaskWorkspaceManifest: applied transformations, effective environment, initial state, and reset |
-| [schemas/verifier_spec.schema.json](schemas/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | Reserved output directory for VerifierSpec: executable checks, hidden inputs, numerical criteria, and scoring policy |
+| [schemas/task_packaging/ale_instance.schema.json](schemas/task_packaging/ale_instance.schema.json) | [outputs/ale_instance/](outputs/ale_instance/); [outputs/ale_instance/.gitkeep](outputs/ale_instance/.gitkeep) | Reserved output directory for ALEInstance: accepted task bundle with separated public and private resources |
+| [schemas/difficulty_quality_filtering/difficulty_report.schema.json](schemas/difficulty_quality_filtering/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | Reserved output directory for DifficultyReport: valid-rollout statistics and task acceptance decisions |
+| [schemas/repo_env_building/environment_manifest.schema.json](schemas/repo_env_building/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | Reserved output directory for EnvironmentManifest: pinned environment, dependencies, setup, and resource policy |
+| [schemas/license_gate/license_decision.schema.json](schemas/license_gate/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | Reserved output directory for LicenseDecision: resource-specific admission decisions and obligations |
+| [schemas/paper_linking/paper_manifest.schema.json](schemas/paper_linking/paper_manifest.schema.json) | [outputs/paper_manifest/](outputs/paper_manifest/); [outputs/paper_manifest/.gitkeep](outputs/paper_manifest/.gitkeep) | Reserved output directory for PaperManifest: paper versions and repository-to-paper evidence |
+| [schemas/reference_reproduction/reference_result.schema.json](schemas/reference_reproduction/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | Reserved output directory for ReferenceResult: successful task solution and private replay evidence |
+| [schemas/repo_discovery/repo_discovery_analysis.schema.json](schemas/repo_discovery/repo_discovery_analysis.schema.json) | Agent-analysis output placeholder; no separate output directory yet | Planned structured analysis output from the repo discovery agent for the stage to incorporate into RepoManifest; currently an empty file |
+| [schemas/repo_discovery/repo_manifest.schema.json](schemas/repo_discovery/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | Reserved output directory for RepoManifest: pinned repository identity, source metadata, and evidence |
+| [schemas/reproducibility_analysis/reproduction_plan.schema.json](schemas/reproducibility_analysis/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | Reserved output directory for ReproductionPlan: selected experiments, commands, metrics, and resource assumptions |
+| [schemas/candidate_rollouts/rollout_result.schema.json](schemas/candidate_rollouts/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | Reserved output directory for RolloutResult: one candidate attempt, its artifacts, score, failures, and cost |
+| [schemas/repo_env_building/source_baseline_result.schema.json](schemas/repo_env_building/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | Reserved output directory for SourceBaselineResult: original experiment results and scientific acceptance evidence |
+| [schemas/quality_suitability_triage/suitability_report.schema.json](schemas/quality_suitability_triage/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | Reserved output directory for SuitabilityReport: separate research-quality and ale-suitability assessments |
+| [schemas/task_mining/task_spec.schema.json](schemas/task_mining/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | Reserved output directory for TaskSpec: task objective, public inputs, deliverables, and acceptance criteria |
+| [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | Reserved output directory for TaskWorkspaceManifest: applied transformations, effective environment, initial state, and reset |
+| [schemas/verifier_building/verifier_spec.schema.json](schemas/verifier_building/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | Reserved output directory for VerifierSpec: executable checks, hidden inputs, numerical criteria, and scoring policy |
 
 </details>
 
@@ -372,24 +380,37 @@ Every stage consumes validated typed artifacts and emits a new artifact. Agents 
 
 The source-level `EnvironmentManifest` and `SourceBaselineResult` feed task mining. Each proposed task is materialized as a `TaskWorkspaceManifest` before reference execution. Reference validation, candidate rollouts, and packaging use the same versioned task definition and initial workspace. The stage table above defines the remaining artifact dependencies.
 
-The target generated schema layout is:
+The current branch groups `schemas/` by the twelve production stages as follows (the JSON files remain empty placeholders):
 
 ```text
 schemas/
-    repo_manifest.schema.json
-    license_decision.schema.json
-    paper_manifest.schema.json
-    suitability_report.schema.json
-    reproduction_plan.schema.json
-    environment_manifest.schema.json
-    source_baseline_result.schema.json
-    task_spec.schema.json
-    task_workspace_manifest.schema.json
-    verifier_spec.schema.json
-    reference_result.schema.json
-    rollout_result.schema.json
-    difficulty_report.schema.json
-    ale_instance.schema.json
+    repo_discovery/
+        repo_discovery_analysis.schema.json
+        repo_manifest.schema.json
+    license_gate/
+        license_decision.schema.json
+    paper_linking/
+        paper_manifest.schema.json
+    quality_suitability_triage/
+        suitability_report.schema.json
+    reproducibility_analysis/
+        reproduction_plan.schema.json
+    repo_env_building/
+        environment_manifest.schema.json
+        source_baseline_result.schema.json
+    task_mining/
+        task_spec.schema.json
+        task_workspace_manifest.schema.json
+    reference_reproduction/
+        reference_result.schema.json
+    verifier_building/
+        verifier_spec.schema.json
+    candidate_rollouts/
+        rollout_result.schema.json
+    difficulty_quality_filtering/
+        difficulty_report.schema.json
+    task_packaging/
+        ale_instance.schema.json
 ```
 
 Each stage must:
@@ -560,16 +581,16 @@ Porting and migration tasks may require different dependencies from the source b
 
 | Location | Planned responsibility |
 |---|---|
-| `src/contracts/*.py` | Authoritative typed data models, retaining the existing per-stage split |
-| `schemas/*.schema.json` | Generated exchange schemas derived from those models |
-| `src/contracts/common.py` | Shared artifact references, version metadata, and evidence references |
-| `src/contracts/validation.py` | Cross-field and cross-artifact consistency checks |
-| `src/contracts/schema_export.py` | Generate exchange schemas and maintain the model-to-filename mapping |
+| `src/contracts/models/*.py` | Authoritative typed data models, retaining the existing per-stage split |
+| `schemas/<stage>/*.schema.json` | Exchange schemas generated from those models and grouped by production stage |
+| `src/contracts/models/common.py` | Shared artifact references, version metadata, and evidence references |
+| `src/contracts/validation/` | Cross-field and cross-artifact consistency checks |
+| `src/contracts/models/schema_export.py` | Generate exchange schemas and maintain the model-to-filename mapping |
 | `src/verification/` | Execute submissions and evaluate scientific outcomes |
 
 Do not independently maintain Python field definitions and JSON Schemas. A second monolithic `schema.py` is unnecessary with the existing contract split. Keep `schema_version` separate from `task_revision`: changing task content or acceptance criteria invalidates affected downstream evidence even when the data format is unchanged.
 
-The helper modules now exist as goal-documented scaffolds. Schema names have been standardized to `environment_manifest.schema.json` and `ale_instance.schema.json`, with matching `outputs/environment_manifest/` and `outputs/ale_instance/` directories. `source_baseline_result.schema.json` and `task_workspace_manifest.schema.json` and their output directories have also been added. All schema files remain empty placeholders; generation and validation are not implemented yet.
+`schemas/` currently contains twelve stage directories and fifteen empty schema placeholders; `outputs/` remains organized by artifact type. `repo_discovery/repo_discovery_analysis.schema.json` is reserved for structured agent analysis, while `repo_discovery/repo_manifest.schema.json` is reserved for the repository record assembled by the stage. Currently, `src/contracts/models/schema_export.py` only exports `DiscoverySpec` to `schemas/discovery_spec.schema.json`; export mappings for the stage-grouped artifact schemas and full validation are not yet connected, and the empty placeholders cannot be used directly as runner output schemas.
 
 ### Batch identity, retries, and artifact storage
 
@@ -1057,4 +1078,4 @@ A mixed curriculum can use synthetic tasks for scale and controlled coverage, wh
 
 ## Current status
 
-This repository is at the design and code-scaffold stage. The twelve production stages, their agents and contracts, two stage substeps, and supporting infrastructure modules have files with explicit goals. Runtime logic, typed model definitions, schema generation, model calls, and end-to-end execution are not implemented. Interfaces and schemas will evolve as real seed projects are reproduced and converted into validated task families. The ALE exporter is only a scaffold; compatibility requires the actual downstream delivery specification.
+This repository is at the design and early implementation stage. The current branch implements a Codex CLI runner, GitHub metadata/commit/snapshot interfaces, some typed repo discovery models and configuration loading, and an initial schema export for DiscoverySpec. The twelve production stages and most agents remain scaffolds, and repo discovery is not yet connected end to end; Claude Code, direct MCP adapters, and stage-grouped artifact-schema exports remain to be implemented. Interfaces and schemas will evolve as real seed projects are reproduced and converted into validated task families. The ALE exporter is only a scaffold; compatibility requires the actual downstream delivery specification.

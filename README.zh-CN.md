@@ -50,7 +50,7 @@ ALE-factory 将每个可复现的科研项目作为一个**种子环境（seed e
 
 ## 项目结构
 
-当前代码仍是带 Goal 的文档骨架；下图按已存在的模块展示预期调用和产物流向，箭头不表示调用逻辑已经实现。目录索引以当前 Git 跟踪的文件和文件夹为准，每个路径均可点击查看。
+当前分支已开始实现 repo discovery 的基础模块，包括 Codex runner、GitHub client 和部分 contracts；多数阶段与 agent 仍是带 Goal 的文档骨架。下图展示预期调用和产物流向，箭头不表示整个调用链已经实现。下面列出模块职责与相关文件，runtime 和 schema 路径按当前分支更新。
 
 ### 代码模块关系
 
@@ -63,8 +63,13 @@ flowchart TD
     S --> B["src/sandbox/"]
     S --> E["src/exporters/"]
     A --> I["src/integrations/"]
+    A --> R["src/runtime/"]
     V --> B
 ```
+
+`src/runtime/` 是供各阶段 agent 复用的执行适配层，负责调用 Codex、Claude Code，以及通过 MCP 调用工具或服务。`src/agents/` 组织任务上下文、prompt 和预期输出；`src/runtime/` 管理具体后端的启动、超时、日志、失败状态和结果返回；`src/integrations/` 提供 GitHub、论文等外部资源接口；`src/pipeline/` 负责多阶段调度。
+
+当前分支已实现 `src/runtime/codex_runner.py`：通过子进程调用 `codex exec`，传入 prompt、工作区与输出 schema，保存事件日志、stderr、运行元数据和最终 JSON，并支持超时清理及可选的输出校验回调。当前实现使用 Codex CLI；Claude Code 和直接 MCP 调用适配属于该层后续扩展，尚未实现。Repo discovery agent 和 stage 仍为骨架，图中的调用关系尚未端到端接通。
 
 ### Contract 与产物流向
 
@@ -89,7 +94,7 @@ flowchart TD
 | [README.zh-CN.md](README.zh-CN.md) | 中文项目设计、结构图和文件用途索引 |
 | [configs/](configs/) | 流水线、模型和资源预算配置占位文件 |
 | [outputs/](outputs/) | 按产物类型组织的生产输出目录 |
-| [schemas/](schemas/) | 交换 schema 空占位文件，后续由已实现模型生成 |
+| [schemas/](schemas/) | 按生产阶段分组的交换 schema 空占位文件，后续由已实现模型生成 |
 | [src/](src/) | Python 包骨架与代码架构说明 |
 | [task_examples/](task_examples/) | 小型精选可运行任务示例的预留位置 |
 | [tests/](tests/) | 后续 contract、流水线和评测检查的预留位置 |
@@ -107,6 +112,7 @@ flowchart TD
 | [src/exporters/](src/exporters/) | 已验收任务导出及交付格式适配 |
 | [src/integrations/](src/integrations/) | 仓库、论文和模型服务接口 |
 | [src/pipeline/](src/pipeline/) | 阶段依赖声明、流程调度与恢复 |
+| [src/runtime/](src/runtime/) | Codex、Claude Code、MCP 等调用的共享执行适配层；当前已实现 Codex CLI runner |
 | [src/sandbox/](src/sandbox/) | 环境构建、初始工作区、隔离执行及预算 |
 | [src/stages/](src/stages/) | 12 个生产阶段及其内部子步骤 |
 | [src/storage/](src/storage/) | 工件存储及版本化执行、依赖索引 |
@@ -153,7 +159,7 @@ flowchart TD
 | [src/contracts/reports.py](src/contracts/reports.py) | 描述 FactoryReport，汇总产量、拒绝原因、评测质量和执行成本 |
 | [src/contracts/reproducibility_analysis.py](src/contracts/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
 | [src/contracts/run.py](src/contracts/run.py) | 描述 RunContext、StageRun、StageFailure、PipelineRun，记录身份、尝试、依赖和恢复状态 |
-| [src/contracts/schema_export.py](src/contracts/schema_export.py) | 从权威模型生成 JSON Schema 并维护文件名映射 |
+| [src/contracts/models/schema_export.py](src/contracts/models/schema_export.py) | 从权威模型生成 JSON Schema 并维护文件名映射 |
 | [src/contracts/task_mining.py](src/contracts/task_mining.py) | 描述 TaskSpec、TaskGraph、TaskWorkspaceManifest：任务定义、依赖及初始状态 |
 | [src/contracts/task_packaging.py](src/contracts/task_packaging.py) | 描述 ALEInstance：通过验收的版本化任务与公开、私有资源 |
 | [src/contracts/validation.py](src/contracts/validation.py) | 校验阶段输入输出及跨字段、跨产物的一致性 |
@@ -209,7 +215,7 @@ flowchart TD
 </details>
 
 <details>
-<summary>基础层：pipeline、integrations、sandbox、verification、storage、exporters</summary>
+<summary>基础层：pipeline、runtime、integrations、sandbox、verification、storage、exporters</summary>
 
 | 文件／文件夹 | 作用 |
 |---|---|
@@ -224,6 +230,7 @@ flowchart TD
 | [src/pipeline/runner.py](src/pipeline/runner.py) | 编排数据源准备、任务派生和各任务的独立评测 |
 | [src/pipeline/stages.py](src/pipeline/stages.py) | 声明阶段入口、输入输出、执行粒度、依赖和重试条件 |
 | [src/pipeline/state.py](src/pipeline/state.py) | 管理尝试状态、依赖失效、重试和恢复范围 |
+| [src/runtime/codex_runner.py](src/runtime/codex_runner.py) | 执行一次 Codex CLI 任务，管理超时和日志；成功返回最终 JSON 路径，失败抛出带日志位置的异常；支持可选输出校验回调 |
 | [src/sandbox/__init__.py](src/sandbox/__init__.py) | 声明 src/sandbox 包职责：环境构建、初始工作区、隔离执行及预算；当前不导出运行对象 |
 | [src/sandbox/builder.py](src/sandbox/builder.py) | 构建可复现的数据源环境和必要的任务专用环境 |
 | [src/sandbox/resources.py](src/sandbox/resources.py) | 将时间、算力、网络和访问策略转换为后端执行限制 |
@@ -253,24 +260,25 @@ flowchart TD
 <details>
 <summary>schemas 与 outputs：逐项 schema、输出目录及占位文件</summary>
 
-所有 JSON Schema 文件仍为空占位，后续由 `src/contracts/schema_export.py` 从已实现模型生成。各输出目录当前仅有 `.gitkeep`，其作用是让 Git 保留空目录；表内记录描述预期产物，目前没有生产数据。
+所有 JSON Schema 文件仍为空占位，后续由 `src/contracts/models/schema_export.py` 从已实现模型生成。各输出目录当前仅有 `.gitkeep`，其作用是让 Git 保留空目录；表内记录描述预期产物，目前没有生产数据。
 
 | Schema 文件 | 输出目录与占位文件 | 对应数据的作用 |
 |---|---|---|
-| [schemas/ale_instance.schema.json](schemas/ale_instance.schema.json) | [outputs/ale_instance/](outputs/ale_instance/); [outputs/ale_instance/.gitkeep](outputs/ale_instance/.gitkeep) | ALEInstance 输出目录：通过验收且区分公开、私有资源的任务包 |
-| [schemas/difficulty_report.schema.json](schemas/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | DifficultyReport 输出目录：有效 rollout 统计与任务准入决定 |
-| [schemas/environment_manifest.schema.json](schemas/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | EnvironmentManifest 输出目录：固定环境、依赖、安装方式和资源策略 |
-| [schemas/license_decision.schema.json](schemas/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | LicenseDecision 输出目录：按资源记录的准入决定及附带要求 |
-| [schemas/paper_manifest.schema.json](schemas/paper_manifest.schema.json) | [outputs/paper_manifest/](outputs/paper_manifest/); [outputs/paper_manifest/.gitkeep](outputs/paper_manifest/.gitkeep) | PaperManifest 输出目录：论文版本及仓库与论文的关联证据 |
-| [schemas/reference_result.schema.json](schemas/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | ReferenceResult 输出目录：任务成功解及私有回放证据 |
-| [schemas/repo_manifest.schema.json](schemas/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | RepoManifest 输出目录：固定版本的仓库身份、来源信息与证据 |
-| [schemas/reproduction_plan.schema.json](schemas/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | ReproductionPlan 输出目录：选定实验、命令、指标和资源假设 |
-| [schemas/rollout_result.schema.json](schemas/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | RolloutResult 输出目录：一次候选执行的工件、评分、失败情况和成本 |
-| [schemas/source_baseline_result.schema.json](schemas/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | SourceBaselineResult 输出目录：原始实验结果与科学验收证据 |
-| [schemas/suitability_report.schema.json](schemas/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | SuitabilityReport 输出目录：分开记录科研质量与 ALE 适用性评估 |
-| [schemas/task_spec.schema.json](schemas/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | TaskSpec 输出目录：任务目标、公开输入、交付要求和验收标准 |
-| [schemas/task_workspace_manifest.schema.json](schemas/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | TaskWorkspaceManifest 输出目录：已应用变换、实际环境、初始状态和恢复方法 |
-| [schemas/verifier_spec.schema.json](schemas/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | VerifierSpec 输出目录：可执行检查、隐藏输入、数值标准和评分策略 |
+| [schemas/task_packaging/ale_instance.schema.json](schemas/task_packaging/ale_instance.schema.json) | [outputs/ale_instance/](outputs/ale_instance/); [outputs/ale_instance/.gitkeep](outputs/ale_instance/.gitkeep) | ALEInstance 输出目录：通过验收且区分公开、私有资源的任务包 |
+| [schemas/difficulty_quality_filtering/difficulty_report.schema.json](schemas/difficulty_quality_filtering/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | DifficultyReport 输出目录：有效 rollout 统计与任务准入决定 |
+| [schemas/repo_env_building/environment_manifest.schema.json](schemas/repo_env_building/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | EnvironmentManifest 输出目录：固定环境、依赖、安装方式和资源策略 |
+| [schemas/license_gate/license_decision.schema.json](schemas/license_gate/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | LicenseDecision 输出目录：按资源记录的准入决定及附带要求 |
+| [schemas/paper_linking/paper_manifest.schema.json](schemas/paper_linking/paper_manifest.schema.json) | [outputs/paper_manifest/](outputs/paper_manifest/); [outputs/paper_manifest/.gitkeep](outputs/paper_manifest/.gitkeep) | PaperManifest 输出目录：论文版本及仓库与论文的关联证据 |
+| [schemas/reference_reproduction/reference_result.schema.json](schemas/reference_reproduction/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | ReferenceResult 输出目录：任务成功解及私有回放证据 |
+| [schemas/repo_discovery/repo_discovery_analysis.schema.json](schemas/repo_discovery/repo_discovery_analysis.schema.json) | Agent 分析输出占位；尚无单独的输出目录 | 计划约束 repo discovery agent 的结构化分析结果，供 stage 汇入 RepoManifest；当前为空文件 |
+| [schemas/repo_discovery/repo_manifest.schema.json](schemas/repo_discovery/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | RepoManifest 输出目录：固定版本的仓库身份、来源信息与证据 |
+| [schemas/reproducibility_analysis/reproduction_plan.schema.json](schemas/reproducibility_analysis/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | ReproductionPlan 输出目录：选定实验、命令、指标和资源假设 |
+| [schemas/candidate_rollouts/rollout_result.schema.json](schemas/candidate_rollouts/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | RolloutResult 输出目录：一次候选执行的工件、评分、失败情况和成本 |
+| [schemas/repo_env_building/source_baseline_result.schema.json](schemas/repo_env_building/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | SourceBaselineResult 输出目录：原始实验结果与科学验收证据 |
+| [schemas/quality_suitability_triage/suitability_report.schema.json](schemas/quality_suitability_triage/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | SuitabilityReport 输出目录：分开记录科研质量与 ALE 适用性评估 |
+| [schemas/task_mining/task_spec.schema.json](schemas/task_mining/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | TaskSpec 输出目录：任务目标、公开输入、交付要求和验收标准 |
+| [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | TaskWorkspaceManifest 输出目录：已应用变换、实际环境、初始状态和恢复方法 |
+| [schemas/verifier_building/verifier_spec.schema.json](schemas/verifier_building/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | VerifierSpec 输出目录：可执行检查、隐藏输入、数值标准和评分策略 |
 
 </details>
 
@@ -364,24 +372,37 @@ agent 更适合承担不可避免的语义判断：
 
 数据源级的 `EnvironmentManifest` 和 `SourceBaselineResult` 共同输入任务挖掘。每个候选任务先实际构建为 `TaskWorkspaceManifest`，再执行参考复现。参考解验收、候选 rollout 和打包使用同一版本的任务定义与初始工作区，其余产物依赖见上面的阶段表。
 
-目标生成 schema 目录为：
+当前分支的 `schemas/` 已按 12 个生产阶段分组，目录如下（其中 JSON 文件仍为空占位）：
 
 ```text
 schemas/
-    repo_manifest.schema.json
-    license_decision.schema.json
-    paper_manifest.schema.json
-    suitability_report.schema.json
-    reproduction_plan.schema.json
-    environment_manifest.schema.json
-    source_baseline_result.schema.json
-    task_spec.schema.json
-    task_workspace_manifest.schema.json
-    verifier_spec.schema.json
-    reference_result.schema.json
-    rollout_result.schema.json
-    difficulty_report.schema.json
-    ale_instance.schema.json
+    repo_discovery/
+        repo_discovery_analysis.schema.json
+        repo_manifest.schema.json
+    license_gate/
+        license_decision.schema.json
+    paper_linking/
+        paper_manifest.schema.json
+    quality_suitability_triage/
+        suitability_report.schema.json
+    reproducibility_analysis/
+        reproduction_plan.schema.json
+    repo_env_building/
+        environment_manifest.schema.json
+        source_baseline_result.schema.json
+    task_mining/
+        task_spec.schema.json
+        task_workspace_manifest.schema.json
+    reference_reproduction/
+        reference_result.schema.json
+    verifier_building/
+        verifier_spec.schema.json
+    candidate_rollouts/
+        rollout_result.schema.json
+    difficulty_quality_filtering/
+        difficulty_report.schema.json
+    task_packaging/
+        ale_instance.schema.json
 ```
 
 每个阶段必须：
@@ -552,16 +573,16 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 
 | 位置 | 计划职责 |
 |---|---|
-| `src/contracts/*.py` | 数据模型的权威定义，保留现有按阶段拆分的方式 |
-| `schemas/*.schema.json` | 从上述模型生成的交换格式 |
-| `src/contracts/common.py` | 共享的工件引用、版本信息和证据引用 |
-| `src/contracts/validation.py` | 跨字段、跨产物的一致性校验 |
-| `src/contracts/schema_export.py` | 生成交换 schema，并维护模型到文件名的映射 |
+| `src/contracts/models/*.py` | 数据模型的权威定义，保留现有按阶段拆分的方式 |
+| `schemas/<stage>/*.schema.json` | 按生产阶段分组、从上述模型生成的交换格式 |
+| `src/contracts/models/common.py` | 共享的工件引用、版本信息和证据引用 |
+| `src/contracts/validation/` | 跨字段、跨产物的一致性校验 |
+| `src/contracts/models/schema_export.py` | 生成交换 schema，并维护模型到文件名的映射 |
 | `src/verification/` | 执行提交并检查科学结果 |
 
 不要分别手写 Python 字段定义和 JSON Schema。现有 contracts 已按阶段拆分，无需再维护一个包含所有模型的大 `schema.py`。`schema_version` 与 `task_revision` 分开管理：任务内容或验收标准改变后，即使数据格式不变，也应使受影响的下游证据失效。
 
-上述 helper 模块已创建带 Goal 的骨架。schema 命名已统一为 `environment_manifest.schema.json` 与 `ale_instance.schema.json`，对应输出目录为 `outputs/environment_manifest/` 和 `outputs/ale_instance/`。`source_baseline_result.schema.json`、`task_workspace_manifest.schema.json` 及对应输出目录也已创建。所有 schema 文件仍为空占位文件，尚未实现生成和校验。
+`schemas/` 当前包含 12 个阶段目录和 15 个空 schema 占位文件；`outputs/` 仍按产物类型组织。`repo_discovery/repo_discovery_analysis.schema.json` 预留给 agent 的结构化分析输出，`repo_discovery/repo_manifest.schema.json` 预留给 stage 汇总后的仓库档案，二者职责不同。当前 `src/contracts/models/schema_export.py` 仅实现将 `DiscoverySpec` 导出到 `schemas/discovery_spec.schema.json`；按阶段目录导出上述产物 schema 的映射和完整校验尚未接通，空占位文件也不能直接作为 runner 的输出 schema。
 
 ### 批处理身份、重试与产物存储
 
@@ -1018,4 +1039,4 @@ ALE-factory 可以融合两类互补数据源：
 
 ## 当前状态
 
-本仓库目前处于设计与代码骨架阶段。12 个生产阶段及其 agent、contract、两个阶段子步骤和基础模块均已建立文件并写明 Goal。运行逻辑、强类型模型、schema 生成、模型调用和端到端执行尚未实现。随着真实种子项目被复现并转化为经过验证的任务族，接口与 schema 将继续演进。ALE exporter 目前仅为骨架，格式兼容性需要以实际下游交付规范为准。
+本仓库处于设计与初步实现阶段。当前分支已实现 Codex CLI runner、GitHub 元数据/commit/快照接口、repo discovery 的部分强类型模型与配置加载，以及 `DiscoverySpec` 的初步 schema 导出。12 个生产阶段和多数 agent 仍为骨架，repo discovery 的端到端调用尚未接通；Claude Code、直接 MCP 调用适配及按阶段目录导出的产物 schema 仍待实现。随着真实种子项目被复现并转化为经过验证的任务族，接口与 schema 将继续演进。ALE exporter 目前仅为骨架，格式兼容性需要以实际下游交付规范为准。
