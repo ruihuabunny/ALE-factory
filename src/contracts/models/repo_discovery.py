@@ -46,6 +46,7 @@ class DiscoverySpec(BaseModel):
     # 可以不填；没有 seed 时得到 []。HttpUrl 检查 URL 形式，不检查实际可访问性。
     seed_repositories: list[HttpUrl] = Field(default_factory=list)
     max_candidates: int = Field(default=50, ge=1, description="最多处理的去重后仓库数，含 seeds")
+    schema_version: Literal["0.1"] = "0.1"
 
 
 
