@@ -38,14 +38,14 @@ class DiscoverySpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # 多个 venues / 年份各自取并集，再组合筛选；年份指论文发表年份。
-    venues: list[str] = Field(default_factory=list)
+    venues: list[str] = Field(min_length=1, description="论文发表所在的journal/conference/...")
     publication_years: list[int] = Field(default_factory=list)
     subjects: list[str] = Field(default_factory=list, description="相关性判断的研究主题")
     keywords: list[str] = Field(default_factory=list, description="搜索扩展词，不要求全部出现")
 
     # 可以不填；没有 seed 时得到 []。HttpUrl 检查 URL 形式，不检查实际可访问性。
     seed_repositories: list[HttpUrl] = Field(default_factory=list)
-    max_candidates: int = Field(default=50, ge=1, description="最多处理的去重后仓库数，含 seeds")
+    max_candidates: int = Field(default=20, ge=1, description="最多处理的去重后仓库数，含 seeds")
     schema_version: Literal["0.1"] = "0.1"
 
 
@@ -172,44 +172,88 @@ class RepoAssessment(BaseModel):
     stage_run_ref: str | None = Field(default=None, min_length=1)
 
 
+class RepoDiscoveryAnalysis(BaseModel):
+    """对单个固定版本仓库的一次分析，由 repo discovery agent 输出。"""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    # Agent 必须显式输出版本；它描述本分析对象的格式。
+    schema_version: Literal["0.1"]
+    is_relevant: bool | None = Field(
+        description="是否符合输入 DiscoverySpec 的研究范围；尚不能确定时填写 null",
+    )
+    relevance_reason: str = Field(
+        min_length=1,
+        description="说明相关、不相关或无法判断的原因，以及实际检查范围",
+    )
+    relevance_evidence_refs: list[str] = Field(
+        description="引用本对象 evidence 列表中的 evidence_id",
+    )
+    candidate_workflows: list[WorkflowCandidate] = Field(
+        description="本次识别出的候选实验；[] 不代表整个仓库不存在可用实验",
+    )
+    paper_hints: list[str] = Field(
+        description="待 paper_linking 核实的论文标题、标识或 URL；尚未确认绑定关系",
+    )
+    dataset_hints: list[str] = Field(
+        description="识别到的数据集名称、快照内相对路径或外部 URL，供后续核验",
+    )
+    evidence: list[EvidenceRef] = Field(
+        description="本次分析的证据；仓库内位置相对于 stage 提供的固定源码快照",
+    )
+    scan_scope: list[str] = Field(
+        description="Agent 实际检查的文件、目录及范围；仅列目录不代表读过全部文件",
+    )
+    pending_checks: list[str] = Field(
+        description="分析中的未决事项、读取失败或需要进一步检查的材料",
+    )
 
 class RepoManifest(BaseModel):
-    """固定版本的候选仓库档案；采用接近原始草稿的平铺结构。"""
+    """固定版本仓库档案，由 discovery stage 组装并保存。"""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    # 1. 仓库身份及版本：由确定性 collector / stage 填写。
+    # 仓库身份及版本由确定性 collector / stage 填写。
     schema_version: Literal["0.1"] = "0.1"
-    source_id: str = Field(min_length=1, description="例如 github:<稳定 repository ID>")
+    source_id: str = Field(
+        min_length=1, description="例如 github:<稳定 repository ID>",
+    )
     repo_url: HttpUrl
-    commit_sha: str = Field(min_length=1, description="完整固定 commit；实际存在性由 stage 核验")
-    snapshot_ref: str = Field(min_length=1, description="固定仓库快照的持久位置或工件引用")
-    discovered_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    commit_sha: str = Field(
+        min_length=1, description="完整固定 commit SHA；实际存在性由 stage 核验",
+    )
+    snapshot_ref: str = Field(
+        min_length=1,
+        description="固定源码快照的持久位置或工件引用；文件路径均相对于解压后的源码根目录",
+    )
+    discovered_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc),
+    )
 
-    # 2. 已发现的材料：路径相对于 snapshot_ref；外部材料使用 URL / 标识。
-    # 空列表仅表示当前未记录材料，不能单凭 [] 判定整个仓库不存在该资源。
+    # 程序采集记录。发现文件不等于 agent 已阅读，也不等于许可证已批准。
     readme_files: list[str] = Field(default_factory=list)
     dependency_files: list[str] = Field(default_factory=list)
     license_files: list[str] = Field(default_factory=list)
-    paper_hints: list[str] = Field(default_factory=list, description="待 paper_linking 核实的论文线索")
-    dataset_hints: list[str] = Field(default_factory=list)
-    scan_scope: list[str] = Field(default_factory=list, description="已完成检查的目录、文件或材料范围")
+    collection_scope: list[str] = Field(
+        default_factory=list,
+        description="程序实际扫描的目录、文件及操作范围；与 analysis.scan_scope 分开",
+    )
     collection_status: Literal["partial", "complete"] = Field(
-        default="partial", description="complete 只表示本次声明扫描范围内的材料采集完成",
+        default="partial",
+        description="complete 仅表示声明的 collection_scope 内采集完成，不代表完成科研分析",
+    )
+    collection_pending_checks: list[str] = Field(
+        default_factory=list, description="程序采集中的遗漏、失败及待补充材料",
     )
 
-    # 3. 初步分析：对应 discovery_config 的主题和范围，不代表最终生产准入。
-    is_relevant: bool | None = None
-    relevance_reason: str | None = None
-    relevance_evidence_refs: list[str] = Field(default_factory=list)
-    candidate_workflows: list[WorkflowCandidate] = Field(default_factory=list)
+    # 组合而非复制字段；调用方必须显式提供本次 agent 分析。
+    analysis: RepoDiscoveryAnalysis
 
-    # 4. 溯源与待检查项。这里保存配置快照，详细日志放在 StageRun 中。
+    # 配置快照、实际策略引用和运行溯源由 stage 填写。
     discovery_config: DiscoverySpec
-    policy_ref: str | None = Field(default=None, description="可选的版本化准入策略引用")
-    stage_run_ref: str | None = Field(default=None, description="生成本档案的 StageRun 引用")
-    evidence: list[EvidenceRef] = Field(default_factory=list)
-    pending_checks: list[str] = Field(
-        default_factory=list,
-        description="说明未确定的问题及下一步检查；尚未检查或读取失败的材料也在此记录",
+    policy_ref: str | None = Field(
+        default=None, description="本次使用的版本化准入策略引用；可暂未设置",
+    )
+    stage_run_ref: str | None = Field(
+        default=None, description="生成本档案的 StageRun 引用",
     )

@@ -18,23 +18,62 @@ Related modules:
 
 This module is a documentation scaffold; its types and runtime behavior are not implemented yet.
 """
+from __future__ import annotations
+
 import json
 from pathlib import Path
 
-from .repo_discovery import DiscoverySpec
+from pydantic import BaseModel
+
+from .repo_discovery import (
+    DiscoverySpec,
+    RepoAssessment,
+    RepoDiscoveryAnalysis,
+    RepoManifest,
+)
+
+
+# 路径相对于 schemas/；以后增加 stage 时，在这里注册已实现的顶层模型。
+SCHEMA_MODELS: dict[str, type[BaseModel]] = {
+    "repo_discovery/discovery_spec.schema.json": DiscoverySpec,
+    "repo_discovery/repo_discovery_analysis.schema.json": RepoDiscoveryAnalysis,
+    "repo_discovery/repo_manifest.schema.json": RepoManifest,
+    "repo_discovery/repo_assessment.schema.json": RepoAssessment,
+}
+
+
+def export_schemas(output_dir: str | Path | None = None) -> list[Path]:
+    """生成已注册的 schema，返回写入文件的绝对路径。
+
+    output_dir 指 schemas 的根目录，函数会在其中创建 stage 子目录。
+    未指定时，根据本脚本在 src/contracts/models/ 中的位置定位项目根目录，
+    输出位置不依赖调用时的工作目录。
+    已有同名 schema 会被重新生成，确保与当前 Python contract 一致。
+    """
+    if output_dir is None:
+        project_root = Path(__file__).resolve().parents[3]
+        schema_root = project_root / "schemas"
+    else:
+        schema_root = Path(output_dir).expanduser().resolve()
+
+    exported_paths: list[Path] = []
+
+    for relative_path, model in SCHEMA_MODELS.items():
+        schema = model.model_json_schema(mode="validation")
+        output_path = schema_root / relative_path
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            json.dumps(schema, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+        exported_paths.append(output_path)
+
+    return exported_paths
 
 
 def main() -> None:
-    # 从 contract 类生成 schema 字典
-    schema = DiscoverySpec.model_json_schema()
-
-    # 写入 JSON 文件
-    output_path = Path("schemas/discovery_spec.schema.json")
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(
-        json.dumps(schema, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    for output_path in export_schemas():
+        print(f"Exported: {output_path}")
 
 
 if __name__ == "__main__":
