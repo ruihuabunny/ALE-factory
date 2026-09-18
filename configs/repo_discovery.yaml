@@ -7,3 +7,8 @@ seed_repositories:
   - https://github.com/osqp/osqp
 
 max_candidates: 5
+
+venues: 
+  - Mathematical Programming Computation
+
+publication_years: 2020, 2021, 2022, 2023, 2024, 2025
