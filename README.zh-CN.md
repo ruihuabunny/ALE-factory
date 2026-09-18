@@ -151,10 +151,9 @@ flowchart TD
 | [src/contracts/common.py](src/contracts/common.py) | 定义共享工件引用、版本信息和证据记录 |
 | [src/contracts/difficulty_quality_filtering.py](src/contracts/difficulty_quality_filtering.py) | 描述 DifficultyReport：实测难度、质量证据和准入决定 |
 | [src/contracts/license_decision.py](src/contracts/license_decision.py) | 描述 LicenseDecision：各资源的许可证据、准入决定和要求 |
-| [src/contracts/paper_linking.py](src/contracts/paper_linking.py) | 描述 PaperManifest：论文版本、材料引用和实现关系 |
 | [src/contracts/quality_suitability_triage.py](src/contracts/quality_suitability_triage.py) | 描述 SuitabilityReport：科研质量与生产适用性报告 |
 | [src/contracts/reference_reproduction.py](src/contracts/reference_reproduction.py) | 描述 ReferenceResult：成功实现、受限回放及私有参考证据 |
-| [src/contracts/repo_discovery.py](src/contracts/repo_discovery.py) | 描述 RepoManifest：仓库身份、固定版本和来源证据 |
+| [src/contracts/repo_discovery.py](src/contracts/repo_discovery.py) | 描述 RepoManifest：仓库身份、固定版本和来源证据、仓库对应的论文 |
 | [src/contracts/repo_env_building.py](src/contracts/repo_env_building.py) | 描述 EnvironmentManifest 与 SourceBaselineResult：环境及原始实验科学证据 |
 | [src/contracts/reports.py](src/contracts/reports.py) | 描述 FactoryReport，汇总产量、拒绝原因、评测质量和执行成本 |
 | [src/contracts/reproducibility_analysis.py](src/contracts/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
@@ -182,16 +181,13 @@ flowchart TD
 | [src/stages/license_gate/](src/stages/license_gate/) | 第 2 阶段：按策略执行资源许可准入 |
 | [src/stages/license_gate/__init__.py](src/stages/license_gate/__init__.py) | 声明 src/stages/license_gate 包职责：第 2 阶段：按策略执行资源许可准入；当前不导出运行对象 |
 | [src/stages/license_gate/hard_license_gate.py](src/stages/license_gate/hard_license_gate.py) | 按确定性策略校验许可证据、输出准入决定并阻断未通过资源 |
-| [src/stages/paper_linking/](src/stages/paper_linking/) | 第 3 阶段：关联仓库、论文版本及研究材料 |
-| [src/stages/paper_linking/__init__.py](src/stages/paper_linking/__init__.py) | 声明 src/stages/paper_linking 包职责：第 3 阶段：关联仓库、论文版本及研究材料；当前不导出运行对象 |
-| [src/stages/paper_linking/link_paper.py](src/stages/paper_linking/link_paper.py) | 关联仓库、论文版本及研究材料；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [src/stages/quality_suitability_triage/](src/stages/quality_suitability_triage/) | 第 4 阶段：分别评估科研质量与任务生产适用性 |
 | [src/stages/quality_suitability_triage/__init__.py](src/stages/quality_suitability_triage/__init__.py) | 声明 src/stages/quality_suitability_triage 包职责：第 4 阶段：分别评估科研质量与任务生产适用性；当前不导出运行对象 |
 | [src/stages/quality_suitability_triage/check_quality_suitability.py](src/stages/quality_suitability_triage/check_quality_suitability.py) | 分别评估科研质量与任务生产适用性；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | 第 8 阶段：为每个任务变体寻找并回放成功解 |
 | [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | 声明 src/stages/reference_reproduction 包职责：第 8 阶段：为每个任务变体寻找并回放成功解；当前不导出运行对象 |
 | [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | 为每个任务变体寻找并回放成功解；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/repo_discovery/](src/stages/repo_discovery/) | 第 1 阶段：发现候选仓库并固定版本 |
+| [src/stages/repo_discovery/](src/stages/repo_discovery/) | 第 1 阶段：发现候选仓库并固定版本，并且找到仓库对应的论文 |
 | [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | 声明 src/stages/repo_discovery 包职责：第 1 阶段：发现候选仓库并固定版本；当前不导出运行对象 |
 | [src/stages/repo_discovery/discover.py](src/stages/repo_discovery/discover.py) | 发现候选仓库并固定版本；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [src/stages/repo_env_building/](src/stages/repo_env_building/) | 第 6 阶段：构建数据源环境并验证原始 baseline |
@@ -254,6 +250,7 @@ flowchart TD
 | [configs/budgets.yaml](configs/budgets.yaml) | 模型调用及沙箱资源预算的空配置占位 |
 | [configs/models.yaml](configs/models.yaml) | 工厂 agent 与被评测模型、harness 设置的空配置占位 |
 | [configs/pipeline.yaml](configs/pipeline.yaml) | 数据源选择、启用阶段和执行策略的空配置占位 |
+| [configs/repo_discovery.yaml](configs/repo_discovery.yaml) | repo_discovery 阶段的配置 |
 
 </details>
 
@@ -268,7 +265,6 @@ flowchart TD
 | [schemas/difficulty_quality_filtering/difficulty_report.schema.json](schemas/difficulty_quality_filtering/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | DifficultyReport 输出目录：有效 rollout 统计与任务准入决定 |
 | [schemas/repo_env_building/environment_manifest.schema.json](schemas/repo_env_building/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | EnvironmentManifest 输出目录：固定环境、依赖、安装方式和资源策略 |
 | [schemas/license_gate/license_decision.schema.json](schemas/license_gate/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | LicenseDecision 输出目录：按资源记录的准入决定及附带要求 |
-| [schemas/paper_linking/paper_manifest.schema.json](schemas/paper_linking/paper_manifest.schema.json) | [outputs/paper_manifest/](outputs/paper_manifest/); [outputs/paper_manifest/.gitkeep](outputs/paper_manifest/.gitkeep) | PaperManifest 输出目录：论文版本及仓库与论文的关联证据 |
 | [schemas/reference_reproduction/reference_result.schema.json](schemas/reference_reproduction/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | ReferenceResult 输出目录：任务成功解及私有回放证据 |
 | [schemas/repo_discovery/repo_discovery_analysis.schema.json](schemas/repo_discovery/repo_discovery_analysis.schema.json) | Agent 分析输出占位；尚无单独的输出目录 | 计划约束 repo discovery agent 的结构化分析结果，供 stage 汇入 RepoManifest；当前为空文件 |
 | [schemas/repo_discovery/repo_manifest.schema.json](schemas/repo_discovery/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | RepoManifest 输出目录：固定版本的仓库身份、来源信息与证据 |
@@ -321,9 +317,8 @@ flowchart TD
 
 | 阶段 | 核心职责 | 强类型输出 |
 |---|---|---|
-| 1. 仓库发现 | 搜索并固定候选版本，收集需求证据，初筛明确不兼容的对象 | `RepoManifest` |
+| 1. 仓库发现 | 搜索并固定候选版本，收集需求证据，初筛明确不兼容的对象，关联仓库对应的论文 | `RepoManifest` |
 | 2. 许可准入 | 判断代码、数据、模型和生成产物是否可以使用及再分发 | `LicenseDecision` |
-| 3. 论文关联 | 确认并固定官方论文、版本、会议、补充材料及实现关系，定位候选结论与支持实验 | `PaperManifest` |
 | 4. 质量与适用性初筛 | 分开评估科研质量与生产适用性；优先选择有真实 milestone 依赖、边界明确且结果可验收的目标 | `SuitabilityReport` |
 | 5. 可复现性分析 | 判断策略内可行性，从选定结论反向拆解 milestones，明确验收检查、累计资源估计及待执行验证的证据 | `ReproductionPlan` |
 | 6. 环境构建与原始 baseline | 固定依赖并通过环境检查，按 milestone 复现原始实验链，保存私有中间证据与实测成本 | `EnvironmentManifest` + `SourceBaselineResult` |
@@ -336,8 +331,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["仓库发现"] --> B["许可准入"]
-    B --> C["论文关联"]
+    A["仓库发现和论文关联"] --> B["许可准入"]
     C --> D["质量与适用性初筛"]
     D --> E["可复现性分析"]
     E --> F["环境构建与原始 baseline"]
@@ -381,8 +375,6 @@ schemas/
         repo_manifest.schema.json
     license_gate/
         license_decision.schema.json
-    paper_linking/
-        paper_manifest.schema.json
     quality_suitability_triage/
         suitability_report.schema.json
     reproducibility_analysis/
