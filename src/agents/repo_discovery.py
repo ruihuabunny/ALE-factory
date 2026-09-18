@@ -1,22 +1,14 @@
-"""Agent scaffold for discovering candidate research repositories.
+"""Agent scaffold for analysis of a pinned research repository.
 
-Goal:
-    Identify repositories in requested fields, subjects, journals, or conferences
-    that contain meaningful scientific workflows and plausible task sources.
-Planned inputs:
-    Discovery criteria and search results with tool-collected repository metadata.
-Planned output:
-    RepoManifest with repository identity, pinned revision, workflow evidence,
-    provenance, and unresolved discovery assumptions.
-Responsibilities:
-    Judge relevance and research contribution using cited evidence. Delegate
-    metadata extraction and revision resolution to deterministic tools; do not
-    treat discovery as license approval or proof of reproducibility.
-Corresponding stage/contract:
-    src/stages/repo_discovery/discover.py
-    src/contracts/repo_discovery.py (RepoManifest)
+DiscoverySpec and a tool-collected snapshot are inputs; search results may supply
+preliminary leads that must be checked against that snapshot. The analysis agent
+outputs RepoDiscoveryAnalysis. The stage assembles RepoManifest and RepoAssessment
+using collected identity, snapshot metadata, analysis, and its admission policy.
 
-This module documents planned behavior; no agent or contract is implemented yet.
+Contracts: src/contracts/models/repo_discovery/ (implemented).
+Prompts: src/agents/prompts/repo_discovery/ (separate search and analysis prompts).
+Stage: src/stages/repo_discovery/discover.py (execution remains unimplemented).
+analyze_repository below is a signature scaffold, not a running agent flow.
 """
 
 from pathlib import Path
@@ -38,4 +30,3 @@ def analyze_repository(
     model: str | None = None,
 ) -> RepoDiscoveryAnalysis:
     ...
-

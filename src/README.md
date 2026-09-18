@@ -1,14 +1,14 @@
 # src 代码骨架与职责对应
 
-按照项目 README 的 12 个生产阶段组织代码，沿用现有 Python 文件的职责划分。
+本文保留早期 12 阶段骨架说明；当前 11 阶段流程及论文关联并入 discovery 的设计以项目根目录 README 为准。
 每个代码文件通过模块 docstring 写明目标；阶段入口、agent 和 contract 文件进一步说明输入输出、职责或数据内容，以及对应模块。
-**当前只创建文件骨架和目标说明，尚未实现运行逻辑、类型定义、schema 校验或模型调用。** 文中的类型名均为待实现的 contract。
+**多数阶段仍为骨架；repo discovery 的公共、search 和 analysis 类型、五份 schema 以及结构校验入口已实现，agent 与 stage 流程尚未接通。**
 
-当前骨架保留 12 个顶层阶段，已补齐原始 baseline 执行、任务工作区构建、共享 contract 工具和各基础层文件。所有 Python 文件（含 `__init__.py`）都用模块 docstring 写明 `Goal`；相关旧文件的输入输出说明已同步。文件存在不代表类型或功能已经实现，schema 仍为空占位文件。
+文件存在不代表阶段执行逻辑已经实现。Discovery 的有效 schema 由 Python 模型生成，其他阶段的 schema 仍有空占位文件。
 
 ## 当前代码结构图
 
-结构图使用已存在的模块路径。箭头表示职责设计中的调用或数据依赖，当前各 Python 文件仍为 docstring 骨架。
+箭头表示职责设计中的调用或数据依赖，不表示完整流程已经接通。
 
 ```mermaid
 flowchart TD
@@ -48,7 +48,7 @@ flowchart TD
 
 | 顺序与阶段 | Stage 入口 | Agent | Contract | 计划输出 |
 |---|---|---|---|---|
-| 01 仓库发现 | [repo_discovery/discover.py](stages/repo_discovery/discover.py) | [repo_discovery.py](agents/repo_discovery.py) | [repo_discovery.py](contracts/repo_discovery.py) | `RepoManifest` |
+| 01 仓库发现 | [repo_discovery/discover.py](stages/repo_discovery/discover.py) | [repo_discovery.py](agents/repo_discovery.py) | [repo_discovery/](contracts/models/repo_discovery/) | Stage 组装 `RepoManifest` 与 `RepoAssessment`；agent 分别输出 search result 与 analysis |
 | 02 许可准入 | [license_gate/hard_license_gate.py](stages/license_gate/hard_license_gate.py) | 无，确定性规则 | [license_decision.py](contracts/license_decision.py) | `LicenseDecision` |
 | 03 论文关联 | [paper_linking/link_paper.py](stages/paper_linking/link_paper.py) | [paper_linking.py](agents/paper_linking.py) | [paper_linking.py](contracts/paper_linking.py) | `PaperManifest` |
 | 04 质量与适用性初筛 | [quality_suitability_triage/check_quality_suitability.py](stages/quality_suitability_triage/check_quality_suitability.py) | [quality_suitability_triage.py](agents/quality_suitability_triage.py) | [quality_suitability_triage.py](contracts/quality_suitability_triage.py) | `SuitabilityReport` |
@@ -126,16 +126,28 @@ flowchart TD
 
 | 位置 | 计划职责 |
 |---|---|
-| `contracts/*.py` | 强类型模型的唯一权威定义，继续按现有阶段拆分 |
-| 仓库根目录 `schemas/*.schema.json` | 从模型生成的交换 schema，不独立手写另一套字段 |
-| `contracts/common.py` | 共享的 `ArtifactRef`、版本信息和证据引用 |
-| `contracts/validation.py` | 校验工件是否存在、字段是否一致、上游版本是否匹配等跨字段和跨产物约束 |
-| `contracts/schema_export.py` | 从已实现模型导出 JSON Schema，维护类型到文件名的映射 |
+| `contracts/models/` | 强类型模型的唯一权威定义，继续按现有阶段拆分 |
+| 仓库根目录 `schemas/<stage>/*.schema.json` | 从模型生成的交换 schema，不独立手写另一套字段 |
+| `contracts/models/common.py` | 共享的 `ArtifactRef`、版本信息和证据引用的设计骨架 |
+| `contracts/validation/` | 计划校验工件是否存在、字段是否一致、上游版本是否匹配等跨字段和跨产物约束 |
+| `contracts/models/schema_export.py` | 从已实现模型导出 JSON Schema，集中维护五个 discovery 顶层模型到文件名的映射 |
+| `contracts/models/repo_discovery/run.py` | 统一导出 discovery schema，或校验 search／analysis JSON 的字段、类型与基础约束 |
 | `verification/` | 执行解或提交，检查测试、指标、科学不变量与交付要求 |
 
 无需再增加包含全部模型的大 `schema.py`。区分数据格式的 `schema_version` 和具体任务内容的 `task_revision`；任务目标、初始状态或验收标准变化后，需要更新任务版本并重新生成受影响的证据。
 
-`common.py`、`validation.py` 和 `schema_export.py` 已有带 Goal 的骨架。`SourceBaselineResult` 与 `TaskWorkspaceManifest` 对应的 `source_baseline_result.schema.json`、`task_workspace_manifest.schema.json` 已创建为空占位文件；模型实现后由导出工具生成有效 schema，当前不能用于校验。
+Discovery 共享类型位于子包 `contracts/models/repo_discovery/common.py`，search 和 analysis 分别从该模块导入；外层 `contracts/models/common.py` 仍为骨架。`contracts/validation/validate_repo_discovery.py` 的业务语义校验尚未实现。`SourceBaselineResult` 与 `TaskWorkspaceManifest` 对应的 schema 仍为空占位，不能用于校验。
+
+从项目根目录使用现有 Python 环境执行：
+
+```bash
+.venv/bin/python -m src.contracts.models.repo_discovery.run
+.venv/bin/python -m src.contracts.models.repo_discovery.run export --output-dir /tmp/ale-schemas
+.venv/bin/python -m src.contracts.models.repo_discovery.run validate-search search.json
+.venv/bin/python -m src.contracts.models.repo_discovery.run validate-analysis analysis.json
+```
+
+默认命令生成 `schemas/repo_discovery/` 下的 `discovery_spec`、`repo_discovery_search`、`repo_discovery_analysis`、`repo_manifest`、`repo_assessment` 五份 `.schema.json` 文件。Search 输出版本为 `"0.1"`；DiscoverySpec 和 analysis 侧顶层模型为 `"0.2"`。两个 validate 命令只调用对应模型的 `model_validate_json()`，不核验跨对象引用、证据事实或准入策略，也不启动 agent。
 
 ## 批处理与恢复粒度
 
@@ -217,21 +229,22 @@ flowchart TD
 |---|---|
 | [contracts/__init__.py](contracts/__init__.py) | 声明 src/contracts 包职责：权威数据模型说明、共享记录及 contract 工具；当前不导出运行对象 |
 | [contracts/candidate_rollouts.py](contracts/candidate_rollouts.py) | 描述 RolloutResult：单次候选执行、工件、评分、失败与成本 |
-| [contracts/common.py](contracts/common.py) | 定义共享工件引用、版本信息和证据记录 |
+| [contracts/models/common.py](contracts/models/common.py) | 共享工件引用、版本信息和证据记录的设计骨架 |
 | [contracts/difficulty_quality_filtering.py](contracts/difficulty_quality_filtering.py) | 描述 DifficultyReport：实测难度、质量证据和准入决定 |
 | [contracts/license_decision.py](contracts/license_decision.py) | 描述 LicenseDecision：各资源的许可证据、准入决定和要求 |
 | [contracts/paper_linking.py](contracts/paper_linking.py) | 描述 PaperManifest：论文版本、材料引用和实现关系 |
 | [contracts/quality_suitability_triage.py](contracts/quality_suitability_triage.py) | 描述 SuitabilityReport：科研质量与生产适用性报告 |
 | [contracts/reference_reproduction.py](contracts/reference_reproduction.py) | 描述 ReferenceResult：成功实现、受限回放及私有参考证据 |
-| [contracts/repo_discovery.py](contracts/repo_discovery.py) | 描述 RepoManifest：仓库身份、固定版本和来源证据 |
+| [contracts/models/repo_discovery/](contracts/models/repo_discovery/) | 已实现公共定义、search 六模型和 analysis 模型；包入口显式导出，manifest／assessment 由 stage 组装 |
+| [contracts/models/repo_discovery/run.py](contracts/models/repo_discovery/run.py) | Schema 导出与 search／analysis JSON 结构校验入口 |
 | [contracts/repo_env_building.py](contracts/repo_env_building.py) | 描述 EnvironmentManifest 与 SourceBaselineResult：环境及原始实验科学证据 |
 | [contracts/reports.py](contracts/reports.py) | 描述 FactoryReport，汇总产量、拒绝原因、评测质量和执行成本 |
 | [contracts/reproducibility_analysis.py](contracts/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
 | [contracts/run.py](contracts/run.py) | 描述 RunContext、StageRun、StageFailure、PipelineRun，记录身份、尝试、依赖和恢复状态 |
-| [contracts/schema_export.py](contracts/schema_export.py) | 从权威模型生成 JSON Schema 并维护文件名映射 |
+| [contracts/models/schema_export.py](contracts/models/schema_export.py) | 从权威模型生成 JSON Schema 并维护唯一的文件名注册映射 |
 | [contracts/task_mining.py](contracts/task_mining.py) | 描述 TaskSpec、TaskGraph、TaskWorkspaceManifest：任务定义、依赖及初始状态 |
 | [contracts/task_packaging.py](contracts/task_packaging.py) | 描述 ALEInstance：通过验收的版本化任务与公开、私有资源 |
-| [contracts/validation.py](contracts/validation.py) | 校验阶段输入输出及跨字段、跨产物的一致性 |
+| [contracts/validation/](contracts/validation/) | 阶段输入输出及跨字段、跨产物一致性校验的骨架 |
 | [contracts/verifier_building.py](contracts/verifier_building.py) | 描述 VerifierSpec：检查入口、隐藏输入、指标和评分规则 |
 
 </details>

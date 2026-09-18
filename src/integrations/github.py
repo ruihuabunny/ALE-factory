@@ -13,7 +13,7 @@ Responsibilities:
 
 Related modules:
     src/stages/repo_discovery/discover.py
-    src/contracts/models/repo_discovery.py
+    src/contracts/models/repo_discovery/
     src/storage/artifacts.py
     src/runtime/codex_runner.py
     src/agents/

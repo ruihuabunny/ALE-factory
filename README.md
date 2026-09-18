@@ -98,25 +98,25 @@ flowchart TD
 
 ### Current implementation and remaining work
 
-The workflow now has **11 production stages**. Paper identification and repository–paper matching belong to `repo_discovery`; confirmed paper metadata and matching evidence will be incorporated into `RepoManifest`. There is no independent paper-linking stage or planned standalone `PaperManifest` output. License approval remains stage 2.
+The workflow now has **11 production stages**. Paper identification and repository–paper matching belong to `repo_discovery`; `RepoManifest` already models structured paper identities, relationships, and evidence. There is no independent paper-linking stage or planned standalone `PaperManifest` output. License approval remains stage 2.
 
 | Component | Current implementation | Remaining work |
 |---|---|---|
-| `src/config/config_loader.py` | `read_yaml(...)` reads a mapping; `load_discovery_spec(...)` validates it as `DiscoverySpec` | Correct the sample YAML's year-list syntax before loading it; stage orchestration remains unconnected |
-| `src/contracts/models/repo_discovery.py` | Implements `DiscoverySpec`, `EvidenceRef`, `WorkflowCandidate`, `AssessmentCheck`, `WorkflowAssessment`, `RepoAssessment`, `RepoDiscoveryAnalysis`, and `RepoManifest` | Add confirmed paper metadata and repo–paper relationship evidence to the discovery contract; current `analysis.paper_hints` only stores unverified strings |
-| `src/contracts/models/schema_export.py` | Registers and exports four discovery schemas into `schemas/repo_discovery/` | Generate the checked-in placeholders when needed; other stages' models and schema exports remain scaffolds |
+| `src/config/config_loader.py` | `read_yaml(...)` reads a mapping; `load_discovery_spec(...)` validates `DiscoverySpec`; the example uses version 0.2 and an integer year list | Stage orchestration remains unconnected |
+| `src/contracts/models/repo_discovery/` | Shared types, six search models, and analysis of papers/datasets/workflows; stages assemble `RepoManifest` and `RepoAssessment` | Connect agents, stages, and cross-object semantic checks |
+| `src/contracts/models/schema_export.py` | Owns the registry and exports five populated discovery schemas into `schemas/repo_discovery/` | Other stages' models and schema exports remain scaffolds |
 | `src/integrations/github.py` | `GitHubClient.get_repository(...)`, `resolve_commit(...)`, and `download_snapshot(...)` retrieve metadata, a full commit SHA, and a `.tar.gz` archive | Repository search and snapshot extraction/inspection are not implemented by this client |
 | `src/runtime/codex_runner.py` | Runs one Codex CLI invocation with timeout handling, logs, final-JSON parsing, and an optional validation callback | Connect it to the discovery agent; Claude Code and direct MCP adapters remain future work |
-| `src/agents/repo_discovery.py` and its prompts | `analyze_repository(...)` has a typed signature; the search and analysis prompt files exist | The function body is `...`; both prompt files are empty; search and analysis are not runnable |
+| `src/agents/repo_discovery.py` and its prompts | `analyze_repository(...)` has a typed signature; search and analysis prompts specify their own contracts and reading boundaries | The function body is `...`; actual agent execution remains unconnected |
 | `src/stages/`, `src/pipeline/`, and validation | Eleven stage directories exist; cross-stage execution and contract validation are still scaffolds | Implement collection, paper matching, policy decisions, persistence, retries, and end-to-end execution |
 
-`DiscoverySpec.venues` is required and non-empty; `publication_years` is a list of integers. In the merged design, venue and any supplied years constrain the linked paper, so hints alone cannot establish a match. The current YAML writes years as a comma-separated scalar, which fails the model's list validation. The intended YAML form is:
+`DiscoverySpec.venues` is required and non-empty; `publication_years` is an integer list, as already used in the version "0.2" example YAML. Venue and year constraints jointly apply to one publication version of one paper; hints alone cannot establish a match. Empty years impose no year restriction; empty subjects impose no explicit topic restriction:
 
 ```yaml
 publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 ```
 
-The independent paper-linking agent, stage, contract module, and output directory have been removed. `schemas/paper_linking/paper_manifest.schema.json` remains as an **obsolete empty placeholder**; it does not represent an active stage. Some module docstrings, prompt guidance, and [src/README.md](src/README.md) still describe the older layout and stage numbers. This README defines the merged workflow; those remnants and the comment delegating `paper_hints` to paper linking still need code/documentation follow-up.
+The independent paper-linking agent, stage, contract module, and output directory have been removed. `schemas/paper_linking/paper_manifest.schema.json` remains an **obsolete empty placeholder**, not an active stage. Other historical layout and stage-number descriptions still need migration; this README defines the current workflow.
 
 ### File and directory reference
 
@@ -128,10 +128,10 @@ The independent paper-linking agent, stage, contract module, and output director
 | [configs/](configs/) | Discovery example configuration; pipeline, model, and budget files remain empty placeholders |
 | [requirement.lock](requirement.lock) | Pinned dependencies from a Python 3.12 environment, including pydantic, PyYAML, httpx, tenacity, and typer |
 | [outputs/](outputs/) | Artifact-type directories reserved for production outputs |
-| [schemas/](schemas/) | Exchange-schema placeholders grouped by production stage, to be generated from implemented models |
+| [schemas/](schemas/) | Stage-grouped exchange schemas: five generated discovery schemas and placeholders for other stages |
 | [src/](src/) | Python package scaffolds and source architecture documentation |
 | [task_examples/](task_examples/) | Reserved location for small, curated runnable task examples |
-| [tests/](tests/) | Reserved location for later contract, pipeline, and evaluation checks |
+| [tests/](tests/) | Reserved for later pipeline and evaluation checks; discovery contract checks live in `src/contracts/validation/` |
 
 <details>
 <summary>Entry points, documentation, and source packages</summary>
@@ -165,10 +165,10 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/agents/candidate_rollouts.py](src/agents/candidate_rollouts.py) | Connect the selected evaluated agent to a versioned harness so repeated, isolated task attempts provide comparable empirical difficulty evidence. |
 | [src/agents/difficulty_quality_filtering.py](src/agents/difficulty_quality_filtering.py) | Explain rollout failures and recommend evidence-based task revisions while distinguishing genuine difficulty from broken or underspecified tasks. |
 | [src/agents/license_decision.py](src/agents/license_decision.py) | Empty placeholder; license admission rules remain owned by the license-gate stage |
-| [src/agents/prompts/](src/agents/prompts/) | Reserved home for versioned agent prompt templates |
+| [src/agents/prompts/](src/agents/prompts/) | Agent prompt templates, including discovery search and analysis |
 | [src/agents/prompts/README.md](src/agents/prompts/README.md) | Prompt versioning, input/output contracts, and context-visibility guidelines |
-| [src/agents/prompts/repo_discovery/repo_discovery_search.md](src/agents/prompts/repo_discovery/repo_discovery_search.md) | Empty discovery-search prompt placeholder |
-| [src/agents/prompts/repo_discovery/repo_discovery_analysis.md](src/agents/prompts/repo_discovery/repo_discovery_analysis.md) | Empty pinned-repository analysis prompt placeholder |
+| [src/agents/prompts/repo_discovery/repo_discovery_search.md](src/agents/prompts/repo_discovery/repo_discovery_search.md) | Search prompt for `RepoDiscoverySearchResult` (0.1): README/license files and paper metadata only |
+| [src/agents/prompts/repo_discovery/repo_discovery_analysis.md](src/agents/prompts/repo_discovery/repo_discovery_analysis.md) | Analysis prompt for `RepoDiscoveryAnalysis` (0.2): rechecks search clues at the pinned snapshot |
 | [src/agents/quality_suitability_triage.py](src/agents/quality_suitability_triage.py) | Assess a repository-paper pair as a source of executable, meaningful, affordable, and automatically verifiable agent tasks. |
 | [src/agents/reference_reproduction.py](src/agents/reference_reproduction.py) | Demonstrate that each proposed task is solvable in its fixed environment and produce private scientific reference results from an actual successful run. |
 | [src/agents/repo_discovery.py](src/agents/repo_discovery.py) | Agent entry for merged discovery and repo–paper analysis; currently only an unimplemented `analyze_repository(...)` signature |
@@ -188,17 +188,21 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/contracts/models/](src/contracts/models/) | Authoritative Pydantic models and model scaffolds for other stages |
 | [src/contracts/models/__init__.py](src/contracts/models/__init__.py) | Model package documentation; no runtime exports |
 | [src/contracts/models/candidate_rollouts.py](src/contracts/models/candidate_rollouts.py) | Specify the planned RolloutResult for one measured execution of the target candidate agent in an isolated task environment. |
-| [src/contracts/models/common.py](src/contracts/models/common.py) | Scaffold for shared artifact, version, and evidence types; discovery currently defines `EvidenceRef` in `repo_discovery.py` |
+| [src/contracts/models/common.py](src/contracts/models/common.py) | Scaffold for shared types across stages; discovery uses its own `repo_discovery/common.py` |
 | [src/contracts/models/difficulty_quality_filtering.py](src/contracts/models/difficulty_quality_filtering.py) | Specify the planned DifficultyReport measuring empirical difficulty for a particular target agent and deciding whether to accept, revise, or reject a task after diagnosing evaluation failures. |
 | [src/contracts/models/license_decision.py](src/contracts/models/license_decision.py) | Specify the planned LicenseDecision used to enforce the commercial-use gate for source code, data, models, and generated artifacts. |
 | [src/contracts/models/quality_suitability_triage.py](src/contracts/models/quality_suitability_triage.py) | Specify the planned SuitabilityReport, keeping research quality separate from suitability for producing executable, verifiable ALE tasks. |
 | [src/contracts/models/reference_reproduction.py](src/contracts/models/reference_reproduction.py) | Specify the planned ReferenceResult establishing at least one successful execution of a task under its pinned environment and acceptance criteria. |
-| [src/contracts/models/repo_discovery.py](src/contracts/models/repo_discovery.py) | Implemented discovery input, evidence, workflow, analysis, manifest, and assessment models; confirmed paper metadata remains to be added |
+| [src/contracts/models/repo_discovery/](src/contracts/models/repo_discovery/) | Discovery contracts package with explicit public exports |
+| [src/contracts/models/repo_discovery/common.py](src/contracts/models/repo_discovery/common.py) | Single definitions of the base model, DiscoverySpec, evidence, paper identity, statuses, and ProbeResult |
+| [src/contracts/models/repo_discovery/repo_discovery_search.py](src/contracts/models/repo_discovery/repo_discovery_search.py) | Six search models with independently versioned 0.1 output |
+| [src/contracts/models/repo_discovery/repo_discovery_analysis.py](src/contracts/models/repo_discovery/repo_discovery_analysis.py) | Analysis output and nested models; stage-assembled manifest and assessment |
+| [src/contracts/models/repo_discovery/run.py](src/contracts/models/repo_discovery/run.py) | Export five schemas or validate search/analysis JSON structure without running an agent |
 | [src/contracts/models/repo_env_building.py](src/contracts/models/repo_env_building.py) | Specify EnvironmentManifest for the source environment and SourceBaselineResult for the selected original experiment's successful scientific reproduction. |
 | [src/contracts/models/reports.py](src/contracts/models/reports.py) | Specify the planned FactoryReport summarizing stage outcomes, source acceptance, task production, evaluation quality, and execution cost. This module describes a report artifact; it does not execute the pipeline. |
 | [src/contracts/models/reproducibility_analysis.py](src/contracts/models/reproducibility_analysis.py) | Specify the planned ReproductionPlan connecting meaningful scientific targets to concrete execution steps and observable acceptance criteria. |
 | [src/contracts/models/run.py](src/contracts/models/run.py) | Specify planned RunContext, StageRun, StageFailure, and PipelineRun records for auditable orchestration, independent retries, and localized failures. This module describes execution data; it is not a script runner. |
-| [src/contracts/models/schema_export.py](src/contracts/models/schema_export.py) | Register and export four discovery schemas into the stage directory |
+| [src/contracts/models/schema_export.py](src/contracts/models/schema_export.py) | Maintain the single registry and export five discovery schemas |
 | [src/contracts/models/task_mining.py](src/contracts/models/task_mining.py) | Specify TaskSpec and TaskGraph for bounded research tasks, and TaskWorkspaceManifest for each task's materialized initial state. |
 | [src/contracts/models/task_packaging.py](src/contracts/models/task_packaging.py) | Specify the planned ALEInstance: a versioned, publishable environment, task, and verifier bundle with strict public and private resource separation. |
 | [src/contracts/validation/run_validation.py](src/contracts/validation/run_validation.py) | Scaffold for cross-field and cross-artifact validation at stage boundaries |
@@ -294,14 +298,14 @@ The independent paper-linking agent, stage, contract module, and output director
 | [configs/budgets.yaml](configs/budgets.yaml) | Empty placeholder for model-call and sandbox resource budgets |
 | [configs/models.yaml](configs/models.yaml) | Empty placeholder for factory and evaluated-agent model/harness settings |
 | [configs/pipeline.yaml](configs/pipeline.yaml) | Empty placeholder for source selection, enabled stages, and execution policy |
-| [configs/repo_discovery.yaml](configs/repo_discovery.yaml) | Discovery example: venues, publication years, subjects, optional seeds, and candidate limit; year-list syntax needs correction |
+| [configs/repo_discovery.yaml](configs/repo_discovery.yaml) | DiscoverySpec 0.2 example: venues, integer publication years, subjects, optional seeds, and candidate limit |
 
 </details>
 
 <details>
 <summary>schemas and outputs: each schema, output directory, and placeholder</summary>
 
-The checked-in JSON Schema files remain empty placeholders; the implemented exporter can create or overwrite four discovery schemas, as listed under “One authoritative schema definition” below. Output directories contain only `.gitkeep`; the table describes intended artifacts. The obsolete paper-linking schema is excluded from active outputs and shown as a remnant in the directory listing below.
+The five discovery JSON Schemas are generated from their models; mappings and commands appear under “One authoritative schema definition” below. Other stages remain placeholders. Output directories contain only `.gitkeep`; the table describes intended artifacts. The obsolete paper-linking schema is excluded from active outputs.
 
 | Schema file | Output directory and placeholder | Purpose of the record |
 |---|---|---|
@@ -310,8 +314,11 @@ The checked-in JSON Schema files remain empty placeholders; the implemented expo
 | [schemas/repo_env_building/environment_manifest.schema.json](schemas/repo_env_building/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | Reserved output directory for EnvironmentManifest: pinned environment, dependencies, setup, and resource policy |
 | [schemas/license_gate/license_decision.schema.json](schemas/license_gate/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | Reserved output directory for LicenseDecision: resource-specific admission decisions and obligations |
 | [schemas/reference_reproduction/reference_result.schema.json](schemas/reference_reproduction/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | Reserved output directory for ReferenceResult: successful task solution and private replay evidence |
-| [schemas/repo_discovery/repo_discovery_analysis.schema.json](schemas/repo_discovery/repo_discovery_analysis.schema.json) | Agent-analysis output placeholder; no separate output directory yet | Implemented `RepoDiscoveryAnalysis` model; the stage incorporates agent analysis into the manifest; checked-in schema remains empty |
-| [schemas/repo_discovery/repo_manifest.schema.json](schemas/repo_discovery/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | `RepoManifest`: pinned repository identity, analysis, and provenance; confirmed paper metadata is a planned extension |
+| [schemas/repo_discovery/discovery_spec.schema.json](schemas/repo_discovery/discovery_spec.schema.json) | Input configuration; no agent output directory | `DiscoverySpec` 0.2 input |
+| [schemas/repo_discovery/repo_discovery_search.schema.json](schemas/repo_discovery/repo_discovery_search.schema.json) | Search output; no separate output directory yet | `RepoDiscoverySearchResult` 0.1 preliminary clues |
+| [schemas/repo_discovery/repo_assessment.schema.json](schemas/repo_discovery/repo_assessment.schema.json) | Stage output; no separate output directory yet | `RepoAssessment` 0.2 policy decisions |
+| [schemas/repo_discovery/repo_discovery_analysis.schema.json](schemas/repo_discovery/repo_discovery_analysis.schema.json) | Agent-analysis output; no separate output directory yet | Generated `RepoDiscoveryAnalysis` schema; the stage incorporates agent analysis into the manifest |
+| [schemas/repo_discovery/repo_manifest.schema.json](schemas/repo_discovery/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | `RepoManifest`: pinned repository identity, analysis, and provenance; includes structured paper identities, relationships, and evidence in analysis |
 | [schemas/reproducibility_analysis/reproduction_plan.schema.json](schemas/reproducibility_analysis/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | Reserved output directory for ReproductionPlan: selected experiments, commands, metrics, and resource assumptions |
 | [schemas/candidate_rollouts/rollout_result.schema.json](schemas/candidate_rollouts/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | Reserved output directory for RolloutResult: one candidate attempt, its artifacts, score, failures, and cost |
 | [schemas/repo_env_building/source_baseline_result.schema.json](schemas/repo_env_building/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | Reserved output directory for SourceBaselineResult: original experiment results and scientific acceptance evidence |
@@ -323,16 +330,18 @@ The checked-in JSON Schema files remain empty placeholders; the implemented expo
 </details>
 
 <details>
-<summary>task_examples and tests: example and test placeholders</summary>
+<summary>task_examples and contract checks</summary>
 
 | File / directory | Purpose |
 |---|---|
 | [task_examples/.gitkeep](task_examples/.gitkeep) | Track the empty example directory; no task example is included yet |
-| [tests/.gitkeep](tests/.gitkeep) | Track the empty test directory; no runtime tests are included yet |
+| [src/contracts/validation/test_repo_discovery_contracts.py](src/contracts/validation/test_repo_discovery_contracts.py) | Focused checks for imports, configuration, schema export, and search/analysis structural validation |
+
+Run the focused checks from the project root with `.venv/bin/python -m unittest src.contracts.validation.test_repo_discovery_contracts -v`.
 
 </details>
 
-Use this README's stage table and implementation status for current boundaries. [src/README.md](src/README.md) retains the earlier architecture guide, with stage numbers and paths still awaiting migration. Package initializers have no runtime exports. Discovery has an example configuration and loader; the other configurations, examples, and tests remain placeholders.
+Use this README's stage table and implementation status for current boundaries. [src/README.md](src/README.md) retains the earlier architecture guide, with stage numbers and paths still awaiting migration. The discovery package explicitly exports public contract types without execution side effects. Discovery has an example configuration, loader, and focused tests; other configurations and task examples remain placeholders.
 
 ## Proposed pipeline
 
@@ -361,7 +370,7 @@ The workflow has 11 stages with explicit responsibilities. Stage 1 combines repo
 
 | Stage | Main responsibility | Typed output |
 |---|---|---|
-| 1. Repository discovery and paper matching | Find and pin repository and paper versions, verify repo–paper relationships and venue/year scope, collect requirement evidence, and screen clearly incompatible workflows | `RepoManifest` (including paper metadata; extension pending) + `RepoAssessment` |
+| 1. Repository discovery and paper matching | Find and pin repository and paper versions, verify repo–paper relationships and venue/year scope, collect requirement evidence, and screen clearly incompatible workflows | `RepoManifest` (including structured paper metadata) + `RepoAssessment` |
 | 2. License gate | Decide whether papers, code, data, models, and generated artifacts may be used and redistributed | `LicenseDecision` |
 | 3. Quality and suitability triage | Score research quality separately from production suitability; prioritize bounded claims with meaningful milestone dependencies and checkable outcomes | `SuitabilityReport` |
 | 4. Reproducibility analysis | Assess profile feasibility; work backward from a selected conclusion to milestones, acceptance checks, cumulative resource estimates, and unresolved execution evidence | `ReproductionPlan` |
@@ -389,9 +398,9 @@ flowchart TD
 
 ### Repository discovery after the merge
 
-Stage 1 owns candidate search, repository pinning, paper identification, and the evidence linking the selected paper version to the repository implementation. Its planned paper metadata includes the title, DOI/arXiv identifier or source URL, version, venue and publication year, supplementary-material references, and whether the code is an official implementation, author implementation, or third-party reproduction. Preserve the evidence and unresolved ambiguities for each relationship. These are requirements for extending `RepoManifest`, not fields already present in its current Python model.
+Stage 1 owns candidate search, repository pinning, paper identification, and evidence linking a selected paper version to the repository implementation. `PaperIdentity` records title, DOI/arXiv identifier, URL, version, authors, venue, and year. `CandidatePaper` records identity status, scope matches, and a `RepoPaperRelation` that separates implementation scope, origin, and verification status. These records and their evidence are already part of `RepoManifest.analysis.paper_hints`; unknowns and conflicts remain explicit.
 
-The current contract separates three roles: `RepoDiscoveryAnalysis` is agent analysis; `RepoManifest` combines that analysis with deterministic repository identity, collection metadata, and a `DiscoverySpec` snapshot; `RepoAssessment` records repository/workflow checks and a policy-bound decision. Search and repository analysis can remain internal substeps of discovery. Their orchestration, search-result contract, confirmed paper fields, and assessment decision logic still need implementation.
+The contracts separate search, analysis, and stage assembly. `RepoDiscoverySearchResult` contains preliminary clues from repository README/license files and paper metadata pages. `RepoDiscoveryAnalysis` analyzes a pinned snapshot and rechecks search claims. `RepoManifest` combines that analysis with deterministic repository identity, collection metadata, and a `DiscoverySpec` snapshot; `RepoAssessment` records repository/workflow checks and a policy-bound decision. Agent/stage orchestration and semantic assessment logic remain to be implemented.
 
 Known paper metadata and relationship evidence must travel in `RepoManifest` to the license gate, quality triage, and reproducibility analysis. Unknown or conflicting matches retain their evidence and pending checks within discovery; they are not passed to a removed stage. Discovery does not establish license approval, research quality, or successful execution. Stage 2 checks the relevant papers, code, data, weights, and other assets; stage 3 assesses quality and suitability; stage 4 selects and plans the scientific reproduction target.
 
@@ -418,13 +427,16 @@ Every stage consumes validated typed artifacts and emits a new artifact. Agents 
 
 The source-level `EnvironmentManifest` and `SourceBaselineResult` feed task mining. Each proposed task is materialized as a `TaskWorkspaceManifest` before reference execution. Reference validation, candidate rollouts, and packaging use the same versioned task definition and initial workspace. The stage table above defines the remaining artifact dependencies.
 
-Git currently tracks 15 empty schema placeholders across 11 current-stage directories and one legacy `paper_linking/` directory. The actual tree is below; the final `paper_linking/` entry is obsolete and is not a production stage. The exporter creates `discovery_spec.schema.json` and `repo_assessment.schema.json`; those files are not yet in the tracked tree:
+Schemas are grouped into 11 current-stage directories. Discovery has five populated schemas; other stages remain placeholders. The final legacy `paper_linking/` entry is obsolete and is not a production stage:
 
 ```text
 schemas/
     repo_discovery/
+        discovery_spec.schema.json
+        repo_discovery_search.schema.json
         repo_discovery_analysis.schema.json
         repo_manifest.schema.json
+        repo_assessment.schema.json
     license_gate/
         license_decision.schema.json
     quality_suitability_triage/
@@ -524,11 +536,11 @@ The table describes information required across the workflow. Discovery already 
 | Observed facts | `requires_gpu`, `requires_physical_experiment`, `requires_login_at_runtime`, `requires_live_service_at_runtime`, environment/data requirements, and estimated or measured resource usage. Discovery requirement flags support `true / false / null`, with `null` meaning unknown; absence of a README warning is not evidence of `false`. |
 | Evidence | Repository path/URL and revision, paper section, artifact/log/measurement references, collection time, and discovery's `observed / declared / inferred` basis. `observed` means directly observed material, not a successfully executed experiment; measured evidence belongs to later execution artifacts. Keep unresolved assumptions and confidence where relevant. |
 | Applied policy | Policy ID/version, allowed execution profile, resource limits, required checks, and target-agent difficulty band. Preserve source facts when the policy changes. |
-| Check and decision | Current `AssessmentCheck.status`: `pass / fail / unknown / not_applicable`. `WorkflowAssessment.decision` and `RepoAssessment.decision`: `advance / reject / needs_review`, with reasons, evidence, and policy references. Stage 10's final task decision has its own contract. |
+| Check and decision | Current `ProbeResult.status`: `pass / fail / unknown / not_applicable`. `WorkflowAssessment.decision` and `RepoAssessment.decision`: `proceed / reject / needs_review`, with reasons, evidence, and policy references. Stage 10's final task decision has its own contract. |
 | Follow-up | Missing evidence, next check and responsible stage, or a bounded revision/repair request. |
 | Evidence freshness | Upstream artifact and environment/verifier versions. Changed inputs invalidate affected decisions and downstream evidence. |
 
-`pass` means an individual check succeeds; `advance` means a subject can proceed under the current policy. Neither grants release approval. `unknown` and `needs_review` retain unresolved checks and cannot satisfy mandatory gates. `reject` blocks the named subject and its dependent artifacts under the current policy, retaining the reason. Elsewhere in this document, `needs_validation` denotes a conceptual pending state for later workflow stages; it is not a valid enum value in the current discovery contract.
+`pass` means an individual check succeeds; `proceed` means a subject can proceed under the current policy. Neither grants release approval. `unknown` and `needs_review` retain unresolved checks and cannot satisfy mandatory gates. `reject` blocks the named subject and its dependent artifacts under the current policy, retaining the reason. Elsewhere in this document, `needs_validation` denotes a conceptual pending state for later workflow stages; it is not a valid enum value in the current discovery contract.
 
 A task that misses the current difficulty band need not invalidate its mother repository. It can be revised or routed to another configured pool, while other experiments and task variants remain independently eligible.
 
@@ -621,27 +633,36 @@ Porting and migration tasks may require different dependencies from the source b
 |---|---|
 | `src/contracts/models/*.py` | Authoritative typed data models, retaining the existing per-stage split |
 | `schemas/<stage>/*.schema.json` | Exchange schemas generated from those models and grouped by production stage |
-| `src/contracts/models/common.py` | Shared artifact references, version metadata, and evidence references |
+| `src/contracts/models/common.py` | Scaffold for types shared across stages; discovery uses `repo_discovery/common.py` |
 | `src/contracts/validation/` | Cross-field and cross-artifact consistency checks |
 | `src/contracts/models/schema_export.py` | Generate exchange schemas and maintain the model-to-filename mapping |
 | `src/verification/` | Execute submissions and evaluate scientific outcomes |
 
 Do not independently maintain Python field definitions and JSON Schemas. A second monolithic `schema.py` is unnecessary with the existing contract split. Keep `schema_version` separate from `task_revision`: changing task content or acceptance criteria invalidates affected downstream evidence even when the data format is unchanged.
 
-The current `schema_export.py` implements the following registrations. Run it from the repository root in an environment with the project dependencies:
+`schema_export.py` owns the single model registry, and the discovery entry point reuses its export logic. Run these commands from the repository root using the existing Python environment:
 
 ```bash
-python -m src.contracts.models.schema_export
+source .venv/bin/activate
+python -m src.contracts.models.repo_discovery.run
+python -m src.contracts.models.repo_discovery.run export --output-dir /tmp/ale-schemas
+python -m src.contracts.models.repo_discovery.run validate-search /path/to/search.json
+python -m src.contracts.models.repo_discovery.run validate-analysis /path/to/analysis.json
 ```
 
-| Model | Export path | Current checked-in state |
-|---|---|---|
-| `DiscoverySpec` | `schemas/repo_discovery/discovery_spec.schema.json` | Not yet tracked; created by the exporter |
-| `RepoDiscoveryAnalysis` | `schemas/repo_discovery/repo_discovery_analysis.schema.json` | Empty placeholder; overwritten by the exporter |
-| `RepoManifest` | `schemas/repo_discovery/repo_manifest.schema.json` | Empty placeholder; overwritten by the exporter |
-| `RepoAssessment` | `schemas/repo_discovery/repo_assessment.schema.json` | Not yet tracked; created by the exporter |
+With no subcommand, the entry point exports all five schemas below. `export --output-dir` selects a schema root and retains the `repo_discovery/` subdirectory. The existing `python -m src.contracts.models.schema_export` command remains available.
 
-The command generates schemas from Python models; it does not load the YAML or execute discovery. `export_schemas(output_dir=...)` also supports another schema root. `outputs/` remains organized by artifact type, with no separate assessment directory yet. Other stages' schemas remain empty placeholders; the obsolete paper-linking placeholder is not registered for export. Generate a populated analysis schema before passing it to a runner. Pydantic structure validation does not implement the cross-artifact validation or policy decisions still reserved for `src/contracts/validation/` and the stages.
+| Model | Export path | schema_version |
+|---|---|---|
+| `DiscoverySpec` | `schemas/repo_discovery/discovery_spec.schema.json` | 0.2 |
+| `RepoDiscoverySearchResult` | `schemas/repo_discovery/repo_discovery_search.schema.json` | 0.1 |
+| `RepoDiscoveryAnalysis` | `schemas/repo_discovery/repo_discovery_analysis.schema.json` | 0.2 |
+| `RepoManifest` | `schemas/repo_discovery/repo_manifest.schema.json` | 0.2 |
+| `RepoAssessment` | `schemas/repo_discovery/repo_assessment.schema.json` | 0.2 |
+
+Shared submodels are referenced through generated `$defs`, without separate schema files. Search reads README/license files and paper metadata to produce preliminary clues; analysis rechecks snapshot-dependent conclusions at the pinned revision. `RepoDiscoveryAnalysis` is the agent output; stages assemble `RepoManifest` and `RepoAssessment`.
+
+The two validate commands call the respective model’s `model_validate_json()` for structural validation and return nonzero on failure. They do not invoke agents, access the network, or load configuration. Semantic checks for cross-object IDs, deduplication and candidate limits, evidence consistency, input-scope matching, and policy decisions remain for `src/contracts/validation/` and the stages. `load_discovery_spec(...)` loads the example YAML independently. Other stages’ schemas remain placeholders; the legacy paper-linking placeholder is not registered for export.
 
 ### Batch identity, retries, and artifact storage
 
@@ -1131,6 +1152,6 @@ A mixed curriculum can use synthetic tasks for scale and controlled coverage, wh
 
 ## Current status
 
-This repository is at the design and early implementation stage, with **11 production stages** and paper matching folded into `repo_discovery`. Implemented components include the Codex CLI runner, GitHub metadata/commit/snapshot interfaces, typed discovery models, the YAML loader, and stage-grouped export of four discovery schemas. Confirmed paper metadata will belong to `RepoManifest`; those fields still need implementation.
+This repository is at the design and early implementation stage, with **11 production stages** and paper matching folded into `repo_discovery`. Implemented components include the Codex CLI runner, GitHub metadata/commit/snapshot interfaces, separate search/analysis contracts, shared types, both corresponding prompts, the DiscoverySpec 0.2 YAML loader, and unified export and JSON structure validation for five schemas. Analysis models structured papers, datasets, workflows, and evidence; stages remain responsible for assembling the manifest and assessment.
 
-The discovery agent body, both prompts, stage orchestration, semantic validation, and downstream production flow remain unconnected. The sample year-list configuration needs correction, and tracked schemas remain empty. The obsolete paper-linking schema and some source documentation still need migration. The ALE exporter is also a scaffold; compatibility depends on the actual downstream delivery specification.
+The discovery agent body, stage orchestration, business semantic validation, and downstream production flow remain unconnected. The obsolete paper-linking schema and some historical documentation still need migration. The ALE exporter remains a scaffold; compatibility depends on the actual downstream delivery specification.

@@ -15,10 +15,11 @@
     5. Discovery 的可靠性判断仅限声明的材料和检查范围；科研质量深评、
        正式许可准入、实际复现分别交给后续对应阶段。
 
-迁移说明：
-    这是结构变更，schema_version 更新为 0.2；接入项目时同步配置、prompt、
-    schema 导出及调用代码。RepoManifest 的稳定仓库 ID 位于
-    repo_identity.source_id。candidate_workflows 现在包含 WorkflowAnalysis。
+组织与版本：
+    公共输入、证据、论文身份和初筛类型由同包 common.py 提供，schema_version
+    保持 0.2。RepoManifest 的稳定仓库 ID 位于 repo_identity.source_id；
+    candidate_workflows 包含 WorkflowAnalysis。Search 的初步线索可供参考，
+    涉及固定快照的结论须在该版本上重新核验。
 
 本模块只负责字段、类型和基础约束。以下语义校验留在现有 validation 模块：
     - paper_id、dataset_id、workflow_id 在一次 analysis 内分别唯一；引用可解析。
@@ -35,64 +36,21 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import Field, HttpUrl
+
+from .common import (
+    ContractModel,
+    DiscoverySpec,
+    EvidenceRef,
+    PaperIdentity,
+    ProbeResult,
+    ProbeStatus,
+    ResolutionStatus,
+    SchemaVersion,
+)
 
 
-SchemaVersion = Literal["0.2"]
-ProbeStatus = Literal["pass", "fail", "unknown", "not_applicable"]
 AdmissionDecision = Literal["proceed", "reject", "needs_review"]
-ResolutionStatus = Literal["unconfirmed", "confirmed", "conflicting"]
-
-
-class ContractModel(BaseModel):
-    """共享基础配置；跨对象规则由 validation 模块核验。"""
-
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-
-class DiscoverySpec(ContractModel):
-    """一次搜索的输入；对应 repo_discovery.yaml 中的检索配置。"""
-
-    schema_version: SchemaVersion = "0.2"
-    # 各列表内部取并集，venue/year/subject 等不同维度按搜索策略组合。
-    venues: list[str] = Field(min_length=1, description="目标 journal/conference 等")
-    publication_years: list[int] = Field(default_factory=list)
-    subjects: list[str] = Field(default_factory=list, description="目标研究主题")
-    keywords: list[str] = Field(default_factory=list, description="搜索扩展词")
-    seed_repositories: list[HttpUrl] = Field(default_factory=list)
-    max_candidates: int = Field(
-        default=20, ge=1, description="最多处理的去重后仓库数，含 seeds"
-    )
-
-
-class EvidenceRef(ContractModel):
-    """可定位的仓库、论文、数据集或外部材料证据。"""
-
-    evidence_id: str = Field(min_length=1)
-    location: str = Field(
-        min_length=1,
-        description="源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
-    )
-    summary: str = Field(min_length=1, description="证据内容及它支持的具体判断")
-    basis: Literal["observed", "declared", "inferred"] = Field(
-        description="直接观察、来源声明、基于材料推断；均不自动证明实验成功"
-    )
-    source_version: str | None = Field(
-        default=None,
-        description="外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
-    )
-
-
-class ProbeResult(ContractModel):
-    """一个维度的结果；显式给出状态和原因，不构成最终准入决定。"""
-
-    status: ProbeStatus
-    reason: str = Field(
-        min_length=1,
-        description="说明结论、实际检查范围及局限；未发现信息不自动等于 fail",
-    )
-    evidence: list[EvidenceRef] = Field(default_factory=list)
-    pending_checks: list[str] = Field(default_factory=list)
 
 
 def _unassessed_probe() -> ProbeResult:
@@ -139,19 +97,6 @@ class RepoIdentity(ContractModel):
     repo_url: HttpUrl
     owner: str = Field(min_length=1)
     name: str = Field(min_length=1)
-
-
-class PaperIdentity(ContractModel):
-    """单篇论文的身份线索；字段允许尚未确定，是否确认由 CandidatePaper 记录。"""
-
-    title: str | None = None
-    url: HttpUrl | None = None
-    doi: str | None = None
-    arxiv_id: str | None = None
-    version: str | None = Field(default=None, description="如 arXiv v2 或出版版本")
-    authors: list[str] = Field(default_factory=list)
-    publication_venue: str | None = None
-    publication_year: int | None = Field(default=None, ge=1)
 
 
 class DatasetIdentity(ContractModel):

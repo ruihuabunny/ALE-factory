@@ -1,7 +1,7 @@
 """Repo discovery 的 search 子步骤 contract（首版 0.1）。
 
-放置位置：src/contracts/models/repo_discovery_search.py
-依赖：同目录下本轮修订版 repo_discovery.py（公共类型 / schema 0.2）。
+放置位置：src/contracts/models/repo_discovery/repo_discovery_search.py
+依赖：同包 common.py 中的公共类型；DiscoverySpec 的 schema 版本为 0.2。
 运行要求：Python >= 3.10，Pydantic >= 2；按包导入本模块。
 
 边界
@@ -30,15 +30,15 @@ Search 不运行实验，也不作最终准入或商业使用许可决定。
 公共类型直接 import，不复制定义。RepoIdentity 的稳定 ID、owner / name，
 运行 ID、时间、工具轨迹和配置记录由 integrations / collector / runner 保存。
 Search 输出 repo_url，调用方将其解析为已有 RepoIdentity；不要求模型生成 ID。
-共享类型将来若移入 common.py，应同时调整两个模块的 import，保持单一定义。
+Search 与 analysis 直接从 .common 导入共享类型，保持单一定义。
 
 版本与接入
 ----------
 本输出 schema 的版本为 0.1；输入 DiscoverySpec 继续使用已有的 0.2，
 两个不同模型分别版本化。不要据此改写现有 analysis 的 schema_version。
-输出 schema 使用 RepoDiscoverySearchResult.model_json_schema() 导出。
-现有 repo_discovery_search.md 的主体仍面向 analysis，不能直接用于本输出；
-search prompt 应按本 contract 单独编写。
+输出 schema 统一由 schema_export.py 注册，通过同包 run.py 导出。
+对应 prompt：src/agents/prompts/repo_discovery/repo_discovery_search.md；
+analysis prompt 单独规定固定快照的后续核验，不直接沿用 search 的状态。
 
 语义校验交给现有 validation 模块 / 调用方
 ------------------------------------------
@@ -78,7 +78,7 @@ from typing import Literal
 
 from pydantic import Field, HttpUrl
 
-from .repo_discovery_analysis import (
+from .common import (
     ContractModel,
     DiscoverySpec,
     EvidenceRef,
