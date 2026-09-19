@@ -36,7 +36,6 @@ Search 与 analysis 直接从 .common 导入共享类型，保持单一定义。
 ----------
 本输出 schema 的版本为 0.1；输入 DiscoverySpec 继续使用已有的 0.2，
 两个不同模型分别版本化。不要据此改写现有 analysis 的 schema_version。
-输出 schema 统一由 schema_export.py 注册，通过同包 run.py 导出。
 对应 prompt：src/agents/prompts/repo_discovery/repo_discovery_search.md；
 analysis prompt 单独规定固定快照的后续核验，不直接沿用 search 的状态。
 

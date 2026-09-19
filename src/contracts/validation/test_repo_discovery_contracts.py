@@ -17,10 +17,11 @@ import unittest
 from pydantic import ValidationError
 
 from src.config.config_loader import load_discovery_spec
-from src.contracts.models import repo_discovery, schema_export
+from src.contracts.models import repo_discovery
 from src.contracts.models.repo_discovery import common
 from src.contracts.models.repo_discovery import repo_discovery_analysis as analysis
 from src.contracts.models.repo_discovery import repo_discovery_search as search
+from src.contracts.models.repo_discovery import run
 from src.contracts.models.repo_discovery.run import (
     validate_analysis_json,
     validate_search_json,
@@ -170,7 +171,7 @@ class RepoDiscoveryContractTests(unittest.TestCase):
         self.assertTrue(spec.venues)
 
     def test_export_cli_generates_registered_schemas_with_resolvable_refs(self):
-        self.assertEqual(schema_export.SCHEMA_MODELS, EXPECTED_SCHEMAS)
+        self.assertEqual(run.SCHEMA_MODELS, EXPECTED_SCHEMAS)
         with TemporaryDirectory() as output_dir:
             result = self.run_cli("export", "--output-dir", output_dir)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -278,18 +279,31 @@ class RepoDiscoveryContractTests(unittest.TestCase):
             self.assertNotEqual(missing.returncode, 0)
             self.assertTrue(missing.stderr)
 
-    def test_importing_package_and_run_has_no_execution_side_effects(self):
+    def test_importing_package_run_and_global_cli_has_no_execution_side_effects(self):
         script = """
 import importlib
 import sys
 from unittest.mock import patch
 
-from src.contracts.models import repo_discovery, schema_export
-assert 'src.contracts.models.repo_discovery.run' not in sys.modules
-with patch.object(schema_export, 'export_schemas', side_effect=AssertionError('export on import')), \\
+# Load dependency machinery before checking our own import behavior.
+from pydantic import BaseModel, ValidationError
+
+sys.dont_write_bytecode = True
+with patch('pathlib.Path.mkdir', side_effect=AssertionError('mkdir on import')), \\
      patch('pathlib.Path.write_text', side_effect=AssertionError('write on import')), \\
-     patch('subprocess.Popen', side_effect=AssertionError('process on import')):
+     patch('pathlib.Path.write_bytes', side_effect=AssertionError('write on import')), \\
+     patch('subprocess.Popen', side_effect=AssertionError('process on import')), \\
+     patch('socket.create_connection', side_effect=AssertionError('network on import')):
+    importlib.import_module('src.contracts.models.repo_discovery')
+    assert 'src.contracts.models.repo_discovery.run' not in sys.modules
     importlib.import_module('src.contracts.models.repo_discovery.run')
+    assert 'src.contracts.models.cli' not in sys.modules
+    importlib.import_module('src.contracts.models.cli')
+assert not any(
+    name == prefix or name.startswith(prefix + '.')
+    for name in sys.modules
+    for prefix in ('src.agents', 'src.stages')
+)
 """
         result = subprocess.run(
             [sys.executable, "-c", script], cwd=PROJECT_ROOT,

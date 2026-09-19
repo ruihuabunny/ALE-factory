@@ -96,11 +96,12 @@ flowchart TD
 |---|---|---|
 | `src/config/config_loader.py` | `read_yaml(...)` 读取键值映射，`load_discovery_spec(...)` 校验 `DiscoverySpec`；示例 YAML 使用 0.2 和整数年份列表 | 阶段调度尚未接通 |
 | `src/contracts/models/repo_discovery/` | 公共类型、search 六模型、analysis 的论文／数据集／workflow 分析；`RepoManifest` 与 `RepoAssessment` 由 stage 组装 | 接通 agent、stage 与跨对象语义校验 |
-| `src/contracts/models/schema_export.py` | 维护唯一注册表并向 `schemas/repo_discovery/` 导出 5 份有内容的 discovery schema | 其他阶段模型与 schema 导出仍为骨架 |
+| `src/contracts/models/repo_discovery/run.py` 与 `models/cli.py` | Discovery 独立维护五个模型的注册表和导出逻辑；全局 CLI 调用已注册的阶段导出器 | 随其他阶段模型实现，补齐并注册各自的导出器 |
 | `src/integrations/github.py` | `GitHubClient.get_repository(...)`、`resolve_commit(...)` 和 `download_snapshot(...)` 分别获取元数据、完整 commit SHA 和 `.tar.gz` 快照 | 该 client 尚未实现仓库搜索、快照解压与扫描 |
 | `src/runtime/codex_runner.py` | 执行一次 Codex CLI 调用，处理超时、日志、最终 JSON 解析及可选校验回调 | 接通 discovery agent；Claude Code 与直接 MCP 适配仍待扩展 |
-| `src/agents/repo_discovery.py` 及其 prompts | 已有 `analyze_repository(...)` 类型签名；两个 prompt 分别对应 search／analysis 的 contract 和读取边界 | 函数体为 `...`，实际 agent 执行尚未接通 |
-| `src/stages/`、`src/pipeline/` 与 validation | 已有 11 个阶段目录；跨阶段执行和 contract 校验仍为骨架 | 实现采集、论文关联、策略判断、保存、重试及端到端执行 |
+| `src/agents/repo_discovery.py` 及其 prompts | 已有 `search_repository()` 与 `analyze_repository(...)` 骨架；两个 prompt 分别对应 search／analysis 的 contract 和读取边界 | 两个函数体均为 `...`，实际 agent 执行尚未接通 |
+| `src/stages/` 与 `src/pipeline/` | 已有 11 个阶段目录；阶段执行与调度仍为骨架 | 实现采集、论文关联、策略判断、保存、重试及端到端执行 |
+| `src/contracts/validation/` | 已有 discovery contracts、schema 导出与 JSON 结构校验的离线回归测试 | 跨对象语义校验与阶段边界校验尚未实现 |
 
 `DiscoverySpec.venues` 必填且非空，`publication_years` 要求整数列表；示例 YAML 已采用正确列表写法及版本 "0.2"。Venue 与年份共同约束同一篇论文的同一发表版本，线索不能直接证明匹配。年份为空表示没有年份限制，subjects 为空表示没有显式主题门槛：
 
@@ -108,7 +109,7 @@ flowchart TD
 publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 ```
 
-独立 paper-linking agent、stage、contract 模块和输出目录已删除。`schemas/paper_linking/paper_manifest.schema.json` 仍是一个**已废弃的空占位文件**，不代表有效阶段。其他历史布局与阶段编号说明仍待后续迁移，当前流程以本 README 为准。
+独立 paper-linking agent、stage、contract 模块和输出目录已删除。`schemas/paper_linking/paper_manifest.schema.json` 仍是一个**已废弃的空占位文件**，不代表有效阶段。部分源码骨架的 docstring 仍沿用历史路径与阶段编号；本 README 和 `src/README.md` 描述当前流程。
 
 ### 文件与文件夹用途索引
 
@@ -120,7 +121,7 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [configs/](configs/) | 已有 discovery 示例配置；流水线、模型与预算配置仍为空占位 |
 | [requirement.lock](requirement.lock) | Python 3.12 环境冻结的依赖版本，包含 pydantic、PyYAML、httpx、tenacity、typer |
 | [outputs/](outputs/) | 按产物类型组织的生产输出目录 |
-| [schemas/](schemas/) | 按阶段分组的交换格式：5 份 discovery schema 已生成，其他阶段仍为空占位 |
+| [schemas/](schemas/) | 按阶段分组的交换格式：discovery 文件可按需生成，其他阶段仍为空占位 |
 | [src/](src/) | Python 包骨架与代码架构说明 |
 | [task_examples/](task_examples/) | 小型精选可运行任务示例的预留位置 |
 | [tests/](tests/) | 后续流水线、评测检查的预留位置；discovery contract 检查位于 `src/contracts/validation/` |
@@ -130,7 +131,7 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 
 | 文件／文件夹 | 作用 |
 |---|---|
-| [src/README.md](src/README.md) | 早期代码架构说明；其中旧阶段编号和路径仍待同步，当前流程见本 README |
+| [src/README.md](src/README.md) | 代码架构说明、当前 11 阶段职责与模块索引 |
 | [src/__init__.py](src/__init__.py) | 声明 src 包职责：Python 包骨架与代码架构说明；当前不导出运行对象 |
 | [src/agents/](src/agents/) | 语义分析 agent 与被评测 agent 适配器 |
 | [src/cli.py](src/cli.py) | 解析命令行请求，调度完整流程、单阶段、状态查看和恢复 |
@@ -163,7 +164,7 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/agents/prompts/repo_discovery/repo_discovery_analysis.md](src/agents/prompts/repo_discovery/repo_discovery_analysis.md) | Analysis prompt：输出 `RepoDiscoveryAnalysis`（0.2），在固定快照重新核验 search 线索 |
 | [src/agents/quality_suitability_triage.py](src/agents/quality_suitability_triage.py) | 分开评估科研质量与 ALE 任务生产适用性 |
 | [src/agents/reference_reproduction.py](src/agents/reference_reproduction.py) | 寻找可信成功解，并在任务执行限制内回放验证 |
-| [src/agents/repo_discovery.py](src/agents/repo_discovery.py) | 合并后的搜索与 repo–paper 分析 agent 入口；当前仅有未实现的 `analyze_repository(...)` 签名 |
+| [src/agents/repo_discovery.py](src/agents/repo_discovery.py) | Discovery agent 入口，包含尚未实现的 `search_repository()` 与 `analyze_repository(...)` 函数 |
 | [src/agents/repo_env_building.py](src/agents/repo_env_building.py) | 诊断环境与原始 baseline 失败，提出有证据的修复方案 |
 | [src/agents/reproducibility_analysis.py](src/agents/reproducibility_analysis.py) | 选择复现目标并分析数据、依赖、实验步骤和预算 |
 | [src/agents/task_mining.py](src/agents/task_mining.py) | 提出任务边界、依赖和变换方案，交由阶段程序构建工作区 |
@@ -186,21 +187,21 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/contracts/models/quality_suitability_triage.py](src/contracts/models/quality_suitability_triage.py) | 描述 SuitabilityReport：科研质量与生产适用性报告 |
 | [src/contracts/models/reference_reproduction.py](src/contracts/models/reference_reproduction.py) | 描述 ReferenceResult：成功实现、受限回放及私有参考证据 |
 | [src/contracts/models/repo_discovery/](src/contracts/models/repo_discovery/) | Discovery contracts 包及显式导出 |
+| [src/contracts/models/repo_discovery/README.md](src/contracts/models/repo_discovery/README.md) | 五份 schema 的用途、生产方与消费方，以及生成和校验命令 |
 | [src/contracts/models/repo_discovery/common.py](src/contracts/models/repo_discovery/common.py) | 公共基类、DiscoverySpec、证据、论文身份、状态与 ProbeResult 的单一定义 |
 | [src/contracts/models/repo_discovery/repo_discovery_search.py](src/contracts/models/repo_discovery/repo_discovery_search.py) | 六个 search 模型，输出独立使用版本 0.1 |
 | [src/contracts/models/repo_discovery/repo_discovery_analysis.py](src/contracts/models/repo_discovery/repo_discovery_analysis.py) | Analysis 输出及其分析模型，stage 组装的 manifest、assessment |
-| [src/contracts/models/repo_discovery/run.py](src/contracts/models/repo_discovery/run.py) | 统一导出五份 schema，或校验 search／analysis JSON 结构，不运行 agent |
+| [src/contracts/models/repo_discovery/run.py](src/contracts/models/repo_discovery/run.py) | 维护 discovery 模型到文件名的映射，独立导出五份 schema，并校验 search／analysis JSON 结构 |
 | [src/contracts/models/repo_env_building.py](src/contracts/models/repo_env_building.py) | 描述 EnvironmentManifest 与 SourceBaselineResult：环境及原始实验科学证据 |
 | [src/contracts/models/reports.py](src/contracts/models/reports.py) | 描述 FactoryReport，汇总产量、拒绝原因、评测质量和执行成本 |
 | [src/contracts/models/reproducibility_analysis.py](src/contracts/models/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
-| [src/contracts/models/run.py](src/contracts/models/run.py) | 描述 RunContext、StageRun、StageFailure、PipelineRun，记录身份、尝试、依赖和恢复状态 |
-| [src/contracts/models/schema_export.py](src/contracts/models/schema_export.py) | 维护唯一注册表并导出 5 份 discovery schema |
+| [src/contracts/models/cli.py](src/contracts/models/cli.py) | 调用各阶段自己的导出器，一键导出所有已注册阶段的 schema；当前注册 discovery |
 | [src/contracts/models/task_mining.py](src/contracts/models/task_mining.py) | 描述 TaskSpec、TaskGraph、TaskWorkspaceManifest：任务定义、依赖及初始状态 |
 | [src/contracts/models/task_packaging.py](src/contracts/models/task_packaging.py) | 描述 ALEInstance：通过验收的版本化任务与公开、私有资源 |
-| [src/contracts/validation/run_validation.py](src/contracts/validation/run_validation.py) | 阶段边界的跨字段、跨产物一致性校验骨架 |
-| [src/contracts/validation/](src/contracts/validation/) | 独立的 contract 校验包 |
+| [src/contracts/validation/](src/contracts/validation/) | Contract 回归测试；跨字段、跨产物的语义校验尚未实现 |
 | [src/contracts/validation/__init__.py](src/contracts/validation/__init__.py) | 空的 validation 包入口 |
-| [src/contracts/validation/validate_repo_discovery.py](src/contracts/validation/validate_repo_discovery.py) | Discovery 专属语义校验空占位 |
+| [src/contracts/validation/test_repo_discovery_contracts.py](src/contracts/validation/test_repo_discovery_contracts.py) | 公共导出、共享类型、配置加载、schema 导出及结构校验 CLI 的离线测试 |
+| [src/contracts/validation/test_schema_exports.py](src/contracts/validation/test_schema_exports.py) | 独立复制 discovery 包导出、全局 CLI、多阶段委派、默认路径与错误处理测试 |
 | [src/contracts/models/verifier_building.py](src/contracts/models/verifier_building.py) | 描述 VerifierSpec：检查入口、隐藏输入、指标和评分规则 |
 
 </details>
@@ -227,7 +228,7 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | 声明 src/stages/reference_reproduction 包职责：第 7 阶段：为每个任务变体寻找并回放成功解；当前不导出运行对象 |
 | [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | 为每个任务变体寻找并回放成功解；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [src/stages/repo_discovery/](src/stages/repo_discovery/) | 第 1 阶段：仓库发现、版本固定与论文关联；执行逻辑待实现 |
-| [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | Discovery 阶段包入口，无运行导出；旧职责注释待同步 |
+| [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | Discovery 阶段骨架说明，标明 `RepoManifest` 与 `RepoAssessment` 输出；无运行导出 |
 | [src/stages/repo_discovery/discover.py](src/stages/repo_discovery/discover.py) | 计划组织搜索、采集、分析与论文关联，汇总 `RepoManifest` 和准入评估；当前仍为职责骨架 |
 | [src/stages/repo_env_building/](src/stages/repo_env_building/) | 第 5 阶段：构建数据源环境并验证原始 baseline |
 | [src/stages/repo_env_building/__init__.py](src/stages/repo_env_building/__init__.py) | 声明 src/stages/repo_env_building 包职责：第 5 阶段：构建数据源环境并验证原始 baseline；当前不导出运行对象 |
@@ -297,7 +298,7 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 <details>
 <summary>schemas 与 outputs：逐项 schema、输出目录及占位文件</summary>
 
-Discovery 的五份 JSON Schema 已由模型生成，映射和运行命令见下文“Schema 的唯一权威定义”。其他阶段仍为空占位，各输出目录仅有 `.gitkeep`，表中描述的是预期产物。旧 paper-linking schema 不再列为有效产物。
+Discovery 的五份 JSON Schema 可由模型按需生成，映射和运行命令见下文“Schema 的唯一权威定义”。下表列出这些生成文件的导出路径，执行导出前文件可能不存在。其他阶段仍为空占位，各输出目录仅有 `.gitkeep`，表中描述的是预期产物。旧 paper-linking schema 不再列为有效产物。
 
 | Schema 文件 | 输出目录与占位文件 | 对应数据的作用 |
 |---|---|---|
@@ -306,11 +307,11 @@ Discovery 的五份 JSON Schema 已由模型生成，映射和运行命令见下
 | [schemas/repo_env_building/environment_manifest.schema.json](schemas/repo_env_building/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | EnvironmentManifest 输出目录：固定环境、依赖、安装方式和资源策略 |
 | [schemas/license_gate/license_decision.schema.json](schemas/license_gate/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | LicenseDecision 输出目录：按资源记录的准入决定及附带要求 |
 | [schemas/reference_reproduction/reference_result.schema.json](schemas/reference_reproduction/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | ReferenceResult 输出目录：任务成功解及私有回放证据 |
-| [schemas/repo_discovery/discovery_spec.schema.json](schemas/repo_discovery/discovery_spec.schema.json) | 输入配置，无 agent 输出目录 | `DiscoverySpec` 0.2 输入格式 |
-| [schemas/repo_discovery/repo_discovery_search.schema.json](schemas/repo_discovery/repo_discovery_search.schema.json) | Search 输出；尚无单独输出目录 | `RepoDiscoverySearchResult` 0.1 初步线索 |
-| [schemas/repo_discovery/repo_assessment.schema.json](schemas/repo_discovery/repo_assessment.schema.json) | Stage 输出；尚无单独输出目录 | `RepoAssessment` 0.2 策略判断 |
-| [schemas/repo_discovery/repo_discovery_analysis.schema.json](schemas/repo_discovery/repo_discovery_analysis.schema.json) | Agent 分析输出；尚无单独的输出目录 | 已生成 `RepoDiscoveryAnalysis` schema；agent 分析由 stage 汇入 manifest |
-| [schemas/repo_discovery/repo_manifest.schema.json](schemas/repo_discovery/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | `RepoManifest`：固定仓库身份、分析和来源证据；analysis 已包含结构化论文身份、关系及证据 |
+| `schemas/repo_discovery/discovery_spec.schema.json` | 输入配置，无 agent 输出目录 | `DiscoverySpec` 0.2 输入格式 |
+| `schemas/repo_discovery/repo_discovery_search.schema.json` | Search 输出；尚无单独输出目录 | `RepoDiscoverySearchResult` 0.1 初步线索 |
+| `schemas/repo_discovery/repo_assessment.schema.json` | Stage 输出；尚无单独输出目录 | `RepoAssessment` 0.2 策略判断 |
+| `schemas/repo_discovery/repo_discovery_analysis.schema.json` | Agent 分析输出；尚无单独的输出目录 | `RepoDiscoveryAnalysis` schema 导出；agent 分析由 stage 汇入 manifest |
+| `schemas/repo_discovery/repo_manifest.schema.json` | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | `RepoManifest`：固定仓库身份、分析和来源证据；analysis 已包含结构化论文身份、关系及证据 |
 | [schemas/reproducibility_analysis/reproduction_plan.schema.json](schemas/reproducibility_analysis/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | ReproductionPlan 输出目录：选定实验、命令、指标和资源假设 |
 | [schemas/candidate_rollouts/rollout_result.schema.json](schemas/candidate_rollouts/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | RolloutResult 输出目录：一次候选执行的工件、评分、失败情况和成本 |
 | [schemas/repo_env_building/source_baseline_result.schema.json](schemas/repo_env_building/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | SourceBaselineResult 输出目录：原始实验结果与科学验收证据 |
@@ -328,8 +329,9 @@ Discovery 的五份 JSON Schema 已由模型生成，映射和运行命令见下
 |---|---|
 | [task_examples/.gitkeep](task_examples/.gitkeep) | 保留空的示例目录，目前尚无任务示例 |
 | [src/contracts/validation/test_repo_discovery_contracts.py](src/contracts/validation/test_repo_discovery_contracts.py) | 导入、配置、schema 导出与 search／analysis 结构校验的聚焦检查 |
+| [src/contracts/validation/test_schema_exports.py](src/contracts/validation/test_schema_exports.py) | 阶段导出器独立性与全局导出调度检查 |
 
-在项目根目录执行 `.venv/bin/python -m unittest src.contracts.validation.test_repo_discovery_contracts -v` 运行这些检查。
+在项目根目录执行 `.venv/bin/python -m unittest src.contracts.validation.test_repo_discovery_contracts src.contracts.validation.test_schema_exports -v` 运行这些检查。
 
 </details>
 
@@ -388,11 +390,13 @@ flowchart TD
     K --> L["版本化 ALE 实例"]
 ```
 
-### 合并后的仓库发现边界
+### 仓库发现：search、analysis 与 stage 组装
 
 第 1 阶段负责候选搜索、固定仓库版本、识别论文，以及核验选定论文版本与仓库实现的关联。`PaperIdentity` 已记录标题、DOI／arXiv、URL、版本、作者、venue 和年份；`CandidatePaper` 保存身份状态、范围匹配及 `RepoPaperRelation`，分别表达实现范围、来源和核验状态。这些对象及证据已通过 `RepoManifest.analysis.paper_hints` 保存，未知与冲突保持明确。
 
 Contracts 区分 search、analysis 与 stage 组装职责。`RepoDiscoverySearchResult` 包含仓库 README、许可文件及论文元数据页面提供的初步线索；`RepoDiscoveryAnalysis` 在固定快照上分析并重新核验 search 声明。`RepoManifest` 组合分析、确定性仓库身份、采集信息和 `DiscoverySpec` 快照；`RepoAssessment` 保存仓库／workflow 检查与绑定策略的决定。Agent／stage 调度和业务语义判断逻辑仍待实现。
+
+`repo_discovery_search` 与 `repo_discovery_analysis` 是第 1 阶段内部的两个子步骤，生产流程仍为 11 个阶段。两次 agent 调用之间，由调用方核验仓库身份、去重并准备固定快照。Search 结果为 analysis 提供线索，不能直接证明另一 commit 上的事实。
 
 已知论文信息和关联证据通过 `RepoManifest` 交给许可准入、质量初筛和可复现性分析。未知或冲突的关联保留在 discovery 的证据与待核验事项中，不再交给已删除的阶段。Discovery 不授予许可准入，不证明科研质量或运行成功；第 2 阶段核验相关论文、代码、数据、权重等资源，第 3 阶段评估质量与适用性，第 4 阶段选择并规划科学复现目标。
 
@@ -419,7 +423,7 @@ agent 更适合承担不可避免的语义判断：
 
 数据源级的 `EnvironmentManifest` 和 `SourceBaselineResult` 共同输入任务挖掘。每个候选任务先实际构建为 `TaskWorkspaceManifest`，再执行参考复现。参考解验收、候选 rollout 和打包使用同一版本的任务定义与初始工作区，其余产物依赖见上面的阶段表。
 
-Schema 按 11 个当前阶段目录组织，discovery 的五份文件已有完整内容，其他阶段仍为空占位。最后的遗留 `paper_linking/` 已废弃，不计入生产阶段：
+Schema 按 11 个当前阶段组织。下图包含导出命令生成的五份 discovery 文件，其他阶段仍为空占位。最后的遗留 `paper_linking/` 已废弃，不计入生产阶段：
 
 ```text
 schemas/
@@ -623,26 +627,29 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 
 | 位置 | 计划职责 |
 |---|---|
-| `src/contracts/models/*.py` | 数据模型的权威定义，保留现有按阶段拆分的方式 |
+| `src/contracts/models/` | 数据模型的权威定义，按阶段模块及 `repo_discovery/` 子包组织 |
 | `schemas/<stage>/*.schema.json` | 按生产阶段分组、从上述模型生成的交换格式 |
 | `src/contracts/models/common.py` | 跨阶段公共类型骨架；本阶段公共定义在 `repo_discovery/common.py` |
 | `src/contracts/validation/` | 跨字段、跨产物的一致性校验 |
-| `src/contracts/models/schema_export.py` | 生成交换 schema，并维护模型到文件名的映射 |
+| `src/contracts/models/repo_discovery/run.py` | 在阶段包内部维护 discovery 模型到文件名的映射和 schema 导出逻辑 |
+| `src/contracts/models/cli.py` | 维护阶段导出器注册表，一键导出所有已注册阶段的 schema |
 | `src/verification/` | 执行提交并检查科学结果 |
 
 不要分别手写 Python 字段定义和 JSON Schema。现有 contracts 已按阶段拆分，无需再维护一个包含所有模型的大 `schema.py`。`schema_version` 与 `task_revision` 分开管理：任务内容或验收标准改变后，即使数据格式不变，也应使受影响的下游证据失效。
 
-`schema_export.py` 维护唯一模型注册表，discovery 的统一入口复用其导出逻辑。在仓库根目录使用现有 Python 环境执行：
+`repo_discovery/run.py` 自行维护 `SCHEMA_MODELS` 注册表和 `export_schemas(...)` 实现，仅使用本包的模型。全局 `models/cli.py` 通过 `STAGE_EXPORTERS` 注册表调用各阶段的导出器，不重复维护模型映射；后续阶段实现各自导出器后，在此注册。在仓库根目录使用现有 Python 环境执行：
 
 ```bash
 source .venv/bin/activate
+python -m src.contracts.models.cli
+python -m src.contracts.models.cli --output-dir /tmp/ale-schemas
 python -m src.contracts.models.repo_discovery.run
 python -m src.contracts.models.repo_discovery.run export --output-dir /tmp/ale-schemas
 python -m src.contracts.models.repo_discovery.run validate-search /path/to/search.json
 python -m src.contracts.models.repo_discovery.run validate-analysis /path/to/analysis.json
 ```
 
-无子命令时默认生成以下五份 schema。`export --output-dir` 指定 schema 根目录，保留 `repo_discovery/` 子目录；原命令 `python -m src.contracts.models.schema_export` 继续有效。
+全局 CLI 导出所有已注册阶段的 schema；当前仅 discovery 已实现导出器，因此生成以下五份文件。Discovery 入口无子命令时独立导出这五份 schema。两种入口均默认写入仓库的 `schemas/`，通过 `--output-dir` 可指定其他 schema 根目录，并保留 `repo_discovery/` 子目录；阶段入口的该选项需放在 `export` 后。
 
 | 模型 | 导出路径 | schema_version |
 |---|---|---|
@@ -656,6 +663,12 @@ python -m src.contracts.models.repo_discovery.run validate-analysis /path/to/ana
 
 两个 validate 命令调用对应模型的 `model_validate_json()` 做结构校验，失败时返回非零状态；不会运行 agent、访问网络或加载配置。跨对象 ID 引用、去重和候选上限、证据一致性、输入范围匹配与策略决定等语义校验仍待 `src/contracts/validation/` 和 stage 实现。`load_discovery_spec(...)` 可独立加载示例 YAML；其他阶段 schema 仍为空占位，旧 paper-linking 占位不参与导出。
 
+在仓库根目录运行已有的 contract 离线回归测试：
+
+```bash
+.venv/bin/python -m unittest src.contracts.validation.test_repo_discovery_contracts src.contracts.validation.test_schema_exports -v
+```
+
 ### 批处理身份、重试与产物存储
 
 | 范围 | 执行单位 |
@@ -665,7 +678,7 @@ python -m src.contracts.models.repo_discovery.run validate-analysis /path/to/ana
 | 第 7–11 阶段 | 每个任务版本独立推进 |
 | 第 9 阶段内部 | 每个目标 agent 配置下的各次 rollout |
 
-执行记录必须包含 `source_id`、`task_id`（数据源阶段可为空）、`task_revision`、`stage_name`、`attempt_id`，以及输入产物版本和相关配置。rollout 记录还需要绑定被评测模型和 harness。现有 `RunContext`、`StageRun`、`StageFailure` 与 `PipelineRun` 设计承载这些记录。
+执行记录必须包含 `source_id`、`task_id`（数据源阶段可为空）、`task_revision`、`stage_name`、`attempt_id`，以及输入产物版本和相关配置。rollout 记录还需要绑定被评测模型和 harness。具体的强类型执行记录模型仍待实现。
 
 持久化产物依赖关系，使一个变体失败时仅阻断其下游，同源的其他任务和已成功的数据源准备工作仍可复用。任务、环境或验证器改变后，使受影响的参考结果、评测或打包证据失效，并从最早受影响的阶段恢复。第 11 阶段只接受与当前产物版本绑定且通过验收的证据。
 
@@ -1115,4 +1128,4 @@ ALE-factory 可以融合两类互补数据源：
 
 本仓库处于设计与初步实现阶段，当前流程为 **11 个阶段**，论文关联已归入 `repo_discovery`。已实现 Codex CLI runner、GitHub 元数据／commit／快照接口、独立 search／analysis contracts、公共类型、两个对应 prompt、DiscoverySpec 0.2 YAML loader，以及五份 schema 的统一导出和 JSON 结构校验。Analysis 已包含结构化论文、数据集、workflow 与证据，manifest 和 assessment 保持 stage 组装职责。
 
-Discovery agent 函数体、stage 调度、业务语义校验和后续生产阶段尚未接通。旧 paper-linking schema 及部分历史说明仍待迁移。ALE exporter 仍为骨架，格式兼容性以实际下游交付规范为准。
+Discovery search／analysis 函数体、stage 调度、业务语义校验和后续生产阶段尚未接通。旧 paper-linking schema 及部分历史源码 docstring 仍待迁移。ALE exporter 仍为骨架，格式兼容性以实际下游交付规范为准。

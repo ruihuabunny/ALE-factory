@@ -18,8 +18,11 @@ from ..contracts.models.repo_discovery import DiscoverySpec, RepoDiscoveryAnalys
 from ..runtime.codex_runner import run_codex, CodexRunError
 
 
+
+def search_repository():
+    ...
+
 def analyze_repository(
-    spec: DiscoverySpec,
     repository_metadata: dict[str, Any],
     workspace: Path,
     run_dir: Path,
@@ -28,5 +31,5 @@ def analyze_repository(
     prompt_path: Path,
     schema_path: Path,
     model: str | None = None,
-) -> RepoDiscoveryAnalysis:
+):
     ...

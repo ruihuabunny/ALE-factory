@@ -1,21 +1,22 @@
 """Shared contracts for the planned ALE-factory production workflow.
 
 Goal:
-    Describe the validated data exchanged by stages and their agents. These
-    modules are documentation scaffolds; the named contracts are planned types,
-    not implemented classes or package exports.
+    Describe the validated data exchanged by stages and their agents. The
+    repo_discovery package implements its contracts; other stage modules remain
+    documentation scaffolds for planned types.
 
 Planned data:
-    RepoManifest -> LicenseDecision -> PaperManifest -> SuitabilityReport ->
+    RepoManifest and RepoAssessment -> LicenseDecision -> SuitabilityReport ->
     ReproductionPlan -> EnvironmentManifest and SourceBaselineResult ->
     TaskSpec / TaskGraph and TaskWorkspaceManifest -> ReferenceResult ->
     VerifierSpec -> RolloutResult[] -> DifficultyReport ->
     ALEInstance. RunContext, StageRun, StageFailure, PipelineRun, and FactoryReport
     provide shared execution records and reporting contracts.
 
-    Per-stage models are the authoritative definitions. common.py supplies shared
-    records, validation.py checks consistency, and schema_export.py will generate
-    JSON Schema files rather than maintaining duplicate field definitions.
+    Per-stage models are the authoritative definitions. Each stage owns its
+    schema registry and export logic; cli.py delegates to registered stage
+    exporters without duplicating model mappings. The validation package is
+    responsible for consistency checks beyond model-level structure constraints.
     Every artifact will retain a schema version, stable source identifiers,
     upstream artifact versions, and agent, prompt, toolchain, and pipeline
     versions where applicable. Judgment fields will carry evidence, confidence,
