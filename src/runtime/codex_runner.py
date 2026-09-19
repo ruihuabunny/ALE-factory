@@ -79,6 +79,40 @@ def _stop_process_group(process: subprocess.Popen[bytes]) -> None:
     process.wait()
     # 主动脱离进程组的守护进程不由此函数管理；严格资源隔离应使用容器/cgroup。
 
+def _prepare_codex_output_schema(schema: dict[str, Any]) -> None:
+    """原地适配当前 contract 导出的 schema。"""
+
+    # 默认值由本地 Pydantic 模型处理
+    schema.pop("default", None)
+    
+    if "$ref" in schema:
+        schema.pop("description", None)
+        schema.pop("title", None)
+
+    # uri 不在官方支持的 format 列表中；
+    # URL 合法性仍由返回结果的 HttpUrl 类型校验
+    if schema.get("format") == "uri":
+        schema.pop("format")
+
+    # 当前对象定义的所有字段，都要求显式输出
+    properties = schema.get("properties")
+    if properties is not None:
+        schema["required"] = list(properties)
+
+    # 继续处理字段和被引用的模型定义
+    for keyword in ("properties", "$defs"):
+        for child in schema.get(keyword, {}).values():
+            _prepare_codex_output_schema(child)
+
+    # 处理数组元素
+    items = schema.get("items")
+    if isinstance(items, dict):
+        _prepare_codex_output_schema(items)
+
+    # 处理联合类型，包括“字符串或 null”
+    for child in schema.get("anyOf", []):
+        _prepare_codex_output_schema(child)
+
 def run_codex(
     prompt: str,
     schema_path: Path,
@@ -86,8 +120,8 @@ def run_codex(
     run_dir: Path,
     timeout_s: float,
     *,
-    model: str | None = None,
-    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh"] | None = None,
+    model: str | None = "gpt-6-astra",
+    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "max",
     sandbox: Literal["read-only", "workspace-write"] = "read-only",
     web_search: Literal["disabled", "cached", "live"] = "disabled",
     profile: str | None = None,
@@ -114,7 +148,7 @@ def run_codex(
         raise ValueError("sandbox must be read-only or workspace-write")
     if web_search not in {"disabled", "cached", "live"}:
         raise ValueError("web_search must be disabled, cached, or live")
-    if reasoning_effort not in {None, "minimal", "low", "medium", "high", "xhigh"}:
+    if reasoning_effort not in {None, "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}:
         raise ValueError("Unsupported reasoning_effort")
 
     workspace = Path(workspace).expanduser().resolve(strict=True)
@@ -127,6 +161,9 @@ def run_codex(
     )
     if not isinstance(schema, dict) or not schema:
         raise ValueError("schema_path must contain a nonempty JSON Schema object")
+
+    # 新增：在保存并传给 Codex 之前适配
+    _prepare_codex_output_schema(schema)
 
     child_env = os.environ.copy()
     if env is not None:
