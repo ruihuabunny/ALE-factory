@@ -85,7 +85,7 @@ def analyze_repository(
     """分析一个固定版本的仓库源码快照。
 
     调用方负责核实仓库身份、解析完整 commit SHA，并准备对应源码快照。
-    workspace 指向已解压或检出的源码根目录，run_dir 用于保存分析日志。
+    workspace 指向调用方准备的源码归档根目录（不含 .git），run_dir 用于保存分析日志。
     search_candidate 是当前仓库的可选搜索线索，仍须在指定快照中核验。
     本函数组织输入、调用 runner 并解析结果，不负责下载快照或准入决策。
     """
@@ -114,6 +114,9 @@ def analyze_repository(
         f"- commit_sha: `{commit_sha}`\n"
         f"- snapshot_root: `{workspace}`\n\n"
         "当前工作目录就是上述源码快照根目录，仓库相对路径均以此为起点。\n"
+        "这是指定 commit 的源码归档，不包含 `.git`；版本以调用方提供的 `commit_sha` 为准。\n"
+        "不要通过 `git rev-parse HEAD` 或父目录的 Git 上下文推断源码版本。\n"
+        "分析结果中的源码证据路径继续相对于上述 snapshot_root，不使用归档外层目录或绝对路径。\n"
         "仓库实现、入口和配置的结论须以该快照为准，不用线上默认分支替代。\n"
     )
 

@@ -6,11 +6,16 @@
 复用已有 search 结果，只执行采集和 analysis：
     python manual_checks/manual_check_repo_discovery_analysis.py --search-result <result.json>
 
+源码归档默认保存在 Git 仓库旁的 ALE-factory-workspaces/repo-discovery/。
+可用 --snapshot-root 指定仓库外目录；相对路径以启动时的当前目录为基准。
+每次运行创建独立目录，成功或失败后均保留；日志和结果仍保存在 runs/。
+
 需要已配置好的 Codex CLI；使用修订后的 analyze_repository 接口。
 GitHubClient 可从 GITHUB_TOKEN 或 GH_TOKEN 环境变量获得可选认证。
 """
 
 import argparse
+import json
 import os
 import sys
 import tarfile
@@ -34,6 +39,16 @@ from src.contracts.models.repo_discovery import (
 )
 from src.contracts.models.repo_discovery.run import export_schemas
 from src.integrations.github import GitHubClient
+
+
+def resolve_snapshot_root(path: Path) -> Path:
+    """解析用户路径及符号链接，拒绝把源码归档放入 ALE-factory 仓库。"""
+    snapshot_root = path.expanduser().resolve()
+    if snapshot_root.is_relative_to(PROJECT_ROOT.resolve()):
+        raise ValueError(
+            f"--snapshot-root 必须位于 ALE-factory Git 仓库外，收到：{snapshot_root}"
+        )
+    return snapshot_root
 
 
 def parse_github_repository(repo_url: str) -> tuple[str, str]:
@@ -67,19 +82,44 @@ def main(argv: list[str] | None = None) -> None:
         help="已有 RepoDiscoverySearchResult JSON；省略时重新调用 search_repository。",
     )
     parser.add_argument(
+        "--snapshot-root",
+        type=Path,
+        default=PROJECT_ROOT.parent / "ALE-factory-workspaces" / "repo-discovery",
+        help="源码归档根目录（必须在 Git 仓库外）；默认 ../ALE-factory-workspaces/repo-discovery。",
+    )
+    parser.add_argument(
         "--timeout-s",
         type=float,
         default=900,
         help="每次 Codex 调用的超时秒数，默认 1200；不含 GitHub 采集时间。",
     )
     args = parser.parse_args(argv)
+    try:
+        snapshot_root = resolve_snapshot_root(args.snapshot_root)
+    except (OSError, RuntimeError, ValueError) as exc:
+        parser.error(str(exc))
 
-    # 1. 创建本次检查目录，分别保存 schema、搜索结果、快照和分析日志。
+    # 1. 日志和结果留在 runs/；源码压缩包及解压目录放到仓库外独立目录。
     root = PROJECT_ROOT
     run_root = root / "runs/analysis_smoke"
     run_root.mkdir(parents=True, exist_ok=True)
     check_dir = Path(tempfile.mkdtemp(prefix="check-", dir=run_root))
     print(f"本次检查目录：{check_dir}", flush=True)
+
+    snapshot_root.mkdir(parents=True, exist_ok=True)
+    snapshot_run_dir = Path(tempfile.mkdtemp(prefix=f"{check_dir.name}-", dir=snapshot_root))
+    archive_destination = snapshot_run_dir / "snapshot.tar.gz"
+    print(f"本次 snapshot 工作目录：{snapshot_run_dir}", flush=True)
+    snapshot_metadata_path = check_dir / "snapshot.json"
+    snapshot_metadata = {
+        "snapshot_root": str(snapshot_root),
+        "snapshot_run_dir": str(snapshot_run_dir),
+        "archive_path": str(archive_destination),
+        "workspace": None,
+    }
+    snapshot_metadata_path.write_text(
+        json.dumps(snapshot_metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
     schema_root = check_dir / "schemas"
     export_schemas(output_dir=schema_root)
@@ -139,13 +179,22 @@ def main(argv: list[str] | None = None) -> None:
             repo_identity.owner,
             repo_identity.name,
             commit_sha=commit_sha,
-            destination=check_dir / "snapshot.tar.gz",
+            destination=archive_destination,
         )
     finally:
         client.close()
 
     # 4. download_snapshot 返回压缩包路径；解压后才能作为 analysis 的 workspace。
-    snapshot_dir = extract_snapshot(archive_path, check_dir / "snapshot")
+    snapshot_dir = extract_snapshot(archive_path, snapshot_run_dir / "snapshot")
+    snapshot_metadata.update(
+        archive_path=str(archive_path),
+        workspace=str(snapshot_dir),
+        commit_sha=commit_sha,
+        repo_url=str(repo_identity.repo_url),
+    )
+    snapshot_metadata_path.write_text(
+        json.dumps(snapshot_metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     print(f"源码快照目录：{snapshot_dir}", flush=True)
     print("开始 analysis……", flush=True)
 
