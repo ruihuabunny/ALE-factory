@@ -50,7 +50,7 @@ ALE-factory 将每个可复现的科研项目作为一个**种子环境（seed e
 
 ## 项目结构
 
-当前代码仍是带 Goal 的文档骨架；下图按已存在的模块展示预期调用和产物流向，箭头不表示调用逻辑已经实现。目录索引以当前 Git 跟踪的文件和文件夹为准，每个路径均可点击查看。
+当前分支已实现 repo discovery 的 Codex runner、GitHub client、强类型模型、配置加载和 schema 导出；多数阶段与 agent 仍为骨架。论文关联已并入 discovery，以下按当前 11 阶段设计和实际文件结构说明职责。图中箭头表示预期调用与产物流向，尚未端到端接通。
 
 ### 代码模块关系
 
@@ -62,17 +62,25 @@ flowchart TD
     S --> V["src/verification/"]
     S --> B["src/sandbox/"]
     S --> E["src/exporters/"]
-    A --> I["src/integrations/"]
+    S --> I["src/integrations/"]
+    A --> I
+    A --> R["src/runtime/"]
     V --> B
 ```
+
+`src/runtime/` 是供各阶段 agent 复用的执行适配层，负责调用 Codex、Claude Code，以及通过 MCP 调用工具或服务。`src/agents/` 组织任务上下文、prompt 和预期输出；`src/runtime/` 管理具体后端的启动、超时、日志、失败状态和结果返回；`src/integrations/` 提供 GitHub、论文等外部资源接口；`src/pipeline/` 负责多阶段调度。
+
+当前分支已实现 `src/runtime/codex_runner.py`：通过子进程调用 `codex exec`，传入 prompt、工作区与输出 schema，保存事件日志、stderr、运行元数据和最终 JSON，并支持超时清理及可选的输出校验回调。当前实现使用 Codex CLI；Claude Code 和直接 MCP 调用适配属于该层后续扩展，尚未实现。Repo discovery agent 和 stage 仍为骨架，图中的调用关系尚未端到端接通。
 
 ### Contract 与产物流向
 
 ```mermaid
 flowchart TD
-    CFG["configs/"] --> P["src/pipeline/"]
+    CFG["configs/"] --> L["src/config/"]
+    L --> P["src/pipeline/"]
     P --> S["src/stages/"]
-    C["src/contracts/"] -.-> S
+    C["src/contracts/models/"] -.-> S
+    C -.-> L
     C --> J["schemas/"]
     S --> ST["src/storage/"]
     S --> E["src/exporters/"]
@@ -80,35 +88,62 @@ flowchart TD
     E --> O
 ```
 
+### 当前实现与待完成部分
+
+生产流程现为 **11 个阶段**。论文识别与 repo–paper 关联归入 `repo_discovery`，`RepoManifest` 已包含结构化论文身份、关系与证据；不再设置独立 paper-linking stage，也不再规划单独的 `PaperManifest` 输出。许可准入仍由第 2 阶段负责。
+
+| 组件 | 当前实现 | 待完成部分 |
+|---|---|---|
+| `src/config/config_loader.py` | `read_yaml(...)` 读取键值映射，`load_discovery_spec(...)` 校验 `DiscoverySpec`；示例 YAML 使用 0.2 和整数年份列表 | 阶段调度尚未接通 |
+| `src/contracts/models/repo_discovery/` | 公共类型、search 六模型、analysis 的论文／数据集／workflow 分析；`RepoManifest` 与 `RepoAssessment` 由 stage 组装 | 接通 agent、stage 与跨对象语义校验 |
+| `src/contracts/models/repo_discovery/run.py` 与 `models/cli.py` | Discovery 独立维护五个模型的注册表和导出逻辑；全局 CLI 调用已注册的阶段导出器 | 随其他阶段模型实现，补齐并注册各自的导出器 |
+| `src/integrations/github.py` | `GitHubClient.get_repository(...)`、`resolve_commit(...)` 和 `download_snapshot(...)` 分别获取元数据、完整 commit SHA 和 `.tar.gz` 快照 | 该 client 尚未实现仓库搜索、快照解压与扫描 |
+| `src/runtime/codex_runner.py` | 执行一次 Codex CLI 调用，处理超时、日志、最终 JSON 解析及可选校验回调 | 接通 discovery agent；Claude Code 与直接 MCP 适配仍待扩展 |
+| `src/agents/repo_discovery.py` 及其 prompts | 已有 `search_repository()` 与 `analyze_repository(...)` 骨架；两个 prompt 分别对应 search／analysis 的 contract 和读取边界 | 两个函数体均为 `...`，实际 agent 执行尚未接通 |
+| `src/stages/` 与 `src/pipeline/` | 已有 11 个阶段目录；阶段执行与调度仍为骨架 | 实现采集、论文关联、策略判断、保存、重试及端到端执行 |
+| `src/contracts/validation/` | 已有 discovery contracts、schema 导出与 JSON 结构校验的离线回归测试 | 跨对象语义校验与阶段边界校验尚未实现 |
+
+`DiscoverySpec.venues` 必填且非空，`publication_years` 要求整数列表；示例 YAML 已采用正确列表写法及版本 "0.2"。Venue 与年份共同约束同一篇论文的同一发表版本，线索不能直接证明匹配。年份为空表示没有年份限制，subjects 为空表示没有显式主题门槛：
+
+```yaml
+publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
+```
+
+独立 paper-linking agent、stage、contract 模块和输出目录已删除。`schemas/paper_linking/paper_manifest.schema.json` 仍是一个**已废弃的空占位文件**，不代表有效阶段。部分源码骨架的 docstring 仍沿用历史路径与阶段编号；本 README 和 `src/README.md` 描述当前流程。
+
 ### 文件与文件夹用途索引
 
 | 文件／文件夹 | 作用 |
 |---|---|
-| [.gitignore](.gitignore) | Git 忽略规则，当前仅排除根目录虚拟环境 |
+| [.gitignore](.gitignore) | Git 忽略规则：根目录虚拟环境、`__pycache__/` 和 Python 字节码 |
 | [README.md](README.md) | 英文项目设计、结构图和文件用途索引 |
 | [README.zh-CN.md](README.zh-CN.md) | 中文项目设计、结构图和文件用途索引 |
-| [configs/](configs/) | 流水线、模型和资源预算配置占位文件 |
+| [configs/](configs/) | 已有 discovery 示例配置；流水线、模型与预算配置仍为空占位 |
+| [requirement.lock](requirement.lock) | Python 3.12 环境冻结的依赖版本，包含 pydantic、PyYAML、httpx、tenacity、typer |
 | [outputs/](outputs/) | 按产物类型组织的生产输出目录 |
-| [schemas/](schemas/) | 交换 schema 空占位文件，后续由已实现模型生成 |
+| [schemas/](schemas/) | 按阶段分组的交换格式：discovery 文件可按需生成，其他阶段仍为空占位 |
 | [src/](src/) | Python 包骨架与代码架构说明 |
 | [task_examples/](task_examples/) | 小型精选可运行任务示例的预留位置 |
-| [tests/](tests/) | 后续 contract、流水线和评测检查的预留位置 |
+| [tests/](tests/) | 后续流水线、评测检查的预留位置；discovery contract 检查位于 `src/contracts/validation/` |
 
 <details>
 <summary>入口、说明与子目录</summary>
 
 | 文件／文件夹 | 作用 |
 |---|---|
-| [src/README.md](src/README.md) | 详细代码职责、阶段对应表和 contract 边界 |
+| [src/README.md](src/README.md) | 代码架构说明、当前 11 阶段职责与模块索引 |
 | [src/__init__.py](src/__init__.py) | 声明 src 包职责：Python 包骨架与代码架构说明；当前不导出运行对象 |
 | [src/agents/](src/agents/) | 语义分析 agent 与被评测 agent 适配器 |
 | [src/cli.py](src/cli.py) | 解析命令行请求，调度完整流程、单阶段、状态查看和恢复 |
+| [src/config/](src/config/) | 配置读取与强类型输入构建 |
+| [src/config/config_loader.py](src/config/config_loader.py) | 读取 YAML 并通过 `DiscoverySpec.model_validate(...)` 校验 |
 | [src/contracts/](src/contracts/) | 权威数据模型说明、共享记录及 contract 工具 |
 | [src/exporters/](src/exporters/) | 已验收任务导出及交付格式适配 |
 | [src/integrations/](src/integrations/) | 仓库、论文和模型服务接口 |
 | [src/pipeline/](src/pipeline/) | 阶段依赖声明、流程调度与恢复 |
+| [src/runtime/](src/runtime/) | Codex、Claude Code、MCP 等调用的共享执行适配层；当前已实现 Codex CLI runner |
 | [src/sandbox/](src/sandbox/) | 环境构建、初始工作区、隔离执行及预算 |
-| [src/stages/](src/stages/) | 12 个生产阶段及其内部子步骤 |
+| [src/stages/](src/stages/) | 11 个生产阶段及其内部子步骤 |
 | [src/storage/](src/storage/) | 工件存储及版本化执行、依赖索引 |
 | [src/verification/](src/verification/) | 科学结果检查、验证器执行与审计 |
 
@@ -122,12 +157,14 @@ flowchart TD
 | [src/agents/__init__.py](src/agents/__init__.py) | 声明 src/agents 包职责：语义分析 agent 与被评测 agent 适配器；当前不导出运行对象 |
 | [src/agents/candidate_rollouts.py](src/agents/candidate_rollouts.py) | 适配被评测 agent 与 harness，采集受控执行轨迹 |
 | [src/agents/difficulty_quality_filtering.py](src/agents/difficulty_quality_filtering.py) | 诊断 rollout 失败原因并提出修改建议，准入由阶段规则决定 |
-| [src/agents/paper_linking.py](src/agents/paper_linking.py) | 判断论文与实现关系，区分官方、作者和第三方复现 |
-| [src/agents/prompts/](src/agents/prompts/) | 版本化 agent prompt 模板的预留位置 |
+| [src/agents/license_decision.py](src/agents/license_decision.py) | 空占位文件；许可准入规则仍由 license-gate stage 负责 |
+| [src/agents/prompts/](src/agents/prompts/) | Agent prompt 模板，已有 discovery search 与 analysis 内容 |
 | [src/agents/prompts/README.md](src/agents/prompts/README.md) | prompt 版本、输入输出 contract 与上下文可见范围约定 |
+| [src/agents/prompts/repo_discovery/repo_discovery_search.md](src/agents/prompts/repo_discovery/repo_discovery_search.md) | Search prompt：输出 `RepoDiscoverySearchResult`（0.1），只读 README、许可文件与论文元数据 |
+| [src/agents/prompts/repo_discovery/repo_discovery_analysis.md](src/agents/prompts/repo_discovery/repo_discovery_analysis.md) | Analysis prompt：输出 `RepoDiscoveryAnalysis`（0.2），在固定快照重新核验 search 线索 |
 | [src/agents/quality_suitability_triage.py](src/agents/quality_suitability_triage.py) | 分开评估科研质量与 ALE 任务生产适用性 |
 | [src/agents/reference_reproduction.py](src/agents/reference_reproduction.py) | 寻找可信成功解，并在任务执行限制内回放验证 |
-| [src/agents/repo_discovery.py](src/agents/repo_discovery.py) | 依据证据判断候选仓库的领域相关性和科研贡献 |
+| [src/agents/repo_discovery.py](src/agents/repo_discovery.py) | Discovery agent 入口，包含尚未实现的 `search_repository()` 与 `analyze_repository(...)` 函数 |
 | [src/agents/repo_env_building.py](src/agents/repo_env_building.py) | 诊断环境与原始 baseline 失败，提出有证据的修复方案 |
 | [src/agents/reproducibility_analysis.py](src/agents/reproducibility_analysis.py) | 选择复现目标并分析数据、依赖、实验步骤和预算 |
 | [src/agents/task_mining.py](src/agents/task_mining.py) | 提出任务边界、依赖和变换方案，交由阶段程序构建工作区 |
@@ -140,76 +177,81 @@ flowchart TD
 
 | 文件／文件夹 | 作用 |
 |---|---|
-| [src/contracts/__init__.py](src/contracts/__init__.py) | 声明 src/contracts 包职责：权威数据模型说明、共享记录及 contract 工具；当前不导出运行对象 |
-| [src/contracts/candidate_rollouts.py](src/contracts/candidate_rollouts.py) | 描述 RolloutResult：单次候选执行、工件、评分、失败与成本 |
-| [src/contracts/common.py](src/contracts/common.py) | 定义共享工件引用、版本信息和证据记录 |
-| [src/contracts/difficulty_quality_filtering.py](src/contracts/difficulty_quality_filtering.py) | 描述 DifficultyReport：实测难度、质量证据和准入决定 |
-| [src/contracts/license_decision.py](src/contracts/license_decision.py) | 描述 LicenseDecision：各资源的许可证据、准入决定和要求 |
-| [src/contracts/paper_linking.py](src/contracts/paper_linking.py) | 描述 PaperManifest：论文版本、材料引用和实现关系 |
-| [src/contracts/quality_suitability_triage.py](src/contracts/quality_suitability_triage.py) | 描述 SuitabilityReport：科研质量与生产适用性报告 |
-| [src/contracts/reference_reproduction.py](src/contracts/reference_reproduction.py) | 描述 ReferenceResult：成功实现、受限回放及私有参考证据 |
-| [src/contracts/repo_discovery.py](src/contracts/repo_discovery.py) | 描述 RepoManifest：仓库身份、固定版本和来源证据 |
-| [src/contracts/repo_env_building.py](src/contracts/repo_env_building.py) | 描述 EnvironmentManifest 与 SourceBaselineResult：环境及原始实验科学证据 |
-| [src/contracts/reports.py](src/contracts/reports.py) | 描述 FactoryReport，汇总产量、拒绝原因、评测质量和执行成本 |
-| [src/contracts/reproducibility_analysis.py](src/contracts/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
-| [src/contracts/run.py](src/contracts/run.py) | 描述 RunContext、StageRun、StageFailure、PipelineRun，记录身份、尝试、依赖和恢复状态 |
-| [src/contracts/schema_export.py](src/contracts/schema_export.py) | 从权威模型生成 JSON Schema 并维护文件名映射 |
-| [src/contracts/task_mining.py](src/contracts/task_mining.py) | 描述 TaskSpec、TaskGraph、TaskWorkspaceManifest：任务定义、依赖及初始状态 |
-| [src/contracts/task_packaging.py](src/contracts/task_packaging.py) | 描述 ALEInstance：通过验收的版本化任务与公开、私有资源 |
-| [src/contracts/validation.py](src/contracts/validation.py) | 校验阶段输入输出及跨字段、跨产物的一致性 |
-| [src/contracts/verifier_building.py](src/contracts/verifier_building.py) | 描述 VerifierSpec：检查入口、隐藏输入、指标和评分规则 |
+| [src/contracts/__init__.py](src/contracts/__init__.py) | Contracts 包入口，当前为空，无运行导出 |
+| [src/contracts/models/](src/contracts/models/) | 权威 Pydantic 模型与其他阶段模型骨架 |
+| [src/contracts/models/__init__.py](src/contracts/models/__init__.py) | 模型包职责说明，当前无运行导出 |
+| [src/contracts/models/candidate_rollouts.py](src/contracts/models/candidate_rollouts.py) | 描述 RolloutResult：单次候选执行、工件、评分、失败与成本 |
+| [src/contracts/models/common.py](src/contracts/models/common.py) | 跨阶段公共类型骨架；discovery 公共定义位于子包 `repo_discovery/common.py` |
+| [src/contracts/models/difficulty_quality_filtering.py](src/contracts/models/difficulty_quality_filtering.py) | 描述 DifficultyReport：实测难度、质量证据和准入决定 |
+| [src/contracts/models/license_decision.py](src/contracts/models/license_decision.py) | 描述 LicenseDecision：各资源的许可证据、准入决定和要求 |
+| [src/contracts/models/quality_suitability_triage.py](src/contracts/models/quality_suitability_triage.py) | 描述 SuitabilityReport：科研质量与生产适用性报告 |
+| [src/contracts/models/reference_reproduction.py](src/contracts/models/reference_reproduction.py) | 描述 ReferenceResult：成功实现、受限回放及私有参考证据 |
+| [src/contracts/models/repo_discovery/](src/contracts/models/repo_discovery/) | Discovery contracts 包及显式导出 |
+| [src/contracts/models/repo_discovery/README.md](src/contracts/models/repo_discovery/README.md) | 五份 schema 的用途、生产方与消费方，以及生成和校验命令 |
+| [src/contracts/models/repo_discovery/common.py](src/contracts/models/repo_discovery/common.py) | 公共基类、DiscoverySpec、证据、论文身份、状态与 ProbeResult 的单一定义 |
+| [src/contracts/models/repo_discovery/repo_discovery_search.py](src/contracts/models/repo_discovery/repo_discovery_search.py) | 六个 search 模型，输出独立使用版本 0.1 |
+| [src/contracts/models/repo_discovery/repo_discovery_analysis.py](src/contracts/models/repo_discovery/repo_discovery_analysis.py) | Analysis 输出及其分析模型，stage 组装的 manifest、assessment |
+| [src/contracts/models/repo_discovery/run.py](src/contracts/models/repo_discovery/run.py) | 维护 discovery 模型到文件名的映射，独立导出五份 schema，并校验 search／analysis JSON 结构 |
+| [src/contracts/models/repo_env_building.py](src/contracts/models/repo_env_building.py) | 描述 EnvironmentManifest 与 SourceBaselineResult：环境及原始实验科学证据 |
+| [src/contracts/models/reports.py](src/contracts/models/reports.py) | 描述 FactoryReport，汇总产量、拒绝原因、评测质量和执行成本 |
+| [src/contracts/models/reproducibility_analysis.py](src/contracts/models/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
+| [src/contracts/models/cli.py](src/contracts/models/cli.py) | 调用各阶段自己的导出器，一键导出所有已注册阶段的 schema；当前注册 discovery |
+| [src/contracts/models/task_mining.py](src/contracts/models/task_mining.py) | 描述 TaskSpec、TaskGraph、TaskWorkspaceManifest：任务定义、依赖及初始状态 |
+| [src/contracts/models/task_packaging.py](src/contracts/models/task_packaging.py) | 描述 ALEInstance：通过验收的版本化任务与公开、私有资源 |
+| [src/contracts/validation/](src/contracts/validation/) | Contract 回归测试；跨字段、跨产物的语义校验尚未实现 |
+| [src/contracts/validation/__init__.py](src/contracts/validation/__init__.py) | 空的 validation 包入口 |
+| [src/contracts/validation/test_repo_discovery_contracts.py](src/contracts/validation/test_repo_discovery_contracts.py) | 公共导出、共享类型、配置加载、schema 导出及结构校验 CLI 的离线测试 |
+| [src/contracts/validation/test_schema_exports.py](src/contracts/validation/test_schema_exports.py) | 独立复制 discovery 包导出、全局 CLI、多阶段委派、默认路径与错误处理测试 |
+| [src/contracts/models/verifier_building.py](src/contracts/models/verifier_building.py) | 描述 VerifierSpec：检查入口、隐藏输入、指标和评分规则 |
 
 </details>
 
 <details>
-<summary>stages：12 个阶段与子步骤</summary>
+<summary>stages：11 个阶段与子步骤</summary>
 
 | 文件／文件夹 | 作用 |
 |---|---|
-| [src/stages/__init__.py](src/stages/__init__.py) | 声明 src/stages 包职责：12 个生产阶段及其内部子步骤；当前不导出运行对象 |
-| [src/stages/candidate_rollouts/](src/stages/candidate_rollouts/) | 第 10 阶段：隔离运行候选 agent 并记录评测结果 |
-| [src/stages/candidate_rollouts/__init__.py](src/stages/candidate_rollouts/__init__.py) | 声明 src/stages/candidate_rollouts 包职责：第 10 阶段：隔离运行候选 agent 并记录评测结果；当前不导出运行对象 |
+| [src/stages/__init__.py](src/stages/__init__.py) | 声明 src/stages 包职责：11 个生产阶段及其内部子步骤；当前不导出运行对象 |
+| [src/stages/candidate_rollouts/](src/stages/candidate_rollouts/) | 第 9 阶段：隔离运行候选 agent 并记录评测结果 |
+| [src/stages/candidate_rollouts/__init__.py](src/stages/candidate_rollouts/__init__.py) | 声明 src/stages/candidate_rollouts 包职责：第 9 阶段：隔离运行候选 agent 并记录评测结果；当前不导出运行对象 |
 | [src/stages/candidate_rollouts/run_rollouts.py](src/stages/candidate_rollouts/run_rollouts.py) | 隔离运行候选 agent 并记录评测结果；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/difficulty_quality_filtering/](src/stages/difficulty_quality_filtering/) | 第 11 阶段：按实测结果执行难度与质量准入 |
-| [src/stages/difficulty_quality_filtering/__init__.py](src/stages/difficulty_quality_filtering/__init__.py) | 声明 src/stages/difficulty_quality_filtering 包职责：第 11 阶段：按实测结果执行难度与质量准入；当前不导出运行对象 |
+| [src/stages/difficulty_quality_filtering/](src/stages/difficulty_quality_filtering/) | 第 10 阶段：按实测结果执行难度与质量准入 |
+| [src/stages/difficulty_quality_filtering/__init__.py](src/stages/difficulty_quality_filtering/__init__.py) | 声明 src/stages/difficulty_quality_filtering 包职责：第 10 阶段：按实测结果执行难度与质量准入；当前不导出运行对象 |
 | [src/stages/difficulty_quality_filtering/filter_difficulty_quality.py](src/stages/difficulty_quality_filtering/filter_difficulty_quality.py) | 按实测结果执行难度与质量准入；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [src/stages/license_gate/](src/stages/license_gate/) | 第 2 阶段：按策略执行资源许可准入 |
 | [src/stages/license_gate/__init__.py](src/stages/license_gate/__init__.py) | 声明 src/stages/license_gate 包职责：第 2 阶段：按策略执行资源许可准入；当前不导出运行对象 |
 | [src/stages/license_gate/hard_license_gate.py](src/stages/license_gate/hard_license_gate.py) | 按确定性策略校验许可证据、输出准入决定并阻断未通过资源 |
-| [src/stages/paper_linking/](src/stages/paper_linking/) | 第 3 阶段：关联仓库、论文版本及研究材料 |
-| [src/stages/paper_linking/__init__.py](src/stages/paper_linking/__init__.py) | 声明 src/stages/paper_linking 包职责：第 3 阶段：关联仓库、论文版本及研究材料；当前不导出运行对象 |
-| [src/stages/paper_linking/link_paper.py](src/stages/paper_linking/link_paper.py) | 关联仓库、论文版本及研究材料；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/quality_suitability_triage/](src/stages/quality_suitability_triage/) | 第 4 阶段：分别评估科研质量与任务生产适用性 |
-| [src/stages/quality_suitability_triage/__init__.py](src/stages/quality_suitability_triage/__init__.py) | 声明 src/stages/quality_suitability_triage 包职责：第 4 阶段：分别评估科研质量与任务生产适用性；当前不导出运行对象 |
+| [src/stages/quality_suitability_triage/](src/stages/quality_suitability_triage/) | 第 3 阶段：分别评估科研质量与任务生产适用性 |
+| [src/stages/quality_suitability_triage/__init__.py](src/stages/quality_suitability_triage/__init__.py) | 声明 src/stages/quality_suitability_triage 包职责：第 3 阶段：分别评估科研质量与任务生产适用性；当前不导出运行对象 |
 | [src/stages/quality_suitability_triage/check_quality_suitability.py](src/stages/quality_suitability_triage/check_quality_suitability.py) | 分别评估科研质量与任务生产适用性；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | 第 8 阶段：为每个任务变体寻找并回放成功解 |
-| [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | 声明 src/stages/reference_reproduction 包职责：第 8 阶段：为每个任务变体寻找并回放成功解；当前不导出运行对象 |
+| [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | 第 7 阶段：为每个任务变体寻找并回放成功解 |
+| [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | 声明 src/stages/reference_reproduction 包职责：第 7 阶段：为每个任务变体寻找并回放成功解；当前不导出运行对象 |
 | [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | 为每个任务变体寻找并回放成功解；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/repo_discovery/](src/stages/repo_discovery/) | 第 1 阶段：发现候选仓库并固定版本 |
-| [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | 声明 src/stages/repo_discovery 包职责：第 1 阶段：发现候选仓库并固定版本；当前不导出运行对象 |
-| [src/stages/repo_discovery/discover.py](src/stages/repo_discovery/discover.py) | 发现候选仓库并固定版本；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/repo_env_building/](src/stages/repo_env_building/) | 第 6 阶段：构建数据源环境并验证原始 baseline |
-| [src/stages/repo_env_building/__init__.py](src/stages/repo_env_building/__init__.py) | 声明 src/stages/repo_env_building 包职责：第 6 阶段：构建数据源环境并验证原始 baseline；当前不导出运行对象 |
+| [src/stages/repo_discovery/](src/stages/repo_discovery/) | 第 1 阶段：仓库发现、版本固定与论文关联；执行逻辑待实现 |
+| [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | Discovery 阶段骨架说明，标明 `RepoManifest` 与 `RepoAssessment` 输出；无运行导出 |
+| [src/stages/repo_discovery/discover.py](src/stages/repo_discovery/discover.py) | 计划组织搜索、采集、分析与论文关联，汇总 `RepoManifest` 和准入评估；当前仍为职责骨架 |
+| [src/stages/repo_env_building/](src/stages/repo_env_building/) | 第 5 阶段：构建数据源环境并验证原始 baseline |
+| [src/stages/repo_env_building/__init__.py](src/stages/repo_env_building/__init__.py) | 声明 src/stages/repo_env_building 包职责：第 5 阶段：构建数据源环境并验证原始 baseline；当前不导出运行对象 |
 | [src/stages/repo_env_building/build_repo_env.py](src/stages/repo_env_building/build_repo_env.py) | 构建数据源环境并验证原始 baseline；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/repo_env_building/run_source_baseline.py](src/stages/repo_env_building/run_source_baseline.py) | 第 6 阶段子步骤：执行并验收选定原始实验 |
-| [src/stages/reproducibility_analysis/](src/stages/reproducibility_analysis/) | 第 5 阶段：选择有限的科学复现目标并制定计划 |
-| [src/stages/reproducibility_analysis/__init__.py](src/stages/reproducibility_analysis/__init__.py) | 声明 src/stages/reproducibility_analysis 包职责：第 5 阶段：选择有限的科学复现目标并制定计划；当前不导出运行对象 |
+| [src/stages/repo_env_building/run_source_baseline.py](src/stages/repo_env_building/run_source_baseline.py) | 第 5 阶段子步骤：执行并验收选定原始实验 |
+| [src/stages/reproducibility_analysis/](src/stages/reproducibility_analysis/) | 第 4 阶段：选择有限的科学复现目标并制定计划 |
+| [src/stages/reproducibility_analysis/__init__.py](src/stages/reproducibility_analysis/__init__.py) | 声明 src/stages/reproducibility_analysis 包职责：第 4 阶段：选择有限的科学复现目标并制定计划；当前不导出运行对象 |
 | [src/stages/reproducibility_analysis/reproducibility_analysis.py](src/stages/reproducibility_analysis/reproducibility_analysis.py) | 选择有限的科学复现目标并制定计划；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/task_mining/](src/stages/task_mining/) | 第 7 阶段：挖掘任务变体并实际构建初始工作区 |
-| [src/stages/task_mining/__init__.py](src/stages/task_mining/__init__.py) | 声明 src/stages/task_mining 包职责：第 7 阶段：挖掘任务变体并实际构建初始工作区；当前不导出运行对象 |
-| [src/stages/task_mining/build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) | 第 7 阶段子步骤：调用沙箱构建任务初始状态并登记 manifest |
+| [src/stages/task_mining/](src/stages/task_mining/) | 第 6 阶段：挖掘任务变体并实际构建初始工作区 |
+| [src/stages/task_mining/__init__.py](src/stages/task_mining/__init__.py) | 声明 src/stages/task_mining 包职责：第 6 阶段：挖掘任务变体并实际构建初始工作区；当前不导出运行对象 |
+| [src/stages/task_mining/build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) | 第 6 阶段子步骤：调用沙箱构建任务初始状态并登记 manifest |
 | [src/stages/task_mining/propose_tasks.py](src/stages/task_mining/propose_tasks.py) | 挖掘任务变体并实际构建初始工作区；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/task_packaging/](src/stages/task_packaging/) | 第 12 阶段：将通过验收的任务打包并隔离公开与私有资源 |
-| [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 12 阶段：将通过验收的任务打包并隔离公开与私有资源；当前不导出运行对象 |
+| [src/stages/task_packaging/](src/stages/task_packaging/) | 第 11 阶段：将通过验收的任务打包并隔离公开与私有资源 |
+| [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 11 阶段：将通过验收的任务打包并隔离公开与私有资源；当前不导出运行对象 |
 | [src/stages/task_packaging/package_instance.py](src/stages/task_packaging/package_instance.py) | 确定性装配已验收资源，核对版本并隔离公开任务与私有评测资源 |
-| [src/stages/verifier_building/](src/stages/verifier_building/) | 第 9 阶段：构建并审计科学结果验证器 |
-| [src/stages/verifier_building/__init__.py](src/stages/verifier_building/__init__.py) | 声明 src/stages/verifier_building 包职责：第 9 阶段：构建并审计科学结果验证器；当前不导出运行对象 |
+| [src/stages/verifier_building/](src/stages/verifier_building/) | 第 8 阶段：构建并审计科学结果验证器 |
+| [src/stages/verifier_building/__init__.py](src/stages/verifier_building/__init__.py) | 声明 src/stages/verifier_building 包职责：第 8 阶段：构建并审计科学结果验证器；当前不导出运行对象 |
 | [src/stages/verifier_building/build_verifier.py](src/stages/verifier_building/build_verifier.py) | 构建并审计科学结果验证器；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 
 </details>
 
 <details>
-<summary>基础层：pipeline、integrations、sandbox、verification、storage、exporters</summary>
+<summary>基础层：pipeline、runtime、integrations、sandbox、verification、storage、exporters</summary>
 
 | 文件／文件夹 | 作用 |
 |---|---|
@@ -217,13 +259,15 @@ flowchart TD
 | [src/exporters/ale.py](src/exporters/ale.py) | 依据实际下游规范转换 ALE 交付格式 |
 | [src/exporters/internal.py](src/exporters/internal.py) | 导出已验收的内部任务包、清单及分离的资源 |
 | [src/integrations/__init__.py](src/integrations/__init__.py) | 声明 src/integrations 包职责：仓库、论文和模型服务接口；当前不导出运行对象 |
-| [src/integrations/github.py](src/integrations/github.py) | 获取固定版本的仓库元数据、代码快照和资源证据 |
+| [src/integrations/github.py](src/integrations/github.py) | 已实现仓库元数据、commit 解析和源码归档下载接口 |
 | [src/integrations/model_client.py](src/integrations/model_client.py) | 统一模型调用、结构化输出候选、调用成本和失败记录 |
-| [src/integrations/papers.py](src/integrations/papers.py) | 提取论文标识并获取版本化论文与研究材料 |
+| [src/integrations/papers.py](src/integrations/papers.py) | 论文元数据与材料获取骨架；合并后供 discovery 使用，文件内旧关联阶段注释待同步 |
 | [src/pipeline/__init__.py](src/pipeline/__init__.py) | 声明 src/pipeline 包职责：阶段依赖声明、流程调度与恢复；当前不导出运行对象 |
 | [src/pipeline/runner.py](src/pipeline/runner.py) | 编排数据源准备、任务派生和各任务的独立评测 |
-| [src/pipeline/stages.py](src/pipeline/stages.py) | 声明阶段入口、输入输出、执行粒度、依赖和重试条件 |
+| [src/pipeline/stages.py](src/pipeline/stages.py) | 阶段依赖、输入输出和重试策略骨架；文件注释仍为旧 12 阶段编号，待按本文 11 阶段同步 |
 | [src/pipeline/state.py](src/pipeline/state.py) | 管理尝试状态、依赖失效、重试和恢复范围 |
+| [src/runtime/codex_runner.py](src/runtime/codex_runner.py) | 执行一次 Codex CLI 任务，管理超时和日志；成功返回最终 JSON 路径，失败抛出带日志位置的异常；支持可选输出校验回调 |
+| [src/runtime/__init__.py](src/runtime/__init__.py) | 空的 runtime 包入口 |
 | [src/sandbox/__init__.py](src/sandbox/__init__.py) | 声明 src/sandbox 包职责：环境构建、初始工作区、隔离执行及预算；当前不导出运行对象 |
 | [src/sandbox/builder.py](src/sandbox/builder.py) | 构建可复现的数据源环境和必要的任务专用环境 |
 | [src/sandbox/resources.py](src/sandbox/resources.py) | 将时间、算力、网络和访问策略转换为后端执行限制 |
@@ -240,51 +284,58 @@ flowchart TD
 </details>
 
 <details>
-<summary>configs：三个配置文件</summary>
+<summary>configs：四个配置文件</summary>
 
 | 文件／文件夹 | 作用 |
 |---|---|
 | [configs/budgets.yaml](configs/budgets.yaml) | 模型调用及沙箱资源预算的空配置占位 |
 | [configs/models.yaml](configs/models.yaml) | 工厂 agent 与被评测模型、harness 设置的空配置占位 |
 | [configs/pipeline.yaml](configs/pipeline.yaml) | 数据源选择、启用阶段和执行策略的空配置占位 |
+| [configs/repo_discovery.yaml](configs/repo_discovery.yaml) | DiscoverySpec 0.2 示例：venue、整数发表年份列表、主题、可选 seeds 和候选上限 |
 
 </details>
 
 <details>
 <summary>schemas 与 outputs：逐项 schema、输出目录及占位文件</summary>
 
-所有 JSON Schema 文件仍为空占位，后续由 `src/contracts/schema_export.py` 从已实现模型生成。各输出目录当前仅有 `.gitkeep`，其作用是让 Git 保留空目录；表内记录描述预期产物，目前没有生产数据。
+Discovery 的五份 JSON Schema 可由模型按需生成，映射和运行命令见下文“Schema 的唯一权威定义”。下表列出这些生成文件的导出路径，执行导出前文件可能不存在。其他阶段仍为空占位，各输出目录仅有 `.gitkeep`，表中描述的是预期产物。旧 paper-linking schema 不再列为有效产物。
 
 | Schema 文件 | 输出目录与占位文件 | 对应数据的作用 |
 |---|---|---|
-| [schemas/ale_instance.schema.json](schemas/ale_instance.schema.json) | [outputs/ale_instance/](outputs/ale_instance/); [outputs/ale_instance/.gitkeep](outputs/ale_instance/.gitkeep) | ALEInstance 输出目录：通过验收且区分公开、私有资源的任务包 |
-| [schemas/difficulty_report.schema.json](schemas/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | DifficultyReport 输出目录：有效 rollout 统计与任务准入决定 |
-| [schemas/environment_manifest.schema.json](schemas/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | EnvironmentManifest 输出目录：固定环境、依赖、安装方式和资源策略 |
-| [schemas/license_decision.schema.json](schemas/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | LicenseDecision 输出目录：按资源记录的准入决定及附带要求 |
-| [schemas/paper_manifest.schema.json](schemas/paper_manifest.schema.json) | [outputs/paper_manifest/](outputs/paper_manifest/); [outputs/paper_manifest/.gitkeep](outputs/paper_manifest/.gitkeep) | PaperManifest 输出目录：论文版本及仓库与论文的关联证据 |
-| [schemas/reference_result.schema.json](schemas/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | ReferenceResult 输出目录：任务成功解及私有回放证据 |
-| [schemas/repo_manifest.schema.json](schemas/repo_manifest.schema.json) | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | RepoManifest 输出目录：固定版本的仓库身份、来源信息与证据 |
-| [schemas/reproduction_plan.schema.json](schemas/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | ReproductionPlan 输出目录：选定实验、命令、指标和资源假设 |
-| [schemas/rollout_result.schema.json](schemas/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | RolloutResult 输出目录：一次候选执行的工件、评分、失败情况和成本 |
-| [schemas/source_baseline_result.schema.json](schemas/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | SourceBaselineResult 输出目录：原始实验结果与科学验收证据 |
-| [schemas/suitability_report.schema.json](schemas/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | SuitabilityReport 输出目录：分开记录科研质量与 ALE 适用性评估 |
-| [schemas/task_spec.schema.json](schemas/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | TaskSpec 输出目录：任务目标、公开输入、交付要求和验收标准 |
-| [schemas/task_workspace_manifest.schema.json](schemas/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | TaskWorkspaceManifest 输出目录：已应用变换、实际环境、初始状态和恢复方法 |
-| [schemas/verifier_spec.schema.json](schemas/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | VerifierSpec 输出目录：可执行检查、隐藏输入、数值标准和评分策略 |
+| [schemas/task_packaging/ale_instance.schema.json](schemas/task_packaging/ale_instance.schema.json) | [outputs/ale_instance/](outputs/ale_instance/); [outputs/ale_instance/.gitkeep](outputs/ale_instance/.gitkeep) | ALEInstance 输出目录：通过验收且区分公开、私有资源的任务包 |
+| [schemas/difficulty_quality_filtering/difficulty_report.schema.json](schemas/difficulty_quality_filtering/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | DifficultyReport 输出目录：有效 rollout 统计与任务准入决定 |
+| [schemas/repo_env_building/environment_manifest.schema.json](schemas/repo_env_building/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | EnvironmentManifest 输出目录：固定环境、依赖、安装方式和资源策略 |
+| [schemas/license_gate/license_decision.schema.json](schemas/license_gate/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | LicenseDecision 输出目录：按资源记录的准入决定及附带要求 |
+| [schemas/reference_reproduction/reference_result.schema.json](schemas/reference_reproduction/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | ReferenceResult 输出目录：任务成功解及私有回放证据 |
+| `schemas/repo_discovery/discovery_spec.schema.json` | 输入配置，无 agent 输出目录 | `DiscoverySpec` 0.2 输入格式 |
+| `schemas/repo_discovery/repo_discovery_search.schema.json` | Search 输出；尚无单独输出目录 | `RepoDiscoverySearchResult` 0.1 初步线索 |
+| `schemas/repo_discovery/repo_assessment.schema.json` | Stage 输出；尚无单独输出目录 | `RepoAssessment` 0.2 策略判断 |
+| `schemas/repo_discovery/repo_discovery_analysis.schema.json` | Agent 分析输出；尚无单独的输出目录 | `RepoDiscoveryAnalysis` schema 导出；agent 分析由 stage 汇入 manifest |
+| `schemas/repo_discovery/repo_manifest.schema.json` | [outputs/repo_manifest/](outputs/repo_manifest/); [outputs/repo_manifest/.gitkeep](outputs/repo_manifest/.gitkeep) | `RepoManifest`：固定仓库身份、分析和来源证据；analysis 已包含结构化论文身份、关系及证据 |
+| [schemas/reproducibility_analysis/reproduction_plan.schema.json](schemas/reproducibility_analysis/reproduction_plan.schema.json) | [outputs/reproduction_plan/](outputs/reproduction_plan/); [outputs/reproduction_plan/.gitkeep](outputs/reproduction_plan/.gitkeep) | ReproductionPlan 输出目录：选定实验、命令、指标和资源假设 |
+| [schemas/candidate_rollouts/rollout_result.schema.json](schemas/candidate_rollouts/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | RolloutResult 输出目录：一次候选执行的工件、评分、失败情况和成本 |
+| [schemas/repo_env_building/source_baseline_result.schema.json](schemas/repo_env_building/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | SourceBaselineResult 输出目录：原始实验结果与科学验收证据 |
+| [schemas/quality_suitability_triage/suitability_report.schema.json](schemas/quality_suitability_triage/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | SuitabilityReport 输出目录：分开记录科研质量与 ALE 适用性评估 |
+| [schemas/task_mining/task_spec.schema.json](schemas/task_mining/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | TaskSpec 输出目录：任务目标、公开输入、交付要求和验收标准 |
+| [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | TaskWorkspaceManifest 输出目录：已应用变换、实际环境、初始状态和恢复方法 |
+| [schemas/verifier_building/verifier_spec.schema.json](schemas/verifier_building/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | VerifierSpec 输出目录：可执行检查、隐藏输入、数值标准和评分策略 |
 
 </details>
 
 <details>
-<summary>task_examples 与 tests：示例和测试占位</summary>
+<summary>task_examples 与 contract 检查</summary>
 
 | 文件／文件夹 | 作用 |
 |---|---|
 | [task_examples/.gitkeep](task_examples/.gitkeep) | 保留空的示例目录，目前尚无任务示例 |
-| [tests/.gitkeep](tests/.gitkeep) | 保留空的测试目录，目前尚无运行测试 |
+| [src/contracts/validation/test_repo_discovery_contracts.py](src/contracts/validation/test_repo_discovery_contracts.py) | 导入、配置、schema 导出与 search／analysis 结构校验的聚焦检查 |
+| [src/contracts/validation/test_schema_exports.py](src/contracts/validation/test_schema_exports.py) | 阶段导出器独立性与全局导出调度检查 |
+
+在项目根目录执行 `.venv/bin/python -m unittest src.contracts.validation.test_repo_discovery_contracts src.contracts.validation.test_schema_exports -v` 运行这些检查。
 
 </details>
 
-阶段之间的输入输出和实现边界详见 [src/README.md](src/README.md)。`__init__.py` 只声明所在包的职责，目前不导入或导出运行对象；配置文件为空，示例和测试目录也仍为占位。
+当前阶段输入输出与实现边界以本 README 的阶段表和实现状态为准；[src/README.md](src/README.md) 保留早期架构说明，旧编号与路径尚待迁移。Discovery 包入口显式导出公共 contract 类型，无执行副作用；已有示例配置、loader 和聚焦测试，其余配置与任务示例仍为占位。
 
 ## 拟议生产流程
 
@@ -309,28 +360,26 @@ flowchart TD
 
 规模化的瓶颈并不只是如何更快地阅读论文，而是如何将异构科研资源稳定地编译成 agent 环境。因此，ALE-factory 应被设计为一个**多阶段编译系统**，而不是让单个“大 agent”拿到仓库 URL 后一路自由发挥，直到输出一条 ALE 任务。
 
-生产流程拆分为职责明确的阶段：
+生产流程拆分为 11 个职责明确的阶段。第 1 阶段统一承担仓库发现与论文关联，其余阶段连续编号：
 
 | 阶段 | 核心职责 | 强类型输出 |
 |---|---|---|
-| 1. 仓库发现 | 搜索并固定候选版本，收集需求证据，初筛明确不兼容的对象 | `RepoManifest` |
-| 2. 许可准入 | 判断代码、数据、模型和生成产物是否可以使用及再分发 | `LicenseDecision` |
-| 3. 论文关联 | 确认并固定官方论文、版本、会议、补充材料及实现关系，定位候选结论与支持实验 | `PaperManifest` |
-| 4. 质量与适用性初筛 | 分开评估科研质量与生产适用性；优先选择有真实 milestone 依赖、边界明确且结果可验收的目标 | `SuitabilityReport` |
-| 5. 可复现性分析 | 判断策略内可行性，从选定结论反向拆解 milestones，明确验收检查、累计资源估计及待执行验证的证据 | `ReproductionPlan` |
-| 6. 环境构建与原始 baseline | 固定依赖并通过环境检查，按 milestone 复现原始实验链，保存私有中间证据与实测成本 | `EnvironmentManifest` + `SourceBaselineResult` |
-| 7. 任务挖掘与工作区构建 | 挖掘包含依赖式 milestones 的有界父任务，执行变换并固定干净起点；课程变体单独声明 | `TaskSpec[]` / `TaskGraph` + 每个任务的 `TaskWorkspaceManifest` |
-| 8. 任务变体参考复现 | 逐个复现变换后的 milestones，验证衔接与 checkpoint，再从初始状态按任务限制回放完整解 | `ReferenceResult` |
-| 9. 验证器构建 | 检查 milestone 产物、跨步骤一致性及最终科学结论，区分部分得分与完整通过，并接受有效替代实现 | `VerifierSpec` |
-| 10. 候选 agent rollout | 用标明条件的 milestone probes 低成本初筛，再对有潜力的完整任务从统一起点、按固定总预算重复评测 | `RolloutResult[]` |
-| 11. 难度与质量筛选 | 核验准入证据、诊断 milestone 失败，依据绑定模型、harness、推理强度和预算的有效端到端证据接受、修改或拒绝 | `DifficultyReport` |
-| 12. 打包 | 固定已验收整题与 milestone 定义，分开公开输入、私有 reference／checkpoints，以及明确标记的课程或轨迹导出 | `ALEInstance` |
+| 1. 仓库发现与论文关联 | 搜索并固定候选仓库和论文版本，核验 repo–paper 关系及 venue／年份范围，收集需求证据并初筛明确不兼容的 workflow | `RepoManifest`（包含结构化论文信息与 agent 分析）+ `RepoAssessment` |
+| 2. 许可准入 | 判断论文、代码、数据、模型和生成产物是否可以使用及再分发 | `LicenseDecision` |
+| 3. 质量与适用性初筛 | 分开评估科研质量与生产适用性；优先选择有真实 milestone 依赖、边界明确且结果可验收的目标 | `SuitabilityReport` |
+| 4. 可复现性分析 | 判断策略内可行性，从选定结论反向拆解 milestones，明确验收检查、累计资源估计及待执行验证的证据 | `ReproductionPlan` |
+| 5. 环境构建与原始 baseline | 固定依赖并通过环境检查，按 milestone 复现原始实验链，保存私有中间证据与实测成本 | `EnvironmentManifest` + `SourceBaselineResult` |
+| 6. 任务挖掘与工作区构建 | 挖掘包含依赖式 milestones 的有界父任务，执行变换并固定干净起点；课程变体单独声明 | `TaskSpec[]` / `TaskGraph` + 每个任务的 `TaskWorkspaceManifest` |
+| 7. 任务变体参考复现 | 逐个复现变换后的 milestones，验证衔接与 checkpoint，再从初始状态按任务限制回放完整解 | `ReferenceResult` |
+| 8. 验证器构建 | 检查 milestone 产物、跨步骤一致性及最终科学结论，区分部分得分与完整通过，并接受有效替代实现 | `VerifierSpec` |
+| 9. 候选 agent rollout | 用标明条件的 milestone probes 低成本初筛，再对有潜力的完整任务从统一起点、按固定总预算重复评测 | `RolloutResult[]` |
+| 10. 难度与质量筛选 | 核验准入证据、诊断 milestone 失败，依据绑定模型、harness、推理强度和预算的有效端到端证据接受、修改或拒绝 | `DifficultyReport` |
+| 11. 打包 | 固定已验收整题与 milestone 定义，分开公开输入、私有 reference／checkpoints，以及明确标记的课程或轨迹导出 | `ALEInstance` |
 
 ```mermaid
 flowchart TD
-    A["仓库发现"] --> B["许可准入"]
-    B --> C["论文关联"]
-    C --> D["质量与适用性初筛"]
+    A["仓库发现与论文关联"] --> B["许可准入"]
+    B --> D["质量与适用性初筛"]
     D --> E["可复现性分析"]
     E --> F["环境构建与原始 baseline"]
     F --> G["任务挖掘与工作区构建"]
@@ -340,6 +389,16 @@ flowchart TD
     J --> K["难度与质量筛选"]
     K --> L["版本化 ALE 实例"]
 ```
+
+### 仓库发现：search、analysis 与 stage 组装
+
+第 1 阶段负责候选搜索、固定仓库版本、识别论文，以及核验选定论文版本与仓库实现的关联。`PaperIdentity` 已记录标题、DOI／arXiv、URL、版本、作者、venue 和年份；`CandidatePaper` 保存身份状态、范围匹配及 `RepoPaperRelation`，分别表达实现范围、来源和核验状态。这些对象及证据已通过 `RepoManifest.analysis.paper_hints` 保存，未知与冲突保持明确。
+
+Contracts 区分 search、analysis 与 stage 组装职责。`RepoDiscoverySearchResult` 包含仓库 README、许可文件及论文元数据页面提供的初步线索；`RepoDiscoveryAnalysis` 在固定快照上分析并重新核验 search 声明。`RepoManifest` 组合分析、确定性仓库身份、采集信息和 `DiscoverySpec` 快照；`RepoAssessment` 保存仓库／workflow 检查与绑定策略的决定。Agent／stage 调度和业务语义判断逻辑仍待实现。
+
+`repo_discovery_search` 与 `repo_discovery_analysis` 是第 1 阶段内部的两个子步骤，生产流程仍为 11 个阶段。两次 agent 调用之间，由调用方核验仓库身份、去重并准备固定快照。Search 结果为 analysis 提供线索，不能直接证明另一 commit 上的事实。
+
+已知论文信息和关联证据通过 `RepoManifest` 交给许可准入、质量初筛和可复现性分析。未知或冲突的关联保留在 discovery 的证据与待核验事项中，不再交给已删除的阶段。Discovery 不授予许可准入，不证明科研质量或运行成功；第 2 阶段核验相关论文、代码、数据、权重等资源，第 3 阶段评估质量与适用性，第 4 阶段选择并规划科学复现目标。
 
 ### 确定性程序优先，仅在需要判断时使用 agent
 
@@ -364,24 +423,40 @@ agent 更适合承担不可避免的语义判断：
 
 数据源级的 `EnvironmentManifest` 和 `SourceBaselineResult` 共同输入任务挖掘。每个候选任务先实际构建为 `TaskWorkspaceManifest`，再执行参考复现。参考解验收、候选 rollout 和打包使用同一版本的任务定义与初始工作区，其余产物依赖见上面的阶段表。
 
-目标生成 schema 目录为：
+Schema 按 11 个当前阶段组织。下图包含导出命令生成的五份 discovery 文件，其他阶段仍为空占位。最后的遗留 `paper_linking/` 已废弃，不计入生产阶段：
 
 ```text
 schemas/
-    repo_manifest.schema.json
-    license_decision.schema.json
-    paper_manifest.schema.json
-    suitability_report.schema.json
-    reproduction_plan.schema.json
-    environment_manifest.schema.json
-    source_baseline_result.schema.json
-    task_spec.schema.json
-    task_workspace_manifest.schema.json
-    verifier_spec.schema.json
-    reference_result.schema.json
-    rollout_result.schema.json
-    difficulty_report.schema.json
-    ale_instance.schema.json
+    repo_discovery/
+        discovery_spec.schema.json
+        repo_discovery_search.schema.json
+        repo_discovery_analysis.schema.json
+        repo_manifest.schema.json
+        repo_assessment.schema.json
+    license_gate/
+        license_decision.schema.json
+    quality_suitability_triage/
+        suitability_report.schema.json
+    reproducibility_analysis/
+        reproduction_plan.schema.json
+    repo_env_building/
+        environment_manifest.schema.json
+        source_baseline_result.schema.json
+    task_mining/
+        task_spec.schema.json
+        task_workspace_manifest.schema.json
+    reference_reproduction/
+        reference_result.schema.json
+    verifier_building/
+        verifier_spec.schema.json
+    candidate_rollouts/
+        rollout_result.schema.json
+    difficulty_quality_filtering/
+        difficulty_report.schema.json
+    task_packaging/
+        ale_instance.schema.json
+    paper_linking/
+        paper_manifest.schema.json
 ```
 
 每个阶段必须：
@@ -398,9 +473,9 @@ schemas/
 
 ### 准入策略与分阶段核验证据
 
-第一版生产策略接收 **CPU-only、纯计算实验、资源有上限、结果可自动验证的任务**。这是 ALE-factory 第一阶段的生产约束，不代表官方 ALE benchmark 的准入规则或领域范围。以下内容属于设计要求；当前代码骨架尚未实现这些 gate 或字段。
+第一版生产策略接收 **CPU-only、纯计算实验、资源有上限、结果可自动验证的任务**。这是 ALE-factory 的初期生产约束，不代表官方 ALE benchmark 的准入规则或领域范围。Discovery 已有部分需求与评估字段；以下完整 gate、策略执行及实测证据链仍待实现。
 
-准入分为三个粒度：**母 repo、选定实验或工作流、生成后的具体任务版本**。第 1、5、11 阶段分别承担初筛、可行性判断和最终难度准入；第 2 阶段继续负责许可准入，第 6、8、9 阶段提供关闭对应 gate 所需的执行与验证证据。失败只阻断受影响的对象及其依赖下游，其他可用实验和同源任务可以独立推进。
+准入分为三个粒度：**母 repo、选定实验或工作流、生成后的具体任务版本**。第 1、4、10 阶段分别承担初筛、可行性判断和最终难度准入；第 2 阶段继续负责许可准入，第 5、7、8 阶段提供关闭对应 gate 所需的执行与验证证据。失败只阻断受影响的对象及其依赖下游，其他可用实验和同源任务可以独立推进。
 
 #### 第一版生产准入条件
 
@@ -426,16 +501,16 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 
 | 阶段／产物 | 必须收集或读取的信息 | Gate 决定与后续交接 |
 |---|---|---|
-| 1. `repo_discovery`／`RepoManifest` | 仓库身份与固定 commit；相关 README、代码、依赖和许可文件；可用工作流；文档声明的 CPU/GPU、实体实验、数据、服务和平台要求及逐项来源证据。 | 在证据支持的最小粒度排除明确不兼容的候选；未知项保留到后续核验。这里只完成静态初筛，不证明已运行成功，也不授予许可准入。 |
+| 1. `repo_discovery`／`RepoManifest` + `RepoAssessment` | 仓库身份与固定 commit；论文标识、版本、venue／年份、补充材料和实现关联证据；相关 README、代码、依赖和许可文件；可用工作流；文档声明的 CPU/GPU、实体实验、数据、服务和平台要求及逐项来源证据。 | 在证据支持的最小粒度排除明确不兼容的候选；未知项保留到后续核验。这里只完成静态初筛，不证明已运行成功，也不授予许可准入。 |
 | 2. `license_gate`／`LicenseDecision` | 相关资源清单、逐资源许可条款、预期使用／分发方式和未解决权限。 | 执行强制许可策略；后续新增或替换资源需要回到此 gate 核验，必需权限未解决时阻止使用。 |
-| 4. `quality_suitability_triage`／`SuitabilityReport` | 仓库与论文证据、方法清晰度、工作流相关性、预计可验证性，以及明显的可行性或成本风险。 | 分开评估科研质量和生产适用性；未确定的运行要求交给第 5 阶段，论文声誉不能代替实测难度。 |
-| 5. `reproducibility_analysis`／`ReproductionPlan` | 选定实验／工作流 ID 与精确目标；论文到代码的对应关系；可能的任务类型；必要数据与依赖；有序命令；预期输出、指标与容差；种子；资源估计；已知故障与修复假设；待验证项目。 | 判断是否存在策略内可执行方案、是否进入修复调查，或是否存在已确认阻碍；为第 6 阶段列出具体检查。资源估计和 README 声明在执行验证前仍属未证实信息。 |
-| 6. `repo_env_building`／`EnvironmentManifest` + `SourceBaselineResult` | 第 5 阶段方案与待验证项；实际 CPU-only 安装、输入访问、reset／smoke 结果、有界原始实验执行、科学指标、资源测量以及失败／修复日志。 | 用实测确认或推翻可行性判断；安装成功或 smoke test 通过不能代替科学复现。失败的数据源可进入下文的有界修复路径。 |
-| 7–9. 任务构建、参考复现与验证器构建／`TaskSpec`、`TaskWorkspaceManifest`、`ReferenceResult`、`VerifierSpec` | 精确任务变换与初始状态；公开输入和允许工具；私有参考隔离；任务预算；参考解成功回放；verifier 接受正确输出并拒绝有代表性的错误；状态恢复与稳定性证据。 | 证明这个具体任务在策略内可解、可验；重新核验变化后的依赖、资源和预算，不能由原始 repo 通过自动推定变体通过。 |
-| 10. `candidate_rollouts`／`RolloutResult[]` | 固定任务／工作区／环境／验证器版本；模型与 harness 配置；工具与网络策略；试验种子和预算；结果、日志、成本与失败类别。 | 产生有效实测观察；区分基础设施／验证器故障和有效的候选任务失败，无效尝试仍保留用于诊断与成本统计。 |
-| 11. `difficulty_quality_filtering`／`DifficultyReport` | 当前上游准入决定、原始与任务参考证据、verifier 健康情况、全部 rollout 结果、有效次数、成功次数／成功率、失败诊断、执行成本和版本化准入策略。 | 做最终任务级质量与难度准入：通过、要求修改／补验、分配其他难度档，或从当前任务池排除。不能因为成功率低而放行缺少强制证据的任务。 |
+| 3. `quality_suitability_triage`／`SuitabilityReport` | 仓库与论文证据、方法清晰度、工作流相关性、预计可验证性，以及明显的可行性或成本风险。 | 分开评估科研质量和生产适用性；未确定的运行要求交给第 4 阶段，论文声誉不能代替实测难度。 |
+| 4. `reproducibility_analysis`／`ReproductionPlan` | 选定实验／工作流 ID 与精确目标；论文到代码的对应关系；可能的任务类型；必要数据与依赖；有序命令；预期输出、指标与容差；种子；资源估计；已知故障与修复假设；待验证项目。 | 判断是否存在策略内可执行方案、是否进入修复调查，或是否存在已确认阻碍；为第 5 阶段列出具体检查。资源估计和 README 声明在执行验证前仍属未证实信息。 |
+| 5. `repo_env_building`／`EnvironmentManifest` + `SourceBaselineResult` | 第 4 阶段方案与待验证项；实际 CPU-only 安装、输入访问、reset／smoke 结果、有界原始实验执行、科学指标、资源测量以及失败／修复日志。 | 用实测确认或推翻可行性判断；安装成功或 smoke test 通过不能代替科学复现。失败的数据源可进入下文的有界修复路径。 |
+| 6–8. 任务构建、参考复现与验证器构建／`TaskSpec`、`TaskWorkspaceManifest`、`ReferenceResult`、`VerifierSpec` | 精确任务变换与初始状态；公开输入和允许工具；私有参考隔离；任务预算；参考解成功回放；verifier 接受正确输出并拒绝有代表性的错误；状态恢复与稳定性证据。 | 证明这个具体任务在策略内可解、可验；重新核验变化后的依赖、资源和预算，不能由原始 repo 通过自动推定变体通过。 |
+| 9. `candidate_rollouts`／`RolloutResult[]` | 固定任务／工作区／环境／验证器版本；模型与 harness 配置；工具与网络策略；试验种子和预算；结果、日志、成本与失败类别。 | 产生有效实测观察；区分基础设施／验证器故障和有效的候选任务失败，无效尝试仍保留用于诊断与成本统计。 |
+| 10. `difficulty_quality_filtering`／`DifficultyReport` | 当前上游准入决定、原始与任务参考证据、verifier 健康情况、全部 rollout 结果、有效次数、成功次数／成功率、失败诊断、执行成本和版本化准入策略。 | 做最终任务级质量与难度准入：通过、要求修改／补验、分配其他难度档，或从当前任务池排除。不能因为成功率低而放行缺少强制证据的任务。 |
 
-`DifficultyReport` 是第 11 阶段的输出，发生在任务生成和第 10 阶段 rollout 之后。Discovery、初筛或可复现性分析中的难度判断都只是预估；计算开销大、母 repo 复杂，不能直接证明 agent task 困难。
+`DifficultyReport` 是第 10 阶段的输出，发生在任务生成和第 9 阶段 rollout 之后。Discovery、初筛或可复现性分析中的难度判断都只是预估；计算开销大、母 repo 复杂，不能直接证明 agent task 困难。
 
 #### 复现与修复任务需要不同的证据
 
@@ -445,23 +520,23 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 | 修复／诊断（Repair / Diagnose） | 选定初始实现、配置、依赖集成或环境可以存在故障。 | 可重复的初始失败、独立明确的预期行为、已验证的修复，以及能区分损坏和修复状态的 verifier。候选得到损坏状态，修复方案作为私有参考证据保留。 |
 | 补全／迁移／扩展等变换 | 任务初始状态可以不同于正常原始工作流，也可以初始不通过。 | 任务专属目标、工作区和环境，以及重新验证成功的参考解回放；仅有原始 baseline 不足以证明可解。 |
 
-对于天然损坏的数据源，第 5 阶段记录故障假设和有界修复计划，第 6 阶段保留原始失败并验证修复后的 baseline；第 7 阶段再从已记录的损坏快照构建修复任务，第 8 阶段必须从该快照出发，在任务限制内成功回放修复。agent 环境本身仍须能够启动，并提供尝试修复所需工具。若始终无法证明存在有效结果，应保留待验证或拒绝，不能把未解决的故障直接发布成难题。
+对于天然损坏的数据源，第 4 阶段记录故障假设和有界修复计划，第 5 阶段保留原始失败并验证修复后的 baseline；第 6 阶段再从已记录的损坏快照构建修复任务，第 7 阶段必须从该快照出发，在任务限制内成功回放修复。agent 环境本身仍须能够启动，并提供尝试修复所需工具。若始终无法证明存在有效结果，应保留待验证或拒绝，不能把未解决的故障直接发布成难题。
 
 #### 分开保存事实、策略与决定
 
-计划在相关 contracts 产物或共享阶段记录中保存下列信息。这些是待实现字段，不代表新增了已实现 schema 或顶层 stage。
+下表描述全流程所需的信息。Discovery 已实现其中部分模型字段；其他阶段的完整记录、策略计算与语义校验仍待实现，不代表新增顶层 stage。
 
 | 信息 | 计划内容 |
 |---|---|
 | 判断对象与溯源 | `source_id`、固定 commit、`experiment_id` 或工作流 ID，以及适用时的 `task_id`、`task_revision`；`scope = repo / experiment / task`。 |
-| 观察事实 | `requires_gpu`、`requires_physical_experiment`、`requires_external_service`、环境／数据要求，以及估计或实测资源用量。需求标志支持 `true / false / unknown`；README 没写限制，不能据此填成 `false`。 |
-| 证据 | 仓库路径／URL 与版本、论文位置、工件／日志／测量引用、采集时间，以及“文档声明／推断／实测”的证据类型；涉及判断时保留未解决假设与置信度。 |
+| 观察事实 | `requires_gpu`、`requires_physical_experiment`、`requires_login_at_runtime`、`requires_live_service_at_runtime`、环境／数据要求，以及估计或实测资源用量。Discovery 需求标志支持 `true / false / null`，其中 `null` 表示未知；README 没写限制，不能据此填成 `false`。 |
+| 证据 | 仓库路径／URL 与版本、论文位置、工件／日志／测量引用及采集时间。Discovery 使用 `observed / declared / inferred` 标记证据依据；`observed` 表示直接观察材料，不等于实验运行成功。实测证据由后续执行产物承载，涉及判断时保留未决假设及适用的置信度。 |
 | 应用策略 | 策略 ID／版本、允许执行配置、资源上限、必查项和目标 agent 难度档；策略变化不修改已观察的数据源事实。 |
-| 检查与决定 | 阶段、准入项、`pass / reject / needs_validation`、理由、证据和影响粒度；第 11 阶段汇总的接受／修改／拒绝决定与单项核验结果分开记录。 |
+| 检查与决定 | 当前 `ProbeResult.status` 为 `pass / fail / unknown / not_applicable`；`WorkflowAssessment.decision` 与 `RepoAssessment.decision` 为 `proceed / reject / needs_review`，绑定理由、证据与策略。第 10 阶段最终任务决定由其独立 contract 定义。 |
 | 后续动作 | 缺失证据、下一项检查及负责阶段，或范围明确的修改／修复请求。 |
 | 证据有效版本 | 上游产物及环境／验证器版本；输入变化后使受影响的决定与下游证据失效。 |
 
-`pass` 只表示该阶段负责的检查在该粒度通过，不代表最终发布获准。`needs_validation` 只允许推进解决不确定性所需的准备或诊断步骤，仍受既有权限和资源 gate 约束；它不能代替强制发布检查。`reject` 在当前策略下阻断指定对象及其依赖产物，同时保留理由供以后重新判断。
+`pass` 表示一个检查项通过；`proceed` 表示按当前策略可进入后续步骤，均不代表最终发布获准。`unknown` 与 `needs_review` 保留待核验事项，不能满足强制 gate。`reject` 在当前策略下阻断指定对象及其依赖产物，并保留理由。本文其他位置的 `needs_validation` 是后续流程的概念性待核验状态，不是当前 discovery contract 的有效枚举值。
 
 一个任务未达到当前难度区间，不必否定整个母 repo；可以修改任务或转入另一个已配置的任务池，其他实验与任务变体仍独立判断。
 
@@ -474,17 +549,17 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 | `SourceBaselineResult` | 选定的原始实验能运行，并满足科学结果的验收标准 | 使用同一数据源版本、实验、数据和环境的任务 |
 | `ReferenceResult` | 一个经过变换的具体任务存在可运行的成功解 | 一个任务版本及其已构建的工作区 |
 
-第 6 阶段在安装和 smoke checks 后执行原始 baseline；仅通过 smoke check 不代表科学复现成功。baseline 针对选定的有限实验，不要求复现整篇论文。第 7 阶段依据这些证据挖掘并构建任务，第 8 阶段分别验证所有变体。这样明确区分挖掘前的原始复现与变换后的任务复现。
+第 5 阶段在安装和 smoke checks 后执行原始 baseline；仅通过 smoke check 不代表科学复现成功。baseline 针对选定的有限实验，不要求复现整篇论文。第 6 阶段依据这些证据挖掘并构建任务，第 7 阶段分别验证所有变体。这样明确区分挖掘前的原始复现与变换后的任务复现。
 
 可信 agent 可以花更多预算寻找解，但最终解必须从固定的任务工作区出发，在任务允许的运行工具、网络策略和执行资源限制内回放通过。执行该解不能依赖只有参考执行器才具备的额外访问权限。隐藏测试和预期输出仍由评测端持有。
 
 ### Sequential milestone 挖掘与逐步复现
 
-**设计状态：** 本方法扩展现有 12 个阶段及其计划中的 contracts。目前只补充文档设计，milestone 执行、checkpoint 管理与轨迹导出尚未实现。
+**设计状态：** 本方法扩展现有 11 个阶段及其计划中的 contracts。目前只补充文档设计，milestone 执行、checkpoint 管理与轨迹导出尚未实现。
 
 #### 从科学结论反向挖掘依赖
 
-第 3–5 阶段选择一个边界明确的科学结论，反向追踪建立该结论所需的证据；第 7 阶段将已验证的原始工作流变换为包含明确 milestone 依赖的任务。例如：
+仓库发现、质量初筛与可复现性分析共同选择一个边界明确的科学结论，反向追踪建立该结论所需的证据；第 6 阶段将已验证的原始工作流变换为包含明确 milestone 依赖的任务。例如：
 
 | Milestone | 必须产出的内容 | 依赖与验收证据 |
 |---|---|---|
@@ -499,13 +574,13 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 
 #### 按顺序复现，再验证完整执行
 
-第 6 阶段按计划中的 milestones 执行原始工作流，建立 `SourceBaselineResult`；第 8 阶段对每个变换后的任务重新逐步复现。原始 baseline 成功不能直接证明移除或修复组件后的任务可解。
+第 5 阶段按计划中的 milestones 执行原始工作流，建立 `SourceBaselineResult`；第 7 阶段对每个变换后的任务重新逐步复现。原始 baseline 成功不能直接证明移除或修复组件后的任务可解。
 
 1. 从固定任务工作区和环境开始，每个 milestone 执行前核对声明的输入与验收条件。
 2. 使用前序步骤实际产生且已验证的产物执行当前步骤，保存命令、patch、观察、输出、输入／输出工件引用、种子、检查结果、耗时和资源使用。
 3. checkpoint 必须绑定来源任务版本、环境、前序产物版本和验证状态。构造时可从兼容 checkpoint 局部重试，记录失败尝试、额外提示、人工修复和仅参考执行器可见的信息。
 4. 上游产物或规则改变后，使受影响的下游 checkpoints 与结果失效，重新执行这些后继步骤再复用整条链。
-5. 最后一个 milestone 完成后，从原始初始状态按任务允许的工具与执行资源回放完整解，重新生成中间产物，不向回放导入私有参考 checkpoint。第 9 阶段使用最终验证器审计这份证据，失败则退回修复。
+5. 最后一个 milestone 完成后，从原始初始状态按任务允许的工具与执行资源回放完整解，重新生成中间产物，不向回放导入私有参考 checkpoint。第 8 阶段使用最终验证器审计这份证据，失败则退回修复。
 
 整题使用累计执行预算；到达 milestone 不重置已配置的时间、token 或工具调用上限。参考解搜索与构造成本、最终回放成本、候选 rollout 成本分别记录。逐步检查辅助构造，最终验证器负责确认整题验收。完整通过要求满足已声明的必需交付物、科学约束和最终结果标准，不能用较高的 milestone 平均分代替；满足这些要求的替代实现与执行顺序应被接受。
 
@@ -517,7 +592,7 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 
 #### 低成本初筛与整题难度校准
 
-参考解与验证器验收后，第 10–11 阶段采用两层评估：
+参考解与验证器验收后，第 9–10 阶段采用两层评估：
 
 - **Milestone probes：** 明确提供的起始 checkpoint、提示和小预算，定位理解、实现与集成难点。这是初筛或课程测量；局部失败或短预算超时不能代表端到端难度。
 - **完整 rollouts：** 对有潜力的父任务，从干净初始状态按固定且充足的总预算重复评测。记录模型及版本、harness、推理强度、上下文／工具策略、有效试验数、完整通过率、部分得分、milestone 进展、失败原因与成本。过程中不补发参考 checkpoint。
@@ -538,11 +613,11 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 | `RolloutResult` / `DifficultyReport` | probe／完整运行模式、提供的辅助、配置及总预算、milestone 进展、端到端结果、失败诊断与成本 |
 | `ALEInstance` | 已验收父任务、milestone 图、匹配的验证器与证据版本，以及分离的公开输入、私有参考证据和标记清楚的可选课程／轨迹导出 |
 
-第 12 阶段将整题作为一个评测单元打包。参考 checkpoints 默认私有，只有单独的课程变体可明确公开前序 checkpoint。父任务、milestone 变体和相关变异应分配到同一数据划分，避免训练中的 checkpoint 或中间答案泄漏到对应评测任务。
+第 11 阶段将整题作为一个评测单元打包。参考 checkpoints 默认私有，只有单独的课程变体可明确公开前序 checkpoint。父任务、milestone 变体和相关变异应分配到同一数据划分，避免训练中的 checkpoint 或中间答案泄漏到对应评测任务。
 
 ### 实际构建任务工作区
 
-第 7 阶段通过 `build_task_workspace.py` 子步骤负责确定性的 `build_task_workspace(...)` 操作，并调用 `src/sandbox/workspace.py` 与 `builder.py`。挖掘 agent 提出变换方案，阶段程序实际应用变换、检查文件与环境，并输出 `TaskWorkspaceManifest`。这些模块当前仅包含 Goal 等职责说明；它仍是第 7 阶段内部步骤，不新增顶层阶段。
+第 6 阶段通过 `build_task_workspace.py` 子步骤负责确定性的 `build_task_workspace(...)` 操作，并调用 `src/sandbox/workspace.py` 与 `builder.py`。挖掘 agent 提出变换方案，阶段程序实际应用变换、检查文件与环境，并输出 `TaskWorkspaceManifest`。这些模块当前仅包含 Goal 等职责说明；它仍是第 6 阶段内部步骤，不新增顶层阶段。
 
 该 manifest 记录任务 ID 与版本、原始数据源和环境引用、已应用的变换及参数、实际任务环境、固定的初始工作区、公开资源清单和恢复方法。被扣留的参考资源保存在评测端，不进入候选 agent 的工作区或镜像。
 
@@ -552,29 +627,60 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 
 | 位置 | 计划职责 |
 |---|---|
-| `src/contracts/*.py` | 数据模型的权威定义，保留现有按阶段拆分的方式 |
-| `schemas/*.schema.json` | 从上述模型生成的交换格式 |
-| `src/contracts/common.py` | 共享的工件引用、版本信息和证据引用 |
-| `src/contracts/validation.py` | 跨字段、跨产物的一致性校验 |
-| `src/contracts/schema_export.py` | 生成交换 schema，并维护模型到文件名的映射 |
+| `src/contracts/models/` | 数据模型的权威定义，按阶段模块及 `repo_discovery/` 子包组织 |
+| `schemas/<stage>/*.schema.json` | 按生产阶段分组、从上述模型生成的交换格式 |
+| `src/contracts/models/common.py` | 跨阶段公共类型骨架；本阶段公共定义在 `repo_discovery/common.py` |
+| `src/contracts/validation/` | 跨字段、跨产物的一致性校验 |
+| `src/contracts/models/repo_discovery/run.py` | 在阶段包内部维护 discovery 模型到文件名的映射和 schema 导出逻辑 |
+| `src/contracts/models/cli.py` | 维护阶段导出器注册表，一键导出所有已注册阶段的 schema |
 | `src/verification/` | 执行提交并检查科学结果 |
 
 不要分别手写 Python 字段定义和 JSON Schema。现有 contracts 已按阶段拆分，无需再维护一个包含所有模型的大 `schema.py`。`schema_version` 与 `task_revision` 分开管理：任务内容或验收标准改变后，即使数据格式不变，也应使受影响的下游证据失效。
 
-上述 helper 模块已创建带 Goal 的骨架。schema 命名已统一为 `environment_manifest.schema.json` 与 `ale_instance.schema.json`，对应输出目录为 `outputs/environment_manifest/` 和 `outputs/ale_instance/`。`source_baseline_result.schema.json`、`task_workspace_manifest.schema.json` 及对应输出目录也已创建。所有 schema 文件仍为空占位文件，尚未实现生成和校验。
+`repo_discovery/run.py` 自行维护 `SCHEMA_MODELS` 注册表和 `export_schemas(...)` 实现，仅使用本包的模型。全局 `models/cli.py` 通过 `STAGE_EXPORTERS` 注册表调用各阶段的导出器，不重复维护模型映射；后续阶段实现各自导出器后，在此注册。在仓库根目录使用现有 Python 环境执行：
+
+```bash
+source .venv/bin/activate
+python -m src.contracts.models.cli
+python -m src.contracts.models.cli --output-dir /tmp/ale-schemas
+python -m src.contracts.models.repo_discovery.run
+python -m src.contracts.models.repo_discovery.run export --output-dir /tmp/ale-schemas
+python -m src.contracts.models.repo_discovery.run validate-search /path/to/search.json
+python -m src.contracts.models.repo_discovery.run validate-analysis /path/to/analysis.json
+```
+
+全局 CLI 导出所有已注册阶段的 schema；当前仅 discovery 已实现导出器，因此生成以下五份文件。Discovery 入口无子命令时独立导出这五份 schema。两种入口均默认写入仓库的 `schemas/`，通过 `--output-dir` 可指定其他 schema 根目录，并保留 `repo_discovery/` 子目录；阶段入口的该选项需放在 `export` 后。
+
+| 模型 | 导出路径 | schema_version |
+|---|---|---|
+| `DiscoverySpec` | `schemas/repo_discovery/discovery_spec.schema.json` | 0.2 |
+| `RepoDiscoverySearchResult` | `schemas/repo_discovery/repo_discovery_search.schema.json` | 0.1 |
+| `RepoDiscoveryAnalysis` | `schemas/repo_discovery/repo_discovery_analysis.schema.json` | 0.2 |
+| `RepoManifest` | `schemas/repo_discovery/repo_manifest.schema.json` | 0.2 |
+| `RepoAssessment` | `schemas/repo_discovery/repo_assessment.schema.json` | 0.2 |
+
+公共子模型通过生成的 `$defs` 引用，无独立 schema 文件。Search 只读取 README、许可文件和论文元数据，返回初步线索；analysis 在固定快照上重新核验相关结论。`RepoDiscoveryAnalysis` 是 agent 输出，`RepoManifest` 与 `RepoAssessment` 由 stage 组装。
+
+两个 validate 命令调用对应模型的 `model_validate_json()` 做结构校验，失败时返回非零状态；不会运行 agent、访问网络或加载配置。跨对象 ID 引用、去重和候选上限、证据一致性、输入范围匹配与策略决定等语义校验仍待 `src/contracts/validation/` 和 stage 实现。`load_discovery_spec(...)` 可独立加载示例 YAML；其他阶段 schema 仍为空占位，旧 paper-linking 占位不参与导出。
+
+在仓库根目录运行已有的 contract 离线回归测试：
+
+```bash
+.venv/bin/python -m unittest src.contracts.validation.test_repo_discovery_contracts src.contracts.validation.test_schema_exports -v
+```
 
 ### 批处理身份、重试与产物存储
 
 | 范围 | 执行单位 |
 |---|---|
-| 第 1–6 阶段 | 数据源版本及选定复现目标 |
-| 第 7 阶段 | 一个数据源产生多个任务定义及初始工作区 |
-| 第 8–12 阶段 | 每个任务版本独立推进 |
-| 第 10 阶段内部 | 每个目标 agent 配置下的各次 rollout |
+| 第 1–5 阶段 | 数据源版本及选定复现目标 |
+| 第 6 阶段 | 一个数据源产生多个任务定义及初始工作区 |
+| 第 7–11 阶段 | 每个任务版本独立推进 |
+| 第 9 阶段内部 | 每个目标 agent 配置下的各次 rollout |
 
-执行记录必须包含 `source_id`、`task_id`（数据源阶段可为空）、`task_revision`、`stage_name`、`attempt_id`，以及输入产物版本和相关配置。rollout 记录还需要绑定被评测模型和 harness。现有 `RunContext`、`StageRun`、`StageFailure` 与 `PipelineRun` 设计承载这些记录。
+执行记录必须包含 `source_id`、`task_id`（数据源阶段可为空）、`task_revision`、`stage_name`、`attempt_id`，以及输入产物版本和相关配置。rollout 记录还需要绑定被评测模型和 harness。具体的强类型执行记录模型仍待实现。
 
-持久化产物依赖关系，使一个变体失败时仅阻断其下游，同源的其他任务和已成功的数据源准备工作仍可复用。任务、环境或验证器改变后，使受影响的参考结果、评测或打包证据失效，并从最早受影响的阶段恢复。第 12 阶段只接受与当前产物版本绑定且通过验收的证据。
+持久化产物依赖关系，使一个变体失败时仅阻断其下游，同源的其他任务和已成功的数据源准备工作仍可复用。任务、环境或验证器改变后，使受影响的参考结果、评测或打包证据失效，并从最早受影响的阶段恢复。第 11 阶段只接受与当前产物版本绑定且通过验收的证据。
 
 现有按产物类型划分的 `outputs/` 可以保留，但路径或索引必须区分 source、task、revision 和 attempt，并保持内部参考产物对候选 agent 不可访问。大型下载、日志、镜像和参考输出放在运行存储中；Git 仓库仅在 `task_examples/` 保留小型精选示例。
 
@@ -618,7 +724,7 @@ candidate_patch == reference_patch
 
 难度应针对指定目标 agent 实测，而不是根据论文声誉或代码规模推测。对于每条候选任务，工厂需要记录模型、harness、工具策略、rollout 次数、成功次数、失败类别和执行成本。
 
-第 11 阶段按[分阶段准入要求](#准入策略与分阶段核验证据)核验当前任务版本。成功率分母使用有效候选评测；基础设施中断和验证器错误需要诊断并补跑，不能算作任务困难的证据。报告保留总尝试数、有效数、无效数及各自成本；在健康且配置正确的环境中，由候选解导致的超时可以属于有效失败。准入前必须有足够的有效试验满足配置策略。
+第 10 阶段按[分阶段准入要求](#准入策略与分阶段核验证据)核验当前任务版本。成功率分母使用有效候选评测；基础设施中断和验证器错误需要诊断并补跑，不能算作任务困难的证据。报告保留总尝试数、有效数、无效数及各自成本；在健康且配置正确的环境中，由候选解导致的超时可以属于有效失败。准入前必须有足够的有效试验满足配置策略。
 
 如果准入要求为 4–8 次 rollout 且最多成功 1 次，可以记录为：
 
@@ -698,7 +804,7 @@ provenance 是强制字段，因为数据发现规则、prompt、模型、环境
 
 先选一组人工挑选的 repository–paper pair 和一个边界明确的任务，端到端实现 contracts、原始 baseline、任务工作区、参考解回放、验证器、候选 rollout 和打包。随后扩展到约 20–30 组高质量资源作为 development set，验证阶段校验、失败路径、重试和恢复。只有工厂稳定后，才扩展到数百或数千个项目。在下游 contracts 尚不可靠时就收集巨量仓库，只会形成原料库存，而不是可用的 ALE 数据。
 
-保留[代码架构说明](src/README.md)中的 `agents/`、`stages/`、`contracts/` 分工。当前骨架沿用 `src/` 包布局；增加 `pyproject.toml`、迁移到 `src/ale_factory/`、在 `.gitignore` 中排除生成的运行产物，留到后续实现阶段处理。当前未增加依赖或可执行配置。
+保留 `agents/`、`stages/`、`contracts/models/`、`contracts/validation/`、`runtime/` 和 `integrations/` 的职责分工。当前沿用 `src/` 包布局，已有 `requirement.lock`、discovery 示例配置与 loader；`.gitignore` 已排除根目录虚拟环境和 Python 缓存。增加 `pyproject.toml`、按需迁移包布局和排除生成的运行产物仍属后续工作。
 
 因此，该项目的三个核心研究问题是：
 
@@ -708,6 +814,8 @@ provenance 是强制字段，因为数据发现规则、prompt、模型、环境
 
 workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与经验难度校准决定最终数据是否真正有价值。
 
+
+以下七小节按生产活动展开说明，不是另一套 stage 编号；实际阶段以 11 阶段表为准。
 
 ### 1. 数据源发现
 
@@ -750,7 +858,7 @@ workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与�
 
 ### 4. 原始 baseline 复现
 
-在任务变换前，由第 6 阶段的可信执行器运行选定的原始工作流，产出 `SourceBaselineResult`，并记录：
+在任务变换前，由第 5 阶段的可信执行器运行选定的原始工作流，产出 `SourceBaselineResult`，并记录：
 
 - 成功执行的命令与中间状态；
 - 输出文件及其 schema；
@@ -760,7 +868,7 @@ workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与�
 - 表格、图像、日志和 checkpoints；
 - 环境与依赖信息。
 
-这些产物构成数据源级的**私有参考证据**，对被评测 agent 保持不可访问。它们不能代替每个任务变换后由第 8 阶段产生的 `ReferenceResult`。
+这些产物构成数据源级的**私有参考证据**，对被评测 agent 保持不可访问。它们不能代替每个任务变换后由第 7 阶段产生的 `ReferenceResult`。
 
 ### 5. 工作流挖掘与任务拆解
 
@@ -768,7 +876,7 @@ workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与�
 
 环境配置 → 数据准备 → 模型／算法实现 → 软件或求解器集成 → 实验执行 → 分析与产物生成。
 
-选取支撑某个结论的有界子图作为一个候选父任务，将真实的前后产物依赖保留为内部 milestones，不将整条链展平成无关任务。第 8 阶段按顺序复现这些 milestones，并验证完整执行。单独 milestone 任务是可选、明确标明辅助条件的课程变体；checkpoint、轨迹和评测规则见[Sequential milestone 挖掘与逐步复现](#sequential-milestone-挖掘与逐步复现)。
+选取支撑某个结论的有界子图作为一个候选父任务，将真实的前后产物依赖保留为内部 milestones，不将整条链展平成无关任务。第 7 阶段按顺序复现这些 milestones，并验证完整执行。单独 milestone 任务是可选、明确标明辅助条件的课程变体；checkpoint、轨迹和评测规则见[Sequential milestone 挖掘与逐步复现](#sequential-milestone-挖掘与逐步复现)。
 
 ### 6. 任务变换
 
@@ -925,7 +1033,7 @@ Milestone 图还提供一个课程维度：从明确给定的前序 checkpoint �
 9. **难度达标：** 多次模型 rollout 将任务定位在目标难度区间。
 10. **真实：** 变换后的任务仍具有专家工作的代表性。
 
-这些 gate 按[各阶段负责的证据](#准入策略与分阶段核验证据)逐步关闭。第 11 阶段的 `DifficultyReport` 必须引用当前版本的准入决定和执行证据，第 12 阶段只打包已接受的任务版本。缺失强制证据时保持 `needs_validation`，不能视为通过。
+这些 gate 按[各阶段负责的证据](#准入策略与分阶段核验证据)逐步关闭。第 10 阶段的 `DifficultyReport` 必须引用当前版本的准入决定和执行证据，第 11 阶段只打包已接受的任务版本。缺失强制证据时保持 `needs_validation`，不能视为通过。
 
 ## 答案泄漏与数据污染控制
 
@@ -1018,4 +1126,6 @@ ALE-factory 可以融合两类互补数据源：
 
 ## 当前状态
 
-本仓库目前处于设计与代码骨架阶段。12 个生产阶段及其 agent、contract、两个阶段子步骤和基础模块均已建立文件并写明 Goal。运行逻辑、强类型模型、schema 生成、模型调用和端到端执行尚未实现。随着真实种子项目被复现并转化为经过验证的任务族，接口与 schema 将继续演进。ALE exporter 目前仅为骨架，格式兼容性需要以实际下游交付规范为准。
+本仓库处于设计与初步实现阶段，当前流程为 **11 个阶段**，论文关联已归入 `repo_discovery`。已实现 Codex CLI runner、GitHub 元数据／commit／快照接口、独立 search／analysis contracts、公共类型、两个对应 prompt、DiscoverySpec 0.2 YAML loader，以及五份 schema 的统一导出和 JSON 结构校验。Analysis 已包含结构化论文、数据集、workflow 与证据，manifest 和 assessment 保持 stage 组装职责。
+
+Discovery search／analysis 函数体、stage 调度、业务语义校验和后续生产阶段尚未接通。旧 paper-linking schema 及部分历史源码 docstring 仍待迁移。ALE exporter 仍为骨架，格式兼容性以实际下游交付规范为准。

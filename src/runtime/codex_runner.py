@@ -1,0 +1,291 @@
+from __future__ import annotations
+
+import json
+import math
+import os
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+from collections.abc import Callable, Mapping
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Literal
+
+class CodexRunError(RuntimeError):
+    """一次调用失败；stage 可通过 kind 和 attempt_dir 定位原因与日志。"""
+
+    def __init__(self, kind: str, message: str, attempt_dir: Path) -> None:
+        self.kind = kind
+        self.attempt_dir = attempt_dir
+        super().__init__(f"{message} [kind={kind}; logs={attempt_dir}]")
+
+def _write_json(path: Path, data: Any) -> None:
+    path.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+
+def _reject_non_json_constant(value: str) -> None:
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+def _read_events(path: Path) -> dict[str, Any]:
+    """按行读取日志，避免将完整长轨迹加载进内存；保留终止状态及 usage。"""
+    summary: dict[str, Any] = {
+        "thread_id": None,
+        "terminal_event": None,
+        "usage": None,
+        "malformed_event_lines": 0,
+    }
+    with path.open(encoding="utf-8", errors="replace") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                summary["malformed_event_lines"] += 1
+                continue
+            if not isinstance(event, dict):
+                summary["malformed_event_lines"] += 1
+                continue
+            kind = event.get("type")
+            if kind == "thread.started":
+                summary["thread_id"] = event.get("thread_id")
+            elif kind in {"turn.completed", "turn.failed"}:
+                summary["terminal_event"] = kind
+                if kind == "turn.completed":
+                    summary["usage"] = event.get("usage")
+            # error 事件可能随后恢复；由最终 turn 状态和退出码判断是否失败。
+            # 其他事件完整保留在 events.jsonl，runner 不解释其业务语义。
+    return summary
+
+def _stop_process_group(process: subprocess.Popen[bytes]) -> None:
+    """Linux/WSL：终止本次进程组，覆盖普通 shell/tool 子进程。"""
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+    # 即使主进程已退出，仍清理同组中忽略 SIGTERM 的子进程。
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.wait()
+    # 主动脱离进程组的守护进程不由此函数管理；严格资源隔离应使用容器/cgroup。
+
+def _prepare_codex_output_schema(schema: dict[str, Any]) -> None:
+    """原地适配当前 contract 导出的 schema。"""
+
+    # 默认值由本地 Pydantic 模型处理
+    schema.pop("default", None)
+    
+    if "$ref" in schema:
+        schema.pop("description", None)
+        schema.pop("title", None)
+
+    # uri 不在官方支持的 format 列表中；
+    # URL 合法性仍由返回结果的 HttpUrl 类型校验
+    if schema.get("format") == "uri":
+        schema.pop("format")
+
+    # 当前对象定义的所有字段，都要求显式输出
+    properties = schema.get("properties")
+    if properties is not None:
+        schema["required"] = list(properties)
+
+    # 继续处理字段和被引用的模型定义
+    for keyword in ("properties", "$defs"):
+        for child in schema.get(keyword, {}).values():
+            _prepare_codex_output_schema(child)
+
+    # 处理数组元素
+    items = schema.get("items")
+    if isinstance(items, dict):
+        _prepare_codex_output_schema(items)
+
+    # 处理联合类型，包括“字符串或 null”
+    for child in schema.get("anyOf", []):
+        _prepare_codex_output_schema(child)
+
+def run_codex(
+    prompt: str,
+    schema_path: Path,
+    workspace: Path,
+    run_dir: Path,
+    timeout_s: float,
+    *,
+    model: str | None = "gpt-6-astra",
+    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "max",
+    sandbox: Literal["read-only", "workspace-write"] = "read-only",
+    web_search: Literal["disabled", "cached", "live"] = "disabled",
+    profile: str | None = None,
+    codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
+    skip_git_repo_check: bool = False,
+    output_validator: Callable[[str], Any] | None = None,
+) -> Path:
+    """执行一次 Codex 任务；成功返回最终 JSON 的绝对路径，失败抛出异常。
+
+    timeout_s 从进程启动后计时，包括推理、工具调用及 CLI 内部等待；终止清理
+    最多额外等待约 5 秒。不包含调用方的 schema/业务校验或多个步骤累计耗时。
+    output_validator 接收原始 JSON 文本，必须在校验失败时抛异常（返回值不使用）。
+    未传 output_validator 时，本地只检查 JSON 语法；CLI 负责请求 schema 输出。
+    参数/输入文件错误在启动前直接抛出 ValueError/OSError，不会调用模型。
+    """
+    if os.name != "posix":
+        raise NotImplementedError("This runner targets Linux/WSL; run it inside WSL.")
+    if not prompt.strip():
+        raise ValueError("prompt must not be empty")
+    if not math.isfinite(timeout_s) or timeout_s <= 0:
+        raise ValueError("timeout_s must be a finite positive number")
+    if sandbox not in {"read-only", "workspace-write"}:
+        raise ValueError("sandbox must be read-only or workspace-write")
+    if web_search not in {"disabled", "cached", "live"}:
+        raise ValueError("web_search must be disabled, cached, or live")
+    if reasoning_effort not in {None, "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}:
+        raise ValueError("Unsupported reasoning_effort")
+
+    workspace = Path(workspace).expanduser().resolve(strict=True)
+    schema_path = Path(schema_path).expanduser().resolve(strict=True)
+    if not workspace.is_dir():
+        raise NotADirectoryError(workspace)
+    schema = json.loads(
+        schema_path.read_text(encoding="utf-8"),
+        parse_constant=_reject_non_json_constant,
+    )
+    if not isinstance(schema, dict) or not schema:
+        raise ValueError("schema_path must contain a nonempty JSON Schema object")
+
+    # 新增：在保存并传给 Codex 之前适配
+    _prepare_codex_output_schema(schema)
+
+    child_env = os.environ.copy()
+    if env is not None:
+        child_env.update(env)
+    executable = shutil.which(codex_bin, path=child_env.get("PATH", os.defpath))
+    if executable is None:
+        raise FileNotFoundError(f"Cannot find Codex executable: {codex_bin}")
+    executable = str(Path(executable).resolve())
+
+    run_dir = Path(run_dir).expanduser().resolve()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    attempt_dir = Path(tempfile.mkdtemp(prefix="codex-", dir=run_dir))
+    prompt_path = attempt_dir / "prompt.txt"
+    schema_copy = attempt_dir / "output_schema.json"
+    result_path = attempt_dir / "result.json"
+    events_path = attempt_dir / "events.jsonl"
+    stderr_path = attempt_dir / "stderr.log"
+    metadata_path = attempt_dir / "run.json"
+    prompt_path.write_text(prompt, encoding="utf-8")
+    _write_json(schema_copy, schema)
+
+    # 参数列表直接传 subprocess；prompt 通过 stdin 文件传入，不交给 shell 解析。
+    command = [
+        executable, "exec",
+        "--cd", str(workspace),
+        "--sandbox", sandbox,
+        "--json",
+        "--color", "never",
+        "--output-schema", str(schema_copy),
+        "--output-last-message", str(result_path),
+        "-c", 'approval_policy="never"',
+        "-c", f"web_search={json.dumps(web_search)}",
+    ]
+    if model is not None:
+        command.extend(["--model", model])
+    if reasoning_effort is not None:
+        command.extend(["-c", f"model_reasoning_effort={json.dumps(reasoning_effort)}"])
+    if profile is not None:
+        command.extend(["--profile", profile])
+    if skip_git_repo_check:
+        command.append("--skip-git-repo-check")
+    command.append("-")
+
+    metadata: dict[str, Any] = {
+        "schema_version": "0.1",  # 本文件的日志格式版本，不是业务 contract 版本
+        "attempt_id": attempt_dir.name,
+        "status": "running",
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "workspace": str(workspace),
+        "schema_source": str(schema_path),
+        "command": command,
+        "requested_model": model,
+        "reasoning_effort": reasoning_effort,
+        "profile": profile,
+        "timeout_s": timeout_s,
+        "contract_validated": False,
+        "returncode": None,
+        "error_kind": None,
+    }
+    _write_json(metadata_path, metadata)
+    started = time.monotonic()
+    process: subprocess.Popen[bytes] | None = None
+    try:
+        # stdout/stderr 直接落盘，不会因长轨迹填满 PIPE 而互相阻塞。
+        with prompt_path.open("rb") as stdin, events_path.open("wb") as stdout, \
+                stderr_path.open("wb") as stderr:
+            process = subprocess.Popen(
+                command,
+                cwd=workspace,
+                env=child_env,
+                stdin=stdin,
+                stdout=stdout,
+                stderr=stderr,
+                start_new_session=True,
+            )
+            try:
+                process.wait(timeout=timeout_s)
+            except subprocess.TimeoutExpired as exc:
+                _stop_process_group(process)
+                raise CodexRunError("timeout", "Codex exceeded timeout_s", attempt_dir) from exc
+            except BaseException:
+                _stop_process_group(process)
+                raise
+
+        if process.returncode != 0:
+            raise CodexRunError("process_failed", "Codex exited unsuccessfully; see stderr.log", attempt_dir)
+        events = _read_events(events_path)
+        if events["malformed_event_lines"] or events["terminal_event"] != "turn.completed":
+            raise CodexRunError("incomplete_turn", "Missing successful terminal event or invalid event stream", attempt_dir)
+        if not result_path.is_file():
+            raise CodexRunError("missing_output", "Codex did not write a final response", attempt_dir)
+        try:
+            output_text = result_path.read_text(encoding="utf-8")
+            json.loads(output_text, parse_constant=_reject_non_json_constant)
+        except (UnicodeError, ValueError) as exc:
+            raise CodexRunError("invalid_json", "Final response is not valid JSON", attempt_dir) from exc
+        if output_validator is not None:
+            try:
+                output_validator(output_text)
+            except Exception as exc:
+                raise CodexRunError("invalid_output", "Final response failed output_validator", attempt_dir) from exc
+            metadata["contract_validated"] = True
+        metadata["status"] = "completed"
+        return result_path
+    except CodexRunError as exc:
+        metadata.update(status="failed", error_kind=exc.kind)
+        raise
+    except (KeyboardInterrupt, SystemExit):
+        metadata.update(status="cancelled", error_kind="cancelled")
+        raise
+    except OSError as exc:
+        metadata.update(status="failed", error_kind="io_error")
+        raise CodexRunError("io_error", "Could not launch Codex or read/write run files", attempt_dir) from exc
+    except Exception:
+        metadata.update(status="failed", error_kind="runner_error")
+        raise
+    finally:
+        metadata["finished_at"] = datetime.now(timezone.utc).isoformat()
+        metadata["elapsed_s"] = round(time.monotonic() - started, 3)
+        if process is not None:
+            metadata["returncode"] = process.returncode
+        if events_path.exists():
+            metadata.update(_read_events(events_path))
+        _write_json(metadata_path, metadata)
+
