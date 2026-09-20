@@ -18,7 +18,7 @@ Python 模型是字段与约束的权威定义；本包的 [run.py](run.py) 自�
 | `repo_manifest.schema.json` | `RepoManifest`，0.2 | Discovery stage → 评估逻辑及后续生产阶段 | 汇总一个固定版本仓库的身份、快照、采集记录、分析和输入配置 |
 | `repo_assessment.schema.json` | `RepoAssessment`，0.2 | Discovery stage → 后续调度与复核流程 | 根据固定 manifest 和版本化策略，记录仓库及 workflow 是否继续进入后续处理 |
 
-上表是 contract 的职责设计。模型、schema 导出、配置读取和 search／analysis JSON 结构校验已实现；agent 调用、stage 组装与策略判断仍为骨架。
+上表是 contract 的职责设计。模型、schema 导出、配置读取和 search／analysis JSON 结构校验已实现；stage 已接通两个 agent、固定快照采集与 `RepoManifest` 组装。`RepoAssessment` 的策略判断尚未接入，调用说明见 [stage README](../../../stages/repo_discovery/README.md)。
 
 ### 1. DiscoverySpec：本轮发现的输入范围
 
@@ -66,7 +66,7 @@ Search 输出独立使用版本 0.1；它与输入 `DiscoverySpec` 及 analysis 
 
 ## 数据流与职责边界
 
-下图表示计划中的 contract 关系，运行流程尚未接通。
+下图表示 contract 关系；search、采集、analysis 和 manifest 已接通，assessment 策略尚待接入。
 
 ```mermaid
 flowchart TD
@@ -77,7 +77,7 @@ flowchart TD
     A -->|Stage 组装| M["RepoManifest"]
     C --> M
     S -->|配置快照| M
-    M -->|Stage 按版本化策略评估| E["RepoAssessment"]
+    M -.->|待接入版本化评估策略| E["RepoAssessment"]
 ```
 
 `RepoManifest` 保存固定版本的来源、分析和证据；`RepoAssessment` 保存基于该档案作出的策略决定。评估报告通过 `manifest_ref` 引用档案，不再复制整份分析。

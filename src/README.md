@@ -2,7 +2,9 @@
 
 本文按当前 11 个顶层阶段说明代码职责，与项目根目录 README 保持一致；论文关联已并入 repo discovery。
 多数骨架文件通过模块 docstring 说明计划职责；部分 docstring 仍保留早期阶段编号和路径，当前文件位置与阶段顺序以下表为准。
-**多数阶段仍为骨架；repo discovery 的公共、search 和 analysis 类型、五份 schema 的导出、配置读取与结构校验入口已实现。Codex runtime 适配器也已实现，discovery agent 与 stage 流程尚未接通。**
+**多数阶段仍为骨架；repo discovery 已接通配置读取、search、GitHub 固定快照采集、analysis 和 RepoManifest 保存。模型、prompt 和 schema 沿用现有实现；准入策略与后续 pipeline 尚未接入。**
+
+运行方式：`.venv/bin/python -m src.stages.repo_discovery`，详见 [repo discovery 调用说明](stages/repo_discovery/README.md)。
 
 文件存在不代表阶段执行逻辑已经实现。Discovery 的有效 schema 由 Python 模型按需生成，执行导出前文件可能不存在；其他阶段的 schema 仍有空占位文件。
 
@@ -222,7 +224,7 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [agents/prompts/repo_discovery/repo_discovery_analysis.md](agents/prompts/repo_discovery/repo_discovery_analysis.md) | 消费范围配置、固定快照和可选 search 线索，返回 `RepoDiscoveryAnalysis`（0.2） |
 | [agents/quality_suitability_triage.py](agents/quality_suitability_triage.py) | 分开评估科研质量与 ALE 任务生产适用性 |
 | [agents/reference_reproduction.py](agents/reference_reproduction.py) | 寻找可信成功解，并在任务执行限制内回放验证 |
-| [agents/repo_discovery.py](agents/repo_discovery.py) | `search_repository()` 与 `analyze_repository(...)` 的占位入口，尚未接通 runtime 或 stage |
+| [agents/repo_discovery.py](agents/repo_discovery.py) | `search_repository()` 与 `analyze_repository(...)` 调用现有 prompt、schema 和 Codex runner，由 discovery stage 编排 |
 | [agents/repo_env_building.py](agents/repo_env_building.py) | 诊断环境与原始 baseline 失败，提出有证据的修复方案 |
 | [agents/reproducibility_analysis.py](agents/reproducibility_analysis.py) | 选择复现目标并分析数据、依赖、实验步骤和预算 |
 | [agents/task_mining.py](agents/task_mining.py) | 提出任务边界、依赖和变换方案，交由阶段程序构建工作区 |
@@ -287,8 +289,9 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [stages/reference_reproduction/__init__.py](stages/reference_reproduction/__init__.py) | 声明 src/stages/reference_reproduction 包职责：第 7 阶段：为每个任务变体寻找并回放成功解；当前不导出运行对象 |
 | [stages/reference_reproduction/ref_reproduction_trajectory.py](stages/reference_reproduction/ref_reproduction_trajectory.py) | 为每个任务变体寻找并回放成功解；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [stages/repo_discovery/](stages/repo_discovery/) | 第 1 阶段：发现候选仓库、固定版本并核验论文关联 |
-| [stages/repo_discovery/__init__.py](stages/repo_discovery/__init__.py) | 第 1 阶段包入口：仓库发现与论文关联；当前不导出运行对象 |
-| [stages/repo_discovery/discover.py](stages/repo_discovery/discover.py) | 计划编排 search、固定快照采集和 analysis（含论文关联），组装 manifest／assessment，负责输入校验、产物保存和失败处理 |
+| [stages/repo_discovery/__init__.py](stages/repo_discovery/__init__.py) | 导出 `discover(...)` 调用接口 |
+| [stages/repo_discovery/discover.py](stages/repo_discovery/discover.py) | 编排 search、固定快照采集和 analysis（含论文关联），组装并保存已有 RepoManifest，记录逐仓库失败 |
+| [stages/repo_discovery/collection.py](stages/repo_discovery/collection.py) | GitHub URL 解析、安全解压及 README／依赖／许可文件清单采集 |
 | [stages/repo_env_building/](stages/repo_env_building/) | 第 5 阶段：构建数据源环境并验证原始 baseline |
 | [stages/repo_env_building/__init__.py](stages/repo_env_building/__init__.py) | 声明 src/stages/repo_env_building 包职责：第 5 阶段：构建数据源环境并验证原始 baseline；当前不导出运行对象 |
 | [stages/repo_env_building/build_repo_env.py](stages/repo_env_building/build_repo_env.py) | 构建数据源环境并验证原始 baseline；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
@@ -327,7 +330,7 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [pipeline/stages.py](pipeline/stages.py) | 声明阶段入口、输入输出、执行粒度、依赖和重试条件 |
 | [pipeline/state.py](pipeline/state.py) | 管理尝试状态、依赖失效、重试和恢复范围 |
 | [runtime/__init__.py](runtime/__init__.py) | Runtime 包的空入口 |
-| [runtime/codex_runner.py](runtime/codex_runner.py) | 已实现 `run_codex()`：调用 Codex CLI、保存日志和结果，处理超时及失败；尚未接入 discovery agent/stage |
+| [runtime/codex_runner.py](runtime/codex_runner.py) | 已实现 `run_codex()`：调用 Codex CLI、保存日志和结果，处理超时及失败；由 discovery agent 调用 |
 | [sandbox/__init__.py](sandbox/__init__.py) | 声明 src/sandbox 包职责：环境构建、初始工作区、隔离执行及预算；当前不导出运行对象 |
 | [sandbox/builder.py](sandbox/builder.py) | 构建可复现的数据源环境和必要的任务专用环境 |
 | [sandbox/resources.py](sandbox/resources.py) | 将时间、算力、网络和访问策略转换为后端执行限制 |
