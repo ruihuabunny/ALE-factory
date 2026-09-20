@@ -1,0 +1,157 @@
+{
+  "schema_version": "0.1",
+  "candidates": [
+    {
+      "repo_url": "https://github.com/osqp/osqp",
+      "readme": {
+        "read_status": "read",
+        "summary": "README 将 OSQP 描述为求解凸二次规划的数值优化软件包，支持半正定二次目标及双侧线性约束。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "https://raw.githubusercontent.com/osqp/osqp/master/README.md，行 12–19",
+            "summary": "README 声明求解带半正定二次目标和线性约束的优化问题。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "code_license": {
+        "read_status": "read",
+        "declarations": [
+          {
+            "license_expression": "Apache-2.0",
+            "applies_to": null,
+            "evidence": [
+              {
+                "evidence_id": "e2",
+                "location": "https://raw.githubusercontent.com/osqp/osqp/master/LICENSE，全文，尤其行 0–4、168–179",
+                "summary": "根目录许可文件提供 Apache License 2.0 条款及版权声明；未明确逐项界定仓库内各组件的覆盖范围。",
+                "basis": "declared",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e3",
+                "location": "https://raw.githubusercontent.com/osqp/osqp/master/README.md，行 4",
+                "summary": "README 的许可徽标声明 Apache 2.0，未进一步说明覆盖范围。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          }
+        ],
+        "pending_checks": [
+          "在固定快照中核对许可覆盖范围；根目录 NOTICE 列出 QDLDL 和 AMD 外部模块，本轮未检查其子目录许可，不将根许可自动延伸到第三方组件。"
+        ]
+      },
+      "paper_hints": [
+        {
+          "paper_identity": {
+            "title": "OSQP: An Operator Splitting Solver for Quadratic Programs",
+            "url": "https://doi.org/10.1007/s12532-020-00179-2",
+            "doi": "10.1007/s12532-020-00179-2",
+            "arxiv_id": null,
+            "version": "期刊发表版本，12(4):637–672",
+            "authors": [
+              "B. Stellato",
+              "G. Banjac",
+              "P. Goulart",
+              "A. Bemporad",
+              "S. Boyd"
+            ],
+            "publication_venue": "Mathematical Programming Computation",
+            "publication_year": 2020
+          },
+          "identity_status": "confirmed",
+          "repo_relation_claim": "作者的 Stanford 论文元数据页将代码链接标为 OSQP software package；实际访问该链接从 https://github.com/oxfordcontrol/osqp 重定向至本候选仓库。这支持页面声明的代码关联，未核验实现覆盖程度。",
+          "venue_match": {
+            "status": "pass",
+            "reason": "作者论文元数据页和规范引用均将该期刊版本列为 Mathematical Programming Computation，与输入 venue 完全一致。",
+            "evidence": [
+              {
+                "evidence_id": "e4",
+                "location": "https://stanford.edu/~boyd/papers/osqp.html，行 37–43",
+                "summary": "作者页面列出论文标题、五位作者，以及 Mathematical Programming Computation 12(4):637–672, 2020；另行区分了 2018 年会议版本。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "year_match": {
+            "status": "pass",
+            "reason": "同一期刊版本的卷期引用年份为 2020，属于输入的 2020–2025 年集合；未采用仓库时间或预印本年份。",
+            "evidence": [
+              {
+                "evidence_id": "e4",
+                "location": "https://stanford.edu/~boyd/papers/osqp.html，行 37–43",
+                "summary": "作者页面列出论文标题、五位作者，以及 Mathematical Programming Computation 12(4):637–672, 2020；另行区分了 2018 年会议版本。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "https://users.ox.ac.uk/~engs1373/SBGetal_2020.html，行 11–24",
+              "summary": "作者论文元数据页提供标题、作者、期刊、2020 年及 DOI 10.1007/s12532-020-00179-2，支持期刊论文身份。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e6",
+              "location": "https://stanford.edu/~boyd/papers/osqp.html，行 45–49 的软件链接；https://github.com/oxfordcontrol/osqp 的访问重定向",
+              "summary": "论文页面提供 OSQP 软件包链接；点击后工具报告重定向至 https://github.com/osqp/osqp。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      ],
+      "topic_match": {
+        "status": "pass",
+        "reason": "已读 README 明确描述凸二次规划数值优化软件，直接符合 optimisation 主题；本结论仅针对用途声明。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "https://raw.githubusercontent.com/osqp/osqp/master/README.md，行 12–19",
+            "summary": "README 声明求解带半正定二次目标和线性约束的优化问题。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "discovery_evidence": [
+        {
+          "evidence_id": "e6",
+          "location": "https://stanford.edu/~boyd/papers/osqp.html，行 45–49 的软件链接；https://github.com/oxfordcontrol/osqp 的访问重定向",
+          "summary": "论文页面提供 OSQP 软件包链接；点击后工具报告重定向至 https://github.com/osqp/osqp。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "scan_scope": [
+        "检查 https://github.com/osqp/osqp 的根目录路径列表及渲染 README；未进入源码、配置、依赖、实验脚本或 CITATION.cff。",
+        "全文读取 https://raw.githubusercontent.com/osqp/osqp/master/README.md，共 35 行。",
+        "全文读取根目录 https://raw.githubusercontent.com/osqp/osqp/master/LICENSE，共 180 行；全文读取许可归属材料 https://raw.githubusercontent.com/osqp/osqp/master/NOTICE，共 13 行。未递归检查子目录许可。",
+        "读取 https://stanford.edu/~boyd/papers/osqp.html 和 https://users.ox.ac.uk/~engs1373/SBGetal_2020.html 的论文元数据与代码链接；未打开论文 PDF 或补充材料。",
+        "读取 https://osqp.org/docs/citing/index.html 的引用元数据页；本轮仅整理符合目标期刊的主论文线索，其他 venue 的关联条目未进一步核验。",
+        "访问 Stanford 论文页的软件链接，观察到旧仓库 URL 重定向至 seed 仓库。"
+      ],
+      "pending_checks": [
+        "仓库材料读取自可变 master URL，工具未提供完整 commit SHA；由调用方完成仓库身份核验和固定快照准备，并由后续 analysis 在该快照重新核对材料。"
+      ]
+    }
+  ],
+  "search_scope": [
+    "从输入 seed https://github.com/osqp/osqp 开始，检查允许的仓库材料，并以查询“OSQP operator splitting solver quadratic programs Mathematical Programming Computation 2020”检索论文元数据。",
+    "通过作者论文页面及项目引用元数据核对主论文身份、目标期刊和正式引用年份，并访问论文页面明确提供的软件链接。",
+    "保留 1 个候选，达到 max_candidates=1；未扩展其他仓库，也未穷举该期刊 2020–2025 年全部论文。搜索返回的 PDF 摘要未作为论文正文阅读或证据。"
+  ],
+  "pending_checks": []
+}
