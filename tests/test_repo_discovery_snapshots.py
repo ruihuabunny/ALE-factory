@@ -151,7 +151,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(kwargs["run_dir"], log_dir / "analysis")
         self.assertEqual(kwargs["commit_sha"], COMMIT_SHA)
         self.assertEqual(kwargs["model"], "gpt-6-astra")
-        self.assertEqual(kwargs["reasoning_effort"], "ultra")
+        self.assertEqual(kwargs["reasoning_effort"], "medium")
         self.assertEqual(kwargs["timeout_s"], timeout)
         metadata_path, = (log_dir / "analysis").glob("codex-*/run.json")
         metadata = json.loads(metadata_path.read_text())

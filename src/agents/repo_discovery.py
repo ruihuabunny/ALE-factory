@@ -2,12 +2,12 @@
 
 DiscoverySpec and a tool-collected snapshot are inputs; search results may supply
 preliminary leads that must be checked against that snapshot. The analysis agent
-outputs RepoDiscoveryAnalysis. The stage assembles RepoManifest and RepoAssessment
-using collected identity, snapshot metadata, analysis, and its admission policy.
+outputs RepoDiscoveryAnalysis. The stage assembles RepoManifest using collected
+identity, snapshot metadata and analysis. RepoAssessment policy remains separate.
 
 Contracts: src/contracts/models/repo_discovery/ (implemented).
 Prompts: src/agents/prompts/repo_discovery/ (separate search and analysis prompts).
-Stage: src/stages/repo_discovery/discover.py (execution remains unimplemented).
+Stage: src/stages/repo_discovery/discover.py (search, collection and analysis).
 The caller prepares the verified identity and pinned snapshot before analysis.
 """
 
@@ -32,7 +32,7 @@ def search_repository(
     prompt_path: Path,
     schema_path: Path,
     model: str | None = "gpt-6-astra",
-    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh"] | None = "xhigh"
+    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "xhigh"
 ) -> RepoDiscoverySearchResult:
     # 1. 读取 Markdown 文件，得到任务指令文本
     instructions = prompt_path.read_text(encoding="utf-8")
@@ -58,6 +58,7 @@ def search_repository(
         sandbox="read-only",
         web_search="live",
         output_validator=RepoDiscoverySearchResult.model_validate_json,
+        reasoning_effort=reasoning_effort,
     )
 
     # 4. 读取结果文件，解析成 contract 对象并返回
