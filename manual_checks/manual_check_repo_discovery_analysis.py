@@ -210,7 +210,7 @@ def main(argv: list[str] | None = None) -> None:
         prompt_path=prompt_root / "repo_discovery_analysis.md",
         schema_path=schema_root / "repo_discovery/repo_discovery_analysis.schema.json",
         model="gpt-6-astra",
-        reasoning_effort="ultra"
+        reasoning_effort="medium"
     )
 
     # 6. 检查输出类型并保存结果；analysis 没有 search 的 candidates 字段。

@@ -1,0 +1,520 @@
+{
+  "schema_version": "0.2",
+  "repo_summary": "OSQP 实现求解凸二次规划的 C 数值优化库，目标为最小化半正定二次目标并满足双边线性约束。固定快照可见 ADMM 迭代、区间投影、原始／对偶不可行性检测、热启动及 polishing 调用，并提供数值测试、数据生成器和不同线性代数后端。当前版本头默认标记为 1.0.0，不能视为 2020 年论文实验的原始软件版本。README 将跨求解器数值基准指向独立的 osqp_benchmarks 仓库；本轮确认一个本地不可行性检测候选流程，尚未建立它与论文具体实验图表的对应关系。",
+  "repo_probe": {
+    "topic_relevance": {
+      "status": "pass",
+      "reason": "README 的凸二次规划模型与已读 ADMM 求解代码直接符合 optimisation 主题。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "README.md：问题定义与 Numerical benchmarks",
+          "summary": "声明求解半正定二次目标、双边线性约束的 QP，并将数值基准链接至 https://github.com/osqp/osqp_benchmarks。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "source_reliability": {
+      "status": "pass",
+      "reason": "固定快照的首选论文引用与出版社元数据一致，作者页面的软件链接重定向至已核实仓库；此判断仅涉及来源追溯。",
+      "evidence": [
+        {
+          "evidence_id": "e2",
+          "location": "CITATION.cff：authors、url、preferred-citation",
+          "summary": "列出五位论文作者、当前仓库 URL，以及 2020 年 Mathematical Programming Computation 论文标题、卷页与 DOI 10.1007/s12532-020-00179-2。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e3",
+          "location": "https://stanford.edu/~boyd/papers/osqp.html：书目及 OSQP software package 链接；https://github.com/oxfordcontrol/osqp：重定向",
+          "summary": "作者页面将论文关联至 OSQP 软件，实际跟随旧仓库地址后重定向至 https://github.com/osqp/osqp。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "data_reliability": {
+      "status": "unknown",
+      "reason": "已读本地 basic_qp 与 primal_infeasibility 生成器；未核验外部论文基准实例、版本及完整处理流程，不能据局部测试评价全部数据。",
+      "evidence": [],
+      "pending_checks": [
+        "固定并检查 osqp_benchmarks 的论文对应版本、问题集来源与生成配置。"
+      ]
+    },
+    "method_rigor": {
+      "status": "unknown",
+      "reason": "检查了 ADMM 更新、区间投影和不可行性判据的局部代码，但未完成论文推导与实现逐项比对，也未审查所有数值边界条件。",
+      "evidence": [
+        {
+          "evidence_id": "e4",
+          "location": "src/osqp_api.c：695–724；src/auxil.c：160–230、460–572",
+          "summary": "主循环调用线性系统求解及 x、z、y 更新；z 投影到约束区间；不可行性检测使用迭代差分及矩阵乘积、符号和范数条件。对偶检测函数仅阅读到第 572 行。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "取得论文正文，对照算法、终止条件、缩放和精度设置。",
+        "补查 QDLDL 接口、polishing 与数值边界处理。"
+      ]
+    },
+    "result_reliability": {
+      "status": "unknown",
+      "reason": "本地测试含预期解和状态断言，但未读取该固定版本的执行记录，未运行测试，亦未核验论文性能结果。",
+      "evidence": [],
+      "pending_checks": [
+        "核对固定版本的测试记录及论文基准结果产物，区分软件回归测试与论文复现实验。"
+      ]
+    }
+  },
+  "candidate_workflows": [
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_1",
+        "name": "合成凸 QP 的原始不可行性检测",
+        "summary": "通过复制约束矩阵中的一行并构造互不相容的边界，检查 OSQP 是否将一个合成凸 QP 判为原始不可行。这是对论文核心功能的局部数值回归检验。",
+        "entrypoint": "tests/primal_infeasibility/test_primal_infeasibility.cpp",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [
+          "data_1"
+        ],
+        "paper_result_refs": [],
+        "inputs": [
+          "tests/primal_infeasibility/generate_problem.py 生成的 50 变量、150 约束 QP。",
+          "测试设置 polishing=1、scaling=0、warm_starting=0；遍历当前后端支持的直接或间接线性求解器。",
+          "选择 builtin CPU 后端；由 tests/CMakeLists.txt 纳入 osqp_tester。"
+        ],
+        "expected_outputs": [
+          "生成 primal_infeasibility_data.cpp 等测试夹具文件。",
+          "osqp_setup 返回 OSQP_NO_ERROR；求解状态与夹具中的 primal_infeasible 预期状态一致。",
+          "Catch2 测试断言结果；以上为代码规定的目标输出，尚未实际执行。"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": false,
+        "requires_live_service_at_runtime": false,
+        "preparation_notes": [
+          "准备 CMake、C/C++ 工具链及 Python、NumPy、SciPy；tests/testenv.yml 排除 SciPy 1.12，未固定所有依赖的精确版本。",
+          "启用 OSQP_BUILD_UNITTESTS；数据生成由 tests/generate_tests_data.py 统一触发。",
+          "构建配置会通过 FetchContent 获取 Catch2 v2.13.6 和 QDLDL v0.1.8；这属于准备阶段依赖。",
+          "本轮未安装、生成、构建或运行任何测试。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e5",
+            "location": "tests/primal_infeasibility/generate_problem.py：全文",
+            "summary": "使用 Generator(PCG64(2)) 生成 n=50、m=150 数据，构造 P=Pt.T@Pt+I，复制 A 的一行并使对应约束区间分离，设置预期状态 primal_infeasible。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e6",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp：TEST_CASE_METHOD 全文",
+            "summary": "设置 polishing=1、scaling=0、warm_starting=0，筛选支持的线性求解器，调用 osqp_setup 与 osqp_solve，断言初始化成功及预期不可行状态；没有对返回不可行性证书作独立残差检验。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e7",
+            "location": "CMakeLists.txt：构建选项；tests/CMakeLists.txt：依赖、数据生成和 osqp_tester；algebra/_common/lin_sys/qdldl/qdldl.cmake：FetchContent",
+            "summary": "默认线性代数后端为 builtin，单元测试默认关闭；测试要求 Python、NumPy、SciPy，使用 C++14 和 Catch2 v2.13.6，注册 osqp_tester；builtin 使用获取的 QDLDL v0.1.8。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e8",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp；tests/primal_infeasibility/generate_problem.py；algebra/builtin/CMakeLists.txt",
+            "summary": "该限定流程使用本地生成的数值矩阵和 builtin CPU 求解路径；据已读调用链推断，准备完成后的选定测试无需 GPU、物理设备、登录或在线服务。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "取得论文正文，判断该回归测试是否对应某项具体实验；目前只建立核心功能层面的关联。",
+          "核验生成夹具、最终默认容差及后端支持情况。",
+          "若用于证书正确性评测，应补充证书残差与独立不可行性判据；当前测试只核对状态。",
+          "核验 SciPy 版本变化对实际生成数据的影响。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "候选直接检验凸优化问题的不可行性识别能力。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp：TEST_CASE_METHOD 全文",
+              "summary": "设置 polishing=1、scaling=0、warm_starting=0，筛选支持的线性求解器，调用 osqp_setup 与 osqp_solve，断言初始化成功及预期不可行状态；没有对返回不可行性证书作独立残差检验。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "入口、测试夹具生成器及测试注册均可在固定快照中追溯。",
+          "evidence": [
+            {
+              "evidence_id": "e7",
+              "location": "CMakeLists.txt：构建选项；tests/CMakeLists.txt：依赖、数据生成和 osqp_tester；algebra/_common/lin_sys/qdldl/qdldl.cmake：FetchContent",
+              "summary": "默认线性代数后端为 builtin，单元测试默认关闭；测试要求 Python、NumPy、SciPy，使用 C++14 和 Catch2 v2.13.6，注册 osqp_tester；builtin 使用获取的 QDLDL v0.1.8。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "pass",
+          "reason": "限定于生成规则可追溯：维度、随机发生器种子及矛盾约束构造明确；尚未生成数据或核对跨依赖版本的一致性。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "tests/primal_infeasibility/generate_problem.py：全文",
+              "summary": "使用 Generator(PCG64(2)) 生成 n=50、m=150 数据，构造 P=Pt.T@Pt+I，复制 A 的一行并使对应约束区间分离，设置预期状态 primal_infeasible。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "记录生成环境和实例校验值。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "构造支持局部不可行性状态检验，但单一随机实例、状态断言和未核验的默认容差不足以支持稳健性或证书正确性的广泛结论。",
+          "evidence": [],
+          "pending_checks": [
+            "补查容差及证书检查，评估实例多样性、缩放和精度覆盖。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "已确定预期状态，尚无本轮执行结果，也没有具体论文图表对应关系。",
+          "evidence": [],
+          "pending_checks": [
+            "定位论文实验结果，并在后续获准执行阶段核验状态和证书。"
+          ]
+        }
+      }
+    }
+  ],
+  "paper_hints": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "正式期刊发表版本，Volume 12，637–672",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "identity_status": "confirmed",
+      "research_problem": "高效求解具有半正定二次目标和线性约束的凸 QP，并识别原始和对偶不可行性，支持参数化问题的重复求解。",
+      "contribution_summary": "作者提出基于 ADMM 的算子分裂求解器，使用准定线性系统，支持不可行性检测、分解缓存及热启动，并报告 C 实现的数值基准表现。本轮未独立验证性能声明。",
+      "repo_relation": {
+        "relation_type": "implements",
+        "implementation_origin": "author",
+        "status": "confirmed",
+        "implementation_scope": "在静态初查范围内，固定快照实现论文所述 OSQP 核心求解方法，包括 ADMM 更新和不可行性检测，并提供热启动及 polishing 调用。关联确认不代表当前 1.0.0 标记版本与论文原始实现逐项相同，也不覆盖独立基准仓库中的全部实验。",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "CITATION.cff：authors、url、preferred-citation",
+            "summary": "列出五位论文作者、当前仓库 URL，以及 2020 年 Mathematical Programming Computation 论文标题、卷页与 DOI 10.1007/s12532-020-00179-2。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e3",
+            "location": "https://stanford.edu/~boyd/papers/osqp.html：书目及 OSQP software package 链接；https://github.com/oxfordcontrol/osqp：重定向",
+            "summary": "作者页面将论文关联至 OSQP 软件，实际跟随旧仓库地址后重定向至 https://github.com/osqp/osqp。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e4",
+            "location": "src/osqp_api.c：695–724；src/auxil.c：160–230、460–572",
+            "summary": "主循环调用线性系统求解及 x、z、y 更新；z 投影到约束区间；不可行性检测使用迭代差分及矩阵乘积、符号和范数条件。对偶检测函数仅阅读到第 572 行。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "比较论文实验软件版本与当前快照的算法、默认参数和 API 差异。",
+          "固定外部基准仓库版本并核验实验覆盖。"
+        ]
+      },
+      "paper_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "出版社摘要明确研究凸 QP 求解方法，符合 optimisation。",
+          "evidence": [
+            {
+              "evidence_id": "e10",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2：Abstract",
+              "summary": "作者描述基于 ADMM、准定线性系统的凸 QP 求解方法，以及不可行性检测、分解缓存、热启动和 C 实现。",
+              "basis": "declared",
+              "source_version": "2020 年正式期刊版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "出版社书目、作者页面与快照引用一致，论文身份可追溯。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2：标题、作者、期刊与卷页",
+              "summary": "出版社列出题名、五位作者、Mathematical Programming Computation 第 12 卷 637–672 页，规范年份 2020，发表日期 2020-02-20。",
+              "basis": "observed",
+              "source_version": "2020 年正式期刊版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "出版社页面返回部分随机问题构造说明和外部基准仓库引用，但未核验完整实例清单、版本及实际数据。",
+          "evidence": [],
+          "pending_checks": [
+            "读取完整实验章节和基准仓库的数据说明，核对生成规则及实例版本。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "本轮主要读取摘要和元数据；作者页面的 Final paper PDF 两次访问均超时，未完成推导、假设和实验设计核验。",
+          "evidence": [],
+          "pending_checks": [
+            "恢复正文访问，审查收敛假设、不可行性判据与公平比较条件。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "未核验结果表、统计汇总及原始日志，摘要的性能描述保留为作者声明。",
+          "evidence": [],
+          "pending_checks": [
+            "定位具体结果表及性能曲线，对照求解器版本、精度、硬件和失败处理。"
+          ]
+        }
+      },
+      "venue_match": {
+        "status": "pass",
+        "reason": "正式期刊版本属于输入指定的 Mathematical Programming Computation。",
+        "evidence": [
+          {
+            "evidence_id": "e9",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2：标题、作者、期刊与卷页",
+            "summary": "出版社列出题名、五位作者、Mathematical Programming Computation 第 12 卷 637–672 页，规范年份 2020，发表日期 2020-02-20。",
+            "basis": "observed",
+            "source_version": "2020 年正式期刊版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "同一正式版本的规范年份为 2020，属于输入年份集合。",
+        "evidence": [
+          {
+            "evidence_id": "e9",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2：标题、作者、期刊与卷页",
+            "summary": "出版社列出题名、五位作者、Mathematical Programming Computation 第 12 卷 637–672 页，规范年份 2020，发表日期 2020-02-20。",
+            "basis": "observed",
+            "source_version": "2020 年正式期刊版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e9",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2：标题、作者、期刊与卷页",
+          "summary": "出版社列出题名、五位作者、Mathematical Programming Computation 第 12 卷 637–672 页，规范年份 2020，发表日期 2020-02-20。",
+          "basis": "observed",
+          "source_version": "2020 年正式期刊版本"
+        },
+        {
+          "evidence_id": "e10",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2：Abstract",
+          "summary": "作者描述基于 ADMM、准定线性系统的凸 QP 求解方法，以及不可行性检测、分解缓存、热启动和 C 实现。",
+          "basis": "declared",
+          "source_version": "2020 年正式期刊版本"
+        }
+      ],
+      "pending_checks": [
+        "作者页面另提及 2018 年摘要／会议版本，本轮未单独核验其身份与实现范围，不借用其元数据。",
+        "获取正式论文正文，建立章节、图表和候选 workflow 的具体对应关系。"
+      ]
+    }
+  ],
+  "dataset_hints": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "OSQP primal_infeasibility 合成测试实例",
+        "url": null,
+        "persistent_id": null,
+        "version": "固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29 中的生成器"
+      },
+      "identity_status": "confirmed",
+      "usage_summary": "为 workflow_1 生成原始不可行的凸 QP 测试夹具；用于检验 paper_1 所述不可行性检测功能，尚未确认是论文原始实验数据。",
+      "paper_refs": [
+        "paper_1"
+      ],
+      "access_notes": [
+        "数据通过快照内脚本本地生成，本轮未生成或下载实例。",
+        "需要 NumPy 和 SciPy；固定随机种子不等于已经验证跨依赖版本产生相同矩阵。",
+        "该对象是内部合成夹具，不是经独立发布核验的外部数据集；数据再分发范围尚未核验。"
+      ],
+      "dataset_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "该实例用于凸 QP 不可行性检测，符合优化主题。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "tests/primal_infeasibility/generate_problem.py：全文",
+              "summary": "使用 Generator(PCG64(2)) 生成 n=50、m=150 数据，构造 P=Pt.T@Pt+I，复制 A 的一行并使对应约束区间分离，设置预期状态 primal_infeasible。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "生成器与消费它的测试均在固定快照中，来源明确；不证明其属于论文基准集。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp：TEST_CASE_METHOD 全文",
+              "summary": "设置 polishing=1、scaling=0、warm_starting=0，筛选支持的线性求解器，调用 osqp_setup 与 osqp_solve，断言初始化成功及预期不可行状态；没有对返回不可行性证书作独立残差检验。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "pass",
+          "reason": "初查确认维度、种子、矩阵构造与预期标签均显式给出；判断限于生成说明可追溯。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "tests/primal_infeasibility/generate_problem.py：全文",
+              "summary": "使用 Generator(PCG64(2)) 生成 n=50、m=150 数据，构造 P=Pt.T@Pt+I，复制 A 的一行并使对应约束区间分离，设置预期状态 primal_infeasible。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "生成后保存实际矩阵、依赖版本和校验值。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "构造有明确数值含义，但未检查实际生成产物、退化边界及样本代表性。",
+          "evidence": [],
+          "pending_checks": [
+            "核验实际两条约束严格不相容，并检查生成夹具是否忠实保留矩阵和边界。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "预期不可行标签来自生成规则，尚无实际求解记录或独立证书验证。",
+          "evidence": [],
+          "pending_checks": [
+            "后续核验不可行性证书与求解状态的一致性。"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "e5",
+          "location": "tests/primal_infeasibility/generate_problem.py：全文",
+          "summary": "使用 Generator(PCG64(2)) 生成 n=50、m=150 数据，构造 P=Pt.T@Pt+I，复制 A 的一行并使对应约束区间分离，设置预期状态 primal_infeasible。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e12",
+          "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp；https://link.springer.com/article/10.1007/s12532-020-00179-2：Abstract",
+          "summary": "本地夹具用于不可行性检测测试，与论文摘要描述的功能相关；这只支持方法功能层面的关联，不能认定是论文实验中的原始实例。",
+          "basis": "inferred",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "核验该生成器的历史来源及是否曾用于正式论文实验。"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "e1",
+      "location": "README.md：问题定义与 Numerical benchmarks",
+      "summary": "声明求解半正定二次目标、双边线性约束的 QP，并将数值基准链接至 https://github.com/osqp/osqp_benchmarks。",
+      "basis": "declared",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e4",
+      "location": "src/osqp_api.c：695–724；src/auxil.c：160–230、460–572",
+      "summary": "主循环调用线性系统求解及 x、z、y 更新；z 投影到约束区间；不可行性检测使用迭代差分及矩阵乘积、符号和范数条件。对偶检测函数仅阅读到第 572 行。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e11",
+      "location": "include/private/version.h：全文；src/osqp_api.c：polishing、warm_start 检索命中",
+      "summary": "版本头默认 OSQP_VERSION 为 1.0.0，允许由构建配置替换；API 文件包含热启动函数以及成功求解后调用 polishing 的分支。本轮未完整审查这些函数。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e13",
+      "location": "LICENSE：前 30 行；NOTICE：全文；algebra/_common/lin_sys/qdldl/amd/LICENSE：全文",
+      "summary": "根许可标题为 Apache License 2.0；NOTICE 列出 OSQP、QDLDL、AMD 署名；AMD 独立许可标明 BSD 3-clause。未据此作整个软件或数据的许可准入判断。",
+      "basis": "declared",
+      "source_version": null
+    }
+  ],
+  "scan_scope": [
+    "使用 rg --files 定向枚举 README、引用、许可、CMake、测试、示例和 Python 路径；未将文件清单视为全文阅读。未使用父目录 Git 信息。",
+    "全文读取 README.md、CITATION.cff、NOTICE、tests/README.md、tests/testenv.yml、tests/generate_tests_data.py、tests/primal_infeasibility/generate_problem.py、tests/primal_infeasibility/test_primal_infeasibility.cpp、tests/primal_infeasibility/CMakeLists.txt 和 tests/basic_qp/generate_problem.py。",
+    "读取 tests/basic_qp/test_basic_qp.cpp 前 150 行；对 src/osqp_api.c、src/auxil.c 检索 ADMM、不可行性、polishing 和热启动，重点阅读主循环 690–725 行及 auxil.c 150–230、460–572 行。",
+    "读取 tests/CMakeLists.txt；根 CMakeLists.txt 前 160 行及 algebra/builtin/CMakeLists.txt 的批量输出部分截断，仅使用实际显示的选项和内容；完整读取 algebra/_common/lin_sys/qdldl/qdldl.cmake 与 include/private/version.h。",
+    "读取 tests/utils/codegen_utils.py 前 100 行的返回片段；未完整审查夹具序列化函数。",
+    "读取 docs/get_started/cutest.rst 和 docs/interfaces/cutest.rst，确认外部 CUTEst 安装及 SIF 调用说明；未访问其外部接口、获取 SIF 实例或确认具体数据集版本。对 docs/examples 等路径仅检索相关关键词。",
+    "许可读取范围为根 LICENSE 前 30 行、NOTICE 全文及 AMD LICENSE 全文；未读取获取式依赖 QDLDL 的许可。",
+    "本轮直接打开出版社论文页面，核验元数据和摘要；返回内容含参考文献及部分 Problem classes。未将页面预览当作完整论文正文。",
+    "读取 Stephen Boyd 论文页面，并实际跟随软件链接，观察旧地址重定向至当前仓库；线上仓库仅用于确认链接归属。",
+    "尝试访问 https://stanford.edu/~boyd/papers/pdf/osqp.pdf 和 https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，均返回获取超时，未读取 PDF。",
+    "未运行数据生成、测试、实验、构建或依赖安装；未下载数据或模型。"
+  ],
+  "pending_checks": [
+    "恢复正式论文正文访问，核对算法、实验设置与图表结果；目前没有已核验的具体 paper_result_refs。",
+    "读取并固定独立 osqp_benchmarks 仓库中与 2020 年论文对应的版本，识别完整基准数据及结果产物。本轮的本地回归测试不能代替论文性能实验。",
+    "比较当前快照与论文实验软件版本；版本头 1.0.0 和可配置版本号不能证明与论文原始版本一致。",
+    "补查 QDLDL 等获取式依赖的内容与许可，以及根许可对生成数据和其他组件的适用范围。",
+    "其余示例、测试类别和外部数据线索尚未逐项审查；当前候选列表不表示仓库仅有这一项可用实验。"
+  ]
+}
