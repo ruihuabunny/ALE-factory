@@ -1,0 +1,12 @@
+{
+  "repo_identity": {
+    "source_id": "github:69313892",
+    "repo_url": "https://github.com/osqp/osqp",
+    "owner": "osqp",
+    "name": "osqp"
+  },
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "snapshot_run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/check-p1fpbr_e-mtlbsbhp/0001",
+  "archive_path": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/check-p1fpbr_e-mtlbsbhp/0001/snapshot.tar.gz",
+  "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/check-p1fpbr_e-mtlbsbhp/0001/snapshot/osqp-osqp-1572ae0"
+}

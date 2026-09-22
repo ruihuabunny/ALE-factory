@@ -1,0 +1,824 @@
+{
+  "schema_version": "0.2",
+  "repo_summary": "Tulip 是 Julia 线性优化求解器。固定快照标注版本 0.9.8，实现带正则化、多重中心性校正的齐次原始对偶内点算法，并提供 MPC 算法、可替换的 KKT 线性求解后端、MPS 输入及 JuMP/MOI 接口。已识别小型最优性与不可行性证书测试、多精度测试和单实例命令行求解入口；论文中的大规模性能比较及结构化问题实验尚未建立完整的快照内复现链。",
+  "repo_probe": {
+    "topic_relevance": {
+      "status": "pass",
+      "reason": "实际读取的求解器代码和示例均处理线性优化，符合 optimisation。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "src/IPM/HSD/HSD.jl:77–203; src/IPM/HSD/step.jl:10–150",
+          "summary": "代码计算原始、对偶和间隙残差，判断最优性及不可行性证书，并实现正则化、预测校正和额外中心性校正。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "source_reliability": {
+      "status": "pass",
+      "reason": "快照作者声明、论文代码链接及 README 引用相互对应；此判断仅涉及来源可追溯性。",
+      "evidence": [
+        {
+          "evidence_id": "e2",
+          "location": "README.md: Citing Tulip.jl; Project.toml: name/version/authors; LICENSE.md:1–7",
+          "summary": "README 引用目标期刊论文；Project.toml 标注 Tulip 0.9.8 和 Mathieu Tanneau；许可文件开头声明 Mathieu Tanneau 版权及 MPL 2.0。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e3",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者、规范引用、Notes 4",
+          "summary": "出版社列出 Tanneau、Anjos、Lodi，期刊为 Mathematical Programming Computation，卷13、509–551页、2021年；注4链接 ds4dm/Tulip.jl 源码。",
+          "basis": "observed",
+          "source_version": "期刊正式版本"
+        }
+      ],
+      "pending_checks": [
+        "若后续涉及分发，另行核对完整许可及依赖许可范围。"
+      ]
+    },
+    "data_reliability": {
+      "status": "unknown",
+      "reason": "已核对部分内置合成 LP；尚未固定论文外部基准数据的实例清单、版本和处理过程。",
+      "evidence": [],
+      "pending_checks": [
+        "核验外部基准实例、校验和及预处理配置。"
+      ]
+    },
+    "method_rigor": {
+      "status": "unknown",
+      "reason": "检查了 HSD 残差、终止条件、正则化和校正循环，但未完成与论文公式及边界条件的逐项核对。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "src/IPM/HSD/HSD.jl:77–203; src/IPM/HSD/step.jl:10–150",
+          "summary": "代码计算原始、对偶和间隙残差，判断最优性及不可行性证书，并实现正则化、预测校正和额外中心性校正。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "核对上下界处理、数值退化情形和正则化重试退出条件。",
+        "区分当前算法与论文实验版本的参数及实现变化。"
+      ]
+    },
+    "result_reliability": {
+      "status": "unknown",
+      "reason": "读取了测试断言，但没有执行记录；尚未把论文性能结果对应到当前版本及完整配置。",
+      "evidence": [],
+      "pending_checks": [
+        "定位论文实验代码版本、结果日志和统计汇总流程。"
+      ]
+    }
+  },
+  "candidate_workflows": [
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_1",
+        "name": "小型 LP 的多精度最优性与不可行性证书验证",
+        "summary": "用可解析的小型 LP 检查不同数值类型下的最优解、原始不可行证书和无界方向；最优例还可比较 HSD 与 MPC。",
+        "entrypoint": "test/runtests.jl",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [
+          "data_1"
+        ],
+        "paper_result_refs": [],
+        "inputs": [
+          "test/runtests.jl 定义的 Float32、Float64、BigFloat 类型集合",
+          "examples/dat/lpex_opt.mps、lpex_inf.mps、lpex_ubd.mps",
+          "test/examples.jl 的算法配置；完整测试入口还包含其他测试"
+        ],
+        "expected_outputs": [
+          "测试断言结果及求解日志。",
+          "最优例预期 x1=x2=1/2，目标值3/2，并检查对偶解。",
+          "不可行例预期 Trm_PrimalInfeasible 和对偶证书；无界例预期 Trm_DualInfeasible 和下降射线。以上均为代码期望值，未执行。"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": false,
+        "requires_live_service_at_runtime": false,
+        "preparation_notes": [
+          "需准备兼容 Project.toml 的 Julia 1.10 环境和依赖，并确保加载当前快照。",
+          "输入实例已在快照内；本轮没有安装或执行。",
+          "此处资源判断限于所描述的本地合成 LP 子流程。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e4",
+            "location": "test/runtests.jl; test/examples.jl; examples/optimal.jl; examples/infeasible.jl; examples/unbounded.jl",
+            "summary": "测试入口定义三种数值类型并调用本地示例；示例读取仓库 MPS、求解并检查解析解或证书，不调用外部服务或物理设备。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e5",
+            "location": "src/KKT/KKT.jl:125–142",
+            "summary": "默认 KKT 路径为 Float64 使用 CHOLMOD，其余数值类型使用 LDLFactorizations，支持所述测试的 CPU 执行路径。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "这些合成测试不等同于论文高精度性能实验；尚未找到对应论文表格。",
+          "若需隔离候选子流程，应整理独立测试入口，避免将完整单元测试集等同于本实验。",
+          "核对默认预处理是否提前解决简单实例，必要时显式关闭以检验 IPM 本身。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "验证线性优化解与不可行性证书，直接符合主题。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "test/runtests.jl; test/examples.jl; examples/optimal.jl; examples/infeasible.jl; examples/unbounded.jl",
+              "summary": "测试入口定义三种数值类型并调用本地示例；示例读取仓库 MPS、求解并检查解析解或证书，不调用外部服务或物理设备。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "入口、调用关系和输入路径均在固定快照内直接读取。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "test/runtests.jl; test/examples.jl; examples/optimal.jl; examples/infeasible.jl; examples/unbounded.jl",
+              "summary": "测试入口定义三种数值类型并调用本地示例；示例读取仓库 MPS、求解并检查解析解或证书，不调用外部服务或物理设备。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "pass",
+          "reason": "三个候选输入的 MPS 系数与示例中的数学模型一致；仅限这三个合成实例。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "examples/dat/lpex_opt.mps; examples/dat/lpex_inf.mps; examples/dat/lpex_ubd.mps",
+              "summary": "完整读取三个 MPS：有界例约束确定解(1/2,1/2)；不可行例增加 x2=1；无界例沿(1,1)保持等式且降低目标。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "断言覆盖原始、对偶及证书条件，但默认预处理、容差和算法覆盖尚未充分核验。",
+          "evidence": [],
+          "pending_checks": [
+            "检查不同精度容差和预处理路径，确认测试真正覆盖目标算法。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "解析期望值可核对，但没有当前快照执行结果，也没有对应论文结果表。",
+          "evidence": [],
+          "pending_checks": [
+            "后续执行时保留类型、参数、状态、残差和证书记录。"
+          ]
+        }
+      }
+    },
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_2",
+        "name": "通用 LP 基准的单实例求解与性能测量",
+        "summary": "以命令行入口读取基准 LP，测量内点迭代、目标和残差；它可作为论文通用 LP 性能实验的候选基础，尚缺批量运行与比较汇总。",
+        "entrypoint": "app/src/TulipCL.jl",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [
+          "data_2"
+        ],
+        "paper_result_refs": [
+          {
+            "paper_id": "paper_1",
+            "location": "作者接收稿 Section 7.1；Section 7 的实验概述",
+            "summary": "论文以 Mittelmann 通用 LP 为性能实验对象；当前入口支持单个 MPS 求解，但与正式版结果及原始运行配置的对应尚未确认。",
+            "status": "unconfirmed",
+            "evidence": [
+              {
+                "evidence_id": "e7",
+                "location": "https://www.pure.ed.ac.uk/ws/portalfiles/portal/186294768/ALT2020_MPC_Tulip.pdf — PDF第1页版本说明、第19页Section 7",
+                "summary": "机构存档标注 Peer reviewed version；Section 7 将通用 LP 基准实验指向7.1，结构化实验指向7.2，高精度实验指向7.3。",
+                "basis": "observed",
+                "source_version": "作者接收稿，非出版社排版版本"
+              }
+            ],
+            "pending_checks": [
+              "核对正式版章节及具体结果表，并取得原实验实例列表和参数。"
+            ]
+          }
+        ],
+        "inputs": [
+          "本地 Free MPS 实例",
+          "TimeLimit、IterationsLimit、Threads、Presolve、Method 参数",
+          "Float64 模型；默认 Method 为 HSD"
+        ],
+        "expected_outputs": [
+          "Julia/Tulip 版本、输入文件名和读取耗时。",
+          "HSD 日志中的迭代号、原始/对偶目标、可行性与间隙残差、互补性及时间。",
+          "批量统计表和性能图尚需额外脚本，当前入口未直接生成。"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": false,
+        "requires_live_service_at_runtime": false,
+        "preparation_notes": [
+          "先取得并固定基准实例；本轮未访问数据下载页或下载实例。",
+          "app 环境默认可能解析到发布包，须明确绑定本快照；app/README.md 对此提供本地开发说明。",
+          "app/README.md 的 Julia 1.3.1 安装说明与根 Project.toml 的 Julia 1.10 兼容约束不同，应以后者为当前快照依据。",
+          "资源判断限于数据已准备后的本地 Tulip 求解，不包括商业比较求解器。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e8",
+            "location": "app/src/TulipCL.jl: parse_commandline/tulip_cl; src/IPM/HSD/HSD.jl:203–317; src/Interfaces/tulip_julia_api.jl: load_problem!",
+            "summary": "入口构造 Float64 模型，读取本地 Free MPS，设置算法与运行限额并求解；HSD 输出目标、残差和时间。所读路径为本地数值计算。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e5",
+            "location": "src/KKT/KKT.jl:125–142",
+            "summary": "默认 KKT 路径为 Float64 使用 CHOLMOD，其余数值类型使用 LDLFactorizations，支持所述测试的 CPU 执行路径。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "补齐批量基准驱动、失败状态处理和结果汇总。",
+          "核对 MPS 格式、预处理、线程、停止容差和计时口径。",
+          "确认当前0.9.8与论文使用版本之间的差异。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "候选入口评测线性优化求解。",
+          "evidence": [
+            {
+              "evidence_id": "e8",
+              "location": "app/src/TulipCL.jl: parse_commandline/tulip_cl; src/IPM/HSD/HSD.jl:203–317; src/Interfaces/tulip_julia_api.jl: load_problem!",
+              "summary": "入口构造 Float64 模型，读取本地 Free MPS，设置算法与运行限额并求解；HSD 输出目标、残差和时间。所读路径为本地数值计算。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "单实例入口和输出逻辑可在固定快照定位；不扩展为完整基准流程已确认。",
+          "evidence": [
+            {
+              "evidence_id": "e8",
+              "location": "app/src/TulipCL.jl: parse_commandline/tulip_cl; src/IPM/HSD/HSD.jl:203–317; src/Interfaces/tulip_julia_api.jl: load_problem!",
+              "summary": "入口构造 Float64 模型，读取本地 Free MPS，设置算法与运行限额并求解；HSD 输出目标、残差和时间。所读路径为本地数值计算。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "尚未取得论文基准的固定实例清单和版本。",
+          "evidence": [],
+          "pending_checks": [
+            "核对 data_2 的原始文件及转换步骤。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "单次求解配置清楚，但尚未检查公平比较、预热、重复运行与失败计分方案。",
+          "evidence": [],
+          "pending_checks": [
+            "读取论文7.1完整实验设置和外部基准脚本。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "未运行入口，未建立当前日志与论文结果表的逐实例对应。",
+          "evidence": [],
+          "pending_checks": [
+            "定位原始结果并明确计时及求解成功标准。"
+          ]
+        }
+      }
+    }
+  ],
+  "paper_hints": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "Design and implementation of a modular interior-point solver for linear optimization",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00200-8",
+        "doi": "10.1007/s12532-020-00200-8",
+        "arxiv_id": "2006.08814",
+        "version": "期刊正式版本，卷13，509–551页",
+        "authors": [
+          "Mathieu Tanneau",
+          "Miguel F. Anjos",
+          "Andrea Lodi"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2021
+      },
+      "identity_status": "confirmed",
+      "research_problem": "如何将线性优化内点算法与线性代数及数值精度解耦，以便利用问题结构。",
+      "contribution_summary": "作者提出模块化 Tulip 求解器，并报告通用 LP、结构化问题和扩展精度实验；这些性能主张未由本轮独立验证。",
+      "repo_relation": {
+        "relation_type": "implements",
+        "implementation_origin": "author",
+        "status": "confirmed",
+        "implementation_scope": "已确认论文所描述求解器的核心 HSD、正则化、多重校正和可替换 KKT 机制。未确认论文全部结构化后端、数据生成和比较实验都由本快照覆盖。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者、规范引用、Notes 4",
+            "summary": "出版社列出 Tanneau、Anjos、Lodi，期刊为 Mathematical Programming Computation，卷13、509–551页、2021年；注4链接 ds4dm/Tulip.jl 源码。",
+            "basis": "observed",
+            "source_version": "期刊正式版本"
+          },
+          {
+            "evidence_id": "e1",
+            "location": "src/IPM/HSD/HSD.jl:77–203; src/IPM/HSD/step.jl:10–150",
+            "summary": "代码计算原始、对偶和间隙残差，判断最优性及不可行性证书，并实现正则化、预测校正和额外中心性校正。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e2",
+            "location": "README.md: Citing Tulip.jl; Project.toml: name/version/authors; LICENSE.md:1–7",
+            "summary": "README 引用目标期刊论文；Project.toml 标注 Tulip 0.9.8 和 Mathieu Tanneau；许可文件开头声明 Mathieu Tanneau 版权及 MPL 2.0。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对论文实验版本与当前快照的变更。",
+          "检查论文链接的 LPBenchmarks、UnitBlockAngular.jl、DER_experiments 和 TSSP 外部仓库。"
+        ]
+      },
+      "paper_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "摘要明确研究线性优化内点求解器及结构利用。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — Abstract",
+              "summary": "摘要介绍模块化线性优化内点法，并声明通用、结构化及扩展精度实验。",
+              "basis": "declared",
+              "source_version": "期刊正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "正式发表身份由出版社直接确认，作者接收稿另有机构存档版本标记。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者、规范引用、Notes 4",
+              "summary": "出版社列出 Tanneau、Anjos、Lodi，期刊为 Mathematical Programming Computation，卷13、509–551页、2021年；注4链接 ds4dm/Tulip.jl 源码。",
+              "basis": "observed",
+              "source_version": "期刊正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "已识别实验数据来源线索，未核对具体版本及生成过程。",
+          "evidence": [],
+          "pending_checks": [
+            "核验基准集合和结构化实例生成代码。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "阅读了接收稿部分算法与实现章节，正式版主体和全部实验条件未完整核验。",
+          "evidence": [],
+          "pending_checks": [
+            "完成正则化方法、终止条件和实验对照的限定范围核查。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "仅定位了实验章节与部分表格，未检查完整结果及原始记录。",
+          "evidence": [],
+          "pending_checks": [
+            "核对正式版与接收稿结果差异、失败实例和统计方法。"
+          ]
+        }
+      },
+      "venue_match": {
+        "status": "pass",
+        "reason": "出版社确认正式版本属于输入指定期刊。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者、规范引用、Notes 4",
+            "summary": "出版社列出 Tanneau、Anjos、Lodi，期刊为 Mathematical Programming Computation，卷13、509–551页、2021年；注4链接 ds4dm/Tulip.jl 源码。",
+            "basis": "observed",
+            "source_version": "期刊正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "同一正式版本的规范引用年份为2021，属于输入年份集合。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者、规范引用、Notes 4",
+            "summary": "出版社列出 Tanneau、Anjos、Lodi，期刊为 Mathematical Programming Computation，卷13、509–551页、2021年；注4链接 ds4dm/Tulip.jl 源码。",
+            "basis": "observed",
+            "source_version": "期刊正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者、规范引用、Notes 4",
+          "summary": "出版社列出 Tanneau、Anjos、Lodi，期刊为 Mathematical Programming Computation，卷13、509–551页、2021年；注4链接 ds4dm/Tulip.jl 源码。",
+          "basis": "observed",
+          "source_version": "期刊正式版本"
+        },
+        {
+          "evidence_id": "e9",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — Abstract",
+          "summary": "摘要介绍模块化线性优化内点法，并声明通用、结构化及扩展精度实验。",
+          "basis": "declared",
+          "source_version": "期刊正式版本"
+        },
+        {
+          "evidence_id": "e10",
+          "location": "https://arxiv.org/abs/2006.08814 — Submission history、Related DOI",
+          "summary": "页面标注2020年6月23日的v2，并关联目标期刊 DOI；其预印本日期不作为正式发表年份。",
+          "basis": "observed",
+          "source_version": "arXiv v2"
+        }
+      ],
+      "pending_checks": [
+        "出版社页面仅开放预览；本轮以机构接收稿补充部分正文，尚未核对其与正式排版版本的全部差异。",
+        "arXiv v2仅核对元数据，未将其正文与接收稿合并视为相同版本。"
+      ]
+    },
+    {
+      "paper_id": "paper_2",
+      "paper_identity": {
+        "title": "Tulip: An open-source interior-point linear optimization solver with abstract linear algebra",
+        "url": "https://www.gerad.ca/fr/papers/G-2019-36",
+        "doi": null,
+        "arxiv_id": null,
+        "version": "技术报告 G-2019-36，2019年6月",
+        "authors": [
+          "Miguel F. Anjos",
+          "Andrea Lodi",
+          "Mathieu Tanneau"
+        ],
+        "publication_venue": "Les Cahiers du GERAD",
+        "publication_year": 2019
+      },
+      "identity_status": "confirmed",
+      "research_problem": "利用抽象线性代数接口构建可处理结构化 LP 的内点求解器。",
+      "contribution_summary": "报告介绍早期 Tulip，并声明 Netlib 和电力系统分解实例实验；仅读取报告元数据与摘要。",
+      "repo_relation": {
+        "relation_type": "cites_only",
+        "implementation_origin": "unknown",
+        "status": "confirmed",
+        "implementation_scope": "确认 CITATION.bib 指向该早期报告；未逐项核对当前代码与2019年报告的方法版本。",
+        "evidence": [
+          {
+            "evidence_id": "e11",
+            "location": "CITATION.bib: 全文",
+            "summary": "引用文件列出2019年 GERAD 技术报告、三位作者及 G-2019-36 链接，与 README 的2021年引用属于不同版本线索。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "阅读报告全文并比较2019、2021及当前代码版本，确定具体实现继承关系。"
+        ]
+      },
+      "paper_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "报告摘要明确研究线性优化内点算法。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "https://www.gerad.ca/fr/papers/G-2019-36 — 标题、作者、摘要、出版日期",
+              "summary": "GERAD 页面确认报告标题、三位作者和2019年6月出版信息；摘要描述抽象线性代数、Netlib 及电力系统实例。",
+              "basis": "observed",
+              "source_version": "G-2019-36"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "报告身份由发布机构页面支持。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "https://www.gerad.ca/fr/papers/G-2019-36 — 标题、作者、摘要、出版日期",
+              "summary": "GERAD 页面确认报告标题、三位作者和2019年6月出版信息；摘要描述抽象线性代数、Netlib 及电力系统实例。",
+              "basis": "observed",
+              "source_version": "G-2019-36"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "只读取摘要中的数据名称，未读取实例清单。",
+          "evidence": [],
+          "pending_checks": [
+            "核对报告数据版本及与后续论文的差异。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "未阅读2019年报告正文。",
+          "evidence": [],
+          "pending_checks": [
+            "阅读方法及实验设置。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "未读取该版本结果表及记录。",
+          "evidence": [],
+          "pending_checks": [
+            "核对原报告结果与代码版本。"
+          ]
+        }
+      },
+      "venue_match": {
+        "status": "fail",
+        "reason": "当前对象是 GERAD 技术报告，非指定期刊正式版本。",
+        "evidence": [
+          {
+            "evidence_id": "e12",
+            "location": "https://www.gerad.ca/fr/papers/G-2019-36 — 标题、作者、摘要、出版日期",
+            "summary": "GERAD 页面确认报告标题、三位作者和2019年6月出版信息；摘要描述抽象线性代数、Netlib 及电力系统实例。",
+            "basis": "observed",
+            "source_version": "G-2019-36"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "fail",
+        "reason": "该报告出版于2019年，不属于2020至2025年的输入集合。",
+        "evidence": [
+          {
+            "evidence_id": "e12",
+            "location": "https://www.gerad.ca/fr/papers/G-2019-36 — 标题、作者、摘要、出版日期",
+            "summary": "GERAD 页面确认报告标题、三位作者和2019年6月出版信息；摘要描述抽象线性代数、Netlib 及电力系统实例。",
+            "basis": "observed",
+            "source_version": "G-2019-36"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e12",
+          "location": "https://www.gerad.ca/fr/papers/G-2019-36 — 标题、作者、摘要、出版日期",
+          "summary": "GERAD 页面确认报告标题、三位作者和2019年6月出版信息；摘要描述抽象线性代数、Netlib 及电力系统实例。",
+          "basis": "observed",
+          "source_version": "G-2019-36"
+        }
+      ],
+      "pending_checks": [
+        "确认旧 CITATION.bib 是否仅为未更新引用；不得将其报告年份套用于期刊版本。"
+      ]
+    }
+  ],
+  "dataset_hints": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "Tulip 内置小型 LP 实例：lpex_opt、lpex_inf、lpex_ubd",
+        "url": null,
+        "persistent_id": null,
+        "version": "本次固定源码快照内版本"
+      },
+      "identity_status": "confirmed",
+      "usage_summary": "合成最优、不可行和无界 LP，用于解与证书回归验证；未确认属于论文实验数据。",
+      "paper_refs": [],
+      "access_notes": [
+        "三个 MPS 文件已包含在快照中，直接读取，无需下载。",
+        "没有单独的数据发行标识；未做数据再分发许可判断。"
+      ],
+      "dataset_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "数据直接编码线性优化问题。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "examples/dat/lpex_opt.mps; examples/dat/lpex_inf.mps; examples/dat/lpex_ubd.mps",
+              "summary": "完整读取三个 MPS：有界例约束确定解(1/2,1/2)；不可行例增加 x2=1；无界例沿(1,1)保持等式且降低目标。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "文件直接位于固定快照，身份和使用路径可追溯。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "examples/dat/lpex_opt.mps; examples/dat/lpex_inf.mps; examples/dat/lpex_ubd.mps",
+              "summary": "完整读取三个 MPS：有界例约束确定解(1/2,1/2)；不可行例增加 x2=1；无界例沿(1,1)保持等式且降低目标。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "pass",
+          "reason": "已核对全部三个文件的系数与注释模型，未涉及外部观测数据真实性。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "examples/dat/lpex_opt.mps; examples/dat/lpex_inf.mps; examples/dat/lpex_ubd.mps",
+              "summary": "完整读取三个 MPS：有界例约束确定解(1/2,1/2)；不可行例增加 x2=1；无界例沿(1,1)保持等式且降低目标。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "method_rigor": {
+          "status": "not_applicable",
+          "reason": "本对象是直接列出系数的三个教学合成实例，没有统计采样或数据估计方法需要评估。",
+          "evidence": [],
+          "pending_checks": []
+        },
+        "result_reliability": {
+          "status": "not_applicable",
+          "reason": "此对象仅为输入实例，求解输出在 workflow 中评估。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "e6",
+          "location": "examples/dat/lpex_opt.mps; examples/dat/lpex_inf.mps; examples/dat/lpex_ubd.mps",
+          "summary": "完整读取三个 MPS：有界例约束确定解(1/2,1/2)；不可行例增加 x2=1；无界例沿(1,1)保持等式且降低目标。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    {
+      "dataset_id": "data_2",
+      "dataset_identity": {
+        "name": "H. Mittelmann barrier linear programming benchmark",
+        "url": "http://plato.asu.edu/ftp/lpbar.html",
+        "persistent_id": null,
+        "version": null
+      },
+      "identity_status": "unconfirmed",
+      "usage_summary": "paper_1 通用 LP 性能实验的数据来源线索；尚未核对该论文实际选用的实例集合。",
+      "paper_refs": [
+        "paper_1"
+      ],
+      "access_notes": [
+        "论文提供网页链接；本轮未打开数据源页面、未下载数据。",
+        "历史版本、下载条件和授权范围未知。"
+      ],
+      "dataset_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "论文将该集合明确用于线性规划求解器性能评测。",
+          "evidence": [
+            {
+              "evidence_id": "e13",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — Abstract、Notes 5–6",
+              "summary": "论文声明使用 Mittelmann barrier LP benchmark，并链接 lpbar.html 与 mtanneau/LPBenchmarks。",
+              "basis": "declared",
+              "source_version": "期刊正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "unknown",
+          "reason": "来源链接可从论文追溯，但尚未直接核对数据源。",
+          "evidence": [],
+          "pending_checks": [
+            "访问基准主页及 LPBenchmarks，确认原始来源与历史版本。"
+          ]
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "没有实例清单、校验和或转换说明。",
+          "evidence": [],
+          "pending_checks": [
+            "固定论文使用的实例集合及处理步骤。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "尚未核验基准选样、排除条件及预处理方法。",
+          "evidence": [],
+          "pending_checks": [
+            "阅读论文实验设置和基准构建说明。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "尚未核验参考目标值或用于判断求解成功的基准记录。",
+          "evidence": [],
+          "pending_checks": [
+            "核对参考解、容差及失败分类。"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "e13",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — Abstract、Notes 5–6",
+          "summary": "论文声明使用 Mittelmann barrier LP benchmark，并链接 lpbar.html 与 mtanneau/LPBenchmarks。",
+          "basis": "declared",
+          "source_version": "期刊正式版本"
+        }
+      ],
+      "pending_checks": [
+        "不能将目前可下载版本直接视为论文原始数据版本。"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "e1",
+      "location": "src/IPM/HSD/HSD.jl:77–203; src/IPM/HSD/step.jl:10–150",
+      "summary": "代码计算原始、对偶和间隙残差，判断最优性及不可行性证书，并实现正则化、预测校正和额外中心性校正。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e2",
+      "location": "README.md: Citing Tulip.jl; Project.toml: name/version/authors; LICENSE.md:1–7",
+      "summary": "README 引用目标期刊论文；Project.toml 标注 Tulip 0.9.8 和 Mathieu Tanneau；许可文件开头声明 Mathieu Tanneau 版权及 MPL 2.0。",
+      "basis": "declared",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e14",
+      "location": "README.md: 开头、Usage; src/KKT/KKT.jl: 抽象接口及后端 include; test/examples.jl",
+      "summary": "README 声明线性优化和 JuMP/MOI 使用方式；代码定义可扩展 KKT 接口并加载 Dense、Cholmod、LDLFactorizations、Krylov 后端；示例测试选择 HSD/MPC。",
+      "basis": "observed",
+      "source_version": null
+    }
+  ],
+  "scan_scope": [
+    "在指定快照根目录通过 rg --files 扫描文件名；未使用 Git 或线上默认分支推断源码版本。扫描不表示读取全部文件。",
+    "全文读取 README.md、CITATION.bib、Project.toml、app/README.md、app/Project.toml、app/src/TulipCL.jl；LICENSE.md 仅读取前25行。",
+    "全文读取 test/runtests.jl、test/examples.jl、test/IPM/HSD.jl、examples/optimal.jl、examples/optimal_other_type.jl、examples/infeasible.jl、examples/unbounded.jl。",
+    "全文读取 examples/dat/lpex_opt.mps、lpex_inf.mps、lpex_ubd.mps；未读取 lpex_freevars.mps。",
+    "读取 docs/src/manual/IPM/HSD.md、MPC.md；对 src/IPM/HSD/HSD.jl、step.jl 和 src/KKT/KKT.jl 做关键字检索，进一步读取 HSD.jl 的77–330行、step.jl 的1–175行、KKT.jl 的125–末尾；读取 src/Interfaces/tulip_julia_api.jl 前100行。",
+    "访问出版社 DOI 页面，核对身份、摘要、代码及实验来源链接；正式版主体受订阅预览限制。",
+    "按论文标题加 pdf 定向搜索；搜索结果仅用于定位来源，未当作阅读全文。",
+    "访问 arXiv:2006.08814 元数据页及 GERAD G-2019-36 页面；未阅读两者 PDF 正文。",
+    "打开 Edinburgh 机构存档 ALT2020_MPC_Tulip.pdf，核对封面版本及部分引言、HSD、6.1–6.3和Section 7概述；检索返回部分Table 4及附表片段，未完整阅读42页PDF或全部结果表。",
+    "未安装依赖、构建环境、运行实验或测试；未下载基准数据，未访问外部实验仓库内容。"
+  ],
+  "pending_checks": [
+    "当前快照0.9.8与论文实验版本尚未对齐；不得把现有接口或参数直接当作论文原始配置。",
+    "README 与 CITATION.bib 引用不同年代版本，已分别保留；需进一步确认演化关系。",
+    "论文结构化 DER、两阶段随机规划及高精度实验尚未完成输入、入口和结果的逐项核验；外部 UnitBlockAngular.jl、DER_experiments、TSSP 和 LPBenchmarks 是后续重点。",
+    "2019报告的 Netlib 数据线索尚未展开；本轮数据和workflow列表不是穷尽清单。",
+    "app 安装说明与根项目 Julia 兼容要求存在年代差异，且默认包解析可能不使用固定快照；后续准备必须显式固定源码及依赖。",
+    "正式版全文未取得，作者接收稿仅部分阅读；章节和结果关联需在选定论文版本内进一步确认。",
+    "所有检查均为静态初查，未证明运行成功、科研质量、许可准入或实验复现。"
+  ]
+}

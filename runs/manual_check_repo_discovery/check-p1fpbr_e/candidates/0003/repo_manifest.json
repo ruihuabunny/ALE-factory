@@ -1,0 +1,874 @@
+{
+  "schema_version": "0.2",
+  "repo_identity": {
+    "source_id": "github:141054031",
+    "repo_url": "https://github.com/jump-dev/Hypatia.jl",
+    "owner": "jump-dev",
+    "name": "Hypatia.jl"
+  },
+  "commit_sha": "ed71586afceb54743aaad87a3a7efe5bdc7fa73f",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/check-p1fpbr_e-mtlbsbhp/0003/snapshot/jump-dev-Hypatia.jl-ed71586",
+  "discovered_at": "2026-09-20T07:08:31.587952Z",
+  "readme_files": [
+    "README.md",
+    "benchmarks/natvsext/README.md",
+    "benchmarks/stepper/README.md"
+  ],
+  "dependency_files": [
+    "Project.toml",
+    "docs/Project.toml",
+    "examples/Project.toml"
+  ],
+  "license_files": [
+    "LICENSE.md"
+  ],
+  "collection_scope": [
+    "Verified repository identity and default-branch commit through the GitHub API.",
+    "Downloaded and extracted the archive at that full commit SHA.",
+    "Recursively inventoried README, dependency/build and license filenames; did not read their contents or follow directory symlinks."
+  ],
+  "collection_status": "complete",
+  "collection_pending_checks": [],
+  "analysis": {
+    "schema_version": "0.2",
+    "repo_summary": "Hypatia.jl 是 Julia 通用锥优化内点求解器。固定快照实现锥、模型、求解器、步进策略、线性代数及 MathOptInterface 接口，并提供原生和 JuMP 应用实例。可见科研流程包括步进增强策略对比、自然锥形式与扩展形式对比。当前包版本为 0.10.2，不能直接视为论文使用的历史实验版本。",
+    "repo_probe": {
+      "topic_relevance": {
+        "status": "pass",
+        "reason": "仓库用途和已读实现均涉及锥优化，符合 optimisation。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "src/Hypatia.jl — 模块定义及 include 列表",
+            "summary": "入口加载线性代数、PolyUtils、Cones、Models、Solvers 和 MathOptInterface 实现。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "source_reliability": {
+        "status": "pass",
+        "reason": "固定快照的包标识、引用及外部正式论文身份一致；此判断限于来源可追溯性。",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "Project.toml — 包元数据及 compat",
+            "summary": "包名 Hypatia，repo 指向 jump-dev/Hypatia.jl，版本 0.10.2，Julia 兼容要求为 1.10。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e3",
+            "location": "README.md — Citing Hypatia",
+            "summary": "项目将 Solving natural conic formulations with Hypatia.jl 称为求解器论文，将 Performance enhancements for a generic conic interior point algorithm 称为算法论文，并提供正式 DOI。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "逐文件核对第三方改编部分与 LICENSE.md 的对应范围。"
+        ]
+      },
+      "data_reliability": {
+        "status": "unknown",
+        "reason": "已定位实例生成机制和 CBLIB 文件选择，但未完整审计所有应用数据、版本和历史实例集合。",
+        "evidence": [],
+        "pending_checks": [
+          "核对全部实际启用实例的数据来源、校验和及处理方法。",
+          "比较当前实例集合与论文历史实验集合。"
+        ]
+      },
+      "method_rigor": {
+        "status": "unknown",
+        "reason": "已检查部分步进实现、实验选项和统计处理；未完成算法公式与代码的逐项核对，且基准默认配置与历史论文条件存在差异。",
+        "evidence": [],
+        "pending_checks": [
+          "核对锥 oracle、步进计算和终止证书。",
+          "审查额外参数变体对统计分组和排序的影响。"
+        ]
+      },
+      "result_reliability": {
+        "status": "unknown",
+        "reason": "建立了步进基准与论文结果的静态对应，但未读取历史原始结果或运行实验；当前版本不能直接承接论文数值结论。",
+        "evidence": [],
+        "pending_checks": [
+          "获取并核对历史 CSV、生成版本及实例清单。",
+          "核验当前配置与论文配置之间的差异。"
+        ]
+      }
+    },
+    "candidate_workflows": [
+      {
+        "workflow_info": {
+          "workflow_id": "workflow_1",
+          "name": "锥优化内点步进策略对比",
+          "summary": "比较基础预测／居中步骤及邻域放宽、三阶调整、曲线搜索和组合方向对求解状态、迭代次数和时间的影响。",
+          "entrypoint": "benchmarks/stepper/run.jl",
+          "paper_refs": [
+            "paper_1"
+          ],
+          "dataset_refs": [
+            "data_1"
+          ],
+          "paper_result_refs": [
+            {
+              "paper_id": "paper_1",
+              "location": "Section 7.2–7.3，Table 3，Figure 4",
+              "summary": "论文比较五种步进策略；当前运行脚本和分析函数对应同类汇总及 basic/comb 性能剖面。确认的是流程关联，尚未确认当前版本能够重现表图数值。",
+              "status": "confirmed",
+              "evidence": [
+                {
+                  "evidence_id": "e4",
+                  "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — Sections 7.2–7.3",
+                  "summary": "论文将实验脚本定位到 benchmarks/stepper，使用 Hypatia 0.5.2-patch、Julia 1.7；Table 3 和 Figure 4 比较步进策略。",
+                  "basis": "declared",
+                  "source_version": "期刊正式版本，15:53–101，2023"
+                },
+                {
+                  "evidence_id": "e5",
+                  "location": "benchmarks/stepper/analyze.jl — preprocess_df、make_agg_tables、make_perf_profiles",
+                  "summary": "读取 raw/bench.csv，仅保留 various 集合，按求解状态计算收敛集合、移位几何均值及性能剖面，输出 analysis 下的 CSV 和 TeX。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "用历史原始 CSV 核对 Table 3 和 Figure 4 的生成结果。",
+                "确认当前实例集合、求解器选项和统计集合与论文一致。"
+              ]
+            }
+          ],
+          "inputs": [
+            "examples/Examples.jl 汇集的 native 和 JuMP 测试实例。",
+            "compile 和 various 实例集合，Float64。",
+            "basic、prox、toa、curve、comb，以及默认启用的八个邻域参数变体。",
+            "CBLIB 十个指定 .cbf.gz 文件；其他应用数据尚未完整核查。"
+          ],
+          "expected_outputs": [
+            "benchmarks/stepper/raw/bench.csv：状态、目标值、残差、迭代次数、求解时间和子步骤计时。",
+            "benchmarks/stepper/analysis/stats/agg.csv 及 analysis/tex/agg.tex。",
+            "analysis/csvs 下的成对性能剖面和 basic/comb 对比数据。"
+          ],
+          "requires_gpu": false,
+          "requires_physical_experiment": false,
+          "requires_login_at_runtime": null,
+          "requires_live_service_at_runtime": null,
+          "preparation_notes": [
+            "需准备 Julia、Hypatia 及 README 列出的实验依赖；本轮未安装。",
+            "Project.toml 要求 Julia 1.10，历史说明使用 Julia 1.7 和 Hypatia 0.5.2-patch，应明确选择当前快照实验还是历史结果复核。",
+            "CBLIB 数据需预先放入配置目录；目录不存在时 various 中的 CBLIB 实例会变为空。",
+            "运行前需协调 run.jl 的十三种配置与 analyze.jl 默认五种配置之间的差异。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "benchmarks/stepper/run.jl — stepper_options、inst_sets 和测试循环",
+              "summary": "使用 Float64 的 PredOrCentStepper 和 CombinedStepper，启用十三种配置及 compile/various 集合，设置 10000 次迭代和 10000 秒限制，调用 Examples.run_instance_set 写入 bench.csv。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e7",
+              "location": "examples/benchmark_utils.jl — setup_benchmark_dataframe、run_instance_set",
+              "summary": "结果表包含维度、状态、目标值、残差、迭代数及计时；实例循环调用 run_instance 并逐条写入 CSV。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e8",
+              "location": "benchmarks/stepper/run.jl；examples/native_utils.jl — run_instance；examples/JuMP_utils.jl — setup_model",
+              "summary": "已读路径通过本地 Julia 数值模型和求解器执行，支持 CPU 计算，不涉及物理测量；未完整审计全部实例的运行时外部访问。",
+              "basis": "inferred",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e5",
+              "location": "benchmarks/stepper/analyze.jl — preprocess_df、make_agg_tables、make_perf_profiles",
+              "summary": "读取 raw/bench.csv，仅保留 various 集合，按求解状态计算收敛集合、移位几何均值及性能剖面，输出 analysis 下的 CSV 和 TeX。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "分析脚本 enhancements 默认只列五种策略，预处理未显式剔除额外八种配置；需核验排序、every_conv 和失败上界计算是否受到影响。",
+            "逐例核对测试断言、随机数版本、容差和论文实例数量。",
+            "核查全部实例的网络与登录需求；当前不作离线运行保证。",
+            "未执行该流程，也未验证依赖兼容性。"
+          ]
+        },
+        "workflow_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "明确评测锥优化内点算法的计算性能。",
+            "evidence": [
+              {
+                "evidence_id": "e6",
+                "location": "benchmarks/stepper/run.jl — stepper_options、inst_sets 和测试循环",
+                "summary": "使用 Float64 的 PredOrCentStepper 和 CombinedStepper，启用十三种配置及 compile/various 集合，设置 10000 次迭代和 10000 秒限制，调用 Examples.run_instance_set 写入 bench.csv。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "快照内具有明确入口、结果写入和分析实现，可追溯到具体文件。",
+            "evidence": [
+              {
+                "evidence_id": "e7",
+                "location": "examples/benchmark_utils.jl — setup_benchmark_dataframe、run_instance_set",
+                "summary": "结果表包含维度、状态、目标值、残差、迭代数及计时；实例循环调用 run_instance 并逐条写入 CSV。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "输入选择机制可见，但缺失外部目录会改变实际实例集合，尚未核对完整性。",
+            "evidence": [],
+            "pending_checks": [
+              "记录最终实例清单及外部文件校验和。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "编译预热、随机种子和统计处理已有实现；默认运行配置与分析配置不一致，需进一步检查统计有效性。",
+            "evidence": [],
+            "pending_checks": [
+              "固定比较策略集合，并检查失败处理、实例对齐和容差。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "可定位论文结果和预期输出，但尚未核对原始结果，也未验证当前配置输出。",
+            "evidence": [],
+            "pending_checks": [
+              "核对历史 CSV 和论文表图，再评估当前版本差异。"
+            ]
+          }
+        }
+      },
+      {
+        "workflow_info": {
+          "workflow_id": "workflow_2",
+          "name": "D-optimal 设计的自然形式与扩展形式对比",
+          "summary": "以随机生成的信息矩阵为输入，比较 logdet/rootdet 自然锥形式及扩展形式在 Hypatia 和可选 MOSEK 下的规模与计算性能。",
+          "entrypoint": "benchmarks/natvsext/run.jl",
+          "paper_refs": [
+            "paper_2"
+          ],
+          "dataset_refs": [],
+          "paper_result_refs": [],
+          "inputs": [
+            "examples/doptimaldesign/JuMP_benchmark.jl 中的 q、p、n、n_max 及目标形式配置。",
+            "q=3 的预热实例及 q=50 至 1000 的分段尺寸序列，p=n=2q、n_max=5。",
+            "由 randn(q,p) 生成的矩阵 V；JuMP setup_model 默认重置随机种子为 1。",
+            "nat、extEP、extSEP 形式与选定求解器。"
+          ],
+          "expected_outputs": [
+            "benchmarks/natvsext/raw/bench.csv：模型维度、求解状态、目标值及计时等。",
+            "后处理脚本引用 analysis/stats 下按示例命名的宽表及 analysis/csvs 下的绘图数据；完整分析逻辑尚未审阅。"
+          ],
+          "requires_gpu": false,
+          "requires_physical_experiment": false,
+          "requires_login_at_runtime": null,
+          "requires_live_service_at_runtime": null,
+          "preparation_notes": [
+            "run.jl 的 inst_sets 和 JuMP_examples 默认全部注释，需要选择 doptimaldesign 和相应形式／求解器。",
+            "脚本直接导入 MosekTools 和 ECOS；需准备依赖并核验 MOSEK 许可配置。",
+            "这是计算实验，不需要开展实际实验设计中的物理试验。",
+            "当前脚本配置为 16 线程、1800 秒优化器时限和 8 GiB 空闲内存阈值；这些不是可行性或总运行时间保证。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "benchmarks/natvsext/run.jl — 求解器选项、inst_sets、JuMP_examples 及实例循环",
+              "summary": "脚本配置 Hypatia、MOSEK、ECOS 和进程资源限制；自然形式论文对应的实例与形式列表默认全部注释，选择后可生成 bench.csv。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e10",
+              "location": "examples/doptimaldesign/JuMP.jl — build；examples/doptimaldesign/JuMP_benchmark.jl；examples/JuMP_utils.jl — setup_model",
+              "summary": "D-optimal 模型由 randn 矩阵构造 logdet/rootdet 等锥约束；基准定义 nat、extEP、extSEP 和尺寸序列，公共建模函数默认 Random.seed!(1)。这是 CPU 可执行的数值模拟。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e11",
+              "location": "benchmarks/natvsext/README.md — Choose examples",
+              "summary": "说明自然形式论文、谱函数论文和 WSOS 论文共用该基准框架，用户需分别取消注释所需实例及形式。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "读取正式论文正文和补充材料，定位 D-optimal 结果表图及精确参数。",
+            "检查完整 spawn_instance、形式转换及 natvsext/analyze.jl。",
+            "核对当前与历史求解器 API 兼容性及 MOSEK 许可是否依赖在线服务。",
+            "随机生成输入无需另造外部数据集对象；仍需固定 RNG 和依赖版本。"
+          ]
+        },
+        "workflow_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "比较同一凸优化问题的锥建模方式和求解性能，符合 optimisation。",
+            "evidence": [
+              {
+                "evidence_id": "e10",
+                "location": "examples/doptimaldesign/JuMP.jl — build；examples/doptimaldesign/JuMP_benchmark.jl；examples/JuMP_utils.jl — setup_model",
+                "summary": "D-optimal 模型由 randn 矩阵构造 logdet/rootdet 等锥约束；基准定义 nat、extEP、extSEP 和尺寸序列，公共建模函数默认 Random.seed!(1)。这是 CPU 可执行的数值模拟。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "模型和实例配置均能在指定快照定位；流程关联还得到基准说明支持。",
+            "evidence": [
+              {
+                "evidence_id": "e11",
+                "location": "benchmarks/natvsext/README.md — Choose examples",
+                "summary": "说明自然形式论文、谱函数论文和 WSOS 论文共用该基准框架，用户需分别取消注释所需实例及形式。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "data_reliability": {
+            "status": "pass",
+            "reason": "限定于该 D-optimal 候选：输入矩阵生成方法、尺寸及默认种子明确；不保证跨 Julia 版本随机流一致。",
+            "evidence": [
+              {
+                "evidence_id": "e10",
+                "location": "examples/doptimaldesign/JuMP.jl — build；examples/doptimaldesign/JuMP_benchmark.jl；examples/JuMP_utils.jl — setup_model",
+                "summary": "D-optimal 模型由 randn 矩阵构造 logdet/rootdet 等锥约束；基准定义 nat、extEP、extSEP 和尺寸序列，公共建模函数默认 Random.seed!(1)。这是 CPU 可执行的数值模拟。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "比较历史输入矩阵或固定随机流版本。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "已读模型约束及基准参数，但尚未逐项验证扩展形式等价性和跨求解器条件公平性。",
+            "evidence": [],
+            "pending_checks": [
+              "核对转换后的目标值、约束和容差。",
+              "选择实际运行配置后审查完整计算流程。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "尚未定位正式论文中的对应表图，默认脚本也未启用任何实例。",
+            "evidence": [],
+            "pending_checks": [
+              "建立正式结果位置、实例及输出列之间的对应关系。"
+            ]
+          }
+        }
+      }
+    ],
+    "paper_hints": [
+      {
+        "paper_id": "paper_1",
+        "paper_identity": {
+          "title": "Performance enhancements for a generic conic interior point algorithm",
+          "url": "https://link.springer.com/article/10.1007/s12532-022-00226-0",
+          "doi": "10.1007/s12532-022-00226-0",
+          "arxiv_id": "2107.04262",
+          "version": "期刊正式版本，15:53–101",
+          "authors": [
+            "Chris Coey",
+            "Lea Kapelevich",
+            "Juan Pablo Vielma"
+          ],
+          "publication_venue": "Mathematical Programming Computation",
+          "publication_year": 2023
+        },
+        "identity_status": "confirmed",
+        "research_problem": "提高通用锥优化内点法的实际计算效率。",
+        "contribution_summary": "作者提出邻域放宽、三阶调整、曲线搜索及组合方向增强，并以计算基准评估。",
+        "repo_relation": {
+          "relation_type": "implements",
+          "implementation_origin": "author",
+          "status": "confirmed",
+          "implementation_scope": "已核对预测／居中和组合步进实现及配套比较脚本；不表示覆盖全部证明、oracle 或历史实验条件。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "src/Solvers/steppers/predorcent.jl — 构造器、load 和 step 前部；src/Solvers/steppers/combined.jl — 构造器、load 和 step 前部",
+              "summary": "实现调整与曲线搜索选项，以及预测、居中及相应调整方向的数据结构和计算入口；文件版权署名含 Coey、Kapelevich。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e13",
+              "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — Section 7.2、Notes 1",
+              "summary": "作者将算法及基准归于 Hypatia，并链接 chriscoey/Hypatia.jl；结合快照中的作者署名和引用，支持作者实现来源。",
+              "basis": "inferred",
+              "source_version": "期刊正式版本，15:53–101，2023"
+            }
+          ],
+          "pending_checks": [
+            "核对历史仓库地址迁移及论文版本对应的代码差异。",
+            "逐项验证算法公式与当前实现。"
+          ]
+        },
+        "paper_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "论文直接研究锥优化算法。",
+            "evidence": [
+              {
+                "evidence_id": "e14",
+                "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — Sections 1.3–1.4",
+                "summary": "论文研究通用锥内点法的步进增强及计算性能。",
+                "basis": "observed",
+                "source_version": "期刊正式版本，15:53–101，2023"
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "出版社提供可核对的作者、DOI 和规范引用。",
+            "evidence": [
+              {
+                "evidence_id": "e15",
+                "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — 标题、作者、About this article",
+                "summary": "Coey、Kapelevich、Vielma；Mathematical Programming Computation 15:53–101 (2023)，DOI 10.1007/s12532-022-00226-0；在线发表于 2022 年。",
+                "basis": "observed",
+                "source_version": "期刊正式版本，15:53–101，2023"
+              }
+            ],
+            "pending_checks": []
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "已读实验方法说明，但未检查全部实例来源及原始数据。",
+            "evidence": [],
+            "pending_checks": [
+              "核对实例清单、外部数据和历史结果 CSV。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "阅读了增强策略和实验方法章节；尚未检查全部推导及实例相关容差的影响。",
+            "evidence": [],
+            "pending_checks": [
+              "复核数学假设、三阶 oracle 及比较条件。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "结果位置与脚本有关联，但未独立核验原始统计数据。",
+            "evidence": [],
+            "pending_checks": [
+              "审查失败处理及表图统计的可追溯性。"
+            ]
+          }
+        },
+        "venue_match": {
+          "status": "pass",
+          "reason": "正式版本属于指定期刊。",
+          "evidence": [
+            {
+              "evidence_id": "e15",
+              "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — 标题、作者、About this article",
+              "summary": "Coey、Kapelevich、Vielma；Mathematical Programming Computation 15:53–101 (2023)，DOI 10.1007/s12532-022-00226-0；在线发表于 2022 年。",
+              "basis": "observed",
+              "source_version": "期刊正式版本，15:53–101，2023"
+            }
+          ],
+          "pending_checks": []
+        },
+        "year_match": {
+          "status": "pass",
+          "reason": "规范卷期年份 2023 属于允许集合；未以在线发表年替代卷期年。",
+          "evidence": [
+            {
+              "evidence_id": "e15",
+              "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — 标题、作者、About this article",
+              "summary": "Coey、Kapelevich、Vielma；Mathematical Programming Computation 15:53–101 (2023)，DOI 10.1007/s12532-022-00226-0；在线发表于 2022 年。",
+              "basis": "observed",
+              "source_version": "期刊正式版本，15:53–101，2023"
+            }
+          ],
+          "pending_checks": []
+        },
+        "evidence": [
+          {
+            "evidence_id": "e15",
+            "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — 标题、作者、About this article",
+            "summary": "Coey、Kapelevich、Vielma；Mathematical Programming Computation 15:53–101 (2023)，DOI 10.1007/s12532-022-00226-0；在线发表于 2022 年。",
+            "basis": "observed",
+            "source_version": "期刊正式版本，15:53–101，2023"
+          },
+          {
+            "evidence_id": "e16",
+            "location": "README.md — papers 列表",
+            "summary": "将算法论文链接至 arXiv:2107.04262，并说明其涉及算法和增强步进程序；未在本轮核对该预印本的修订版本。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "需要历史复核时，进一步确认预印本修订与正式版本差异。"
+        ]
+      },
+      {
+        "paper_id": "paper_2",
+        "paper_identity": {
+          "title": "Solving Natural Conic Formulations with Hypatia.jl",
+          "url": "https://pubsonline.informs.org/doi/10.1287/ijoc.2022.1202",
+          "doi": "10.1287/ijoc.2022.1202",
+          "arxiv_id": "2005.01136",
+          "version": "期刊正式版本，34(5):2686–2699",
+          "authors": [
+            "Chris Coey",
+            "Lea Kapelevich",
+            "Juan Pablo Vielma"
+          ],
+          "publication_venue": "INFORMS Journal on Computing",
+          "publication_year": 2022
+        },
+        "identity_status": "confirmed",
+        "research_problem": "考察支持更广泛锥类型的自然形式是否比标准锥扩展形式更高效。",
+        "contribution_summary": "作者介绍 Hypatia，并对七类应用构造自然和扩展形式，报告求解时间与内存方面的比较。",
+        "repo_relation": {
+          "relation_type": "implements",
+          "implementation_origin": "author",
+          "status": "confirmed",
+          "implementation_scope": "快照保留论文所述求解器及自然／扩展形式比较框架；本轮具体核对 D-optimal 模型和实例配置，未确认历史实验全覆盖。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "README.md — Citing Hypatia",
+              "summary": "项目将 Solving natural conic formulations with Hypatia.jl 称为求解器论文，将 Performance enhancements for a generic conic interior point algorithm 称为算法论文，并提供正式 DOI。",
+              "basis": "declared",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e10",
+              "location": "examples/doptimaldesign/JuMP.jl — build；examples/doptimaldesign/JuMP_benchmark.jl；examples/JuMP_utils.jl — setup_model",
+              "summary": "D-optimal 模型由 randn 矩阵构造 logdet/rootdet 等锥约束；基准定义 nat、extEP、extSEP 和尺寸序列，公共建模函数默认 Random.seed!(1)。这是 CPU 可执行的数值模拟。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e17",
+              "location": "https://pubsonline.informs.org/doi/10.1287/ijoc.2022.1202 — Abstract、Supplemental Material",
+              "summary": "作者介绍其 Hypatia 求解器和七类应用比较，并提供 INFORMSJoC/2021.0177 软件档案链接。",
+              "basis": "declared",
+              "source_version": "期刊正式版本，34(5):2686–2699，2022"
+            }
+          ],
+          "pending_checks": [
+            "比较 IJOC 软件档案与指定快照，明确历史实验覆盖及版本差异。"
+          ]
+        },
+        "paper_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "研究凸优化的锥表示和求解性能，符合主题。",
+            "evidence": [
+              {
+                "evidence_id": "e17",
+                "location": "https://pubsonline.informs.org/doi/10.1287/ijoc.2022.1202 — Abstract、Supplemental Material",
+                "summary": "作者介绍其 Hypatia 求解器和七类应用比较，并提供 INFORMSJoC/2021.0177 软件档案链接。",
+                "basis": "declared",
+                "source_version": "期刊正式版本，34(5):2686–2699，2022"
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "正式出版社元数据与快照引用一致；另已核对同题 arXiv v5 身份，未将预印本年份作为正式年份。",
+            "evidence": [
+              {
+                "evidence_id": "e18",
+                "location": "https://pubsonline.informs.org/doi/10.1287/ijoc.2022.1202 — 作者、Volume/Issue、Cite as",
+                "summary": "出版社规范引用列出 Coey、Kapelevich、Vielma，INFORMS Journal on Computing 34(5):2686–2699 (2022)，DOI 10.1287/ijoc.2022.1202。",
+                "basis": "observed",
+                "source_version": "期刊正式版本，34(5):2686–2699，2022"
+              }
+            ],
+            "pending_checks": []
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "本轮主要读取元数据与摘要，未检查七类应用的完整数据来源。",
+            "evidence": [],
+            "pending_checks": [
+              "阅读正文、软件档案及数据说明。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "未审阅正式正文中的形式等价性推导和全部比较条件。",
+            "evidence": [],
+            "pending_checks": [
+              "核查建模变换、求解器设置和资源限制。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "摘要报告性能优势，但本轮未核查结果表图和原始记录。",
+            "evidence": [],
+            "pending_checks": [
+              "定位 D-optimal 及其他应用结果并对应原始输出。"
+            ]
+          }
+        },
+        "venue_match": {
+          "status": "fail",
+          "reason": "该正式版本发表于 INFORMS Journal on Computing，不属于指定的 Mathematical Programming Computation；作为辅助论文保留。",
+          "evidence": [
+            {
+              "evidence_id": "e18",
+              "location": "https://pubsonline.informs.org/doi/10.1287/ijoc.2022.1202 — 作者、Volume/Issue、Cite as",
+              "summary": "出版社规范引用列出 Coey、Kapelevich、Vielma，INFORMS Journal on Computing 34(5):2686–2699 (2022)，DOI 10.1287/ijoc.2022.1202。",
+              "basis": "observed",
+              "source_version": "期刊正式版本，34(5):2686–2699，2022"
+            }
+          ],
+          "pending_checks": []
+        },
+        "year_match": {
+          "status": "pass",
+          "reason": "正式引用年份 2022 属于允许集合。",
+          "evidence": [
+            {
+              "evidence_id": "e18",
+              "location": "https://pubsonline.informs.org/doi/10.1287/ijoc.2022.1202 — 作者、Volume/Issue、Cite as",
+              "summary": "出版社规范引用列出 Coey、Kapelevich、Vielma，INFORMS Journal on Computing 34(5):2686–2699 (2022)，DOI 10.1287/ijoc.2022.1202。",
+              "basis": "observed",
+              "source_version": "期刊正式版本，34(5):2686–2699，2022"
+            }
+          ],
+          "pending_checks": []
+        },
+        "evidence": [
+          {
+            "evidence_id": "e18",
+            "location": "https://pubsonline.informs.org/doi/10.1287/ijoc.2022.1202 — 作者、Volume/Issue、Cite as",
+            "summary": "出版社规范引用列出 Coey、Kapelevich、Vielma，INFORMS Journal on Computing 34(5):2686–2699 (2022)，DOI 10.1287/ijoc.2022.1202。",
+            "basis": "observed",
+            "source_version": "期刊正式版本，34(5):2686–2699，2022"
+          },
+          {
+            "evidence_id": "e17",
+            "location": "https://pubsonline.informs.org/doi/10.1287/ijoc.2022.1202 — Abstract、Supplemental Material",
+            "summary": "作者介绍其 Hypatia 求解器和七类应用比较，并提供 INFORMSJoC/2021.0177 软件档案链接。",
+            "basis": "declared",
+            "source_version": "期刊正式版本，34(5):2686–2699，2022"
+          },
+          {
+            "evidence_id": "e19",
+            "location": "https://arxiv.org/abs/2005.01136 — 标题、作者、Submission history",
+            "summary": "同题同作者预印本最新列示版本为 v5，修订日期 2021-07-09；该日期不用于正式论文年份匹配。",
+            "basis": "observed",
+            "source_version": "arXiv:2005.01136v5"
+          }
+        ],
+        "pending_checks": [
+          "正文及补充材料未阅读全文。",
+          "CITATION.bib 保留 2021 年预印本引用，README 列出 2022 年正式版本；需按使用版本选择引用，而非视为身份冲突。"
+        ]
+      }
+    ],
+    "dataset_hints": [
+      {
+        "dataset_id": "data_1",
+        "dataset_identity": {
+          "name": "CBLIB — Conic Benchmark Library，Hypatia 选定十实例子集",
+          "url": "https://cblib.zib.de/",
+          "persistent_id": null,
+          "version": null
+        },
+        "identity_status": "confirmed",
+        "usage_summary": "为步进比较提供锥优化实例；代码读取压缩 CBF 模型并删除整数约束。具体文件内容版本和与历史论文子集的一致性尚未确认。",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "access_notes": [
+          "官方站点提供实例目录和格式说明；本轮未下载实例。",
+          "基准说明列出十个文件；默认本地目录为 ~/cblib/cblib.zib.de/download/all。",
+          "缺少默认目录时，代码警告并令 various 对应的 CBLIB 集合为空。",
+          "官方主页提供数据分发条件；尚未逐文件核对许可及来源。"
+        ],
+        "dataset_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "输入为锥优化基准问题，直接支持 optimisation 评测。",
+            "evidence": [
+              {
+                "evidence_id": "e20",
+                "location": "examples/CBLIB/JuMP.jl — build；examples/CBLIB/JuMP_test.jl — cblib_dir、cblib_diverse、insts",
+                "summary": "读取指定 .cbf.gz 文件并删除整数约束；定义十个文件名及放宽容差，缺少下载目录时清空 various/fast 的 CBLIB 实例。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "仓库配置指向的 CBLIB 来源与已访问官方站点一致；只确认库身份，不确认具体文件版本。",
+            "evidence": [
+              {
+                "evidence_id": "e21",
+                "location": "https://cblib.zib.de/ — Downloads、File format、license policy",
+                "summary": "CBLIB 官方主页提供实例目录、CBF 格式说明及数据分发条件；页面更新时间不是实例版本。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对十个实际文件的来源和校验和。"
+            ]
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "选择和处理代码清楚，但未读取文件内容、版本或完整性记录。",
+            "evidence": [],
+            "pending_checks": [
+              "记录文件校验和、原始约束类型及数据版本。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "代码删除整数约束，属于连续化处理；尚未核对每个实例的其他离散约束和预期证书。",
+            "evidence": [],
+            "pending_checks": [
+              "逐实例核验处理后问题与论文定义一致。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "尚未核对该子集对应的求解记录或参考最优值。",
+            "evidence": [],
+            "pending_checks": [
+              "将实例名与历史 CSV、证书类型及参考目标值对应。"
+            ]
+          }
+        },
+        "evidence": [
+          {
+            "evidence_id": "e20",
+            "location": "examples/CBLIB/JuMP.jl — build；examples/CBLIB/JuMP_test.jl — cblib_dir、cblib_diverse、insts",
+            "summary": "读取指定 .cbf.gz 文件并删除整数约束；定义十个文件名及放宽容差，缺少下载目录时清空 various/fast 的 CBLIB 实例。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e21",
+            "location": "https://cblib.zib.de/ — Downloads、File format、license policy",
+            "summary": "CBLIB 官方主页提供实例目录、CBF 格式说明及数据分发条件；页面更新时间不是实例版本。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e22",
+            "location": "benchmarks/stepper/README.md — CBLIB 下载说明；examples/Examples.jl — JuMP_examples",
+            "summary": "步进基准说明要求下载十个 CBLIB 文件，公共实例列表包含 CBLIB，支持其与算法论文基准流程的关联。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "数据集身份已确认，子集内容版本仍待确认。",
+          "未核验下载可用性、文件授权完整性或论文历史子集一致性。"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "src/Hypatia.jl — 模块定义及 include 列表",
+        "summary": "入口加载线性代数、PolyUtils、Cones、Models、Solvers 和 MathOptInterface 实现。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e2",
+        "location": "Project.toml — 包元数据及 compat",
+        "summary": "包名 Hypatia，repo 指向 jump-dev/Hypatia.jl，版本 0.10.2，Julia 兼容要求为 1.10。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e3",
+        "location": "README.md — Citing Hypatia",
+        "summary": "项目将 Solving natural conic formulations with Hypatia.jl 称为求解器论文，将 Performance enhancements for a generic conic interior point algorithm 称为算法论文，并提供正式 DOI。",
+        "basis": "declared",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e23",
+        "location": "LICENSE.md — MIT 声明及 Alfonso、Chebfun 条款",
+        "summary": "项目声明 MIT；另说明 PolyUtils 和部分 sum-of-squares 示例改编自 Alfonso、Chebfun，并附各自 BSD 条款。尚未逐文件划定适用范围。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "scan_scope": [
+      "在指定归档中以 rg 扫描相关文件名；未使用 Git 推断版本，未将目录扫描视为阅读全文。",
+      "全文读取 README.md、CITATION.bib、Project.toml、src/Hypatia.jl、benchmarks/stepper/README.md、benchmarks/natvsext/README.md。",
+      "读取 LICENSE.md 的项目声明和第三方条款；未逐文件追踪改编来源。",
+      "全文读取 benchmarks/stepper/run.jl、benchmarks/stepper/analyze.jl；读取 predorcent.jl 前 170 行、combined.jl 前 120 行及后续补充片段。",
+      "读取 benchmarks/natvsext/run.jl 前 180 行、spawn.jl 前 85 行；仅检索 natvsext/analyze.jl 中的输入输出路径，未阅读全文。",
+      "全文读取 examples/Examples.jl、examples/benchmark_utils.jl、examples/CBLIB/JuMP.jl、examples/CBLIB/JuMP_test.jl、examples/doptimaldesign/JuMP.jl、examples/doptimaldesign/JuMP_benchmark.jl。",
+      "读取 examples/native_utils.jl 前 70 行和 examples/JuMP_utils.jl 的 setup_model 相关片段；检索这些工具文件中的随机种子设置。",
+      "访问 Springer 正式论文页面，读取身份元数据及 Sections 1.3–1.4、7.2–7.3 和代码来源说明等片段；未通读全部正文、附录或 PDF。",
+      "访问 INFORMS 正式论文页面，读取作者、摘要、规范引用和补充软件链接；未打开正文 PDF 或软件档案。",
+      "访问 arXiv:2005.01136 的摘要和版本历史页面，核对 v5；未阅读全文。",
+      "访问 CBLIB 官方主页，读取格式、下载入口及许可说明；未下载任何数据。",
+      "本轮只做静态读取，没有安装依赖、构建环境、运行测试或实验。"
+    ],
+    "pending_checks": [
+      "当前快照 0.10.2 与算法论文使用的 0.5.2-patch 存在明确版本差异，应核对 API、默认算法、实例及依赖变化。",
+      "步进运行脚本默认十三种策略配置，分析脚本默认五种策略名称；需检查参数变体造成的统计和排序问题。",
+      "自然／扩展形式基准默认没有启用实例，不能视为现成可直接复现的配置。",
+      "尚未核查 README 中另外两篇论文 Sum of squares generalizations for conic sets 和 Conic optimization with spectral functions on Euclidean Jordan algebras 的发表版本与具体实现覆盖。",
+      "未完整识别密度估计、形状约束回归等其他示例的数据；当前 dataset_hints 不代表全仓库数据清单。",
+      "未访问历史原始 CSV、完整补充材料或 IJOC 软件档案；当前结果可靠性判断保留未知。",
+      "许可声明已读取，但第三方代码及各数据文件的适用范围仍需单独核验。"
+    ]
+  },
+  "discovery_config": {
+    "schema_version": "0.2",
+    "venues": [
+      "Mathematical Programming Computation"
+    ],
+    "publication_years": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "subjects": [
+      "optimisation"
+    ],
+    "keywords": [],
+    "seed_repositories": [
+      "https://github.com/osqp/osqp"
+    ],
+    "max_candidates": 3
+  },
+  "discovery_policy_ref": null,
+  "stage_run_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_repo_discovery/check-p1fpbr_e/run.json"
+}
