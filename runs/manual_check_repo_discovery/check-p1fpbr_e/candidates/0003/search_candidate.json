@@ -1,0 +1,161 @@
+{
+  "repo_url": "https://github.com/jump-dev/Hypatia.jl",
+  "readme": {
+    "read_status": "read",
+    "summary": "Hypatia 自述为 Julia 编写的可定制通用锥优化内点求解器，提供原生接口及建模工具接口。",
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "https://raw.githubusercontent.com/jump-dev/Hypatia.jl/master/README.md — 开头及 Usage",
+        "summary": "README 描述通用锥优化用途、内点求解器定位，以及原生 Julia、JuMP 和 Convex.jl 接口。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": []
+  },
+  "code_license": {
+    "read_status": "read",
+    "declarations": [
+      {
+        "license_expression": "MIT",
+        "applies_to": "Hypatia.jl 软件及相关文档的项目许可声明",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "https://raw.githubusercontent.com/jump-dev/Hypatia.jl/master/LICENSE.md — 行0–22",
+            "summary": "文件明确声明 Hypatia.jl 采用 MIT，并附软件及相关文档的授权、保留通知要求和免责条款。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "license_expression": "BSD-2-Clause",
+        "applies_to": "许可文件所述 PolyUtils 和若干 sum-of-squares 示例中来自 Alfonso 的改编部分",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://raw.githubusercontent.com/jump-dev/Hypatia.jl/master/LICENSE.md — 行23–50",
+            "summary": "文件说明部分代码改编自 Alfonso，并列出保留源码通知、二进制分发附带通知及免责的两条款 BSD 文本。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "license_expression": "BSD-3-Clause",
+        "applies_to": "许可文件所述 PolyUtils 和若干 sum-of-squares 示例中来自 Chebfun 的改编部分",
+        "evidence": [
+          {
+            "evidence_id": "e4",
+            "location": "https://raw.githubusercontent.com/jump-dev/Hypatia.jl/master/LICENSE.md — 行23–25、51–74",
+            "summary": "文件列出 Chebfun 的三条款 BSD 文本，包含源码和二进制通知要求、未经许可不得使用相关名称背书及免责条款。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "pending_checks": [
+      "文件只概述第三方改编部分的位置；后续 analysis 需在固定快照中核实具体文件与条款的对应关系，不据此构造全仓库 AND／OR 表达式。"
+    ]
+  },
+  "paper_hints": [
+    {
+      "paper_identity": {
+        "title": "Performance enhancements for a generic conic interior point algorithm",
+        "url": "https://link.springer.com/article/10.1007/s12532-022-00226-0",
+        "doi": "10.1007/s12532-022-00226-0",
+        "arxiv_id": null,
+        "version": "期刊正式版本，卷15，页53–101",
+        "authors": [
+          "Chris Coey",
+          "Lea Kapelevich",
+          "Juan Pablo Vielma"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2023
+      },
+      "identity_status": "confirmed",
+      "repo_relation_claim": "README 将此文称为算法论文，并请求使用 Hypatia 内点法实现的工作引用它；该关联为项目声明。",
+      "venue_match": {
+        "status": "pass",
+        "reason": "出版社元数据明确列出目标期刊，判断针对该 DOI 的正式期刊版本。",
+        "evidence": [
+          {
+            "evidence_id": "e5",
+            "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — 标题、作者及 About this article",
+            "summary": "页面列出标题、三位作者及 Mathematical Programming Computation；规范引用为卷15、53–101页（2023），在线发表日期为2022年9月17日，卷期日期为2023年3月。",
+            "basis": "observed",
+            "source_version": "期刊正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "采用出版社规范引用及卷期年份2023，属于允许年份；页面已区分2022年在线发表与2023年卷期，故无需将年份记为冲突。",
+        "evidence": [
+          {
+            "evidence_id": "e5",
+            "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — 标题、作者及 About this article",
+            "summary": "页面列出标题、三位作者及 Mathematical Programming Computation；规范引用为卷15、53–101页（2023），在线发表日期为2022年9月17日，卷期日期为2023年3月。",
+            "basis": "observed",
+            "source_version": "期刊正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e5",
+          "location": "https://link.springer.com/article/10.1007/s12532-022-00226-0 — 标题、作者及 About this article",
+          "summary": "页面列出标题、三位作者及 Mathematical Programming Computation；规范引用为卷15、53–101页（2023），在线发表日期为2022年9月17日，卷期日期为2023年3月。",
+          "basis": "observed",
+          "source_version": "期刊正式版本"
+        },
+        {
+          "evidence_id": "e6",
+          "location": "https://raw.githubusercontent.com/jump-dev/Hypatia.jl/master/README.md — Citing Hypatia",
+          "summary": "README 将此 DOI 对应论文称为算法论文，并明确关联到 Hypatia 的内点法实现。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    }
+  ],
+  "topic_match": {
+    "status": "pass",
+    "reason": "README 明确描述锥优化求解用途，符合 optimisation；仅核对主题声明。",
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "https://raw.githubusercontent.com/jump-dev/Hypatia.jl/master/README.md — 开头及 Usage",
+        "summary": "README 描述通用锥优化用途、内点求解器定位，以及原生 Julia、JuMP 和 Convex.jl 接口。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": []
+  },
+  "discovery_evidence": [
+    {
+      "evidence_id": "e7",
+      "location": "https://github.com/jump-dev/Hypatia.jl — 搜索命中后访问的根页面与 Citing Hypatia",
+      "summary": "通过目标期刊与2023的 GitHub 检索发现；实际访问后核对到目标期刊算法论文的引用。",
+      "basis": "observed",
+      "source_version": null
+    }
+  ],
+  "scan_scope": [
+    "访问 https://github.com/jump-dev/Hypatia.jl 并检查根目录条目；未打开源码、配置、引用文件或实验目录中的文件。",
+    "全文读取 https://raw.githubusercontent.com/jump-dev/Hypatia.jl/master/README.md 和 https://raw.githubusercontent.com/jump-dev/Hypatia.jl/master/LICENSE.md。",
+    "README 包含其他论文链接，本轮仅展开目标期刊的算法论文，未核查其他论文发表版本。",
+    "访问 https://link.springer.com/article/10.1007/s12532-022-00226-0，核对标题、作者、期刊与规范引用元数据。工具返回夹带正文片段，未进一步阅读或用于分析；未打开 PDF 或补充材料。"
+  ],
+  "pending_checks": [
+    "读取材料未绑定完整 commit SHA，且网页缓存抓取时间不一致；由调用方核验仓库身份并固定快照，后续 analysis 重新核验。"
+  ]
+}

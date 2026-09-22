@@ -1,0 +1,281 @@
+{
+  "$defs": {
+    "AssessmentProbe": {
+      "additionalProperties": false,
+      "description": "一个 repo/paper/dataset/workflow 的一组初步评估；外层提供对象身份。\n\n维度名就是稳定名称，不再给整组配置一个含义模糊的 check_id。\n不适用的维度显式填写 not_applicable，适用但未检查的填写 unknown。\npass 只表示该维度在已声明的初筛范围内得到支持，不是科研结论认证。",
+      "properties": {
+        "topic_relevance": {
+          "$ref": "#/$defs/ProbeResult",
+          "description": "研究主题/用途是否符合 DiscoverySpec.subjects；venue/year 单独检查"
+        },
+        "source_reliability": {
+          "$ref": "#/$defs/ProbeResult",
+          "description": "对象来源是否可追溯，身份与来源声明是否一致；第三方来源不自动失败"
+        },
+        "data_reliability": {
+          "$ref": "#/$defs/ProbeResult",
+          "description": "初查数据来源、版本、处理说明是否清楚一致；不表示已审计数据真实性"
+        },
+        "method_rigor": {
+          "$ref": "#/$defs/ProbeResult",
+          "description": "初查方法、假设、实验条件的说明及明显矛盾；深层正确性留待质量评估"
+        },
+        "result_reliability": {
+          "$ref": "#/$defs/ProbeResult",
+          "description": "初查结果、方法和实验是否可对应，以及已有验证记录；不表示已复现"
+        }
+      },
+      "title": "AssessmentProbe",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "properties": {
+        "evidence_id": {
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "证据内容及它支持的具体判断",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "basis": {
+          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "enum": [
+            "observed",
+            "declared",
+            "inferred"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "title": "Source Version"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "location",
+        "summary",
+        "basis"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "ProbeResult": {
+      "additionalProperties": false,
+      "description": "一个维度的结果；显式给出状态和原因，不构成最终准入决定。",
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason": {
+          "description": "说明结论、实际检查范围及局限；未发现信息不自动等于 fail",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "reason"
+      ],
+      "title": "ProbeResult",
+      "type": "object"
+    },
+    "WorkflowAssessment": {
+      "additionalProperties": false,
+      "description": "Stage 对单个已有 workflow 的准入评估；详细候选信息保存在 manifest。",
+      "properties": {
+        "workflow_id": {
+          "description": "对应 manifest.analysis.candidate_workflows 中的 workflow_id",
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "workflow_probe": {
+          "$ref": "#/$defs/AssessmentProbe",
+          "description": "转存相应 WorkflowAnalysis.workflow_probe；不另行生成一套同名判断"
+        },
+        "decision": {
+          "description": "由 stage 根据 assessment_policy 计算",
+          "enum": [
+            "proceed",
+            "reject",
+            "needs_review"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "decision_reason": {
+          "minLength": 1,
+          "title": "Decision Reason",
+          "type": "string"
+        },
+        "blocking_check_ids": {
+          "description": "策略中定义的稳定检查名，如 topic_relevance、cpu_only；不是证据 ID",
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocking Check Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "workflow_probe",
+        "decision",
+        "decision_reason"
+      ],
+      "title": "WorkflowAssessment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Stage 依据固定 manifest 和准入策略生成的前期报告。\n\nproceed：仓库级必选检查满足，且至少一个 workflow 可继续。\nreject：有确定的仓库级阻塞，或已经充分核验没有可继续的 workflow。\nneeds_review：证据不足或冲突，尚不能作出上述决定。\n\n具体必选维度、资源限制、论文关联要求、unknown/not_applicable 的处理，\n由 assessment_policy_ref 规定；仅本次必选项参与硬准入。\n未完成的科研深评不自动阻止 discovery 进入后续质量评估。",
+  "properties": {
+    "schema_version": {
+      "const": "0.2",
+      "default": "0.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "assessment_id": {
+      "minLength": 1,
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "manifest_ref": {
+      "description": "输入 RepoManifest 的固定版本引用",
+      "minLength": 1,
+      "title": "Manifest Ref",
+      "type": "string"
+    },
+    "source_id": {
+      "description": "与输入 manifest.repo_identity.source_id 相同",
+      "minLength": 1,
+      "title": "Source Id",
+      "type": "string"
+    },
+    "commit_sha": {
+      "description": "与输入 manifest.commit_sha 相同",
+      "minLength": 1,
+      "title": "Commit Sha",
+      "type": "string"
+    },
+    "assessed_at": {
+      "format": "date-time",
+      "title": "Assessed At",
+      "type": "string"
+    },
+    "assessment_policy_ref": {
+      "description": "本次实际使用的版本化准入规则，含检查名、必选项及聚合规则",
+      "minLength": 1,
+      "title": "Assessment Policy Ref",
+      "type": "string"
+    },
+    "repo_probe": {
+      "$ref": "#/$defs/AssessmentProbe",
+      "description": "转存 manifest.analysis.repo_probe；论文/数据集评估从 manifest 读取"
+    },
+    "repo_code_license_precheck": {
+      "$ref": "#/$defs/ProbeResult",
+      "description": "可选的仓库代码商业使用许可初筛；证据须说明范围，不覆盖数据/权重，不替代 license_gate 的正式决定；尚未检查保持 unknown"
+    },
+    "workflow_assessments": {
+      "items": {
+        "$ref": "#/$defs/WorkflowAssessment"
+      },
+      "title": "Workflow Assessments",
+      "type": "array"
+    },
+    "decision": {
+      "enum": [
+        "proceed",
+        "reject",
+        "needs_review"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "decision_reason": {
+      "minLength": 1,
+      "title": "Decision Reason",
+      "type": "string"
+    },
+    "blocking_check_ids": {
+      "description": "仓库级策略检查名；workflow 级阻塞记录在各自 WorkflowAssessment",
+      "items": {
+        "type": "string"
+      },
+      "title": "Blocking Check Ids",
+      "type": "array"
+    },
+    "stage_run_ref": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stage Run Ref"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "manifest_ref",
+    "source_id",
+    "commit_sha",
+    "assessment_policy_ref",
+    "repo_probe",
+    "decision",
+    "decision_reason"
+  ],
+  "title": "RepoAssessment",
+  "type": "object"
+}

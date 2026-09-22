@@ -79,7 +79,7 @@ PROMPT_ROOT = PROJECT_ROOT / "src/agents/prompts/repo_discovery"
 ReasoningEffort = Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
 DEFAULT_MODEL = "gpt-6-astra"
 DEFAULT_TIMEOUT_S = 900
-DEFAULT_SEARCH_EFFORT: ReasoningEffort = "xhigh"
+DEFAULT_SEARCH_EFFORT: ReasoningEffort = "medium"
 DEFAULT_ANALYSIS_EFFORT: ReasoningEffort = "medium"
 
 

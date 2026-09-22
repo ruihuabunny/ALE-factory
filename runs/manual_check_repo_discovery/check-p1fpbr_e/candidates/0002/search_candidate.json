@@ -1,0 +1,132 @@
+{
+  "repo_url": "https://github.com/ds4dm/Tulip.jl",
+  "readme": {
+    "read_status": "read",
+    "summary": "Tulip 自述为纯 Julia 编写的线性优化内点求解器，将算法框架与线性代数实现分离，以便接入结构化问题的专用计算例程。",
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "https://github.com/ds4dm/Tulip.jl — README，Tulip 开头段落",
+        "summary": "README 声明其线性优化用途、齐次原始对偶内点算法及模块化线性代数设计。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": []
+  },
+  "code_license": {
+    "read_status": "read",
+    "declarations": [
+      {
+        "license_expression": "MPL-2.0",
+        "applies_to": "Tulip.jl 软件",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "https://raw.githubusercontent.com/ds4dm/Tulip.jl/master/LICENSE.md — 行0–5及全文；https://github.com/ds4dm/Tulip.jl — README License",
+            "summary": "许可文件明确声明 Tulip.jl 采用 MPL 2.0，并附完整条款；README 的许可声明一致。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "pending_checks": []
+  },
+  "paper_hints": [
+    {
+      "paper_identity": {
+        "title": "Design and implementation of a modular interior-point solver for linear optimization",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00200-8",
+        "doi": "10.1007/s12532-020-00200-8",
+        "arxiv_id": null,
+        "version": "期刊正式版本，卷13，页509–551",
+        "authors": [
+          "Mathieu Tanneau",
+          "Miguel F. Anjos",
+          "Andrea Lodi"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2021
+      },
+      "identity_status": "confirmed",
+      "repo_relation_claim": "README 的 Citing Tulip.jl 部分要求使用 Tulip 的工作引用此论文；未核验实现覆盖程度。",
+      "venue_match": {
+        "status": "pass",
+        "reason": "出版社元数据明确列出目标期刊，核对对象为此 DOI 的正式发表版本。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者及 About this article",
+            "summary": "页面列出标题、三位作者和 Mathematical Programming Computation；规范引用为卷13、509–551页（2021），卷期日期为2021年9月。",
+            "basis": "observed",
+            "source_version": "期刊正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "规范引用和卷期年份为2021，属于允许年份；未将 DOI 中的2020作为发表年份。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者及 About this article",
+            "summary": "页面列出标题、三位作者和 Mathematical Programming Computation；规范引用为卷13、509–551页（2021），卷期日期为2021年9月。",
+            "basis": "observed",
+            "source_version": "期刊正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00200-8 — 标题、作者及 About this article",
+          "summary": "页面列出标题、三位作者和 Mathematical Programming Computation；规范引用为卷13、509–551页（2021），卷期日期为2021年9月。",
+          "basis": "observed",
+          "source_version": "期刊正式版本"
+        },
+        {
+          "evidence_id": "e4",
+          "location": "https://github.com/ds4dm/Tulip.jl — README，Citing Tulip.jl",
+          "summary": "README 将此标题和 DOI 列为使用 Tulip 时请求引用的论文。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    }
+  ],
+  "topic_match": {
+    "status": "pass",
+    "reason": "README 明确将软件定位为线性优化求解器，符合 optimisation；未验证其算法实现。",
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "https://github.com/ds4dm/Tulip.jl — README，Tulip 开头段落",
+        "summary": "README 声明其线性优化用途、齐次原始对偶内点算法及模块化线性代数设计。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": []
+  },
+  "discovery_evidence": [
+    {
+      "evidence_id": "e5",
+      "location": "https://github.com/ds4dm/Tulip.jl — 搜索命中后访问的根页面与 README 引用部分",
+      "summary": "通过目标期刊与2021的 GitHub 检索发现；实际访问后看到对应论文引用和根 README。",
+      "basis": "observed",
+      "source_version": null
+    }
+  ],
+  "scan_scope": [
+    "访问 https://github.com/ds4dm/Tulip.jl，检查根目录条目并全文读取页面渲染的 README；仅定位其他文件，未打开其内容。",
+    "全文读取 https://raw.githubusercontent.com/ds4dm/Tulip.jl/master/LICENSE.md，包括末尾两个 Exhibit。",
+    "访问 https://link.springer.com/article/10.1007/s12532-020-00200-8，核对标题、作者、期刊与规范引用元数据。工具返回夹带正文片段，未进一步阅读或用于分析；未打开 PDF 或补充材料。"
+  ],
+  "pending_checks": [
+    "读取材料未绑定完整 commit SHA；由调用方核验仓库身份并固定快照，后续 analysis 重新核验。"
+  ]
+}

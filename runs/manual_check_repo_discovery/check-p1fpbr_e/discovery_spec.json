@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.2",
+  "venues": [
+    "Mathematical Programming Computation"
+  ],
+  "publication_years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "subjects": [
+    "optimisation"
+  ],
+  "keywords": [],
+  "seed_repositories": [
+    "https://github.com/osqp/osqp"
+  ],
+  "max_candidates": 3
+}
