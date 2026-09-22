@@ -8,7 +8,7 @@ from ..repo_discovery.common import PaperIdentity
 from ..repo_discovery.repo_discovery_analysis import DatasetIdentity, RepoIdentity
 
 
-SCHEMA_VERSION = Literal["0.1"]
+SCHEMA_VERSION = Literal["0.2"]
 NonEmptyStr = Annotated[str, Field(min_length=1)]
 UseScenario = Literal["academic", "commercial"]
 UseAction = Literal["execute", "modify", "redistribute"]
@@ -141,27 +141,73 @@ class DatasetLicenseInfo(ContractModel):
     )
 
 
+class PaperLicenseInfo(ContractModel):
+    """本次使用的一篇论文及其许可评估。"""
+
+    paper_id: NonEmptyStr = Field(
+        description="沿用输入 manifest.analysis.paper_hints 中的 paper_id。"
+    )
+    paper_identity: PaperIdentity
+    paper_licenses: list[LicenseAssessment] = Field(
+        description="空列表表示尚无可用评估，不表示论文可以自由使用。"
+    )
+
+
+class DatasetLicenseInfo(ContractModel):
+    """本次使用的一个数据集及其许可评估。"""
+
+    dataset_id: NonEmptyStr = Field(
+        description="沿用输入 manifest.analysis.dataset_hints 中的 dataset_id。"
+    )
+    dataset_identity: DatasetIdentity
+    dataset_licenses: list[LicenseAssessment] = Field(
+        description="空列表表示尚无可用评估，不表示数据集可以自由使用。"
+    )
+
+
 class LicenseInfo(ContractModel):
-    """一个 paper/repo 对及其相关数据集的许可信息；所有清单都必须显式提交。"""
+    """固定 manifest 下，指定 workflows 所涉及材料的许可信息。"""
 
     schema_version: SCHEMA_VERSION
-    paper_identity: PaperIdentity
-    paper_licenses: list[LicenseAssessment]
+
+    manifest_ref: NonEmptyStr = Field(
+        description="输入 RepoManifest JSON 的可解析路径或 URI。"
+    )
+    manifest_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="输入 manifest 文件原始字节的 SHA-256。"
+    )
+
+    workflow_ids: list[NonEmptyStr] = Field(
+        min_length=1,
+        description=(
+            "调用方指定的本次评估目标；"
+            "沿用 manifest 中的 workflow_id，列表内不得重复。"
+        ),
+    )
+
     repo_identity: RepoIdentity
     commit_sha: str = Field(
         pattern=r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
-        description="本次核验的完整 Git commit ID，不接受分支名或短 SHA。",
+        description="与输入 manifest.commit_sha 一致的完整 Git commit ID。",
     )
     repo_licenses: list[LicenseAssessment]
-    datasets: list[DatasetLicenseInfo]
+
+    papers: list[PaperLicenseInfo] = Field(
+        description="本次实际使用的论文清单；必须显式提交。"
+    )
+    datasets: list[DatasetLicenseInfo] = Field(
+        description="本次实际使用的数据集清单；必须显式提交。"
+    )
+
     coverage_status: Literal["complete", "incomplete"] = Field(
-        description="预定检查范围的材料覆盖是否完整；complete 本身不表示授权获准。"
+        description="预定检查范围的材料覆盖是否完整；不表示授权获准。"
     )
     checked_scope: list[NonEmptyStr] = Field(
-        description="已完成证据检查的 scope_id；可包含权限仍为 unknown 的范围。"
+        description="已完成证据检查的 scope_id，可包含权限仍未知的范围。"
     )
     pending_checks: list[NonEmptyStr] = Field(
-        description="缺失材料、未知范围、外部版本未固定等整体待查项；空列表须显式提交。"
+        description="缺失材料、未知范围、版本未固定等整体待查项。"
     )
 
 

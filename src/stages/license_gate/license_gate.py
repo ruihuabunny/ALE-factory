@@ -17,3 +17,5 @@ Previous stage: src/stages/repo_discovery/discover.py.
 Next stage: src/stages/paper_linking/link_paper.py.
 Rule evaluation and enforcement are planned, not implemented here yet.
 """
+from .connect_repo_manifest import connect_repo_manifest
+
