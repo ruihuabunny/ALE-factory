@@ -69,6 +69,9 @@ from .collection import (
     collect_snapshot_files, extract_snapshot, parse_github_repository,
     resolve_snapshot_root,
 )
+from ...contracts.validation.repo_discovery import (
+    validate_analysis_semantics,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -174,6 +177,8 @@ def _process_candidate(
         schema_path=stage_dir / "schemas/repo_discovery/repo_discovery_analysis.schema.json",
         model=model, reasoning_effort=reasoning_effort,
     )
+    # 新增：检查跨对象的一致性。
+    validate_analysis_semantics(analysis)
     _write_json(candidate_dir / "analysis_result.json", analysis.model_dump(mode="json"))
 
     # 4. 拼装已有 contract；不重新定义一套 manifest 字段或业务判断。

@@ -16,7 +16,7 @@ from unittest.mock import Mock, patch
 
 import httpx
 
-from manual_checks import manual_check_repo_discovery_analysis as check
+from scripts.manual_checks import manual_check_repo_discovery_analysis as check
 from src.contracts.models.repo_discovery import RepoDiscoveryAnalysis, RepoDiscoverySearchResult
 from src.runtime.codex_runner import CodexRunError
 

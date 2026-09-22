@@ -1,10 +1,10 @@
-"""在项目的 manual_checks/ 下运行，检查单个仓库的 search -> analysis 衔接。
+"""在项目根目录运行 scripts/manual_checks/ 中的脚本，检查单个仓库的 search -> analysis 衔接。
 
 重新搜索后分析：
-    python manual_checks/manual_check_repo_discovery_analysis.py
+    python scripts/manual_checks/manual_check_repo_discovery_analysis.py
 
 复用已有 search 结果，只执行采集和 analysis：
-    python manual_checks/manual_check_repo_discovery_analysis.py --search-result <result.json>
+    python scripts/manual_checks/manual_check_repo_discovery_analysis.py --search-result <result.json>
 
 源码归档默认保存在 Git 仓库旁的 ALE-factory-workspaces/repo-discovery/。
 可用 --snapshot-root 指定仓库外目录；相对路径以启动时的当前目录为基准。
@@ -24,9 +24,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# 脚本放在 manual_checks/，直接运行时也能导入项目中的 src 包。
+# 脚本放在 scripts/manual_checks/，直接运行时也能导入项目中的 src 包。
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -39,6 +39,9 @@ from src.contracts.models.repo_discovery import (
 )
 from src.contracts.models.repo_discovery.run import export_schemas
 from src.integrations.github import GitHubClient
+from src.contracts.validation.repo_discovery import (
+    validate_analysis_semantics,
+)
 
 
 def resolve_snapshot_root(path: Path) -> Path:
@@ -212,6 +215,8 @@ def main(argv: list[str] | None = None) -> None:
         model="gpt-6-astra",
         reasoning_effort="medium"
     )
+    # 新增：检查跨对象的一致性。
+    validate_analysis_semantics(result)
 
     # 6. 检查输出类型并保存结果；analysis 没有 search 的 candidates 字段。
     assert isinstance(result, RepoDiscoveryAnalysis)
