@@ -8,6 +8,7 @@ from typing import Any
 import yaml
 
 from ..contracts.models.repo_discovery import DiscoverySpec
+from ..contracts.models.license_gate.common import LicenseGatePolicy
 
 def read_yaml(config_path: str | Path) -> dict[str, Any]:
     '''
@@ -52,3 +53,16 @@ def load_discovery_spec(
 
     spec, _ = load_repo_discovery_config(config_path)
     return spec
+
+
+def load_license_gate_config(
+    config_path: str | Path,
+) -> tuple[LicenseGatePolicy, dict[str, Any]]:
+    raw_config = read_yaml(config_path)
+    runtime_config = raw_config.pop("runtime", {})
+
+    if not isinstance(runtime_config, dict):
+        raise ValueError("runtime 必须是键值对")
+
+    policy = LicenseGatePolicy.model_validate(raw_config)
+    return policy, runtime_config
