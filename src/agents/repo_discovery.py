@@ -31,8 +31,8 @@ def search_repository(
     timeout_s: float,
     prompt_path: Path,
     schema_path: Path,
-    model: str | None = "gpt-6-astra",
-    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "xhigh"
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "medium"
 ) -> RepoDiscoverySearchResult:
     # 1. 读取 Markdown 文件，得到任务指令文本
     instructions = prompt_path.read_text(encoding="utf-8")
@@ -80,8 +80,8 @@ def analyze_repository(
     prompt_path: Path,
     schema_path: Path,
     search_candidate: RepoSearchCandidate | None = None,
-    model: str | None = "gpt-6-astra",
-    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "ultra"
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "xhigh"
 ) -> RepoDiscoveryAnalysis:
     """分析一个固定版本的仓库源码快照。
 
