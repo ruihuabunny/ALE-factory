@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "started_at": "2026-09-23T14:45:14.757744+00:00",
+  "stage_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/license_gate/license-gate-batch-bs0b0okj/job-0002/license-gate-awt85hcy",
+  "runtime": {
+    "output_root": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/license_gate/license-gate-batch-bs0b0okj/job-0002",
+    "timeout_s": 900.0,
+    "model": "gpt-6-sol",
+    "reasoning_effort": "max"
+  },
+  "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/check-vj8mygbw-5qgfj44d/0002/snapshot/khalil-research-PyEPO-6a9fa25",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_repo_discovery/check-vj8mygbw/candidates/0002/repo_manifest.json",
+  "manifest_sha256": "1539a98dbb68cf8039a75bf2ad970d210d7ea0c0c72bd2b21c7f42accada9a72",
+  "commit_sha": "6a9fa25ce3b1c25ac5295b44707adf66a016929e",
+  "workflow_ids": [
+    "workflow_1",
+    "workflow_2"
+  ],
+  "decision": "reject",
+  "result_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/license_gate/license-gate-batch-bs0b0okj/job-0002/license-gate-awt85hcy/license_gate_decision.json",
+  "finished_at": "2026-09-23T14:51:33.275329+00:00"
+}

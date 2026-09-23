@@ -75,6 +75,7 @@ def run_license_gate_batch(
     """
     config_path = single._path(config_path, exists=True)
     policy, raw_runtime = load_license_gate_config(config_path)
+    raw_runtime.pop("discovery_run", None)
     runtime = single._runtime(raw_runtime, {
         "output_root": output_root, "timeout_s": timeout_s,
         "model": model, "reasoning_effort": reasoning_effort,
@@ -169,15 +170,29 @@ def run_license_gate_batch(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run license gate for manifests from one discovery run.")
     parser.add_argument("--config", type=Path, default=single.PROJECT_ROOT / "configs/license_gate.yaml")
-    parser.add_argument("--discovery-run", type=Path, required=True, help="Path to repo discovery run.json")
+    parser.add_argument("--discovery-run", type=Path, default=None, help="Path to repo discovery run.json")
     parser.add_argument("--output-root", type=Path, default=None)
     parser.add_argument("--timeout-s", type=float, default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument("--reasoning-effort", choices=single.EFFORTS, default=None)
     args = parser.parse_args(argv)
+
+    config_path = single._path(args.config, exists=True)
+    _, runtime_config = load_license_gate_config(config_path)
+
+    discovery_run = (
+        args.discovery_run
+        if args.discovery_run is not None
+        else runtime_config.get("discovery_run")
+    )
+
+    if discovery_run is None:
+        parser.error(
+            "请通过 --discovery-run 或 runtime.discovery_run 指定输入"
+        )
     try:
         report = run_license_gate_batch(
-            args.config, jobs_from_discovery_run(args.discovery_run),
+            config_path, jobs_from_discovery_run(discovery_run),
             output_root=args.output_root, timeout_s=args.timeout_s,
             model=args.model, reasoning_effort=args.reasoning_effort,
         )
