@@ -132,15 +132,6 @@ class LicenseAssessment(ContractModel):
 
 
 
-class DatasetLicenseInfo(ContractModel):
-    """一个数据集及其各个材料范围的授权评估。"""
-
-    dataset_identity: DatasetIdentity
-    dataset_licenses: list[LicenseAssessment] = Field(
-        description="空列表表示没有可用评估，不表示数据集可以自由使用。"
-    )
-
-
 class PaperLicenseInfo(ContractModel):
     """本次使用的一篇论文及其许可评估。"""
 

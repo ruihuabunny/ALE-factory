@@ -1,0 +1,138 @@
+{
+  "repo_url": "https://github.com/osqp/osqp",
+  "readme": {
+    "read_status": "read",
+    "summary": "README 将 OSQP 描述为求解凸二次规划的数值优化软件包，给出二次目标和线性约束的标准形式。",
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "https://github.com/osqp/osqp/blob/master/README.md#L190-L203",
+        "summary": "README 自述 OSQP 的用途及所求解的二次规划形式。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": []
+  },
+  "code_license": {
+    "read_status": "read",
+    "declarations": [
+      {
+        "license_expression": "Apache-2.0",
+        "applies_to": "仓库根目录的 OSQP 软件作品；其他材料及第三方组件的覆盖范围未核实",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "https://github.com/osqp/osqp/blob/master/LICENSE#L589-L595",
+            "summary": "根目录 LICENSE 载有 Apache License Version 2.0 条款；文件末尾附有 OSQP 作者的 Apache-2.0 许可声明。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "pending_checks": [
+      "后续在固定仓库快照上核对许可声明的具体覆盖范围。"
+    ]
+  },
+  "paper_hints": [
+    {
+      "paper_identity": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "Version of record，2020年2月20日",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "identity_status": "confirmed",
+      "repo_relation_claim": "作者的论文元数据页将一个指向本仓库的链接标为“OSQP software package”；出版社摘要称论文方法实现于 OSQP。两者均为来源声明，尚未核验实现内容。",
+      "venue_match": {
+        "status": "pass",
+        "reason": "出版社对该正式发表版本标明 Mathematical Programming Computation，与指定刊物一致。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者及“Cite this article”",
+            "summary": "出版社页面给出论文标题、作者、DOI，并将该正式版本列于 Mathematical Programming Computation 第12卷，引用年份为2020。",
+            "basis": "observed",
+            "source_version": "Version of record，2020年2月20日"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "同一正式发表版本的规范引用年份为2020，处于指定年份集合内。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者及“Cite this article”",
+            "summary": "出版社页面给出论文标题、作者、DOI，并将该正式版本列于 Mathematical Programming Computation 第12卷，引用年份为2020。",
+            "basis": "observed",
+            "source_version": "Version of record，2020年2月20日"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者及“Cite this article”",
+          "summary": "出版社页面给出论文标题、作者、DOI，并将该正式版本列于 Mathematical Programming Computation 第12卷，引用年份为2020。",
+          "basis": "observed",
+          "source_version": "Version of record，2020年2月20日"
+        },
+        {
+          "evidence_id": "e4",
+          "location": "https://www-leland.stanford.edu/~boyd/papers/osqp.html，论文条目与“OSQP software package”链接",
+          "summary": "作者论文元数据页列出该论文及 OSQP 软件包链接；实际访问该链接后跳转至 https://github.com/osqp/osqp。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "后续核验固定仓库快照与论文所述实现的对应关系。"
+      ]
+    }
+  ],
+  "topic_match": {
+    "status": "pass",
+    "reason": "已读 README 明确描述凸二次规划求解软件，符合 optimisation 主题的初筛范围。",
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "https://github.com/osqp/osqp/blob/master/README.md#L190-L203",
+        "summary": "README 自述 OSQP 的用途及所求解的二次规划形式。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": []
+  },
+  "discovery_evidence": [
+    {
+      "evidence_id": "e4",
+      "location": "https://www-leland.stanford.edu/~boyd/papers/osqp.html，论文条目与“OSQP software package”链接",
+      "summary": "作者论文元数据页列出该论文及 OSQP 软件包链接；实际访问该链接后跳转至 https://github.com/osqp/osqp。",
+      "basis": "declared",
+      "source_version": null
+    }
+  ],
+  "scan_scope": [
+    "检查了仓库根页面以定位材料；完整读取 master 分支根目录 README.md 和 LICENSE 的网页展示内容，未读取其他仓库文件内容。",
+    "读取 Springer 论文页面的标题、作者、发表及引用元数据；读取作者论文元数据页并访问其 OSQP 软件包链接。",
+    "所读仓库文件 URL 使用可变分支名，未获得完整 commit SHA。"
+  ],
+  "pending_checks": [
+    "仓库文件尚未绑定固定快照；由后续 analysis 核定仓库身份、版本和更深入的对应关系。"
+  ]
+}

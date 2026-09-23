@@ -6,7 +6,7 @@ from src.contracts.models.repo_discovery.repo_discovery_analysis import (
     RepoManifest,
     WorkflowCandidate,
 )
-from src.contracts.models.license_decision.common import (
+from src.contracts.models.license_gate.common import (
     DatasetLicenseInfo,
     LicenseInfo,
     PaperLicenseInfo,

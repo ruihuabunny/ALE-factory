@@ -91,7 +91,7 @@ def main() -> int:
     )
     spec = DiscoverySpec.model_validate({
         **spec.model_dump(),
-        "max_candidates": 3,
+        "max_candidates": 2,
     })
 
     # 2. 每次使用独立目录，保留日志和中间产物。
