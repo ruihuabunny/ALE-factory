@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "started_at": "2026-09-23T14:34:48.337540+00:00",
+  "stage_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/license_gate/license-gate-batch-bs0b0okj/job-0001/license-gate-a_xkfbds",
+  "runtime": {
+    "output_root": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/license_gate/license-gate-batch-bs0b0okj/job-0001",
+    "timeout_s": 900.0,
+    "model": "gpt-6-sol",
+    "reasoning_effort": "max"
+  },
+  "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/check-vj8mygbw-5qgfj44d/0001/snapshot/osqp-osqp-1572ae0",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_repo_discovery/check-vj8mygbw/candidates/0001/repo_manifest.json",
+  "manifest_sha256": "e4b2ad10dc33055b427288a37aadda9190310eecb730f7e1d09e935eb0260909",
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "workflow_ids": [
+    "workflow_1",
+    "workflow_2"
+  ],
+  "decision": "review",
+  "result_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/license_gate/license-gate-batch-bs0b0okj/job-0001/license-gate-a_xkfbds/license_gate_decision.json",
+  "finished_at": "2026-09-23T14:45:14.754815+00:00"
+}

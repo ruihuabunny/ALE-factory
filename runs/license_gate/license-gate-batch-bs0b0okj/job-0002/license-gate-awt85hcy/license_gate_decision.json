@@ -1,0 +1,420 @@
+{
+  "schema_version": "0.2",
+  "decision": "reject",
+  "reason_summary": "scope_paper_vor/academic/redistribute: prohibited: 对通过出版社网站取得的正式文章内容，现行网站条款明确禁止重分发；学术用途的浏览和下载许可不包含该动作。本判断不涉及另行取得的授权。; LicenseInfo reports incomplete material coverage; Workflow material/version/use coverage not independently confirmed; Global pending check: workflow_1 和 workflow_2 的 notebook 安装单元均使用未锁版本的 pyepo；保存的输出为 2.2.0，本快照 pkg/pyproject.toml:7 为 2.2.7。请调用方固定实际执行的包或提交；若使用外部 wheel，需更新输入材料范围并核验其许可及数据生成来源。; Global pending check: data_1 和 data_2 的输入版本均为 null，尚无固定生成实例，也未取得适用于生成数据与求解标签的许可或权利依据；请补充可绑定的生成版本、数据范围和条款。; Global pending check: 两个 workflow 的 notebook 均指定 Gurobi 后端，notebooks/03 Training and Testing.ipynb:294-297、notebooks/05 2D Knapsack Solution Visualization.ipynb:507-513 及 docs/source/content/install.rst:43-56 表明它是单独许可的运行依赖。当前材料清单和 contract 未提供第三方求解器的评估位置；请调用方补充相应材料与使用定义，并核验实际运行依赖的版本和授权。; scope_repo_selected_source: license expression/path applicability not verified; scope_repo_selected_source/academic/modify: policy requires review for conditional permission; scope_paper_vor: license expression/path applicability not verified; scope_dataset_shortestpath: scope evidence check incomplete; scope_dataset_shortestpath: license expression/path applicability not verified; scope_dataset_shortestpath/academic/execute: unknown: 固定 workflow_1 实际使用的 PyEPO 生成器版本及生成数据实例，并取得适用于这些生成结果和求解标签的学术实验使用依据及义务条款。; scope_dataset_knapsack: scope evidence check incomplete; scope_dataset_knapsack: license expression/path applicability not verified; scope_dataset_knapsack/academic/execute: unknown: 固定 workflow_2 实际使用的 PyEPO 生成器版本及生成数据实例，并取得适用于这些生成结果和求解标签的学术实验使用依据及义务条款。",
+  "policy": {
+    "schema_version": "0.2",
+    "policy_id": "ale-academic",
+    "policy_version": "0.1",
+    "required_uses": [
+      {
+        "material_type": "repo",
+        "scenario": "academic",
+        "actions": [
+          "modify"
+        ]
+      },
+      {
+        "material_type": "dataset",
+        "scenario": "academic",
+        "actions": [
+          "execute"
+        ]
+      },
+      {
+        "material_type": "paper",
+        "scenario": "academic",
+        "actions": [
+          "redistribute"
+        ]
+      }
+    ],
+    "accepted_obligations": [],
+    "on_unknown": "review",
+    "on_incomplete": "review",
+    "on_conditional": "review"
+  },
+  "license_info": {
+    "schema_version": "0.2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_repo_discovery/check-vj8mygbw/candidates/0002/repo_manifest.json",
+    "manifest_sha256": "1539a98dbb68cf8039a75bf2ad970d210d7ea0c0c72bd2b21c7f42accada9a72",
+    "workflow_ids": [
+      "workflow_1",
+      "workflow_2"
+    ],
+    "repo_identity": {
+      "source_id": "github:338271998",
+      "repo_url": "https://github.com/khalil-research/PyEPO",
+      "owner": "khalil-research",
+      "name": "PyEPO"
+    },
+    "commit_sha": "6a9fa25ce3b1c25ac5295b44707adf66a016929e",
+    "repo_licenses": [
+      {
+        "assessment_id": "repo_mit_1",
+        "license_name": "MIT License",
+        "license_expression": "MIT",
+        "selected_expression": "MIT",
+        "license_evidence": [
+          {
+            "evidence_id": "ev_repo_mit",
+            "location": "LICENSE:1-13; pkg/LICENSE:1-13",
+            "summary": "快照中的两份 MIT 原文均将软件及随附文档列为许可对象，授予修改权，并要求在所有副本或实质部分保留版权告示和许可告示。",
+            "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+            "source_version": null
+          },
+          {
+            "evidence_id": "ev_repo_metadata",
+            "location": "pkg/pyproject.toml:5-10,33",
+            "summary": "快照内包元数据将 PyEPO 声明为 MIT 许可，与 pkg/LICENSE 一致。",
+            "quote": "license = { text = \"MIT\" }",
+            "source_version": null
+          }
+        ],
+        "applicable_scope": {
+          "scope_id": "scope_repo_selected_source",
+          "applicable_scope": "固定快照中 workflow_1、workflow_2 的仓库自有 notebook 源码，以及两流程所调用的 pkg/pyepo 库源码；不包括外部安装的 PyEPO 包、Gurobi 等依赖、远程图片或生成的数据。",
+          "locations": [
+            "notebooks/03 Training and Testing.ipynb",
+            "notebooks/05 2D Knapsack Solution Visualization.ipynb",
+            "pkg/pyepo"
+          ],
+          "applicable_evidence": [
+            {
+              "evidence_id": "ev_repo_mit",
+              "location": "LICENSE:1-13; pkg/LICENSE:1-13",
+              "summary": "快照中的两份 MIT 原文均将软件及随附文档列为许可对象，授予修改权，并要求在所有副本或实质部分保留版权告示和许可告示。",
+              "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+              "source_version": null
+            },
+            {
+              "evidence_id": "ev_repo_metadata",
+              "location": "pkg/pyproject.toml:5-10,33",
+              "summary": "快照内包元数据将 PyEPO 声明为 MIT 许可，与 pkg/LICENSE 一致。",
+              "quote": "license = { text = \"MIT\" }",
+              "source_version": null
+            },
+            {
+              "evidence_id": "ev_repo_workflows",
+              "location": "notebooks/03 Training and Testing.ipynb:220-228,294-297; notebooks/05 2D Knapsack Solution Visualization.ipynb:440-449,507-513",
+              "summary": "两个 notebook 含有本轮数据生成和优化模型的源码调用，据此限定所检查的仓库源码范围。",
+              "quote": null,
+              "source_version": null
+            }
+          ]
+        },
+        "permissions": [
+          {
+            "scenario": "academic",
+            "action": "modify",
+            "status": "conditional",
+            "reason_summary": "MIT 原文允许修改此范围内的软件及随附文档。保存修改后的完整文件或实质部分时，须保留原版权告示及许可告示。",
+            "evidence": [
+              {
+                "evidence_id": "ev_repo_mit",
+                "location": "LICENSE:1-13; pkg/LICENSE:1-13",
+                "summary": "快照中的两份 MIT 原文均将软件及随附文档列为许可对象，授予修改权，并要求在所有副本或实质部分保留版权告示和许可告示。",
+                "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+                "source_version": null
+              }
+            ],
+            "obligations": [
+              {
+                "obligation_id": "obl_repo_modify_license",
+                "obligation_type": "include_license",
+                "trigger_actions": [
+                  "modify"
+                ],
+                "obligation_trigger": "MIT 要求在软件的所有副本或实质部分包含许可告示；修改并保存本范围内的完整源码文件会形成此类副本。",
+                "obligation_description": "在修改后的 notebook 或 PyEPO 源码副本中保留适用的 MIT 许可告示。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_repo_mit",
+                    "location": "LICENSE:1-13; pkg/LICENSE:1-13",
+                    "summary": "快照中的两份 MIT 原文均将软件及随附文档列为许可对象，授予修改权，并要求在所有副本或实质部分保留版权告示和许可告示。",
+                    "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "obligation_id": "obl_repo_modify_copyright",
+                "obligation_type": "include_notices",
+                "trigger_actions": [
+                  "modify"
+                ],
+                "obligation_trigger": "MIT 要求在软件的所有副本或实质部分包含原版权告示；修改并保存本范围内的完整源码文件会形成此类副本。",
+                "obligation_description": "在修改后的 notebook 或 PyEPO 源码副本中保留适用的原版权告示。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_repo_mit",
+                    "location": "LICENSE:1-13; pkg/LICENSE:1-13",
+                    "summary": "快照中的两份 MIT 原文均将软件及随附文档列为许可对象，授予修改权，并要求在所有副本或实质部分保留版权告示和许可告示。",
+                    "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "pending_checks": []
+          }
+        ]
+      }
+    ],
+    "papers": [
+      {
+        "paper_id": "paper_1",
+        "paper_identity": {
+          "title": "PyEPO: a PyTorch-based end-to-end predict-then-optimize library for linear and integer programming",
+          "url": "https://link.springer.com/article/10.1007/s12532-024-00255-x",
+          "doi": "10.1007/s12532-024-00255-x",
+          "arxiv_id": null,
+          "version": "Version of record，2024-07-18",
+          "authors": [
+            "Bo Tang",
+            "Elias B. Khalil"
+          ],
+          "publication_venue": "Mathematical Programming Computation",
+          "publication_year": 2024
+        },
+        "paper_licenses": [
+          {
+            "assessment_id": "paper_springer_1",
+            "license_name": "Springer Nature Link Terms of Use and article rights statement",
+            "license_expression": "LicenseRef-Springer-Nature-Link-Terms",
+            "selected_expression": "LicenseRef-Springer-Nature-Link-Terms",
+            "license_evidence": [
+              {
+                "evidence_id": "ev_paper_rights",
+                "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，Rights and permissions；About this article",
+                "summary": "出版社将此文标为 2024 年 7 月 18 日的正式版本，并声明其或许可方拥有该文章的专有权利；此声明针对文章，不延伸至仓库代码或数据。",
+                "quote": "holds exclusive rights to this article",
+                "source_version": "Version of record: 18 July 2024"
+              },
+              {
+                "evidence_id": "ev_paper_terms",
+                "location": "https://link.springer.com/termsandconditions，I. Terms of Use，§1.1–1.3",
+                "summary": "本次读取的 Springer Nature Link 网站条款涵盖站内内容；虽允许科研和教育目的的访问、浏览、下载及打印，但明确禁止重分发网站内容。",
+                "quote": "re-distribute, reproduce, or transmit the Content by any means",
+                "source_version": null
+              }
+            ],
+            "applicable_scope": {
+              "scope_id": "scope_paper_vor",
+              "applicable_scope": "paper_1 在 Springer Nature Link 提供的 2024 年正式文章内容；不包括作者其他版本、仓库代码或数据集。",
+              "locations": [
+                "https://link.springer.com/article/10.1007/s12532-024-00255-x"
+              ],
+              "applicable_evidence": [
+                {
+                  "evidence_id": "ev_paper_rights",
+                  "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，Rights and permissions；About this article",
+                  "summary": "出版社将此文标为 2024 年 7 月 18 日的正式版本，并声明其或许可方拥有该文章的专有权利；此声明针对文章，不延伸至仓库代码或数据。",
+                  "quote": "holds exclusive rights to this article",
+                  "source_version": "Version of record: 18 July 2024"
+                },
+                {
+                  "evidence_id": "ev_paper_terms",
+                  "location": "https://link.springer.com/termsandconditions，I. Terms of Use，§1.1–1.3",
+                  "summary": "本次读取的 Springer Nature Link 网站条款涵盖站内内容；虽允许科研和教育目的的访问、浏览、下载及打印，但明确禁止重分发网站内容。",
+                  "quote": "re-distribute, reproduce, or transmit the Content by any means",
+                  "source_version": null
+                }
+              ]
+            },
+            "permissions": [
+              {
+                "scenario": "academic",
+                "action": "redistribute",
+                "status": "prohibited",
+                "reason_summary": "对通过出版社网站取得的正式文章内容，现行网站条款明确禁止重分发；学术用途的浏览和下载许可不包含该动作。本判断不涉及另行取得的授权。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_paper_rights",
+                    "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，Rights and permissions；About this article",
+                    "summary": "出版社将此文标为 2024 年 7 月 18 日的正式版本，并声明其或许可方拥有该文章的专有权利；此声明针对文章，不延伸至仓库代码或数据。",
+                    "quote": "holds exclusive rights to this article",
+                    "source_version": "Version of record: 18 July 2024"
+                  },
+                  {
+                    "evidence_id": "ev_paper_terms",
+                    "location": "https://link.springer.com/termsandconditions，I. Terms of Use，§1.1–1.3",
+                    "summary": "本次读取的 Springer Nature Link 网站条款涵盖站内内容；虽允许科研和教育目的的访问、浏览、下载及打印，但明确禁止重分发网站内容。",
+                    "quote": "re-distribute, reproduce, or transmit the Content by any means",
+                    "source_version": null
+                  }
+                ],
+                "obligations": [],
+                "pending_checks": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "datasets": [
+      {
+        "dataset_id": "data_1",
+        "dataset_identity": {
+          "name": "PyEPO 合成最短路特征与边成本数据",
+          "url": null,
+          "persistent_id": null,
+          "version": null
+        },
+        "dataset_licenses": [
+          {
+            "assessment_id": "dataset_shortestpath_1",
+            "license_name": null,
+            "license_expression": null,
+            "selected_expression": null,
+            "license_evidence": [],
+            "applicable_scope": {
+              "scope_id": "scope_dataset_shortestpath",
+              "applicable_scope": "workflow_1 拟生成的 5×5 最短路合成特征、边成本及求解得到的标签；快照中的生成器是候选实现，notebook 实际导入的 PyEPO 版本未固定。不包含生成器源码或 Gurobi 软件。",
+              "locations": [
+                "notebooks/03 Training and Testing.ipynb:220-228",
+                "notebooks/03 Training and Testing.ipynb:335-337",
+                "pkg/pyepo/data/shortestpath.py:13-63",
+                "pkg/pyepo/data/dataset.py:66-110"
+              ],
+              "applicable_evidence": []
+            },
+            "permissions": [
+              {
+                "scenario": "academic",
+                "action": "execute",
+                "status": "unknown",
+                "reason_summary": "notebook 定义了本地合成数据的生成及实验使用，但未找到针对生成结果和求解标签的独立许可；MIT 原文只明示软件及随附文档。实际运行的生成器版本也未固定。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_data_shortestpath",
+                    "location": "notebooks/03 Training and Testing.ipynb:220-228,335-337; pkg/pyepo/data/shortestpath.py:13-63; pkg/pyepo/data/dataset.py:66-110",
+                    "summary": "notebook 调用 genData 生成特征与成本并划分样本；快照生成器定义随机生成过程，optDataset 为成本计算优化解及目标标签。",
+                    "quote": null,
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "ev_mit_subject",
+                    "location": "LICENSE:5-6; pkg/LICENSE:5-6",
+                    "summary": "MIT 原文明确称许可对象为软件及随附文档，未声明生成的数值数据或求解标签沿用该许可。",
+                    "quote": "this software and associated documentation files (the \"Software\")",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "ev_runtime_version",
+                    "location": "notebooks/03 Training and Testing.ipynb:85,118-121; notebooks/05 2D Knapsack Solution Visualization.ipynb:80,113-116; pkg/pyproject.toml:5-10",
+                    "summary": "两个 notebook 的 Colab 安装单元均未锁定 PyEPO 版本；保存的安装输出显示 pyepo 2.2.0，而本快照包元数据为 2.2.7，不能据此确认运行时使用本快照生成器。",
+                    "quote": null,
+                    "source_version": null
+                  }
+                ],
+                "obligations": [],
+                "pending_checks": [
+                  "固定 workflow_1 实际使用的 PyEPO 生成器版本及生成数据实例，并取得适用于这些生成结果和求解标签的学术实验使用依据及义务条款。"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "dataset_id": "data_2",
+        "dataset_identity": {
+          "name": "PyEPO 合成二维背包数据",
+          "url": null,
+          "persistent_id": null,
+          "version": null
+        },
+        "dataset_licenses": [
+          {
+            "assessment_id": "dataset_knapsack_1",
+            "license_name": null,
+            "license_expression": null,
+            "selected_expression": null,
+            "license_evidence": [],
+            "applicable_scope": {
+              "scope_id": "scope_dataset_knapsack",
+              "applicable_scope": "workflow_2 拟生成的 16 物品、二维资源背包权重、特征、成本及求解标签；快照中的生成器是候选实现，notebook 实际导入的 PyEPO 版本未固定。不包含生成器源码或 Gurobi 软件。",
+              "locations": [
+                "notebooks/05 2D Knapsack Solution Visualization.ipynb:440-449",
+                "notebooks/05 2D Knapsack Solution Visualization.ipynb:460-463",
+                "notebooks/05 2D Knapsack Solution Visualization.ipynb:507-513",
+                "pkg/pyepo/data/knapsack.py:13-72",
+                "pkg/pyepo/data/dataset.py:66-110"
+              ],
+              "applicable_evidence": []
+            },
+            "permissions": [
+              {
+                "scenario": "academic",
+                "action": "execute",
+                "status": "unknown",
+                "reason_summary": "notebook 定义了本地合成背包数据的实验使用，但未找到针对生成结果和求解标签的独立许可；MIT 原文只明示软件及随附文档。实际运行的生成器版本也未固定。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_data_knapsack",
+                    "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb:440-463,507-513; pkg/pyepo/data/knapsack.py:13-72; pkg/pyepo/data/dataset.py:66-110",
+                    "summary": "notebook 调用 genData 生成背包权重、特征及成本，划分训练测试样本并构造求解标签；快照生成器定义权重和成本的随机生成过程。",
+                    "quote": null,
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "ev_mit_subject",
+                    "location": "LICENSE:5-6; pkg/LICENSE:5-6",
+                    "summary": "MIT 原文明确称许可对象为软件及随附文档，未声明生成的数值数据或求解标签沿用该许可。",
+                    "quote": "this software and associated documentation files (the \"Software\")",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "ev_runtime_version",
+                    "location": "notebooks/03 Training and Testing.ipynb:85,118-121; notebooks/05 2D Knapsack Solution Visualization.ipynb:80,113-116; pkg/pyproject.toml:5-10",
+                    "summary": "两个 notebook 的 Colab 安装单元均未锁定 PyEPO 版本；保存的安装输出显示 pyepo 2.2.0，而本快照包元数据为 2.2.7，不能据此确认运行时使用本快照生成器。",
+                    "quote": null,
+                    "source_version": null
+                  }
+                ],
+                "obligations": [],
+                "pending_checks": [
+                  "固定 workflow_2 实际使用的 PyEPO 生成器版本及生成数据实例，并取得适用于这些生成结果和求解标签的学术实验使用依据及义务条款。"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "coverage_status": "incomplete",
+    "checked_scope": [
+      "scope_repo_selected_source",
+      "scope_paper_vor"
+    ],
+    "pending_checks": [
+      "workflow_1 和 workflow_2 的 notebook 安装单元均使用未锁版本的 pyepo；保存的输出为 2.2.0，本快照 pkg/pyproject.toml:7 为 2.2.7。请调用方固定实际执行的包或提交；若使用外部 wheel，需更新输入材料范围并核验其许可及数据生成来源。",
+      "data_1 和 data_2 的输入版本均为 null，尚无固定生成实例，也未取得适用于生成数据与求解标签的许可或权利依据；请补充可绑定的生成版本、数据范围和条款。",
+      "两个 workflow 的 notebook 均指定 Gurobi 后端，notebooks/03 Training and Testing.ipynb:294-297、notebooks/05 2D Knapsack Solution Visualization.ipynb:507-513 及 docs/source/content/install.rst:43-56 表明它是单独许可的运行依赖。当前材料清单和 contract 未提供第三方求解器的评估位置；请调用方补充相应材料与使用定义，并核验实际运行依赖的版本和授权。"
+    ]
+  },
+  "evaluated_scope": [
+    "scope_dataset_knapsack",
+    "scope_dataset_shortestpath",
+    "scope_paper_vor",
+    "scope_repo_selected_source"
+  ],
+  "obligation_handling": [],
+  "pending_checks": [
+    "LicenseInfo reports incomplete material coverage",
+    "Workflow material/version/use coverage not independently confirmed",
+    "Global pending check: workflow_1 和 workflow_2 的 notebook 安装单元均使用未锁版本的 pyepo；保存的输出为 2.2.0，本快照 pkg/pyproject.toml:7 为 2.2.7。请调用方固定实际执行的包或提交；若使用外部 wheel，需更新输入材料范围并核验其许可及数据生成来源。",
+    "Global pending check: data_1 和 data_2 的输入版本均为 null，尚无固定生成实例，也未取得适用于生成数据与求解标签的许可或权利依据；请补充可绑定的生成版本、数据范围和条款。",
+    "Global pending check: 两个 workflow 的 notebook 均指定 Gurobi 后端，notebooks/03 Training and Testing.ipynb:294-297、notebooks/05 2D Knapsack Solution Visualization.ipynb:507-513 及 docs/source/content/install.rst:43-56 表明它是单独许可的运行依赖。当前材料清单和 contract 未提供第三方求解器的评估位置；请调用方补充相应材料与使用定义，并核验实际运行依赖的版本和授权。",
+    "scope_repo_selected_source: license expression/path applicability not verified",
+    "scope_repo_selected_source/academic/modify: policy requires review for conditional permission",
+    "scope_paper_vor: license expression/path applicability not verified",
+    "scope_dataset_shortestpath: scope evidence check incomplete",
+    "scope_dataset_shortestpath: license expression/path applicability not verified",
+    "scope_dataset_shortestpath/academic/execute: unknown: 固定 workflow_1 实际使用的 PyEPO 生成器版本及生成数据实例，并取得适用于这些生成结果和求解标签的学术实验使用依据及义务条款。",
+    "scope_dataset_knapsack: scope evidence check incomplete",
+    "scope_dataset_knapsack: license expression/path applicability not verified",
+    "scope_dataset_knapsack/academic/execute: unknown: 固定 workflow_2 实际使用的 PyEPO 生成器版本及生成数据实例，并取得适用于这些生成结果和求解标签的学术实验使用依据及义务条款。"
+  ]
+}

@@ -24,3 +24,5 @@ runtime:
   timeout_s: 900
   model: gpt-6-sol
   reasoning_effort: max
+  discovery_run: runs/manual_check_repo_discovery/check-vj8mygbw/run.json
+  output_root: runs/license_gate
