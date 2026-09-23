@@ -1,7 +1,15 @@
 import json
 import logging
+import sys
 import tempfile
 from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+# 直接运行脚本时，将项目根目录加入导入路径，确保可以导入 src 包。
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.config.config_loader import load_discovery_spec
 from src.contracts.models.repo_discovery import (
@@ -11,9 +19,6 @@ from src.contracts.models.repo_discovery import (
     RepoManifest,
 )
 from src.stages.repo_discovery import discover
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def read_json(path: Path):
@@ -86,7 +91,7 @@ def main() -> int:
     )
     spec = DiscoverySpec.model_validate({
         **spec.model_dump(),
-        "max_candidates": 3,
+        "max_candidates": 2,
     })
 
     # 2. 每次使用独立目录，保留日志和中间产物。

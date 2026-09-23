@@ -1,0 +1,938 @@
+{
+  "$defs": {
+    "ApplicableScope": {
+      "additionalProperties": false,
+      "description": "许可证覆盖的材料范围；用途和动作由 PermissionAssessment 表达。",
+      "properties": {
+        "scope_id": {
+          "description": "本次 LicenseInfo 内唯一的材料范围标识。",
+          "minLength": 1,
+          "title": "Scope Id",
+          "type": "string"
+        },
+        "applicable_scope": {
+          "description": "覆盖范围说明，如仓库自有源码、论文全文或某个数据子集。",
+          "minLength": 1,
+          "title": "Applicable Scope",
+          "type": "string"
+        },
+        "locations": {
+          "description": "该范围对应的文件、目录、章节、URL 或数据子集定位；不解释为 glob。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Locations",
+          "type": "array"
+        },
+        "applicable_evidence": {
+          "description": "支持覆盖范围的证据；空列表表示范围声明尚未得到证实。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Applicable Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scope_id",
+        "applicable_scope",
+        "locations",
+        "applicable_evidence"
+      ],
+      "title": "ApplicableScope",
+      "type": "object"
+    },
+    "DatasetIdentity": {
+      "additionalProperties": false,
+      "description": "单个数据集的身份；对应论文通过 paper_refs 关联。",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "persistent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "如 DOI 或数据源稳定标识",
+          "title": "Persistent Id"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "title": "DatasetIdentity",
+      "type": "object"
+    },
+    "DatasetLicenseInfo": {
+      "additionalProperties": false,
+      "description": "本次使用的一个数据集及其许可评估。",
+      "properties": {
+        "dataset_id": {
+          "description": "沿用输入 manifest.analysis.dataset_hints 中的 dataset_id。",
+          "minLength": 1,
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "dataset_identity": {
+          "$ref": "#/$defs/DatasetIdentity"
+        },
+        "dataset_licenses": {
+          "description": "空列表表示尚无可用评估，不表示数据集可以自由使用。",
+          "items": {
+            "$ref": "#/$defs/LicenseAssessment"
+          },
+          "title": "Dataset Licenses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "dataset_identity",
+        "dataset_licenses"
+      ],
+      "title": "DatasetLicenseInfo",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "可定位到指定版本材料的证据；summary 是解释，quote 是原文摘录。",
+      "properties": {
+        "evidence_id": {
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "快照内相对路径加行号、外部 URL 加章节/页码，或履行义务的产物定位。",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "证据内容及其支持的具体判断。",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "可选的原文摘录。",
+          "title": "Quote"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "外部材料的版本或内容哈希；仓库快照证据使用 LicenseInfo.commit_sha。",
+          "title": "Source Version"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "location",
+        "summary"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "LicenseAssessment": {
+      "additionalProperties": false,
+      "description": "一个明确材料范围及一条所选授权路径的评估。\n\nlicense_expression 记录来源声明，如 MIT OR Apache-2.0。\nselected_expression 记录实际评估采用的路径，如 MIT。没有选择项时两者相同。\nAND 要求完整保留累计义务，WITH 必须保留例外；自定义条款可使用 LicenseRef。\n多个 LicenseAssessment 不自动构成 OR；不同文件的授权范围必须分别说明。",
+      "properties": {
+        "assessment_id": {
+          "minLength": 1,
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "license_name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "便于展示的许可名称。",
+          "title": "License Name"
+        },
+        "license_expression": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "完整 SPDX 表达式；未知时为 null。语法及条款对应关系由 validation 核验。",
+          "title": "License Expression"
+        },
+        "selected_expression": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "所有 permissions 共同采用的授权路径；尚未选定时为 null。",
+          "title": "Selected Expression"
+        },
+        "license_evidence": {
+          "description": "支持许可声明及表达式的来源证据。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "License Evidence",
+          "type": "array"
+        },
+        "applicable_scope": {
+          "$ref": "#/$defs/ApplicableScope"
+        },
+        "permissions": {
+          "items": {
+            "$ref": "#/$defs/PermissionAssessment"
+          },
+          "minItems": 1,
+          "title": "Permissions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "assessment_id",
+        "license_evidence",
+        "applicable_scope",
+        "permissions"
+      ],
+      "title": "LicenseAssessment",
+      "type": "object"
+    },
+    "LicenseGatePolicy": {
+      "additionalProperties": false,
+      "description": "准入规则，不包含某个仓库的评估结果。\n\nallow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。\naccepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。\n同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。\n默认将未知、覆盖不完整及有条件授权送入 review。",
+      "properties": {
+        "schema_version": {
+          "const": "0.2",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "policy_id": {
+          "minLength": 1,
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "policy_version": {
+          "description": "规则内容版本，与 schema_version 分开。",
+          "minLength": 1,
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "required_uses": {
+          "items": {
+            "$ref": "#/$defs/LicenseUseRequirement"
+          },
+          "minItems": 1,
+          "title": "Required Uses",
+          "type": "array"
+        },
+        "accepted_obligations": {
+          "items": {
+            "enum": [
+              "attribution",
+              "include_license",
+              "include_notices",
+              "mark_changes",
+              "provide_source",
+              "same_license",
+              "other"
+            ],
+            "type": "string"
+          },
+          "title": "Accepted Obligations",
+          "type": "array"
+        },
+        "on_unknown": {
+          "default": "review",
+          "enum": [
+            "review",
+            "reject"
+          ],
+          "title": "On Unknown",
+          "type": "string"
+        },
+        "on_incomplete": {
+          "default": "review",
+          "enum": [
+            "review",
+            "reject"
+          ],
+          "title": "On Incomplete",
+          "type": "string"
+        },
+        "on_conditional": {
+          "default": "review",
+          "enum": [
+            "review",
+            "allow_with_plan"
+          ],
+          "title": "On Conditional",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "policy_id",
+        "policy_version",
+        "required_uses"
+      ],
+      "title": "LicenseGatePolicy",
+      "type": "object"
+    },
+    "LicenseInfo": {
+      "additionalProperties": false,
+      "description": "固定 manifest 下，指定 workflows 所涉及材料的许可信息。",
+      "properties": {
+        "schema_version": {
+          "const": "0.2",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "manifest_ref": {
+          "description": "输入 RepoManifest JSON 的可解析路径或 URI。",
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "description": "输入 manifest 文件原始字节的 SHA-256。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        },
+        "workflow_ids": {
+          "description": "调用方指定的本次评估目标；沿用 manifest 中的 workflow_id，列表内不得重复。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Workflow Ids",
+          "type": "array"
+        },
+        "repo_identity": {
+          "$ref": "#/$defs/RepoIdentity"
+        },
+        "commit_sha": {
+          "description": "与输入 manifest.commit_sha 一致的完整 Git commit ID。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "repo_licenses": {
+          "items": {
+            "$ref": "#/$defs/LicenseAssessment"
+          },
+          "title": "Repo Licenses",
+          "type": "array"
+        },
+        "papers": {
+          "description": "本次实际使用的论文清单；必须显式提交。",
+          "items": {
+            "$ref": "#/$defs/PaperLicenseInfo"
+          },
+          "title": "Papers",
+          "type": "array"
+        },
+        "datasets": {
+          "description": "本次实际使用的数据集清单；必须显式提交。",
+          "items": {
+            "$ref": "#/$defs/DatasetLicenseInfo"
+          },
+          "title": "Datasets",
+          "type": "array"
+        },
+        "coverage_status": {
+          "description": "预定检查范围的材料覆盖是否完整；不表示授权获准。",
+          "enum": [
+            "complete",
+            "incomplete"
+          ],
+          "title": "Coverage Status",
+          "type": "string"
+        },
+        "checked_scope": {
+          "description": "已完成证据检查的 scope_id，可包含权限仍未知的范围。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Checked Scope",
+          "type": "array"
+        },
+        "pending_checks": {
+          "description": "缺失材料、未知范围、版本未固定等整体待查项。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "manifest_ref",
+        "manifest_sha256",
+        "workflow_ids",
+        "repo_identity",
+        "commit_sha",
+        "repo_licenses",
+        "papers",
+        "datasets",
+        "coverage_status",
+        "checked_scope",
+        "pending_checks"
+      ],
+      "title": "LicenseInfo",
+      "type": "object"
+    },
+    "LicenseUseRequirement": {
+      "additionalProperties": false,
+      "description": "对某类材料要求的用途和动作；evaluator 展开到本次实际使用的各个范围。\n\nrepo、paper、dataset 可指定不同动作。不得只遍历已有评估来判断覆盖完整，\n还必须与工作流的材料清单核对。datasets=[] 只有确实不使用数据集时才可满足\n数据集要求；不等同于数据集清单尚未采集。",
+      "properties": {
+        "material_type": {
+          "enum": [
+            "paper",
+            "repo",
+            "dataset"
+          ],
+          "title": "Material Type",
+          "type": "string"
+        },
+        "scenario": {
+          "enum": [
+            "academic",
+            "commercial"
+          ],
+          "title": "Scenario",
+          "type": "string"
+        },
+        "actions": {
+          "items": {
+            "enum": [
+              "execute",
+              "modify",
+              "redistribute"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "material_type",
+        "scenario",
+        "actions"
+      ],
+      "title": "LicenseUseRequirement",
+      "type": "object"
+    },
+    "ObligationHandling": {
+      "additionalProperties": false,
+      "description": "义务的履行记录或处理计划；通过 obligation_id 关联被选中路径中的义务。",
+      "properties": {
+        "obligation_id": {
+          "minLength": 1,
+          "title": "Obligation Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "fulfilled",
+            "planned",
+            "unresolved"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "handling_description": {
+          "description": "履行措施、实施计划或当前阻碍。",
+          "minLength": 1,
+          "title": "Handling Description",
+          "type": "string"
+        },
+        "due_before": {
+          "description": "必须在该动作首次发生前完成，不隐含动作顺序。",
+          "enum": [
+            "execute",
+            "modify",
+            "redistribute"
+          ],
+          "title": "Due Before",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "履行证据；计划或未解决状态可为空。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "obligation_id",
+        "status",
+        "handling_description",
+        "due_before",
+        "evidence"
+      ],
+      "title": "ObligationHandling",
+      "type": "object"
+    },
+    "PaperIdentity": {
+      "additionalProperties": false,
+      "description": "单篇论文的身份线索；字段允许尚未确定，是否确认由 CandidatePaper 记录。",
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doi"
+        },
+        "arxiv_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arxiv Id"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "如 arXiv v2 或出版版本",
+          "title": "Version"
+        },
+        "authors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Authors",
+          "type": "array"
+        },
+        "publication_venue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publication Venue"
+        },
+        "publication_year": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publication Year"
+        }
+      },
+      "title": "PaperIdentity",
+      "type": "object"
+    },
+    "PaperLicenseInfo": {
+      "additionalProperties": false,
+      "description": "本次使用的一篇论文及其许可评估。",
+      "properties": {
+        "paper_id": {
+          "description": "沿用输入 manifest.analysis.paper_hints 中的 paper_id。",
+          "minLength": 1,
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "paper_identity": {
+          "$ref": "#/$defs/PaperIdentity"
+        },
+        "paper_licenses": {
+          "description": "空列表表示尚无可用评估，不表示论文可以自由使用。",
+          "items": {
+            "$ref": "#/$defs/LicenseAssessment"
+          },
+          "title": "Paper Licenses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "paper_id",
+        "paper_identity",
+        "paper_licenses"
+      ],
+      "title": "PaperLicenseInfo",
+      "type": "object"
+    },
+    "PermissionAssessment": {
+      "additionalProperties": false,
+      "description": "针对父 LicenseAssessment 的范围及所选授权路径，评估一个用途和动作。\n\nexecute 指运行代码或将数据用于实验；不将其视为复制、训练或再分发等\n其他权利的通用授权。超出 UseAction 的用途需扩展 contract 或进入 review。\nacademic / commercial 是用途标签，两者并非互斥的法律分类；需要时分别评估。\n\nallowed：该动作已确认获准，且没有在该上下文触发的许可义务。\nconditional：该动作获准且存在适用义务；即使已履行，也保留义务及此状态。\nprohibited：有证据明确不允许该动作。\nunknown：证据、解释或条件尚不充分；未发现许可证也属于此类。",
+      "properties": {
+        "scenario": {
+          "enum": [
+            "academic",
+            "commercial"
+          ],
+          "title": "Scenario",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "execute",
+            "modify",
+            "redistribute"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "allowed",
+            "conditional",
+            "prohibited",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason_summary": {
+          "minLength": 1,
+          "title": "Reason Summary",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "obligations": {
+          "description": "明确提交列表；空列表仅在权限评估完成后表示没有适用义务。",
+          "items": {
+            "$ref": "#/$defs/UserObligation"
+          },
+          "title": "Obligations",
+          "type": "array"
+        },
+        "pending_checks": {
+          "description": "仅记录影响本条权限判断的待查事项。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scenario",
+        "action",
+        "status",
+        "reason_summary",
+        "evidence",
+        "obligations",
+        "pending_checks"
+      ],
+      "title": "PermissionAssessment",
+      "type": "object"
+    },
+    "RepoIdentity": {
+      "additionalProperties": false,
+      "description": "由 collector/stage 填写的单个仓库身份。",
+      "properties": {
+        "source_id": {
+          "description": "如 github:<稳定 repository ID>",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "repo_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Repo Url",
+          "type": "string"
+        },
+        "owner": {
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "repo_url",
+        "owner",
+        "name"
+      ],
+      "title": "RepoIdentity",
+      "type": "object"
+    },
+    "UserObligation": {
+      "additionalProperties": false,
+      "description": "在父权限评估的用途和动作下，已确认适用的一项许可义务。\n\nobligation_trigger 保留触发条件说明，evaluator 不自行解析这段自然语言。\n如果触发条件尚未确定，父 PermissionAssessment 应为 unknown，并记录待查项。\nother 表示当前枚举未覆盖的义务，应进入人工或专门规则检查。",
+      "properties": {
+        "obligation_id": {
+          "minLength": 1,
+          "title": "Obligation Id",
+          "type": "string"
+        },
+        "obligation_type": {
+          "enum": [
+            "attribution",
+            "include_license",
+            "include_notices",
+            "mark_changes",
+            "provide_source",
+            "same_license",
+            "other"
+          ],
+          "title": "Obligation Type",
+          "type": "string"
+        },
+        "trigger_actions": {
+          "items": {
+            "enum": [
+              "execute",
+              "modify",
+              "redistribute"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Trigger Actions",
+          "type": "array"
+        },
+        "obligation_trigger": {
+          "description": "许可原文所规定的触发条件。",
+          "minLength": 1,
+          "title": "Obligation Trigger",
+          "type": "string"
+        },
+        "obligation_description": {
+          "description": "具体需要履行的内容及范围。",
+          "minLength": 1,
+          "title": "Obligation Description",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "obligation_id",
+        "obligation_type",
+        "trigger_actions",
+        "obligation_trigger",
+        "obligation_description",
+        "evidence"
+      ],
+      "title": "UserObligation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "evaluator 生成的准入结果；只有 allow 可以进入后续阶段。\n\nreview 和 reject 均阻断自动继续；reject 可表示违反流程 policy，不能仅凭\n此值推断某许可证在法律上禁止商用。reason_summary 必须说明具体原因。\npolicy 保存本次实际规则快照；license_info 保存评估依据。\n此模型的校验不是 hard gate 实现，最终结果必须通过跨对象 semantic validation。",
+  "properties": {
+    "schema_version": {
+      "const": "0.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "allow",
+        "review",
+        "reject"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "reason_summary": {
+      "minLength": 1,
+      "title": "Reason Summary",
+      "type": "string"
+    },
+    "policy": {
+      "$ref": "#/$defs/LicenseGatePolicy"
+    },
+    "license_info": {
+      "$ref": "#/$defs/LicenseInfo"
+    },
+    "evaluated_scope": {
+      "description": "本次决策实际覆盖的 scope_id；必须覆盖 policy 所需材料，不能自行缩小。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Evaluated Scope",
+      "type": "array"
+    },
+    "obligation_handling": {
+      "items": {
+        "$ref": "#/$defs/ObligationHandling"
+      },
+      "title": "Obligation Handling",
+      "type": "array"
+    },
+    "pending_checks": {
+      "description": "仍阻碍本次准入判断的待查项。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Pending Checks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "decision",
+    "reason_summary",
+    "policy",
+    "license_info",
+    "evaluated_scope",
+    "obligation_handling",
+    "pending_checks"
+  ],
+  "title": "LicenseGateDecision",
+  "type": "object"
+}

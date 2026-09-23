@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # 直接运行脚本时，将项目根目录加入导入路径，确保可以导入 src 包。
 if str(PROJECT_ROOT) not in sys.path:
@@ -15,7 +15,7 @@ from src.contracts.models.repo_discovery.run import export_schemas
 
 
 def main() -> None:
-    # 1. 脚本位于 manual_checks/，所有路径统一从项目根目录开始。
+    # 1. 脚本位于 scripts/manual_checks/，所有路径统一从项目根目录开始。
     root = PROJECT_ROOT
 
     # 2. 使用现有入口，从 contract 导出 schema

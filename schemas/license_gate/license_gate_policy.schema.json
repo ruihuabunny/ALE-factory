@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "LicenseUseRequirement": {
+      "additionalProperties": false,
+      "description": "对某类材料要求的用途和动作；evaluator 展开到本次实际使用的各个范围。\n\nrepo、paper、dataset 可指定不同动作。不得只遍历已有评估来判断覆盖完整，\n还必须与工作流的材料清单核对。datasets=[] 只有确实不使用数据集时才可满足\n数据集要求；不等同于数据集清单尚未采集。",
+      "properties": {
+        "material_type": {
+          "enum": [
+            "paper",
+            "repo",
+            "dataset"
+          ],
+          "title": "Material Type",
+          "type": "string"
+        },
+        "scenario": {
+          "enum": [
+            "academic",
+            "commercial"
+          ],
+          "title": "Scenario",
+          "type": "string"
+        },
+        "actions": {
+          "items": {
+            "enum": [
+              "execute",
+              "modify",
+              "redistribute"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "material_type",
+        "scenario",
+        "actions"
+      ],
+      "title": "LicenseUseRequirement",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "准入规则，不包含某个仓库的评估结果。\n\nallow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。\naccepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。\n同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。\n默认将未知、覆盖不完整及有条件授权送入 review。",
+  "properties": {
+    "schema_version": {
+      "const": "0.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "policy_id": {
+      "minLength": 1,
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "policy_version": {
+      "description": "规则内容版本，与 schema_version 分开。",
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "required_uses": {
+      "items": {
+        "$ref": "#/$defs/LicenseUseRequirement"
+      },
+      "minItems": 1,
+      "title": "Required Uses",
+      "type": "array"
+    },
+    "accepted_obligations": {
+      "items": {
+        "enum": [
+          "attribution",
+          "include_license",
+          "include_notices",
+          "mark_changes",
+          "provide_source",
+          "same_license",
+          "other"
+        ],
+        "type": "string"
+      },
+      "title": "Accepted Obligations",
+      "type": "array"
+    },
+    "on_unknown": {
+      "default": "review",
+      "enum": [
+        "review",
+        "reject"
+      ],
+      "title": "On Unknown",
+      "type": "string"
+    },
+    "on_incomplete": {
+      "default": "review",
+      "enum": [
+        "review",
+        "reject"
+      ],
+      "title": "On Incomplete",
+      "type": "string"
+    },
+    "on_conditional": {
+      "default": "review",
+      "enum": [
+        "review",
+        "allow_with_plan"
+      ],
+      "title": "On Conditional",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "policy_id",
+    "policy_version",
+    "required_uses"
+  ],
+  "title": "LicenseGatePolicy",
+  "type": "object"
+}

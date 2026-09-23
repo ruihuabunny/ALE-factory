@@ -58,7 +58,7 @@ import tempfile
 from typing import Any, Literal, get_args
 
 from ...agents.repo_discovery import analyze_repository, search_repository
-from ...config.config_loader import load_discovery_spec
+from ...config.config_loader import load_repo_discovery_config
 from ...contracts.models.repo_discovery import (
     DiscoverySpec, RepoDiscoverySearchResult, RepoIdentity, RepoManifest,
     RepoSearchCandidate,
@@ -69,6 +69,9 @@ from .collection import (
     collect_snapshot_files, extract_snapshot, parse_github_repository,
     resolve_snapshot_root,
 )
+from ...contracts.validation.repo_discovery import (
+    validate_analysis_semantics,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -77,10 +80,10 @@ PROMPT_ROOT = PROJECT_ROOT / "src/agents/prompts/repo_discovery"
 
 # 只决定本 stage 的默认调用策略；参数传入后会覆盖 agent / runner 自身的默认值。
 ReasoningEffort = Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
-DEFAULT_MODEL = "gpt-6-astra"
+DEFAULT_MODEL = "gpt-6-sol"
 DEFAULT_TIMEOUT_S = 900
 DEFAULT_SEARCH_EFFORT: ReasoningEffort = "medium"
-DEFAULT_ANALYSIS_EFFORT: ReasoningEffort = "medium"
+DEFAULT_ANALYSIS_EFFORT: ReasoningEffort = "xhigh"
 
 
 def _write_json(path: Path, data: Any) -> None:
@@ -174,6 +177,8 @@ def _process_candidate(
         schema_path=stage_dir / "schemas/repo_discovery/repo_discovery_analysis.schema.json",
         model=model, reasoning_effort=reasoning_effort,
     )
+    # 新增：检查跨对象的一致性。
+    validate_analysis_semantics(analysis)
     _write_json(candidate_dir / "analysis_result.json", analysis.model_dump(mode="json"))
 
     # 4. 拼装已有 contract；不重新定义一套 manifest 字段或业务判断。
@@ -326,18 +331,61 @@ def main(argv: list[str] | None = None) -> int:
         "--output-root", "--run-dir", dest="output_root", type=Path,
         default=PROJECT_ROOT / "runs/repo_discovery", help="Parent directory for unique stage runs.",
     )
-    parser.add_argument("--snapshot-root", type=Path, help="Snapshot parent directory outside this project.")
-    parser.add_argument("--search-result", type=Path, help="Reuse existing search-result JSON.")
-    parser.add_argument("--max-candidates", type=int, help="Override this run's candidate limit.")
-    parser.add_argument("--timeout-s", type=float, default=DEFAULT_TIMEOUT_S)
-    parser.add_argument("--search-model", default=DEFAULT_MODEL)
-    parser.add_argument("--analysis-model", default=DEFAULT_MODEL)
-    parser.add_argument("--search-reasoning-effort", choices=get_args(ReasoningEffort), default=DEFAULT_SEARCH_EFFORT)
-    parser.add_argument("--analysis-reasoning-effort", choices=get_args(ReasoningEffort), default=DEFAULT_ANALYSIS_EFFORT)
+    parser.add_argument("--snapshot-root", type=Path, help="Snapshot parent directory outside this project.", default=None)
+    parser.add_argument("--search-result", type=Path, help="Reuse existing search-result JSON.", default=None)
+    parser.add_argument("--max-candidates", type=int, help="Override this run's candidate limit.", default=None)
+    parser.add_argument("--timeout-s", type=float, default=None)
+    parser.add_argument("--search-model", default=None)
+    parser.add_argument("--analysis-model", default=None)
+    parser.add_argument("--search-reasoning-effort", choices=get_args(ReasoningEffort), default=None)
+    parser.add_argument("--analysis-reasoning-effort", choices=get_args(ReasoningEffort), default=None)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
-        spec = load_discovery_spec(args.config.expanduser())
+        spec, runtime_config = load_repo_discovery_config(
+            args.config.expanduser()
+        )
+        # 最低优先级：代码默认值。
+        runtime_defaults = {
+            "output_root": PROJECT_ROOT / "runs/repo_discovery",
+            "snapshot_root": None,
+            "search_result": None,
+            "timeout_s": DEFAULT_TIMEOUT_S,
+            "search_model": DEFAULT_MODEL,
+            "analysis_model": DEFAULT_MODEL,
+            "search_reasoning_effort": DEFAULT_SEARCH_EFFORT,
+            "analysis_reasoning_effort": DEFAULT_ANALYSIS_EFFORT,
+        }
+
+        # 防止 YAML 字段拼错后被静默忽略。
+        unknown_keys = runtime_config.keys() - runtime_defaults.keys()
+        if unknown_keys:
+            raise ValueError(f"未知的 runtime 配置字段：{unknown_keys}")
+
+        for name, default in runtime_defaults.items():
+            cli_value = getattr(args, name)
+
+            if cli_value is None:
+                # 命令行未指定：读取 YAML；YAML 未配置：使用默认值。
+                value = runtime_config.get(name, default)
+                setattr(args, name, value)
+
+        # 这里统一约定：YAML 和 CLI 的相对路径都以项目根目录为基准。
+        for name in ("output_root", "snapshot_root", "search_result"):
+            value = getattr(args, name)
+
+            if value is None:
+                continue
+
+            path = Path(value).expanduser()
+            if not path.is_absolute():
+                path = PROJECT_ROOT / path
+
+            setattr(args, name, path.resolve())
+
+        # YAML 数值也显式转换；正数、有限值检查沿用 discover()。
+        args.timeout_s = float(args.timeout_s)
+
         if args.max_candidates is not None:
             spec = DiscoverySpec.model_validate({**spec.model_dump(), "max_candidates": args.max_candidates})
         output_root = args.output_root.expanduser().resolve()

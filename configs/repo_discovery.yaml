@@ -12,3 +12,14 @@ venues:
   - Mathematical Programming Computation
 
 publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
+
+runtime:
+  output_root: runs/repo_discovery
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  search_result: null
+
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: xhigh

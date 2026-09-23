@@ -1,0 +1,894 @@
+{
+  "schema_version": "0.2",
+  "repo_identity": {
+    "source_id": "github:338271998",
+    "repo_url": "https://github.com/khalil-research/PyEPO",
+    "owner": "khalil-research",
+    "name": "PyEPO"
+  },
+  "commit_sha": "6a9fa25ce3b1c25ac5295b44707adf66a016929e",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/check-vj8mygbw-5qgfj44d/0002/snapshot/khalil-research-PyEPO-6a9fa25",
+  "discovered_at": "2026-09-23T05:51:54.888188Z",
+  "readme_files": [
+    "README.md",
+    "pkg/README.md"
+  ],
+  "dependency_files": [
+    "docs/Makefile",
+    "pkg/pyproject.toml",
+    "pkg/requirements.txt"
+  ],
+  "license_files": [
+    "LICENSE",
+    "pkg/LICENSE"
+  ],
+  "collection_scope": [
+    "Verified repository identity and default-branch commit through the GitHub API.",
+    "Downloaded and extracted the archive at that full commit SHA.",
+    "Recursively inventoried README, dependency/build and license filenames; did not read their contents or follow directory symlinks."
+  ],
+  "collection_status": "complete",
+  "collection_pending_checks": [],
+  "analysis": {
+    "schema_version": "0.2",
+    "repo_summary": "PyEPO 是面向目标系数预测与下游线性、整数规划决策的 Python 库。固定快照包含优化模型接口、合成数据生成器、训练损失、评测指标和教程 notebook。README 将原论文的实验复现代码指向另一个 MPC 分支；本快照中的教程不能据此认定为原论文的完整实验配置。",
+    "repo_probe": {
+      "topic_relevance": {
+        "status": "pass",
+        "reason": "README、源码和教程均围绕预测后优化，符合 optimisation 主题；判断限于静态材料。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "README.md:57-65,95-109",
+            "summary": "说明预测目标系数、优化建模、训练方法和决策质量评测的用途。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e2",
+            "location": "pkg/pyepo/data/shortestpath.py:13-63; pkg/pyepo/metric/regret.py:36-54",
+            "summary": "源码分别实现最短路特征与成本生成，以及基于优化决策的 regret 指标。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "source_reliability": {
+        "status": "pass",
+        "reason": "固定快照的 README、包元数据与出版社页面均指向同一论文及仓库；该初查不验证每项实现的忠实性。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "README.md:25-40,90-92; pkg/pyproject.toml:74-79",
+            "summary": "快照声明论文 DOI、仓库用途及 MPC 实验分支，包元数据也链接该论文。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e4",
+            "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+            "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+            "basis": "observed",
+            "source_version": "Version of record，2024-07-18"
+          }
+        ],
+        "pending_checks": [
+          "核对当前快照与论文指定的 MPC 分支在实验代码和参数上的差异。"
+        ]
+      },
+      "data_reliability": {
+        "status": "unknown",
+        "reason": "已检查最短路合成数据的生成代码和教程参数，尚未审计各数据生成器、求解标签及论文实验数据的一致性。",
+        "evidence": [
+          {
+            "evidence_id": "e5",
+            "location": "pkg/pyepo/data/shortestpath.py:21-63; pkg/pyepo/data/dataset.py:66-110",
+            "summary": "生成器规定随机特征、成本映射、噪声和种子；optDataset 预求解并保存解及目标值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对论文正式版本和 MPC 分支的数据生成及标签设置。"
+        ]
+      },
+      "method_rigor": {
+        "status": "unknown",
+        "reason": "已定位训练损失、数据处理和评测代码，但未完成算法公式、求解假设及全部实验条件的逐项核对。",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "pkg/pyepo/data/shortestpath.py:13-63; pkg/pyepo/metric/regret.py:36-54",
+            "summary": "源码分别实现最短路特征与成本生成，以及基于优化决策的 regret 指标。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "按论文正式版本逐项检查目标函数、损失实现、求解器条件及实验参数。"
+        ]
+      },
+      "result_reliability": {
+        "status": "unknown",
+        "reason": "教程包含训练曲线和 regret 评测流程；未运行实验，且 README 指明原论文复现使用 MPC 分支。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "README.md:25-40,90-92; pkg/pyproject.toml:74-79",
+            "summary": "快照声明论文 DOI、仓库用途及 MPC 实验分支，包元数据也链接该论文。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "取得 MPC 分支的固定版本和原论文实验记录后，再核对结果。"
+        ]
+      }
+    },
+    "candidate_workflows": [
+      {
+        "workflow_info": {
+          "workflow_id": "workflow_1",
+          "name": "合成最短路的预测后优化训练与评测",
+          "summary": "在 5×5 网格的合成特征与边成本上训练预测器，比较两阶段及多种决策导向损失，并观察训练曲线和测试 regret。",
+          "entrypoint": "notebooks/03 Training and Testing.ipynb",
+          "paper_refs": [
+            "paper_1"
+          ],
+          "dataset_refs": [
+            "data_1"
+          ],
+          "paper_result_refs": [
+            {
+              "paper_id": "paper_1",
+              "location": "arXiv:2206.14234v3，Section 6.1，Figure 7",
+              "summary": "该后续预印本版本报告最短路方法比较；当前教程也比较方法和 regret，但参数、重复次数及其与 2024 正式版本的对应关系尚未确认。",
+              "status": "unconfirmed",
+              "evidence": [
+                {
+                  "evidence_id": "e6",
+                  "location": "https://arxiv.org/html/2206.14234，v3，Section 6.1，约第 982-1039 行",
+                  "summary": "预印本 v3 描述最短路等任务的方法比较、参数变化与重复实验，并将最短路结果指向 Figure 7。",
+                  "basis": "observed",
+                  "source_version": "arXiv:2206.14234v3，2026-04-17"
+                },
+                {
+                  "evidence_id": "e7",
+                  "location": "notebooks/03 Training and Testing.ipynb，cells 10-18,25-46,214",
+                  "summary": "教程定义 5×5 最短路合成数据、训练测试划分、方法训练和 regret 曲线。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "核对 2024 正式版本的图号、实验设置和 MPC 分支入口。"
+              ]
+            }
+          ],
+          "inputs": [
+            "最短路生成器：5×5 网格、2000 条样本、5 个特征、四次多项式、噪声半宽 0.5、种子 42。",
+            "1000 条测试样本；优化模型、预测器、所选损失和求解器。"
+          ],
+          "expected_outputs": [
+            "训练损失曲线、测试 regret 曲线及方法评测值；notebook 未指定统一的结果文件。"
+          ],
+          "requires_gpu": false,
+          "requires_physical_experiment": false,
+          "requires_login_at_runtime": null,
+          "requires_live_service_at_runtime": false,
+          "preparation_notes": [
+            "notebook 的优化模型编译到 Gurobi，需预先准备相应求解器与可用许可。",
+            "notebook 的 Colab 安装单元属于环境准备；数据在本地生成。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "e7",
+              "location": "notebooks/03 Training and Testing.ipynb，cells 10-18,25-46,214",
+              "summary": "教程定义 5×5 最短路合成数据、训练测试划分、方法训练和 regret 曲线。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e8",
+              "location": "notebooks/03 Training and Testing.ipynb，cells 3,12-13,32,39-46",
+              "summary": "notebook 使用 Gurobi，训练代码以 CPU 为基础并在 CUDA 可用时转到 GPU；数据本地生成。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对完整 notebook 的逐单元执行顺序及依赖。",
+            "与 MPC 分支及正式论文的实验参数比较。"
+          ]
+        },
+        "workflow_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "该流程直接训练并评估最短路优化决策，符合 optimisation 主题。",
+            "evidence": [
+              {
+                "evidence_id": "e7",
+                "location": "notebooks/03 Training and Testing.ipynb，cells 10-18,25-46,214",
+                "summary": "教程定义 5×5 最短路合成数据、训练测试划分、方法训练和 regret 曲线。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "候选入口和所用生成器、指标均可在固定快照定位；尚未核实其为原论文实验入口。",
+            "evidence": [
+              {
+                "evidence_id": "e7",
+                "location": "notebooks/03 Training and Testing.ipynb，cells 10-18,25-46,214",
+                "summary": "教程定义 5×5 最短路合成数据、训练测试划分、方法训练和 regret 曲线。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对 MPC 分支中的原论文实验入口。"
+            ]
+          },
+          "data_reliability": {
+            "status": "pass",
+            "reason": "在此教程的初查范围内，生成参数、随机种子及训练测试划分均可定位；未验证生成样本或求解标签。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "pkg/pyepo/data/shortestpath.py:21-63; pkg/pyepo/data/dataset.py:66-110",
+                "summary": "生成器规定随机特征、成本映射、噪声和种子；optDataset 预求解并保存解及目标值。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e7",
+                "location": "notebooks/03 Training and Testing.ipynb，cells 10-18,25-46,214",
+                "summary": "教程定义 5×5 最短路合成数据、训练测试划分、方法训练和 regret 曲线。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "执行前核对求解器产生的标签及论文实验的数据设置。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "已看到划分、训练循环和指标调用，尚未核对所有方法的超参数、实现公式和比较公平性。",
+            "evidence": [
+              {
+                "evidence_id": "e7",
+                "location": "notebooks/03 Training and Testing.ipynb，cells 10-18,25-46,214",
+                "summary": "教程定义 5×5 最短路合成数据、训练测试划分、方法训练和 regret 曲线。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "逐方法检查训练参数与论文实验设计。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "找到预期曲线和指标，以及后续预印本中的相近结果；尚未确认与正式论文 Figure 7 或原实验配置对应，也未执行。",
+            "evidence": [
+              {
+                "evidence_id": "e6",
+                "location": "https://arxiv.org/html/2206.14234，v3，Section 6.1，约第 982-1039 行",
+                "summary": "预印本 v3 描述最短路等任务的方法比较、参数变化与重复实验，并将最短路结果指向 Figure 7。",
+                "basis": "observed",
+                "source_version": "arXiv:2206.14234v3，2026-04-17"
+              }
+            ],
+            "pending_checks": [
+              "核对正式论文和 MPC 分支的对应图表与配置。"
+            ]
+          }
+        }
+      },
+      {
+        "workflow_info": {
+          "workflow_id": "workflow_2",
+          "name": "二维背包的决策与解可视化",
+          "summary": "在合成二维背包数据上训练若干预测后优化方法，展示所选物品、资源使用及学习曲线。",
+          "entrypoint": "notebooks/05 2D Knapsack Solution Visualization.ipynb",
+          "paper_refs": [
+            "paper_1"
+          ],
+          "dataset_refs": [
+            "data_2"
+          ],
+          "paper_result_refs": [
+            {
+              "paper_id": "paper_1",
+              "location": "arXiv:2206.14234v3，Section 6.1，Figure 8",
+              "summary": "后续预印本版本报告二维背包方法比较；本教程也使用二维背包，但其 16 个物品与该版本性能比较的 32 个物品不同，不能认作图表复现。",
+              "status": "unconfirmed",
+              "evidence": [
+                {
+                  "evidence_id": "e6",
+                  "location": "https://arxiv.org/html/2206.14234，v3，Section 6.1，约第 982-1039 行",
+                  "summary": "预印本 v3 描述最短路等任务的方法比较、参数变化与重复实验，并将最短路结果指向 Figure 7。",
+                  "basis": "observed",
+                  "source_version": "arXiv:2206.14234v3，2026-04-17"
+                },
+                {
+                  "evidence_id": "e9",
+                  "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                  "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "核对正式论文的图号与背包设置；寻找 MPC 分支中对应的实验入口。"
+              ]
+            }
+          ],
+          "inputs": [
+            "16 个物品、二维资源、容量各 20 的合成背包数据；100 条训练样本和 1000 条测试样本。",
+            "Gurobi 背包模型、预测器及所选训练损失。"
+          ],
+          "expected_outputs": [
+            "背包选择与容量使用图、训练损失及测试 regret 曲线；未见统一保存路径。"
+          ],
+          "requires_gpu": false,
+          "requires_physical_experiment": false,
+          "requires_login_at_runtime": null,
+          "requires_live_service_at_runtime": false,
+          "preparation_notes": [
+            "预先准备 Gurobi 及可用许可；样本由仓库生成器产生。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+              "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "检查完整 notebook 的执行顺序与依赖。",
+            "确认它与正式论文具体结果的关系。"
+          ]
+        },
+        "workflow_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "该流程研究带容量约束的背包决策，符合 optimisation 主题。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "入口、优化模型和评测调用均在快照 notebook 中可定位；与原论文实验的关系仍待确认。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对 MPC 分支入口。"
+            ]
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "已定位生成器调用和划分参数，但本轮未细读背包生成器及检查求解标签。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "检查 pkg/pyepo/data/knapsack.py 的生成和随机数处理。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "已看到背包模型、划分和训练循环，尚未核对损失实现及各方法比较条件。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对方法参数、训练条件与求解精度。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "教程定义可视化输出，但与后续预印本性能比较的物品数不同；未确认正式论文结果对应关系，亦未运行。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对正式论文背包实验与 MPC 分支。"
+            ]
+          }
+        }
+      }
+    ],
+    "paper_hints": [
+      {
+        "paper_id": "paper_1",
+        "paper_identity": {
+          "title": "PyEPO: a PyTorch-based end-to-end predict-then-optimize library for linear and integer programming",
+          "url": "https://link.springer.com/article/10.1007/s12532-024-00255-x",
+          "doi": "10.1007/s12532-024-00255-x",
+          "arxiv_id": null,
+          "version": "Version of record，2024-07-18",
+          "authors": [
+            "Bo Tang",
+            "Elias B. Khalil"
+          ],
+          "publication_venue": "Mathematical Programming Computation",
+          "publication_year": 2024
+        },
+        "identity_status": "confirmed",
+        "research_problem": "当优化目标系数须由上下文预测时，如何训练预测器以改善线性或整数规划的下游决策，并为不同训练方法提供通用接口。",
+        "contribution_summary": "作者提出 PyEPO 库，集成若干决策导向训练方法、优化模型接口与基准数据，并报告最短路、背包和旅行商问题的方法比较。",
+        "repo_relation": {
+          "relation_type": "implements",
+          "implementation_origin": "author",
+          "status": "confirmed",
+          "implementation_scope": "静态核验支持本快照实现论文所述 PyEPO 库的核心接口、部分方法、数据生成与评测功能；原论文完整实验配置位于另行声明的 MPC 分支，当前快照覆盖程度未逐项验证。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "README.md:25-40,90-92; pkg/pyproject.toml:74-79",
+              "summary": "快照声明论文 DOI、仓库用途及 MPC 实验分支，包元数据也链接该论文。",
+              "basis": "declared",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e4",
+              "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+              "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+              "basis": "observed",
+              "source_version": "Version of record，2024-07-18"
+            },
+            {
+              "evidence_id": "e2",
+              "location": "pkg/pyepo/data/shortestpath.py:13-63; pkg/pyepo/metric/regret.py:36-54",
+              "summary": "源码分别实现最短路特征与成本生成，以及基于优化决策的 regret 指标。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对 MPC 分支的固定提交与本快照的功能和实验覆盖差异。",
+            "逐项验证方法公式与论文描述。"
+          ]
+        },
+        "paper_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "出版社摘要明确讨论线性与整数规划中的预测后优化。",
+            "evidence": [
+              {
+                "evidence_id": "e4",
+                "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+                "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+                "basis": "observed",
+                "source_version": "Version of record，2024-07-18"
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "出版社直接提供正式版本的标题、作者、DOI、刊物和规范引用年份。",
+            "evidence": [
+              {
+                "evidence_id": "e4",
+                "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+                "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+                "basis": "observed",
+                "source_version": "Version of record，2024-07-18"
+              }
+            ],
+            "pending_checks": []
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "出版社摘要提及基准问题，但本轮未读取正式版本的完整数据生成和处理章节。",
+            "evidence": [
+              {
+                "evidence_id": "e4",
+                "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+                "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+                "basis": "observed",
+                "source_version": "Version of record，2024-07-18"
+              }
+            ],
+            "pending_checks": [
+              "获取正式版本正文及 MPC 分支，核对基准数据设置。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "已读正式版本的摘要和元数据，尚未完成正式版本的方法与实验条件初查；另读到的 arXiv v3 是 2026 年版本。",
+            "evidence": [
+              {
+                "evidence_id": "e4",
+                "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+                "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+                "basis": "observed",
+                "source_version": "Version of record，2024-07-18"
+              }
+            ],
+            "pending_checks": [
+              "阅读正式版本方法和实验章节，并核对预印本版本差异。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "出版社摘要报告比较实验，但本轮没有正式版本的完整图表、原始结果或复现记录。",
+            "evidence": [
+              {
+                "evidence_id": "e4",
+                "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+                "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+                "basis": "observed",
+                "source_version": "Version of record，2024-07-18"
+              }
+            ],
+            "pending_checks": [
+              "取得正式版本完整结果和 MPC 分支实验记录。"
+            ]
+          }
+        },
+        "venue_match": {
+          "status": "pass",
+          "reason": "出版社将该正式版本刊于 Mathematical Programming Computation，与输入 venue 一致。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+              "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+              "basis": "observed",
+              "source_version": "Version of record，2024-07-18"
+            }
+          ],
+          "pending_checks": []
+        },
+        "year_match": {
+          "status": "pass",
+          "reason": "出版社对同一正式版本给出的规范引用年份为 2024，属于输入年份集合。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+              "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+              "basis": "observed",
+              "source_version": "Version of record，2024-07-18"
+            }
+          ],
+          "pending_checks": []
+        },
+        "evidence": [
+          {
+            "evidence_id": "e4",
+            "location": "https://link.springer.com/article/10.1007/s12532-024-00255-x，标题、作者、摘要及 Cite this article",
+            "summary": "出版社确认论文身份、正式发表信息，摘要链接 PyEPO 仓库。",
+            "basis": "observed",
+            "source_version": "Version of record，2024-07-18"
+          },
+          {
+            "evidence_id": "e3",
+            "location": "README.md:25-40,90-92; pkg/pyproject.toml:74-79",
+            "summary": "快照声明论文 DOI、仓库用途及 MPC 实验分支，包元数据也链接该论文。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "将 2026 年 arXiv v3 的章节及图号与 2024 年正式版本逐项核对，避免跨版本误配。"
+        ]
+      }
+    ],
+    "dataset_hints": [
+      {
+        "dataset_id": "data_1",
+        "dataset_identity": {
+          "name": "PyEPO 合成最短路特征与边成本数据",
+          "url": null,
+          "persistent_id": null,
+          "version": null
+        },
+        "identity_status": "confirmed",
+        "usage_summary": "notebook 03 调用快照生成器创建 5×5 网格的特征与成本，并划分训练和测试数据；标签由优化模型求解。",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "access_notes": [
+          "由快照代码本地生成；未发现该教程需要单独下载此数据集。",
+          "生成最优解标签需配置教程所用求解器。"
+        ],
+        "dataset_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "数据直接服务于最短路预测后优化评测。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "pkg/pyepo/data/shortestpath.py:21-63; pkg/pyepo/data/dataset.py:66-110",
+                "summary": "生成器规定随机特征、成本映射、噪声和种子；optDataset 预求解并保存解及目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "生成器及调用参数均可在固定快照定位；未找到单独的数据发布版本。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "pkg/pyepo/data/shortestpath.py:21-63; pkg/pyepo/data/dataset.py:66-110",
+                "summary": "生成器规定随机特征、成本映射、噪声和种子；optDataset 预求解并保存解及目标值。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e7",
+                "location": "notebooks/03 Training and Testing.ipynb，cells 10-18,25-46,214",
+                "summary": "教程定义 5×5 最短路合成数据、训练测试划分、方法训练和 regret 曲线。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "data_reliability": {
+            "status": "pass",
+            "reason": "初查可确认此候选的随机分布、成本映射、噪声、种子和划分；未实际生成或审计样本。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "pkg/pyepo/data/shortestpath.py:21-63; pkg/pyepo/data/dataset.py:66-110",
+                "summary": "生成器规定随机特征、成本映射、噪声和种子；optDataset 预求解并保存解及目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对求解标签及正式论文数据设置。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "已读生成公式和标签预求解路径，尚未验证求解正确性或与论文数据处理完全一致。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "pkg/pyepo/data/shortestpath.py:21-63; pkg/pyepo/data/dataset.py:66-110",
+                "summary": "生成器规定随机特征、成本映射、噪声和种子；optDataset 预求解并保存解及目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对求解模型及正式论文参数。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "没有实际生成样本或检查生成结果的记录。",
+            "evidence": [],
+            "pending_checks": [
+              "后续按固定配置生成并核验样本统计与标签。"
+            ]
+          }
+        },
+        "evidence": [
+          {
+            "evidence_id": "e5",
+            "location": "pkg/pyepo/data/shortestpath.py:21-63; pkg/pyepo/data/dataset.py:66-110",
+            "summary": "生成器规定随机特征、成本映射、噪声和种子；optDataset 预求解并保存解及目标值。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e7",
+            "location": "notebooks/03 Training and Testing.ipynb，cells 10-18,25-46,214",
+            "summary": "教程定义 5×5 最短路合成数据、训练测试划分、方法训练和 regret 曲线。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "确认正式论文和 MPC 分支使用的生成器版本。"
+        ]
+      },
+      {
+        "dataset_id": "data_2",
+        "dataset_identity": {
+          "name": "PyEPO 合成二维背包数据",
+          "url": null,
+          "persistent_id": null,
+          "version": null
+        },
+        "identity_status": "confirmed",
+        "usage_summary": "notebook 05 生成固定权重、特征和物品价值，用于二维背包训练及解可视化。",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "access_notes": [
+          "教程调用仓库生成器本地生成；未核实独立的数据发布版本。",
+          "生成最优解标签需教程配置的求解器。"
+        ],
+        "dataset_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "数据用于带资源容量约束的背包优化。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "数据生成调用和用途可在固定快照定位；未核实独立发布来源。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "细读背包生成器并核对版本。"
+            ]
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "已看到生成调用与样本划分，尚未细读背包生成公式或检查样本。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+                "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "检查背包生成器、随机种子与标签求解。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "尚未检查背包生成器的构建方法与标签质量。",
+            "evidence": [],
+            "pending_checks": [
+              "阅读 pkg/pyepo/data/knapsack.py 并核对优化模型。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "未生成样本或验证最优解标签。",
+            "evidence": [],
+            "pending_checks": [
+              "后续对固定样本进行独立标签检查。"
+            ]
+          }
+        },
+        "evidence": [
+          {
+            "evidence_id": "e9",
+            "location": "notebooks/05 2D Knapsack Solution Visualization.ipynb，cells 14-29,37-50,108",
+            "summary": "教程使用 16 个物品的二维背包合成数据、Gurobi 模型、训练循环和解及曲线可视化。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对正式论文及 MPC 分支的背包数据设置；当前教程的物品数与 arXiv v3 的性能比较设置不同。"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "README.md:57-65,95-109",
+        "summary": "说明预测目标系数、优化建模、训练方法和决策质量评测的用途。",
+        "basis": "declared",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e2",
+        "location": "pkg/pyepo/data/shortestpath.py:13-63; pkg/pyepo/metric/regret.py:36-54",
+        "summary": "源码分别实现最短路特征与成本生成，以及基于优化决策的 regret 指标。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e3",
+        "location": "README.md:25-40,90-92; pkg/pyproject.toml:74-79",
+        "summary": "快照声明论文 DOI、仓库用途及 MPC 实验分支，包元数据也链接该论文。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "scan_scope": [
+      "列出固定快照的根目录、notebooks、pkg、docs 和测试文件路径；目录列举不代表逐文件阅读。",
+      "读取固定快照 README.md、LICENSE、pkg/pyproject.toml 的相关内容。",
+      "静态读取 notebooks/02、03、05 的相关单元及其代码和说明；仅扫描其他 notebook 的标题与关键词片段。",
+      "读取 pkg/pyepo/data/shortestpath.py、pkg/pyepo/data/dataset.py、pkg/pyepo/metric/regret.py 的相关代码；列出但未逐项阅读测试文件。",
+      "读取 Springer 正式论文页面的标题、摘要、发表、规范引用和仓库链接信息；未取得正式论文完整正文。",
+      "检索并读取 arXiv:2206.14234 的 HTML v3 中章节目录和 Section 6.1 相关片段；该版本标为 2026-04-17，未将其当作 2024 正式版本。",
+      "未安装依赖、运行 notebook、执行测试或下载数据。"
+    ],
+    "pending_checks": [
+      "获取论文指定 MPC 分支的固定提交，核对其与当前快照的实验入口、方法、参数和结果。",
+      "取得 2024 年正式论文的完整方法、数据及结果章节，核对与 2026 年 arXiv v3 的版本差异。",
+      "本轮只对两个教程 workflow 和对应合成数据作定向初查；其他 notebook、数据来源与方法仍需按需检查。",
+      "根目录 LICENSE 为 MIT 文本，包元数据也声明 MIT；尚未核对第三方组件、外部数据及论文材料的各自许可范围。"
+    ]
+  },
+  "discovery_config": {
+    "schema_version": "0.2",
+    "venues": [
+      "Mathematical Programming Computation"
+    ],
+    "publication_years": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "subjects": [
+      "optimisation"
+    ],
+    "keywords": [],
+    "seed_repositories": [
+      "https://github.com/osqp/osqp"
+    ],
+    "max_candidates": 2
+  },
+  "discovery_policy_ref": null,
+  "stage_run_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_repo_discovery/check-vj8mygbw/run.json"
+}

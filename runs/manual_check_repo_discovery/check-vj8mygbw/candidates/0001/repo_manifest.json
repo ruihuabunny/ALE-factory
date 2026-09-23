@@ -1,0 +1,812 @@
+{
+  "schema_version": "0.2",
+  "repo_identity": {
+    "source_id": "github:69313892",
+    "repo_url": "https://github.com/osqp/osqp",
+    "owner": "osqp",
+    "name": "osqp"
+  },
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/check-vj8mygbw-5qgfj44d/0001/snapshot/osqp-osqp-1572ae0",
+  "discovered_at": "2026-09-23T05:47:21.817519Z",
+  "readme_files": [
+    "README.md",
+    "site/README.md",
+    "tests/README.md"
+  ],
+  "dependency_files": [
+    "CMakeLists.txt",
+    "algebra/CMakeLists.txt",
+    "algebra/builtin/CMakeLists.txt",
+    "algebra/cuda/CMakeLists.txt",
+    "algebra/mkl/CMakeLists.txt",
+    "docs/Makefile",
+    "docs/requirements.txt",
+    "include/CMakeLists.txt",
+    "site/Gemfile",
+    "src/CMakeLists.txt",
+    "tests/CMakeInstallTests/CMakeLists.txt",
+    "tests/CMakeLists.txt",
+    "tests/basic_lp/CMakeLists.txt",
+    "tests/basic_qp/CMakeLists.txt",
+    "tests/basic_qp2/CMakeLists.txt",
+    "tests/codegen/CMakeLists.txt",
+    "tests/codegen/compilation_test/CMakeLists.txt",
+    "tests/codegen/matrix/CMakeLists.txt",
+    "tests/codegen/vector/CMakeLists.txt",
+    "tests/csc_api/CMakeLists.txt",
+    "tests/custom_memory/CMakeLists.txt",
+    "tests/custom_printing/CMakeLists.txt",
+    "tests/demo/CMakeLists.txt",
+    "tests/derivative_adjoint/CMakeLists.txt",
+    "tests/large_qp/CMakeLists.txt",
+    "tests/lin_alg/CMakeLists.txt",
+    "tests/no_active_set/CMakeLists.txt",
+    "tests/non_cvx/CMakeLists.txt",
+    "tests/primal_dual_infeasibility/CMakeLists.txt",
+    "tests/primal_infeasibility/CMakeLists.txt",
+    "tests/settings/CMakeLists.txt",
+    "tests/solve_linsys/CMakeLists.txt",
+    "tests/unconstrained/CMakeLists.txt",
+    "tests/update_matrices/CMakeLists.txt"
+  ],
+  "license_files": [
+    "LICENSE",
+    "NOTICE",
+    "algebra/_common/lin_sys/qdldl/amd/LICENSE"
+  ],
+  "collection_scope": [
+    "Verified repository identity and default-branch commit through the GitHub API.",
+    "Downloaded and extracted the archive at that full commit SHA.",
+    "Recursively inventoried README, dependency/build and license filenames; did not read their contents or follow directory symlinks."
+  ],
+  "collection_status": "complete",
+  "collection_pending_checks": [],
+  "analysis": {
+    "schema_version": "0.2",
+    "repo_summary": "固定快照是 OSQP 的 C 语言凸二次规划求解器，处理半正定二次目标及双边线性约束。可见代码包括 ADMM 迭代、缩放、终止与不可行性检查，以及内置、MKL、CUDA 代数后端；快照还含示例和单元测试。README 将跨求解器数值基准指向独立仓库，本快照未确认论文基准的执行入口。",
+    "repo_probe": {
+      "topic_relevance": {
+        "status": "pass",
+        "reason": "已读快照 README、求解器说明和核心代码；凸二次规划直接属于 optimisation 主题。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "README.md，求解问题形式及 Numerical benchmarks 段",
+            "summary": "README 描述半正定二次目标、双边线性约束，并将数值基准指向 osqp_benchmarks 仓库。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e2",
+            "location": "src/osqp_api.c，osqp_setup 与 osqp_solve；src/auxil.c，迭代与终止辅助函数",
+            "summary": "快照含求解器设置和求解入口，以及 ADMM 更新、残差与不可行性检查代码。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "source_reliability": {
+        "status": "pass",
+        "reason": "限定于来源初查：快照的 CITATION.cff 与出版社正式版本的标题、作者、刊物、年份和 DOI 一致；这不验证代码的全部历史与忠实性。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "CITATION.cff，preferred-citation",
+            "summary": "仓库将 Stellato 等人的 OSQP 论文列为主要引用，载明 Mathematical Programming Computation、2020 年及 DOI。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e4",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者及发表元数据",
+            "summary": "出版社页面确认正式论文的标题、五位作者、DOI、Mathematical Programming Computation 第 12 卷及 2020 年引用年份。",
+            "basis": "observed",
+            "source_version": "2020 年正式发表版本"
+          }
+        ],
+        "pending_checks": [
+          "若需逐项确认论文算法与当前代码版本的对应程度，比较论文公式、设置及实现历史。"
+        ]
+      },
+      "data_reliability": {
+        "status": "unknown",
+        "reason": "已确认论文使用 Maros–Mészáros 测试集，但未核对其数据版本、问题清单或本快照的获取流程。",
+        "evidence": [
+          {
+            "evidence_id": "e5",
+            "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+            "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+            "basis": "observed",
+            "source_version": "2020 年正式发表版本"
+          }
+        ],
+        "pending_checks": [
+          "核对基准仓库的数据清单、来源、版本与处理步骤。"
+        ]
+      },
+      "method_rigor": {
+        "status": "unknown",
+        "reason": "静态检查发现代码中的 ADMM 更新及不可行性检查，与论文描述的求解方法有对应线索；尚未逐式检查算法、假设和参数一致性。",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "src/osqp_api.c，osqp_setup 与 osqp_solve；src/auxil.c，迭代与终止辅助函数",
+            "summary": "快照含求解器设置和求解入口，以及 ADMM 更新、残差与不可行性检查代码。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "对照正式论文 §3–§5 检查迭代、线性系统及停止准则。"
+        ]
+      },
+      "result_reliability": {
+        "status": "unknown",
+        "reason": "论文有基准结果，快照有小规模测试，但未找到生成论文比较结果的本地流程，也未运行任何测试或实验。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "README.md，求解问题形式及 Numerical benchmarks 段",
+            "summary": "README 描述半正定二次目标、双边线性约束，并将数值基准指向 osqp_benchmarks 仓库。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对论文基准对应的独立仓库、数据和配置。"
+        ]
+      }
+    },
+    "candidate_workflows": [
+      {
+        "workflow_info": {
+          "workflow_id": "workflow_1",
+          "name": "小规模 QP 求解与不可行性检查",
+          "summary": "用固定构造的 QP 检查求解状态、原始和对偶解、目标值，以及原始和对偶不可行状态。",
+          "entrypoint": "tests/osqp_tester.cpp",
+          "paper_refs": [
+            "paper_1"
+          ],
+          "dataset_refs": [],
+          "paper_result_refs": [],
+          "inputs": [
+            "tests/basic_qp/generate_problem.py 与 tests/primal_dual_infeasibility/generate_problem.py 中构造的矩阵、向量和参考值",
+            "测试中的缩放、polishing 等求解器设置"
+          ],
+          "expected_outputs": [
+            "basic_qp 测试比较求解状态、原始和对偶解及目标值",
+            "primal_dual_infeasibility 测试比较可行、原始不可行和对偶不可行状态"
+          ],
+          "requires_gpu": false,
+          "requires_physical_experiment": false,
+          "requires_login_at_runtime": false,
+          "requires_live_service_at_runtime": false,
+          "preparation_notes": [
+            "tests/CMakeLists.txt 要求 Python、NumPy、SciPy，并通过 CMake FetchContent 声明 Catch2；本轮未安装或构建。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "tests/basic_qp/generate_problem.py；tests/basic_qp/test_basic_qp.cpp，Basic QP: Solve",
+              "summary": "生成脚本构造小规模 QP 和参考解；测试比较求解状态、原始及对偶解、目标值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e7",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp，前四个测试",
+              "summary": "构造可行及不可行 QP，并检查预期的求解状态。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e8",
+              "location": "tests/CMakeLists.txt，依赖、生成测试数据及 osqp_tester 目标",
+              "summary": "测试目标汇集上述测试，通过本地 Python 脚本生成数据，并声明 Python、NumPy、SciPy 和 Catch2 依赖。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对生成数据后的具体测试选择和构建条件；当前测试不直接对应论文中的某个数值表格。"
+          ]
+        },
+        "workflow_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "已读构造问题和断言；该流程检查凸 QP 求解及不可行性判断，符合 optimisation。",
+            "evidence": [
+              {
+                "evidence_id": "e6",
+                "location": "tests/basic_qp/generate_problem.py；tests/basic_qp/test_basic_qp.cpp，Basic QP: Solve",
+                "summary": "生成脚本构造小规模 QP 和参考解；测试比较求解状态、原始及对偶解、目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "限定于快照内可追溯性：输入生成脚本、断言和汇总目标均可定位；未核验参考值的独立来源。",
+            "evidence": [
+              {
+                "evidence_id": "e8",
+                "location": "tests/CMakeLists.txt，依赖、生成测试数据及 osqp_tester 目标",
+                "summary": "测试目标汇集上述测试，通过本地 Python 脚本生成数据，并声明 Python、NumPy、SciPy 和 Catch2 依赖。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对参考值的计算依据。"
+            ]
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "输入为本地构造问题，生成过程可见；参考解和状态未在本轮独立验算。",
+            "evidence": [
+              {
+                "evidence_id": "e7",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp，前四个测试",
+                "summary": "构造可行及不可行 QP，并检查预期的求解状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "独立验算构造问题的参考解及不可行性。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "已检查测试设置和断言，但尚未评估这些小例子对论文算法各分支的覆盖程度。",
+            "evidence": [
+              {
+                "evidence_id": "e6",
+                "location": "tests/basic_qp/generate_problem.py；tests/basic_qp/test_basic_qp.cpp，Basic QP: Solve",
+                "summary": "生成脚本构造小规模 QP 和参考解；测试比较求解状态、原始及对偶解、目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对边界情况、容差及算法分支覆盖。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "代码中有明确预期输出和断言，但本轮未执行测试，且未建立与论文具体数值结果的对应。",
+            "evidence": [
+              {
+                "evidence_id": "e6",
+                "location": "tests/basic_qp/generate_problem.py；tests/basic_qp/test_basic_qp.cpp，Basic QP: Solve",
+                "summary": "生成脚本构造小规模 QP 和参考解；测试比较求解状态、原始及对偶解、目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "在后续阶段执行测试并检查实际输出。"
+            ]
+          }
+        }
+      },
+      {
+        "workflow_info": {
+          "workflow_id": "workflow_2",
+          "name": "Maros–Mészáros 困难 QP 基准比较",
+          "summary": "候选流程为比较 OSQP、GUROBI 和 MOSEK 在困难 QP 上的时间与失败率；论文报告了结果，但本快照未确认其执行入口。",
+          "entrypoint": null,
+          "paper_refs": [
+            "paper_1"
+          ],
+          "dataset_refs": [
+            "data_1"
+          ],
+          "paper_result_refs": [
+            {
+              "paper_id": "paper_1",
+              "location": "§8.3，Table 5 与 Figure 5",
+              "summary": "正式论文报告 Maros–Mészáros 测试集上三个求解器的时间比较、失败率和性能剖面；这是该候选基准的目标结果，快照内尚未找到生成流程。",
+              "status": "unconfirmed",
+              "evidence": [
+                {
+                  "evidence_id": "e9",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，Table 5 与 Figure 5，印刷页 659–661",
+                  "summary": "论文给出困难 QP 测试集上的移位几何平均时间、失败率及性能剖面。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本"
+                }
+              ],
+              "pending_checks": [
+                "取得与论文版本对应的基准代码、数据清单和配置，核对表图生成流程。"
+              ]
+            }
+          ],
+          "inputs": [
+            "Maros–Mészáros 困难 QP 测试集；具体问题版本和清单未确认",
+            "论文所用求解器版本、容差、计时与失败判据；本快照未确认配置"
+          ],
+          "expected_outputs": [
+            "Table 5 所报告的移位几何平均时间及失败率",
+            "Figure 5 所报告的性能剖面"
+          ],
+          "requires_gpu": null,
+          "requires_physical_experiment": false,
+          "requires_login_at_runtime": null,
+          "requires_live_service_at_runtime": null,
+          "preparation_notes": [
+            "需取得论文对应的数据集、基准代码及比较求解器；获取和许可条件未核实。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "e1",
+              "location": "README.md，求解问题形式及 Numerical benchmarks 段",
+              "summary": "README 描述半正定二次目标、双边线性约束，并将数值基准指向 osqp_benchmarks 仓库。",
+              "basis": "declared",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e5",
+              "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+              "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+              "basis": "observed",
+              "source_version": "2020 年正式发表版本"
+            },
+            {
+              "evidence_id": "e9",
+              "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，Table 5 与 Figure 5，印刷页 659–661",
+              "summary": "论文给出困难 QP 测试集上的移位几何平均时间、失败率及性能剖面。",
+              "basis": "observed",
+              "source_version": "2020 年正式发表版本"
+            }
+          ],
+          "pending_checks": [
+            "检查独立基准仓库的固定版本是否包含该数据集及论文所用脚本。",
+            "核对求解器版本、数据取得条件、计时环境和失败判据。"
+          ]
+        },
+        "workflow_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "论文明确将困难凸 QP 求解性能作为基准对象，符合 optimisation。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+                "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "unknown",
+            "reason": "论文和 README 的基准线索可追溯，但本快照未确认执行入口或对应的基准代码版本。",
+            "evidence": [
+              {
+                "evidence_id": "e1",
+                "location": "README.md，求解问题形式及 Numerical benchmarks 段",
+                "summary": "README 描述半正定二次目标、双边线性约束，并将数值基准指向 osqp_benchmarks 仓库。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对独立基准仓库的版本及其与论文实验的关系。"
+            ]
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "论文命名测试集，但本轮未读取原始数据、版本或处理清单。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+                "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "核对问题文件、版本、筛选和转换过程。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "已读论文 §8.3 的比较对象及结果位置，但未核对完整基准配置、计时和失败判据的执行实现。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，Table 5 与 Figure 5，印刷页 659–661",
+                "summary": "论文给出困难 QP 测试集上的移位几何平均时间、失败率及性能剖面。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "对照基准代码检查配置和统计方法。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "正式论文有对应表图；尚未取得生成记录，未进行复现或独立结果检查。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，Table 5 与 Figure 5，印刷页 659–661",
+                "summary": "论文给出困难 QP 测试集上的移位几何平均时间、失败率及性能剖面。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "核对原始逐问题结果及表图计算。"
+            ]
+          }
+        }
+      }
+    ],
+    "paper_hints": [
+      {
+        "paper_id": "paper_1",
+        "paper_identity": {
+          "title": "OSQP: an operator splitting solver for quadratic programs",
+          "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+          "doi": "10.1007/s12532-020-00179-2",
+          "arxiv_id": null,
+          "version": "2020 年正式发表版本",
+          "authors": [
+            "Bartolomeo Stellato",
+            "Goran Banjac",
+            "Paul Goulart",
+            "Alberto Bemporad",
+            "Stephen Boyd"
+          ],
+          "publication_venue": "Mathematical Programming Computation",
+          "publication_year": 2020
+        },
+        "identity_status": "confirmed",
+        "research_problem": "高效求解一般凸二次规划，并从算法迭代中识别原始或对偶不可行性。",
+        "contribution_summary": "作者提出基于 ADMM 的算子分裂求解方法，描述准定线性系统求解、不可行性检测、热启动和因子分解复用，并报告数值基准。",
+        "repo_relation": {
+          "relation_type": "implements",
+          "implementation_origin": "author",
+          "status": "confirmed",
+          "implementation_scope": "当前快照包含论文核心 QP 求解器的 ADMM 更新、设置、残差及不可行性检查；未确认论文全部基准实验或当前 1.0.0 代码与 2020 年实现逐项相同。",
+          "evidence": [
+            {
+              "evidence_id": "e2",
+              "location": "src/osqp_api.c，osqp_setup 与 osqp_solve；src/auxil.c，迭代与终止辅助函数",
+              "summary": "快照含求解器设置和求解入口，以及 ADMM 更新、残差与不可行性检查代码。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e3",
+              "location": "CITATION.cff，preferred-citation",
+              "summary": "仓库将 Stellato 等人的 OSQP 论文列为主要引用，载明 Mathematical Programming Computation、2020 年及 DOI。",
+              "basis": "declared",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e10",
+              "location": "https://www-leland.stanford.edu/~boyd/papers/osqp.html，论文条目及 OSQP software package 链接",
+              "summary": "论文作者页面将 OSQP 软件包链接指向当前仓库地址，支持作者来源关联。",
+              "basis": "declared",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e11",
+              "location": "CHANGELOG.md，Version 1.0.0.beta0；include/private/version.h",
+              "summary": "变更记录称 1.0 引入后端体系等新功能，版本头声明 1.0.0；提示当前快照与 2020 年论文所用软件可能存在版本差异。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "按论文公式和实验设置核对当前版本的实现差异；作者关联不等于全部实验覆盖或算法正确性证明。"
+          ]
+        },
+        "paper_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "正式论文研究凸二次规划求解，符合 optimisation。",
+            "evidence": [
+              {
+                "evidence_id": "e12",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，摘要及 §1–§3",
+                "summary": "正式论文描述基于 ADMM 的凸二次规划求解问题和算法。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "pass",
+            "reason": "出版社元数据、正式论文 PDF 首页和快照引文在身份及发表信息上相符；限于来源和身份核对。",
+            "evidence": [
+              {
+                "evidence_id": "e4",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者及发表元数据",
+                "summary": "出版社页面确认正式论文的标题、五位作者、DOI、Mathematical Programming Computation 第 12 卷及 2020 年引用年份。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              },
+              {
+                "evidence_id": "e3",
+                "location": "CITATION.cff，preferred-citation",
+                "summary": "仓库将 Stellato 等人的 OSQP 论文列为主要引用，载明 Mathematical Programming Computation、2020 年及 DOI。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "已读 §8 的数据集与实验类别说明，未核对具体输入版本、问题清单和处理记录。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+                "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "核对基准数据来源与版本。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "已定位论文算法、终止条件和基准章节，但未完成推导、参数及比较公平性的限定范围核验。",
+            "evidence": [
+              {
+                "evidence_id": "e12",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，摘要及 §1–§3",
+                "summary": "正式论文描述基于 ADMM 的凸二次规划求解问题和算法。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "核对关键推导、参数、停止条件与比较设置。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "已定位 §8.3 的具体结果和比较对象，未核对原始输出或独立验证记录。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，Table 5 与 Figure 5，印刷页 659–661",
+                "summary": "论文给出困难 QP 测试集上的移位几何平均时间、失败率及性能剖面。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "核对逐问题结果与统计计算。"
+            ]
+          }
+        },
+        "venue_match": {
+          "status": "pass",
+          "reason": "出版社确认该正式版本发表于输入指定的 Mathematical Programming Computation。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者及发表元数据",
+              "summary": "出版社页面确认正式论文的标题、五位作者、DOI、Mathematical Programming Computation 第 12 卷及 2020 年引用年份。",
+              "basis": "observed",
+              "source_version": "2020 年正式发表版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "year_match": {
+          "status": "pass",
+          "reason": "同一正式发表版本的规范引用年份为 2020，属于输入年份集合。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者及发表元数据",
+              "summary": "出版社页面确认正式论文的标题、五位作者、DOI、Mathematical Programming Computation 第 12 卷及 2020 年引用年份。",
+              "basis": "observed",
+              "source_version": "2020 年正式发表版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "evidence": [
+          {
+            "evidence_id": "e4",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者及发表元数据",
+            "summary": "出版社页面确认正式论文的标题、五位作者、DOI、Mathematical Programming Computation 第 12 卷及 2020 年引用年份。",
+            "basis": "observed",
+            "source_version": "2020 年正式发表版本"
+          },
+          {
+            "evidence_id": "e12",
+            "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，摘要及 §1–§3",
+            "summary": "正式论文描述基于 ADMM 的凸二次规划求解问题和算法。",
+            "basis": "observed",
+            "source_version": "2020 年正式发表版本"
+          }
+        ],
+        "pending_checks": [
+          "论文正式版本已确认；后续仍需逐项核对当前代码版本和论文实验。"
+        ]
+      }
+    ],
+    "dataset_hints": [
+      {
+        "dataset_id": "data_1",
+        "dataset_identity": {
+          "name": "Maros–Mészáros convex quadratic programming test set",
+          "url": null,
+          "persistent_id": null,
+          "version": null
+        },
+        "identity_status": "unconfirmed",
+        "usage_summary": "论文 §8.3 将其用作困难 QP 的跨求解器比较输入。",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "access_notes": [
+          "本轮仅核对论文中的名称与用途；未确认数据地址、访问条件、问题清单、版本或下载状态。"
+        ],
+        "dataset_probe": {
+          "topic_relevance": {
+            "status": "pass",
+            "reason": "论文明确将该测试集用于优化求解器评测，符合 optimisation。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+                "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": []
+          },
+          "source_reliability": {
+            "status": "unknown",
+            "reason": "已在正式论文中确认名称和用途，尚未核对原始数据发布来源与版本。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+                "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "查证原始数据发布页及持久标识。"
+            ]
+          },
+          "data_reliability": {
+            "status": "unknown",
+            "reason": "未读原始问题文件或版本清单，无法初查数据内容及处理一致性。",
+            "evidence": [],
+            "pending_checks": [
+              "核对问题清单、格式和论文筛选步骤。"
+            ]
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "reason": "论文说明将其作为困难 QP 测试集，尚未核查测试集构建方法及本次选题规则。",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+                "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "阅读原始测试集说明与论文的选题规则。"
+            ]
+          },
+          "result_reliability": {
+            "status": "unknown",
+            "reason": "论文结果指向该测试集，但未取得逐问题数据及结果，无法核对结果对应关系。",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，Table 5 与 Figure 5，印刷页 659–661",
+                "summary": "论文给出困难 QP 测试集上的移位几何平均时间、失败率及性能剖面。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "pending_checks": [
+              "核对逐问题结果与数据版本的对应。"
+            ]
+          }
+        },
+        "evidence": [
+          {
+            "evidence_id": "e5",
+            "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，§8.3，印刷页 659–661",
+            "summary": "正式论文报告使用 Maros–Mészáros 困难 QP 测试集比较 OSQP、GUROBI 与 MOSEK。",
+            "basis": "observed",
+            "source_version": "2020 年正式发表版本"
+          }
+        ],
+        "pending_checks": [
+          "确定原始数据源、具体版本、问题清单及取得条件。"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "README.md，求解问题形式及 Numerical benchmarks 段",
+        "summary": "README 描述半正定二次目标、双边线性约束，并将数值基准指向 osqp_benchmarks 仓库。",
+        "basis": "declared",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e2",
+        "location": "src/osqp_api.c，osqp_setup 与 osqp_solve；src/auxil.c，迭代与终止辅助函数",
+        "summary": "快照含求解器设置和求解入口，以及 ADMM 更新、残差与不可行性检查代码。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e11",
+        "location": "CHANGELOG.md，Version 1.0.0.beta0；include/private/version.h",
+        "summary": "变更记录称 1.0 引入后端体系等新功能，版本头声明 1.0.0；提示当前快照与 2020 年论文所用软件可能存在版本差异。",
+        "basis": "observed",
+        "source_version": null
+      }
+    ],
+    "scan_scope": [
+      "列举快照根目录及相关 README、引用、许可、示例、测试和构建文件；未阅读全文整个仓库。",
+      "完整读取 README.md、CITATION.cff、NOTICE、tests/README.md；读取 LICENSE 末尾声明及 CHANGELOG.md 开头版本记录。",
+      "定向阅读 src/osqp_api.c、src/auxil.c、src/scaling.c、CMakeLists.txt、docs/solver/index.rst、docs/citing/index.rst、tests/CMakeLists.txt 及相关示例、生成脚本和测试片段。",
+      "读取 Springer 正式论文元数据、作者论文页面，以及作者托管的 36 页正式论文 PDF 的相关算法和 §8 基准段落；作者页面另一 PDF 链接访问超时。",
+      "检索了 OSQP 正式论文及预印本线索；未检查独立 osqp_benchmarks 仓库，也未运行代码、安装依赖或下载数据。"
+    ],
+    "pending_checks": [
+      "当前快照版本头声明 1.0.0，论文发表于 2020 年；需核对论文实验所用代码版本与当前实现的差异。",
+      "README 指向独立基准仓库；需固定其版本后核对论文 Table 5、Figure 5 的入口、数据、配置和原始结果。",
+      "核对 Maros–Mészáros 测试集的来源、版本和获取条件，以及 NOTICE 所列第三方组件与 LICENSE 的具体覆盖范围。"
+    ]
+  },
+  "discovery_config": {
+    "schema_version": "0.2",
+    "venues": [
+      "Mathematical Programming Computation"
+    ],
+    "publication_years": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "subjects": [
+      "optimisation"
+    ],
+    "keywords": [],
+    "seed_repositories": [
+      "https://github.com/osqp/osqp"
+    ],
+    "max_candidates": 2
+  },
+  "discovery_policy_ref": null,
+  "stage_run_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_repo_discovery/check-vj8mygbw/run.json"
+}
