@@ -1,18 +1,45 @@
-"""Goal: assess research quality and ALE suitability separately (stage 04).
+"""Stage scaffold for research-quality and task-suitability triage.
 
-Planned inputs: RepoManifest, LicenseDecision, and PaperManifest.
-Planned output: SuitabilityReport.
+Goal:
+    Decide whether an admitted source scope should proceed to detailed
+    reproducibility analysis, using separate quality and suitability
+    assessments and an explicit policy.
+
+Planned inputs:
+    RepoManifest, an admitted LicenseGateDecision, and TriagePolicy.
+    Paper identities and relationships come from RepoManifest.
+
+Planned output:
+    SuitabilityReport, preserving source references, the assessed scope,
+    TriageAnalysis, the applied policy, the admission decision, reasons,
+    and pending checks.
 
 Responsibilities:
-    Gather objective evidence about execution paths, data availability, metrics,
-    software requirements, and compute cost for the agent's assessment.
-    Keep research-quality scores separate from ALE production suitability.
-    Apply the configured eligibility criteria to the validated report, preserving
-    confidence and unresolved assumptions; block rejected or pending sources.
+    Verify upstream admission and consistency of source identity, pinned
+    version, and scope before assembling TriageInput.
+    Gather available evidence and invoke the quality-suitability agent.
+    Validate the returned analysis structurally and semantically against
+    the expected input.
+    Apply TriagePolicy through a deterministic evaluator to produce
+    allow, review, or reject.
+    Keep research quality separate from task suitability, and preserve
+    uncertainty rather than silently treating unknown findings as failures
+    or satisfied requirements.
+    Persist the report and allow only admitted scopes to proceed.
+    Leave detailed target selection, milestone planning, actual reproduction,
+    and empirical difficulty measurement to their downstream stages.
 
-Corresponding agent: src/agents/quality_suitability_triage.py.
-Corresponding contract: src/contracts/quality_suitability_triage.py.
-Previous stage: src/stages/paper_linking/link_paper.py.
-Next stage: src/stages/reproducibility_analysis/reproducibility_analysis.py.
-Assessment and eligibility checks are planned, not implemented here yet.
+Corresponding agent:
+    src/agents/quality_suitability_triage.py
+
+Corresponding contract:
+    src/contracts/models/quality_suitability_triage/
+
+Previous stages:
+    repo_discovery -> license_gate
+
+Next stage:
+    reproducibility_analysis
+
+This module documents planned behavior; stage execution is not implemented.
 """
