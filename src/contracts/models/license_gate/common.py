@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..repo_discovery.common import PaperIdentity
 from ..repo_discovery.repo_discovery_analysis import DatasetIdentity, RepoIdentity

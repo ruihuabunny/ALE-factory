@@ -1,7 +1,7 @@
 """Contract scaffold for the quality_suitability_triage stage.
 
 Goal:
-    Specify the planned SuitabilityReport, keeping research quality separate
+    Specify the planned TriageReport, keeping research quality separate
     from suitability for producing executable, verifiable ALE tasks.
 
 Planned data:
