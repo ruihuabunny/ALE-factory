@@ -350,6 +350,7 @@ def main(argv: list[str] | None = None) -> int:
             "output_root": PROJECT_ROOT / "runs/repo_discovery",
             "snapshot_root": None,
             "search_result": None,
+            "max_candidates": 3,
             "timeout_s": DEFAULT_TIMEOUT_S,
             "search_model": DEFAULT_MODEL,
             "analysis_model": DEFAULT_MODEL,

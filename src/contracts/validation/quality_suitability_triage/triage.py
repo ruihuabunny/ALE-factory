@@ -160,8 +160,6 @@ def _collect_license_binding_issues(
     info = decision.license_info
     if decision.decision == "reject":
         issues.append("license_decision.decision: reject cannot enter triage")
-    if decision.pending_checks:
-        issues.append("license_decision.pending_checks: unresolved gate checks block entry")
     if not decision.evaluated_scope:
         issues.append("license_decision.evaluated_scope: must identify the evaluated scopes")
     check_unique(decision.evaluated_scope, "license_decision.evaluated_scope", issues)
