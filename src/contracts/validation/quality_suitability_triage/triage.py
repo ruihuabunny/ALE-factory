@@ -24,7 +24,7 @@ manifest 和 license_decision 须由 stage 独立加载，不能从 agent/report
 
 CheckRule.required=False 不免除规则配置自洽性；规则是否参与准入、合法
 fail/unknown/N/A 的处理、最低数量和覆盖不足均由 evaluator 按 policy 处理。
-许可 gate 的 review/reject 则不满足进入本阶段的前置条件。
+许可 gate 的 reject 则不满足进入本阶段的前置条件。
 所有函数不修改参数、不执行 I/O；失败统一抛 TriageSemanticError。
 """
 
