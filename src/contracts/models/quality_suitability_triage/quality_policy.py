@@ -24,7 +24,6 @@ from .common import (
 
 class DatasetTraceabilityPolicy(ContractModel):
     """对应 source_traceability.datasets 中每个属于当前范围的数据集。"""
-
     paper_dataset_alignment: CheckRule = Field(default_factory=CheckRule)
     repo_dataset_alignment: CheckRule = Field(default_factory=CheckRule)
 

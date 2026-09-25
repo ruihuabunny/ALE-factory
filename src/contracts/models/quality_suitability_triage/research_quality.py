@@ -39,7 +39,7 @@ EvaluationObjects = Literal[
 
 class DatasetTraceability(ContractModel):
     """单个已识别数据集及其关系核验；第三方数据不自动判为失败。"""
-
+    dataset_id: NonEmptyStr | None = None
     dataset: DatasetIdentity
     paper_dataset_alignment: CheckResult
     repo_dataset_alignment: CheckResult
