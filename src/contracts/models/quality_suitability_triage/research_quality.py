@@ -6,26 +6,20 @@
 实验与评估对象各定义一次，关联关系通过 ID 引用。来源身份继续复用
 repo_discovery 的模型；文件路径、commit、论文章节等定位信息由既有
 `EvidenceRef` 承载。
-
-`ContractModel`、`NonEmptyStr`、`CheckStatus` 和 `CheckResult` 暂置于本文件，
-待 common.py 定稿后统一迁移。TriagePolicy、TriageInput 和最终准入决定
-由后续设计负责，本文件不定义打分、阈值或 stage decision。
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
 from ..repo_discovery.common import EvidenceRef, PaperIdentity
 from ..repo_discovery.repo_discovery_analysis import DatasetIdentity, RepoIdentity
+from .common import ContractModel, SCHEMA_VERSION, NonEmptyStr,  CheckResult, ImplementationOrigin, AlignmentAspect
 
 
-SCHEMA_VERSION = Literal["0.1"]
-NonEmptyStr = Annotated[str, Field(min_length=1)]
-CheckStatus = Literal["pass", "fail", "unknown", "not_applicable"]
-ImplementationOrigin = Literal["author", "third_party", "mixed", "unknown"]
+
 ExperimentObjects = Literal[
     "mathematical_formulation",
     "computational_algorithm",
@@ -36,43 +30,10 @@ ExperimentObjects = Literal[
 EvaluationObjects = Literal[
     "metrics", "baselines", "ground_truth", "experiment_setup", "benchmarks", "assumption"
 ]
-AlignmentAspect = Literal[
-    "mathematical_formulation",
-    "computational_algorithm",
-    "assumption",
-    "data_processing",
-    "experiment_setup",
-    "metric_definition",
-    "baseline_definition",
-    "ground_truth",
-    "output_definition",
-    "reported_result_traceability",
-]
 
 
-class ContractModel(BaseModel):
-    """本模块的共享基础配置；之后可迁移到 common.py。"""
-
-    model_config = ConfigDict(
-        extra="forbid",
-        str_strip_whitespace=True,
-        validate_default=True,
-    )
 
 
-class CheckResult(ContractModel):
-    """限定范围的证据判断，不直接表示 stage 的准入决定。
-
-    pass/fail 必须有证据；unknown 必须说明还需要核验什么。
-    not_applicable 的适用性理由写入 reason。pending_checks 也可记录
-    scope 之外的后续执行检查，因此 pass 不强制 pending_checks 为空。
-    """
-
-    status: CheckStatus
-    scope: NonEmptyStr = Field(description="具体检查命题、对象及已覆盖的范围。")
-    reason: NonEmptyStr = Field(description="结论的依据、限制或不适用理由。")
-    evidence: list[EvidenceRef] = Field(default_factory=list)
-    pending_checks: list[NonEmptyStr] = Field(default_factory=list)
 
 
 
@@ -280,9 +241,6 @@ class QualityAnalysis(ContractModel):
     experiment_id / evaluation_id 各自在本报告内唯一；experiment_step_id
     在全部实验中唯一，evaluation_step_id 在全部评估中唯一。可使用
     exp_1.step_1、eval_1.step_1 等前缀命名，但不强制某种字符串格式。
-
-    下方校验只检查结构、自洽性和引用关系；证据是否真实、覆盖是否充分、
-    是否满足 TriagePolicy，仍需相应的 agent、语义校验与 evaluator 处理。
     """
 
     schema_version: SCHEMA_VERSION = "0.1"
