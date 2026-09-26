@@ -122,8 +122,8 @@ class ExperimentSpec(ContractModel):
     experiment_method: list[ExperimentStep] = Field(default_factory=list)
     method_specification: CheckResult
     paper_method_vs_implementation: CheckResult
-    paper_method_vs_documentation: ...
-    documentation_vs_implementation: ...
+    paper_method_vs_documentation: CheckResult
+    documentation_vs_implementation: CheckResult
     method_rigor: CheckResult = Field(
         description=(
             "在声明范围内审查方法、假设及论证是否合理。说明清楚不自动代表严谨；"
