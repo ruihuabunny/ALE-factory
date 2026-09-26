@@ -1,0 +1,1293 @@
+{
+  "schema_version": "0.1",
+  "assessment_scope": "固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29 的 workflow_1、paper_1：分析 examples/osqp_demo.c 对六个自称来自 Maros–Mészáros 问题集的内嵌实例进行 OSQP 求解及单实例状态、目标值和残差观察，并核对其与论文困难问题基准的关系。正式发表版本正文尚未取得；方法和基准细节仅使用明确标注的 arXiv v4 作为辅助材料。未执行程序或复现论文数值。",
+  "source_reliability": {
+    "source_traceability": {
+      "paper": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "Version of record",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "repo": {
+        "source_id": "github:69313892",
+        "repo_url": "https://github.com/osqp/osqp",
+        "owner": "osqp",
+        "name": "osqp"
+      },
+      "datasets": [
+        {
+          "dataset_id": "data_1",
+          "dataset": {
+            "name": "Maros–Mészáros convex quadratic programming problem set",
+            "url": null,
+            "persistent_id": null,
+            "version": null
+          },
+          "paper_dataset_alignment": {
+            "status": "pass",
+            "scope": "仅核对 arXiv v4 第 8.3 节是否将具名 Maros–Mészáros 问题集用于凸二次规划基准；不核定原始数据版本或正式发表版本正文。",
+            "reason": "预印本明确使用该问题集作全量比较，与登记的数据集名称和用途相符。正式发表版本和原始数据版本仍待核对。",
+            "evidence": [
+              {
+                "evidence_id": "p_bench",
+                "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+                "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+                "basis": "declared",
+                "source_version": "arXiv v4"
+              }
+            ],
+            "pending_checks": [
+              "取得 paper_1 正式发表版本正文，核对第 8.3 节的数据集描述。",
+              "固定论文基准所用的原始问题文件清单和版本。"
+            ]
+          },
+          "repo_dataset_alignment": {
+            "status": "unknown",
+            "scope": "六个内嵌 C 实例与登记的 data_1 原始问题文件在数值和转换过程上的对应关系。",
+            "reason": "入口注释给出六个来源名称，生成文件含矩阵和边界数组；未取得可逐项比较的原始文件及转换记录，不能确认数据同一性。",
+            "evidence": [
+              {
+                "evidence_id": "c_data",
+                "location": "examples/osqp_demo.c:82-123; examples/problems/cvxqp2_s.c:1-50; examples/problems/qpcblend.c:1-45",
+                "summary": "演示入口将六个具名实例归于该问题集；代表性生成文件包含设置、维度及矩阵数组，但未记录原始文件版本或转换规则。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得六个原始问题文件及固定版本，比较 P、q、A、l、u、维度和数值转换。"
+            ]
+          }
+        }
+      ],
+      "paper_repo_alignment": {
+        "status": "pass",
+        "scope": "目标论文身份与固定仓库作为 OSQP 实现的项目级关联，以及可读预印本算法与核心 C 求解循环的局部对应；不涵盖论文全部实验或发表时的源码版本。",
+        "reason": "快照引用文件指向同名 2020 年论文及 DOI；核心循环具有预印本所述的线性系统求解、松弛、投影和对偶更新。正式正文及论文基准所用提交仍未核实。",
+        "evidence": [
+          {
+            "evidence_id": "c_cite",
+            "location": "CITATION.cff:17-39",
+            "summary": "快照将 OSQP Solver 的首选引用明确列为目标 2020 年论文及 DOI。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "p_admm",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Section 3.2, Algorithm 1",
+            "summary": "预印本给出线性系统求解、松弛更新、区间投影和对偶更新的 ADMM 步骤。",
+            "basis": "observed",
+            "source_version": "arXiv v4"
+          },
+          {
+            "evidence_id": "c_admm",
+            "location": "src/osqp_api.c:695-724; src/auxil.c:136-227",
+            "summary": "固定快照的求解循环及辅助函数依次实现线性系统求解、x 更新、z 投影和 y 更新。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "取得正式发表版本正文，核对方法细节与 arXiv v4 的一致性。",
+          "确定论文数值基准实际使用的源码版本及其与固定快照的差异。"
+        ]
+      },
+      "dataset_coverage": {
+        "status": "pass",
+        "scope": "workflow_1 具名演示分支所需的快照内输入数据依赖识别，不扩展为论文完整问题集的数据覆盖。",
+        "reason": "入口及构建目标可定位六个归于 data_1 的内嵌问题文件；具名分支不再读取其他外部问题文件。原始来源和转换尚未确认，已留在数据对应检查中。",
+        "evidence": [
+          {
+            "evidence_id": "c_demo",
+            "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+            "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_build",
+            "location": "CMakeLists.txt:459-478",
+            "summary": "演示构建目标列出六个相关问题源文件及另一个 largeqp 文件。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核定六例原始来源后复核 data_1 身份；若发现独立且必要的未登记数据源，由调用方补充登记。"
+        ]
+      }
+    },
+    "implementation_origin": "mixed",
+    "implementation_origin_check": {
+      "status": "pass",
+      "scope": "所选演示使用的 OSQP 项目及默认 builtin 后端的来源类别；不认证固定提交中每一行源码的个人作者。",
+      "reason": "项目文档将论文作者中的 Stellato、Banjac 列为主要开发者，NOTICE 将 OSQP 归于多名论文作者，同时把 builtin 路径使用的 AMD 标为外部模块，因此该执行路径属于混合来源。",
+      "evidence": [
+        {
+          "evidence_id": "c_origin",
+          "location": "docs/index.rst:69-81; NOTICE:1-13; algebra/_common/lin_sys/qdldl/qdldl.cmake:27-37",
+          "summary": "文档列出论文作者参与主要开发；NOTICE 区分 OSQP 作者与外部 AMD，builtin 构建配置纳入 AMD 源文件。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "如需逐提交作者归属，核对固定提交的维护和贡献记录。"
+      ]
+    }
+  },
+  "experiments": [
+    {
+      "experiment_id": "exp_1",
+      "description": "使用固定快照的 osqp_demo 对六个具名内嵌凸二次规划实例尝试设置与 ADMM 求解；这是论文全量 Maros–Mészáros 基准的局部功能路径。",
+      "experiment_method": [
+        {
+          "experiment_step_id": "exp_1.step_1",
+          "description": "由单个问题名选择内嵌 P、q、A、l、u 和生成设置，并施加演示入口的设置覆盖。",
+          "experiment_inputs": [
+            "单个具名参数：cvxqp2_s、qpcblend、qptest、hs21、hs35 或 primalc1",
+            "对应 examples/problems/ 中的内嵌稀疏矩阵、向量及设置"
+          ],
+          "expected_outputs": [
+            "供 osqp_setup 使用的问题数据和有效设置；其中 qpcblend 的设置静态核验已发现无效"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "入口收到一个具名问题参数",
+              "action": "按分支绑定该问题的数组与设置，并覆盖 scaled_termination、adaptive_rho 和 rho"
+            }
+          ],
+          "experiment_assumptions": [
+            "问题数值符合求解器要求的凸二次规划形式",
+            "使用单个具名参数；无参数路径存在未初始化字符串读取问题"
+          ],
+          "missing_information": [
+            "六个原始问题文件的固定版本及转为 C 数组的过程"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "单个具名参数到内嵌数据、设置及入口覆盖值的静态映射是否可定位；不判断设置是否全部有效。",
+            "reason": "入口宏、六个分支和设置覆盖均可定位。qpcblend 的有效性另在方法一致性中判定。",
+            "evidence": [
+              {
+                "evidence_id": "c_demo",
+                "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+                "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "experiment_step_id": "exp_1.step_2",
+          "description": "校验并设置 QP，随后对成功设置的实例执行线性系统求解、松弛、区间投影和对偶更新。",
+          "experiment_inputs": [
+            "上一步的 P、q、A、l、u、维度和设置",
+            "默认 builtin 代数后端及其线性系统求解组件"
+          ],
+          "expected_outputs": [
+            "成功设置实例的求解器工作区及迭代状态；不代表本轮已经得到数值解"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "问题数据与设置通过 osqp_setup 校验",
+              "action": "循环执行 KKT 线性系统求解、x 更新、z 区间投影及 y 更新"
+            }
+          ],
+          "experiment_assumptions": [
+            "P 应为半正定，sigma 和 rho 为正，松弛参数 alpha 位于 0 与 2 之间",
+            "直接线性系统后端可用于所选问题"
+          ],
+          "missing_information": [
+            "外部获取的 QDLDL v0.1.8 源码及其在固定构建中的实际数值行为",
+            "六个数组的半正定性和原始问题一致性尚未独立核算"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "固定源码中的求解步骤、输入条件和主要参数是否可定位；不证明六例均可进入循环或求解成功。",
+            "reason": "API 校验、KKT 接口与 ADMM 更新调用顺序可见；qpcblend 的设置校验失败作为已确认例外单独记录。",
+            "evidence": [
+              {
+                "evidence_id": "c_admm",
+                "location": "src/osqp_api.c:695-724; src/auxil.c:136-227",
+                "summary": "固定快照的求解循环及辅助函数依次实现线性系统求解、x 更新、z 投影和 y 更新。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c_conditions",
+                "location": "src/auxil.c:1091-1111; README.md:15-22",
+                "summary": "源码检查 rho、sigma 为正及 0<alpha<2；README 声明 P 半正定的 QP 适用范围。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "静态核对所需外部 QDLDL 实现及六例数值前提。"
+            ]
+          }
+        },
+        {
+          "experiment_step_id": "exp_1.step_3",
+          "description": "计算残差与求解状态，在启用打印时输出单实例迭代、目标值、残差及状态。",
+          "experiment_inputs": [
+            "成功设置并执行的实例的迭代量和求解器信息结构"
+          ],
+          "expected_outputs": [
+            "单实例的求解状态、目标值、原始与对偶残差、迭代信息；仅为代码定义的预期输出",
+            "设置或 API 错误的返回码"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "迭代量和求解器信息可用",
+              "action": "按残差阈值更新状态并通过求解器打印函数输出诊断信息"
+            }
+          ],
+          "experiment_assumptions": [
+            "判断求解成功需要读取状态和残差，不能仅把零退出码当作 solved"
+          ],
+          "missing_information": [
+            "本轮没有运行日志或实际数值输出"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "残差、状态与打印字段的静态定义；不判断实际报告值。",
+            "reason": "残差和状态判定代码、打印列与页脚可定位；API 返回码与求解状态为不同字段。",
+            "evidence": [
+              {
+                "evidence_id": "c_residual",
+                "location": "src/auxil.c:308-457,808-945",
+                "summary": "源码定义原始与对偶残差、容差及 solved、不可行等状态判定。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c_print",
+                "location": "src/util.c:193-228,263-296; examples/osqp_demo.c:186-203",
+                "summary": "求解器打印迭代、目标、残差与状态；演示入口调用 setup/solve 后返回 API exitflag。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "method_specification": {
+        "status": "pass",
+        "scope": "六个具名分支的输入、入口有效设置、核心更新和预期单实例输出是否可由静态材料理解；不包含原始数据转换或实测成功。",
+        "reason": "入口、数组、覆盖参数、ADMM 循环、残差及打印定义可定位。可理解的方法说明不意味着 qpcblend 路径有效。",
+        "evidence": [
+          {
+            "evidence_id": "c_demo",
+            "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+            "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_admm",
+            "location": "src/osqp_api.c:695-724; src/auxil.c:136-227",
+            "summary": "固定快照的求解循环及辅助函数依次实现线性系统求解、x 更新、z 投影和 y 更新。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_print",
+            "location": "src/util.c:193-228,263-296; examples/osqp_demo.c:186-203",
+            "summary": "求解器打印迭代、目标、残差与状态；演示入口调用 setup/solve 后返回 API exitflag。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "取得原始六例文件和转换说明以补足数据来源描述。"
+        ]
+      },
+      "method_consistency": {
+        "status": "fail",
+        "scope": "六个具名实例均可由该入口完成设置并进入求解的内部一致性，重点核验 qpcblend 分支。",
+        "reason": "qpcblend 被列为具名求解分支，但其静态设置遗漏 time_limit 和 delta，按 C 静态初始化规则二者为零；osqp_setup 的校验要求二者为正，因此该分支在进入求解前失败。此结论限于 qpcblend，不推断其他五例运行结果。",
+        "evidence": [
+          {
+            "evidence_id": "c_demo",
+            "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+            "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_qpcblend",
+            "location": "examples/problems/qpcblend.c:11-39; include/public/osqp_api_types.h:111-125; src/osqp_api.c:347-351; src/auxil.c:1207-1215",
+            "summary": "qpcblend 静态设置未初始化 time_limit 和 delta，二者为零，而 setup 校验要求均大于零；据控制流推断该分支无法进入求解。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "method_rigor": {
+        "status": "unknown",
+        "scope": "预印本给出的凸 QP 算法条件能否充分支撑固定快照对六个实际内嵌实例的数值求解目标。",
+        "reason": "arXiv v4 对 P 半正定、正则化参数和 KKT 系统给出论证，代码检查部分参数范围；六例的原始数值、半正定性、外部 QDLDL 实现和正式发表版本正文未充分核验。qpcblend 已知设置错误也妨碍对完整六例目标作肯定判断。",
+        "evidence": [
+          {
+            "evidence_id": "p_conditions",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Section 3.1",
+            "summary": "预印本在 P 半正定且 sigma、rho 为正的条件下说明正则化 KKT 系统的可解性。",
+            "basis": "observed",
+            "source_version": "arXiv v4"
+          },
+          {
+            "evidence_id": "c_conditions",
+            "location": "src/auxil.c:1091-1111; README.md:15-22",
+            "summary": "源码检查 rho、sigma 为正及 0<alpha<2；README 声明 P 半正定的 QP 适用范围。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_qpcblend",
+            "location": "examples/problems/qpcblend.c:11-39; include/public/osqp_api_types.h:111-125; src/osqp_api.c:347-351; src/auxil.c:1207-1215",
+            "summary": "qpcblend 静态设置未初始化 time_limit 和 delta，二者为零，而 setup 校验要求均大于零；据控制流推断该分支无法进入求解。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对六例原始数据及 P 半正定条件。",
+          "检查固定构建所需的 QDLDL v0.1.8 源码与数值条件。",
+          "核对正式发表版本的相关推导及其与 arXiv v4 的关系。"
+        ]
+      },
+      "inconsistent_experiment_steps": [
+        {
+          "left": {
+            "step_id": "exp_1.step_1",
+            "aspect": "experiment_setup",
+            "statement": "入口把 qpcblend 作为六个具名实例之一，向 osqp_setup 传入其生成设置，预备在设置成功后求解。",
+            "evidence": [
+              {
+                "evidence_id": "c_demo",
+                "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+                "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          "right": {
+            "step_id": "exp_1.step_1",
+            "aspect": "experiment_setup",
+            "statement": "同一 qpcblend 路径的 time_limit 与 delta 为零，必然不通过 osqp_setup 的正值校验，无法进入求解。",
+            "evidence": [
+              {
+                "evidence_id": "c_qpcblend",
+                "location": "examples/problems/qpcblend.c:11-39; include/public/osqp_api_types.h:111-125; src/osqp_api.c:347-351; src/auxil.c:1207-1215",
+                "summary": "qpcblend 静态设置未初始化 time_limit 和 delta，二者为零，而 setup 校验要求均大于零；据控制流推断该分支无法进入求解。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ]
+          },
+          "reason": "在同一具名 qpcblend 设置路径中，入口提供求解分支，但该分支的设置与必经校验条件冲突。"
+        }
+      ]
+    }
+  ],
+  "evaluations": [
+    {
+      "evaluation_id": "eval_1",
+      "description": "观察六个内嵌实例的设置结果及成功设置实例的单例求解状态、目标值和残差，并判断这种局部观察能支持论文第 8.3 节基准到何种程度。",
+      "experiment_ids": [
+        "exp_1"
+      ],
+      "evaluation_method": [
+        {
+          "evaluation_step_id": "eval_1.step_1",
+          "description": "由求解器计算原始和对偶残差，依据容差形成状态；设置失败的实例不会产生求解残差。",
+          "experiment_step_ids": [
+            "exp_1.step_2",
+            "exp_1.step_3"
+          ],
+          "evaluation_inputs": [
+            "成功设置实例的迭代量、P、q、A、l、u 和求解设置"
+          ],
+          "expected_outputs": [
+            "原始与对偶残差、目标值及 solved、不可行或其他求解状态"
+          ],
+          "evaluation_state_action_pairs": [
+            {
+              "state": "成功设置且迭代信息可用",
+              "action": "计算残差并按求解器阈值更新状态"
+            }
+          ],
+          "evaluation_assumptions": [
+            "内部残差是单实例诊断量，不构成独立最优解真值"
+          ],
+          "missing_information": [
+            "六例的独立参考解、参考目标值及原始问题文件"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "固定源码对单实例残差和状态的定义是否可定位。",
+            "reason": "残差、容差和状态条件可从源码定位；本轮未计算它们的实际值。",
+            "evidence": [
+              {
+                "evidence_id": "c_residual",
+                "location": "src/auxil.c:308-457,808-945",
+                "summary": "源码定义原始与对偶残差、容差及 solved、不可行等状态判定。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_step_rigor": {
+            "status": "pass",
+            "scope": "仅判断原始与对偶残差及状态是否适合用作该求解器单实例收敛诊断，不判断真实最优性。",
+            "reason": "这些量直接对应凸 QP 的原始与对偶条件，适合诊断迭代终止；独立正确性仍需外部参考。",
+            "evidence": [
+              {
+                "evidence_id": "p_residual",
+                "location": "https://arxiv.org/pdf/1711.08013v4, Sections 2 and 3.4",
+                "summary": "预印本定义原始与对偶残差及其无穷范数终止阈值。",
+                "basis": "observed",
+                "source_version": "arXiv v4"
+              },
+              {
+                "evidence_id": "c_residual",
+                "location": "src/auxil.c:308-457,808-945",
+                "summary": "源码定义原始与对偶残差、容差及 solved、不可行等状态判定。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "若要评价独立正确性，取得原始问题和参考解或另行核算 KKT 条件。"
+            ]
+          }
+        },
+        {
+          "evaluation_step_id": "eval_1.step_2",
+          "description": "读取程序输出的单实例诊断信息与 API 返回码，并区分设置错误和求解状态。",
+          "experiment_step_ids": [
+            "exp_1.step_1",
+            "exp_1.step_3"
+          ],
+          "evaluation_inputs": [
+            "osqp_demo 的打印输出及退出码"
+          ],
+          "expected_outputs": [
+            "成功设置实例的状态、目标、残差和迭代信息，或设置/API 错误；不包含论文汇总表"
+          ],
+          "evaluation_state_action_pairs": [
+            {
+              "state": "程序产生打印输出或 API 错误码",
+              "action": "读取状态和残差；仅以退出码识别 API 错误，不把零退出码当作 solved"
+            }
+          ],
+          "evaluation_assumptions": [
+            "构建时启用打印；默认 CMake 选项启用打印",
+            "具名问题一次运行一个实例"
+          ],
+          "missing_information": [
+            "没有本轮运行日志、预先固定的六例判定阈值或独立参考结果"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "单实例打印字段、返回码语义及默认打印构建选项的静态可定位性。",
+            "reason": "打印实现和入口返回路径可见；达到最大迭代数时零 API 返回码仍可能伴随未求解状态。",
+            "evidence": [
+              {
+                "evidence_id": "c_print",
+                "location": "src/util.c:193-228,263-296; examples/osqp_demo.c:186-203",
+                "summary": "求解器打印迭代、目标、残差与状态；演示入口调用 setup/solve 后返回 API exitflag。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c_exit",
+                "location": "src/osqp_api.c:664-665,951-955,1025-1037",
+                "summary": "达到最大迭代数可改变求解状态而不改变初始为零的 API exitflag，因此零退出码不是 solved 判据。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_step_rigor": {
+            "status": "unknown",
+            "scope": "仅凭演示输出判断六例求解正确性的充分性。",
+            "reason": "状态和残差是有用的内部诊断，但没有独立真值或原始数据核对；qpcblend 设置失败不能产生求解残差。",
+            "evidence": [
+              {
+                "evidence_id": "c_qpcblend",
+                "location": "examples/problems/qpcblend.c:11-39; include/public/osqp_api_types.h:111-125; src/osqp_api.c:347-351; src/auxil.c:1207-1215",
+                "summary": "qpcblend 静态设置未初始化 time_limit 和 delta，二者为零，而 setup 校验要求均大于零；据控制流推断该分支无法进入求解。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "固定每例的参考状态、目标值及允许残差，并独立核对原始数据。",
+              "在后续执行阶段保存输出，分别识别设置失败与求解失败。"
+            ]
+          }
+        }
+      ],
+      "design_specification": {
+        "status": "pass",
+        "scope": "局部单实例观察的输入、内部残差指标、状态与输出字段是否足以理解评估；不覆盖论文跨求解器基准的完整实施。",
+        "reason": "入口和求解器输出字段、残差定义均可定位；评估结果应按实例和状态解读。",
+        "evidence": [
+          {
+            "evidence_id": "c_residual",
+            "location": "src/auxil.c:308-457,808-945",
+            "summary": "源码定义原始与对偶残差、容差及 solved、不可行等状态判定。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_print",
+            "location": "src/util.c:193-228,263-296; examples/osqp_demo.c:186-203",
+            "summary": "求解器打印迭代、目标、残差与状态；演示入口调用 setup/solve 后返回 API exitflag。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "为独立正确性检查补充各实例参考结果与明确判定规则。"
+        ]
+      },
+      "evaluation_consistency": {
+        "status": "pass",
+        "scope": "局部诊断设计中残差、状态、打印字段和 API 错误的解释是否相容；将 qpcblend 的设置失败视为需报告的观察结果。",
+        "reason": "内部状态来自残差判定，打印字段与信息结构相应；明确区分 API 返回码与 solved 状态可避免将设置错误或最大迭代数误判为求解成功。",
+        "evidence": [
+          {
+            "evidence_id": "c_residual",
+            "location": "src/auxil.c:308-457,808-945",
+            "summary": "源码定义原始与对偶残差、容差及 solved、不可行等状态判定。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_exit",
+            "location": "src/osqp_api.c:664-665,951-955,1025-1037",
+            "summary": "达到最大迭代数可改变求解状态而不改变初始为零的 API exitflag，因此零退出码不是 solved 判据。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "design_rigor": {
+        "status": "fail",
+        "scope": "当前六例、单求解器诊断设计能否支持 arXiv v4 第 8.3 节对完整问题集的跨求解器时间、失败率和 polishing 结论。",
+        "reason": "预印本基准要求完整问题集、三求解器、两档容差、统一时限和汇总；该入口只逐例调用 OSQP、使用不同有效设置且不生成跨求解器统计。因此局部观察不能支持该范围的报告结论。它仍可作为有限的功能诊断。",
+        "evidence": [
+          {
+            "evidence_id": "p_bench",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+            "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+            "basis": "declared",
+            "source_version": "arXiv v4"
+          },
+          {
+            "evidence_id": "c_demo",
+            "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+            "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_bench_ref",
+            "location": "README.md:40-41",
+            "summary": "快照 README 将跨求解器数值基准指向独立的 osqp_benchmarks 仓库。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对正式发表版本的基准描述，并在另行固定的完整基准材料中核验输入清单、对照求解器和结果。"
+        ]
+      },
+      "inconsistent_evaluation_steps": []
+    }
+  ],
+  "experiment_evaluation_alignments": [
+    {
+      "experiment_id": "exp_1",
+      "evaluation_id": "eval_1",
+      "assessment": {
+        "status": "fail",
+        "scope": "eval_1 能否对 exp_1 声明的全部六个具名实例取得求解状态、目标值和残差。",
+        "reason": "评估读取的字段确实对应成功求解的实验产物，但 qpcblend 无法通过设置校验，不能产生所需求解字段；因此六例全覆盖命题不成立。",
+        "evidence": [
+          {
+            "evidence_id": "c_demo",
+            "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+            "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_qpcblend",
+            "location": "examples/problems/qpcblend.c:11-39; include/public/osqp_api_types.h:111-125; src/osqp_api.c:347-351; src/auxil.c:1207-1215",
+            "summary": "qpcblend 静态设置未初始化 time_limit 和 delta，二者为零，而 setup 校验要求均大于零；据控制流推断该分支无法进入求解。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "paper_code_alignment": {
+    "checks": [
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_2",
+        "aspect": "mathematical_formulation",
+        "paper_statement": "arXiv v4 将目标写成半正定二次目标和区间线性约束的凸 QP。",
+        "code_observation": "快照 README 给出同型 QP，API 接收 P、q、A、l、u。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_qp",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Section 2",
+            "summary": "预印本定义半正定 P 的凸二次规划和区间线性约束。",
+            "basis": "observed",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_qp",
+            "location": "README.md:15-22; src/osqp_api.c:335-350,381-398",
+            "summary": "README 声明相同 QP 形式，API 验证并装载 P、q、A、l、u。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "pass",
+          "scope": "arXiv v4 的 QP 形式与固定快照公开求解接口的局部对应，不认证正式发表正文或六例数据满足半正定性。",
+          "reason": "两侧均描述半正定二次目标及区间线性约束。",
+          "evidence": [
+            {
+              "evidence_id": "p_qp",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Section 2",
+              "summary": "预印本定义半正定 P 的凸二次规划和区间线性约束。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_qp",
+              "location": "README.md:15-22; src/osqp_api.c:335-350,381-398",
+              "summary": "README 声明相同 QP 形式，API 验证并装载 P、q、A、l、u。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对正式发表版本公式及六例实际 P 的适用前提。"
+          ]
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_2",
+        "aspect": "computational_algorithm",
+        "paper_statement": "arXiv v4 Algorithm 1 依次执行线性系统求解、松弛、区间投影与对偶更新。",
+        "code_observation": "源码循环依次调用对应的四类操作。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_admm",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Section 3.2, Algorithm 1",
+            "summary": "预印本给出线性系统求解、松弛更新、区间投影和对偶更新的 ADMM 步骤。",
+            "basis": "observed",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_admm",
+            "location": "src/osqp_api.c:695-724; src/auxil.c:136-227",
+            "summary": "固定快照的求解循环及辅助函数依次实现线性系统求解、x 更新、z 投影和 y 更新。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "pass",
+          "scope": "预印本 Algorithm 1 的操作顺序与快照核心循环的静态对应；不含后端数值验证。",
+          "reason": "四类主要更新及其顺序相符。",
+          "evidence": [
+            {
+              "evidence_id": "p_admm",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Section 3.2, Algorithm 1",
+              "summary": "预印本给出线性系统求解、松弛更新、区间投影和对偶更新的 ADMM 步骤。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_admm",
+              "location": "src/osqp_api.c:695-724; src/auxil.c:136-227",
+              "summary": "固定快照的求解循环及辅助函数依次实现线性系统求解、x 更新、z 投影和 y 更新。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对正式发表版本及外部 QDLDL 核心的具体数值实现。"
+          ]
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_2",
+        "aspect": "assumption",
+        "paper_statement": "arXiv v4 的方法以 P 半正定、sigma 与 rho 为正和 0<alpha<2 为条件。",
+        "code_observation": "README 声明 P 半正定，设置校验要求 sigma、rho 为正且 0<alpha<2；代码未据此证明六例的 P 均半正定。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_conditions",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Section 3.1",
+            "summary": "预印本在 P 半正定且 sigma、rho 为正的条件下说明正则化 KKT 系统的可解性。",
+            "basis": "observed",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_conditions",
+            "location": "src/auxil.c:1091-1111; README.md:15-22",
+            "summary": "源码检查 rho、sigma 为正及 0<alpha<2；README 声明 P 半正定的 QP 适用范围。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "pass",
+          "scope": "预印本与代码对适用假设的声明和参数范围对应；不判断六例实际满足假设。",
+          "reason": "代码声明和设置检查与所述算法条件相符；半正定性仍是输入前提。",
+          "evidence": [
+            {
+              "evidence_id": "p_conditions",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Section 3.1",
+              "summary": "预印本在 P 半正定且 sigma、rho 为正的条件下说明正则化 KKT 系统的可解性。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_conditions",
+              "location": "src/auxil.c:1091-1111; README.md:15-22",
+              "summary": "源码检查 rho、sigma 为正及 0<alpha<2；README 声明 P 半正定的 QP 适用范围。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "独立核对六例的 P 半正定性与正式发表版本的条件表述。"
+          ]
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_1",
+        "aspect": "experiment_setup",
+        "paper_statement": "arXiv v4 第 8 节的数值基准采用两档容差、每例 1000 秒及其余求解器默认设置。",
+        "code_observation": "演示入口把 rho 固定为 1 并禁用自适应 rho；内嵌例还含 1e-6 容差及 primalc1 的 3600 秒限制。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_bench",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+            "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+            "basis": "declared",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_setup",
+            "location": "examples/osqp_demo.c:143-167; examples/problems/qptest.c:32-40; examples/problems/primalc1.c:33-44",
+            "summary": "入口强制禁用自适应 rho 并设置 rho=1；代表性内嵌设置含 1e-6 容差及 3600 秒时限。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "fail",
+          "scope": "演示有效设置能否视为 arXiv v4 第 8 节基准设置。",
+          "reason": "rho 更新、部分容差和时限不同；这是局部演示与预印本基准设置的明确偏差，不表示核心 ADMM 公式错误。",
+          "evidence": [
+            {
+              "evidence_id": "p_bench",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+              "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+              "basis": "declared",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_setup",
+              "location": "examples/osqp_demo.c:143-167; examples/problems/qptest.c:32-40; examples/problems/primalc1.c:33-44",
+              "summary": "入口强制禁用自适应 rho 并设置 rho=1；代表性内嵌设置含 1e-6 容差及 3600 秒时限。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对正式发表版本的实际基准设置。"
+          ]
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_3",
+        "aspect": "output_definition",
+        "paper_statement": "arXiv v4 定义 QP 原始、对偶残差及基于阈值的求解判定。",
+        "code_observation": "源码计算这些残差并打印单实例目标、残差和状态。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_residual",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Sections 2 and 3.4",
+            "summary": "预印本定义原始与对偶残差及其无穷范数终止阈值。",
+            "basis": "observed",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_print",
+            "location": "src/util.c:193-228,263-296; examples/osqp_demo.c:186-203",
+            "summary": "求解器打印迭代、目标、残差与状态；演示入口调用 setup/solve 后返回 API exitflag。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "pass",
+          "scope": "预印本的单实例残差概念与代码输出字段的定义对应，不包括论文汇总表或实测值。",
+          "reason": "两侧均区分原始和对偶残差，代码有相应打印字段。",
+          "evidence": [
+            {
+              "evidence_id": "p_residual",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Sections 2 and 3.4",
+              "summary": "预印本定义原始与对偶残差及其无穷范数终止阈值。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_print",
+              "location": "src/util.c:193-228,263-296; examples/osqp_demo.c:186-203",
+              "summary": "求解器打印迭代、目标、残差与状态；演示入口调用 setup/solve 后返回 API exitflag。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "取得正式发表版本正文及实际运行输出后核对数值。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_1",
+        "aspect": "metric_definition",
+        "paper_statement": "arXiv v4 基准以原问题残差判定成功，并汇总移位几何平均时间和失败率。",
+        "code_observation": "演示提供单实例内部残差与求解状态，没有在该入口计算全量几何平均或失败率。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_bench",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+            "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+            "basis": "declared",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_demo",
+            "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+            "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "fail",
+          "scope": "所选演示入口是否实现预印本第 8.3 节的完整基准汇总指标。",
+          "reason": "入口逐例求解并打印，没有跨问题、跨求解器时间或失败率的汇总步骤。",
+          "evidence": [
+            {
+              "evidence_id": "p_bench",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+              "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+              "basis": "declared",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_demo",
+              "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+              "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对独立基准仓库是否实现正式论文所述汇总指标。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "baseline_definition",
+        "paper_statement": "arXiv v4 第 8.3 节以 GUROBI、MOSEK 作为 OSQP 的比较对象。",
+        "code_observation": "所选入口只调用 OSQP；README 将跨求解器基准指向另一仓库。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_bench",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+            "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+            "basis": "declared",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_bench_ref",
+            "location": "README.md:40-41",
+            "summary": "快照 README 将跨求解器数值基准指向独立的 osqp_benchmarks 仓库。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_demo",
+            "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+            "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "fail",
+          "scope": "所选演示入口是否提供预印本基准的对照求解器。",
+          "reason": "入口没有 GUROBI 或 MOSEK 调用；仓库将该类基准定位在独立材料中。",
+          "evidence": [
+            {
+              "evidence_id": "p_bench",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+              "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+              "basis": "declared",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_bench_ref",
+              "location": "README.md:40-41",
+              "summary": "快照 README 将跨求解器数值基准指向独立的 osqp_benchmarks 仓库。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "若需复核论文对照结果，固定并检查独立基准仓库的相应版本。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_1",
+        "aspect": "ground_truth",
+        "paper_statement": "arXiv v4 基准按原问题坐标重新检查各求解器返回解的原始和对偶残差。",
+        "code_observation": "演示读取 OSQP 自身计算并打印的残差，没有独立读取返回解后再执行跨求解器的原问题残差复核。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_bench",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+            "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+            "basis": "declared",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_residual",
+            "location": "src/auxil.c:308-457,808-945",
+            "summary": "源码定义原始与对偶残差、容差及 solved、不可行等状态判定。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_demo",
+            "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+            "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "fail",
+          "scope": "所选入口是否实现预印本跨求解器基准的独立成功判定步骤。",
+          "reason": "求解器自身残差诊断与基准对返回解的独立复核是不同步骤；该入口只执行前者。",
+          "evidence": [
+            {
+              "evidence_id": "p_bench",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+              "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+              "basis": "declared",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_demo",
+              "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+              "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "检查独立基准材料的原问题残差复核实现。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "experiment_setup",
+        "paper_statement": "arXiv v4 第 8.3 节评估完整 Maros–Mészáros 集合，采用两档容差和统一 1000 秒时限。",
+        "code_observation": "演示只暴露六个相关内嵌实例，部分容差及时间限制不同，qpcblend 还无法通过设置校验。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_bench",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+            "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+            "basis": "declared",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_setup",
+            "location": "examples/osqp_demo.c:143-167; examples/problems/qptest.c:32-40; examples/problems/primalc1.c:33-44",
+            "summary": "入口强制禁用自适应 rho 并设置 rho=1；代表性内嵌设置含 1e-6 容差及 3600 秒时限。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c_qpcblend",
+            "location": "examples/problems/qpcblend.c:11-39; include/public/osqp_api_types.h:111-125; src/osqp_api.c:347-351; src/auxil.c:1207-1215",
+            "summary": "qpcblend 静态设置未初始化 time_limit 和 delta，二者为零，而 setup 校验要求均大于零；据控制流推断该分支无法进入求解。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "fail",
+          "scope": "所选演示入口的实例范围与有效设置能否对应预印本的完整第 8.3 节评估设置。",
+          "reason": "实例覆盖、部分容差、时限和可运行路径不一致。",
+          "evidence": [
+            {
+              "evidence_id": "p_bench",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+              "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+              "basis": "declared",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_setup",
+              "location": "examples/osqp_demo.c:143-167; examples/problems/qptest.c:32-40; examples/problems/primalc1.c:33-44",
+              "summary": "入口强制禁用自适应 rho 并设置 rho=1；代表性内嵌设置含 1e-6 容差及 3600 秒时限。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对正式发表版本的评估设置和原始完整输入清单。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_2",
+        "aspect": "output_definition",
+        "paper_statement": "arXiv v4 第 8.3 节用表格及性能曲线输出跨求解器时间、失败率和 OSQP 统计。",
+        "code_observation": "演示只输出单实例求解器诊断信息。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_results",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Section 8.3, Tables 5-6 and Figure 5",
+            "summary": "作者报告跨求解器时间、失败率，以及 OSQP rho 更新与 polishing 统计；这些是论文报告值。",
+            "basis": "declared",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_print",
+            "location": "src/util.c:193-228,263-296; examples/osqp_demo.c:186-203",
+            "summary": "求解器打印迭代、目标、残差与状态；演示入口调用 setup/solve 后返回 API exitflag。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "fail",
+          "scope": "所选入口是否定义或生成预印本第 8.3 节的跨求解器表格和性能曲线输出。",
+          "reason": "打印字段是单次求解诊断量，入口没有汇总或曲线生成步骤。",
+          "evidence": [
+            {
+              "evidence_id": "p_results",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Section 8.3, Tables 5-6 and Figure 5",
+              "summary": "作者报告跨求解器时间、失败率，以及 OSQP rho 更新与 polishing 统计；这些是论文报告值。",
+              "basis": "declared",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_print",
+              "location": "src/util.c:193-228,263-296; examples/osqp_demo.c:186-203",
+              "summary": "求解器打印迭代、目标、残差与状态；演示入口调用 setup/solve 后返回 API exitflag。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "定位并固定正式论文完整基准的结果生成材料。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "reported_result_traceability",
+        "paper_statement": "arXiv v4 Tables 5-6 报告完整集合的比较结果及 OSQP rho 更新、polishing 统计。",
+        "code_observation": "演示不汇总基准，且强制禁用自适应 rho；六例生成设置的 polishing 字段为零。",
+        "paper_evidence": [
+          {
+            "evidence_id": "p_results",
+            "location": "https://arxiv.org/pdf/1711.08013v4, Section 8.3, Tables 5-6 and Figure 5",
+            "summary": "作者报告跨求解器时间、失败率，以及 OSQP rho 更新与 polishing 统计；这些是论文报告值。",
+            "basis": "declared",
+            "source_version": "arXiv v4"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "c_result_gap",
+            "location": "examples/osqp_demo.c:143-167,186-203; examples/problems/cvxqp2_s.c:11-19; examples/problems/primalc1.c:13-21; README.md:40-41",
+            "summary": "入口禁用自适应 rho 且仅单次求解；代表性内嵌设置关闭 polishing，README 将完整基准指向另一仓库。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "fail",
+          "scope": "能否从所选演示入口静态追溯预印本 Tables 5-6 的报告结果及其 rho 更新、polishing 统计。",
+          "reason": "当前入口没有所需全量汇总；其固定 rho 和关闭 polishing 的路径也不能生成表中相应统计。该判断不否定其他基准仓库可能保存的材料。",
+          "evidence": [
+            {
+              "evidence_id": "p_results",
+              "location": "https://arxiv.org/pdf/1711.08013v4, Section 8.3, Tables 5-6 and Figure 5",
+              "summary": "作者报告跨求解器时间、失败率，以及 OSQP rho 更新与 polishing 统计；这些是论文报告值。",
+              "basis": "declared",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "c_result_gap",
+              "location": "examples/osqp_demo.c:143-167,186-203; examples/problems/cvxqp2_s.c:11-19; examples/problems/primalc1.c:13-21; README.md:40-41",
+              "summary": "入口禁用自适应 rho 且仅单次求解；代表性内嵌设置关闭 polishing，README 将完整基准指向另一仓库。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "取得正式发表版本结果表、完整基准仓库固定版本和原始输出，核对报告值来源。"
+          ]
+        }
+      }
+    ],
+    "coverage": {
+      "status": "unknown",
+      "scope": "exp_1 的五个必查方面和 eval_1 的六个必查方面在所选入口及 arXiv v4 辅助材料上的论文—代码核对完整性。",
+      "reason": "已逐项核对全部十一种要求方面，定位到核心算法对应、设置偏差和基准结果不可追溯；但 paper_1 的正式发表版本正文尚未准备，不能称正式论文一侧已完整核验。",
+      "evidence": [
+        {
+          "evidence_id": "c_cite",
+          "location": "CITATION.cff:17-39",
+          "summary": "快照将 OSQP Solver 的首选引用明确列为目标 2020 年论文及 DOI。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "p_bench",
+          "location": "https://arxiv.org/pdf/1711.08013v4, Sections 8 and 8.3, Tables 5-6",
+          "summary": "预印本描述完整问题集上的三求解器比较、两档容差、1000 秒时限、原问题残差判定及时间和失败率汇总。",
+          "basis": "declared",
+          "source_version": "arXiv v4"
+        }
+      ],
+      "pending_checks": [
+        "取得并绑定 paper_1 正式发表版本正文，逐项复核十一种方面的论文侧陈述。",
+        "检查独立基准仓库的固定版本及正式论文所用数据和结果链。"
+      ]
+    }
+  },
+  "coverage": {
+    "status": "unknown",
+    "scope": "paper_1 在固定 workflow_1 内的来源、data_1、一个求解实验、一个局部评估及论文—代码对应关系的静态分析覆盖。",
+    "reason": "已定位六个内嵌实例、求解和诊断步骤，并确认 qpcblend 设置缺陷及演示与预印本全量基准的范围和设置偏差。正式发表版本正文、原始数据与转换、外部 QDLDL 核心及完整基准结果链仍缺失；本轮无运行或数值复现。上游许可结论仍为 review，本分析不改变其义务和未决项。",
+    "evidence": [
+      {
+        "evidence_id": "c_demo",
+        "location": "examples/osqp_demo.c:17-28,82-123,143-167,186-203",
+        "summary": "具名分支选择内嵌 P、q、A、l、u 和设置；入口覆盖六个自称来自问题集的实例，随后尝试 setup 和 solve。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "c_qpcblend",
+        "location": "examples/problems/qpcblend.c:11-39; include/public/osqp_api_types.h:111-125; src/osqp_api.c:347-351; src/auxil.c:1207-1215",
+        "summary": "qpcblend 静态设置未初始化 time_limit 和 delta，二者为零，而 setup 校验要求均大于零；据控制流推断该分支无法进入求解。",
+        "basis": "inferred",
+        "source_version": null
+      },
+      {
+        "evidence_id": "c_bench_ref",
+        "location": "README.md:40-41",
+        "summary": "快照 README 将跨求解器数值基准指向独立的 osqp_benchmarks 仓库。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": [
+      "按 paper_id 取得并绑定正式发表版本正文；当前 PaperMaterial 为 needs_resolution，不能用 arXiv v4 替代该版本。",
+      "核定六个原始问题文件、版本及数组转换，并复核 qpcblend 设置缺陷和无参数入口读取未初始化 problem_name 的影响。",
+      "静态检查外部 QDLDL v0.1.8 与论文基准所用源码版本；另行固定完整基准仓库和原始结果。",
+      "上游许可 review 及其原始数据授权、正式论文再分发和外部材料用途未决项由调用方继续处理。"
+    ]
+  }
+}

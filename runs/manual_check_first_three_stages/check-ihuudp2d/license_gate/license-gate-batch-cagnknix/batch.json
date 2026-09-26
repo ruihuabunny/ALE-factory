@@ -1,0 +1,30 @@
+{
+  "status": "completed",
+  "started_at": "2026-09-25T16:15:06.649343+00:00",
+  "batch_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix",
+  "source_config_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/configs/license_gate.yaml",
+  "config_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix/config.yaml",
+  "total": 1,
+  "counts": {
+    "allow": 0,
+    "review": 1,
+    "reject": 0,
+    "failed": 0
+  },
+  "items": [
+    {
+      "job_id": "job-0001",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/repo_discovery/candidates/0001/repo_manifest.json",
+      "workflow_ids": [
+        "workflow_1",
+        "workflow_2"
+      ],
+      "status": "completed",
+      "decision": "review",
+      "output_root": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix/job-0001",
+      "decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix/job-0001/decision.json",
+      "error": null
+    }
+  ],
+  "finished_at": "2026-09-25T16:22:48.106186+00:00"
+}

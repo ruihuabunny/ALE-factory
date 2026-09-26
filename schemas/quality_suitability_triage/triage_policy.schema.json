@@ -1,0 +1,600 @@
+{
+  "$defs": {
+    "AlignmentRequirements": {
+      "additionalProperties": false,
+      "description": "按组件类型指定必须覆盖的论文—代码核验方面。\n\n列表内要求逐项覆盖，不是任选一项。evaluator 对输入范围内的每个组件\n检查相应 aspect 是否有充分覆盖。只检查组件的一个 step 不自动覆盖整个\n组件；不能仅靠已有 checks 的数量或 coverage.status 判断完成。\n不适用的 aspect 仍须说明理由，并遵守 checks.allow_not_applicable。",
+      "properties": {
+        "experiment": {
+          "items": {
+            "enum": [
+              "mathematical_formulation",
+              "computational_algorithm",
+              "assumption",
+              "data_processing",
+              "experiment_setup",
+              "metric_definition",
+              "baseline_definition",
+              "ground_truth",
+              "output_definition",
+              "reported_result_traceability"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Experiment",
+          "type": "array"
+        },
+        "evaluation": {
+          "items": {
+            "enum": [
+              "mathematical_formulation",
+              "computational_algorithm",
+              "assumption",
+              "data_processing",
+              "experiment_setup",
+              "metric_definition",
+              "baseline_definition",
+              "ground_truth",
+              "output_definition",
+              "reported_result_traceability"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evaluation",
+          "type": "array"
+        }
+      },
+      "title": "AlignmentRequirements",
+      "type": "object"
+    },
+    "CheckRule": {
+      "additionalProperties": false,
+      "description": "一个检查项如何参与准入；不是检查结果。\n\nrequired=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据\n自洽性校验，也不允许伪造 pass。required=True 时：\n- pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。\n- not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，\n  否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。\n- 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。\ndefer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续\n后续分析，不代表已经满足实验执行或任务发布条件。",
+      "properties": {
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "on_fail": {
+          "default": "reject",
+          "enum": [
+            "review",
+            "reject"
+          ],
+          "title": "On Fail",
+          "type": "string"
+        },
+        "on_unknown": {
+          "default": "review",
+          "enum": [
+            "review",
+            "defer"
+          ],
+          "title": "On Unknown",
+          "type": "string"
+        },
+        "allow_not_applicable": {
+          "default": false,
+          "title": "Allow Not Applicable",
+          "type": "boolean"
+        },
+        "defer_to": {
+          "anyOf": [
+            {
+              "const": "reproducibility_analysis",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Defer To"
+        }
+      },
+      "title": "CheckRule",
+      "type": "object"
+    },
+    "DatasetTraceabilityPolicy": {
+      "additionalProperties": false,
+      "description": "对应 source_traceability.datasets 中每个属于当前范围的数据集。",
+      "properties": {
+        "paper_dataset_alignment": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "repo_dataset_alignment": {
+          "$ref": "#/$defs/CheckRule"
+        }
+      },
+      "title": "DatasetTraceabilityPolicy",
+      "type": "object"
+    },
+    "EvaluationPolicy": {
+      "additionalProperties": false,
+      "description": "应用到每个范围内的 EvaluationDesign。",
+      "properties": {
+        "design_specification": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "evaluation_consistency": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "design_rigor": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "evaluation_method": {
+          "$ref": "#/$defs/EvaluationStepPolicy"
+        }
+      },
+      "title": "EvaluationPolicy",
+      "type": "object"
+    },
+    "EvaluationStepPolicy": {
+      "additionalProperties": false,
+      "description": "应用到 evaluations[*].evaluation_method[*]。",
+      "properties": {
+        "specification_check": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "evaluation_step_rigor": {
+          "$ref": "#/$defs/CheckRule"
+        }
+      },
+      "title": "EvaluationStepPolicy",
+      "type": "object"
+    },
+    "ExecutionConstraints": {
+      "additionalProperties": false,
+      "description": "选定工作流的实验与评测要求；不限制调用 agent 模型的推理硬件。\n\nruntime 指实验与评测运行期。准备阶段的下载或登录需求另在分析中记录，\n不能据此假定运行期也允许联网、登录或访问外部服务。",
+      "properties": {
+        "require_cpu_only": {
+          "default": true,
+          "title": "Require Cpu Only",
+          "type": "boolean"
+        },
+        "require_code_only": {
+          "default": true,
+          "title": "Require Code Only",
+          "type": "boolean"
+        },
+        "allow_login_at_runtime": {
+          "default": false,
+          "title": "Allow Login At Runtime",
+          "type": "boolean"
+        },
+        "allow_live_service_at_runtime": {
+          "default": false,
+          "title": "Allow Live Service At Runtime",
+          "type": "boolean"
+        }
+      },
+      "title": "ExecutionConstraints",
+      "type": "object"
+    },
+    "ExecutionPolicy": {
+      "additionalProperties": false,
+      "description": "对应 SuitabilityAnalysis.execution。\n\ncpu/code 约束关闭时，相应检查可说明理由后使用 not_applicable；\n未确认硬件或实验需求不能当作不适用。资源预算解析失败属于输入准备\n错误，不是可延期的资源需求未知。安装和执行结果由后续阶段核验。",
+      "properties": {
+        "cpu_compatibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "code_only_compatibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "runtime_accessibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "resource_feasibility": {
+          "$ref": "#/$defs/CheckRule"
+        }
+      },
+      "title": "ExecutionPolicy",
+      "type": "object"
+    },
+    "ExperimentPolicy": {
+      "additionalProperties": false,
+      "description": "应用到每个范围内的 ExperimentSpec；不配置某个具体实验的内容。",
+      "properties": {
+        "method_specification": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "method_consistency": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "method_rigor": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "experiment_method": {
+          "$ref": "#/$defs/ExperimentStepPolicy"
+        }
+      },
+      "title": "ExperimentPolicy",
+      "type": "object"
+    },
+    "ExperimentStepPolicy": {
+      "additionalProperties": false,
+      "description": "应用到 experiments[*].experiment_method[*]。",
+      "properties": {
+        "specification_check": {
+          "$ref": "#/$defs/CheckRule"
+        }
+      },
+      "title": "ExperimentStepPolicy",
+      "type": "object"
+    },
+    "MaterialPolicy": {
+      "additionalProperties": false,
+      "description": "对应 SuitabilityAnalysis.materials；材料可获得性不代替许可判断。",
+      "properties": {
+        "data_availability": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "仅确认无需数据材料时可为 N/A；清单为空不能证明无数据依赖。"
+        },
+        "dependency_feasibility": {
+          "$ref": "#/$defs/CheckRule"
+        }
+      },
+      "title": "MaterialPolicy",
+      "type": "object"
+    },
+    "MilestonePolicy": {
+      "additionalProperties": false,
+      "description": "统一应用到每个候选序列的每个 PotentialMilestone。",
+      "properties": {
+        "task_boundary_clarity": {
+          "$ref": "#/$defs/CheckRule"
+        }
+      },
+      "title": "MilestonePolicy",
+      "type": "object"
+    },
+    "MilestoneVerificationPolicy": {
+      "additionalProperties": false,
+      "description": "逐里程碑应用，字段对应 MilestoneVerificationPotential。\n\n默认允许 hard/hybrid。proposed_grading_mode=None 表示尚未确定，不能\n自动推断为 hard，也不能因此给模式相关检查填 N/A。\n\n模式已确认后：\n- hard：硬验证器检查适用；LLM 和 hybrid aggregation 检查为 N/A。\n- llm：LLM 检查适用；硬验证器和 hybrid aggregation 检查为 N/A。\n- hybrid：硬验证器、LLM 和 aggregation 三项均适用。\n\nCheckRule 决定适用检查如何参与准入；allow_not_applicable 不允许跳过\n当前模式需要的检查。模式与 N/A 的一致性不是可以关闭的规则。\noracle 可以是数学性质、参考实现、可信求解器、已知答案或评价准则。\n不强制每个任务使用论文/原仓库作为参考，也不重复评判其授权。",
+      "properties": {
+        "allowed_grading_modes": {
+          "items": {
+            "enum": [
+              "hard",
+              "llm",
+              "hybrid"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed Grading Modes",
+          "type": "array"
+        },
+        "grading_mode_compatibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "hard_verifier_feasibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "llm_judge_feasibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "hybrid_aggregation_clarity": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "oracle_feasibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "reference_material_sufficiency": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "仅评估参考论文/代码的技术充分性；不是 license gate。"
+        },
+        "hidden_test_feasibility": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "检查隐藏评测输入/条件及其判定依据的构建潜力。"
+        }
+      },
+      "title": "MilestoneVerificationPolicy",
+      "type": "object"
+    },
+    "PaperCodeAlignmentPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "实现偏差默认进入复核，可进一步评估 repair 用途；不自动放行。"
+        },
+        "coverage": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "required_aspects": {
+          "$ref": "#/$defs/AlignmentRequirements",
+          "description": "checks.required=True 时强制检查这些方面的覆盖。"
+        }
+      },
+      "title": "PaperCodeAlignmentPolicy",
+      "type": "object"
+    },
+    "QualityPolicy": {
+      "additionalProperties": false,
+      "description": "科研质量规则；应用到当前 workflow 所需的每份 QualityAnalysis。\n\nexperiments/evaluations 等字段是统一规则，不是对象列表。完整范围由\nTriageInput 固定，agent 不能为满足规则自行删去困难的实验或关联材料。\n下方最小数量按每份声明的分析范围核验；不满足按 on_incomplete 处理。\n引用、矛盾记录和 CheckResult 状态之间的一致性不属于可关闭的 policy。",
+      "properties": {
+        "source_reliability": {
+          "$ref": "#/$defs/SourceReliabilityPolicy"
+        },
+        "experiments": {
+          "$ref": "#/$defs/ExperimentPolicy"
+        },
+        "evaluations": {
+          "$ref": "#/$defs/EvaluationPolicy"
+        },
+        "experiment_evaluation_alignments": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "应用到每条 .assessment；必查时还需核对每个范围内实验是否具有相应评估及关系检查，不能将空列表当作全部通过。"
+        },
+        "paper_code_alignment": {
+          "$ref": "#/$defs/PaperCodeAlignmentPolicy"
+        },
+        "coverage": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "min_experiments": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Experiments",
+          "type": "integer"
+        },
+        "min_evaluations": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Evaluations",
+          "type": "integer"
+        }
+      },
+      "title": "QualityPolicy",
+      "type": "object"
+    },
+    "SourceReliabilityPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "source_traceability": {
+          "$ref": "#/$defs/TraceableSourcePolicy"
+        },
+        "implementation_origin_check": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "allowed_implementation_origins": {
+          "description": "origin 检查参与准入时接受的已确认来源；第三方实现默认可以接收。unknown 按 implementation_origin_check.on_unknown 处理。",
+          "items": {
+            "enum": [
+              "author",
+              "third_party",
+              "mixed"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed Implementation Origins",
+          "type": "array"
+        },
+        "on_disallowed_origin": {
+          "default": "reject",
+          "enum": [
+            "review",
+            "reject"
+          ],
+          "title": "On Disallowed Origin",
+          "type": "string"
+        }
+      },
+      "title": "SourceReliabilityPolicy",
+      "type": "object"
+    },
+    "SuitabilityPolicy": {
+      "additionalProperties": false,
+      "description": "一个固定 workflow scope 的适用性准入规则。\n\n全局检查先按各自 CheckRule 处理。候选序列的 construction 与其对应的\nverification 联合决定该候选能否进入后续阶段。被拒绝、待复核或覆盖不全\n的备选不能计入 min_viable_sequences；合法延期不改写原 unknown 状态。\n\n候选覆盖完整但可进入后续阶段的方案数量不足时，使用\non_insufficient_viable_sequences。缺失本应报告的检查/verification 则按\nTriagePolicy.on_incomplete 处理；非法引用仍是验证错误。\n本模型不保存 viable_sequence_ids、最终 decision 或 DeferredCheck。",
+      "properties": {
+        "execution": {
+          "$ref": "#/$defs/ExecutionPolicy"
+        },
+        "materials": {
+          "$ref": "#/$defs/MaterialPolicy"
+        },
+        "task_construction": {
+          "$ref": "#/$defs/TaskConstructionPolicy"
+        },
+        "task_verification": {
+          "$ref": "#/$defs/TaskVerificationPolicy"
+        },
+        "min_viable_sequences": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Viable Sequences",
+          "type": "integer"
+        },
+        "on_insufficient_viable_sequences": {
+          "default": "review",
+          "enum": [
+            "review",
+            "reject"
+          ],
+          "title": "On Insufficient Viable Sequences",
+          "type": "string"
+        },
+        "coverage": {
+          "$ref": "#/$defs/CheckRule"
+        }
+      },
+      "title": "SuitabilityPolicy",
+      "type": "object"
+    },
+    "TaskConstructionPolicy": {
+      "additionalProperties": false,
+      "description": "统一规则，应用到每个 SequentialMilestonesCandidate。\n\nscope_alignment 检查整个候选是否覆盖输入要求；sequence_boundary_clarity\n检查整个序列的起点、终点和完成标准；milestones.task_boundary_clarity\n检查单个里程碑的输入、可修改部分和输出，三者不互相代替。\nmin_milestones 约束每个候选；有两个编号并不证明存在实质的顺序依赖。",
+      "properties": {
+        "scope_alignment": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "sequence_boundary_clarity": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "sequential_dependency_clarity": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "substantive_work_potential": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "检查有意义的任务工作量，不据此声称已测得 agent 难度。"
+        },
+        "milestones": {
+          "$ref": "#/$defs/MilestonePolicy"
+        },
+        "min_milestones": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Min Milestones",
+          "type": "integer"
+        },
+        "variant_potential": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "默认作为分析信息；启用后须有符合 variants 要求的具体 probe。"
+        },
+        "variants": {
+          "$ref": "#/$defs/VariantPolicy"
+        }
+      },
+      "title": "TaskConstructionPolicy",
+      "type": "object"
+    },
+    "TaskVerificationPolicy": {
+      "additionalProperties": false,
+      "description": "统一应用到每个 TaskVerificationPotential，按 sequence_id 关联。\n\n每个候选序列恰有一份 verification；其中每个 milestone 恰有一份\n评分分析。coverage 检查里程碑及需要验收的输出覆盖，不代表检查均通过。\n原始产物是否存在、运行是否稳定和隔离是否实际生效，仍须后续执行验证。",
+      "properties": {
+        "milestones": {
+          "$ref": "#/$defs/MilestoneVerificationPolicy"
+        },
+        "grading_repeatability": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "answer_isolation_feasibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "coverage": {
+          "$ref": "#/$defs/CheckRule"
+        }
+      },
+      "title": "TaskVerificationPolicy",
+      "type": "object"
+    },
+    "TraceableSourcePolicy": {
+      "additionalProperties": false,
+      "description": "对应 TraceableSource；身份描述由输入/结果保存，不在此重复配置。",
+      "properties": {
+        "paper_repo_alignment": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "dataset_coverage": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "只有确认没有数据依赖时才可接受 not_applicable。"
+        },
+        "datasets": {
+          "$ref": "#/$defs/DatasetTraceabilityPolicy",
+          "description": "应用到当前范围内每个数据集；空列表不自动证明无数据依赖。"
+        }
+      },
+      "title": "TraceableSourcePolicy",
+      "type": "object"
+    },
+    "VariantPolicy": {
+      "additionalProperties": false,
+      "description": "统一应用到每个候选序列内部的备选 VariantProbe。\n\nfeasibility 判定每个 probe 是否可用于支持 variant_potential，而非要求\n每个备选变体都成功。只有 construction.variant_potential.required=True\n时，下方最低数量才参与候选序列的强制准入。可计数 probe 必须有真实\n改动、合法目标引用、适用的验证思路，且 feasibility=pass；unknown、\n重复描述或 allowed_axes 之外的 probe 不计数。未允许的轴可以保留在报告。\nrequired=False 不关闭 probe 结构、引用和证据自洽性校验。",
+      "properties": {
+        "allowed_axes": {
+          "items": {
+            "enum": [
+              "mathematical_assumptions",
+              "problem_formulation",
+              "problem_structure",
+              "problem_scale",
+              "numerical_regime",
+              "data_distribution",
+              "data_quality",
+              "algorithmic_component",
+              "implementation_state",
+              "resource_budget",
+              "accuracy_requirement",
+              "interface_contract",
+              "evaluation_metric",
+              "comparison_baseline",
+              "evaluation_protocol",
+              "boundary_initial_conditions"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed Axes",
+          "type": "array"
+        },
+        "feasibility": {
+          "$ref": "#/$defs/CheckRule"
+        },
+        "min_feasible_variants": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Feasible Variants",
+          "type": "integer"
+        }
+      },
+      "title": "VariantPolicy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "用户配置的准入规则，不保存具体候选及其核验结果。\n\n结构与语义验证成功后，由 evaluator 按当前范围的最顶层结构应用这些规则：\nexecution_constraints 收到 reject 则整个 workflow 被 reject，\nsuitability 字段内的boardline pass条件是整个 SuitabilityPolicy 内只有 variants 字段被拒绝，其他字段均通过，\n若有 variants 之外的字段遭到拒绝则整个 workflow 被 reject，\nquality 字段要求全部通过核验，否则整个 workflow 被 reject。\n结构合法但必查材料/范围不完整时使用 on_incomplete；缺必填字段或非法\n引用仍属于验证错误，不能通过调整 policy 绕过。",
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "policy_id": {
+      "minLength": 1,
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "policy_version": {
+      "description": "规则内容版本，与 schema_version 分开。",
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "quality": {
+      "$ref": "#/$defs/QualityPolicy"
+    },
+    "suitability": {
+      "$ref": "#/$defs/SuitabilityPolicy"
+    },
+    "execution_constraints": {
+      "$ref": "#/$defs/ExecutionConstraints"
+    },
+    "budget_profile_ref": {
+      "description": "可解析的固定版本预算引用，供 stage 加载；不得当作未配置即无限制。解析失败应阻断准备过程；资源需求尚不清楚则记录 unknown。不在本文件预设运行时间、内存或磁盘阈值。",
+      "minLength": 1,
+      "title": "Budget Profile Ref",
+      "type": "string"
+    },
+    "on_incomplete": {
+      "default": "review",
+      "enum": [
+        "review",
+        "reject"
+      ],
+      "title": "On Incomplete",
+      "type": "string"
+    }
+  },
+  "required": [
+    "policy_id",
+    "policy_version",
+    "budget_profile_ref"
+  ],
+  "title": "TriagePolicy",
+  "type": "object"
+}

@@ -1,0 +1,176 @@
+"""One workflow-scope triage report for one evaluation run.
+
+
+一份报告绑定一个 TriageInput，即一个固定来源、commit、workflow、选定
+scope 和 policy。一个 workflow 可以关联多篇论文；各篇质量分析按 paper_id
+绑定，适用性分析统一面向这个 workflow scope。同一 workflow 在不同 scope、
+commit 或 policy 下重跑时，应生成新的 report_id。
+
+agent 提供 QualityAnalysis / SuitabilityAnalysis；evaluator 生成决定、
+阻断原因、可行候选 ID 及 DeferredCheck；stage 组装并保存最终报告。
+本文件只定义字段和基础约束，不调用 agent、不读写文件、不执行准入规则。
+运行错误、许可筛选跳过、日志和批次计数由 stage 运行记录及 summary 承载。
+
+src/contracts/validation/quality_suitability_triage/ 后续需要检查：
+- triage_input 的上游引用、哈希、许可范围、快照和预算绑定仍然有效；
+- paper_id 属于输入 scope、互不重复，并与 analysis 中论文身份一致；
+  尚缺某篇分析属于覆盖不完整，按 on_incomplete 处理，不能默默省略；
+- suitability_analysis.scope_id 与输入一致，组件引用在相应论文分析中可解析；
+- 每个候选 sequence_id 恰有一份 SequenceDecision，不包含未声明的候选；
+- 原分析中的结构/引用错误仍是验证错误，不能包装成普通 review/reject；
+- DecisionReason 的 policy_path、paper_id 和 object_ids 指向合法规则及对象，
+  action 与当前 policy 一致；序列内原因只能定位到该序列涉及的对象；
+- viable_sequence_ids 无重复，按候选声明顺序列出所有序列级 allow 的 ID；
+- 根级决定由公共检查、范围完整性和可行候选数量等按 policy 聚合，
+  不把全部序列的决定直接取 AND；
+- DeferredCheck 确实来自规则允许延期的 unknown，范围、对象和负责阶段一致；
+  不从任意 pending_checks 文本直接推导延期，也不将 unknown 改写为 pass。
+
+这些条件由独立语义校验及 evaluator 负责，本模块不添加 model_validator。
+"""
+
+from __future__ import annotations
+
+from pydantic import AwareDatetime, Field
+
+from .ALE_suitability import SuitabilityAnalysis
+from .common import (
+    SCHEMA_VERSION,
+    BlockingAction,
+    ContractModel,
+    DeferredCheck,
+    NonEmptyStr,
+    TriageDecision,
+)
+from .research_quality import QualityAnalysis
+from .triage import TriageInput
+
+
+class PaperQualityAnalysis(ContractModel):
+    """一篇选定论文在当前 workflow scope 下的质量分析。
+
+    paper_id 沿用 manifest 的 ID，不依据标题或列表位置重新生成。
+    analysis 中保留既有论文、仓库和数据身份；外层 ID 负责与 TriageScope
+    及 SuitabilityAnalysis.ComponentRef 建立明确关联。
+    同一论文参与多个 workflow 时，质量分析的实际范围须分别对应各自输入。
+    """
+
+    paper_id: NonEmptyStr
+    analysis: QualityAnalysis
+
+
+class DecisionReason(ContractModel):
+    """evaluator 产生的一项阻断原因；其作用范围由所在父对象确定。
+
+    放在 TriageReport.decision_reasons 中时，作用于整个 workflow scope；
+    放在 SequenceDecision.decision_reasons 中时，只作用于该候选序列。
+    检查事实、证据及原始状态保留在分析中，此处记录规则应用后的影响。
+
+    policy_path 相对 TriagePolicy，指向 CheckRule 或参与判断的 policy 参数，
+    如 quality.experiments.method_rigor、suitability.min_viable_sequences、
+    suitability.task_construction.min_milestones 或 on_incomplete。
+    参数对应的处理动作仍按 policy 约定解析，不对字符串使用 eval。
+
+    paper_id 用于质量分析中的论文命名空间。object_ids 沿用已有实验、评估、
+    步骤、序列、里程碑或变体 ID，具体命名空间按规则路径和父对象解析。
+    [] 明确表示父对象的整体范围，例如全局可行候选数量不足；不能用空列表
+    代替本应定位到具体组件的原因，也不能为缺失的分析对象编造 ID。
+
+    这里只记录实际阻断本层准入的 review/reject。可延期 unknown 通过
+    DeferredCheck 记录；可选检查的普通观察继续保留在原分析中。
+    """
+
+    policy_path: NonEmptyStr
+    paper_id: NonEmptyStr | None = None
+    object_ids: list[NonEmptyStr] = Field(
+        description="被该原因定位的已有对象；整体原因显式填写空列表。",
+    )
+    action: BlockingAction
+    reason: NonEmptyStr = Field(
+        description="说明观察或缺口如何触发此规则及其阻断动作。",
+    )
+
+
+class SequenceDecision(ContractModel):
+    """一个备选里程碑序列的局部准入结果，由 evaluator 生成。
+
+    sequence_id 同时关联 task_construction 中的候选与 task_verification。
+    decision 依据该候选的 construction、verification 及适用的数量/覆盖
+    要求计算。公共质量、执行、材料检查的阻断原因保留在根级报告中。
+
+    局部 allow 表示此候选满足当前的序列准入规则，包括规则允许的延期；
+    它只有在报告整体也为 allow 时才可交给后续阶段。某候选 review/reject
+    不直接否决其他备选。allow 时 decision_reasons 应为空；review/reject
+    需要非空原因，且本层 action 按 reject 优先于 review 聚合。
+    """
+
+    sequence_id: NonEmptyStr
+    decision: TriageDecision
+    reason_summary: NonEmptyStr
+    decision_reasons: list[DecisionReason] = Field(
+        description="仅本候选的阻断原因；无阻断时显式填写空列表。",
+    )
+
+
+class TriageReport(ContractModel):
+    """一次评估中，一个 workflow 的选定 scope 对应一份最终报告。
+
+    triage_input 是本次实际使用的完整输入快照，内含来源、commit、许可引用、
+    scope 及 policy。本层不再复制 workflow_id、paper_ids、policy 或哈希，
+    以免同一信息出现两份互相矛盾的值。
+
+    quality_analyses 的目标集合为 triage_input.scope.paper_ids。每个已产生
+    的质量分析按 paper_id 保存一次；输入要求的分析缺失时，evaluator 应按
+    on_incomplete 产生阻断原因。空列表不会被解释为所有论文都已通过。
+    suitability_analysis 保留原始候选及检查结果，包括失败或未知的备选。
+
+    sequence_decisions 覆盖原分析中的全部候选；viable_sequence_ids 仅列
+    序列级 allow 的候选。该列表可在整体 review/reject 时非空，表示局部
+    分析结论仍有价值。下游必须先检查根级 decision，再选择其中的候选。
+    viable 仅表示可继续分析，不声称已复现、测得 agent 难度或满足发布条件。
+
+    根级 decision_reasons 保存公共阻断项及候选聚合后的阻断原因，例如
+    可行候选不足；不重复收集各备选的局部原因。根级 allow 时该列表为空，
+    review/reject 时须有与最终决定一致的原因。reason_summary 可概述局部
+    结果，但不会替代结构化原因或改变 evaluator 的结果。
+
+    deferred_checks 是本报告中规则允许延期的检查清单，保留其原对象身份。
+    清单允许包含最终未获准候选的延期检查，表示该检查的局部处理结果。
+    后续阶段仅接收整体 allow 报告中的公共延期项，以及实际选中候选对应的
+    延期项；它须按 scope/paper/object ID 解析归属，不能无条件执行整张清单。
+    """
+
+    schema_version: SCHEMA_VERSION = "0.1"
+    report_id: NonEmptyStr = Field(
+        description="由 stage 为本份评估报告生成的唯一 ID，不直接等同于 workflow_id。",
+    )
+    created_at: AwareDatetime = Field(
+        description="由 stage 提供带时区的报告生成时间，建议使用 UTC。",
+    )
+    triage_input: TriageInput
+    quality_analyses: list[PaperQualityAnalysis] = Field(
+        description="当前 scope 中逐篇绑定的质量分析；覆盖缺口须参与准入判断。",
+    )
+    suitability_analysis: SuitabilityAnalysis
+    sequence_decisions: list[SequenceDecision] = Field(
+        description="按候选声明顺序保存全部候选的局部决定，包括 review/reject。",
+    )
+    viable_sequence_ids: list[NonEmptyStr] = Field(
+        description="与所有序列级 allow 的 ID 一致；下游还须检查整体 decision。",
+    )
+    decision: TriageDecision
+    reason_summary: NonEmptyStr
+    decision_reasons: list[DecisionReason] = Field(
+        description="作用于整个 workflow scope 的阻断原因及聚合原因。",
+    )
+    deferred_checks: list[DeferredCheck] = Field(
+        description="evaluator 为合法延期的 unknown 生成；无延期时显式填写空列表。",
+    )
+
+
+__all__ = [
+    "PaperQualityAnalysis",
+    "DecisionReason",
+    "SequenceDecision",
+    "TriageReport",
+]

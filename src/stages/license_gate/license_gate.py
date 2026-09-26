@@ -1,4 +1,4 @@
-"""Stage 集成入口
+"""Stage 集成入口。目标位置：src/stages/license_gate/license_gate.py。
 
 运行：python -m src.stages.license_gate.license_gate --manifest ... --workflow-id ...
 相对路径统一相对于项目根目录；CLI 参数优先于 YAML，YAML 优先于默认值。
@@ -200,10 +200,6 @@ def main(argv: list[str] | None = None) -> int:
     print(decision.model_dump_json(indent=2))
     # 只有 allow 的退出码为 0；review/reject 不启动后续 stage。
     return {"allow": 0, "review": 2, "reject": 3}[decision.decision]
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
 
 
 

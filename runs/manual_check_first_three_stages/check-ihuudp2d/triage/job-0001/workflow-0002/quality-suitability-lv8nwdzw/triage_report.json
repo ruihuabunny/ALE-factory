@@ -1,0 +1,3634 @@
+{
+  "schema_version": "0.1",
+  "report_id": "triage-c27fee5cd08f4ad28656dab2f5950a94",
+  "created_at": "2026-09-25T17:11:04.060304Z",
+  "triage_input": {
+    "schema_version": "0.1",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/repo_discovery/candidates/0001/repo_manifest.json",
+    "manifest_sha256": "33999dad0054125c9b92daf09ffd7475218d71b0c2e9c098f4aaf6af217ce8d1",
+    "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix/job-0001/decision.json",
+    "license_decision_sha256": "92e5bc1a0ac57edf0b02979181e4abbf58eeb9acbc009787d354b5208b71f63d",
+    "source_id": "github:69313892",
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-b2kc0txm/0001/snapshot/osqp-osqp-1572ae0",
+    "scope": {
+      "scope_id": "check-ihuudp2d-0001-0002",
+      "workflow_id": "workflow_2",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [],
+      "description": "用构造的可行、原始不可行和对偶不可行实例检查 OSQP 的状态分类，并对可行例比较原始解、对偶解及目标值。"
+    },
+    "policy": {
+      "schema_version": "0.1",
+      "policy_id": "ale-cpu-code-triage",
+      "policy_version": "0.1",
+      "quality": {
+        "source_reliability": {
+          "source_traceability": {
+            "paper_repo_alignment": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "dataset_coverage": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "datasets": {
+              "paper_dataset_alignment": {
+                "required": true,
+                "on_fail": "reject",
+                "on_unknown": "review",
+                "allow_not_applicable": false,
+                "defer_to": null
+              },
+              "repo_dataset_alignment": {
+                "required": true,
+                "on_fail": "reject",
+                "on_unknown": "review",
+                "allow_not_applicable": false,
+                "defer_to": null
+              }
+            }
+          },
+          "implementation_origin_check": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "allowed_implementation_origins": [
+            "author",
+            "third_party",
+            "mixed"
+          ],
+          "on_disallowed_origin": "reject"
+        },
+        "experiments": {
+          "method_specification": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "method_consistency": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "method_rigor": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "experiment_method": {
+            "specification_check": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          }
+        },
+        "evaluations": {
+          "design_specification": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "evaluation_consistency": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "design_rigor": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "evaluation_method": {
+            "specification_check": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "evaluation_step_rigor": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          }
+        },
+        "experiment_evaluation_alignments": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "paper_code_alignment": {
+          "checks": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "coverage": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "required_aspects": {
+            "experiment": [
+              "mathematical_formulation",
+              "computational_algorithm",
+              "assumption",
+              "experiment_setup",
+              "output_definition"
+            ],
+            "evaluation": [
+              "metric_definition",
+              "baseline_definition",
+              "ground_truth",
+              "experiment_setup",
+              "output_definition",
+              "reported_result_traceability"
+            ]
+          }
+        },
+        "coverage": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "min_experiments": 1,
+        "min_evaluations": 1
+      },
+      "suitability": {
+        "execution": {
+          "cpu_compatibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "code_only_compatibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "runtime_accessibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          },
+          "resource_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          }
+        },
+        "materials": {
+          "data_availability": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "dependency_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          }
+        },
+        "task_construction": {
+          "scope_alignment": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "sequence_boundary_clarity": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "sequential_dependency_clarity": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "substantive_work_potential": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "milestones": {
+            "task_boundary_clarity": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          },
+          "min_milestones": 2,
+          "variant_potential": {
+            "required": false,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "variants": {
+            "allowed_axes": [
+              "mathematical_assumptions",
+              "problem_formulation",
+              "problem_structure",
+              "problem_scale",
+              "numerical_regime",
+              "data_distribution",
+              "data_quality",
+              "algorithmic_component",
+              "implementation_state",
+              "resource_budget",
+              "accuracy_requirement",
+              "interface_contract",
+              "evaluation_metric",
+              "comparison_baseline",
+              "evaluation_protocol",
+              "boundary_initial_conditions"
+            ],
+            "feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "min_feasible_variants": 1
+          }
+        },
+        "task_verification": {
+          "milestones": {
+            "allowed_grading_modes": [
+              "hard",
+              "hybrid"
+            ],
+            "grading_mode_compatibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "hard_verifier_feasibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "llm_judge_feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "hybrid_aggregation_clarity": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "oracle_feasibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "reference_material_sufficiency": {
+              "required": false,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "hidden_test_feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          },
+          "grading_repeatability": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          },
+          "answer_isolation_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "coverage": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          }
+        },
+        "min_viable_sequences": 1,
+        "on_insufficient_viable_sequences": "review",
+        "coverage": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        }
+      },
+      "execution_constraints": {
+        "require_cpu_only": true,
+        "require_code_only": true,
+        "allow_login_at_runtime": false,
+        "allow_live_service_at_runtime": false
+      },
+      "budget_profile_ref": "ale-cpu-manual-v1",
+      "on_incomplete": "review"
+    }
+  },
+  "quality_analyses": [
+    {
+      "paper_id": "paper_1",
+      "analysis": {
+        "schema_version": "0.1",
+        "assessment_scope": "仅分析 paper_1 与固定提交 1572ae068e9ce9ca723cf8223548ade1ff7acc29 中的 workflow_2：四个合成二次规划实例的求解、状态分类，以及可行例的原始解、对偶解和目标值断言。论文身份为 Springer 正式发表版本；其完整正文尚未取得。arXiv v4 仅作为明确标注版本的辅助方法材料。",
+        "source_reliability": {
+          "source_traceability": {
+            "paper": {
+              "title": "OSQP: an operator splitting solver for quadratic programs",
+              "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+              "doi": "10.1007/s12532-020-00179-2",
+              "arxiv_id": null,
+              "version": "Version of record",
+              "authors": [
+                "Bartolomeo Stellato",
+                "Goran Banjac",
+                "Paul Goulart",
+                "Alberto Bemporad",
+                "Stephen Boyd"
+              ],
+              "publication_venue": "Mathematical Programming Computation",
+              "publication_year": 2020
+            },
+            "repo": {
+              "source_id": "github:69313892",
+              "repo_url": "https://github.com/osqp/osqp",
+              "owner": "osqp",
+              "name": "osqp"
+            },
+            "datasets": [],
+            "paper_repo_alignment": {
+              "status": "pass",
+              "scope": "核验当前快照的 OSQP 核心求解器与目标论文在项目身份、凸二次规划形式、ADMM 方法及两类不可行检测上的高层对应关系；不涵盖逐行实现或论文发表时的源码版本。",
+              "reason": "快照的 CITATION.cff 指向同一论文；正式版摘要声明 OSQP 为作者的 C 实现并描述 ADMM 与不可行检测；当前源码可定位相应迭代和证书判断。正式版正文与当前较新快照的精确对应仍待核验。",
+              "evidence": [
+                {
+                  "evidence_id": "e_citation",
+                  "location": "CITATION.cff:1-39",
+                  "summary": "快照将 OSQP Solver 的软件作者及首选引文关联到目标论文、期刊和 DOI。",
+                  "basis": "declared",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_vor_abstract",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                  "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                },
+                {
+                  "evidence_id": "e_solver_admm",
+                  "location": "src/auxil.c:136-229; src/osqp_api.c:695-725",
+                  "summary": "固定快照的求解循环调用线性系统求解、松弛更新、区间投影与对偶更新。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_solver_cert",
+                  "location": "src/auxil.c:460-587,899-941",
+                  "summary": "固定快照检查原始及对偶不可行的迭代差分条件，并据此设置状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得目标正式发表版本的完整方法正文，核对证书、有限容差停止条件及论文实验所用源码版本与本提交的差异。"
+              ]
+            },
+            "dataset_coverage": {
+              "status": "pass",
+              "scope": "识别 workflow_2 四例测试的数据来源及其是否依赖另行登记的研究数据集。",
+              "reason": "四例的矩阵、向量和预期值由快照内确定性脚本构造，测试配置声明生成相应 C++ 数据文件；此范围没有使用 manifest 中属于 workflow_1 的 data_1，也未发现外部研究数据集。这里确认的是数据依赖来源，未声称生成文件已实际产生。",
+              "evidence": [
+                {
+                  "evidence_id": "e_generator",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_build",
+                  "location": "tests/primal_dual_infeasibility/CMakeLists.txt:8-20; tests/CMakeLists.txt:69-78",
+                  "summary": "构建配置将该脚本列为生成器，并声明构建前生成测试数据源文件。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "后续若实际构建，应核对生成的 C++ 常量与源脚本一致；该检查不属于本轮静态分析。"
+              ]
+            }
+          },
+          "implementation_origin": "author",
+          "implementation_origin_check": {
+            "status": "pass",
+            "scope": "核验 OSQP 项目级核心方法实现的作者来源；不逐文件认定测试贡献者或第三方数值依赖的作者。",
+            "reason": "正式版摘要将 OSQP 称为作者的 C 实现，快照 CITATION.cff 把软件作者列为目标论文作者。这支持项目级作者实现归类；单个提交和外部线性代数依赖的作者来源不在此结论内。",
+            "evidence": [
+              {
+                "evidence_id": "e_vor_abstract",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "e_citation",
+                "location": "CITATION.cff:1-39",
+                "summary": "快照将 OSQP Solver 的软件作者及首选引文关联到目标论文、期刊和 DOI。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "若需将当前测试文件或每个数值后端分别归因，应核对其维护与贡献记录。"
+            ]
+          }
+        },
+        "experiments": [
+          {
+            "experiment_id": "exp_1",
+            "description": "当前快照中的合成 QP 状态测试方法：构造一个可行例、一个原始不可行例、一个对偶不可行例，以及一个同时具有两类不可行证书的例子，交由 OSQP 求解并读取输出。它是实现级测试，尚未确认是论文报告的逐例实验。",
+            "experiment_method": [
+              {
+                "experiment_step_id": "exp_1.step_1",
+                "description": "构造四个共享 P=diag(1,0)、q=(1,-1)、l=(0,1,1) 的二维凸 QP，通过 A12/A34 和 u1 至 u4 选择约束。",
+                "experiment_inputs": [
+                  "快照内 generate_problem.py 定义的 P、q、A12、A34、l、u1 至 u4"
+                ],
+                "expected_outputs": [
+                  "供测试使用的四组 QP 数据及脚本中的预期解、乘子、目标值和状态标签"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "已定义共同目标与下界",
+                    "action": "按四种 A 与 u 组合构造测试问题"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "P 为半正定矩阵；无界约束用正无穷表示。"
+                ],
+                "missing_information": [
+                  "生成后的 C++ 数据文件不在固定快照中，本轮未生成。"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "核验四组输入和脚本预期值的静态定义。",
+                  "reason": "矩阵、边界、解值及状态标签均可在生成脚本定位。",
+                  "evidence": [
+                    {
+                      "evidence_id": "e_generator",
+                      "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                      "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": []
+                }
+              },
+              {
+                "experiment_step_id": "exp_1.step_2",
+                "description": "测试夹具设置求解器参数；各测试调用 osqp_setup 和 osqp_solve。求解器执行 ADMM 线性系统求解、松弛、箱投影及对偶更新。",
+                "experiment_inputs": [
+                  "exp_1.step_1 的四组 QP",
+                  "rho=0.1、alpha=1.6、max_iter=2000、eps_abs=eps_rel=1e-5；四例 scaling=0，可行例 polishing=1，其余为 0",
+                  "OSQPSettings_new 所设置的其余默认参数"
+                ],
+                "expected_outputs": [
+                  "求解器信息、原始与对偶变量或不可行性判断所用的迭代差分"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "某组 QP 与该例求解设置已交给 OSQP",
+                    "action": "建立求解器并执行迭代求解"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "所选问题满足凸 QP 的半正定目标前提；有限迭代内的实际返回状态尚未观察。"
+                ],
+                "missing_information": [
+                  "未读取外部获取的 QDLDL 实现，亦未构建或运行测试。"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "核验当前测试的参数来源、API 调用顺序和核心迭代操作的静态说明。",
+                  "reason": "夹具、测试分支、默认常量和求解器源码共同给出输入、设置与操作；此结论不表示执行成功。",
+                  "evidence": [
+                    {
+                      "evidence_id": "e_test_cases",
+                      "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                      "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                      "basis": "observed",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "e_fixture",
+                      "location": "tests/osqp_tester.h:11-16,60-82",
+                      "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                      "basis": "observed",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "e_solver_admm",
+                      "location": "src/auxil.c:136-229; src/osqp_api.c:695-725",
+                      "summary": "固定快照的求解循环调用线性系统求解、松弛更新、区间投影与对偶更新。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "后续核对实际构建选中的代数后端和生成的测试数据。"
+                  ]
+                }
+              },
+              {
+                "experiment_step_id": "exp_1.step_3",
+                "description": "由残差及迭代差分证书条件决定 solved、原始不可行或对偶不可行状态，并在相应状态下填充解或证书字段。",
+                "experiment_inputs": [
+                  "exp_1.step_2 的求解器迭代、残差、问题矩阵与容差"
+                ],
+                "expected_outputs": [
+                  "状态码及求解器信息",
+                  "可行状态的 x、y、目标值，或不可行状态的证书字段"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "已有当前迭代残差及相邻迭代差分",
+                    "action": "检查停止和不可行条件，设置状态与输出"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "证书数值判据依赖有限精度容差；同时满足两类不可行条件时，当前源码优先设置原始不可行状态。"
+                ],
+                "missing_information": [
+                  "本轮没有实际状态、证书或残差输出。"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "核验固定快照的两类不可行判据、状态分支及对外输出字段。",
+                  "reason": "源码明确给出证书检查与状态优先次序，公开结构体列出状态、解和证书字段。",
+                  "evidence": [
+                    {
+                      "evidence_id": "e_solver_cert",
+                      "location": "src/auxil.c:460-587,899-941",
+                      "summary": "固定快照检查原始及对偶不可行的迭代差分条件，并据此设置状态。",
+                      "basis": "observed",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "e_outputs",
+                      "location": "include/public/osqp_api_types.h:128-171; src/auxil.c:590-673",
+                      "summary": "公开结构体定义状态、目标值、残差、原始和对偶解及两种不可行证书；源码按状态填充输出。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": []
+                }
+              }
+            ],
+            "method_specification": {
+              "status": "pass",
+              "scope": "核验 workflow_2 在固定快照中的输入构造、求解设置、核心操作和预期输出是否足以静态理解该测试方法。",
+              "reason": "生成脚本、测试夹具、断言和求解器源码给出方法链条。生成文件与外部数值依赖尚未实际取得，不影响此处对源级说明的判断。",
+              "evidence": [
+                {
+                  "evidence_id": "e_generator",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_fixture",
+                  "location": "tests/osqp_tester.h:11-16,60-82",
+                  "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_solver_cert",
+                  "location": "src/auxil.c:460-587,899-941",
+                  "summary": "固定快照检查原始及对偶不可行的迭代差分条件，并据此设置状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "核对构建后生成的数据常量及实际选用后端。"
+              ]
+            },
+            "method_consistency": {
+              "status": "pass",
+              "scope": "核验四个构造实例、当前测试的状态预期与固定快照的状态分类逻辑在所读范围内是否自洽。",
+              "reason": "手工代入可确认可行例的 KKT 条件、第二例的原始不可行证书、第三例的下降方向，第四例同时具有两类证书。第四例的脚本标签为原始不可行，而 C++ 断言接受任一不可行状态；后者是较宽的断言，并非互斥陈述。未发现需要记录的确定矛盾。",
+              "evidence": [
+                {
+                  "evidence_id": "e_case_math",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                  "summary": "由脚本数值静态代入：例一 x=(1,3)、y=(0,-2,1) 满足约束与驻点且目标为 -1.5；例二证书 (1,-1,-1)；例三下降方向 (0,1)；例四证书 (1,-1,0) 且保留该下降方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "若需判断跨版本公式与实现的一致性，应取得正式版方法正文并核对。"
+              ]
+            },
+            "method_rigor": {
+              "status": "unknown",
+              "scope": "核验四例的数学前提及论文 ADMM 有限迭代状态检测论证是否足以支持当前求解方法的目标。",
+              "reason": "四例的解析解或不可行证书可由给定数值推得，支持测试真值的构造。arXiv v4 的迭代收敛与差分证书论述依赖另一论文的定理；目标正式版正文及该定理对当前设置和快照的适用条件尚未完成核验。四例本身也不足以证明广泛数值条件下的可靠检测。",
+              "evidence": [
+                {
+                  "evidence_id": "e_case_math",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                  "summary": "由脚本数值静态代入：例一 x=(1,3)、y=(0,-2,1) 满足约束与驻点且目标为 -1.5；例二证书 (1,-1,-1)；例三下降方向 (0,1)；例四证书 (1,-1,0) 且保留该下降方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_arxiv_theory",
+                  "location": "https://arxiv.org/pdf/1711.08013v4#page=9, Sections 3.3-3.4",
+                  "summary": "arXiv v4 将可行时残差收敛及不可行时迭代差分证书的论述关联到 Banjac 等人的 Prop. 5.3 与 Thm. 5.1；该版本并非目标正式版。",
+                  "basis": "declared",
+                  "source_version": "arXiv v4"
+                },
+                {
+                  "evidence_id": "e_vor_preview",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                  "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                  "basis": "observed",
+                  "source_version": "Version of record"
+                }
+              ],
+              "pending_checks": [
+                "取得正式版正文并核对其方法假设、证书和收敛论述。",
+                "核验 arXiv v4 所引收敛定理的前提及其对当前四例和有限精度停止判据的适用性。",
+                "若评价更广的可靠性主张，补充数值边界与困难实例的证据。"
+              ]
+            },
+            "inconsistent_experiment_steps": []
+          }
+        ],
+        "evaluations": [
+          {
+            "evaluation_id": "eval_1",
+            "description": "固定快照中的局部单元测试设计：比较四例的状态码，并以解析常量和精度相关容差比较可行例的 x、y 与目标值；未定位为论文报告的逐例结果。",
+            "experiment_ids": [
+              "exp_1"
+            ],
+            "evaluation_method": [
+              {
+                "evaluation_step_id": "eval_1.step_1",
+                "description": "检查四例状态：可行例 solved，第二例原始不可行，第三例对偶不可行，第四例允许原始或对偶不可行。",
+                "experiment_step_ids": [
+                  "exp_1.step_1",
+                  "exp_1.step_3"
+                ],
+                "evaluation_inputs": [
+                  "四组构造 QP 对应的 solver->info->status_val"
+                ],
+                "expected_outputs": [
+                  "四个状态断言的预期真假值；此处没有本轮执行结果"
+                ],
+                "evaluation_state_action_pairs": [
+                  {
+                    "state": "某例的状态码可供测试读取",
+                    "action": "与该例的预期状态集合比较"
+                  }
+                ],
+                "evaluation_assumptions": [
+                  "前三例的类别有解析依据；第四例同时具备两类证书，因此断言接受两种不可行状态。"
+                ],
+                "missing_information": [
+                  "不可行例没有直接断言证书数值或残差；没有本轮运行输出。"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "核验四例状态比较的输入与接受条件。",
+                  "reason": "测试源码明确列出三种精确状态断言和第四例的双状态断言。",
+                  "evidence": [
+                    {
+                      "evidence_id": "e_test_cases",
+                      "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                      "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": []
+                },
+                "evaluation_step_rigor": {
+                  "status": "pass",
+                  "scope": "核验状态相等性断言对这四个具体验证实例的类别判断是否适用。",
+                  "reason": "前三例可由约束或下降方向确定类别；第四例的双状态接受条件与其同时存在的两类证书相容。该局部判断不证明证书输出正确或一般问题上的检测可靠性。",
+                  "evidence": [
+                    {
+                      "evidence_id": "e_case_math",
+                      "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                      "summary": "由脚本数值静态代入：例一 x=(1,3)、y=(0,-2,1) 满足约束与驻点且目标为 -1.5；例二证书 (1,-1,-1)；例三下降方向 (0,1)；例四证书 (1,-1,0) 且保留该下降方向。",
+                      "basis": "inferred",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "e_test_cases",
+                      "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                      "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "若目标扩展为核验不可行证书质量，应增加证书及其残差的独立检查。"
+                  ]
+                }
+              },
+              {
+                "evaluation_step_id": "eval_1.step_2",
+                "description": "仅对可行例比较原始解、对偶解和目标值与脚本中的预期常量。",
+                "experiment_step_ids": [
+                  "exp_1.step_1",
+                  "exp_1.step_3"
+                ],
+                "evaluation_inputs": [
+                  "可行例的 solver->solution->x、solver->solution->y、solver->info->obj_val",
+                  "脚本预期 x=(1,3)、y=(0,-2,1)、目标值 -1.5"
+                ],
+                "expected_outputs": [
+                  "三项误差小于 TESTS_TOL 的断言结果；未实际计算本轮误差"
+                ],
+                "evaluation_state_action_pairs": [
+                  {
+                    "state": "可行例被报告 solved 且解字段可读取",
+                    "action": "计算 x、y 的无穷范数差及目标值绝对差并与 TESTS_TOL 比较"
+                  }
+                ],
+                "evaluation_assumptions": [
+                  "脚本预期常量满足该 QP 的 KKT 条件；双精度 TESTS_TOL=1e-4，单精度为 1e-3。"
+                ],
+                "missing_information": [
+                  "论文正式版未定位到这个实例的逐例真值或报告值；没有测试执行记录。"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "核验可行例三项数值比较的指标、参考常量与容差。",
+                  "reason": "测试源码给出三项误差比较，生成脚本给出参考值，夹具定义精度相关容差。",
+                  "evidence": [
+                    {
+                      "evidence_id": "e_generator",
+                      "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                      "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                      "basis": "observed",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "e_test_cases",
+                      "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                      "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                      "basis": "observed",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "e_fixture",
+                      "location": "tests/osqp_tester.h:11-16,60-82",
+                      "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": []
+                },
+                "evaluation_step_rigor": {
+                  "status": "pass",
+                  "scope": "核验解析 x、y、目标值作为这个可行例的局部数值真值是否适用。",
+                  "reason": "代入可确认原始可行性、驻点与互补关系；P 半正定，因此该解为全局最优，目标值为 -1.5。比较容差和误差形式在测试中明确。",
+                  "evidence": [
+                    {
+                      "evidence_id": "e_case_math",
+                      "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                      "summary": "由脚本数值静态代入：例一 x=(1,3)、y=(0,-2,1) 满足约束与驻点且目标为 -1.5；例二证书 (1,-1,-1)；例三下降方向 (0,1)；例四证书 (1,-1,0) 且保留该下降方向。",
+                      "basis": "inferred",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "e_fixture",
+                      "location": "tests/osqp_tester.h:11-16,60-82",
+                      "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": []
+                }
+              }
+            ],
+            "design_specification": {
+              "status": "pass",
+              "scope": "核验固定快照内该局部测试的实例、比较对象、真值、容差和预期断言是否足以理解评估。",
+              "reason": "四组输入、状态条件、可行例参考值及误差容差均可定位；本项仅判断测试设计的说明完整度。",
+              "evidence": [
+                {
+                  "evidence_id": "e_generator",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_fixture",
+                  "location": "tests/osqp_tester.h:11-16,60-82",
+                  "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "evaluation_consistency": {
+              "status": "pass",
+              "scope": "核验当前四例的输入、解析真值及 C++ 断言之间是否存在确定矛盾。",
+              "reason": "前三例状态与解析条件相符；第四例虽然脚本写入原始不可行标签，测试接受任一不可行状态，但该问题也有对偶不可行方向，故较宽断言没有与数学条件冲突。没有记录确定矛盾。",
+              "evidence": [
+                {
+                  "evidence_id": "e_case_math",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                  "summary": "由脚本数值静态代入：例一 x=(1,3)、y=(0,-2,1) 满足约束与驻点且目标为 -1.5；例二证书 (1,-1,-1)；例三下降方向 (0,1)；例四证书 (1,-1,0) 且保留该下降方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "design_rigor": {
+              "status": "unknown",
+              "scope": "核验该四例评估整体能否支持目标论文关于可靠检测两类不可行及解质量的较广主张。",
+              "reason": "四例能检验局部状态与一个可行解，但不可行例只检查状态，不检查输出证书或残差；未覆盖容差边界和多种数值条件。目标论文正式版的对应评估段落未取得，无法确认此单元测试与其报告结果的关系。",
+              "evidence": [
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_vor_abstract",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                  "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                },
+                {
+                  "evidence_id": "e_vor_preview",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                  "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                  "basis": "observed",
+                  "source_version": "Version of record"
+                }
+              ],
+              "pending_checks": [
+                "取得正式版正文，核对其是否报告或要求这四个合成实例及相应指标。",
+                "若用该测试支持一般可靠性主张，检查更多规模、退化与容差边界实例，并验证不可行证书。"
+              ]
+            },
+            "inconsistent_evaluation_steps": []
+          }
+        ],
+        "experiment_evaluation_alignments": [
+          {
+            "experiment_id": "exp_1",
+            "evaluation_id": "eval_1",
+            "assessment": {
+              "status": "pass",
+              "scope": "核验 eval_1 的状态及数值比较输入是否来自 exp_1 的四个 QP 与求解器输出。",
+              "reason": "同一生成脚本的数据进入四个测试分支，断言读取相应求解器状态；可行例还读取 x、y 和目标值。此关系只说明局部测试输入输出匹配。",
+              "evidence": [
+                {
+                  "evidence_id": "e_generator",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "论文正式版是否将这些四例作为报告评估，仍需取得正文核对。"
+              ]
+            }
+          }
+        ],
+        "paper_code_alignment": {
+          "checks": [
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1",
+              "aspect": "mathematical_formulation",
+              "paper_statement": "正式版公开的 Problem classes 段落给出目标 1/2 xᵀPx+qᵀx 和区间约束 l≤Ax≤u；摘要将研究对象称为凸 QP。",
+              "code_observation": "生成脚本构造 P=diag(1,0)、q、A 和 l/u，符合该 QP 形式。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_qp",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Problem classes, Section 1.1 Random QP",
+                  "summary": "正式版页面公开段落写出二次目标与 l≤Ax≤u 的 QP 形式；该段讨论的随机基准实例并非 workflow_2 四例。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_generator",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "仅核验论文公开 QP 数学形式与四例输入形式的对应，不核验四例是否见于论文。",
+                "reason": "两侧均使用半正定二次目标与区间线性约束，脚本的 P=diag(1,0) 满足半正定前提。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_vor_qp",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Problem classes, Section 1.1 Random QP",
+                    "summary": "正式版页面公开段落写出二次目标与 l≤Ax≤u 的 QP 形式；该段讨论的随机基准实例并非 workflow_2 四例。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "e_generator",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2",
+              "aspect": "computational_algorithm",
+              "paper_statement": "正式版摘要声明 OSQP 使用 ADMM、准定线性系统，并从迭代中识别不可行性。",
+              "code_observation": "当前快照的求解循环执行线性系统求解、松弛、投影和对偶更新，并含两类不可行检查。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_abstract",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                  "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_solver_admm",
+                  "location": "src/auxil.c:136-229; src/osqp_api.c:695-725",
+                  "summary": "固定快照的求解循环调用线性系统求解、松弛更新、区间投影与对偶更新。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_solver_cert",
+                  "location": "src/auxil.c:460-587,899-941",
+                  "summary": "固定快照检查原始及对偶不可行的迭代差分条件，并据此设置状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "仅核验摘要层级的 ADMM、线性系统与两类不可行检测对应。",
+                "reason": "论文摘要所列方法要素均可在求解器源码定位；详细有限容差判据另列待查。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_vor_abstract",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                    "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "e_solver_admm",
+                    "location": "src/auxil.c:136-229; src/osqp_api.c:695-725",
+                    "summary": "固定快照的求解循环调用线性系统求解、松弛更新、区间投影与对偶更新。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "核对正式版 Algorithm 1 和当前快照的逐步更新与停止条件。"
+                ]
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_3",
+              "aspect": "computational_algorithm",
+              "paper_statement": "辅助材料 arXiv v4 §3.4 的有限容差判据将不可行证书的支撑函数项和 qᵀδx 项与正容差乘以差分范数比较；尚未确认正式版是否相同。",
+              "code_observation": "当前源码在相应位置要求支撑函数项严格小于 0、qᵀδx 严格小于 0，另对矩阵残差使用容差。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_arxiv_stop",
+                  "location": "https://arxiv.org/pdf/1711.08013v4#page=10, Section 3.4, Quadratic programs infeasibility",
+                  "summary": "arXiv v4 列出对迭代差分的有限容差不可行检测式；该版本不是尚未取得正文的正式版。",
+                  "basis": "declared",
+                  "source_version": "arXiv v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_solver_cert",
+                  "location": "src/auxil.c:460-587,899-941",
+                  "summary": "固定快照检查原始及对偶不可行的迭代差分条件，并据此设置状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "核验目标正式版的详细有限容差不可行判据与当前快照实现是否一致。",
+                "reason": "已确认 arXiv v4 的写法与本快照的严格负号检查存在具体差别；目标正式版正文未取得，且当前提交晚于论文，因此不能据辅助版本直接判定目标论文与代码的最终对应关系。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_arxiv_stop",
+                    "location": "https://arxiv.org/pdf/1711.08013v4#page=10, Section 3.4, Quadratic programs infeasibility",
+                    "summary": "arXiv v4 列出对迭代差分的有限容差不可行检测式；该版本不是尚未取得正文的正式版。",
+                    "basis": "declared",
+                    "source_version": "arXiv v4"
+                  },
+                  {
+                    "evidence_id": "e_solver_cert",
+                    "location": "src/auxil.c:460-587,899-941",
+                    "summary": "固定快照检查原始及对偶不可行的迭代差分条件，并据此设置状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "读取正式版 §3.4 对应判据，确认差别是否仍存在并核对版本变更原因。"
+                ]
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1",
+              "aspect": "assumption",
+              "paper_statement": "正式版摘要称凸 QP 方法不要求目标函数严格正定；辅助材料 arXiv v4 明定 P 半正定。",
+              "code_observation": "测试输入 P=diag(1,0) 为奇异半正定矩阵。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_abstract",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                  "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                },
+                {
+                  "evidence_id": "e_arxiv_qp",
+                  "location": "https://arxiv.org/pdf/1711.08013v4#page=2, Section 1.1, equations (1)-(2)",
+                  "summary": "arXiv v4 将目标矩阵限定为半正定并给出区间约束 QP 形式；不能据此断言正式版全部细节相同。",
+                  "basis": "declared",
+                  "source_version": "arXiv v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_generator",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "仅核验当前测试的奇异半正定 P 是否符合正式版摘要明确支持的非严格正定凸 QP 情形。",
+                "reason": "P=diag(1,0) 半正定但不正定，处于摘要所声明的适用类别；这不证明非凸输入被支持。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_vor_abstract",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                    "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "e_generator",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1",
+              "aspect": "experiment_setup",
+              "paper_statement": null,
+              "code_observation": "快照定义四个固定二维实例、具体求解参数和单元测试入口。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_preview",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                  "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                  "basis": "observed",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_generator",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_fixture",
+                  "location": "tests/osqp_tester.h:11-16,60-82",
+                  "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "核验正式版是否描述与当前四例及其求解设置对应的实验设置。",
+                "reason": "代码侧可定位；正式版可读页面未提供这四例的实验设置，不能由 arXiv v4 的其他基准设置代替。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_vor_preview",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                    "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                    "basis": "observed",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "e_generator",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "取得正式版全文，查找四例或等价状态测试的设置与论文版本所用参数。"
+                ]
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_3",
+              "aspect": "output_definition",
+              "paper_statement": "正式版摘要称方法能够识别原始和对偶不可行；辅助材料 arXiv v4 还描述解与证书。",
+              "code_observation": "当前 API 分别暴露状态码、x、y、目标值与两种不可行证书字段。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_abstract",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                  "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_outputs",
+                  "location": "include/public/osqp_api_types.h:128-171; src/auxil.c:590-673",
+                  "summary": "公开结构体定义状态、目标值、残差、原始和对偶解及两种不可行证书；源码按状态填充输出。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "核验正式版对状态、解、目标值及证书输出的具体定义与当前 API 是否一致。",
+                "reason": "摘要只支持两类不可行检测的高层主张，未给出各字段、状态码或不可行时的返回约定；正式版正文尚未取得。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_vor_abstract",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                    "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "e_outputs",
+                    "location": "include/public/osqp_api_types.h:128-171; src/auxil.c:590-673",
+                    "summary": "公开结构体定义状态、目标值、残差、原始和对偶解及两种不可行证书；源码按状态填充输出。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "读取正式版的输出与终止定义，逐项核对状态和证书字段。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_1",
+              "aspect": "metric_definition",
+              "paper_statement": "arXiv v4 §8 报告跨求解器基准的残差成功判定、失败率和时间指标；未确认正式版对这四例设有状态断言指标。",
+              "code_observation": "当前单元测试以状态码相等或属于两状态集合，以及可行例数值误差是否小于 TESTS_TOL 作为判据。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_arxiv_benchmark",
+                  "location": "https://arxiv.org/pdf/1711.08013v4#page=17, Section 8",
+                  "summary": "arXiv v4 的论文基准定义跨求解器残差、时间和汇总判据；这些不等同于当前四例单元测试指标。",
+                  "basis": "declared",
+                  "source_version": "arXiv v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_fixture",
+                  "location": "tests/osqp_tester.h:11-16,60-82",
+                  "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "核验目标正式版是否定义与 workflow_2 四例状态及误差断言对应的评估指标。",
+                "reason": "当前测试指标明确，但已读 arXiv v4 基准指标面向不同评估；正式版完整正文不可读，尚不能建立同一指标的论文—代码对应。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_arxiv_benchmark",
+                    "location": "https://arxiv.org/pdf/1711.08013v4#page=17, Section 8",
+                    "summary": "arXiv v4 的论文基准定义跨求解器残差、时间和汇总判据；这些不等同于当前四例单元测试指标。",
+                    "basis": "declared",
+                    "source_version": "arXiv v4"
+                  },
+                  {
+                    "evidence_id": "e_test_cases",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                    "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "在正式版全文中查找这四例或同类状态测试的具体指标；若无逐例对应，记录其仅为实现级局部测试。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null,
+              "aspect": "baseline_definition",
+              "paper_statement": null,
+              "code_observation": "此评估是单个 OSQP 实现对四个解析实例的单元测试，没有比较求解器或其他 baseline。",
+              "paper_evidence": [],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "not_applicable",
+                "scope": "判断 workflow_2 这一局部状态单元测试是否需要论文—代码 baseline 定义对应。",
+                "reason": "该评估以解析状态和解值为参考，不设比较求解器；论文其他跨求解器基准位于本次固定 scope 外。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_test_cases",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                    "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2",
+              "aspect": "ground_truth",
+              "paper_statement": null,
+              "code_observation": "脚本给出可行例 x、y、目标值和四例状态标签；这些真值有静态解析支持，但论文正式版未定位到同一四例。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_preview",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                  "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                  "basis": "observed",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_generator",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_case_math",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                  "summary": "由脚本数值静态代入：例一 x=(1,3)、y=(0,-2,1) 满足约束与驻点且目标为 -1.5；例二证书 (1,-1,-1)；例三下降方向 (0,1)；例四证书 (1,-1,0) 且保留该下降方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "核验正式版论文是否给出与四例测试相同的逐例真值。",
+                "reason": "代码侧真值可独立做静态数学核算，但正式版全文未取得，不能证明这些常量属于论文报告的真值。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_generator",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "e_vor_preview",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                    "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                    "basis": "observed",
+                    "source_version": "Version of record"
+                  }
+                ],
+                "pending_checks": [
+                  "取得正式版全文并核对是否存在相同四例及其参考解、乘子与状态。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null,
+              "aspect": "experiment_setup",
+              "paper_statement": null,
+              "code_observation": "当前评估用四个二维合成实例，夹具设置 max_iter=2000、eps_abs=eps_rel=1e-5，四例关闭缩放，仅可行例启用 polishing。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_preview",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                  "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                  "basis": "observed",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_fixture",
+                  "location": "tests/osqp_tester.h:11-16,60-82",
+                  "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "核验正式版论文是否描述与当前四例一致的评估实例、参数及求解条件。",
+                "reason": "代码侧设置已定位；公开的正式版页面未给出这一局部测试的设置。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_vor_preview",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                    "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                    "basis": "observed",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "e_fixture",
+                    "location": "tests/osqp_tester.h:11-16,60-82",
+                    "summary": "测试夹具设置 rho、alpha、最大迭代数和求解容差，并定义单、双精度测试比较容差。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "读取正式版评估章节，核对四例是否出现及其求解参数。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null,
+              "aspect": "output_definition",
+              "paper_statement": "正式版摘要声称可识别两类不可行，但未给出这四例的测试输出格式；arXiv v4 的数值基准输出属于不同评估。",
+              "code_observation": "单元测试以断言真假作为测试产物，读取求解器状态、x、y 和目标值。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_abstract",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                  "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "核验论文是否定义与四例断言相同的评估产物。",
+                "reason": "正式版摘要的高层检测主张不足以定义单元测试断言或逐例输出，论文评估正文仍缺失。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_vor_abstract",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                    "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "e_test_cases",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                    "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "核对正式版是否有对应四例的输出定义或表格。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null,
+              "aspect": "reported_result_traceability",
+              "paper_statement": "正式版摘要报告了广泛测试与性能主张；未取得正式版正文中的四例逐项结果。",
+              "code_observation": "当前快照提供测试断言和预期常量；本轮未发现这些四例的静态运行日志，也未运行测试。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "e_vor_abstract",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                  "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                },
+                {
+                  "evidence_id": "e_vor_preview",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                  "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                  "basis": "observed",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "e_test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "e_build",
+                  "location": "tests/primal_dual_infeasibility/CMakeLists.txt:8-20; tests/CMakeLists.txt:69-78",
+                  "summary": "构建配置将该脚本列为生成器，并声明构建前生成测试数据源文件。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "核验论文是否报告四例结果，以及静态仓库材料能否追溯对应数值。",
+                "reason": "论文摘要的总体主张不能视作四例结果；代码断言和预期值也不是实际输出。正式版结果正文与本测试的运行记录均未取得。",
+                "evidence": [
+                  {
+                    "evidence_id": "e_vor_abstract",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Abstract",
+                    "summary": "正式版摘要声明作者的 OSQP C 实现使用 ADMM、准定线性系统，并从迭代中识别原始与对偶不可行；这是作者声明。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "e_test_cases",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                    "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "取得正式版结果正文，确认是否存在这四例的逐项报告。",
+                  "如后续执行测试，应保存当前提交与设置对应的原始输出，再与任何论文报告值比较。"
+                ]
+              }
+            }
+          ],
+          "coverage": {
+            "status": "unknown",
+            "scope": "核验 exp_1 与 eval_1 所需的论文—代码方面：实验的五类必查方面及评估的六类必查方面。",
+            "reason": "已逐项覆盖所需方面，并对详细不可行判据另作一项检查；数学形式及高层算法可对应，baseline 对此局部测试不适用。正式版方法和评估正文缺失，四例与论文逐例设置、真值、指标和结果的对应关系尚不能完成。",
+            "evidence": [
+              {
+                "evidence_id": "e_vor_preview",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+                "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+                "basis": "observed",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "e_test_cases",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得并核对目标正式发表版本的完整方法与结果正文。",
+              "核对本提交相对于论文所用实现版本的变化，以及四例是否为论文评估的一部分。"
+            ]
+          }
+        },
+        "coverage": {
+          "status": "unknown",
+          "scope": "核验 paper_1 在固定 workflow_2 中的来源、一个实验组件、一个评估组件、其关系及全部要求的论文—代码方面的静态材料覆盖。",
+          "reason": "四例构造、测试断言和核心求解器实现已定向读取，解析真值已做静态代入；未取得目标正式版全文，生成后的测试数据及外部数值依赖未在本轮执行或核验，因此论文逐例对应与广泛可靠性论证仍有缺口。本轮没有测试或实验运行结果。上游 license gate 的 review 及其适用义务、未决事项不因本分析改变。",
+          "evidence": [
+            {
+              "evidence_id": "e_generator",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+              "summary": "脚本直接定义共同的 P、q、l、两种 A、四种 u 和四例预期值，并调用测试数据生成器。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e_test_cases",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "四个 C++ 测试分别设置问题与 polishing/scaling，调用 setup 和 solve，并声明状态及可行例数值断言。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e_vor_preview",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+              "summary": "出版社页面标明当前可读内容为订阅正文预览，完整方法正文未在所读页面提供。",
+              "basis": "observed",
+              "source_version": "Version of record"
+            }
+          ],
+          "pending_checks": [
+            "由调用方解析并提供 paper_1 正式发表版本的完整可核验材料；保持当前 PaperMaterial 的 needs_resolution 缺口。",
+            "核对正式版方法、四例是否出现于论文、所用源码版本，以及 arXiv v4 与正式版不可行检测判据的差异。",
+            "后续如构建运行，应核对生成数据、QDLDL 与测试依赖的固定版本、实际状态和证书；本轮静态判断不代表复现。",
+            "沿用上游 license gate 的 review：其对外部 QDLDL、Catch2、Python/NumPy/SciPy 材料范围及正式版论文再分发授权的未决核验仍由调用方处理。"
+          ]
+        }
+      }
+    }
+  ],
+  "suitability_analysis": {
+    "schema_version": "0.1",
+    "scope_id": "check-ihuudp2d-0001-0002",
+    "execution": {
+      "requirements": [
+        {
+          "requirement_id": "cpu_experiment",
+          "kind": "hardware",
+          "phase": "experiment",
+          "description": "使用 CPU 和 builtin 代数后端运行四例 OSQP 测试。",
+          "necessity": "required",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_cpu",
+              "location": "CMakeLists.txt:77-100; algebra/builtin/algebra_libs.c:7-20,42-47",
+              "summary": "默认 builtin 后端使用 QDLDL 直接求解，忽略设备参数；CUDA 是另选后端。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "cpu_grading",
+          "kind": "hardware",
+          "phase": "grading",
+          "description": "评分侧需在 CPU 上编译或运行候选测试及独立数学检查。",
+          "necessity": "required",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_tests",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "dependency_fetch_setup",
+          "kind": "network",
+          "phase": "setup",
+          "description": "按原 CMake 配置构建时，若未预置固定版本源码，FetchContent 需获取 QDLDL v0.1.8 和 Catch2 v2.13.6。",
+          "necessity": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_qdldl",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-27",
+              "summary": "builtin 后端通过 FetchContent 指向 QDLDL v0.1.8，并将其加入构建。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_catch",
+              "location": "tests/CMakeLists.txt:30-44,99-120",
+              "summary": "测试目标采用 C++14，并通过 FetchContent 指向 Catch2 v2.13.6。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "dependency_fetch_grading",
+          "kind": "network",
+          "phase": "grading",
+          "description": "若评分时重编译提交且固定版本依赖未在设置阶段预置，CMake 可能再次访问依赖来源。",
+          "necessity": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_qdldl",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-27",
+              "summary": "builtin 后端通过 FetchContent 指向 QDLDL v0.1.8，并将其加入构建。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_catch",
+              "location": "tests/CMakeLists.txt:30-44,99-120",
+              "summary": "测试目标采用 C++14，并通过 FetchContent 指向 Catch2 v2.13.6。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "writable_task_copy",
+          "kind": "other",
+          "phase": "setup",
+          "description": "数据生成器会写入测试目录；候选任务需要可写的隔离副本，不能修改给定快照。",
+          "necessity": "required",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_genbuild",
+              "location": "tests/primal_dual_infeasibility/CMakeLists.txt:8-20; tests/generate_tests_data.py:3-15; tests/utils/codegen_utils.py:339-413",
+              "summary": "构建规则调用生成器，生成器向测试子目录写入数据头文件和 C++ 源文件。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        }
+      ],
+      "resource_estimates": [],
+      "cpu_compatibility": {
+        "status": "pass",
+        "scope": "固定四例在默认 builtin 路径上的实验和拟议硬评分是否要求 GPU；不涵盖其他代数后端。",
+        "reason": "builtin 后端使用 CPU 直接求解路径，CUDA 是可另选的后端。尚未构建或运行。",
+        "evidence": [
+          {
+            "evidence_id": "sa_cpu",
+            "location": "CMakeLists.txt:77-100; algebra/builtin/algebra_libs.c:7-20,42-47",
+            "summary": "默认 builtin 后端使用 QDLDL 直接求解，忽略设备参数；CUDA 是另选后端。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "后续构建时确认实际选择 builtin 后端。"
+        ]
+      },
+      "code_only_compatibility": {
+        "status": "pass",
+        "scope": "workflow_2 四个合成 QP 的构造、求解和评分是否需要新的物理过程。",
+        "reason": "矩阵和边界由本地脚本定义，测试通过本地求解器 API 完成。",
+        "evidence": [
+          {
+            "evidence_id": "sa_cases",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+            "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_tests",
+            "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+            "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "runtime_accessibility": {
+        "status": "unknown",
+        "scope": "四例实验和提交评分期间是否能在禁止运行期登录及实时服务的配置下完成，包括评分时可能发生的重编译。",
+        "reason": "求解与断言本身是本地操作，未识别运行期凭证或实时求解服务；但评分重编译是否触发 FetchContent，及依赖能否预置，尚未确定。获取源码的网络需求不自动等同于实时服务需求。",
+        "evidence": [
+          {
+            "evidence_id": "sa_tests",
+            "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+            "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_qdldl",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-27",
+            "summary": "builtin 后端通过 FetchContent 指向 QDLDL v0.1.8，并将其加入构建。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_catch",
+            "location": "tests/CMakeLists.txt:30-44,99-120",
+            "summary": "测试目标采用 C++14，并通过 FetchContent 指向 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "确定评分是否重编译提交，并验证 QDLDL 与 Catch2 的固定版本可在设置阶段预置，使实验和评分无需运行期登录或实时服务。"
+        ]
+      },
+      "resource_feasibility": {
+        "status": "unknown",
+        "scope": "在已给预算下完成设置、四例实验及评分：各阶段最多 8 核、16 GiB 内存、20 GiB 磁盘；时间分别为 1800、3600、300 秒。",
+        "reason": "四例为二维且测试设有 2000 次迭代上限，但没有可用于比较预算的构建、依赖获取、内存、磁盘和评分耗时上界；resource_estimates 因而为空。",
+        "evidence": [
+          {
+            "evidence_id": "sa_fixture",
+            "location": "tests/osqp_tester.h:11-16,60-82; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:17-20,59-61,87-89,115-117",
+            "summary": "夹具设定求解参数、迭代上限和精度容差；四例关闭缩放，仅可行例启用 polishing。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "在等价 CPU 环境与固定依赖版本上分别测量设置、实验、评分的峰值核数、内存、磁盘和耗时，尤其核验 300 秒评分上限。"
+        ]
+      }
+    },
+    "materials": {
+      "requirements": [
+        {
+          "material_id": "synthetic_cases",
+          "kind": "dataset",
+          "name": "workflow_2 四组合成 QP 的原始矩阵与边界",
+          "dataset_id": null,
+          "version_requirement": "固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "required_phases": [
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "从给定快照中的生成脚本提取原始数值；候选任务仅提供剥离答案的规格。",
+          "availability": "available",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "missing_information": [],
+          "evidence": [
+            {
+              "evidence_id": "sa_cases",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+              "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "osqp_snapshot",
+          "kind": "package",
+          "name": "OSQP 固定快照的源码与公开 API",
+          "dataset_id": null,
+          "version_requirement": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "调用方提供 snapshot_root；在隔离副本中构建。",
+          "availability": "available",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "missing_information": [],
+          "evidence": [
+            {
+              "evidence_id": "sa_api",
+              "location": "include/public/osqp_api_functions.h:241-295; include/public/osqp_api_types.h:128-171; include/public/osqp_api_constants.h:25-39",
+              "summary": "公开 API 定义 setup、solve、状态码、x、y、目标值与证书字段。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "test_settings",
+          "kind": "configuration",
+          "name": "四例测试设置与精度相关比较容差",
+          "dataset_id": null,
+          "version_requirement": "固定快照中的测试夹具",
+          "required_phases": [
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "从 tests/osqp_tester.h 和四例测试设置读取。",
+          "availability": "available",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2"
+            }
+          ],
+          "missing_information": [],
+          "evidence": [
+            {
+              "evidence_id": "sa_fixture",
+              "location": "tests/osqp_tester.h:11-16,60-82; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:17-20,59-61,87-89,115-117",
+              "summary": "夹具设定求解参数、迭代上限和精度容差；四例关闭缩放，仅可行例启用 polishing。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "qdldl",
+          "kind": "package",
+          "name": "QDLDL",
+          "dataset_id": null,
+          "version_requirement": "v0.1.8",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "CMake FetchContent 指向 GitHub；也可由调用方预置同一固定版本。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "尚未确认固定版本源码是否已预置或可获取、可构建；上游 license gate 对此外部材料的用途覆盖仍待调用方处理。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_qdldl",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-27",
+              "summary": "builtin 后端通过 FetchContent 指向 QDLDL v0.1.8，并将其加入构建。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "catch2",
+          "kind": "package",
+          "name": "Catch2",
+          "dataset_id": null,
+          "version_requirement": "v2.13.6",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "CMake FetchContent 指向 GitHub；也可由调用方预置同一固定版本。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "missing_information": [
+            "尚未确认固定版本源码是否已预置或可获取、可构建；上游 license gate 对此外部材料的用途覆盖仍待调用方处理。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_catch",
+              "location": "tests/CMakeLists.txt:30-44,99-120",
+              "summary": "测试目标采用 C++14，并通过 FetchContent 指向 Catch2 v2.13.6。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "python",
+          "kind": "runtime",
+          "name": "Python 数据生成运行时",
+          "dataset_id": null,
+          "version_requirement": null,
+          "required_phases": [
+            "setup"
+          ],
+          "acquisition_method": "调用方环境预置或在设置阶段取得。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "missing_information": [
+            "未确认实际 Python 版本和可用性。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_py",
+              "location": "tests/CMakeLists.txt:4-28,69-78; tests/testenv.yml:1-8",
+              "summary": "测试数据生成要求 Python、NumPy、SciPy；SciPy 至少为 0.17，testenv 排除 1.12。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "numpy",
+          "kind": "package",
+          "name": "NumPy",
+          "dataset_id": null,
+          "version_requirement": null,
+          "required_phases": [
+            "setup"
+          ],
+          "acquisition_method": "调用方环境预置或在设置阶段取得。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "missing_information": [
+            "未确认可用版本及其与生成脚本的兼容性。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_py",
+              "location": "tests/CMakeLists.txt:4-28,69-78; tests/testenv.yml:1-8",
+              "summary": "测试数据生成要求 Python、NumPy、SciPy；SciPy 至少为 0.17，testenv 排除 1.12。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "scipy",
+          "kind": "package",
+          "name": "SciPy",
+          "dataset_id": null,
+          "version_requirement": ">=0.17.0；tests/testenv.yml 排除 1.12",
+          "required_phases": [
+            "setup"
+          ],
+          "acquisition_method": "调用方环境预置或在设置阶段取得。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "missing_information": [
+            "未确认实际版本、可用性及数据生成兼容性。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_py",
+              "location": "tests/CMakeLists.txt:4-28,69-78; tests/testenv.yml:1-8",
+              "summary": "测试数据生成要求 Python、NumPy、SciPy；SciPy 至少为 0.17，testenv 排除 1.12。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "cmake",
+          "kind": "build_tool",
+          "name": "CMake",
+          "dataset_id": null,
+          "version_requirement": ">=3.18",
+          "required_phases": [
+            "setup",
+            "grading"
+          ],
+          "acquisition_method": "调用方环境预置。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "未确认构建环境中安装的版本。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_build",
+              "location": "CMakeLists.txt:1,59-79,93-100,581-590; tests/CMakeLists.txt:30-44,69-78,99-120",
+              "summary": "项目要求 CMake 3.18，默认 builtin 且单元测试默认关闭；测试构建使用 C++14 和数据生成步骤。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "compiler",
+          "kind": "build_tool",
+          "name": "C 与 C++14 编译工具链",
+          "dataset_id": null,
+          "version_requirement": "支持 C++14",
+          "required_phases": [
+            "setup",
+            "grading"
+          ],
+          "acquisition_method": "调用方环境预置。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "missing_information": [
+            "未确认工具链及其与固定源码和依赖的兼容性。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_catch",
+              "location": "tests/CMakeLists.txt:30-44,99-120",
+              "summary": "测试目标采用 C++14，并通过 FetchContent 指向 Catch2 v2.13.6。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "sanitized_task_copy",
+          "kind": "configuration",
+          "name": "剥离原答案的可写任务副本",
+          "dataset_id": null,
+          "version_requirement": "基于固定快照，保留同一四例和设置",
+          "required_phases": [
+            "setup",
+            "experiment"
+          ],
+          "acquisition_method": "由后续任务组装阶段制作并核验访问边界。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "missing_information": [
+            "尚未制作脱敏副本，未核验原生成脚本、原测试、生成文件及其他可读路径的隔离。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_cases",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+              "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_tests",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "sealed_grading_material",
+          "kind": "configuration",
+          "name": "独立数学 oracle、隐藏条件及硬评分器",
+          "dataset_id": null,
+          "version_requirement": "对应固定四例和所选精度",
+          "required_phases": [
+            "grading"
+          ],
+          "acquisition_method": "后续由评分侧依据输入矩阵独立构造并隔离，不作为 agent 输入。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "数学判据可静态推导，但评分器、隐藏条件和隔离尚未实现或执行。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "sa_math",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+              "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+              "basis": "inferred",
+              "source_version": null
+            }
+          ]
+        }
+      ],
+      "data_availability": {
+        "status": "pass",
+        "scope": "固定四例所需原始合成矩阵、向量和边界的静态可获得性；不判断生成文件已产生或依赖已安装。",
+        "reason": "全部原始数值直接定义在固定快照脚本中；scope 未列外部研究数据集。",
+        "evidence": [
+          {
+            "evidence_id": "sa_cases",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+            "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "后续生成数据时核对生成的 C++ 常量与原始数值一致。"
+        ]
+      },
+      "dependency_feasibility": {
+        "status": "unknown",
+        "scope": "按原测试构建路径取得并使用外部数值库、测试框架、Python 科学计算包和编译工具的技术可行性。",
+        "reason": "源码固定了部分版本和获取步骤，但没有已安装或成功构建的证据；技术可获得性也不能替代上游 license gate 的 review。",
+        "evidence": [
+          {
+            "evidence_id": "sa_qdldl",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-27",
+            "summary": "builtin 后端通过 FetchContent 指向 QDLDL v0.1.8，并将其加入构建。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_catch",
+            "location": "tests/CMakeLists.txt:30-44,99-120",
+            "summary": "测试目标采用 C++14，并通过 FetchContent 指向 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_py",
+            "location": "tests/CMakeLists.txt:4-28,69-78; tests/testenv.yml:1-8",
+            "summary": "测试数据生成要求 Python、NumPy、SciPy；SciPy 至少为 0.17，testenv 排除 1.12。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "确认 QDLDL、Catch2、Python、NumPy、SciPy、CMake 和编译器的固定来源、版本、实际可用性及离线评分构建方式。",
+          "由调用方继续处理上游 license gate 对外部依赖及拟议用途的未决覆盖。"
+        ]
+      }
+    },
+    "task_construction": {
+      "sequential_milestone_candidates": [
+        {
+          "sequence_id": "seq_1",
+          "objective": "在 workflow_2 的同一四组合成 QP 上，重建输入和解析真值，再实现 OSQP 状态及可行例 x、y、目标值的 C++ 测试；结论仅针对该实现级局部检查。",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": null
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "milestones": [
+            {
+              "milestone_id": "seq_1.m1",
+              "objective": "根据只含原始 P、q、A、l、u 的四例规格，推导可行例 KKT 真值与三例不可行依据，并实现兼容现有数据生成协议的实例生成器。",
+              "component_refs": [
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_1"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_3"
+                }
+              ],
+              "depends_on": [],
+              "inputs": [
+                {
+                  "description": "拟由调用方从固定快照提取并提供四例原始矩阵和边界；任务副本不包含原脚本中的解、目标值与证书答案。",
+                  "origin": "provided",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "sa_cases",
+                      "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                      "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                {
+                  "description": "拟提供数据生成接口、目标文件名约定和无答案的可写目标文件。",
+                  "origin": "provided",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "sa_genbuild",
+                      "location": "tests/primal_dual_infeasibility/CMakeLists.txt:8-20; tests/generate_tests_data.py:3-15; tests/utils/codegen_utils.py:339-413",
+                      "summary": "构建规则调用生成器，生成器向测试子目录写入数据头文件和 C++ 源文件。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "expected_outputs": [
+                {
+                  "artifact_id": "generator_code",
+                  "kind": "code",
+                  "description": "生成同一四例 QP 数据及所需测试字段的任务副本源代码。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "sa_genbuild",
+                      "location": "tests/primal_dual_infeasibility/CMakeLists.txt:8-20; tests/generate_tests_data.py:3-15; tests/utils/codegen_utils.py:339-413",
+                      "summary": "构建规则调用生成器，生成器向测试子目录写入数据头文件和 C++ 源文件。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                {
+                  "artifact_id": "oracle_report",
+                  "kind": "report",
+                  "description": "四例类别的解析依据；含可行例 x、y、目标值及不可行例的证书或下降方向，并明确第四例可接受两类不可行状态。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_3"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "sa_math",
+                      "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                      "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+                      "basis": "inferred",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "editable_targets": [
+                "隔离任务副本中的 tests/primal_dual_infeasibility/generate_problem.py 目标实现",
+                "任务自有的解析 oracle 报告；不修改原始快照"
+              ],
+              "task_boundary_clarity": {
+                "status": "pass",
+                "scope": "seq_1.m1 的已提供原始数值、允许编辑区域、生成器与解析报告输出边界。",
+                "reason": "输入矩阵、生成协议及两项必要产物均可静态定位；脱敏任务副本尚待制作。",
+                "evidence": [
+                  {
+                    "evidence_id": "sa_cases",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "sa_genbuild",
+                    "location": "tests/primal_dual_infeasibility/CMakeLists.txt:8-20; tests/generate_tests_data.py:3-15; tests/utils/codegen_utils.py:339-413",
+                    "summary": "构建规则调用生成器，生成器向测试子目录写入数据头文件和 C++ 源文件。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "制作脱敏任务副本并验证生成协议在其中仍可构建。"
+                ]
+              }
+            },
+            {
+              "milestone_id": "seq_1.m2",
+              "objective": "消费 m1 的生成器和解析报告，实现四例 OSQP setup/solve、状态与可行例数值比较；将结果比较写成可接受测试记录的独立函数，以便检查错误输出会被拒绝。",
+              "component_refs": [
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_2"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "evaluation",
+                  "component_id": "eval_1",
+                  "step_id": "eval_1.step_1"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "evaluation",
+                  "component_id": "eval_1",
+                  "step_id": "eval_1.step_2"
+                }
+              ],
+              "depends_on": [
+                "seq_1.m1"
+              ],
+              "inputs": [
+                {
+                  "description": "m1 的实例生成器用于产生四例 C++ 数据。",
+                  "origin": "milestone_output",
+                  "upstream_output": {
+                    "milestone_id": "seq_1.m1",
+                    "artifact_id": "generator_code"
+                  },
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "evidence": []
+                },
+                {
+                  "description": "m1 的解析报告确定状态接受集合和可行例比较值。",
+                  "origin": "milestone_output",
+                  "upstream_output": {
+                    "milestone_id": "seq_1.m1",
+                    "artifact_id": "oracle_report"
+                  },
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_1"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_2"
+                    }
+                  ],
+                  "evidence": []
+                },
+                {
+                  "description": "拟提供无原测试正文的 C++ 目标文件、OSQP 公开 API、测试夹具与构建配置。",
+                  "origin": "provided",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_2"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": null
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "sa_api",
+                      "location": "include/public/osqp_api_functions.h:241-295; include/public/osqp_api_types.h:128-171; include/public/osqp_api_constants.h:25-39",
+                      "summary": "公开 API 定义 setup、solve、状态码、x、y、目标值与证书字段。",
+                      "basis": "observed",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "sa_fixture",
+                      "location": "tests/osqp_tester.h:11-16,60-82; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:17-20,59-61,87-89,115-117",
+                      "summary": "夹具设定求解参数、迭代上限和精度容差；四例关闭缩放，仅可行例启用 polishing。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "expected_outputs": [
+                {
+                  "artifact_id": "test_code",
+                  "kind": "code",
+                  "description": "调用 OSQP 并对四例状态及可行例 x、y、目标值作断言的 C++ 测试，含可单独检查的结果比较函数。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_1"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_2"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "sa_tests",
+                      "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                      "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                {
+                  "artifact_id": "case_results",
+                  "kind": "numerical_result",
+                  "description": "四例实际状态，以及可行例实际 x、y、目标值和各项比较结论的结构化执行记录。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_1"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_2"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "sa_tests",
+                      "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                      "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "editable_targets": [
+                "隔离任务副本中的 tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp 目标实现",
+                "该测试的结果比较函数和结构化执行记录；必要时仅调整该测试的局部构建连接"
+              ],
+              "task_boundary_clarity": {
+                "status": "pass",
+                "scope": "seq_1.m2 的 m1 产物依赖、C++ 实现目标及必要的代码和结果记录。",
+                "reason": "生成器、解析报告分别服务于测试输入和预期判据；状态与数值验收对象均由原测试明确给出。",
+                "evidence": [
+                  {
+                    "evidence_id": "sa_tests",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                    "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "sa_api",
+                    "location": "include/public/osqp_api_functions.h:241-295; include/public/osqp_api_types.h:128-171; include/public/osqp_api_constants.h:25-39",
+                    "summary": "公开 API 定义 setup、solve、状态码、x、y、目标值与证书字段。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "后续核验脱敏副本的测试目标可构建并能输出所要求的结构化记录。"
+                ]
+              }
+            }
+          ],
+          "final_outputs": [
+            {
+              "milestone_id": "seq_1.m1",
+              "artifact_id": "generator_code"
+            },
+            {
+              "milestone_id": "seq_1.m1",
+              "artifact_id": "oracle_report"
+            },
+            {
+              "milestone_id": "seq_1.m2",
+              "artifact_id": "test_code"
+            },
+            {
+              "milestone_id": "seq_1.m2",
+              "artifact_id": "case_results"
+            }
+          ],
+          "completion_criteria": [
+            "四例输入与固定范围的 P、q、A、l、u 及设置一致，并有可独立核验的解析依据。",
+            "可行例报告 solved，x、y 和目标值分别按原测试的无穷范数差或绝对差及相应 TESTS_TOL 比较。",
+            "第二例报告原始不可行，第三例报告对偶不可行；第四例接受原始或对偶不可行。",
+            "候选测试代码及结构化执行记录均接受独立硬评分；执行记录不能代替评分侧重跑。"
+          ],
+          "variant_probes": [
+            {
+              "variant_id": "seq_1.v1",
+              "axis": "boundary_initial_conditions",
+              "milestone_ids": [
+                "seq_1.m1",
+                "seq_1.m2"
+              ],
+              "proposed_change": "仅将可行例 u1 的第三个上界从 3 改为 2.5；其余三例、矩阵、求解设置及目标保持不变。",
+              "expected_agent_work": "更新实例生成和解析报告，重推可行解、乘子与目标值，再更新数值断言；仍检查全部四例。",
+              "validity_requirements": [
+                "P 保持半正定，原始可行性、驻点及互补条件必须重新成立。",
+                "三例不可行输入与证书不变；不能删去原范围内的任一状态检查。",
+                "仍使用同一 CPU、纯代码、无运行期登录或实时服务的约束；改变后的数值容差和资源适用性需在后续执行核验。"
+              ],
+              "verification_idea": "独立代入新边界：x=(1,2.5)、y=(0,-2,1)、目标值=-1，Ax=(3.5,1,2.5) 满足边界、驻点与互补；另三例沿用未改动输入的解析证书。评分时重新运行并比较，不能沿用原可行例数值。",
+              "feasibility": {
+                "status": "pass",
+                "scope": "seq_1.v1 改动在数学前提、同一四例范围及独立硬判据上的静态可行性；不涵盖有限迭代成功或评分时长。",
+                "reason": "只改一个有限上界，直接代入得到新的 KKT 解；问题维度和材料类别未增加。实际 OSQP 返回值仍待执行。",
+                "evidence": [
+                  {
+                    "evidence_id": "sa_variant",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-14",
+                    "summary": "保持原矩阵和其余边界，仅令可行例第三上界为 2.5；代入得 x=(1,2.5)、y=(0,-2,1)、目标值 -1，满足 KKT。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "在固定 builtin 后端与原参数下核验变体的实际状态、误差和评分时间。"
+                ]
+              }
+            }
+          ],
+          "scope_alignment": {
+            "status": "pass",
+            "scope": "seq_1 是否覆盖 workflow_2 的四例状态分类及可行例 x、y、目标值比较。",
+            "reason": "两个里程碑共同保留全部四例和原测试的接受条件；只声称实现级局部测试，不延伸到论文广泛可靠性或基准结果。",
+            "evidence": [
+              {
+                "evidence_id": "sa_tests",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "sequence_boundary_clarity": {
+            "status": "pass",
+            "scope": "seq_1 的输入、两里程碑输出、最终产物与完成标准。",
+            "reason": "原始矩阵进入 m1，m1 的生成器和解析报告进入 m2，四项必要产物和逐例验收条件已列明。",
+            "evidence": [
+              {
+                "evidence_id": "sa_cases",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_tests",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "sequential_dependency_clarity": {
+            "status": "pass",
+            "scope": "m2 对 m1 实例生成器和解析报告的实质依赖。",
+            "reason": "m2 必须由生成器取得四例 C++ 输入，并以 m1 推导的类别与数值构造断言；依赖对应真实输入和判据。",
+            "evidence": [
+              {
+                "evidence_id": "sa_genbuild",
+                "location": "tests/primal_dual_infeasibility/CMakeLists.txt:8-20; tests/generate_tests_data.py:3-15; tests/utils/codegen_utils.py:339-413",
+                "summary": "构建规则调用生成器，生成器向测试子目录写入数据头文件和 C++ 源文件。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_tests",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "substantive_work_potential": {
+            "status": "pass",
+            "scope": "在拟议脱敏输入边界下，seq_1 是否要求数学推导和 C++ 测试实现；不判断实测 agent 难度。",
+            "reason": "agent 需推导 KKT 条件、不可行证书和第四例的双重类别，再实现生成、求解和可检错的比较逻辑。该判断以原答案被隔离为前提。",
+            "evidence": [
+              {
+                "evidence_id": "sa_math",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+                "basis": "inferred",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_api",
+                "location": "include/public/osqp_api_functions.h:241-295; include/public/osqp_api_types.h:128-171; include/public/osqp_api_constants.h:25-39",
+                "summary": "公开 API 定义 setup、solve、状态码、x、y、目标值与证书字段。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "验证脱敏任务包确实阻止读取原生成脚本与原测试，再测量实际 agent 工作难度。"
+            ]
+          },
+          "variant_potential": {
+            "status": "pass",
+            "scope": "seq_1 是否有至少一个当前 policy 允许、目标明确且可重新判定正确性的静态变体。",
+            "reason": "boundary_initial_conditions 属允许轴；seq_1.v1 只改可行例一个上界，并有重新推导的 KKT 判据。此结论不表示变体已执行。",
+            "evidence": [
+              {
+                "evidence_id": "sa_variant",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-14",
+                "summary": "保持原矩阵和其余边界，仅令可行例第三上界为 2.5；代入得 x=(1,2.5)、y=(0,-2,1)、目标值 -1，满足 KKT。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续执行变体以核验有限迭代输出、容差和资源需求。"
+            ]
+          }
+        }
+      ]
+    },
+    "task_verification": [
+      {
+        "sequence_id": "seq_1",
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "target_artifact_ids": [
+              "generator_code",
+              "oracle_report"
+            ],
+            "proposed_grading_mode": "hard",
+            "oracle_candidates": [
+              {
+                "oracle_id": "m1_math",
+                "kind": "mathematical_property",
+                "description": "由固定 P、q、A、l、u 独立检查：可行例 x=(1,3)、y=(0,-2,1)、目标=-1.5 的 KKT 条件；第二例 v=(1,-1,-1) 满足 Aᵀv=0 且边界支撑值 -2；第三例 d=(0,1) 满足 Pd=0、qᵀd=-1 及衰退锥条件；第四例 v=(1,-1,0) 的支撑值 -1 且同一 d 有效。",
+                "limitations": [
+                  "只给这四例的数学类别与数值真值，不证明 OSQP 有限迭代一定返回相应状态。",
+                  "第四例具有两类证书，应接受原始或对偶不可行，不强制唯一类别。"
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_math",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                    "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "hard_verification_ideas": [
+              "运行候选生成器，在隔离评分侧逐项比较四例 P、q、A、l、u、维度和无穷上界与固定原始规格；拒绝遗漏或改动任一实例。",
+              "独立验证 oracle_report 的可行性、驻点、互补和目标值；对不可行例计算 Aᵀv、边界支撑值、Pd、qᵀd 与衰退锥条件，第四例允许两类证书。"
+            ],
+            "llm_judge_criteria": [],
+            "hybrid_aggregation_idea": null,
+            "hidden_test_ideas": [
+              "评分侧保留四例的解析解、证书数值及矩阵比较条件；对生成器逐例检查，并隐藏这些期望值，不把原生成脚本作为 agent 输入。"
+            ],
+            "grading_mode_compatibility": {
+              "status": "pass",
+              "scope": "seq_1.m1 采用 hard 模式是否符合当前允许的 hard、hybrid 模式。",
+              "reason": "该里程碑的生成数据和数学条件可用确定性硬判据检查，hard 在允许列表中。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_cases",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "hard_verifier_feasibility": {
+              "status": "pass",
+              "scope": "seq_1.m1 两项必要产物的独立硬判据是否能静态定义；不声称评分器已实现或在预算内运行。",
+              "reason": "固定矩阵可逐项比较，KKT 与不可行证书条件可直接代入检查。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_cases",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_math",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                  "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "实现后验证数据生成、数值比较和评分耗时。"
+              ]
+            },
+            "llm_judge_feasibility": {
+              "status": "not_applicable",
+              "scope": "seq_1.m1 的 LLM 评分可行性。",
+              "reason": "本里程碑拟采用 hard 模式，未设置 LLM 判分。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "hybrid_aggregation_clarity": {
+              "status": "not_applicable",
+              "scope": "seq_1.m1 的 hybrid 合并规则。",
+              "reason": "本里程碑拟采用 hard 模式。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "oracle_feasibility": {
+              "status": "pass",
+              "scope": "固定四例的解析性质能否为 m1 的生成数据和报告提供独立真值。",
+              "reason": "可行例有 KKT 验证，其他例有明确的不可行证书或下降方向；不依赖论文逐例结果。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_math",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                  "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "reference_material_sufficiency": {
+              "status": "pass",
+              "scope": "m1 所采用的固定输入规格与生成协议是否足以设计局部硬评分；不核验论文广泛主张。",
+              "reason": "快照给出全部四例原始输入和生成接口；正确性 oracle 由数学条件独立取得。正式版论文与这四例的逐项对应仍未知。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_cases",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_genbuild",
+                  "location": "tests/primal_dual_infeasibility/CMakeLists.txt:8-20; tests/generate_tests_data.py:3-15; tests/utils/codegen_utils.py:339-413",
+                  "summary": "构建规则调用生成器，生成器向测试子目录写入数据头文件和 C++ 源文件。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得正式发表版全文，继续核对其与这四例及有限容差检测的关系；此项不作为局部数学 oracle 的前提。"
+              ]
+            },
+            "hidden_test_feasibility": {
+              "status": "pass",
+              "scope": "对 m1 固定四例构造不向 agent 公开的矩阵与数学条件检查。",
+              "reason": "同一输入可由评分侧保存期望矩阵并独立计算 KKT、证书及状态接受集合；隐藏条件不需要新增数据集。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_math",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                  "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "实现评分侧隔离，确认隐藏期望值不进入 agent 可读任务包。"
+              ]
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "target_artifact_ids": [
+              "test_code",
+              "case_results"
+            ],
+            "proposed_grading_mode": "hard",
+            "oracle_candidates": [
+              {
+                "oracle_id": "m2_math_and_status",
+                "kind": "mathematical_property",
+                "description": "以四例解析类别、可行例 KKT 解和目标值为独立正确性依据；状态应依次为 solved、原始不可行、对偶不可行、原始或对偶不可行。",
+                "limitations": [
+                  "数学真值不能代替实际求解输出；评分须独立运行候选代码并核对执行记录。",
+                  "数值容差沿用对应精度的原测试设置，不把论文其他基准阈值用于这四例。"
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_math",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                    "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+                    "basis": "inferred",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "sa_fixture",
+                    "location": "tests/osqp_tester.h:11-16,60-82; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:17-20,59-61,87-89,115-117",
+                    "summary": "夹具设定求解参数、迭代上限和精度容差；四例关闭缩放，仅可行例启用 polishing。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "hard_verification_ideas": [
+              "在固定 builtin 后端和原设置下编译运行提交，逐例捕获 setup、solve、状态及可行例 x、y、目标值；状态按四例接受集合判断，数值按双精度 1e-4 或单精度 1e-3 的原比较形式判断。",
+              "以独立运行捕获值核对 case_results；对结果比较函数输入隐藏的错误状态、单坐标错误解、错误乘子或目标值，要求它拒绝这些记录，避免仅靠测试通过或文件存在判分。"
+            ],
+            "llm_judge_criteria": [],
+            "hybrid_aggregation_idea": null,
+            "hidden_test_ideas": [
+              "评分侧针对原四例构造错误 SolverRecord：将任一确定状态改错、将可行 x 或 y 的单坐标误差置于容差之外、将目标值置于容差之外；比较函数必须失败，第四例的两种合法不可行状态均须接受。"
+            ],
+            "grading_mode_compatibility": {
+              "status": "pass",
+              "scope": "seq_1.m2 采用 hard 模式是否符合当前允许的 hard、hybrid 模式。",
+              "reason": "状态集合及可行数值误差均有明确硬条件，hard 在允许列表中。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_tests",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "hard_verifier_feasibility": {
+              "status": "pass",
+              "scope": "m2 的测试代码和执行记录是否有可静态定义的硬验证方法；不声明已构建或满足 300 秒预算。",
+              "reason": "公开 API 可捕获目标字段，解析真值与精度容差明确；独立重跑和错误记录负控可检验比较逻辑。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_api",
+                  "location": "include/public/osqp_api_functions.h:241-295; include/public/osqp_api_types.h:128-171; include/public/osqp_api_constants.h:25-39",
+                  "summary": "公开 API 定义 setup、solve、状态码、x、y、目标值与证书字段。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_fixture",
+                  "location": "tests/osqp_tester.h:11-16,60-82; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:17-20,59-61,87-89,115-117",
+                  "summary": "夹具设定求解参数、迭代上限和精度容差；四例关闭缩放，仅可行例启用 polishing。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "实现并运行隔离评分器，确认能够拦截错误记录且在 300 秒评分预算内完成。"
+              ]
+            },
+            "llm_judge_feasibility": {
+              "status": "not_applicable",
+              "scope": "seq_1.m2 的 LLM 评分可行性。",
+              "reason": "本里程碑拟采用 hard 模式，未设置 LLM 判分。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "hybrid_aggregation_clarity": {
+              "status": "not_applicable",
+              "scope": "seq_1.m2 的 hybrid 合并规则。",
+              "reason": "本里程碑拟采用 hard 模式。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "oracle_feasibility": {
+              "status": "pass",
+              "scope": "固定四例状态与可行数值比较是否具有独立于候选提交的正确性依据。",
+              "reason": "原始不可行证书、下降方向和可行例 KKT 解给出局部真值；第四例采用与两类证书相容的接受集合。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_math",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-32",
+                  "summary": "静态代入得到可行例的 KKT 解及目标值，并为另三例构造原始不可行证书或对偶不可行方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_tests",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "reference_material_sufficiency": {
+              "status": "pass",
+              "scope": "m2 的局部 API 调用、比较对象与容差所需参考材料是否足够；不判断论文正式版的逐例对应。",
+              "reason": "快照公开 API、夹具和四例输入足以定义本地硬评分；解析数学性质提供独立真值。上游论文方法和结果对应的 unknown 保留。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_api",
+                  "location": "include/public/osqp_api_functions.h:241-295; include/public/osqp_api_types.h:128-171; include/public/osqp_api_constants.h:25-39",
+                  "summary": "公开 API 定义 setup、solve、状态码、x、y、目标值与证书字段。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_fixture",
+                  "location": "tests/osqp_tester.h:11-16,60-82; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:17-20,59-61,87-89,115-117",
+                  "summary": "夹具设定求解参数、迭代上限和精度容差；四例关闭缩放，仅可行例启用 polishing。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得正式版论文全文，另行核对四例是否属于其报告结果及详细不可行判据。"
+              ]
+            },
+            "hidden_test_feasibility": {
+              "status": "pass",
+              "scope": "m2 对同一四例的隐藏错误记录和独立运行值进行硬检查的静态设计。",
+              "reason": "结果比较函数具有明确输入和拒绝条件；负控可覆盖状态、x、y 与目标值的遗漏或错误比较。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_tests",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+                  "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_fixture",
+                  "location": "tests/osqp_tester.h:11-16,60-82; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:17-20,59-61,87-89,115-117",
+                  "summary": "夹具设定求解参数、迭代上限和精度容差；四例关闭缩放，仅可行例启用 polishing。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "实际实现负控接入与访问隔离，并验证其运行结果。"
+              ]
+            }
+          }
+        ],
+        "protected_artifacts": [
+          "原始 tests/primal_dual_infeasibility/generate_problem.py 中的 x、y、目标值和状态答案",
+          "原始 tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp 的完整断言实现",
+          "生成后的 primal_dual_infeasibility_data.h/.cpp、评分侧解析 oracle、隐藏条件和 grader",
+          "包含上述答案的质量分析文本、其他可读副本或历史记录"
+        ],
+        "randomness_controls": [
+          "固定给定提交、builtin 后端、数值精度、QDLDL/Catch2 版本及夹具参数。",
+          "四例生成脚本没有随机采样；隐藏负控采用固定输入并保存其预期关系。",
+          "后续在同一 CPU 环境重复构建和评分，比较状态、数值误差及评分耗时。"
+        ],
+        "grading_repeatability": {
+          "status": "unknown",
+          "scope": "seq_1 在固定环境中重复生成、求解与硬评分的实际稳定性。",
+          "reason": "输入构造是确定性的，设置和容差可定位；尚无固定依赖后的重复运行、数值波动或评分耗时记录。",
+          "evidence": [
+            {
+              "evidence_id": "sa_cases",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+              "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_fixture",
+              "location": "tests/osqp_tester.h:11-16,60-82; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:17-20,59-61,87-89,115-117",
+              "summary": "夹具设定求解参数、迭代上限和精度容差；四例关闭缩放，仅可行例启用 polishing。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "固定外部依赖与精度后重复运行原四例和隐藏负控，测状态、误差及 300 秒内的评分耗时。"
+          ]
+        },
+        "answer_isolation_feasibility": {
+          "status": "unknown",
+          "scope": "seq_1 的原实现、解析答案和隐藏评分材料能否与 agent 可读任务副本隔离。",
+          "reason": "给定完整快照直接暴露解、状态和原测试；拟议脱敏副本可明确排除这些文件，但尚未制作或审计访问控制，不能认定隔离已实现。",
+          "evidence": [
+            {
+              "evidence_id": "sa_cases",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+              "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_tests",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "制作仅含原始矩阵、必要 API 和空白编辑目标的任务包，并验证它仍可构建。",
+            "审计 agent 对原快照、生成文件、质量分析、评分侧文件、其他副本及源码历史的读取路径。"
+          ]
+        },
+        "coverage": {
+          "status": "pass",
+          "scope": "seq_1 的两个里程碑及其全部四项必要产物是否都有对应评分分析和目标 ID。",
+          "reason": "m1 的生成器与解析报告、m2 的测试代码与执行记录均列为 hard 评分目标；各自的 oracle、隐藏条件与局限已说明。此处仅判断分析覆盖。",
+          "evidence": [
+            {
+              "evidence_id": "sa_cases",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+              "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_tests",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      }
+    ],
+    "coverage": {
+      "status": "unknown",
+      "scope": "固定 workflow_2 的执行、材料、paper_1 组件、候选序列与评分设想的整体静态覆盖。",
+      "reason": "已按 paper_1 的 exp_1、eval_1 及其步骤覆盖四例局部目标，并为候选两个里程碑逐项分析评分。上游质量分析的 method_rigor、design_rigor 和论文—代码对应仍为 unknown；正式发表版全文未取得，外部依赖与脱敏评分材料未核实。上游 license gate 保持 review，本分析不改变其许可结论。",
+      "evidence": [
+        {
+          "evidence_id": "sa_cases",
+          "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+          "summary": "脚本定义四例二维 QP 的矩阵、边界以及原始预期值。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_tests",
+          "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+          "summary": "四个测试调用 OSQP，并断言状态以及可行例的 x、y 和目标值。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_vor_gap",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2, Access this article / preview notice",
+          "summary": "已提供的上游质量分析记录正式发表版全文尚未取得，四例与论文方法及结果的逐项对应仍待核验。",
+          "basis": "declared",
+          "source_version": "Version of record"
+        }
+      ],
+      "pending_checks": [
+        "由调用方提供 paper_1 正式发表版的完整可核验材料，核对有限容差不可行判据及四例是否属于论文报告评估。",
+        "核定 QDLDL、Catch2、Python、NumPy、SciPy 和构建工具的技术可用性；继续处理上游 license gate 对外部依赖与论文材料的 review。",
+        "制作并审计脱敏任务包、独立 grader 和答案隔离，验证评分重编译的运行期依赖。",
+        "在固定 CPU 环境测量各阶段资源、变体输出及重复评分稳定性。"
+      ]
+    }
+  },
+  "sequence_decisions": [
+    {
+      "sequence_id": "seq_1",
+      "decision": "review",
+      "reason_summary": "review: unknown: seq_1 的原实现、解析答案和隐藏评分材料能否与 agent 可读任务副本隔离。: 给定完整快照直接暴露解、状态和原测试；拟议脱敏副本可明确排除这些文件，但尚未制作或审计访问控制，不能认定隔离已实现。",
+      "decision_reasons": [
+        {
+          "policy_path": "suitability.task_verification.answer_isolation_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1"
+          ],
+          "action": "review",
+          "reason": "unknown: seq_1 的原实现、解析答案和隐藏评分材料能否与 agent 可读任务副本隔离。: 给定完整快照直接暴露解、状态和原测试；拟议脱敏副本可明确排除这些文件，但尚未制作或审计访问控制，不能认定隔离已实现。"
+        }
+      ]
+    }
+  ],
+  "viable_sequence_ids": [],
+  "decision": "review",
+  "reason_summary": "Triage review: 0/1 candidate sequences allowed; 4 checks deferred. Upstream license decision remains review. unknown: 核验四例的数学前提及论文 ADMM 有限迭代状态检测论证是否足以支持当前求解方法的目标。: 四例的解析解或不可行证书可由给定数值推得，支持测试真值的构造。arXiv v4 的迭代收敛与差分证书论述依赖另一论文的定理；目标正式版正文及该定理对当前设置和快照的适用条件尚未完成核验。四例本身也不足以证明广泛数值条件下的可靠检测。; unknown: 核验该四例评估整体能否支持目标论文关于可靠检测两类不可行及解质量的较广主张。: 四例能检验局部状态与一个可行解，但不可行例只检查状态，不检查输出证书或残差；未覆盖容差边界和多种数值条件。目标论文正式版的对应评估段落未取得，无法确认此单元测试与其报告结果的关系。; unknown: 核验目标正式版的详细有限容差不可行判据与当前快照实现是否一致。: 已确认 arXiv v4 的写法与本快照的严格负号检查存在具体差别；目标正式版正文未取得，且当前提交晚于论文，因此不能据辅助版本直接判定目标论文与代码的最终对应关系。; unknown: 核验正式版是否描述与当前四例及其求解设置对应的实验设置。: 代码侧可定位；正式版可读页面未提供这四例的实验设置，不能由 arXiv v4 的其他基准设置代替。; unknown: 核验正式版对状态、解、目标值及证书输出的具体定义与当前 API 是否一致。: 摘要只支持两类不可行检测的高层主张，未给出各字段、状态码或不可行时的返回约定；正式版正文尚未取得。; unknown: 核验目标正式版是否定义与 workflow_2 四例状态及误差断言对应的评估指标。: 当前测试指标明确，但已读 arXiv v4 基准指标面向不同评估；正式版完整正文不可读，尚不能建立同一指标的论文—代码对应。; unknown: 核验正式版论文是否给出与四例测试相同的逐例真值。: 代码侧真值可独立做静态数学核算，但正式版全文未取得，不能证明这些常量属于论文报告的真值。; unknown: 核验正式版论文是否描述与当前四例一致的评估实例、参数及求解条件。: 代码侧设置已定位；公开的正式版页面未给出这一局部测试的设置。; unknown: 核验论文是否定义与四例断言相同的评估产物。: 正式版摘要的高层检测主张不足以定义单元测试断言或逐例输出，论文评估正文仍缺失。; unknown: 核验论文是否报告四例结果，以及静态仓库材料能否追溯对应数值。: 论文摘要的总体主张不能视作四例结果；代码断言和预期值也不是实际输出。正式版结果正文与本测试的运行记录均未取得。; unknown: 核验 exp_1 与 eval_1 所需的论文—代码方面：实验的五类必查方面及评估的六类必查方面。: 已逐项覆盖所需方面，并对详细不可行判据另作一项检查；数学形式及高层算法可对应，baseline 对此局部测试不适用。正式版方法和评估正文缺失，四例与论文逐例设置、真值、指标和结果的对应关系尚不能完成。; unknown: 核验 paper_1 在固定 workflow_2 中的来源、一个实验组件、一个评估组件、其关系及全部要求的论文—代码方面的静态材料覆盖。: 四例构造、测试断言和核心求解器实现已定向读取，解析真值已做静态代入；未取得目标正式版全文，生成后的测试数据及外部数值依赖未在本轮执行或核验，因此论文逐例对应与广泛可靠性论证仍有缺口。本轮没有测试或实验运行结果。上游 license gate 的 review 及其适用义务、未决事项不因本分析改变。; unknown: 固定 workflow_2 的执行、材料、paper_1 组件、候选序列与评分设想的整体静态覆盖。: 已按 paper_1 的 exp_1、eval_1 及其步骤覆盖四例局部目标，并为候选两个里程碑逐项分析评分。上游质量分析的 method_rigor、design_rigor 和论文—代码对应仍为 unknown；正式发表版全文未取得，外部依赖与脱敏评分材料未核实。上游 license gate 保持 review，本分析不改变其许可结论。; Missing component-level paper/code checks for aspects: ['mathematical_formulation', 'computational_algorithm', 'assumption', 'experiment_setup', 'output_definition'].; Missing component-level paper/code checks for aspects: ['metric_definition', 'ground_truth'].; New dataset material has not been bound to the fixed upstream scope.; Only 0 viable sequences; at least 1 required.",
+  "decision_reasons": [
+    {
+      "policy_path": "quality.experiments.method_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验四例的数学前提及论文 ADMM 有限迭代状态检测论证是否足以支持当前求解方法的目标。: 四例的解析解或不可行证书可由给定数值推得，支持测试真值的构造。arXiv v4 的迭代收敛与差分证书论述依赖另一论文的定理；目标正式版正文及该定理对当前设置和快照的适用条件尚未完成核验。四例本身也不足以证明广泛数值条件下的可靠检测。"
+    },
+    {
+      "policy_path": "quality.evaluations.design_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验该四例评估整体能否支持目标论文关于可靠检测两类不可行及解质量的较广主张。: 四例能检验局部状态与一个可行解，但不可行例只检查状态，不检查输出证书或残差；未覆盖容差边界和多种数值条件。目标论文正式版的对应评估段落未取得，无法确认此单元测试与其报告结果的关系。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_3"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验目标正式版的详细有限容差不可行判据与当前快照实现是否一致。: 已确认 arXiv v4 的写法与本快照的严格负号检查存在具体差别；目标正式版正文未取得，且当前提交晚于论文，因此不能据辅助版本直接判定目标论文与代码的最终对应关系。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验正式版是否描述与当前四例及其求解设置对应的实验设置。: 代码侧可定位；正式版可读页面未提供这四例的实验设置，不能由 arXiv v4 的其他基准设置代替。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_3"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验正式版对状态、解、目标值及证书输出的具体定义与当前 API 是否一致。: 摘要只支持两类不可行检测的高层主张，未给出各字段、状态码或不可行时的返回约定；正式版正文尚未取得。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验目标正式版是否定义与 workflow_2 四例状态及误差断言对应的评估指标。: 当前测试指标明确，但已读 arXiv v4 基准指标面向不同评估；正式版完整正文不可读，尚不能建立同一指标的论文—代码对应。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验正式版论文是否给出与四例测试相同的逐例真值。: 代码侧真值可独立做静态数学核算，但正式版全文未取得，不能证明这些常量属于论文报告的真值。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验正式版论文是否描述与当前四例一致的评估实例、参数及求解条件。: 代码侧设置已定位；公开的正式版页面未给出这一局部测试的设置。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验论文是否定义与四例断言相同的评估产物。: 正式版摘要的高层检测主张不足以定义单元测试断言或逐例输出，论文评估正文仍缺失。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验论文是否报告四例结果，以及静态仓库材料能否追溯对应数值。: 论文摘要的总体主张不能视作四例结果；代码断言和预期值也不是实际输出。正式版结果正文与本测试的运行记录均未取得。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.coverage",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验 exp_1 与 eval_1 所需的论文—代码方面：实验的五类必查方面及评估的六类必查方面。: 已逐项覆盖所需方面，并对详细不可行判据另作一项检查；数学形式及高层算法可对应，baseline 对此局部测试不适用。正式版方法和评估正文缺失，四例与论文逐例设置、真值、指标和结果的对应关系尚不能完成。"
+    },
+    {
+      "policy_path": "quality.coverage",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 核验 paper_1 在固定 workflow_2 中的来源、一个实验组件、一个评估组件、其关系及全部要求的论文—代码方面的静态材料覆盖。: 四例构造、测试断言和核心求解器实现已定向读取，解析真值已做静态代入；未取得目标正式版全文，生成后的测试数据及外部数值依赖未在本轮执行或核验，因此论文逐例对应与广泛可靠性论证仍有缺口。本轮没有测试或实验运行结果。上游 license gate 的 review 及其适用义务、未决事项不因本分析改变。"
+    },
+    {
+      "policy_path": "suitability.coverage",
+      "paper_id": null,
+      "object_ids": [
+        "check-ihuudp2d-0001-0002"
+      ],
+      "action": "review",
+      "reason": "unknown: 固定 workflow_2 的执行、材料、paper_1 组件、候选序列与评分设想的整体静态覆盖。: 已按 paper_1 的 exp_1、eval_1 及其步骤覆盖四例局部目标，并为候选两个里程碑逐项分析评分。上游质量分析的 method_rigor、design_rigor 和论文—代码对应仍为 unknown；正式发表版全文未取得，外部依赖与脱敏评分材料未核实。上游 license gate 保持 review，本分析不改变其许可结论。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.required_aspects.experiment",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "Missing component-level paper/code checks for aspects: ['mathematical_formulation', 'computational_algorithm', 'assumption', 'experiment_setup', 'output_definition']."
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.required_aspects.evaluation",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "Missing component-level paper/code checks for aspects: ['metric_definition', 'ground_truth']."
+    },
+    {
+      "policy_path": "on_incomplete",
+      "paper_id": null,
+      "object_ids": [],
+      "action": "review",
+      "reason": "New dataset material has not been bound to the fixed upstream scope."
+    },
+    {
+      "policy_path": "suitability.min_viable_sequences",
+      "paper_id": null,
+      "object_ids": [],
+      "action": "review",
+      "reason": "Only 0 viable sequences; at least 1 required."
+    }
+  ],
+  "deferred_checks": [
+    {
+      "scope_id": "check-ihuudp2d-0001-0002",
+      "check_path": "suitability.execution.runtime_accessibility",
+      "paper_id": null,
+      "object_ids": [
+        "check-ihuudp2d-0001-0002"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "四例实验和提交评分期间是否能在禁止运行期登录及实时服务的配置下完成，包括评分时可能发生的重编译。: 求解与断言本身是本地操作，未识别运行期凭证或实时求解服务；但评分重编译是否触发 FetchContent，及依赖能否预置，尚未确定。获取源码的网络需求不自动等同于实时服务需求。",
+      "required_evidence": [
+        "确定评分是否重编译提交，并验证 QDLDL 与 Catch2 的固定版本可在设置阶段预置，使实验和评分无需运行期登录或实时服务。"
+      ]
+    },
+    {
+      "scope_id": "check-ihuudp2d-0001-0002",
+      "check_path": "suitability.execution.resource_feasibility",
+      "paper_id": null,
+      "object_ids": [
+        "check-ihuudp2d-0001-0002"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "在已给预算下完成设置、四例实验及评分：各阶段最多 8 核、16 GiB 内存、20 GiB 磁盘；时间分别为 1800、3600、300 秒。: 四例为二维且测试设有 2000 次迭代上限，但没有可用于比较预算的构建、依赖获取、内存、磁盘和评分耗时上界；resource_estimates 因而为空。",
+      "required_evidence": [
+        "在等价 CPU 环境与固定依赖版本上分别测量设置、实验、评分的峰值核数、内存、磁盘和耗时，尤其核验 300 秒评分上限。"
+      ]
+    },
+    {
+      "scope_id": "check-ihuudp2d-0001-0002",
+      "check_path": "suitability.materials.dependency_feasibility",
+      "paper_id": null,
+      "object_ids": [
+        "check-ihuudp2d-0001-0002"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "按原测试构建路径取得并使用外部数值库、测试框架、Python 科学计算包和编译工具的技术可行性。: 源码固定了部分版本和获取步骤，但没有已安装或成功构建的证据；技术可获得性也不能替代上游 license gate 的 review。",
+      "required_evidence": [
+        "确认 QDLDL、Catch2、Python、NumPy、SciPy、CMake 和编译器的固定来源、版本、实际可用性及离线评分构建方式。",
+        "由调用方继续处理上游 license gate 对外部依赖及拟议用途的未决覆盖。"
+      ]
+    },
+    {
+      "scope_id": "check-ihuudp2d-0001-0002",
+      "check_path": "suitability.task_verification.grading_repeatability",
+      "paper_id": null,
+      "object_ids": [
+        "seq_1"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "seq_1 在固定环境中重复生成、求解与硬评分的实际稳定性。: 输入构造是确定性的，设置和容差可定位；尚无固定依赖后的重复运行、数值波动或评分耗时记录。",
+      "required_evidence": [
+        "固定外部依赖与精度后重复运行原四例和隐藏负控，测状态、误差及 300 秒内的评分耗时。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+# 安装到 configs/budgets.yaml；这是可编辑的初始 CPU 联调预算，不是测量结果。
+# 本文件是一份 profile，不要再包 profiles:；引用必须与 TriagePolicy 完全一致。
+# 数值按每个 workflow scope、各 phase 的总时间/资源峰值解释。
+# 不包含 Codex 调用时间；改额度后请同步升级两份配置里的 profile_ref。
+profile_ref: ale-cpu-manual-v1
+limits:
+  - {phase: setup, resource: cpu_cores, unit: cores, maximum: 8}
+  - {phase: setup, resource: memory, unit: GiB, maximum: 16}
+  - {phase: setup, resource: disk, unit: GiB, maximum: 20}
+  - {phase: setup, resource: wall_time, unit: seconds, maximum: 1800}
+
+  - {phase: experiment, resource: cpu_cores, unit: cores, maximum: 8}
+  - {phase: experiment, resource: memory, unit: GiB, maximum: 16}
+  - {phase: experiment, resource: disk, unit: GiB, maximum: 20}
+  - {phase: experiment, resource: wall_time, unit: seconds, maximum: 3600}
+
+  - {phase: grading, resource: cpu_cores, unit: cores, maximum: 8}
+  - {phase: grading, resource: memory, unit: GiB, maximum: 16}
+  - {phase: grading, resource: disk, unit: GiB, maximum: 20}
+  - {phase: grading, resource: wall_time, unit: seconds, maximum: 300}
