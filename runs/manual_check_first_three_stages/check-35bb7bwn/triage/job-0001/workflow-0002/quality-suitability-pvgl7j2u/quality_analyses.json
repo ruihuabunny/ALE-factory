@@ -1,0 +1,1249 @@
+[
+  {
+    "paper_id": "paper_1",
+    "analysis": {
+      "schema_version": "0.1",
+      "assessment_scope": "固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29 的 workflow_2：以 paper_1 的 OSQP 不可行性证书和终止准则为方法依据，静态核验四组合成 QP 的构造、求解状态断言及论文—代码对应关系。目标是有限范围的功能检查，未指定复现 paper_1 的数值基准。调用方准备正式论文材料失败；本轮另行读到了作者站点提供、带正式发表页眉和 DOI 的版本，并保留材料解析缺口。本轮没有生成数据、构建或运行测试。",
+      "source_reliability": {
+        "source_traceability": {
+          "paper": {
+            "title": "OSQP: an operator splitting solver for quadratic programs",
+            "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+            "doi": "10.1007/s12532-020-00179-2",
+            "arxiv_id": null,
+            "version": "Version of record, published 20 February 2020",
+            "authors": [
+              "Bartolomeo Stellato",
+              "Goran Banjac",
+              "Paul Goulart",
+              "Alberto Bemporad",
+              "Stephen Boyd"
+            ],
+            "publication_venue": "Mathematical Programming Computation",
+            "publication_year": 2020
+          },
+          "repo": {
+            "source_id": "github:69313892",
+            "repo_url": "https://github.com/osqp/osqp",
+            "owner": "osqp",
+            "name": "osqp"
+          },
+          "datasets": [
+            {
+              "dataset_id": "data_2",
+              "dataset": {
+                "name": "OSQP primal and dual infeasibility synthetic test fixtures",
+                "url": null,
+                "persistent_id": null,
+                "version": null
+              },
+              "paper_dataset_alignment": {
+                "status": "pass",
+                "scope": "data_2 与 paper_1 所采用的不可行性证书方法及其引用来源之间的静态关系；不主张四组实例是 paper_1 的数值基准。",
+                "reason": "paper_1 引用的 2019 年不可行性检测论文第 6.1 节给出与脚本相同的参数化 QP、四组参数和可行例参考值。该来源链支持这些夹具用于局部方法检查；manifest 未将 data_2 登记为 paper_1 的原始数据集。",
+                "evidence": [
+                  {
+                    "evidence_id": "p1",
+                    "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                    "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                    "basis": "observed",
+                    "source_version": "2020 年正式发表版本"
+                  },
+                  {
+                    "evidence_id": "p2",
+                    "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1，问题 (32) 及图 1–4",
+                    "summary": "被 paper_1 引用的 2019 年论文列出与快照夹具相同的 P、q、A、界、四组情形及可行例解和目标值；它是另一本论文的材料。",
+                    "basis": "observed",
+                    "source_version": "2019 年作者接受稿"
+                  },
+                  {
+                    "evidence_id": "c2",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              },
+              "repo_dataset_alignment": {
+                "status": "pass",
+                "scope": "data_2 的脚本定义、生成接线与 workflow_2 四个测试实际读取的输入对应关系。",
+                "reason": "测试分别使用脚本定义的四组 A 和上界，并读取生成的数据头文件；此判断限于静态接线，不表示数据已生成或测试已运行。",
+                "evidence": [
+                  {
+                    "evidence_id": "c2",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "c3",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                    "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "c8",
+                    "location": "tests/primal_dual_infeasibility/CMakeLists.txt:1-31；tests/CMakeLists.txt:50-109",
+                    "summary": "CMake 将该生成脚本、生成的 C++ 数据源和测试源编入测试目标。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            }
+          ],
+          "paper_repo_alignment": {
+            "status": "pass",
+            "scope": "paper_1 的 OSQP 项目身份与固定快照中的 QP 求解和不可行性检测组件之间的项目级对应关系。",
+            "reason": "论文说明 OSQP 是作者实现的 C 求解器；快照将该论文列为首选引用，并实现 ADMM 更新及两类不可行性检查。此项目级关系不证明每项实现细节与 2020 年版本相同；具体阈值差异另列。",
+            "evidence": [
+              {
+                "evidence_id": "p3",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 653 页，§7",
+                "summary": "论文称作者将所述方法实现为 C 语言 OSQP 求解器。",
+                "basis": "declared",
+                "source_version": "2020 年正式发表版本"
+              },
+              {
+                "evidence_id": "c1",
+                "location": "CITATION.cff:1-36",
+                "summary": "快照将 Stellato 等人的同题同 DOI 论文列为 OSQP 项目的首选引用。",
+                "basis": "declared",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c4",
+                "location": "src/auxil.c:460-583,808-939",
+                "summary": "源码检查原始与对偶不可行性条件，并将检测结果映射到相应求解状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "dataset_coverage": {
+            "status": "pass",
+            "scope": "workflow_2 为四组局部状态测试所需的 QP 数据依赖识别。",
+            "reason": "当前目标的输入和参考值均由 data_2 对应脚本定义；未发现此局部测试需要 Maros–Mészáros 问题集。生成依赖和许可属于后续材料核验。",
+            "evidence": [
+              {
+                "evidence_id": "c2",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c3",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        "implementation_origin": "author",
+        "implementation_origin_check": {
+          "status": "pass",
+          "scope": "OSQP 项目及当前不可行性检测实现的项目级作者来源。",
+          "reason": "论文作者明确称其实现 OSQP，仓库首选引用对应同一作者群和论文。结论限于项目来源，不认证归档内每次提交的个人作者。",
+          "evidence": [
+            {
+              "evidence_id": "p3",
+              "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 653 页，§7",
+              "summary": "论文称作者将所述方法实现为 C 语言 OSQP 求解器。",
+              "basis": "declared",
+              "source_version": "2020 年正式发表版本"
+            },
+            {
+              "evidence_id": "c1",
+              "location": "CITATION.cff:1-36",
+              "summary": "快照将 Stellato 等人的同题同 DOI 论文列为 OSQP 项目的首选引用。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      },
+      "experiments": [
+        {
+          "experiment_id": "exp_1",
+          "description": "四组二维凸 QP 的局部求解与不可行性检测：可行、原始不可行、对偶不可行及两者均不可行。",
+          "experiment_method": [
+            {
+              "experiment_step_id": "exp_1.step_1",
+              "description": "构造共享 P、q、l，并用 A12/A34 与 u1–u4 形成四组 QP。",
+              "experiment_inputs": [
+                "P=diag(1,0)，q=(1,-1)，l=(0,1,1)",
+                "A12、A34 和 u1–u4"
+              ],
+              "expected_outputs": [
+                "四组待求解 QP 数据和脚本声明的参考标签"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "已给定 P、q、l 和参数化约束",
+                  "action": "按四组 A 与上界组合生成测试输入"
+                }
+              ],
+              "experiment_assumptions": [
+                "P 为半正定矩阵；各上下界定义非空闭凸区间或半无限区间。"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "exp_1 的四组 QP 输入定义及参考值在静态材料中的可定位性。",
+                "reason": "脚本完整列出矩阵、界和标签，所引用的 2019 年方法论文 §6.1 逐项描述同一实例族。",
+                "evidence": [
+                  {
+                    "evidence_id": "c2",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "p2",
+                    "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1，问题 (32) 及图 1–4",
+                    "summary": "被 paper_1 引用的 2019 年论文列出与快照夹具相同的 P、q、A、界、四组情形及可行例解和目标值；它是另一本论文的材料。",
+                    "basis": "observed",
+                    "source_version": "2019 年作者接受稿"
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "experiment_step_id": "exp_1.step_2",
+              "description": "用 OSQP 的线性系统求解、投影和 ADMM 更新处理四组 QP。",
+              "experiment_inputs": [
+                "exp_1.step_1 的 QP",
+                "测试夹具设置：rho=0.1、alpha=1.6、max_iter=2000、eps_abs=eps_rel=1e-5；各测试关闭缩放"
+              ],
+              "expected_outputs": [
+                "求解器迭代、残差、目标值和状态信息"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "QP 数据与求解器设置已提交给 osqp_setup",
+                  "action": "调用 osqp_solve，迭代更新 x、z、y 并检查终止条件"
+                }
+              ],
+              "experiment_assumptions": [
+                "正的步长参数及半正定 P；测试夹具设置与论文图 1–4 的绘图设置不同。"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "局部测试采用的求解步骤、设置和预期求解产物。",
+                "reason": "论文算法、测试夹具设置及求解循环均可定位；参数差异不构成复现 2019 年图的承诺。",
+                "evidence": [
+                  {
+                    "evidence_id": "p1",
+                    "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                    "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                    "basis": "observed",
+                    "source_version": "2020 年正式发表版本"
+                  },
+                  {
+                    "evidence_id": "c5",
+                    "location": "src/auxil.c:160-228；src/osqp_api.c:643-930",
+                    "summary": "源码求解线性系统，更新并投影 x、z、y，计算迭代差分并在求解循环中检查终止条件。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "c7",
+                    "location": "tests/osqp_tester.h:61-88；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:16-118",
+                    "summary": "公共测试夹具设定 rho、alpha、最大迭代和精度；各局部测试覆盖缩放与抛光设置。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "experiment_step_id": "exp_1.step_3",
+              "description": "根据迭代差分检查原始或对偶不可行性条件，并写入求解状态。",
+              "experiment_inputs": [
+                "迭代差分 delta_x、delta_y",
+                "P、q、A、l、u 与不可行性容差"
+              ],
+              "expected_outputs": [
+                "可行实例的 solved 状态，或不可行实例的 primal_infeasible、dual_infeasible 状态"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "残差或迭代差分达到终止检查点",
+                  "action": "检查最优性及两类不可行性判据，更新状态"
+                }
+              ],
+              "experiment_assumptions": [
+                "精确证书充分性适用于本组箱约束凸 QP；有限容差状态是数值判定。"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "两类证书输入、判据和状态产物是否由论文与快照材料明确给出。",
+                "reason": "纸面条件及代码中的 Aᵀδy、支持函数、Pδx、qᵀδx 与衰退锥检查可定位；论文和代码有限精度阈值的差异在对应关系中单列。",
+                "evidence": [
+                  {
+                    "evidence_id": "p1",
+                    "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                    "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                    "basis": "observed",
+                    "source_version": "2020 年正式发表版本"
+                  },
+                  {
+                    "evidence_id": "c4",
+                    "location": "src/auxil.c:460-583,808-939",
+                    "summary": "源码检查原始与对偶不可行性条件，并将检测结果映射到相应求解状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            }
+          ],
+          "method_specification": {
+            "status": "pass",
+            "scope": "exp_1 局部方法的 QP 输入、ADMM 处理、证书判据和状态输出的静态说明。",
+            "reason": "论文和快照给出目标函数、箱约束、迭代与两类终止条件；脚本和测试固定了四组输入。此结论不表示任何状态已实际算出。",
+            "evidence": [
+              {
+                "evidence_id": "p1",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              },
+              {
+                "evidence_id": "c2",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c4",
+                "location": "src/auxil.c:460-583,808-939",
+                "summary": "源码检查原始与对偶不可行性条件，并将检测结果映射到相应求解状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "method_consistency": {
+            "status": "pass",
+            "scope": "exp_1 内部的 QP 构造、四个标签、证书逻辑及混合情形之间的静态自洽性。",
+            "reason": "可行例参考解满足约束和 KKT 条件；第二例约束互斥；第三例有目标下降方向；第四例同时具备约束冲突与下降方向。混合例允许两种不可行状态与其双重性质一致。论文—代码阈值差异属于跨材料对应检查。",
+            "evidence": [
+              {
+                "evidence_id": "i1",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33；https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642 页，式 (12)–(13)",
+                "summary": "由脚本矩阵推导：x=(1,3)、y=(0,-2,1) 满足可行例 KKT 且目标为 -1.5；u2 使 x1+x2=0 与 x1,x2≥1 冲突；A34 下方向 (0,1) 使目标无界下降；u4 另使 x1≤0 与 x1≥1 冲突。",
+                "basis": "inferred",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c3",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "method_rigor": {
+            "status": "pass",
+            "scope": "本组箱约束凸 QP 的证书充分性、迭代差分论证来源和四组参考状态的静态论证。",
+            "reason": "paper_1 给出证书条件并引用专门证明；所引论文定理 5.1 明示箱约束可满足的集合结构假设，且分别处理单类与双重不可行。四组标签还能由输入独立推导。此范围不证明有限精度判定对所有 QP 的误报率或实际迭代能在预算内终止。",
+            "evidence": [
+              {
+                "evidence_id": "p4",
+                "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿，假设 3.1、命题 3.1、定理 5.1",
+                "summary": "被 paper_1 引用的方法论文规定紧凸集与平移凸锥的乘积假设，证明精确证书的充分性，并论证迭代差分极限产生单类或双重不可行证书。",
+                "basis": "observed",
+                "source_version": "2019 年作者接受稿"
+              },
+              {
+                "evidence_id": "i1",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33；https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642 页，式 (12)–(13)",
+                "summary": "由脚本矩阵推导：x=(1,3)、y=(0,-2,1) 满足可行例 KKT 且目标为 -1.5；u2 使 x1+x2=0 与 x1,x2≥1 冲突；A34 下方向 (0,1) 使目标无界下降；u4 另使 x1≤0 与 x1≥1 冲突。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "inconsistent_experiment_steps": []
+        }
+      ],
+      "evaluations": [
+        {
+          "evaluation_id": "eval_1",
+          "description": "以四组 QP 的预期状态为真值断言；可行例另比较原始解、对偶解和目标值。",
+          "experiment_ids": [
+            "exp_1"
+          ],
+          "evaluation_method": [
+            {
+              "evaluation_step_id": "eval_1.step_1",
+              "description": "确定四组实例的预期状态与可行例参考数值。",
+              "experiment_step_ids": [
+                "exp_1.step_1",
+                "exp_1.step_3"
+              ],
+              "evaluation_inputs": [
+                "四组 P、q、A、l、u",
+                "脚本中的 x1、y1、obj_value1 和状态标签"
+              ],
+              "expected_outputs": [
+                "solved、primal_infeasible、dual_infeasible、两类之一的预期断言"
+              ],
+              "evaluation_state_action_pairs": [
+                {
+                  "state": "四组 QP 参数及理论证书条件已给定",
+                  "action": "将每组实例映射到预期状态，可行例另给出参考解和目标值"
+                }
+              ],
+              "evaluation_assumptions": [
+                "混合例同时满足两类不可行性，故不指定唯一状态优先级。"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "eval_1 四组真值和可行例参考值的来源与定义。",
+                "reason": "脚本明示标签；被引用的 2019 年论文 §6.1 逐项给出同一情形；矩阵还能支持独立静态推导。作者论文中的图并非本轮运行结果。",
+                "evidence": [
+                  {
+                    "evidence_id": "p2",
+                    "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1，问题 (32) 及图 1–4",
+                    "summary": "被 paper_1 引用的 2019 年论文列出与快照夹具相同的 P、q、A、界、四组情形及可行例解和目标值；它是另一本论文的材料。",
+                    "basis": "observed",
+                    "source_version": "2019 年作者接受稿"
+                  },
+                  {
+                    "evidence_id": "i1",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33；https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642 页，式 (12)–(13)",
+                    "summary": "由脚本矩阵推导：x=(1,3)、y=(0,-2,1) 满足可行例 KKT 且目标为 -1.5；u2 使 x1+x2=0 与 x1,x2≥1 冲突；A34 下方向 (0,1) 使目标无界下降；u4 另使 x1≤0 与 x1≥1 冲突。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              },
+              "evaluation_step_rigor": {
+                "status": "pass",
+                "scope": "四组参考状态作为局部分类测试真值的适用性。",
+                "reason": "参考状态有解析约束冲突或下降方向支持；混合例的析取断言避免强加证书检测顺序。该步骤不评价一般 QP 的检测覆盖率。",
+                "evidence": [
+                  {
+                    "evidence_id": "i1",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33；https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642 页，式 (12)–(13)",
+                    "summary": "由脚本矩阵推导：x=(1,3)、y=(0,-2,1) 满足可行例 KKT 且目标为 -1.5；u2 使 x1+x2=0 与 x1,x2≥1 冲突；A34 下方向 (0,1) 使目标无界下降；u4 另使 x1≤0 与 x1≥1 冲突。",
+                    "basis": "inferred",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "c3",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                    "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "evaluation_step_id": "eval_1.step_2",
+              "description": "检查设置成功、求解状态；仅在可行例比较 x、y 和目标值。",
+              "experiment_step_ids": [
+                "exp_1.step_2",
+                "exp_1.step_3"
+              ],
+              "evaluation_inputs": [
+                "osqp_setup 返回码、solver->info->status_val",
+                "可行例 solver->solution->x、y 及 info->obj_val"
+              ],
+              "expected_outputs": [
+                "四个测试断言的通过或失败记录"
+              ],
+              "evaluation_state_action_pairs": [
+                {
+                  "state": "求解器返回状态和可行例数值",
+                  "action": "用期望枚举及 TESTS_TOL 比较；混合例允许任一不可行状态"
+                }
+              ],
+              "evaluation_assumptions": [
+                "可行例的解与目标值比较只在 solved 状态断言之后进行。",
+                "TESTS_TOL 在双精度配置为 1e-4，在单精度配置为 1e-3。"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "局部状态、设置成功及可行例数值断言的明确定义。",
+                "reason": "测试源码列出四组状态断言及可行例的三个数值比较，测试头文件给出精度容差。",
+                "evidence": [
+                  {
+                    "evidence_id": "c3",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                    "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "c6",
+                    "location": "tests/osqp_tester.h:11-16",
+                    "summary": "TESTS_TOL 对双精度和单精度分别定义为 1e-4 与 1e-3。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              },
+              "evaluation_step_rigor": {
+                "status": "pass",
+                "scope": "状态断言和条件性数值比较能否检验四个指定实例的局部目标。",
+                "reason": "不可行例只要求相应状态，可行例另要求解与目标值；没有要求不可行例产生有意义的最优解数值。测试未直接检查返回证书向量，故结论限于状态分类。",
+                "evidence": [
+                  {
+                    "evidence_id": "c3",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                    "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            }
+          ],
+          "design_specification": {
+            "status": "pass",
+            "scope": "四组局部状态评估的输入、真值、比较量、设置及预期输出。",
+            "reason": "脚本、测试和夹具设置足以理解每项断言；此目标不包含跨求解器基线或 paper_1 的计时结果。",
+            "evidence": [
+              {
+                "evidence_id": "c2",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c3",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c7",
+                "location": "tests/osqp_tester.h:61-88；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:16-118",
+                "summary": "公共测试夹具设定 rho、alpha、最大迭代和精度；各局部测试覆盖缩放与抛光设置。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_consistency": {
+            "status": "pass",
+            "scope": "四组真值、状态断言和仅对可行例执行的数值比较之间的自洽性。",
+            "reason": "测试的 A/u 组合逐项对应脚本标签；混合例容许任一种不可行状态，与同时存在两类证书的真值相容。",
+            "evidence": [
+              {
+                "evidence_id": "c2",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c3",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "design_rigor": {
+            "status": "pass",
+            "scope": "四个指定实例能否作为不可行性状态检测的有限功能检查。",
+            "reason": "实例覆盖可行、两种单类不可行和双重不可行；参考标签有解析依据，断言处理双重状态的非唯一性。该设计不能支持普遍可靠性、误报率或论文性能基准结论。",
+            "evidence": [
+              {
+                "evidence_id": "p2",
+                "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1，问题 (32) 及图 1–4",
+                "summary": "被 paper_1 引用的 2019 年论文列出与快照夹具相同的 P、q、A、界、四组情形及可行例解和目标值；它是另一本论文的材料。",
+                "basis": "observed",
+                "source_version": "2019 年作者接受稿"
+              },
+              {
+                "evidence_id": "i1",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33；https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642 页，式 (12)–(13)",
+                "summary": "由脚本矩阵推导：x=(1,3)、y=(0,-2,1) 满足可行例 KKT 且目标为 -1.5；u2 使 x1+x2=0 与 x1,x2≥1 冲突；A34 下方向 (0,1) 使目标无界下降；u4 另使 x1≤0 与 x1≥1 冲突。",
+                "basis": "inferred",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c3",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "inconsistent_evaluation_steps": []
+        }
+      ],
+      "experiment_evaluation_alignments": [
+        {
+          "experiment_id": "exp_1",
+          "evaluation_id": "eval_1",
+          "assessment": {
+            "status": "pass",
+            "scope": "exp_1 四组输入及预期求解产物与 eval_1 状态和可行例数值断言的静态对应。",
+            "reason": "每组测试使用相应输入并断言适合该组真值的状态；仅可行组比较解和目标值。该关系不表示程序已经产生预期产物。",
+            "evidence": [
+              {
+                "evidence_id": "c2",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c3",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "paper_code_alignment": {
+        "checks": [
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1",
+            "aspect": "mathematical_formulation",
+            "paper_statement": "paper_1 考虑半正定二次目标和箱型线性约束，并给出两类不可行性证书条件。",
+            "code_observation": "脚本构造半正定 P、线性 q、A12/A34 和箱约束；四组输入落在论文的问题形式内。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p1",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c2",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "四组测试问题是否属于 paper_1 的箱约束凸 QP 方法对象。",
+              "reason": "P=diag(1,0) 半正定，四组上下界均形成论文允许的箱约束。",
+              "evidence": [
+                {
+                  "evidence_id": "p1",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                  "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本"
+                },
+                {
+                  "evidence_id": "c2",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3",
+            "aspect": "mathematical_formulation",
+            "paper_statement": "paper_1 §3.4 的有限精度原始不可行判据允许支持函数值 ≤ εpinf‖δy‖∞；对偶判据允许 qᵀδx ≤ εdinf‖δx‖∞。",
+            "code_observation": "src/auxil.c 对原始判据的支持函数和对偶判据的 qᵀδx 均要求严格 < 0。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p5",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647 页，§3.4",
+                "summary": "论文以不可行性容差乘迭代差分范数作为两类有限精度判据的上界。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c4",
+                "location": "src/auxil.c:460-583,808-939",
+                "summary": "源码检查原始与对偶不可行性条件，并将检测结果映射到相应求解状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "当前采用的两类不可行性检测方法中，论文有限精度阈值与固定快照实现是否逐项相同。",
+              "reason": "两侧对支持函数及 qᵀδx 的阈值明确不同；快照在这两项采用更严格的负值条件。这是阈值规则的静态偏差，尚无证据表明它改变本组四例的状态，也不能上推为论文算法错误。",
+              "evidence": [
+                {
+                  "evidence_id": "p5",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647 页，§3.4",
+                  "summary": "论文以不可行性容差乘迭代差分范数作为两类有限精度判据的上界。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本"
+                },
+                {
+                  "evidence_id": "c4",
+                  "location": "src/auxil.c:460-583,808-939",
+                  "summary": "源码检查原始与对偶不可行性条件，并将检测结果映射到相应求解状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2",
+            "aspect": "computational_algorithm",
+            "paper_statement": "paper_1 算法 1 求解线性系统，更新并投影 x、z、y，再按终止条件判断。",
+            "code_observation": "固定快照的求解循环调用线性系统、变量更新与终止检查，delta_x 和 delta_y 供证书测试使用。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p6",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–646 页，§3、算法 1",
+                "summary": "论文列出线性系统、ADMM 更新、箱投影及终止检查的依赖顺序。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c5",
+                "location": "src/auxil.c:160-228；src/osqp_api.c:643-930",
+                "summary": "源码求解线性系统，更新并投影 x、z、y，计算迭代差分并在求解循环中检查终止条件。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "四组局部测试使用的核心 ADMM 更新顺序与 paper_1 算法结构的静态对应。",
+              "reason": "主要更新和终止调用均可定位；此范围不认证所有后端的数值等价性。",
+              "evidence": [
+                {
+                  "evidence_id": "p6",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–646 页，§3、算法 1",
+                  "summary": "论文列出线性系统、ADMM 更新、箱投影及终止检查的依赖顺序。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本"
+                },
+                {
+                  "evidence_id": "c5",
+                  "location": "src/auxil.c:160-228；src/osqp_api.c:643-930",
+                  "summary": "源码求解线性系统，更新并投影 x、z、y，计算迭代差分并在求解循环中检查终止条件。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1",
+            "aspect": "assumption",
+            "paper_statement": "方法以 P 半正定、约束集合为非空闭凸集及正的算法步长为前提；所引定理另规定适用的集合结构。",
+            "code_observation": "P=diag(1,0)，各箱约束非空；夹具与默认值给出正的 rho、sigma，且 alpha=1.6。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p4",
+                "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿，假设 3.1、命题 3.1、定理 5.1",
+                "summary": "被 paper_1 引用的方法论文规定紧凸集与平移凸锥的乘积假设，证明精确证书的充分性，并论证迭代差分极限产生单类或双重不可行证书。",
+                "basis": "observed",
+                "source_version": "2019 年作者接受稿"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c2",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c7",
+                "location": "tests/osqp_tester.h:61-88；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:16-118",
+                "summary": "公共测试夹具设定 rho、alpha、最大迭代和精度；各局部测试覆盖缩放与抛光设置。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "四组输入及求解设置满足所采用证书论证的显式结构前提。",
+              "reason": "有限区间与半无限区间可分解为紧箱与平移闭凸锥的乘积；P 半正定，步长为正。",
+              "evidence": [
+                {
+                  "evidence_id": "p4",
+                  "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿，假设 3.1、命题 3.1、定理 5.1",
+                  "summary": "被 paper_1 引用的方法论文规定紧凸集与平移凸锥的乘积假设，证明精确证书的充分性，并论证迭代差分极限产生单类或双重不可行证书。",
+                  "basis": "observed",
+                  "source_version": "2019 年作者接受稿"
+                },
+                {
+                  "evidence_id": "c2",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "c7",
+                  "location": "tests/osqp_tester.h:61-88；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:16-118",
+                  "summary": "公共测试夹具设定 rho、alpha、最大迭代和精度；各局部测试覆盖缩放与抛光设置。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2",
+            "aspect": "experiment_setup",
+            "paper_statement": "paper_1 给出可配置的终止精度和算法参数；其所引 2019 年论文图 1–4 使用另一组专门的绘图参数。",
+            "code_observation": "局部测试设 rho=0.1、alpha=1.6、max_iter=2000、eps_abs=eps_rel=1e-5、scaling=0，并按情形设置 polishing。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p7",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647、653 页，§3.4、§7；https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1",
+                "summary": "OSQP 论文描述可配置容差与默认算法参数；被引论文的四图示例使用 alpha=rho=sigma=1。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本；2019 年作者接受稿"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c7",
+                "location": "tests/osqp_tester.h:61-88；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:16-118",
+                "summary": "公共测试夹具设定 rho、alpha、最大迭代和精度；各局部测试覆盖缩放与抛光设置。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "固定 workflow 的功能测试设置与所采用方法的适用性；不检查 2019 年图形的数值复现。",
+              "reason": "测试参数满足方法要求，且当前目标仅检查状态；它们不同于被引论文绘图参数，不能据此宣称图形已复现。",
+              "evidence": [
+                {
+                  "evidence_id": "p7",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647、653 页，§3.4、§7；https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1",
+                  "summary": "OSQP 论文描述可配置容差与默认算法参数；被引论文的四图示例使用 alpha=rho=sigma=1。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本；2019 年作者接受稿"
+                },
+                {
+                  "evidence_id": "c7",
+                  "location": "tests/osqp_tester.h:61-88；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:16-118",
+                  "summary": "公共测试夹具设定 rho、alpha、最大迭代和精度；各局部测试覆盖缩放与抛光设置。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3",
+            "aspect": "output_definition",
+            "paper_statement": "paper_1 将终止产物定义为原始—对偶解或原始、对偶不可行性证书。",
+            "code_observation": "终止检查设置 solved、primal_infeasible 或 dual_infeasible 状态；测试读取这些状态。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p1",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c4",
+                "location": "src/auxil.c:460-583,808-939",
+                "summary": "源码检查原始与对偶不可行性条件，并将检测结果映射到相应求解状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "当前局部测试采用的求解状态是否对应论文的三类终止产物。",
+              "reason": "状态类别与论文的可解、原始不可行、对偶不可行区分一致；本轮测试只断言状态，没有验证返回证书向量。",
+              "evidence": [
+                {
+                  "evidence_id": "p1",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                  "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本"
+                },
+                {
+                  "evidence_id": "c4",
+                  "location": "src/auxil.c:460-583,808-939",
+                  "summary": "源码检查原始与对偶不可行性条件，并将检测结果映射到相应求解状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "metric_definition",
+            "paper_statement": "paper_1 以残差及不可行性判据定义终止类别；可行解的目标为二次目标值。",
+            "code_observation": "局部评估使用状态枚举作分类指标，并仅对可行例用绝对误差比较 x、y 和目标值。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p1",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c3",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "局部功能目标所用状态分类和可行例数值比较的定义对应。",
+              "reason": "测试比较的是论文方法区分的终止类别；数值误差只用于有参考解的可行例。它不测证书残差或一般检测性能。",
+              "evidence": [
+                {
+                  "evidence_id": "p1",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                  "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本"
+                },
+                {
+                  "evidence_id": "c3",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                  "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null,
+            "aspect": "baseline_definition",
+            "paper_statement": null,
+            "code_observation": null,
+            "paper_evidence": [],
+            "code_evidence": [],
+            "assessment": {
+              "status": "not_applicable",
+              "scope": "eval_1 是否需要跨求解器比较基线。",
+              "reason": "固定目标是四个实例的状态功能检查，没有选定 paper_1 的速度、失败率或其他求解器比较结论；此局部评估不需要比较基线。",
+              "evidence": [],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_1",
+            "aspect": "ground_truth",
+            "paper_statement": "paper_1 的 KKT 与两类证书条件提供状态判断依据；其所引论文 §6.1 明确给出这四组实例的预期情形。",
+            "code_observation": "脚本存储四个状态标签、可行例 x=(1,3)、y=(0,-2,1) 和目标 -1.5；测试按相应实例断言。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p2",
+                "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1，问题 (32) 及图 1–4",
+                "summary": "被 paper_1 引用的 2019 年论文列出与快照夹具相同的 P、q、A、界、四组情形及可行例解和目标值；它是另一本论文的材料。",
+                "basis": "observed",
+                "source_version": "2019 年作者接受稿"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c2",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "四组局部断言的参考状态和可行例参考值是否有可核算依据。",
+              "reason": "参数与被引论文实例逐项相符，且可由约束冲突、下降方向和 KKT 条件独立静态核算；不把被引论文的图视为本轮测试结果。",
+              "evidence": [
+                {
+                  "evidence_id": "p2",
+                  "location": "https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1，问题 (32) 及图 1–4",
+                  "summary": "被 paper_1 引用的 2019 年论文列出与快照夹具相同的 P、q、A、界、四组情形及可行例解和目标值；它是另一本论文的材料。",
+                  "basis": "observed",
+                  "source_version": "2019 年作者接受稿"
+                },
+                {
+                  "evidence_id": "c2",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "快照脚本定义 P、q、A12、A34、四组上界、可行例参考解和四个状态标签。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "i1",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33；https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642 页，式 (12)–(13)",
+                  "summary": "由脚本矩阵推导：x=(1,3)、y=(0,-2,1) 满足可行例 KKT 且目标为 -1.5；u2 使 x1+x2=0 与 x1,x2≥1 冲突；A34 下方向 (0,1) 使目标无界下降；u4 另使 x1≤0 与 x1≥1 冲突。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "experiment_setup",
+            "paper_statement": "paper_1 的方法允许设置终止精度；被引实例的发表图使用 alpha=rho=sigma=1。",
+            "code_observation": "测试夹具采用另一组正的算法参数、较紧的 eps_abs/eps_rel，并在各例关闭缩放。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p7",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647、653 页，§3.4、§7；https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1",
+                "summary": "OSQP 论文描述可配置容差与默认算法参数；被引论文的四图示例使用 alpha=rho=sigma=1。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本；2019 年作者接受稿"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c7",
+                "location": "tests/osqp_tester.h:61-88；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:16-118",
+                "summary": "公共测试夹具设定 rho、alpha、最大迭代和精度；各局部测试覆盖缩放与抛光设置。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "局部状态断言的设置是否适用于 paper_1 方法，且其结果解释是否限于当前目标。",
+              "reason": "配置满足算法参数前提；与被引论文绘图配置不同，故不能用本测试结果声称复现图 1–4。",
+              "evidence": [
+                {
+                  "evidence_id": "p7",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647、653 页，§3.4、§7；https://dspace.mit.edu/server/api/core/bitstreams/5de8edee-136f-4de1-a3d0-f9ddc52add4c/content，作者接受稿 §6.1",
+                  "summary": "OSQP 论文描述可配置容差与默认算法参数；被引论文的四图示例使用 alpha=rho=sigma=1。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本；2019 年作者接受稿"
+                },
+                {
+                  "evidence_id": "c7",
+                  "location": "tests/osqp_tester.h:61-88；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:16-118",
+                  "summary": "公共测试夹具设定 rho、alpha、最大迭代和精度；各局部测试覆盖缩放与抛光设置。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "output_definition",
+            "paper_statement": "paper_1 区分最优解与两类不可行性证书作为终止结果。",
+            "code_observation": "测试以 solved、primal_infeasible、dual_infeasible 枚举断言；混合例允许后两者之一。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p1",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                "basis": "observed",
+                "source_version": "2020 年正式发表版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c3",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "评估断言的输出类别与论文方法产物之间的对应。",
+              "reason": "三类状态与论文产物区分相符；混合例可由任一证书触发终止，因此析取断言适当。",
+              "evidence": [
+                {
+                  "evidence_id": "p1",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+                  "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+                  "basis": "observed",
+                  "source_version": "2020 年正式发表版本"
+                },
+                {
+                  "evidence_id": "c3",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                  "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null,
+            "aspect": "reported_result_traceability",
+            "paper_statement": null,
+            "code_observation": null,
+            "paper_evidence": [],
+            "code_evidence": [],
+            "assessment": {
+              "status": "not_applicable",
+              "scope": "eval_1 是否承担 paper_1 某项已报告数值结果的追溯。",
+              "reason": "固定 workflow 的 paper_result_refs 为空，目标是四例状态功能检查。所引 2019 年论文图 1–4 和 paper_1 的完整基准均未被指定为当前结果复现目标。",
+              "evidence": [],
+              "pending_checks": []
+            }
+          }
+        ],
+        "coverage": {
+          "status": "pass",
+          "scope": "exp_1 的五个必查方面、eval_1 的六个必查方面及四组测试入口的静态论文—代码对应检查。",
+          "reason": "必查方面均有对应检查；其中有限精度阈值存在已确认偏差，基线和 paper_1 已报告结果追溯在当前局部目标上确实不适用。覆盖结论不表示这些检查全部通过。",
+          "evidence": [
+            {
+              "evidence_id": "p1",
+              "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+              "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+              "basis": "observed",
+              "source_version": "2020 年正式发表版本"
+            },
+            {
+              "evidence_id": "c3",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+              "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "c4",
+              "location": "src/auxil.c:460-583,808-939",
+              "summary": "源码检查原始与对偶不可行性条件，并将检测结果映射到相应求解状态。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      },
+      "coverage": {
+        "status": "unknown",
+        "scope": "paper_1 在固定 workflow_2 内所需的正式论文材料、方法、数据、评估及实现的整体静态覆盖和来源解析状态。",
+        "reason": "已审查一项实验、一项评估、两者关系及全部必查论文—代码方面，并确认一处有限精度阈值偏差。调用方的 paper_materials 记录仍为 failed；本轮读取的是作者站点提供、页眉和 DOI 指向正式版本的 PDF，尚未由调用方完成正式材料解析及版本同一性确认。上游许可结论仍为 review，未在本轮重算。",
+        "evidence": [
+          {
+            "evidence_id": "p0",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、作者、DOI、发表日期与卷页",
+            "summary": "出版社页面确认所选论文的正式发表身份；页面提供的是订阅内容预览。",
+            "basis": "observed",
+            "source_version": "Version of record, published 20 February 2020"
+          },
+          {
+            "evidence_id": "p1",
+            "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 642–647 页，§2.1、§3.3–3.4；第 668 页，参考文献 [6]",
+            "summary": "带正式发表页眉的 OSQP 论文给出两类不可行性证书和终止准则，并引用 Banjac 等人的不可行性检测论文。",
+            "basis": "observed",
+            "source_version": "2020 年正式发表版本"
+          },
+          {
+            "evidence_id": "c3",
+            "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+            "summary": "四个测试用相应 A、l、u 调用 osqp_setup 和 osqp_solve，断言可行、原始不可行、对偶不可行及两者均不可行的状态。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "调用方需处理 paper_1 的 failed 材料记录，确认作者站点 PDF 与所请求正式版本的材料身份及可用性；不能以本轮独立访问结果静默改写该记录。",
+          "后续执行阶段生成测试数据并运行四个断言，记录实际状态；如要评价证书数值质量，还需另行检查返回向量的证书残差。",
+          "保留上游 license gate 的 review：paper_1 正式版本再分发、data_2 生成数据的使用范围，以及 workflow_2 所需 Catch2 v2.13.6 等外部材料的许可与覆盖仍待调用方处理。"
+        ]
+      }
+    }
+  }
+]

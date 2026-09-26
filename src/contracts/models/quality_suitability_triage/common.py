@@ -39,7 +39,7 @@ CheckStatus = Literal["pass", "fail", "unknown", "not_applicable"]
 TriageDecision = Literal["allow", "review", "reject"]
 
 
-BlockingAction = Literal["review", "reject"]
+BlockingAction = Literal["none", "review", "reject"]
 
 
 DeferredStage = Literal["reproducibility_analysis"]
@@ -105,8 +105,8 @@ class CheckRule(ContractModel):
     """
 
     required: bool = True
-    on_fail: BlockingAction = "reject"
-    on_unknown: Literal["review", "defer"] = "review"
+    on_fail: BlockingAction = "reject" if required == True else "none"
+    on_unknown: Literal["review", "defer"] = "review" if required == True else "defer"
     allow_not_applicable: bool = False
     defer_to: DeferredStage | None = None
 

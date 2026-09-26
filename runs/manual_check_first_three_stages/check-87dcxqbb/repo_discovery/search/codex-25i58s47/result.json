@@ -1,0 +1,288 @@
+{
+  "schema_version": "0.1",
+  "candidates": [
+    {
+      "repo_url": "https://github.com/osqp/osqp",
+      "readme": {
+        "read_status": "read",
+        "summary": "README 将 OSQP 描述为求解凸二次规划问题的数值优化软件，并列出其目标函数和线性约束形式。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "https://github.com/osqp/osqp/blob/master/README.md#L191-L209",
+            "summary": "README 描述 OSQP 求解的二次规划形式，并在引用章节提示使用者引用相关论文。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "code_license": {
+        "read_status": "read",
+        "declarations": [
+          {
+            "license_expression": "Apache-2.0",
+            "applies_to": "该仓库分发的软件",
+            "evidence": [
+              {
+                "evidence_id": "e2",
+                "location": "https://github.com/osqp/osqp/blob/master/LICENSE#L589-L903",
+                "summary": "根目录 LICENSE 包含 Apache License, Version 2.0 全文及软件适用声明；未据此判断其他材料或第三方组件的许可。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          }
+        ],
+        "pending_checks": []
+      },
+      "paper_hints": [
+        {
+          "paper_identity": {
+            "title": "OSQP: an operator splitting solver for quadratic programs",
+            "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+            "doi": "10.1007/s12532-020-00179-2",
+            "arxiv_id": null,
+            "version": "Version of record, 20 February 2020",
+            "authors": [
+              "Bartolomeo Stellato",
+              "Goran Banjac",
+              "Paul Goulart",
+              "Alberto Bemporad",
+              "Stephen Boyd"
+            ],
+            "publication_venue": "Mathematical Programming Computation",
+            "publication_year": 2020
+          },
+          "identity_status": "confirmed",
+          "repo_relation_claim": "README 将本仓库描述为 OSQP 求解器并提示引用相关论文；出版社页面将 OSQP 称为该论文的开源 C 实现。两处声明尚未核验当前仓库版本的实现范围。",
+          "venue_match": {
+            "status": "pass",
+            "reason": "核对该论文的正式发表页面；刊名与指定 venue 一致。",
+            "evidence": [
+              {
+                "evidence_id": "e3",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#article-header",
+                "summary": "出版社页面列出论文标题、五位作者、Mathematical Programming Computation、2020 年卷页信息和 DOI。",
+                "basis": "observed",
+                "source_version": "Version of record, 20 February 2020"
+              }
+            ],
+            "pending_checks": []
+          },
+          "year_match": {
+            "status": "pass",
+            "reason": "同一正式发表版本的出版社引用年份为 2020，属于指定年份集合。",
+            "evidence": [
+              {
+                "evidence_id": "e3",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#article-header",
+                "summary": "出版社页面列出论文标题、五位作者、Mathematical Programming Computation、2020 年卷页信息和 DOI。",
+                "basis": "observed",
+                "source_version": "Version of record, 20 February 2020"
+              }
+            ],
+            "pending_checks": []
+          },
+          "evidence": [
+            {
+              "evidence_id": "e1",
+              "location": "https://github.com/osqp/osqp/blob/master/README.md#L191-L209",
+              "summary": "README 描述 OSQP 求解的二次规划形式，并在引用章节提示使用者引用相关论文。",
+              "basis": "declared",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e3",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#article-header",
+              "summary": "出版社页面列出论文标题、五位作者、Mathematical Programming Computation、2020 年卷页信息和 DOI。",
+              "basis": "observed",
+              "source_version": "Version of record, 20 February 2020"
+            }
+          ],
+          "pending_checks": [
+            "在固定仓库快照上核验本仓库与论文所述实现的具体对应关系。"
+          ]
+        }
+      ],
+      "topic_match": {
+        "status": "pass",
+        "reason": "README 明确描述二次规划求解用途，初步符合 optimisation 主题；仅作主题初筛。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "https://github.com/osqp/osqp/blob/master/README.md#L191-L209",
+            "summary": "README 描述 OSQP 求解的二次规划形式，并在引用章节提示使用者引用相关论文。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "discovery_evidence": [],
+      "scan_scope": [
+        "检查仓库根目录以定位 README.md 和 LICENSE；读取两份文件的页面内容。",
+        "检查 OSQP 论文出版社页面的身份、作者、刊名、卷页、年份及 DOI 元数据；未开展论文正文分析。",
+        "未取得仓库文件对应的完整 commit SHA。"
+      ],
+      "pending_checks": [
+        "调用方需核验仓库身份并在固定快照上重新核对 README、许可文件及论文关联声明。"
+      ]
+    },
+    {
+      "repo_url": "https://github.com/SINTEF/feasibilityjump",
+      "readme": {
+        "read_status": "read",
+        "summary": "README 称仓库包含 Feasibility Jump 的参考 C++ 实现；该方法是混合整数线性规划的原始启发式算法。README 还描述与 FICO Xpress 集成的用途。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "https://github.com/sintef/feasibilityjump/blob/main/README.md#L190-L212",
+            "summary": "README 自称提供 Feasibility Jump 参考 C++ 实现、说明其混合整数线性规划用途，并链接论文页面。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "code_license": {
+        "read_status": "read",
+        "declarations": [
+          {
+            "license_expression": "MIT",
+            "applies_to": "该仓库的软件及相关文档文件",
+            "evidence": [
+              {
+                "evidence_id": "e2",
+                "location": "https://github.com/sintef/feasibilityjump/blob/main/LICENSE#L230-L260",
+                "summary": "根目录 LICENSE 载有 MIT License，条款将对象称为软件及相关文档文件；未据此判断论文、数据或第三方组件的许可。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          }
+        ],
+        "pending_checks": []
+      },
+      "paper_hints": [
+        {
+          "paper_identity": {
+            "title": "Feasibility Jump: an LP-free Lagrangian MIP heuristic",
+            "url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+            "doi": "10.1007/s12532-023-00234-8",
+            "arxiv_id": null,
+            "version": "Version of record, 14 March 2023",
+            "authors": [
+              "Bjørnar Luteberget",
+              "Giorgio Sartor"
+            ],
+            "publication_venue": "Mathematical Programming Computation",
+            "publication_year": 2023
+          },
+          "identity_status": "confirmed",
+          "repo_relation_claim": "README 自称本仓库包含论文所述 Feasibility Jump 的参考 C++ 实现并链接该论文；出版社页面也明确链接此仓库作为代码来源。",
+          "venue_match": {
+            "status": "pass",
+            "reason": "核对该论文的正式发表页面；刊名与指定 venue 一致。",
+            "evidence": [
+              {
+                "evidence_id": "e3",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#article-header",
+                "summary": "出版社页面列出论文标题、两位作者、Mathematical Programming Computation 及第 15 卷信息。",
+                "basis": "observed",
+                "source_version": "Version of record, 14 March 2023"
+              }
+            ],
+            "pending_checks": []
+          },
+          "year_match": {
+            "status": "pass",
+            "reason": "同一正式发表版本的出版社引用年份为 2023，属于指定年份集合。",
+            "evidence": [
+              {
+                "evidence_id": "e3",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#article-header",
+                "summary": "出版社页面列出论文标题、两位作者、Mathematical Programming Computation 及第 15 卷信息。",
+                "basis": "observed",
+                "source_version": "Version of record, 14 March 2023"
+              },
+              {
+                "evidence_id": "e4",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#cite-this-article",
+                "summary": "出版社规范引用信息列出第 15 卷、365–388 页、2023 年、DOI 和 2023 年 3 月 14 日的正式版本日期。",
+                "basis": "observed",
+                "source_version": "Version of record, 14 March 2023"
+              }
+            ],
+            "pending_checks": []
+          },
+          "evidence": [
+            {
+              "evidence_id": "e1",
+              "location": "https://github.com/sintef/feasibilityjump/blob/main/README.md#L190-L212",
+              "summary": "README 自称提供 Feasibility Jump 参考 C++ 实现、说明其混合整数线性规划用途，并链接论文页面。",
+              "basis": "declared",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e3",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#article-header",
+              "summary": "出版社页面列出论文标题、两位作者、Mathematical Programming Computation 及第 15 卷信息。",
+              "basis": "observed",
+              "source_version": "Version of record, 14 March 2023"
+            },
+            {
+              "evidence_id": "e5",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#code-availability",
+              "summary": "出版社页面的代码可用性信息明确指向 https://github.com/SINTEF/feasibilityjump。",
+              "basis": "declared",
+              "source_version": "Version of record, 14 March 2023"
+            }
+          ],
+          "pending_checks": [
+            "在固定仓库快照上核验参考实现与正式发表版本的具体对应关系。"
+          ]
+        }
+      ],
+      "topic_match": {
+        "status": "pass",
+        "reason": "README 明确将 Feasibility Jump 描述为混合整数线性规划启发式方法，初步符合 optimisation 主题；仅作主题初筛。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "https://github.com/sintef/feasibilityjump/blob/main/README.md#L190-L212",
+            "summary": "README 自称提供 Feasibility Jump 参考 C++ 实现、说明其混合整数线性规划用途，并链接论文页面。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "discovery_evidence": [
+        {
+          "evidence_id": "e5",
+          "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#code-availability",
+          "summary": "出版社页面的代码可用性信息明确指向 https://github.com/SINTEF/feasibilityjump。",
+          "basis": "declared",
+          "source_version": "Version of record, 14 March 2023"
+        }
+      ],
+      "scan_scope": [
+        "检查仓库根目录以定位 README.md 和 LICENSE；读取两份文件的页面内容。",
+        "检查 Feasibility Jump 论文出版社页面的身份、作者、刊名、卷页、年份、DOI 及代码链接；未开展论文正文分析。",
+        "未取得仓库文件对应的完整 commit SHA。"
+      ],
+      "pending_checks": [
+        "调用方需核验仓库身份并在固定快照上重新核对 README、许可文件及论文关联声明。"
+      ]
+    }
+  ],
+  "search_scope": [
+    "以 Mathematical Programming Computation、2020–2025 年、optimisation 和给定 seed 为范围进行网页检索。",
+    "检查 seed 仓库与检索发现的论文代码链接；保留两个去重的仓库根 URL，达到 max_candidates=2。",
+    "只读取候选仓库的 README 和许可文件内容；论文侧仅使用出版社页面的发表元数据及代码链接。"
+  ],
+  "pending_checks": [
+    "本轮未系统穷尽该刊物 2020–2025 年全部论文及仓库链接；两项结果均需后续固定快照核验。"
+  ]
+}

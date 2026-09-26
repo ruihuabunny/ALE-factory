@@ -213,10 +213,25 @@ def _check_components(analysis: QualityAnalysis, issues: list[str]) -> None:
         _check_contradictions(
             experiment.inconsistent_experiment_steps,
             step_ids={step.experiment_step_id for step in experiment.experiment_method},
-            status=experiment.method_consistency.status,
+            status=experiment.paper_method_vs_implementation.status,
             path=f"{path}.inconsistent_experiment_steps",
-            check_path=f"{path}.method_consistency", issues=issues,
+            check_path=f"{path}.paper_method_vs_implementation", issues=issues,
         )
+        _check_contradictions(
+            experiment.inconsistent_experiment_steps,
+            step_ids={step.experiment_step_id for step in experiment.experiment_method},
+            status=experiment.paper_method_vs_documentation.status,
+            path=f"{path}.inconsistent_experiment_steps",
+            check_path=f"{path}.paper_method_vs_documentation", issues=issues,
+        )
+        _check_contradictions(
+            experiment.inconsistent_experiment_steps,
+            step_ids={step.experiment_step_id for step in experiment.experiment_method},
+            status=experiment.documentation_vs_implementation.status,
+            path=f"{path}.inconsistent_experiment_steps",
+            check_path=f"{path}.documentation_vs_implementation", issues=issues,
+        )
+
 
     for i, evaluation in enumerate(analysis.evaluations):
         path = f"analysis.evaluations[{i}]"

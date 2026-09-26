@@ -1,0 +1,1862 @@
+{
+  "schema_version": "0.1",
+  "scope_id": "check-87dcxqbb-0001-0002",
+  "execution": {
+    "requirements": [
+      {
+        "requirement_id": "ex_cpu_setup",
+        "kind": "hardware",
+        "phase": "setup",
+        "description": "使用 CPU 构建 builtin 后端及所选不可行性测试。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_backend",
+            "location": "CMakeLists.txt:67-99",
+            "summary": "单元测试默认关闭，代数后端默认 builtin；MKL 和 CUDA 是另列选项。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_cpu_experiment",
+        "kind": "hardware",
+        "phase": "experiment",
+        "description": "在 CPU 上本地生成合成 QP，并用 builtin 后端求解。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_generator",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_backend",
+            "location": "CMakeLists.txt:67-99",
+            "summary": "单元测试默认关闭，代数后端默认 builtin；MKL 和 CUDA 是另列选项。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_cpu_grading",
+        "kind": "hardware",
+        "phase": "grading",
+        "description": "在 CPU 上复核生成夹具的结构性质，并运行所选求解状态检查。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_local_build",
+        "kind": "other",
+        "phase": "setup",
+        "description": "需要本地 Python 数据生成及 C/C++ 构建；拟议隔离测试目标还需确定具体构建接线。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_testdeps",
+            "location": "tests/CMakeLists.txt:4-44",
+            "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_setup_network",
+        "kind": "network",
+        "phase": "setup",
+        "description": "若 QDLDL 与 Catch2 未预先提供，标准 CMake 准备过程需要获取外部源码；是否实际需要联网尚未确定。",
+        "necessity": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_qdldl",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20",
+            "summary": "builtin 后端的 CMake 配置通过 FetchContent 指定 QDLDL v0.1.8。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_testdeps",
+            "location": "tests/CMakeLists.txt:4-44",
+            "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "resource_estimates": [],
+    "cpu_compatibility": {
+      "status": "pass",
+      "scope": "固定合成 QP 的生成、求解和状态评分是否存在符合 require_cpu_only 的静态路径；限于 builtin 后端。",
+      "reason": "生成器和选定测试是本地代码，快照默认提供 builtin 后端。CUDA 选项的存在不使 GPU 成为当前目标的必要条件；尚未测量 CPU 运行表现。",
+      "evidence": [
+        {
+          "evidence_id": "sa_backend",
+          "location": "CMakeLists.txt:67-99",
+          "summary": "单元测试默认关闭，代数后端默认 builtin；MKL 和 CUDA 是另列选项。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_test",
+          "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+          "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "后续确认所选隔离构建确实选用 builtin 后端及可用的 CPU 线性系统求解器。"
+      ]
+    },
+    "code_only_compatibility": {
+      "status": "pass",
+      "scope": "固定 workflow_2 的实验与评分是否需要新的现实物理过程。",
+      "reason": "输入由本地随机数与矩阵运算合成，目标输出是软件求解状态；没有需要重新实施的物理实验。",
+      "evidence": [
+        {
+          "evidence_id": "sa_generator",
+          "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+          "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_test",
+          "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+          "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "runtime_accessibility": {
+      "status": "pass",
+      "scope": "依赖已在 setup 阶段提供时，所选实验和评分代码是否需要运行期登录或实时外部服务。",
+      "reason": "生成、求解和状态断言均为本地操作。FetchContent 的潜在网络需求属于准备阶段；本结论不确认依赖已经取得。",
+      "evidence": [
+        {
+          "evidence_id": "sa_generator",
+          "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+          "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_test",
+          "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+          "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "在后续任务环境中确认所有外部依赖于 setup 阶段预置，实验和评分阶段无需重新获取。"
+      ]
+    },
+    "resource_feasibility": {
+      "status": "unknown",
+      "scope": "固定目标及拟议隔离构建在已解析预算的各阶段 CPU、内存、磁盘和时限内完成的静态可判定性。",
+      "reason": "已知预算为各阶段至多 8 核、16 GiB、20 GiB，setup 1800 秒、experiment 3600 秒、grading 300 秒。源码给出问题规模与迭代上限，但没有对应 CPU 构建、生成、求解或评分的资源测量；共享构建与隔离构建的工作量也不同，不能据规模推断满足时限。",
+      "evidence": [
+        {
+          "evidence_id": "sa_generator",
+          "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+          "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_shared_build",
+          "location": "tests/CMakeLists.txt:53-78,99-120",
+          "summary": "默认测试构建统一生成多组数据，并将多组测试源码及生成源码编入 osqp_tester。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确定隔离构建或共享构建的实际路径，并在 CPU 预算硬件上分别记录 setup、experiment、grading 的时间、峰值内存及磁盘占用。",
+        "核对评分重复运行能否在 300 秒阶段上限内完成。"
+      ]
+    }
+  },
+  "materials": {
+    "requirements": [
+      {
+        "material_id": "mat_data_2_fixture",
+        "kind": "dataset",
+        "name": "data_2 生成后的 P、q、A、l、u 与状态标签夹具",
+        "dataset_id": "data_2",
+        "version_requirement": "由快照 commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29 的生成器定义；生成环境及输出尚未固定",
+        "required_phases": [
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "使用快照内生成器本地生成，并在评分前固定生成文件及环境记录",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "快照中未见生成后的 primal_infeasibility_data.h/.cpp。",
+          "需核对实际严格间隙、各行边界、矩阵内容及 NumPy/SciPy 版本；生成输出的适用条款沿用上游 license review 待查。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_generator",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_codegen",
+            "location": "tests/utils/codegen_utils.py:171-205,429-436",
+            "summary": "生成函数写出测试数据头文件与源码，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_solver_source",
+        "kind": "other",
+        "name": "固定快照中的 OSQP 求解器源码及公开 API",
+        "dataset_id": null,
+        "version_requirement": "commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "调用方提供的 snapshot_root",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "missing_information": [],
+        "evidence": [
+          {
+            "evidence_id": "sa_cert_code",
+            "location": "src/auxil.c:460-511",
+            "summary": "原问题不可行检查计算对偶迭代差的边界符号内积与 Aᵀ 乘积范数条件。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_status",
+            "location": "include/public/osqp_api_constants.h:28-39",
+            "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_test_sources",
+        "kind": "configuration",
+        "name": "所选测试的生成器、设置、测试入口和构建描述",
+        "dataset_id": null,
+        "version_requirement": "commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "调用方提供的 snapshot_root；拟议任务可在此基础上增加独立核验和隔离构建配置",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "现有 CMake 只将所选源码加入共享 osqp_tester；隔离目标尚未提供。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_shared_build",
+            "location": "tests/CMakeLists.txt:53-78,99-120",
+            "summary": "默认测试构建统一生成多组数据，并将多组测试源码及生成源码编入 osqp_tester。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_python",
+        "kind": "runtime",
+        "name": "Python 运行时",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "预置于 CPU 环境或准备阶段安装；具体提供方式未确认",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "未确认目标环境的 Python 版本及是否已预置。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_testdeps",
+            "location": "tests/CMakeLists.txt:4-44",
+            "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_numpy",
+        "kind": "package",
+        "name": "NumPy",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "预置或在准备阶段取得；版本尚未固定",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "未确认可用版本及其与固定生成输出的一致性。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_testdeps",
+            "location": "tests/CMakeLists.txt:4-44",
+            "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_scipy",
+        "kind": "package",
+        "name": "SciPy",
+        "dataset_id": null,
+        "version_requirement": ">=0.17.0，实际兼容版本尚未固定",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "预置或在准备阶段取得",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "CMake 的版本下限不证明现有 NumPy/SciPy 组合可成功生成该夹具。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_testdeps",
+            "location": "tests/CMakeLists.txt:4-44",
+            "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_qdldl",
+        "kind": "package",
+        "name": "QDLDL 源码",
+        "dataset_id": null,
+        "version_requirement": "v0.1.8",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "CMake FetchContent 指向公开仓库；也可在 setup 前预置固定版本",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "missing_information": [
+          "未确认源码已预置、可取得或可成功构建；上游 license review 对该外部依赖的材料适用性仍待补充。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_qdldl",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20",
+            "summary": "builtin 后端的 CMake 配置通过 FetchContent 指定 QDLDL v0.1.8。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_catch2",
+        "kind": "package",
+        "name": "Catch2 测试框架",
+        "dataset_id": null,
+        "version_requirement": "v2.13.6",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "CMake FetchContent 指向公开仓库；也可在 setup 前预置固定版本",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "未确认源码已预置、可取得或可成功构建；上游 license review 对该外部依赖的材料适用性仍待补充。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_testdeps",
+            "location": "tests/CMakeLists.txt:4-44",
+            "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_cmake",
+        "kind": "build_tool",
+        "name": "CMake",
+        "dataset_id": null,
+        "version_requirement": ">=3.18",
+        "required_phases": [
+          "setup",
+          "grading"
+        ],
+        "acquisition_method": "预置于构建环境或准备阶段安装",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "未确认目标环境已提供符合要求的版本。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_cmake_version",
+            "location": "CMakeLists.txt:1-2",
+            "summary": "根构建文件声明 CMake 最低版本为 3.18。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_compilers",
+        "kind": "build_tool",
+        "name": "C 编译器及支持 C++14 的 C++ 编译器",
+        "dataset_id": null,
+        "version_requirement": "C++14；具体编译器版本未固定",
+        "required_phases": [
+          "setup",
+          "grading"
+        ],
+        "acquisition_method": "预置于 CPU 构建环境",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "未确认编译器及标准库的实际版本和可用性。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_testdeps",
+            "location": "tests/CMakeLists.txt:4-44",
+            "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_shared_fixtures",
+        "kind": "dataset",
+        "name": "默认共享 osqp_tester 构建连带生成的其他测试夹具集合",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": [
+          "setup",
+          "grading"
+        ],
+        "acquisition_method": "仅在沿用默认共享构建路径时由其他生成器本地生成；若隔离构建成立则不需要",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "需确认隔离构建是否可用；否则逐项盘点其他夹具、固定身份与版本，并交由调用方补充上游材料和许可处理。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_all_generators",
+            "location": "tests/generate_tests_data.py:3-15",
+            "summary": "统一数据生成入口导入包括所选不可行性测试在内的多组生成器。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_shared_build",
+            "location": "tests/CMakeLists.txt:53-78,99-120",
+            "summary": "默认测试构建统一生成多组数据，并将多组测试源码及生成源码编入 osqp_tester。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "data_availability": {
+      "status": "unknown",
+      "scope": "data_2 的实际生成夹具及可能被共享构建带入的其他数据是否均可获得并对应固定输入。",
+      "reason": "data_2 生成规则可读，但实际文件、生成环境和严格冲突间隙尚未固定。默认构建还会带入其他夹具；隔离方案尚未核实。",
+      "evidence": [
+        {
+          "evidence_id": "sa_generator",
+          "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+          "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_all_generators",
+          "location": "tests/generate_tests_data.py:3-15",
+          "summary": "统一数据生成入口导入包括所选不可行性测试在内的多组生成器。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "生成并固定 data_2 文件，核对其矩阵、各行边界及 l[25]>u[26]。",
+        "验证隔离构建仅需 data_2；若仍使用共享构建，补录其余必要夹具的上游身份与适用条件。"
+      ]
+    },
+    "dependency_feasibility": {
+      "status": "unknown",
+      "scope": "当前范围的 Python 科学计算包、C/C++ 构建工具、QDLDL 和 Catch2 在固定 CPU 环境中的取得及构建可行性。",
+      "reason": "快照说明依赖及部分版本，但本轮未安装或构建；依赖公开获取线索不等于已取得可用版本。",
+      "evidence": [
+        {
+          "evidence_id": "sa_testdeps",
+          "location": "tests/CMakeLists.txt:4-44",
+          "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_qdldl",
+          "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20",
+          "summary": "builtin 后端的 CMake 配置通过 FetchContent 指定 QDLDL v0.1.8。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "核对固定版本依赖的预置或准备阶段获取方式及实际兼容组合。",
+        "明确隔离构建所需源码清单，并沿用上游 license review 对外部软件材料的待查处理。"
+      ]
+    }
+  },
+  "task_construction": {
+    "sequential_milestone_candidates": [
+      {
+        "sequence_id": "seq_1",
+        "objective": "针对固定 data_2 先生成并独立核验具有相同行和严格冲突区间的凸 QP，再以隔离的 CPU 测试目标检查 OSQP 是否报告精确原问题不可行状态。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_2",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null
+          }
+        ],
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "objective": "利用固定生成规则产生 data_2，并实现独立于预期状态标签的结构核验：检查问题维度、凸性、各行合法边界、重复约束行和严格冲突间隙。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_1"
+              },
+              {
+                "paper_id": "paper_2",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_1"
+              },
+              {
+                "paper_id": "paper_2",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_2"
+              },
+              {
+                "paper_id": "paper_2",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_1"
+              }
+            ],
+            "depends_on": [],
+            "inputs": [
+              {
+                "description": "快照中的 data_2 生成规则、数据写出接口及 QP 证书说明。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  },
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_generator",
+                    "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                    "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "sa_cert_doc",
+                    "location": "docs/solver/index.rst:118-133",
+                    "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                    "basis": "declared",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "Python、NumPy 和 SciPy 的实际可用版本及生成环境尚未确认。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_testdeps",
+                    "location": "tests/CMakeLists.txt:4-44",
+                    "summary": "测试配置要求 Python、NumPy、SciPy 至少 0.17.0 和 C++14，并通过 FetchContent 指定 Catch2 v2.13.6。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "fixture",
+                "kind": "dataset",
+                "description": "生成并固定的 data_2 QP 数据与预期状态标签，供下一里程碑实际读取。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  },
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_codegen",
+                    "location": "tests/utils/codegen_utils.py:171-205,429-436",
+                    "summary": "生成函数写出测试数据头文件与源码，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "structural_audit",
+                "kind": "code",
+                "description": "独立检查夹具结构、严格间隙和两行解析不可行证书的核验代码。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  },
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_generator",
+                    "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                    "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "sa_cert_doc",
+                    "location": "docs/solver/index.rst:118-133",
+                    "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                    "basis": "declared",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "所选测试的数据生成接线及其生成输出目录；保留固定种子、规模和冲突构造。",
+              "新增独立夹具结构核验模块；不得以生成器自写的状态标签代替结构真值。"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m1 的已提供定义、允许修改内容、必需产物和结构验收边界。",
+              "reason": "生成规则和数据写出接口可定位，需交付的实际夹具与独立核验代码分别明确；环境取得情况另行待查。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_generator",
+                  "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                  "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_codegen",
+                  "location": "tests/utils/codegen_utils.py:171-205,429-436",
+                  "summary": "生成函数写出测试数据头文件与源码，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "objective": "使所选不可行性测试单独消费 m1 的已核验夹具，在 CPU builtin 后端完成 setup、求解及精确状态断言，并产出可复核状态记录。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_2"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_2"
+              },
+              {
+                "paper_id": "paper_2",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_3"
+              },
+              {
+                "paper_id": "paper_2",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_2"
+              }
+            ],
+            "depends_on": [
+              "seq_1.m1"
+            ],
+            "inputs": [
+              {
+                "description": "m1 生成并经结构核验的 QP 夹具。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "fixture"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_2"
+                  },
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_test",
+                    "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                    "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "m1 的独立结构核验代码必须先确认该夹具具有不可行真值。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "structural_audit"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_cert_doc",
+                    "location": "docs/solver/index.rst:118-133",
+                    "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                    "basis": "declared",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "快照中的求解器 API、现有状态测试及其设置。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  },
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_test",
+                    "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                    "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "仅构建所选测试所需的隔离接线及预置依赖尚未确定。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_shared_build",
+                    "location": "tests/CMakeLists.txt:53-78,99-120",
+                    "summary": "默认测试构建统一生成多组数据，并将多组测试源码及生成源码编入 osqp_tester。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "scoped_runner",
+                "kind": "code",
+                "description": "只编入所选测试与 data_2 的 CPU 构建接线和精确状态回归测试代码。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  },
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_test",
+                    "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                    "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "sa_shared_build",
+                    "location": "tests/CMakeLists.txt:53-78,99-120",
+                    "summary": "默认测试构建统一生成多组数据，并将多组测试源码及生成源码编入 osqp_tester。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "status_result",
+                "kind": "numerical_result",
+                "description": "记录 setup 是否成功、实际后端与求解器 status_val，并给出精确不可行状态断言结果。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  },
+                  {
+                    "paper_id": "paper_2",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_status",
+                    "location": "include/public/osqp_api_constants.h:28-39",
+                    "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "新增或修改仅服务于 workflow_2 的 CMake 测试目标及本地运行接线。",
+              "所选不可行性测试的状态记录与断言逻辑；不得把其他测试夹具列为隐含必需输入。"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m2 的夹具输入、CPU 状态目标、必需代码与结果产物及验收边界。",
+              "reason": "m2 明确消费 m1 夹具，核心判定为 setup 成功且精确状态相等；默认共享构建是否能隔离属于实现可行性待查，不改变任务边界。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_test",
+                  "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                  "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_status",
+                  "location": "include/public/osqp_api_constants.h:28-39",
+                  "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "后续验证隔离目标能否只生成并编入所选夹具及测试。"
+              ]
+            }
+          }
+        ],
+        "final_outputs": [
+          {
+            "milestone_id": "seq_1.m1",
+            "artifact_id": "fixture"
+          },
+          {
+            "milestone_id": "seq_1.m1",
+            "artifact_id": "structural_audit"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "scoped_runner"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "status_result"
+          }
+        ],
+        "completion_criteria": [
+          "固定 data_2 夹具具有 n=50、m=150 的凸 QP 输入、合法单行边界、相同的第 25/26 约束行和严格分离区间；独立结构核验通过。",
+          "隔离的 CPU 测试目标消费 m1 的实际夹具并成功调用 OSQP；状态必须精确等于 OSQP_PRIMAL_INFEASIBLE。",
+          "结果记录可定位所用后端和状态；构建不隐含引入未经登记的其他测试数据。"
+        ],
+        "variant_probes": [
+          {
+            "variant_id": "seq_1.v1",
+            "axis": "interface_contract",
+            "milestone_ids": [
+              "seq_1.m2"
+            ],
+            "proposed_change": "将状态测试接口改为可机器读取的 setup 返回码、solve 返回码和 status_val 三字段记录，并要求任何 API 错误或非精确不可行状态都导致失败。",
+            "expected_agent_work": "修改隔离测试的结果接口与错误传播，在精确不可行、INACCURATE、SOLVED、setup 错误及 solve 错误分支上实现明确判定。",
+            "validity_requirements": [
+              "仍使用固定 data_2 和同一 CPU builtin 求解目标，不改变 QP 或把 INACCURATE 计为精确状态。",
+              "实验与评分阶段保持无登录、无实时服务，并沿用已解析预算；不增加外部材料用途。"
+            ],
+            "verification_idea": "用独立的状态判定桩分别注入 OSQP_NO_ERROR/OSQP_PRIMAL_INFEASIBLE 与错误返回码、SOLVED、OSQP_PRIMAL_INFEASIBLE_INACCURATE；只有两个 API 返回码成功且状态精确匹配时接受，再在固定夹具上执行真实求解。",
+            "feasibility": {
+              "status": "pass",
+              "scope": "seq_1.v1 的接口改动能否在不改变数据、硬件和目标状态的前提下形成可硬判定的静态变体。",
+              "reason": "公开 API 有 solve 返回码，状态枚举区分精确与非精确不可行；改动限定于结果接口和错误传播，具有独立可注入的判定条件。实际构建和运行仍需后续验证。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_status",
+                  "location": "include/public/osqp_api_constants.h:28-39",
+                  "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_solve_api",
+                  "location": "include/public/osqp_api_functions.h:279-295",
+                  "summary": "公开 API 说明 osqp_solve 返回错误码，并将最终状态放在 solver->info。",
+                  "basis": "declared",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "后续在隔离目标上运行注入测试及真实夹具，确认接口改动未影响原状态目标。"
+              ]
+            }
+          },
+          {
+            "variant_id": "seq_1.v2",
+            "axis": "problem_structure",
+            "milestone_ids": [
+              "seq_1.m1",
+              "seq_1.m2"
+            ],
+            "proposed_change": "在相同 n=50、m=150 规模内，将两条冲突的相同约束行改为三条相同约束行，并设置各自合法、至少一对严格分离的区间。",
+            "expected_agent_work": "泛化生成和结构核验逻辑，为新夹具找出分离行对并构造解析证书，再沿用精确状态测试。",
+            "validity_requirements": [
+              "保持 P 半正定、各行 l≤u、至少一对重复行的区间严格分离以及 data_2 合成用途。",
+              "新生成数值需重新核对；不得直接沿用原夹具的状态观察或随机间隙。",
+              "保持 CPU、代码实验、无运行期登录和服务及原预算；变体生成输出的适用条款需纳入上游 review。"
+            ],
+            "verification_idea": "先独立寻找相同且区间分离的一对行 i、j，取 v_i=-1、v_j=1，核对 Aᵀv=0 与 uᵀv₊+lᵀv₋<0；再在新夹具上检查 setup 成功和精确不可行状态。",
+            "feasibility": {
+              "status": "unknown",
+              "scope": "seq_1.v2 的新三行夹具及其 CPU 状态测试在固定材料、预算和授权范围内的可行性。",
+              "reason": "解析真值可以由分离的相同行对构造，但新数值尚未生成，OSQP 精确状态、资源需求及变体输出的适用条件均未核对。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_generator",
+                  "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                  "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_cert_doc",
+                  "location": "docs/solver/index.rst:118-133",
+                  "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                  "basis": "declared",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "生成并核对三行夹具的合法边界和严格间隙，实测固定设置下的精确状态及资源消耗。",
+                "由调用方确认上游材料与许可处理覆盖变体生成输出。"
+              ]
+            }
+          }
+        ],
+        "scope_alignment": {
+          "status": "pass",
+          "scope": "seq_1 是否覆盖固定 workflow_2 的合成不可行 QP 与精确状态测试目标。",
+          "reason": "m1 提供同一 data_2 构造与独立真值核验，m2 检查所选 OSQP 状态；没有引入论文数值基准或其他求解器比较作为目标。",
+          "evidence": [
+            {
+              "evidence_id": "sa_generator",
+              "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+              "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_test",
+              "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+              "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequence_boundary_clarity": {
+          "status": "pass",
+          "scope": "seq_1 的起点、两个里程碑、最终产物及完成标准。",
+          "reason": "起点是固定快照的生成规则和求解器；终点是已核验夹具、隔离测试代码及精确状态结果，完成条件逐项列明。",
+          "evidence": [
+            {
+              "evidence_id": "sa_generator",
+              "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+              "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_test",
+              "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+              "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequential_dependency_clarity": {
+          "status": "pass",
+          "scope": "seq_1.m2 对 seq_1.m1 的实际数据与真值核验依赖。",
+          "reason": "m2 需读取 m1 的生成夹具，且应在结构核验确认矛盾约束后才解释状态结果；这是实际输入与状态依赖。",
+          "evidence": [
+            {
+              "evidence_id": "sa_codegen",
+              "location": "tests/utils/codegen_utils.py:171-205,429-436",
+              "summary": "生成函数写出测试数据头文件与源码，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_test",
+              "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+              "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "substantive_work_potential": {
+          "status": "pass",
+          "scope": "seq_1 的新增独立真值核验和仅针对所选测试的构建、结果接线所需的静态工作内容。",
+          "reason": "现有生成器和状态断言已存在，但原测试不独立核验夹具真值，默认构建也汇入其他数据。实现独立结构核验、隔离接线和可复核状态记录需要推导与实现工作；实际 agent 难度尚未测量。",
+          "evidence": [
+            {
+              "evidence_id": "sa_test",
+              "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+              "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_shared_build",
+              "location": "tests/CMakeLists.txt:53-78,99-120",
+              "summary": "默认测试构建统一生成多组数据，并将多组测试源码及生成源码编入 osqp_tester。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "后续通过任务试做确认隔离接线工作量及目标代码是否存在可直接复制的未隔离答案。"
+          ]
+        },
+        "variant_potential": {
+          "status": "pass",
+          "scope": "seq_1 至少一个允许轴上的具体、可硬判定的静态变体设想。",
+          "reason": "seq_1.v1 在不改变固定 QP 与状态目标的条件下改动结果接口和错误传播，可用返回码与精确状态枚举注入核验；seq_1.v2 仍待查。",
+          "evidence": [
+            {
+              "evidence_id": "sa_status",
+              "location": "include/public/osqp_api_constants.h:28-39",
+              "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_solve_api",
+              "location": "include/public/osqp_api_functions.h:279-295",
+              "summary": "公开 API 说明 osqp_solve 返回错误码，并将最终状态放在 solver->info。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      }
+    ]
+  },
+  "task_verification": [
+    {
+      "sequence_id": "seq_1",
+      "milestones": [
+        {
+          "milestone_id": "seq_1.m1",
+          "target_artifact_ids": [
+            "fixture",
+            "structural_audit"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m1_structural_proof",
+              "kind": "mathematical_property",
+              "description": "对生成数据检查 A[25]=A[26] 且 l[25]>u[26]；取 v[25]=-1、v[26]=1，其余为零，得到 Aᵀv=0 和 uᵀv₊+lᵀv₋=u[26]-l[25]<0。凸性另由 P=PtᵀPt+I 的构造和生成矩阵核验。",
+              "limitations": [
+                "严格负值以实际生成的间隙大于零为条件，尚未观察固定输出。",
+                "此 oracle 证明输入不可行，不证明 OSQP 已报告正确状态。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "sa_generator",
+                  "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                  "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_cert_doc",
+                  "location": "docs/solver/index.rst:118-133",
+                  "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                  "basis": "declared",
+                  "source_version": null
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "重新读取实际 fixture，核对 n=50、m=150、有限数值、各行 l≤u、P 的对称正定性、两约束行相等及严格间隙；浮点矩阵等式采用由数据类型机器精度和矩阵范数确定的容差，严格间隙须超过相应舍入尺度。",
+            "独立计算仅两行非零的解析 v，检查 Aᵀv 的残差和边界符号内积；运行提交的 structural_audit，并用破坏重复行、闭合间隙和非法单行边界的输入确认它能拒绝错误夹具。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "由固定结构夹具制作隐藏副本，分别改变一条重复行、消除严格间隙或制造 l>u；隐藏预期由直接矩阵与边界检查给出，用于检验 structural_audit 的拒绝能力。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 拟用 hard 模式与当前允许的 hard/hybrid 模式集合的符合性。",
+            "reason": "当前 policy 允许 hard；目标产物具有可计算的结构条件和数学真值。",
+            "evidence": [
+              {
+                "evidence_id": "sa_cert_doc",
+                "location": "docs/solver/index.rst:118-133",
+                "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 的 fixture 与 structural_audit 是否有基于当前构造的静态硬判定方法。",
+            "reason": "重复行、间隙、单行边界及解析证书可直接计算；数值矩阵检查的容差可按表示精度与矩阵范数确定。此项不表示 grader 已实现或校准。",
+            "evidence": [
+              {
+                "evidence_id": "sa_generator",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_cert_doc",
+                "location": "docs/solver/index.rst:118-133",
+                "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "实现评分时核对实际数据类型与矩阵尺度，再固定浮点容差和错误样例。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 在已选 hard 模式下是否需要 LLM judge。",
+            "reason": "该模式只使用硬性结构与数学条件，不设 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 在已选 hard 模式下是否需要 hybrid 合并规则。",
+            "reason": "该模式没有软评分分量。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 固定构造的不可行真值能否独立于生成器写入的状态标签取得。",
+            "reason": "相同行与严格分离区间给出显式两行证书；实际输出仍须先检查严格间隙条件。",
+            "evidence": [
+              {
+                "evidence_id": "sa_generator",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_cert_doc",
+                "location": "docs/solver/index.rst:118-133",
+                "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "评分前核对生成数据确实具有正间隙。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "pass",
+            "scope": "仅就 seq_1.m1 的局部结构真值和夹具格式，现有快照参考材料是否足够。",
+            "reason": "生成规则、数据格式和证书形式均可定位；不以尚未取得的 paper_2 正文证明其完整定理或精确停止准则。",
+            "evidence": [
+              {
+                "evidence_id": "sa_codegen",
+                "location": "tests/utils/codegen_utils.py:171-205,429-436",
+                "summary": "生成函数写出测试数据头文件与源码，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_cert_doc",
+                "location": "docs/solver/index.rst:118-133",
+                "summary": "求解器文档给出 Aᵀv=0 与 uᵀv₊+lᵀv₋<0 的原问题不可行证书形式。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hidden_test_feasibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 的结构核验代码能否用隐藏的正反例检查。",
+            "reason": "从同一夹具作单项可控破坏即可生成预期明确的反例；判断仍依据矩阵和边界性质，未沿用论文数值结果。",
+            "evidence": [
+              {
+                "evidence_id": "sa_generator",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续固定隐藏样例及数值容差，验证它们没有落在浮点边界附近。"
+            ]
+          }
+        },
+        {
+          "milestone_id": "seq_1.m2",
+          "target_artifact_ids": [
+            "scoped_runner",
+            "status_result"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m2_exact_status",
+              "kind": "mathematical_property",
+              "description": "m1 已核验的严格冲突约束提供独立不可行真值；本地状态目标由 OSQP_PRIMAL_INFEASIBLE 精确枚举定义。评分运行应自行读取求解器状态，不能只信任提交的结果文本。",
+              "limitations": [
+                "解析不可行真值不保证当前设置和预算内求解器一定报告精确状态；这一运行表现尚未观察。",
+                "状态相等不能证明返回 prim_inf_cert 的数值条件或两篇论文的一般定理。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "sa_generator",
+                  "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                  "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_status",
+                  "location": "include/public/osqp_api_constants.h:28-39",
+                  "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "在隔离 CPU 目标中重新运行 m1 夹具；先要求结构核验通过，再核对 setup 成功、实际调用 osqp_solve，独立读取 status_val 并要求其精确等于 OSQP_PRIMAL_INFEASIBLE。INACCURATE、SOLVED、setup 错误及未调用求解均失败。",
+            "检查 scoped_runner 的构建输入只含所选测试及 data_2，并以可控 API 桩或调用记录检验状态断言不是硬编码报告；结果记录须与评分器实际读取状态一致。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "对状态判定路径注入 INACCURATE、SOLVED、setup 错误或未调用 solve 的情形，预期均为失败；若使用另一隐藏 QP，则必须另行证明其结构真值并校准固定设置下的状态，不直接复用本夹具结果。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m2 拟用 hard 模式与当前允许的 hard/hybrid 模式集合的符合性。",
+            "reason": "当前 policy 允许 hard；精确枚举状态、setup 成功及真实求解调用具有明确判定条件。",
+            "evidence": [
+              {
+                "evidence_id": "sa_test",
+                "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "pass",
+            "scope": "seq_1.m2 的所选夹具、真实求解调用及精确状态目标是否具有静态可描述的硬判定方法。",
+            "reason": "API 调用、setup 断言和精确状态常量均可定位；可由隔离运行及独立读取状态判定。构建与运行成功尚未证明。",
+            "evidence": [
+              {
+                "evidence_id": "sa_test",
+                "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_status",
+                "location": "include/public/osqp_api_constants.h:28-39",
+                "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续实现并验证隔离构建、调用记录及预算内评分运行。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 在已选 hard 模式下是否需要 LLM judge。",
+            "reason": "该模式以实际求解调用、错误条件和精确状态作硬判定。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 在已选 hard 模式下是否需要 hybrid 合并规则。",
+            "reason": "该模式没有软评分分量。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "seq_1.m2 固定夹具的不可行真值和目标状态常量能否分别确定。",
+            "reason": "结构真值来自 m1 的解析冲突证书，状态目标来自公开精确枚举；二者独立于提交的状态文本。实际 OSQP 输出尚未观察。",
+            "evidence": [
+              {
+                "evidence_id": "sa_generator",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_status",
+                "location": "include/public/osqp_api_constants.h:28-39",
+                "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "在实际生成夹具上确认严格间隙，并记录真实求解状态。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "pass",
+            "scope": "仅就 seq_1.m2 的本地 setup、求解和精确状态目标，现有快照参考材料是否充分。",
+            "reason": "测试入口和公开状态枚举足以定义局部状态验收；paper_2 正文未就绪仍限制论文停止准则的逐式核对，不能以本项通过消除上游质量 unknown。",
+            "evidence": [
+              {
+                "evidence_id": "sa_test",
+                "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "sa_status",
+                "location": "include/public/osqp_api_constants.h:28-39",
+                "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "若后续任务要求核对论文精确有限容差准则，须先取得两篇论文对应的固定正文。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 的隐藏错误状态注入及其与实际隔离求解路径的结合。",
+            "reason": "错误枚举的预期判定明确，但可注入的测试接口、独立调用记录及隔离链接尚未实现或验证；不能仅凭设想确认隐藏测试可运行。",
+            "evidence": [
+              {
+                "evidence_id": "sa_status",
+                "location": "include/public/osqp_api_constants.h:28-39",
+                "summary": "公开枚举区分精确的 OSQP_PRIMAL_INFEASIBLE 与 INACCURATE 等其他状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "实现并核验不暴露预期答案的 API 桩或状态判定接口，确认错误注入能覆盖提交代码的实际断言路径。"
+            ]
+          }
+        }
+      ],
+      "protected_artifacts": [
+        "独立评分器的实现、评分阈值与调用记录配置。",
+        "由固定夹具构造的隐藏破坏样例、错误状态注入输入及其预期结果。",
+        "若后续把任务改为重实现生成器或原状态测试，须另行隔离快照中的完整 generate_problem.py、test_primal_infeasibility.cpp、生成物及可读历史。"
+      ],
+      "randomness_controls": [
+        "保留 data_2 的 PCG64(2) 规则，在评分前固定 NumPy/SciPy 版本及生成夹具内容。",
+        "记录 builtin 后端、测试设置与线性系统求解器；对精确状态评分进行重复运行并检查一致性。",
+        "隐藏的错误状态输入使用固定枚举值；结构破坏样例避开浮点容差边界。"
+      ],
+      "grading_repeatability": {
+        "status": "unknown",
+        "scope": "seq_1 的夹具生成、CPU 求解状态与硬评分在重复运行中的稳定性。",
+        "reason": "固定种子只规定随机流起点；生成环境、实际数据、后端行为和重复运行结果均未取得，不能推断评分稳定。",
+        "evidence": [
+          {
+            "evidence_id": "sa_generator",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "固定生成环境与输出后，在目标 CPU 配置上重复生成、求解和评分，记录状态及耗时波动。"
+        ]
+      },
+      "answer_isolation_feasibility": {
+        "status": "unknown",
+        "scope": "seq_1 的隐藏样例、独立评分器和预期结果能否与 agent 可读、可修改材料隔离。",
+        "reason": "原生成器与状态测试作为本候选的现有上下文可读；独立结构核验和隔离构建是新增工作。隐藏评分材料拟存放在 agent 工作区外，但任务包及访问控制尚未创建或核查。",
+        "evidence": [
+          {
+            "evidence_id": "sa_generator",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "构造并审查 agent 输入包和独立 grader 包，确认隐藏输入、预期结果、评分器及其路径和历史均不可从 agent 环境读取。",
+          "若采用重实现变体，另行验证完整原目标实现及生成物已从 agent 可读快照隔离。"
+        ]
+      },
+      "coverage": {
+        "status": "pass",
+        "scope": "seq_1 的两个里程碑及四个必需产物是否均有对应评分分析和目标。",
+        "reason": "m1 的 fixture 与 structural_audit、m2 的 scoped_runner 与 status_result 均列入各自 hard 评分目标；部分评分可执行性和稳定性仍为独立待查命题。",
+        "evidence": [
+          {
+            "evidence_id": "sa_generator",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "本地测试设置求解器、调用 osqp_solve，并断言 setup 成功及状态与预期精确相等；未检查返回证书数值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "coverage": {
+    "status": "unknown",
+    "scope": "固定 workflow_2、paper_1、paper_2 和 data_2 的执行、材料、候选序列及评分静态分析覆盖。",
+    "reason": "已按 paper_id 关联两份质量分析中已识别的实验和评估组件，并提出覆盖生成与精确状态测试的一套两步候选及对应评分分析。data_2 实际文件、隔离构建、外部依赖和资源测量仍未确认；paper_1 的精确证书与停止式、paper_2 的定理及阈值仍缺固定正文核对。上游 license gate 的 review、适用义务及待查项保持原状，尤其是生成数据、外部依赖和共享构建材料。",
+    "evidence": [
+      {
+        "evidence_id": "sa_generator",
+        "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+        "summary": "脚本固定 PCG64(2)、n=50、m=150，构造凸 QP、重复约束行及不可行预期标签；生成数值未在快照中固定。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "sa_shared_build",
+        "location": "tests/CMakeLists.txt:53-78,99-120",
+        "summary": "默认测试构建统一生成多组数据，并将多组测试源码及生成源码编入 osqp_tester。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "sa_paper2_preview",
+        "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y#Abs1",
+        "summary": "出版社可见摘要说明 ADMM 不可行证书和停止准则的方法主题，但页面将正文标为订阅内容预览。",
+        "basis": "observed",
+        "source_version": "Version of record, published 13 August 2019"
+      }
+    ],
+    "pending_checks": [
+      "取得并固定 paper_1 与 paper_2 对应正文，保留质量分析对证书公式、有限容差停止式及 paper_2 适用假设的 unknown，直至逐项核对。",
+      "生成并固定 data_2，核对严格间隙、边界有效性、数值版本及生成输出的上游许可待查事项。",
+      "验证仅含所选测试的构建路径；若必须使用共享 osqp_tester，则逐项识别其他生成夹具并交由调用方补充上游材料、用途与许可检查。",
+      "确认 QDLDL、Catch2、NumPy、SciPy 及构建工具的固定可用版本，并在已解析的各阶段预算上测量资源占用。",
+      "实现前核查评分器和隐藏样例隔离、状态注入测试及重复评分表现。"
+    ]
+  }
+}

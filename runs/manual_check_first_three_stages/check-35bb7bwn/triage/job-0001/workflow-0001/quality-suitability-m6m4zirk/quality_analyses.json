@@ -1,0 +1,1045 @@
+[
+  {
+    "paper_id": "paper_1",
+    "analysis": {
+      "schema_version": "0.1",
+      "assessment_scope": "仅分析 paper_1 对 workflow_1“内置 Maros–Mészáros QP 示例求解”的方法依据：固定快照 examples/osqp_demo.c 选择六个具名内置实例并调用 OSQP，目标是观察单题求解状态、摘要及进程退出状态。该 workflow 未选定论文的具体表格、逐题数值或完整跨求解器基准作为复现结果。本轮是静态材料核验；正式论文预置材料抓取失败，作者托管正式版仅取得可定位的检索片段，未运行示例。",
+      "source_reliability": {
+        "source_traceability": {
+          "paper": {
+            "title": "OSQP: an operator splitting solver for quadratic programs",
+            "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+            "doi": "10.1007/s12532-020-00179-2",
+            "arxiv_id": null,
+            "version": "Version of record, published 20 February 2020",
+            "authors": [
+              "Bartolomeo Stellato",
+              "Goran Banjac",
+              "Paul Goulart",
+              "Alberto Bemporad",
+              "Stephen Boyd"
+            ],
+            "publication_venue": "Mathematical Programming Computation",
+            "publication_year": 2020
+          },
+          "repo": {
+            "source_id": "github:69313892",
+            "repo_url": "https://github.com/osqp/osqp",
+            "owner": "osqp",
+            "name": "osqp"
+          },
+          "datasets": [
+            {
+              "dataset_id": "data_1",
+              "dataset": {
+                "name": "Maros–Mészáros convex quadratic programming problem set",
+                "url": null,
+                "persistent_id": null,
+                "version": null
+              },
+              "paper_dataset_alignment": {
+                "status": "unknown",
+                "scope": "核对论文中的 Maros–Mészáros 问题集与当前六个具名示例的实例级关系。",
+                "reason": "正式论文的检索片段显示其报告该问题集的统计结果，但没有取得足以逐题核对的正式版材料；当前目标也未选定该统计结果。",
+                "evidence": [
+                  {
+                    "evidence_id": "p4",
+                    "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，Fig. 5 与 Table 6（检索索引片段）",
+                    "summary": "作者托管的正式版检索片段将 Maros–Mészáros 问题集用于性能图和 OSQP 统计表；片段不能建立六个内置实例与论文逐题数据的对应。",
+                    "basis": "declared",
+                    "source_version": "2020 年正式发表版本；仅检索片段"
+                  }
+                ],
+                "pending_checks": [
+                  "取得并核对正式论文相关实验节或实例清单，确认六个具名实例是否属于论文所用版本及其处理口径。"
+                ]
+              },
+              "repo_dataset_alignment": {
+                "status": "unknown",
+                "scope": "核对固定快照的六组内置 P、q、A、l、u 与登记问题集的原始实例及转换方式。",
+                "reason": "快照确有六组具名矩阵，入口声称其来自该问题集；原始分发版本、缩放和转换记录未固定，无法确认数值一致。",
+                "evidence": [
+                  {
+                    "evidence_id": "c1",
+                    "location": "examples/osqp_demo.c:82-124",
+                    "summary": "入口将 CVXQP2_S、QPCBLEND、QPTEST、HS21、HS35 和 PRIMALC1 标为 Maros–Mészáros 问题，并选择相应内置数据。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "c2",
+                    "location": "examples/problems/hs21.c:1-113；examples/problems/cvxqp2_s.c:1-49；examples/problems/qpcblend.c:1-44",
+                    "summary": "已读文件包含生成时间、设置、维度和矩阵数据；这些记录本身不证明与外部原件一致。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "固定原始问题集版本，逐项比对六个实例的矩阵、界、缩放及转换记录。"
+                ]
+              }
+            }
+          ],
+          "paper_repo_alignment": {
+            "status": "pass",
+            "scope": "项目及当前 QP 求解方法层面，核对 paper_1 与固定快照的对应；不涵盖发表时版本的逐行等同或论文完整基准。",
+            "reason": "快照首选引用指向该论文，作者页面将 OSQP 软件包链接至本仓库；论文算法片段与快照中的 QP 形式及 ADMM 更新相对应。快照文档明确说明当前 API 已从 v0.6.x 迁至 v1.0。",
+            "evidence": [
+              {
+                "evidence_id": "c3",
+                "location": "CITATION.cff:20-39",
+                "summary": "快照列出与固定论文身份一致的作者、题名、期刊、年份和 DOI。",
+                "basis": "declared",
+                "source_version": null
+              },
+              {
+                "evidence_id": "p1",
+                "location": "https://stanford.edu/~boyd/papers/osqp.html，论文条目与 OSQP software package 链接",
+                "summary": "论文作者页面将正式论文和 osqp/osqp 软件包关联。",
+                "basis": "declared",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c4",
+                "location": "src/osqp_api.c:695-724；src/auxil.c:172-227",
+                "summary": "求解主循环按线性系统、x、z 投影和 y 更新的顺序执行。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c5",
+                "location": "docs/get_started/migration_guide.rst:3-24",
+                "summary": "快照文档声明当前 API 从 v0.6.x 迁移到 v1.0，提示其与论文发表时软件版本存在差异。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "如需超出当前方法层面的版本等同结论，须取得正式论文全文并逐项核对发表时实现与本提交。"
+            ]
+          },
+          "dataset_coverage": {
+            "status": "pass",
+            "scope": "识别 workflow_1 六个具名示例在固定快照中的直接数据依赖。",
+            "reason": "六个入口分支均指向 examples/problems/ 内置矩阵，当前单题调用不需要完整外部问题集。此结论仅关于依赖识别，原始数据身份与一致性仍由数据集对应检查保留为 unknown。",
+            "evidence": [
+              {
+                "evidence_id": "c1",
+                "location": "examples/osqp_demo.c:82-124",
+                "summary": "入口将 CVXQP2_S、QPCBLEND、QPTEST、HS21、HS35 和 PRIMALC1 标为 Maros–Mészáros 问题，并选择相应内置数据。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c2",
+                "location": "examples/problems/hs21.c:1-113；examples/problems/cvxqp2_s.c:1-49；examples/problems/qpcblend.c:1-44",
+                "summary": "已读文件包含生成时间、设置、维度和矩阵数据；这些记录本身不证明与外部原件一致。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        "implementation_origin": "author",
+        "implementation_origin_check": {
+          "status": "pass",
+          "scope": "核对 OSQP 项目层面的实现来源身份。",
+          "reason": "论文作者页面直接关联 OSQP 软件包，快照引用同一论文，足以支持项目层面的作者实现来源；不据此认证固定提交的每位贡献者。",
+          "evidence": [
+            {
+              "evidence_id": "p1",
+              "location": "https://stanford.edu/~boyd/papers/osqp.html，论文条目与 OSQP software package 链接",
+              "summary": "论文作者页面将正式论文和 osqp/osqp 软件包关联。",
+              "basis": "declared",
+              "source_version": null
+            },
+            {
+              "evidence_id": "c3",
+              "location": "CITATION.cff:20-39",
+              "summary": "快照列出与固定论文身份一致的作者、题名、期刊、年份和 DOI。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      },
+      "experiments": [
+        {
+          "experiment_id": "exp_1",
+          "description": "对六个具名内置凸 QP 实例，按论文所述 OSQP 方法建立问题、执行 ADMM 求解并产生状态及求解信息。",
+          "experiment_method": [
+            {
+              "experiment_step_id": "exp_1.step_1",
+              "description": "按命令行问题名选取内置 QP 数据和设置。",
+              "experiment_inputs": [
+                "明确的问题名：cvxqp2_s、qpcblend、qptest、hs21、hs35 或 primalc1",
+                "相应文件中的 P、q、A、l、u 与 OSQPSettings"
+              ],
+              "expected_outputs": [
+                "交给 osqp_setup 的 QP 矩阵、界、维度及设置"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "入口收到匹配六个具名分支之一的参数",
+                  "action": "PREMADE_PROBLEM 选取对应内置数据和设置"
+                }
+              ],
+              "experiment_assumptions": [
+                "所选矩阵和界表达拟求解的凸 QP；外部原件一致性尚未证实。",
+                "调用须提供明确的问题名；无参数路径读取未初始化的 problem_name。"
+              ],
+              "missing_information": [
+                "六个内置实例的原始问题版本及转换记录。"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "明确问题名路径中的输入选择、矩阵参数和设置传递。",
+                "reason": "入口分支、内置矩阵及设置传递均可定位；不证明外部数据同一性。",
+                "evidence": [
+                  {
+                    "evidence_id": "c1",
+                    "location": "examples/osqp_demo.c:82-124",
+                    "summary": "入口将 CVXQP2_S、QPCBLEND、QPTEST、HS21、HS35 和 PRIMALC1 标为 Maros–Mészáros 问题，并选择相应内置数据。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "c2",
+                    "location": "examples/problems/hs21.c:1-113；examples/problems/cvxqp2_s.c:1-49；examples/problems/qpcblend.c:1-44",
+                    "summary": "已读文件包含生成时间、设置、维度和矩阵数据；这些记录本身不证明与外部原件一致。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "experiment_step_id": "exp_1.step_2",
+              "description": "建立 QP 后迭代求解：线性系统、松弛更新、区间投影及对偶更新。",
+              "experiment_inputs": [
+                "选定的 P、q、A、l、u",
+                "rho、sigma、alpha、缩放、抛光及终止设置"
+              ],
+              "expected_outputs": [
+                "求解器状态、迭代变量和求解信息"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "osqp_setup 成功并建立求解器",
+                  "action": "osqp_solve 依次更新 x、z、y，并检查终止条件"
+                }
+              ],
+              "experiment_assumptions": [
+                "P 为半正定；sigma 与 rho 为正，alpha 在 (0,2) 内。",
+                "示例强制 rho=1 且禁用自适应 rho；这属于当前局部调用设置。"
+              ],
+              "missing_information": [
+                "正式论文完整推导与该快照数值后端的逐项版本比较尚未完成。"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "当前调用所需的核心更新顺序、参数位置及预期求解器产物。",
+                "reason": "论文 Algorithm 1 的可定位片段和快照求解循环共同说明核心操作；正式版全文读取缺口影响严谨性与完整版本核验。",
+                "evidence": [
+                  {
+                    "evidence_id": "p2",
+                    "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                    "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                    "basis": "declared",
+                    "source_version": "2020 年正式发表版本；仅检索片段"
+                  },
+                  {
+                    "evidence_id": "c4",
+                    "location": "src/osqp_api.c:695-724；src/auxil.c:172-227",
+                    "summary": "求解主循环按线性系统、x、z 投影和 y 更新的顺序执行。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "c6",
+                    "location": "examples/osqp_demo.c:143-167,186-203",
+                    "summary": "示例设置缩放、抛光、固定 rho 与禁用自适应 rho，调用 setup、solve，并返回 API exitflag。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            }
+          ],
+          "method_specification": {
+            "status": "pass",
+            "scope": "说明当前单题示例所采用的 QP 输入、核心 ADMM 操作、参数前提和预期求解器输出。",
+            "reason": "QP 形式、Algorithm 1 核心步骤和示例入口的参数传递均有可定位材料；结论限于方法说明。",
+            "evidence": [
+              {
+                "evidence_id": "p2",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                "basis": "declared",
+                "source_version": "2020 年正式发表版本；仅检索片段"
+              },
+              {
+                "evidence_id": "c7",
+                "location": "docs/solver/index.rst:4-19；examples/osqp_demo.c:17-28,186-190",
+                "summary": "快照文档给出半正定 QP 形式；示例把 P、q、A、l、u 及维度交给 osqp_setup。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "method_consistency": {
+            "status": "fail",
+            "scope": "核对当前算法更新在论文 Algorithm 1 与快照求解器说明之间的一致性。",
+            "reason": "快照文档的简写更新把投影输入写成旧迭代的 z-tilde，且未写入 Algorithm 1 使用的松弛项；两者在同一迭代条件下不能作为同一更新式。源码所读片段按新 z-tilde 和松弛系数更新，因此已确认的问题限定为该文档表述，不上推为求解器实现错误。",
+            "evidence": [
+              {
+                "evidence_id": "p2",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                "basis": "declared",
+                "source_version": "2020 年正式发表版本；仅检索片段"
+              },
+              {
+                "evidence_id": "c8",
+                "location": "docs/solver/index.rst:25-35",
+                "summary": "快照文档的 z 更新显示对旧迭代 z-tilde 的投影，未列出 alpha 松弛；同段的 y 更新使用新迭代 z-tilde。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c4",
+                "location": "src/osqp_api.c:695-724；src/auxil.c:172-227",
+                "summary": "求解主循环按线性系统、x、z 投影和 y 更新的顺序执行。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "method_rigor": {
+            "status": "unknown",
+            "scope": "核验当前凸 QP 求解方法的适用假设与收敛论证是否支持这六个实例的解释。",
+            "reason": "正式版片段给出算法及收敛论证的开头，但预置正式论文材料获取失败；六组内置数据的半正定性和原件转换也未逐项核算，尚不能完成该严谨性命题。",
+            "evidence": [
+              {
+                "evidence_id": "p3",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.3（检索索引片段）",
+                "summary": "正式版片段称可解问题的残差收敛论证引用先前命题；片段不足以审查完整条件和证明。",
+                "basis": "declared",
+                "source_version": "2020 年正式发表版本；仅检索片段"
+              }
+            ],
+            "pending_checks": [
+              "取得正式版完整 §3.1–3.3，核查引用命题、参数和数据适用条件。",
+              "静态核算六组内置 P 的半正定性、界有效性及数据转换。"
+            ]
+          },
+          "inconsistent_experiment_steps": [
+            {
+              "left": {
+                "step_id": "exp_1.step_2",
+                "aspect": "computational_algorithm",
+                "statement": "论文 Algorithm 1 在第 k+1 次 z 投影中使用新计算的 z-tilde，并加入 alpha 松弛项。",
+                "evidence": [
+                  {
+                    "evidence_id": "p2",
+                    "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                    "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                    "basis": "declared",
+                    "source_version": "2020 年正式发表版本；仅检索片段"
+                  }
+                ]
+              },
+              "right": {
+                "step_id": "exp_1.step_2",
+                "aspect": "computational_algorithm",
+                "statement": "快照求解器文档的简写 z 投影式使用旧迭代 z-tilde，且未列出 alpha 松弛。",
+                "evidence": [
+                  {
+                    "evidence_id": "c8",
+                    "location": "docs/solver/index.rst:25-35",
+                    "summary": "快照文档的 z 更新显示对旧迭代 z-tilde 的投影，未列出 alpha 松弛；同段的 y 更新使用新迭代 z-tilde。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              "reason": "两式描述同一轮 z 更新，迭代下标及松弛操作不同；当前证据将冲突定位于快照文档。"
+            }
+          ]
+        }
+      ],
+      "evaluations": [
+        {
+          "evaluation_id": "eval_1",
+          "description": "对每个明确指定的内置问题，观察求解状态、打印摘要中的目标值与残差，以及进程退出状态；不与论文性能表或其他求解器作比较。",
+          "experiment_ids": [
+            "exp_1"
+          ],
+          "evaluation_method": [
+            {
+              "evaluation_step_id": "eval_1.step_1",
+              "description": "区分设置或 API 错误与求解器报告的求解状态。",
+              "experiment_step_ids": [
+                "exp_1.step_1",
+                "exp_1.step_2"
+              ],
+              "evaluation_inputs": [
+                "明确的问题名",
+                "osqp_setup、osqp_solve 的 exitflag",
+                "打印摘要中的 status"
+              ],
+              "expected_outputs": [
+                "每题的求解状态及进程退出状态"
+              ],
+              "evaluation_state_action_pairs": [
+                {
+                  "state": "示例已调用 setup 与 solve",
+                  "action": "记录 API exitflag 与求解器 status，分别解释两者"
+                }
+              ],
+              "evaluation_assumptions": [
+                "启用打印时可读取状态；进程退出码 0 本身不代表求解状态为 solved。"
+              ],
+              "missing_information": [
+                "当前材料未给出六题独立核定的期望求解状态。"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "定义局部观察中的状态来源及其与进程退出码的区别。",
+                "reason": "入口返回 API exitflag，求解器另行打印 status；二者的来源和解释可静态定位。",
+                "evidence": [
+                  {
+                    "evidence_id": "c9",
+                    "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                    "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              },
+              "evaluation_step_rigor": {
+                "status": "pass",
+                "scope": "用状态和 API 退出值描述单题调用结果，不以退出值代替求解成功。",
+                "reason": "这种分开记录适用于当前观察目标；若要判定数学答案正确，还需独立参考值。",
+                "evidence": [
+                  {
+                    "evidence_id": "c9",
+                    "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                    "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "evaluation_step_id": "eval_1.step_2",
+              "description": "在求解摘要可用时读取目标值、原始与对偶残差及迭代信息，并结合状态解释。",
+              "experiment_step_ids": [
+                "exp_1.step_2"
+              ],
+              "evaluation_inputs": [
+                "求解器状态",
+                "obj_val、prim_res、dual_res 和迭代数"
+              ],
+              "expected_outputs": [
+                "每题可用的求解摘要；失败或不可行状态仍有明确状态记录"
+              ],
+              "evaluation_state_action_pairs": [
+                {
+                  "state": "求解器更新 info 并允许打印",
+                  "action": "读取摘要和页脚，并按状态解释数值"
+                }
+              ],
+              "evaluation_assumptions": [
+                "目标值不能在所有失败或不可行状态下当作有限最优值。"
+              ],
+              "missing_information": [
+                "没有六题独立的参考最优值或误差阈值。"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "定位当前快照可供局部观察的残差、目标及状态输出。",
+                "reason": "源码计算原始、对偶残差并按状态打印摘要；这是预期可观察量，非本轮测量值。",
+                "evidence": [
+                  {
+                    "evidence_id": "c10",
+                    "location": "src/auxil.c:732-744,899-944；src/util.c:193-227,263-295",
+                    "summary": "源码计算残差和目标，区分 solved、不可行等状态；打印摘要及页脚时状态决定目标值的解释。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              },
+              "evaluation_step_rigor": {
+                "status": "pass",
+                "scope": "以状态、残差和有条件的目标值描述单题求解行为。",
+                "reason": "残差与状态适合解释局部求解过程；不可行或失败时不要求有限最优目标值。",
+                "evidence": [
+                  {
+                    "evidence_id": "c10",
+                    "location": "src/auxil.c:732-744,899-944；src/util.c:193-227,263-295",
+                    "summary": "源码计算残差和目标，区分 solved、不可行等状态；打印摘要及页脚时状态决定目标值的解释。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            }
+          ],
+          "design_specification": {
+            "status": "pass",
+            "scope": "说明当前观察性评估的输入、状态、摘要数值和输出解释。",
+            "reason": "代码明确提供逐题状态、退出值、残差及有条件的目标值；没有设定论文基准比较或答案正确性判据。",
+            "evidence": [
+              {
+                "evidence_id": "c9",
+                "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c10",
+                "location": "src/auxil.c:732-744,899-944；src/util.c:193-227,263-295",
+                "summary": "源码计算残差和目标，区分 solved、不可行等状态；打印摘要及页脚时状态决定目标值的解释。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_consistency": {
+            "status": "pass",
+            "scope": "核对本局部评估中状态、进程退出值和摘要数值的静态解释是否自洽。",
+            "reason": "设计分别记录 API 退出值与求解状态，且只按适用状态解释目标值；未发现同一条件下的评估陈述冲突。",
+            "evidence": [
+              {
+                "evidence_id": "c9",
+                "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "design_rigor": {
+            "status": "pass",
+            "scope": "判断状态、残差与有条件目标值能否支持固定 workflow 的单题行为观察。",
+            "reason": "这些量足以描述每次调用的求解报告及失败情形；本结论不证明状态正确、解最优或论文性能结果复现。",
+            "evidence": [
+              {
+                "evidence_id": "c10",
+                "location": "src/auxil.c:732-744,899-944；src/util.c:193-227,263-295",
+                "summary": "源码计算残差和目标，区分 solved、不可行等状态；打印摘要及页脚时状态决定目标值的解释。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "inconsistent_evaluation_steps": []
+        }
+      ],
+      "experiment_evaluation_alignments": [
+        {
+          "experiment_id": "exp_1",
+          "evaluation_id": "eval_1",
+          "assessment": {
+            "status": "pass",
+            "scope": "核对 exp_1 的单题求解产物与 eval_1 的状态、摘要及退出值输入。",
+            "reason": "示例执行产生所需 API 退出值，求解器信息及打印路径提供状态和摘要；按状态解释数值可覆盖固定目标。",
+            "evidence": [
+              {
+                "evidence_id": "c9",
+                "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c10",
+                "location": "src/auxil.c:732-744,899-944；src/util.c:193-227,263-295",
+                "summary": "源码计算残差和目标，区分 solved、不可行等状态；打印摘要及页脚时状态决定目标值的解释。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "paper_code_alignment": {
+        "checks": [
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1",
+            "aspect": "mathematical_formulation",
+            "paper_statement": "论文研究半正定二次目标及线性约束的凸 QP。",
+            "code_observation": "快照文档采用 1/2 xᵀPx+qᵀx、l≤Ax≤u；示例将对应数组交给 osqp_setup。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p5",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                "summary": "出版社摘要声明论文提出用于凸二次规划的 ADMM 求解器。",
+                "basis": "declared",
+                "source_version": "Version of record, published 20 February 2020"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c7",
+                "location": "docs/solver/index.rst:4-19；examples/osqp_demo.c:17-28,186-190",
+                "summary": "快照文档给出半正定 QP 形式；示例把 P、q、A、l、u 及维度交给 osqp_setup。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "论文方法的凸 QP 形式与示例输入接口的对应。",
+              "reason": "目标函数及约束类别相符；不证明六组实际矩阵均满足半正定假设。",
+              "evidence": [
+                {
+                  "evidence_id": "p5",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                  "summary": "出版社摘要声明论文提出用于凸二次规划的 ADMM 求解器。",
+                  "basis": "declared",
+                  "source_version": "Version of record, published 20 February 2020"
+                },
+                {
+                  "evidence_id": "c7",
+                  "location": "docs/solver/index.rst:4-19；examples/osqp_demo.c:17-28,186-190",
+                  "summary": "快照文档给出半正定 QP 形式；示例把 P、q、A、l、u 及维度交给 osqp_setup。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2",
+            "aspect": "computational_algorithm",
+            "paper_statement": "Algorithm 1 使用拟定线性系统、松弛、区间投影及对偶更新。",
+            "code_observation": "主循环及辅助函数依次执行相应更新，z 更新使用新 z-tilde 和 alpha。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p2",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                "basis": "declared",
+                "source_version": "2020 年正式发表版本；仅检索片段"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c4",
+                "location": "src/osqp_api.c:695-724；src/auxil.c:172-227",
+                "summary": "求解主循环按线性系统、x、z 投影和 y 更新的顺序执行。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "当前调用采用的核心 ADMM 更新顺序与论文 Algorithm 1 的对应。",
+              "reason": "所读源码步骤与可定位的论文算法片段相符；未审计线性系统后端的全部数值细节。",
+              "evidence": [
+                {
+                  "evidence_id": "p2",
+                  "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                  "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                  "basis": "declared",
+                  "source_version": "2020 年正式发表版本；仅检索片段"
+                },
+                {
+                  "evidence_id": "c4",
+                  "location": "src/osqp_api.c:695-724；src/auxil.c:172-227",
+                  "summary": "求解主循环按线性系统、x、z 投影和 y 更新的顺序执行。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2",
+            "aspect": "assumption",
+            "paper_statement": "Algorithm 1 要求 rho、sigma 为正，alpha 属于 (0,2)，并用于凸 QP。",
+            "code_observation": "示例设 rho=1；设置结构包含 sigma、alpha，快照校验其取值条件；六组 P 未独立核算。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p2",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                "basis": "declared",
+                "source_version": "2020 年正式发表版本；仅检索片段"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c11",
+                "location": "examples/osqp_demo.c:163-167；src/auxil.c:1091-1110；examples/problems/hs21.c:11-44",
+                "summary": "示例固定 rho=1；源码检查 rho、sigma、alpha 的合法范围；内置设置包含具体值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "unknown",
+              "scope": "核对六个具名问题及实际设置是否满足当前论文方法的适用前提。",
+              "reason": "参数校验路径可见，但六组 P 的半正定性及内置数据转换尚未逐项核算。",
+              "evidence": [
+                {
+                  "evidence_id": "p2",
+                  "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                  "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                  "basis": "declared",
+                  "source_version": "2020 年正式发表版本；仅检索片段"
+                },
+                {
+                  "evidence_id": "c11",
+                  "location": "examples/osqp_demo.c:163-167；src/auxil.c:1091-1110；examples/problems/hs21.c:11-44",
+                  "summary": "示例固定 rho=1；源码检查 rho、sigma、alpha 的合法范围；内置设置包含具体值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "逐项核算六组内置 P 的半正定性，并检查界和设置的有效取值。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1",
+            "aspect": "experiment_setup",
+            "paper_statement": null,
+            "code_observation": "示例选择六组内置矩阵，强制 rho=1 并禁用自适应 rho；这不是论文完整基准入口。",
+            "paper_evidence": [],
+            "code_evidence": [
+              {
+                "evidence_id": "c6",
+                "location": "examples/osqp_demo.c:143-167,186-203",
+                "summary": "示例设置缩放、抛光、固定 rho 与禁用自适应 rho，调用 setup、solve，并返回 API exitflag。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "unknown",
+              "scope": "核对当前六个内置实例与论文中适用的问题设置；不要求匹配论文完整性能基准。",
+              "reason": "代码侧设置已定位；正式论文相关设置及逐题关系未从完整正式版取得，无法作双边判断。",
+              "evidence": [
+                {
+                  "evidence_id": "c6",
+                  "location": "examples/osqp_demo.c:143-167,186-203",
+                  "summary": "示例设置缩放、抛光、固定 rho 与禁用自适应 rho，调用 setup、solve，并返回 API exitflag。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得正式论文相关实例与设置说明，确认哪些条件适用于这些内置问题。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2",
+            "aspect": "output_definition",
+            "paper_statement": "论文算法产生迭代变量，并以终止条件结束。",
+            "code_observation": "求解器保存状态、解和残差信息；示例另返回 API exitflag。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p2",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                "basis": "declared",
+                "source_version": "2020 年正式发表版本；仅检索片段"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c9",
+                "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "方法的迭代终止产物与当前快照状态、解信息的概念对应。",
+              "reason": "代码保留算法终止信息；进程退出码属于 API 调用结果，不能替代论文方法的求解状态。",
+              "evidence": [
+                {
+                  "evidence_id": "p2",
+                  "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+                  "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+                  "basis": "declared",
+                  "source_version": "2020 年正式发表版本；仅检索片段"
+                },
+                {
+                  "evidence_id": "c9",
+                  "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                  "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "metric_definition",
+            "paper_statement": "论文方法使用原始和对偶残差判断收敛。",
+            "code_observation": "快照计算 prim_res、dual_res，并在终止检查中与容差比较。",
+            "paper_evidence": [
+              {
+                "evidence_id": "p3",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.3（检索索引片段）",
+                "summary": "正式版片段称可解问题的残差收敛论证引用先前命题；片段不足以审查完整条件和证明。",
+                "basis": "declared",
+                "source_version": "2020 年正式发表版本；仅检索片段"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "c12",
+                "location": "docs/solver/index.rst:62-90；src/auxil.c:732-744,850-875",
+                "summary": "快照定义原始与对偶残差，源码更新其数值并按容差检查。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "当前局部评估所用残差类别与论文收敛判断的对应。",
+              "reason": "论文片段与代码均涉及原始和对偶残差；正式版完整容差公式的逐项等同仍超出此项已核对范围。",
+              "evidence": [
+                {
+                  "evidence_id": "p3",
+                  "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.3（检索索引片段）",
+                  "summary": "正式版片段称可解问题的残差收敛论证引用先前命题；片段不足以审查完整条件和证明。",
+                  "basis": "declared",
+                  "source_version": "2020 年正式发表版本；仅检索片段"
+                },
+                {
+                  "evidence_id": "c12",
+                  "location": "docs/solver/index.rst:62-90；src/auxil.c:732-744,850-875",
+                  "summary": "快照定义原始与对偶残差，源码更新其数值并按容差检查。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null,
+            "aspect": "baseline_definition",
+            "paper_statement": null,
+            "code_observation": null,
+            "paper_evidence": [],
+            "code_evidence": [],
+            "assessment": {
+              "status": "not_applicable",
+              "scope": "检查当前单题行为观察是否需要跨求解器比较基线。",
+              "reason": "固定 workflow 未选定论文性能比较，当前评估只观察本求解器每题的状态和摘要，因此无比较基线命题。",
+              "evidence": [],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null,
+            "aspect": "ground_truth",
+            "paper_statement": null,
+            "code_observation": null,
+            "paper_evidence": [],
+            "code_evidence": [],
+            "assessment": {
+              "status": "not_applicable",
+              "scope": "检查当前描述性单题行为观察是否声明独立真值比较。",
+              "reason": "当前目标未要求判定六题答案的数学正确性或与参考最优值比较；若后续目标增加正确性断言，需要另行确定真值及阈值。",
+              "evidence": [],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_1",
+            "aspect": "experiment_setup",
+            "paper_statement": null,
+            "code_observation": "局部示例使用明确问题名、内置设置和逐题打印；论文正式版对应实验设置未取得。",
+            "paper_evidence": [],
+            "code_evidence": [
+              {
+                "evidence_id": "c1",
+                "location": "examples/osqp_demo.c:82-124",
+                "summary": "入口将 CVXQP2_S、QPCBLEND、QPTEST、HS21、HS35 和 PRIMALC1 标为 Maros–Mészáros 问题，并选择相应内置数据。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "c6",
+                "location": "examples/osqp_demo.c:143-167,186-203",
+                "summary": "示例设置缩放、抛光、固定 rho 与禁用自适应 rho，调用 setup、solve，并返回 API exitflag。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "unknown",
+              "scope": "核对论文与当前六题局部观察之间适用的设置条件，而非要求复现论文全量基准。",
+              "reason": "快照设置可见，正式版相应实验条件和实例关联尚未取得，双边对应无法确定。",
+              "evidence": [
+                {
+                  "evidence_id": "c6",
+                  "location": "examples/osqp_demo.c:143-167,186-203",
+                  "summary": "示例设置缩放、抛光、固定 rho 与禁用自适应 rho，调用 setup、solve，并返回 API exitflag。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得正式论文对这些实例适用的条件说明，并核对版本差异。"
+              ]
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "output_definition",
+            "paper_statement": null,
+            "code_observation": "求解器打印 status、迭代数和按状态适用的目标值，示例返回 API exitflag。",
+            "paper_evidence": [],
+            "code_evidence": [
+              {
+                "evidence_id": "c9",
+                "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "unknown",
+              "scope": "核对论文对求解结果的输出解释与快照状态、目标值及退出值语义。",
+              "reason": "代码侧语义可定位；正式论文完整输出和终止状态定义未取得，不能作双边结论。",
+              "evidence": [
+                {
+                  "evidence_id": "c9",
+                  "location": "examples/osqp_demo.c:186-203；src/osqp_api.c:1022-1037；src/util.c:263-287",
+                  "summary": "示例返回 setup/solve 的 exitflag；求解器页脚单独打印 status，并只在 solved 状态打印最优目标等值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得正式论文终止及结果定义章节，核对与本提交状态语义的对应。"
+              ]
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null,
+            "aspect": "reported_result_traceability",
+            "paper_statement": null,
+            "code_observation": null,
+            "paper_evidence": [],
+            "code_evidence": [],
+            "assessment": {
+              "status": "not_applicable",
+              "scope": "检查固定 workflow 是否承担论文某项已报告数值结果的追溯。",
+              "reason": "manifest 的 workflow_1 未给出 paper_result_refs，固定目标也未指定论文表、图或逐题数值；论文 Maros–Mészáros 性能图表不属于本评估的复现目标。",
+              "evidence": [],
+              "pending_checks": []
+            }
+          }
+        ],
+        "coverage": {
+          "status": "unknown",
+          "scope": "覆盖 exp_1 的五个必查方面和 eval_1 的六个必查方面，以及与当前目标相关的步骤。",
+          "reason": "十一项必查方面均已列出；核心算法和局部输出路径已读。正式论文材料抓取失败，实例设置、数据适用前提和评估输出语义的双边检查仍有明确缺口。",
+          "evidence": [
+            {
+              "evidence_id": "c4",
+              "location": "src/osqp_api.c:695-724；src/auxil.c:172-227",
+              "summary": "求解主循环按线性系统、x、z 投影和 y 更新的顺序执行。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "p2",
+              "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf，p.645，§3.2 Algorithm 1（检索索引片段）",
+              "summary": "正式版检索片段列出 rho>0、sigma>0、alpha∈(0,2)，拟定线性系统、松弛、投影及对偶更新。",
+              "basis": "declared",
+              "source_version": "2020 年正式发表版本；仅检索片段"
+            }
+          ],
+          "pending_checks": [
+            "取得按 paper_1 关联的正式论文完整材料，完成实例设置、方法前提和评估输出定义的双边核对。",
+            "核对六组内置 P 的半正定性及原始问题数据来源。"
+          ]
+        }
+      },
+      "coverage": {
+        "status": "unknown",
+        "scope": "paper_1 对固定 workflow_1 的方法、数据、局部评估及论文—代码静态核验。",
+        "reason": "已识别一项方法组件、一项局部评估及其关联，核对了入口、内置数据、核心更新和输出路径；确认快照算法文档中的更新式与论文 Algorithm 1 不一致。正式论文预置材料读取失败，作者托管正式版只取得检索片段，关键论证和实例级对应尚未完整核验。上游许可结果仍为 review，本分析不改变其结论；后续运行结果不属于本轮已观察事实。",
+        "evidence": [
+          {
+            "evidence_id": "c1",
+            "location": "examples/osqp_demo.c:82-124",
+            "summary": "入口将 CVXQP2_S、QPCBLEND、QPTEST、HS21、HS35 和 PRIMALC1 标为 Maros–Mészáros 问题，并选择相应内置数据。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "c8",
+            "location": "docs/solver/index.rst:25-35",
+            "summary": "快照文档的 z 更新显示对旧迭代 z-tilde 的投影，未列出 alpha 松弛；同段的 y 更新使用新迭代 z-tilde。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "按 paper_1 重新取得正式发表版完整材料，审查当前方法依赖的推导、假设、终止定义及相关实例设置；不得以其他版本静默替换。",
+          "确认六个内置问题的原始分发版本、转换记录及半正定性。",
+          "后续执行阶段分别记录求解状态和进程退出值；本轮未运行示例，也未生成求解数值。"
+        ]
+      }
+    }
+  }
+]

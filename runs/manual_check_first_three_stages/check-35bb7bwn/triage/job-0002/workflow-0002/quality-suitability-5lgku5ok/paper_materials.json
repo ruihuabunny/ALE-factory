@@ -1,0 +1,54 @@
+{
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/repo_discovery/candidates/0002/repo_manifest.json",
+  "manifest_sha256": "7f1d527ed55917b3333f2025a0febf285de6f5bd0a10ff611d079a15cb331a54",
+  "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/license_gate/license-gate-batch-ck48g919/job-0002/decision.json",
+  "license_decision_sha256": "2e1d39fe4e0ee09d0e33ad58d351b49130acc8bdc85aa2c62359ae9e2fded4ca",
+  "source_id": "github:550769665",
+  "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-tjny7vas/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+  "scope": {
+    "scope_id": "check-35bb7bwn-0002-0002",
+    "workflow_id": "workflow_2",
+    "paper_ids": [
+      "paper_1"
+    ],
+    "dataset_ids": [
+      "data_1"
+    ],
+    "description": "对基准实例分别运行 Xpress 基线与 Xpress+FJ，使用 60 秒和 600 秒设定收集解与边界，再汇总供报告查看。"
+  },
+  "source_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-tjny7vas/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+  "papers_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-tjny7vas/0002/papers",
+  "paper_materials": [
+    {
+      "manifest_sha256": "7f1d527ed55917b3333f2025a0febf285de6f5bd0a10ff611d079a15cb331a54",
+      "paper_id": "paper_1",
+      "status": "ready",
+      "requested_url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+      "resolved_url": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf",
+      "requested_version": "正式发表版本，2023-03-14",
+      "resolved_version": null,
+      "local_path": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-tjny7vas/0002/papers/7f1d527ed55917b3333f2025a0febf285de6f5bd0a10ff611d079a15cb331a54/paper_1-1b20dad986a58cec16b34346b1c41b25cb2bec0f83b3c0bf32860f15458a7659/68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b.pdf",
+      "sha256": "68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b",
+      "retrieved_at": "2026-09-26T10:22:42.185381+00:00",
+      "error": null,
+      "pending_checks": [
+        "核对论文归档代码与此固定快照的差异。",
+        "普通来源 PDF 不能单凭 URL 或网页元数据核实正文身份及版本。",
+        "仅检查 PDF 文件头；完整可解析性与正文身份仍需后续核验。"
+      ],
+      "resolution_attempts": [
+        {
+          "url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+          "resolved_url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+          "outcome": "page"
+        },
+        {
+          "url": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf",
+          "resolved_url": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf",
+          "outcome": "pdf"
+        }
+      ]
+    }
+  ]
+}

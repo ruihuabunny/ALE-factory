@@ -1,0 +1,3011 @@
+{
+  "schema_version": "0.1",
+  "report_id": "triage-c7d37e09a12c4a479c5807a10c932504",
+  "created_at": "2026-09-26T10:34:29.516224Z",
+  "triage_input": {
+    "schema_version": "0.1",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/repo_discovery/candidates/0002/repo_manifest.json",
+    "manifest_sha256": "7f1d527ed55917b3333f2025a0febf285de6f5bd0a10ff611d079a15cb331a54",
+    "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/license_gate/license-gate-batch-ck48g919/job-0002/decision.json",
+    "license_decision_sha256": "2e1d39fe4e0ee09d0e33ad58d351b49130acc8bdc85aa2c62359ae9e2fded4ca",
+    "source_id": "github:550769665",
+    "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-tjny7vas/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+    "scope": {
+      "scope_id": "check-35bb7bwn-0002-0001",
+      "workflow_id": "workflow_1",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [
+        "data_1"
+      ],
+      "description": "在一个 MPS 混合整数规划实例上运行 FJ，观察首次可行解及目标值；可选择仅运行启发式，或把启发式解交给 Xpress。"
+    },
+    "policy": {
+      "schema_version": "0.1",
+      "policy_id": "ale-cpu-code-triage",
+      "policy_version": "0.1",
+      "quality": {
+        "source_reliability": {
+          "source_traceability": {
+            "paper_repo_alignment": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "dataset_coverage": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "datasets": {
+              "paper_dataset_alignment": {
+                "required": true,
+                "on_fail": "reject",
+                "on_unknown": "review",
+                "allow_not_applicable": false,
+                "defer_to": null
+              },
+              "repo_dataset_alignment": {
+                "required": true,
+                "on_fail": "reject",
+                "on_unknown": "review",
+                "allow_not_applicable": false,
+                "defer_to": null
+              }
+            }
+          },
+          "implementation_origin_check": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "allowed_implementation_origins": [
+            "author",
+            "third_party",
+            "mixed"
+          ],
+          "on_disallowed_origin": "reject"
+        },
+        "experiments": {
+          "method_specification": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "method_consistency": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "method_rigor": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "experiment_method": {
+            "specification_check": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          }
+        },
+        "evaluations": {
+          "design_specification": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "evaluation_consistency": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "design_rigor": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "evaluation_method": {
+            "specification_check": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "evaluation_step_rigor": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          }
+        },
+        "experiment_evaluation_alignments": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "paper_code_alignment": {
+          "checks": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "coverage": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "required_aspects": {
+            "experiment": [
+              "mathematical_formulation",
+              "computational_algorithm",
+              "assumption",
+              "experiment_setup",
+              "output_definition"
+            ],
+            "evaluation": [
+              "metric_definition",
+              "baseline_definition",
+              "ground_truth",
+              "experiment_setup",
+              "output_definition",
+              "reported_result_traceability"
+            ]
+          }
+        },
+        "coverage": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "min_experiments": 1,
+        "min_evaluations": 1
+      },
+      "suitability": {
+        "execution": {
+          "cpu_compatibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "code_only_compatibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "runtime_accessibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          },
+          "resource_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          }
+        },
+        "materials": {
+          "data_availability": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "dependency_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          }
+        },
+        "task_construction": {
+          "scope_alignment": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "sequence_boundary_clarity": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "sequential_dependency_clarity": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "substantive_work_potential": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "milestones": {
+            "task_boundary_clarity": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          },
+          "min_milestones": 2,
+          "variant_potential": {
+            "required": false,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "variants": {
+            "allowed_axes": [
+              "mathematical_assumptions",
+              "problem_formulation",
+              "problem_structure",
+              "problem_scale",
+              "numerical_regime",
+              "data_distribution",
+              "data_quality",
+              "algorithmic_component",
+              "implementation_state",
+              "resource_budget",
+              "accuracy_requirement",
+              "interface_contract",
+              "evaluation_metric",
+              "comparison_baseline",
+              "evaluation_protocol",
+              "boundary_initial_conditions"
+            ],
+            "feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "min_feasible_variants": 1
+          }
+        },
+        "task_verification": {
+          "milestones": {
+            "allowed_grading_modes": [
+              "hard",
+              "hybrid"
+            ],
+            "grading_mode_compatibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "hard_verifier_feasibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "llm_judge_feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "hybrid_aggregation_clarity": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "oracle_feasibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "reference_material_sufficiency": {
+              "required": false,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "hidden_test_feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          },
+          "grading_repeatability": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          },
+          "answer_isolation_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "coverage": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          }
+        },
+        "min_viable_sequences": 1,
+        "on_insufficient_viable_sequences": "review",
+        "coverage": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        }
+      },
+      "execution_constraints": {
+        "require_cpu_only": true,
+        "require_code_only": true,
+        "allow_login_at_runtime": false,
+        "allow_live_service_at_runtime": false
+      },
+      "budget_profile_ref": "ale-cpu-manual-v1",
+      "on_incomplete": "review"
+    }
+  },
+  "quality_analyses": [
+    {
+      "paper_id": "paper_1",
+      "analysis": {
+        "schema_version": "0.1",
+        "assessment_scope": "仅分析 paper_1 为 workflow_1 提供的 Feasibility Jump 方法依据及单实例目标：读取一个 MPS 混合整数规划实例，运行原始模型与预处理模型上的 FJ，观察首次可行解及目标值；可选择仅运行启发式，或将候选解交给 Xpress。静态核验固定快照 93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5 与正式发表论文的相关说明、假设、评估定义和代码对应关系。论文的 240 实例汇总、性能曲线及跨求解器比较不是本 workflow 的复现目标。",
+        "source_reliability": {
+          "source_traceability": {
+            "paper": {
+              "title": "Feasibility Jump: an LP-free Lagrangian MIP heuristic",
+              "url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+              "doi": "10.1007/s12532-023-00234-8",
+              "arxiv_id": null,
+              "version": "正式发表版本，2023-03-14",
+              "authors": [
+                "Bjørnar Luteberget",
+                "Giorgio Sartor"
+              ],
+              "publication_venue": "Mathematical Programming Computation",
+              "publication_year": 2023
+            },
+            "repo": {
+              "source_id": "github:550769665",
+              "repo_url": "https://github.com/SINTEF/feasibilityjump",
+              "owner": "SINTEF",
+              "name": "feasibilityjump"
+            },
+            "datasets": [
+              {
+                "dataset_id": "data_1",
+                "dataset": {
+                  "name": "MIPLIB 2017 Benchmark Set",
+                  "url": "https://miplib.zib.de/tag_benchmark.html",
+                  "persistent_id": null,
+                  "version": null
+                },
+                "paper_dataset_alignment": {
+                  "status": "pass",
+                  "scope": "paper_1 与 data_1 的用途对应：论文以 MIPLIB 2017 实例测试 FJ，当前单实例目标可选取其中一个 MPS；仅核对数据集身份和用途。",
+                  "reason": "论文第 4 节明确使用 MIPLIB 2017 的 240 个基准实例。此结论不确定将来选用的单个实例或数据版本。",
+                  "evidence": [
+                    {
+                      "evidence_id": "p_data",
+                      "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 379–380 页，Section 4",
+                      "summary": "论文声明计算实验使用 MIPLIB 2017 的 240 个混合整数规划基准实例。",
+                      "basis": "declared",
+                      "source_version": "正式发表版本，2023-03-14"
+                    }
+                  ],
+                  "pending_checks": [
+                    "选定单个 MPS 后，记录其在 MIPLIB 基准集中的名称和版本。"
+                  ]
+                },
+                "repo_dataset_alignment": {
+                  "status": "unknown",
+                  "scope": "固定快照单实例入口与 data_1 的具体输入文件、版本及处理方式对应关系。",
+                  "reason": "README 给出 MIPLIB MPS 示例，入口读取命令行指定的文件；快照的实例目录只有占位文件，无法核对实际实例。",
+                  "evidence": [
+                    {
+                      "evidence_id": "c_data",
+                      "location": "README.md:19-36,39-51；benchmark/instances/.empty；xpress_fj.cc:546-562",
+                      "summary": "README 给出 MIPLIB 实例路径示例；XPRSreadprob 读取命令行文件；快照没有实例文件。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "取得实际选定的 MPS，核对来源、版本、文件校验值及 Xpress 读取后的模型与原文件的对应关系。"
+                  ]
+                }
+              }
+            ],
+            "paper_repo_alignment": {
+              "status": "pass",
+              "scope": "paper_1 所述 FJ 参考实现及 Xpress 单实例集成入口，与固定快照仓库的来源关联；仅判断可追溯的关联。",
+              "reason": "正式论文给出同一仓库链接，快照 README 指回论文，且存在 FJ 核心和 Xpress 入口。算法细节和输出语义另作逐项检查。",
+              "evidence": [
+                {
+                  "evidence_id": "p_repo",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 377–378、386 页，Section 3、Code availability",
+                  "summary": "论文称开发了 C++ 参考实现，给出 SINTEF/feasibilityjump 链接并描述 Xpress 集成。",
+                  "basis": "declared",
+                  "source_version": "正式发表版本，2023-03-14"
+                },
+                {
+                  "evidence_id": "c_repo",
+                  "location": "README.md:1-7,9-36；Makefile:7-10",
+                  "summary": "快照自称 FJ 参考实现，链接同一论文，并以 xpress_fj.cc 和 feasibilityjump.hh 构建单实例入口。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "如需确认固定 commit 与论文引用的归档代码完全相同，核对归档版本与逐文件差异。"
+              ]
+            },
+            "dataset_coverage": {
+              "status": "pass",
+              "scope": "识别 workflow_1、paper_1 在单实例分析中涉及的数据依赖类别。",
+              "reason": "当前目标需要一个 MPS 实例；data_1 是已登记的论文基准来源，已纳入检查。实际实例和版本尚未固定，故数据对应关系仍为 unknown。",
+              "evidence": [
+                {
+                  "evidence_id": "c_data",
+                  "location": "README.md:19-36,39-51；benchmark/instances/.empty；xpress_fj.cc:546-562",
+                  "summary": "README 给出 MIPLIB 实例路径示例；XPRSreadprob 读取命令行文件；快照没有实例文件。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "固定实际单实例输入；若选用 MIPLIB 之外的 MPS，交由调用方更新数据身份和适用材料。"
+              ]
+            }
+          },
+          "implementation_origin": "unknown",
+          "implementation_origin_check": {
+            "status": "unknown",
+            "scope": "固定 commit 中 FJ 核心及单实例 Xpress 集成代码的实现者身份。",
+            "reason": "论文作者称开发了参考实现并指向该仓库，但尚未核对固定 commit 与论文归档版本的关系，不能仅凭仓库所有者推定快照每部分的作者身份。",
+            "evidence": [
+              {
+                "evidence_id": "p_repo",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 377–378、386 页，Section 3、Code availability",
+                "summary": "论文称开发了 C++ 参考实现，给出 SINTEF/feasibilityjump 链接并描述 Xpress 集成。",
+                "basis": "declared",
+                "source_version": "正式发表版本，2023-03-14"
+              },
+              {
+                "evidence_id": "c_repo",
+                "location": "README.md:1-7,9-36；Makefile:7-10",
+                "summary": "快照自称 FJ 参考实现，链接同一论文，并以 xpress_fj.cc 和 feasibilityjump.hh 构建单实例入口。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对论文引用的代码归档、固定 commit 的变更记录及相关贡献者身份。"
+            ]
+          }
+        },
+        "experiments": [
+          {
+            "experiment_id": "exp_1",
+            "description": "对单个 MPS 实例进行 FJ 可行解搜索，并可将候选解交给 Xpress。",
+            "experiment_method": [
+              {
+                "experiment_step_id": "exp_1.step_1",
+                "description": "读取 MPS，提取变量、界、目标系数和线性约束，建立原始及可选预处理后的 FJ 模型。",
+                "experiment_inputs": [
+                  "一个选定的 .mps 混合整数规划实例",
+                  "Xpress 安装及许可",
+                  "可选 --heuristic-only、--timeout、--relax-continuous 参数"
+                ],
+                "expected_outputs": [
+                  "供 FJ 搜索的模型表示"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "Xpress 已读取命令行指定的 MPS",
+                    "action": "复制变量和约束至 FJ；第二线程取得 Xpress 预处理模型"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "输入由 Xpress 解析为代码支持的变量类型及行类型",
+                  "单实例目标只需一个选定的 MPS，而非全部 240 个实例"
+                ],
+                "missing_information": [
+                  "实际 MPS 文件、版本及模型读取后的内容未提供"
+                ],
+                "specification_check": {
+                  "status": "unknown",
+                  "scope": "当前选定单实例的模型输入及其转入 FJ 的具体设置。",
+                  "reason": "通用读取和转换操作可定位，但没有实际实例文件，无法确定该实例的类型、范围行和预处理后的模型是否落在受支持条件内。",
+                  "evidence": [
+                    {
+                      "evidence_id": "c_model",
+                      "location": "xpress_fj.cc:163-291,419-439,546-562",
+                      "summary": "入口读取 MPS，提取模型数据，转换 C/I/B 变量及 L/G/E/R 行；不支持的类型返回失败。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "提供选定 MPS，核对模型类型、系数、界、约束转换及预处理映射。"
+                  ]
+                }
+              },
+              {
+                "experiment_step_id": "exp_1.step_2",
+                "description": "FJ 从初始赋值出发，以跳跃值和惩罚权重驱动局部搜索，发现候选可行解。",
+                "experiment_inputs": [
+                  "FJ 模型表示",
+                  "初始赋值及随机种子"
+                ],
+                "expected_outputs": [
+                  "候选赋值及其目标值，或无解的搜索终止状态"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "当前赋值存在违反的约束",
+                    "action": "选择变量跳跃；局部极小值时提高违反约束的权重"
+                  },
+                  {
+                    "state": "增量状态认为当前赋值可行",
+                    "action": "从头重算约束和目标值后调用解回调"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "FJ 是不完备启发式，未发现解不证明原模型不可行",
+                  "原目标值用于报告候选解；当前首次可行解搜索不要求证明最优"
+                ],
+                "missing_information": [],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "单实例 FJ 核心搜索的输入、移动、权重更新及候选输出说明。",
+                  "reason": "论文给出惩罚函数、跳跃值和算法步骤；快照中能定位相应搜索及重算检查。此项仅判断步骤说明充分。",
+                  "evidence": [
+                    {
+                      "evidence_id": "p_method",
+                      "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                      "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                      "basis": "observed",
+                      "source_version": "正式发表版本，2023-03-14"
+                    },
+                    {
+                      "evidence_id": "c_search",
+                      "location": "feasibilityjump.hh:43-46,255-274,369-469,526-579,631-725",
+                      "summary": "代码实现容差、重算可行性检查、跳跃值、搜索回调及违反约束权重更新。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": []
+                }
+              },
+              {
+                "experiment_step_id": "exp_1.step_3",
+                "description": "记录 FJ 候选；可选地映射预处理解并向 Xpress 提交整数变量赋值。",
+                "experiment_inputs": [
+                  "FJ 候选赋值",
+                  "原始及预处理模型",
+                  "运行模式"
+                ],
+                "expected_outputs": [
+                  "FJSOL 时间与目标值",
+                  "集成模式下的 Xpress 接收状态、XPRESS 解行及最终界"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "FJ 回调收到非空解指针",
+                    "action": "先打印 FJSOL，再尝试映射并排队候选"
+                  },
+                  {
+                    "state": "集成模式已结束预处理且有待提交候选",
+                    "action": "通过 XPRSaddmipsol 提交整数变量值，并接收 Xpress 通知"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "预处理模型的候选须映射回原始变量",
+                  "Xpress 接收候选与 FJ 自身报告候选是不同事件"
+                ],
+                "missing_information": [
+                  "单独将 FJSOL 行解释为原始 MPS 的已验证可行解缺少依据"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "候选输出、映射与可选 Xpress 提交的代码路径说明。",
+                  "reason": "各操作和输出顺序可在入口定位；输出是否足以证明原始 MPS 可行，留给评估严谨性及论文—代码对应检查。",
+                  "evidence": [
+                    {
+                      "evidence_id": "c_handoff",
+                      "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                      "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": []
+                }
+              }
+            ],
+            "method_specification": {
+              "status": "pass",
+              "scope": "单实例 FJ 搜索及可选 Xpress 集成的通用方法说明，不含尚未选定的实例内容。",
+              "reason": "论文给出模型、算法、终止与集成路径，快照提供命令行和输入输出路径；具体实例设置在步骤检查中保持 unknown。",
+              "evidence": [
+                {
+                  "evidence_id": "p_method",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                  "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                },
+                {
+                  "evidence_id": "p_integration",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 377–378 页，Section 3",
+                  "summary": "论文说明 FJ 的 C++ 接口，以及原始和预处理模型双线程、Xpress 回调提交解的集成方式。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                },
+                {
+                  "evidence_id": "c_repo",
+                  "location": "README.md:1-7,9-36；Makefile:7-10",
+                  "summary": "快照自称 FJ 参考实现，链接同一论文，并以 xpress_fj.cc 和 feasibilityjump.hh 构建单实例入口。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "method_consistency": {
+              "status": "pass",
+              "scope": "当前采用的论文 FJ 公式、Algorithms 1–2 与 Section 3 单实例集成叙述之间的内部一致性。",
+              "reason": "违反惩罚、跳跃值、局部极小值权重更新及两条集成路径在已审查章节中互相衔接；论文明确承认启发式不完备。本结论不替代代码对应检查。",
+              "evidence": [
+                {
+                  "evidence_id": "p_method",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                  "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                },
+                {
+                  "evidence_id": "p_integration",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 377–378 页，Section 3",
+                  "summary": "论文说明 FJ 的 C++ 接口，以及原始和预处理模型双线程、Xpress 回调提交解的集成方式。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "pending_checks": []
+            },
+            "method_rigor": {
+              "status": "pass",
+              "scope": "以局部搜索寻找单实例候选可行解的方法依据，不涉及必然找到解或最优性保证。",
+              "reason": "论文说明违反惩罚及分段线性跳跃值的构造，给出搜索和终止规则，并明确不保证找到可行解；代码在报告候选前从头重算 FJ 模型约束。原始 MPS 层面的确认另需评估。",
+              "evidence": [
+                {
+                  "evidence_id": "p_method",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                  "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                },
+                {
+                  "evidence_id": "c_search",
+                  "location": "feasibilityjump.hh:43-46,255-274,369-469,526-579,631-725",
+                  "summary": "代码实现容差、重算可行性检查、跳跃值、搜索回调及违反约束权重更新。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "inconsistent_experiment_steps": []
+          }
+        ],
+        "evaluations": [
+          {
+            "evaluation_id": "eval_1",
+            "description": "对单实例区分 FJ 候选、原始 MPS 的已验证可行解及可选 Xpress 接收结果，并记录时间和目标值。",
+            "experiment_ids": [
+              "exp_1"
+            ],
+            "evaluation_method": [
+              {
+                "evaluation_step_id": "eval_1.step_1",
+                "description": "观察 FJSOL 输出的候选发现时间和目标值，并记录未找到候选的状态。",
+                "experiment_step_ids": [
+                  "exp_1.step_2",
+                  "exp_1.step_3"
+                ],
+                "evaluation_inputs": [
+                  "单实例运行日志中的 FJSOL 行",
+                  "运行模式及 MPS 身份"
+                ],
+                "expected_outputs": [
+                  "候选发现状态、时间、目标值"
+                ],
+                "evaluation_state_action_pairs": [
+                  {
+                    "state": "出现 FJSOL 行",
+                    "action": "记录候选时间和目标值，同时保留待验证状态"
+                  },
+                  {
+                    "state": "未出现 FJSOL 行",
+                    "action": "记录本次搜索未观察到候选，不推断原模型不可行"
+                  }
+                ],
+                "evaluation_assumptions": [
+                  "FJSOL 的计时起点是 Xpress 初始化后、读取 MPS 前设置的 startTime",
+                  "FJSOL 是 FJ 回调报告的候选，不能直接等同于 Xpress 已接收的原始模型解"
+                ],
+                "missing_information": [
+                  "原始 MPS 可行性和目标值的独立核对规则",
+                  "具体实例及运行参数"
+                ],
+                "specification_check": {
+                  "status": "unknown",
+                  "scope": "将 FJSOL 解释为当前单实例目标所需的首次可行解时间与目标值。",
+                  "reason": "日志格式和计时位置清楚，但预处理候选在映射前即被打印；尚未给出如何仅保留原始 MPS 已验证解的规则。",
+                  "evidence": [
+                    {
+                      "evidence_id": "c_output",
+                      "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                      "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "明确候选、映射成功、原始 MPS 可行及 Xpress 接收四种状态的判定和日志关联规则。"
+                  ]
+                },
+                "evaluation_step_rigor": {
+                  "status": "fail",
+                  "scope": "仅凭原始 FJSOL 行认定已找到原始 MPS 的首次可行解及其目标值。",
+                  "reason": "代码先打印 FJSOL，再尝试映射预处理解；映射失败时仍已产生该行。因此该单独指标不能证明当前目标中的原始实例可行性。这是静态输出顺序判断，不断言某个实际实例已经产生错误解。",
+                  "evidence": [
+                    {
+                      "evidence_id": "c_output",
+                      "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                      "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                      "basis": "observed",
+                      "source_version": null
+                    },
+                    {
+                      "evidence_id": "p_feasible",
+                      "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                      "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                      "basis": "observed",
+                      "source_version": "正式发表版本，2023-03-14"
+                    }
+                  ],
+                  "pending_checks": [
+                    "对选定 MPS 核验赋值、残差与目标值后，才能确认实例级首次可行解。"
+                  ]
+                }
+              },
+              {
+                "evaluation_step_id": "eval_1.step_2",
+                "description": "在集成模式下观察 Xpress 候选接收状态、首次 Xpress 解及最终界；需要时核对保存的解。",
+                "experiment_step_ids": [
+                  "exp_1.step_3"
+                ],
+                "evaluation_inputs": [
+                  "Xpress 接收通知",
+                  "XPRESS 解行、最终界及可选 .sol 文件"
+                ],
+                "expected_outputs": [
+                  "候选是否被接收、Xpress 解时间与目标值、最终上下界"
+                ],
+                "evaluation_state_action_pairs": [
+                  {
+                    "state": "Xpress 接收回调返回状态",
+                    "action": "按可行、修复、拒绝等不同状态记录"
+                  },
+                  {
+                    "state": "Xpress 产生整数解",
+                    "action": "记录 XPRESS 时间和目标值；可选保存 .sol"
+                  }
+                ],
+                "evaluation_assumptions": [
+                  "Xpress 接收 FJ 候选与 Xpress 自行找到解应分别记录",
+                  "只有有效求解状态下的目标值与界可解释为相应结果"
+                ],
+                "missing_information": [
+                  "选定实例的实际运行记录与保存解",
+                  "对最终界和异常状态的实例级解释规则"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "可选集成模式可观察的接收状态、Xpress 解和最终界的静态输出定义。",
+                  "reason": "入口分别打印候选接收状态、XPRESS 解与最终界；具体数值须待执行。",
+                  "evidence": [
+                    {
+                      "evidence_id": "c_handoff",
+                      "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                      "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": []
+                },
+                "evaluation_step_rigor": {
+                  "status": "unknown",
+                  "scope": "使用集成模式输出确认单实例原始模型可行性及目标值。",
+                  "reason": "代码区分 Xpress 接收与拒绝状态，但当前没有实例和运行记录；还需确认保存解及最终状态是否与原始 MPS 一致。",
+                  "evidence": [
+                    {
+                      "evidence_id": "c_handoff",
+                      "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                      "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "取得选定实例的接收状态和 .sol，核对原始 MPS 约束、整数性、目标方向与目标值。"
+                  ]
+                }
+              }
+            ],
+            "design_specification": {
+              "status": "unknown",
+              "scope": "单实例首次可行解、目标值及可选 Xpress 接收的评估输入、指标和真值规则。",
+              "reason": "论文和代码说明了相关观察量，但具体 MPS、运行设置，以及将 FJSOL 候选确认为原始模型可行解的规则尚未固定。",
+              "evidence": [
+                {
+                  "evidence_id": "p_feasible",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                  "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                },
+                {
+                  "evidence_id": "c_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                  "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "固定单个 MPS 和参数，并制定候选验证、失败状态及目标值核对规则。"
+              ]
+            },
+            "evaluation_consistency": {
+              "status": "pass",
+              "scope": "论文中单实例可行性、首次可行解时间与目标值的概念关系，以及代码中 FJSOL、Xpress 接收、XPRESS 解三类事件的区分。",
+              "reason": "论文概念之间无已确认的内部冲突，代码亦分别输出事件；原始 FJSOL 的证明力不足属于适用性问题。",
+              "evidence": [
+                {
+                  "evidence_id": "p_feasible",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                  "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                },
+                {
+                  "evidence_id": "c_handoff",
+                  "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                  "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "design_rigor": {
+              "status": "unknown",
+              "scope": "现有材料能否支持当前目标的原始 MPS 首次可行解和目标值结论。",
+              "reason": "论文的可行性定义适用，但直接使用 FJSOL 有已确认缺陷；若补充原始实例解验证及状态关联，局部目标仍可检验。现有材料未给出完整验证设计。",
+              "evidence": [
+                {
+                  "evidence_id": "c_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                  "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "规定原始 MPS 可行性和目标值的独立检查方法，以及候选失败时的报告方式。"
+              ]
+            },
+            "inconsistent_evaluation_steps": []
+          }
+        ],
+        "experiment_evaluation_alignments": [
+          {
+            "experiment_id": "exp_1",
+            "evaluation_id": "eval_1",
+            "assessment": {
+              "status": "unknown",
+              "scope": "exp_1 的 FJ 候选和可选 Xpress 产物，能否被 eval_1 用于确认单实例首次可行解及目标值。",
+              "reason": "评估输入对应实验的预期日志和解文件，但 FJSOL 先于原始模型映射确认；选定 MPS 和验证产物也未提供。",
+              "evidence": [
+                {
+                  "evidence_id": "c_handoff",
+                  "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                  "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "对同一选定 MPS 关联 FJSOL、映射和接收状态，并核对原始模型解的可行性及目标值。"
+              ]
+            }
+          }
+        ],
+        "paper_code_alignment": {
+          "checks": [
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2",
+              "aspect": "mathematical_formulation",
+              "paper_statement": "FJ 保留变量界和整数性，以加权线性约束违反量作为可行性搜索目标。",
+              "code_observation": "Constraint::score 按约束方向计算负违反量，变量保留类型与界，搜索按加权分数选移动。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_method",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                  "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_search",
+                  "location": "feasibilityjump.hh:43-46,255-274,369-469,526-579,631-725",
+                  "summary": "代码实现容差、重算可行性检查、跳跃值、搜索回调及违反约束权重更新。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "exp_1 中约束违反惩罚与可行性搜索目标的静态对应。",
+                "reason": "符号方向相反但优化含义对应；未验证特定实例的数值行为。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_method",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                    "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_search",
+                    "location": "feasibilityjump.hh:43-46,255-274,369-469,526-579,631-725",
+                    "summary": "代码实现容差、重算可行性检查、跳跃值、搜索回调及违反约束权重更新。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2",
+              "aspect": "computational_algorithm",
+              "paper_statement": "Algorithm 2 计算跳跃值并懒更新邻域；在局部极小值提高违反约束权重。",
+              "code_observation": "JumpMove 更新单变量候选，solve 选择移动，updateWeights 提高违反约束权重。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_method",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                  "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_search",
+                  "location": "feasibilityjump.hh:43-46,255-274,369-469,526-579,631-725",
+                  "summary": "代码实现容差、重算可行性检查、跳跃值、搜索回调及违反约束权重更新。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "exp_1 的主要 FJ 搜索步骤与代码路径对应。",
+                "reason": "跳跃值、移动选择、可行性复查和权重更新均有相应实现；不声称逐分支数值等价。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_method",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                    "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_search",
+                    "location": "feasibilityjump.hh:43-46,255-274,369-469,526-579,631-725",
+                    "summary": "代码实现容差、重算可行性检查、跳跃值、搜索回调及违反约束权重更新。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1",
+              "aspect": "assumption",
+              "paper_statement": "FJ 对带界、整数变量和线性约束的 MIP 搜索；启发式不保证找到解，也不能判定不可行。",
+              "code_observation": "入口从 Xpress 提取 C/I/B 变量及 L/G/E/R 行，不支持的类型会返回失败。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_assumption",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 365、368 页，Abstract、Section 2",
+                  "summary": "论文界定 MIP、可行解和 FJ 的不完备性，不保证找到解或识别不可行。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_model",
+                  "location": "xpress_fj.cc:163-291,419-439,546-562",
+                  "summary": "入口读取 MPS，提取模型数据，转换 C/I/B 变量及 L/G/E/R 行；不支持的类型返回失败。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "选定 MPS 是否满足固定代码实际支持的论文方法前提。",
+                "reason": "论文的一般 MIP 前提与代码支持类型可以定位，但选定实例尚未提供。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_assumption",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 365、368 页，Abstract、Section 2",
+                    "summary": "论文界定 MIP、可行解和 FJ 的不完备性，不保证找到解或识别不可行。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_model",
+                    "location": "xpress_fj.cc:163-291,419-439,546-562",
+                    "summary": "入口读取 MPS，提取模型数据，转换 C/I/B 变量及 L/G/E/R 行；不支持的类型返回失败。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "检查选定 MPS 的变量、行类型和范围行，确认转换成功。"
+                ]
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_3",
+              "aspect": "experiment_setup",
+              "paper_statement": "单实例集成从原始模型和 Xpress 预处理模型分别启动 FJ 线程，候选经回调交给 Xpress。",
+              "code_observation": "固定入口创建两个线程，分别处理原始和预处理模型；集成模式在预处理完成后提交候选。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_integration",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 377–378 页，Section 3",
+                  "summary": "论文说明 FJ 的 C++ 接口，以及原始和预处理模型双线程、Xpress 回调提交解的集成方式。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_handoff",
+                  "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                  "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "exp_1 的双线程及可选 Xpress 集成结构。",
+                "reason": "论文叙述与固定入口的结构相符；选定 MPS 的实际转换和运行状态仍待核验。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_integration",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 377–378 页，Section 3",
+                    "summary": "论文说明 FJ 的 C++ 接口，以及原始和预处理模型双线程、Xpress 回调提交解的集成方式。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_handoff",
+                    "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                    "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_3",
+              "aspect": "output_definition",
+              "paper_statement": "FJ 返回可行赋值和目标值；集成时把候选解提供给 Xpress。",
+              "code_observation": "FJSOL 在映射及原始模型检查前打印；后续映射失败也不会撤回该行。Xpress 接收和 XPRESS 解另行输出。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_feasible",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                  "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                  "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "fail",
+                "scope": "把固定入口的 FJSOL 行直接对应为论文意义上的原始 MPS 已验证可行解及目标值。",
+                "reason": "打印发生在可能失败的映射与检查之前；该行本身不具备所需证明力。偏差限于当前入口的输出解释，不推断论文算法错误。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_feasible",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                    "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_output",
+                    "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                    "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "实际实例中核对映射结果和原始 MPS 解，才能确定具体 FJSOL 记录是否有效。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_1",
+              "aspect": "metric_definition",
+              "paper_statement": "当前采用的局部观察量是找到原始问题首次可行解的时间，以及该解的目标值。",
+              "code_observation": "入口记录自 startTime 起的 FJSOL 时间和 FJ 模型目标值；startTime 在读取 MPS 之前设置。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_feasible",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                  "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                  "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "FJSOL 时间及目标值是否精确对应原始 MPS 首次可行解的指标定义。",
+                "reason": "计时和打印表达式可定位，但预处理解目标值与原始模型目标值的转换，以及失败候选的排除规则尚未核定。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_feasible",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                    "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_output",
+                    "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                    "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "核对预处理与原始模型的目标值映射，并定义仅对验证成功候选计算首次可行时间的规则。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null,
+              "aspect": "baseline_definition",
+              "paper_statement": null,
+              "code_observation": null,
+              "paper_evidence": [],
+              "code_evidence": [],
+              "assessment": {
+                "status": "not_applicable",
+                "scope": "workflow_1 的单实例候选状态、时间与目标值观察是否要求比较基线。",
+                "reason": "固定目标没有跨求解器性能比较；可选 Xpress 接收属于同一实例的集成输出，不构成必须比较的 baseline。论文 Section 4 的 Xpress 性能基线属于批量比较范围。",
+                "evidence": [],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_1",
+              "aspect": "ground_truth",
+              "paper_statement": "可行解须满足原始 MIP 的约束、界与整数性。",
+              "code_observation": "FJ 对内部表示从头检查约束，但入口先打印 FJSOL，之后才执行可能失败的预处理解映射和原始模型扩展。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_feasible",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                  "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                  "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "c_search",
+                  "location": "feasibilityjump.hh:43-46,255-274,369-469,526-579,631-725",
+                  "summary": "代码实现容差、重算可行性检查、跳跃值、搜索回调及违反约束权重更新。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "fail",
+                "scope": "以未附加映射结果的 FJSOL 行充当原始 MPS 可行性的真值证明。",
+                "reason": "内部 FJ 模型复查不能覆盖随后可能失败的预处理到原始模型映射；原始 MPS 真值需要另行核验。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_feasible",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368、376、380 页，Section 2、Algorithm 2、Section 4.1",
+                    "summary": "论文把可行解定义为满足原问题约束、界和整数性的赋值，并以首次可行解时间作为观察量。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_output",
+                    "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                    "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "对实际赋值检查原始 MPS 残差、界、整数性和目标值。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2",
+              "aspect": "experiment_setup",
+              "paper_statement": "集成模式使原始及预处理 FJ 搜索与单线程 Xpress 求解并行。",
+              "code_observation": "入口启动两个 FJ 线程，集成模式将 XPRS_THREADS 设为 1 并通过回调提交候选。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_setup",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 378、380 页，Sections 3–4",
+                  "summary": "论文说明原始及预处理 FJ 双线程，并说明集成实验中的 Xpress 单线程设置。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_handoff",
+                  "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                  "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "eval_1 可选集成模式的线程和候选接收设置。",
+                "reason": "已审查的线程结构及 Xpress 线程设置与论文描述相符；具体实例和运行环境待固定。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_setup",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 378、380 页，Sections 3–4",
+                    "summary": "论文说明原始及预处理 FJ 双线程，并说明集成实验中的 Xpress 单线程设置。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_handoff",
+                    "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                    "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2",
+              "aspect": "output_definition",
+              "paper_statement": "集成时 FJ 候选交给 Xpress；原始模型可行解与候选接收状态是不同观察。",
+              "code_observation": "入口分别打印 FJSOL、Xpress 接收状态、XPRESS 时间和目标值，以及最终上下界。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "p_integration",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 377–378 页，Section 3",
+                  "summary": "论文说明 FJ 的 C++ 接口，以及原始和预处理模型双线程、Xpress 回调提交解的集成方式。",
+                  "basis": "observed",
+                  "source_version": "正式发表版本，2023-03-14"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "c_handoff",
+                  "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                  "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "可选集成模式各类输出事件可分别定位的静态定义。",
+                "reason": "代码保留接收状态及 Xpress 自身解的独立输出；FJSOL 的可行性证明力已在其他检查中单独判定。",
+                "evidence": [
+                  {
+                    "evidence_id": "p_integration",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 377–378 页，Section 3",
+                    "summary": "论文说明 FJ 的 C++ 接口，以及原始和预处理模型双线程、Xpress 回调提交解的集成方式。",
+                    "basis": "observed",
+                    "source_version": "正式发表版本，2023-03-14"
+                  },
+                  {
+                    "evidence_id": "c_handoff",
+                    "location": "xpress_fj.cc:75-110,122-160,302-381,441-466,569-619",
+                    "summary": "代码记录 FJSOL、映射预处理候选、向 Xpress 提交整数值，并另行记录 Xpress 解和最终界。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null,
+              "aspect": "reported_result_traceability",
+              "paper_statement": null,
+              "code_observation": null,
+              "paper_evidence": [],
+              "code_evidence": [],
+              "assessment": {
+                "status": "not_applicable",
+                "scope": "workflow_1 是否要求追溯论文已报告的汇总数值。",
+                "reason": "本目标观察一个实例的首次可行解和目标值，没有选择论文的 123/240 结果、Figure 3 或其他汇总数值作为复现目标。论文结果仅提供方法与指标背景。",
+                "evidence": [],
+                "pending_checks": []
+              }
+            }
+          ],
+          "coverage": {
+            "status": "pass",
+            "scope": "exp_1 的五个必查方面及 eval_1 的六个必查方面在固定单实例目标中的适用性和材料对应检查。",
+            "reason": "已逐项记录 11 个必查方面，覆盖 FJ 方法、输入假设、双线程与可选集成、指标、真值和输出；其中确认的 FJSOL 输出缺陷与实例缺口均在子检查中明确保留。覆盖通过不表示各项结论通过。",
+            "evidence": [
+              {
+                "evidence_id": "p_method",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，第 368–376 页，Sections 2.1–2.5、Algorithms 1–2",
+                "summary": "论文定义线性约束违反惩罚、跳跃值、懒更新邻域、局部极小值权重更新及可行解返回。",
+                "basis": "observed",
+                "source_version": "正式发表版本，2023-03-14"
+              },
+              {
+                "evidence_id": "c_output",
+                "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+                "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "选定 MPS 后核对模型转换、预处理映射及目标值；这些是当前 unknown 的待查对象。"
+            ]
+          }
+        },
+        "coverage": {
+          "status": "unknown",
+          "scope": "paper_1 在 workflow_1 单实例 FJ 及可选 Xpress 集成目标内的整体静态材料与分析覆盖。",
+          "reason": "正式论文相关方法与集成章节、固定快照核心路径和全部必查对应方面均已审查；但当前目标必需的具体 MPS 未提供，数据版本、模型转换和原始解验证协议不能完成实例级静态核验。已确认 FJSOL 先于映射检查输出的问题。论文批量性能结果不属于此处覆盖要求。",
+          "evidence": [
+            {
+              "evidence_id": "c_data",
+              "location": "README.md:19-36,39-51；benchmark/instances/.empty；xpress_fj.cc:546-562",
+              "summary": "README 给出 MIPLIB 实例路径示例；XPRSreadprob 读取命令行文件；快照没有实例文件。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "c_output",
+              "location": "xpress_fj.cc:101-110,302-381,441-455,558-562",
+              "summary": "startTime 在读取 MPS 前设置；FJSOL 在 mapHeuristicSolution 之前打印，而映射可能失败；XPRESS 解另有输出。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "调用方固定并提供当前目标的单个 MPS、来源版本、校验值和运行参数。",
+            "明确原始 MPS 解的独立可行性及目标值核验规则，并关联 FJSOL、映射、Xpress 接收与 XPRESS 解状态。",
+            "核对固定 commit 与论文代码归档的关系，以确认实现来源及版本差异。",
+            "保留上游许可 review：Xpress 部署使用要求、data_1 实例级许可，以及正式论文与仓库预印本的适用范围仍由调用方处理。"
+          ]
+        }
+      }
+    }
+  ],
+  "suitability_analysis": {
+    "schema_version": "0.1",
+    "scope_id": "check-35bb7bwn-0002-0001",
+    "execution": {
+      "requirements": [
+        {
+          "requirement_id": "exec_cpu",
+          "kind": "hardware",
+          "phase": "experiment",
+          "description": "单实例入口使用 CPU 上的 FJ 线程；集成模式还运行 Xpress。",
+          "necessity": "required",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_threads",
+              "location": "xpress_fj.cc:389-466,569-608",
+              "summary": "入口启动两个 FJ 线程；集成模式另将 Xpress 求解线程数设为 1，未见 GPU 调用。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "exec_xpress_license",
+          "kind": "credential",
+          "phase": "experiment",
+          "description": "单实例入口在读取 MPS 前调用 XPRSinit，须有可用的 Xpress 许可；包括 heuristic-only 模式。",
+          "necessity": "required",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_xpress",
+              "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+              "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "grade_xpress_license",
+          "kind": "credential",
+          "phase": "grading",
+          "description": "拟议硬测试若构建并运行单实例入口，也须有可用的 Xpress 许可。",
+          "necessity": "required",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_xpress",
+              "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+              "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "exec_license_service",
+          "kind": "external_service",
+          "phase": "experiment",
+          "description": "Xpress 实际许可部署是否要求运行期间连接许可服务尚未确定。",
+          "necessity": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_xpress",
+              "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+              "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "grade_license_service",
+          "kind": "external_service",
+          "phase": "grading",
+          "description": "运行型硬测试是否需要实时 Xpress 许可服务，取决于尚未确认的许可部署。",
+          "necessity": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_xpress",
+              "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+              "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        }
+      ],
+      "resource_estimates": [],
+      "cpu_compatibility": {
+        "status": "pass",
+        "scope": "workflow_1 的单实例实验是否存在已知的 GPU 必需路径。",
+        "reason": "所读入口以 CPU 线程运行 FJ 和 Xpress；此项仅支持 CPU 路径的静态判断，不证明具体实例能在预算内完成。",
+        "evidence": [
+          {
+            "evidence_id": "s_threads",
+            "location": "xpress_fj.cc:389-466,569-608",
+            "summary": "入口启动两个 FJ 线程；集成模式另将 Xpress 求解线程数设为 1，未见 GPU 调用。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "code_only_compatibility": {
+        "status": "pass",
+        "scope": "单实例任务是否必须重新进行现实物理实验。",
+        "reason": "目标是在已有 MPS 文件上运行软件求解与解验证；所需输入文件尚待提供。",
+        "evidence": [
+          {
+            "evidence_id": "s_xpress",
+            "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+            "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "runtime_accessibility": {
+        "status": "unknown",
+        "scope": "实验和运行型评分在禁止运行期登录及实时服务的配置下能否使用 Xpress。",
+        "reason": "入口需要可用许可，但输入未说明许可是本地离线方式还是运行期联网方式；准备阶段可获取软件不等于运行期可访问。",
+        "evidence": [
+          {
+            "evidence_id": "s_xpress",
+            "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+            "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "取得 Xpress 安装和许可部署说明，确认实验及评分运行时均无需登录或实时许可服务。"
+        ]
+      },
+      "resource_feasibility": {
+        "status": "unknown",
+        "scope": "一个选定 MPS 的准备、集成实验和评分是否分别落在已给出的 CPU、内存、磁盘及时间预算内。",
+        "reason": "预算已给出，但实例及 Xpress 版本未固定；代码没有可用于这些阶段的内存、磁盘或总耗时上界。--timeout 限制集成求解设置，不能直接当作整个任务的耗时上界。",
+        "evidence": [
+          {
+            "evidence_id": "s_threads",
+            "location": "xpress_fj.cc:389-466,569-608",
+            "summary": "入口启动两个 FJ 线程；集成模式另将 Xpress 求解线程数设为 1，未见 GPU 调用。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "固定 MPS、Xpress 版本和运行参数；在相应 CPU 环境测量各阶段的峰值内存、磁盘、总耗时及评分耗时，并逐项与解析后的阶段预算比较。"
+        ]
+      }
+    },
+    "materials": {
+      "requirements": [
+        {
+          "material_id": "mat_mps",
+          "kind": "dataset",
+          "name": "data_1 中选定的一个 MIPLIB 2017 Benchmark Set MPS 实例",
+          "dataset_id": "data_1",
+          "version_requirement": null,
+          "required_phases": [
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "从 MIPLIB 官方发布材料预先取得，并向任务提供选定文件、版本、名称和校验值。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "missing_information": [
+            "具体实例、发布版本、文件校验值和模型类型尚未固定。",
+            "调用方仍需处理该实例的上游许可 review。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_data",
+              "location": "README.md:19-51；benchmark/instances/.empty",
+              "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "mat_xpress",
+          "kind": "package",
+          "name": "FICO Xpress 开发库、头文件及运行时",
+          "dataset_id": null,
+          "version_requirement": null,
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "由调用方预先提供已安装且适用的 Xpress；获取和运行许可条件另行核对。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "missing_information": [
+            "安装位置、版本、头文件与库是否可用。",
+            "许可部署模式和适用使用要求未确认；上游 license gate 要求调用方补充该必要材料。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_xpress",
+              "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+              "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "mat_toolchain",
+          "kind": "build_tool",
+          "name": "支持 C++11 的编译器及 make",
+          "dataset_id": null,
+          "version_requirement": "支持 Makefile 的 -std=c++11 与 pthread 链接",
+          "required_phases": [
+            "setup",
+            "grading"
+          ],
+          "acquisition_method": "由执行及评分环境预先提供。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "missing_information": [
+            "执行及评分环境的编译器、make 和 pthread 可用性尚未确认。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_build",
+              "location": "Makefile:1-10",
+              "summary": "Makefile 以 C++11 编译 xpress_fj.cc，并链接 Xpress 与 pthread。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "mat_source",
+          "kind": "other",
+          "name": "固定快照的 FJ 核心、Xpress 单实例入口及 Makefile",
+          "dataset_id": null,
+          "version_requirement": "commit 93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+          "required_phases": [
+            "setup",
+            "experiment"
+          ],
+          "acquisition_method": "调用方提供的固定快照。",
+          "availability": "available",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": null
+            }
+          ],
+          "missing_information": [],
+          "evidence": [
+            {
+              "evidence_id": "s_build",
+              "location": "Makefile:1-10",
+              "summary": "Makefile 以 C++11 编译 xpress_fj.cc，并链接 Xpress 与 pthread。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "mat_config",
+          "kind": "configuration",
+          "name": "XPRESSDIR、单实例运行模式、时限及解输出位置",
+          "dataset_id": null,
+          "version_requirement": null,
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "由任务组装时固定并提供。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_3"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "missing_information": [
+            "尚未固定选定 MPS 的运行模式、时限和解文件输出约定。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "s_cli",
+              "location": "README.md:9-36；xpress_fj.cc:497-546",
+              "summary": "单实例入口支持 --timeout、--save-solutions、--heuristic-only 等参数，构建使用 XPRESSDIR。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        }
+      ],
+      "data_availability": {
+        "status": "unknown",
+        "scope": "固定范围所需的一个 data_1 MPS 是否已经可供实验与评分。",
+        "reason": "官方来源已由上游定位，但快照未包含实例，调用方也未指定单个文件或版本；技术可获得性与许可结论分别保留。",
+        "evidence": [
+          {
+            "evidence_id": "s_data",
+            "location": "README.md:19-51；benchmark/instances/.empty",
+            "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "选定并提供一个属于 data_1 的 MPS，记录发布版本、名称、校验值和实际许可适用信息。"
+        ]
+      },
+      "dependency_feasibility": {
+        "status": "unknown",
+        "scope": "单实例入口及拟议运行型 grader 的构建和执行依赖。",
+        "reason": "源码和构建规则可读，但 Xpress 安装、版本、许可部署及编译环境尚未提供或验证。",
+        "evidence": [
+          {
+            "evidence_id": "s_xpress",
+            "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+            "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "确认执行与评分环境均有兼容的 C++ 工具链、Xpress 安装、可用许可和允许的离线运行方式。"
+        ]
+      }
+    },
+    "task_construction": {
+      "sequential_milestone_candidates": [
+        {
+          "sequence_id": "seq_1",
+          "objective": "在一个选定的 data_1 MPS 上运行 FJ，可靠地区分候选、原始模型已验证可行解及可选 Xpress 接收事件，并报告首次已验证可行解的时间和目标值。",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": null
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "milestones": [
+            {
+              "milestone_id": "seq_1.m1",
+              "objective": "修复单实例输出边界：关联 FJ 候选、预处理映射和原始模型验证结果；仅对有可核验原始赋值的事件标记为已验证解，并保留失败状态。",
+              "component_refs": [
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_3"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "evaluation",
+                  "component_id": "eval_1",
+                  "step_id": "eval_1.step_1"
+                }
+              ],
+              "depends_on": [],
+              "inputs": [
+                {
+                  "description": "固定快照中的 FJ、Xpress 入口和构建规则，以及论文所定义的原始 MIP 可行性条件。",
+                  "origin": "provided",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_3"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "s_output",
+                      "location": "xpress_fj.cc:101-110,302-381,441-466",
+                      "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "expected_outputs": [
+                {
+                  "artifact_id": "verified_event_code",
+                  "kind": "code",
+                  "description": "可构建的单实例事件记录与原始赋值导出实现，明确候选、映射失败、原始模型验证和 Xpress 接收状态，并保留事件时间与目标值。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "s_output",
+                      "location": "xpress_fj.cc:101-110,302-381,441-466",
+                      "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "editable_targets": [
+                "xpress_fj.cc 中的候选回调、映射、原始模型验证及输出代码；必要时修改局部构建配置。"
+              ],
+              "task_boundary_clarity": {
+                "status": "pass",
+                "scope": "seq_1.m1 的实现目标、可编辑范围和必要代码产物。",
+                "reason": "缺陷位于明确的输出顺序与映射路径，可将已验证事件和赋值导出定义为独立实现目标；实际正确性仍须评分检查。",
+                "evidence": [
+                  {
+                    "evidence_id": "s_output",
+                    "location": "xpress_fj.cc:101-110,302-381,441-466",
+                    "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "milestone_id": "seq_1.m2",
+              "objective": "使用 m1 的事件与赋值输出，在同一个选定 MPS 上运行单实例流程，核对原始约束、界、整数性和目标值，报告首次已验证解；集成模式还区分 Xpress 接收及自行求解事件。",
+              "component_refs": [
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_1"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "evaluation",
+                  "component_id": "eval_1",
+                  "step_id": null
+                }
+              ],
+              "depends_on": [
+                "seq_1.m1"
+              ],
+              "inputs": [
+                {
+                  "description": "m1 产出的可关联事件及原始赋值导出实现。",
+                  "origin": "milestone_output",
+                  "upstream_output": {
+                    "milestone_id": "seq_1.m1",
+                    "artifact_id": "verified_event_code"
+                  },
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "s_output",
+                      "location": "xpress_fj.cc:101-110,302-381,441-466",
+                      "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                {
+                  "description": "data_1 中尚未选定的单个 MPS、其版本和校验值。",
+                  "origin": "unknown",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "s_data",
+                      "location": "README.md:19-51；benchmark/instances/.empty",
+                      "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                {
+                  "description": "尚待固定的 Xpress 安装、许可与运行参数。",
+                  "origin": "unknown",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "s_xpress",
+                      "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+                      "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "expected_outputs": [
+                {
+                  "artifact_id": "instance_result",
+                  "kind": "numerical_result",
+                  "description": "同一 MPS 的候选与已验证解事件记录；对首次已验证解给出时间、原始模型目标值及赋值，若未找到则明确报告未观察到解。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "s_output",
+                      "location": "xpress_fj.cc:101-110,302-381,441-466",
+                      "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                {
+                  "artifact_id": "validation_report",
+                  "kind": "report",
+                  "description": "记录 MPS 身份、模式、参数、事件关联、原始约束残差、界、整数性、目标值核对和 Xpress 状态；不把未找到解解释为模型不可行。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": null
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "s_output",
+                      "location": "xpress_fj.cc:101-110,302-381,441-466",
+                      "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "editable_targets": [
+                "单实例运行配置、结果提取及原始 MPS 验证报告；可修改 m1 的实现以修正运行中发现的问题。"
+              ],
+              "task_boundary_clarity": {
+                "status": "pass",
+                "scope": "seq_1.m2 的单实例输入、必要数值结果和核验报告的预期边界。",
+                "reason": "目标限定为一个 data_1 MPS 和原始模型可行性、时间、目标值观察；具体实例和执行环境仍是待提供输入。",
+                "evidence": [
+                  {
+                    "evidence_id": "s_data",
+                    "location": "README.md:19-51；benchmark/instances/.empty",
+                    "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "固定实际 MPS 和运行参数后，确认实例可由当前入口读取。"
+                ]
+              }
+            }
+          ],
+          "final_outputs": [
+            {
+              "milestone_id": "seq_1.m2",
+              "artifact_id": "instance_result"
+            },
+            {
+              "milestone_id": "seq_1.m2",
+              "artifact_id": "validation_report"
+            }
+          ],
+          "completion_criteria": [
+            "m1 产出可构建且能关联候选、映射和原始模型验证状态的代码；失败候选不得被标为已验证解。",
+            "m2 对同一选定 MPS 给出首次已验证可行解的时间、赋值和原始目标值，或明确报告本次搜索未观察到已验证解。",
+            "每个宣称可行的赋值须通过原始 MPS 的约束、界及整数性核对；可选集成输出须区分 Xpress 接收状态与 Xpress 自行得到的解。"
+          ],
+          "variant_probes": [
+            {
+              "variant_id": "seq_1.v1",
+              "axis": "algorithmic_component",
+              "milestone_ids": [
+                "seq_1.m1",
+                "seq_1.m2"
+              ],
+              "proposed_change": "将现有二值 --exponential-decay 选择改为受限、可记录的权重更新衰减系数配置，保持同一 MPS 和相同解验证定义。",
+              "expected_agent_work": "修改参数解析与 FJ 线程传参，校验参数范围，记录实际系数；随后用同一原始 MPS 验证所得赋值和目标值，并比较两种设置的事件记录。",
+              "validity_requirements": [
+                "仍运行 Feasibility Jump 单实例搜索，使用同一 data_1 MPS，不改变可行性的数学定义。",
+                "衰减系数须为有限正数，参数范围须避免源码中的除零和无界增长风险。",
+                "仍须满足 CPU、code-only、运行期访问和原预算约束；不得将论文原始数值或时限直接当作变体答案。"
+              ],
+              "verification_idea": "硬检查参数范围与记录的一致性，再对每种设置导出的原始赋值独立检查 MPS 约束、界、整数性和目标值；首次时间仅从该设置下已验证的事件中取得，不要求两设置得到相同时间或解。",
+              "feasibility": {
+                "status": "pass",
+                "scope": "在固定单实例任务中，把已有权重衰减参数暴露为受限配置的静态修改与核验思路。",
+                "reason": "入口已传递衰减系数，FJ 更新逻辑使用该系数；改动位置和可行性 oracle 可定位。此结论不证明任何系数的运行效果或资源可行性。",
+                "evidence": [
+                  {
+                    "evidence_id": "s_decay",
+                    "location": "xpress_fj.cc:389-437,497-569；feasibilityjump.hh:490-512,661-711",
+                    "summary": "入口现以开关选择 1.0 或 0.9999 并传入求解器；权重更新逻辑使用该系数。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "在选定实例与预算内核验参数边界、数值稳定性和实际运行结果。"
+                ]
+              }
+            }
+          ],
+          "scope_alignment": {
+            "status": "pass",
+            "scope": "seq_1 的两个里程碑是否覆盖 workflow_1 的单实例 FJ、首次可行解和目标值目标。",
+            "reason": "序列围绕一个 data_1 MPS，保留 heuristic-only 或集成模式，并处理上游已确认的 FJSOL 证明力缺口；不要求复现 240 实例汇总。",
+            "evidence": [
+              {
+                "evidence_id": "s_cli",
+                "location": "README.md:9-36；xpress_fj.cc:497-546",
+                "summary": "单实例入口支持 --timeout、--save-solutions、--heuristic-only 等参数，构建使用 XPRESSDIR。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "s_output",
+                "location": "xpress_fj.cc:101-110,302-381,441-466",
+                "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "sequence_boundary_clarity": {
+            "status": "pass",
+            "scope": "seq_1 的起点、必要最终产物和完成标准。",
+            "reason": "以固定快照和待选定的 data_1 单实例为输入，最终要求事件结果及原始模型核验报告；输入的实际文件和部署条件尚未到位。",
+            "evidence": [
+              {
+                "evidence_id": "s_data",
+                "location": "README.md:19-51；benchmark/instances/.empty",
+                "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "调用方固定实际 MPS、模式与参数。"
+            ]
+          },
+          "sequential_dependency_clarity": {
+            "status": "pass",
+            "scope": "seq_1.m2 对 seq_1.m1 是否有实际产物依赖。",
+            "reason": "m2 必须使用 m1 导出的可关联事件和原始赋值，才能避免把预处理映射前的 FJSOL 行直接当作可行解。",
+            "evidence": [
+              {
+                "evidence_id": "s_output",
+                "location": "xpress_fj.cc:101-110,302-381,441-466",
+                "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "substantive_work_potential": {
+            "status": "pass",
+            "scope": "seq_1 的实现、调试和实例级验证工作量是否超出机械运行命令。",
+            "reason": "需修改回调与映射后的事件语义、导出原始赋值、处理失败状态，并按原始 MPS 独立核验结果；这具有明确的静态工作内容，不代表已测得 agent 难度。",
+            "evidence": [
+              {
+                "evidence_id": "s_output",
+                "location": "xpress_fj.cc:101-110,302-381,441-466",
+                "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "variant_potential": {
+            "status": "pass",
+            "scope": "seq_1 是否存在一个允许轴上的具体、可核验算法组件变体。",
+            "reason": "已有衰减开关及权重更新参数提供明确改动位置；变体保留同一单实例和原始 MPS 可行性 oracle。",
+            "evidence": [
+              {
+                "evidence_id": "s_decay",
+                "location": "xpress_fj.cc:389-437,497-569；feasibilityjump.hh:490-512,661-711",
+                "summary": "入口现以开关选择 1.0 或 0.9999 并传入求解器；权重更新逻辑使用该系数。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "实际实例上核验变体的数值稳定性和预算占用。"
+            ]
+          }
+        }
+      ]
+    },
+    "task_verification": [
+      {
+        "sequence_id": "seq_1",
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "target_artifact_ids": [
+              "verified_event_code"
+            ],
+            "proposed_grading_mode": "hard",
+            "oracle_candidates": [
+              {
+                "oracle_id": "m1_state_property",
+                "kind": "mathematical_property",
+                "description": "仅当原始 MPS 的赋值满足约束、界和整数性且目标值重算相符时，事件才能声明为已验证可行；映射失败或 Xpress 拒绝须保留独立状态。",
+                "limitations": [
+                  "需为运行型测试准备可解析的 MPS 和预期状态；静态代码检查不能覆盖全部分支。",
+                  "数值容差须依据选定实例的系数尺度与求解器设置固定。"
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_output",
+                    "location": "xpress_fj.cc:101-110,302-381,441-466",
+                    "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "hard_verification_ideas": [
+              "构建修改后的入口；在受控小型 MPS 上检查候选、映射失败、原始模型验证及 Xpress 接收事件具有可关联标识，且失败事件不会被标为已验证解。对导出的赋值从原始 MPS 重算约束、界、整数性与目标值；容差按测试实例系数尺度及 Xpress 设置预先规定。"
+            ],
+            "llm_judge_criteria": [],
+            "hybrid_aggregation_idea": null,
+            "hidden_test_ideas": [
+              "由评分方在隔离环境生成有已知可行赋值及边界情形的小型 MPS，保留预期关系和校验器；另覆盖映射或验证失败事件，检查状态与赋值输出的一致性。"
+            ],
+            "grading_mode_compatibility": {
+              "status": "pass",
+              "scope": "seq_1.m1 所提 hard 模式与当前允许模式。",
+              "reason": "policy 允许 hard；目标代码的关键正确性可表述为事件状态及原始 MPS 数学性质。",
+              "evidence": [
+                {
+                  "evidence_id": "s_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-466",
+                  "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "hard_verifier_feasibility": {
+              "status": "unknown",
+              "scope": "seq_1.m1 的运行型硬测试能否可靠覆盖映射失败、原始模型验证及 Xpress 接收分支。",
+              "reason": "数学条件和可检查输出明确，但尚无可运行的 Xpress 环境、固定测试实例或失败分支的可触发样例。",
+              "evidence": [
+                {
+                  "evidence_id": "s_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-466",
+                  "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "准备隔离的 Xpress 运行环境和具有已知答案的测试 MPS，验证失败分支可触发并固定数值容差。"
+              ]
+            },
+            "llm_judge_feasibility": {
+              "status": "not_applicable",
+              "scope": "seq_1.m1 的 hard 模式是否使用 LLM 评分。",
+              "reason": "该模式仅采用硬性代码与数学条件检查。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "hybrid_aggregation_clarity": {
+              "status": "not_applicable",
+              "scope": "seq_1.m1 的 hard 模式是否需要混合评分合并规则。",
+              "reason": "没有软评分分量。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "oracle_feasibility": {
+              "status": "pass",
+              "scope": "seq_1.m1 对已验证事件的正确性依据。",
+              "reason": "原始 MPS 的约束、界、整数性和目标函数提供与 FJSOL 文本独立的判定性质；具体容差仍须按实例固定。",
+              "evidence": [
+                {
+                  "evidence_id": "s_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-466",
+                  "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "对具体测试 MPS 规定数值容差和目标方向。"
+              ]
+            },
+            "reference_material_sufficiency": {
+              "status": "pass",
+              "scope": "seq_1.m1 定位现有输出缺陷与拟议修复接口所需的技术参考。",
+              "reason": "固定入口展示了先打印、后映射及另行报告 Xpress 状态的路径；足以定位修复对象，不能替代新实现的正确性测试。",
+              "evidence": [
+                {
+                  "evidence_id": "s_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-466",
+                  "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "hidden_test_feasibility": {
+              "status": "unknown",
+              "scope": "seq_1.m1 隐藏 MPS 能否在许可、时限及分支覆盖条件下执行。",
+              "reason": "可以依据数学性质构造测试，但所需 Xpress 环境和可触发映射失败的样例尚未确认。",
+              "evidence": [
+                {
+                  "evidence_id": "s_xpress",
+                  "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+                  "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "实现并验证隔离测试实例、预期关系及各分支的执行时间。"
+              ]
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "target_artifact_ids": [
+              "instance_result",
+              "validation_report"
+            ],
+            "proposed_grading_mode": "hard",
+            "oracle_candidates": [
+              {
+                "oracle_id": "m2_mps_property",
+                "kind": "mathematical_property",
+                "description": "在选定原始 MPS 上独立重算赋值的约束残差、变量界、整数性和目标值；首次时间取同一事件流中最早通过验证的候选。",
+                "limitations": [
+                  "没有选定实例时无法固定目标方向、数值容差或预期能否在时限内找到解。",
+                  "最早记录事件只证明输出事件流中的首次，仍需核查 m1 的记录完整性。"
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_output",
+                    "location": "xpress_fj.cc:101-110,302-381,441-466",
+                    "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "hard_verification_ideas": [
+              "核对结果和报告使用同一 MPS 校验值、模式与事件标识；从原始 MPS 独立计算每个宣称可行赋值的行残差、界、整数性与目标值，按预先固定的实例尺度容差判定；检查首次时间对应最早通过验证的事件，Xpress 接收状态与 XPRESS 解分别列示。未找到解仅验收为本次未观察到解，不判定模型不可行。"
+            ],
+            "llm_judge_criteria": [],
+            "hybrid_aggregation_idea": null,
+            "hidden_test_ideas": [
+              "评分方保留同一目标实例的隐藏扰动运行条件或小型受控 MPS，使用各自原始模型约束及目标函数重新计算真值；变体设置重新生成预期关系，不沿用论文首次时间数值。"
+            ],
+            "grading_mode_compatibility": {
+              "status": "pass",
+              "scope": "seq_1.m2 所提 hard 模式与当前允许模式。",
+              "reason": "policy 允许 hard，且必要结果可用原始 MPS 数学条件和事件顺序表达。",
+              "evidence": [
+                {
+                  "evidence_id": "s_output",
+                  "location": "xpress_fj.cc:101-110,302-381,441-466",
+                  "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "hard_verifier_feasibility": {
+              "status": "unknown",
+              "scope": "seq_1.m2 对实例数值结果、首次时间及报告的硬评分。",
+              "reason": "可行性与目标值有明确数学检查思路，但实例、容差、运行日志结构及是否能在预算内得到可行解均未确定。",
+              "evidence": [
+                {
+                  "evidence_id": "s_data",
+                  "location": "README.md:19-51；benchmark/instances/.empty",
+                  "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "固定目标 MPS、目标方向与容差；用实际事件流核验首次时间和失败状态的评分规则。"
+              ]
+            },
+            "llm_judge_feasibility": {
+              "status": "not_applicable",
+              "scope": "seq_1.m2 的 hard 模式是否使用 LLM 评分。",
+              "reason": "必要结果拟由数值与状态条件检查。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "hybrid_aggregation_clarity": {
+              "status": "not_applicable",
+              "scope": "seq_1.m2 的 hard 模式是否需要混合评分合并规则。",
+              "reason": "没有软评分分量。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "oracle_feasibility": {
+              "status": "pass",
+              "scope": "seq_1.m2 对已报告原始 MPS 赋值的可行性和目标值核对依据。",
+              "reason": "原始 MPS 本身给出约束、界、整数性和目标函数，可独立核对一个实际赋值；此项不保证预期找到解或计时稳定。",
+              "evidence": [
+                {
+                  "evidence_id": "s_xpress",
+                  "location": "README.md:9-36；Makefile:1-10；xpress_fj.cc:549-569",
+                  "summary": "构建需 Xpress 头文件和库；程序先初始化 Xpress 并读取 MPS，之后才选择运行模式。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "选定 MPS 后固定独立解析方法及数值容差。"
+              ]
+            },
+            "reference_material_sufficiency": {
+              "status": "unknown",
+              "scope": "seq_1.m2 所需实例、原始解及计时解释的参考材料。",
+              "reason": "方法与日志路径已有材料支持，但没有选定 MPS、实际赋值或原始运行记录；论文汇总数值不能充当该单实例答案。",
+              "evidence": [
+                {
+                  "evidence_id": "s_data",
+                  "location": "README.md:19-51；benchmark/instances/.empty",
+                  "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "提供目标 MPS 与校验值，核定首次已验证事件的计时起点和目标值计算。"
+              ]
+            },
+            "hidden_test_feasibility": {
+              "status": "unknown",
+              "scope": "seq_1.m2 在固定数据用途与资源限制下的隐藏条件测试。",
+              "reason": "数学 oracle 可用于隐藏条件，但额外 MPS 的来源及许可、Xpress 运行方式和评分时限未确认。",
+              "evidence": [
+                {
+                  "evidence_id": "s_data",
+                  "location": "README.md:19-51；benchmark/instances/.empty",
+                  "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "确定隐藏测试仅使用已覆盖用途的实例或评分方生成的受控模型，并核验许可、正确性依据及 300 秒评分预算。"
+              ]
+            }
+          }
+        ],
+        "protected_artifacts": [
+          "m1 的参考修复补丁和预期事件关联答案。",
+          "隐藏 MPS、其已知赋值及分支预期结果。",
+          "独立原始 MPS 校验器、grader 代码和阈值配置。"
+        ],
+        "randomness_controls": [
+          "记录 FJ 两线程的种子、模式、衰减设置、Xpress 版本与运行参数；源码目前按线程索引设置种子。",
+          "对数值正确性按原始 MPS 检查；首次时间与是否找到解需在固定环境重复执行后评估波动，不能仅因固定种子就视为稳定。"
+        ],
+        "grading_repeatability": {
+          "status": "unknown",
+          "scope": "seq_1 的运行型 hard 评分在同一实例和预算内是否可重复。",
+          "reason": "FJ 使用伪随机选择且存在两个并发线程；Xpress 版本、实例、许可环境和运行记录尚未固定。",
+          "evidence": [
+            {
+              "evidence_id": "s_random",
+              "location": "xpress_fj.cc:399-466；feasibilityjump.hh:495-512,606-658",
+              "summary": "FJ 按线程索引给两个求解器设种子，并在搜索中使用随机变量和约束选择。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "在固定实例、Xpress 版本及 CPU 环境中重复运行，确定时间和首次解状态的波动及可接受评分条件。"
+          ]
+        },
+        "answer_isolation_feasibility": {
+          "status": "unknown",
+          "scope": "seq_1 的参考修复、隐藏输入和 grader 能否与 agent 可读的固定快照隔离。",
+          "reason": "保护对象和隔离边界可以定义，但当前未给出任务容器或文件访问映射，尚不能证明参考补丁和隐藏材料不可读。",
+          "evidence": [
+            {
+              "evidence_id": "s_build",
+              "location": "Makefile:1-10",
+              "summary": "Makefile 以 C++11 编译 xpress_fj.cc，并链接 Xpress 与 pthread。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "确认 agent 仅获得允许编辑的快照与公开输入，参考补丁、隐藏 MPS 和 grader 位于不可读且不可修改的评分环境。"
+          ]
+        },
+        "coverage": {
+          "status": "pass",
+          "scope": "seq_1 两个里程碑及其全部必要输出的评分分析记录覆盖。",
+          "reason": "m1 的代码和 m2 的数值结果、报告均列为 hard 评分目标；局部评分可行性仍保留 unknown。",
+          "evidence": [
+            {
+              "evidence_id": "s_output",
+              "location": "xpress_fj.cc:101-110,302-381,441-466",
+              "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      }
+    ],
+    "coverage": {
+      "status": "unknown",
+      "scope": "workflow_1、paper_1、data_1 的执行材料、一个候选序列及对应评分分析的整体静态覆盖。",
+      "reason": "已覆盖单实例 FJ、可选 Xpress 集成和已知 FJSOL 输出缺陷，且候选及评分引用了上游 exp_1、eval_1；但必要的单个 MPS、Xpress 安装与许可部署、实际资源消耗及隐藏评分环境尚未确定。上游质量分析的实例对应 unknown 和 FJSOL 真值 fail 均未被视为已解决；license gate 的 review 仍须由调用方处理。",
+      "evidence": [
+        {
+          "evidence_id": "s_data",
+          "location": "README.md:19-51；benchmark/instances/.empty",
+          "summary": "README 用 MIPLIB MPS 举例并要求用户自行放置实例；固定快照的实例目录没有 MPS。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "s_output",
+          "location": "xpress_fj.cc:101-110,302-381,441-466",
+          "summary": "FJSOL 在可能失败的预处理映射前打印；入口另有原始模型扩展和 Xpress 接收状态路径。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "调用方固定并提供一个 data_1 MPS、版本、校验值及其上游实例级许可处理结果。",
+        "调用方补充 Xpress 必要材料及适用使用要求，确认执行和评分期间的离线许可部署。",
+        "在固定实例和 CPU 环境核验资源预算、原始 MPS 解验证协议、评分稳定性及答案隔离。"
+      ]
+    }
+  },
+  "sequence_decisions": [
+    {
+      "sequence_id": "seq_1",
+      "decision": "review",
+      "reason_summary": "review: unknown: seq_1.m1 的运行型硬测试能否可靠覆盖映射失败、原始模型验证及 Xpress 接收分支。: 数学条件和可检查输出明确，但尚无可运行的 Xpress 环境、固定测试实例或失败分支的可触发样例。; unknown: seq_1.m2 对实例数值结果、首次时间及报告的硬评分。: 可行性与目标值有明确数学检查思路，但实例、容差、运行日志结构及是否能在预算内得到可行解均未确定。; unknown: seq_1.m1 隐藏 MPS 能否在许可、时限及分支覆盖条件下执行。: 可以依据数学性质构造测试，但所需 Xpress 环境和可触发映射失败的样例尚未确认。; unknown: seq_1.m2 在固定数据用途与资源限制下的隐藏条件测试。: 数学 oracle 可用于隐藏条件，但额外 MPS 的来源及许可、Xpress 运行方式和评分时限未确认。; unknown: seq_1 的参考修复、隐藏输入和 grader 能否与 agent 可读的固定快照隔离。: 保护对象和隔离边界可以定义，但当前未给出任务容器或文件访问映射，尚不能证明参考补丁和隐藏材料不可读。",
+      "decision_reasons": [
+        {
+          "policy_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m1"
+          ],
+          "action": "review",
+          "reason": "unknown: seq_1.m1 的运行型硬测试能否可靠覆盖映射失败、原始模型验证及 Xpress 接收分支。: 数学条件和可检查输出明确，但尚无可运行的 Xpress 环境、固定测试实例或失败分支的可触发样例。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m2"
+          ],
+          "action": "review",
+          "reason": "unknown: seq_1.m2 对实例数值结果、首次时间及报告的硬评分。: 可行性与目标值有明确数学检查思路，但实例、容差、运行日志结构及是否能在预算内得到可行解均未确定。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.hidden_test_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m1"
+          ],
+          "action": "review",
+          "reason": "unknown: seq_1.m1 隐藏 MPS 能否在许可、时限及分支覆盖条件下执行。: 可以依据数学性质构造测试，但所需 Xpress 环境和可触发映射失败的样例尚未确认。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.hidden_test_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m2"
+          ],
+          "action": "review",
+          "reason": "unknown: seq_1.m2 在固定数据用途与资源限制下的隐藏条件测试。: 数学 oracle 可用于隐藏条件，但额外 MPS 的来源及许可、Xpress 运行方式和评分时限未确认。"
+        },
+        {
+          "policy_path": "suitability.task_verification.answer_isolation_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1"
+          ],
+          "action": "review",
+          "reason": "unknown: seq_1 的参考修复、隐藏输入和 grader 能否与 agent 可读的固定快照隔离。: 保护对象和隔离边界可以定义，但当前未给出任务容器或文件访问映射，尚不能证明参考补丁和隐藏材料不可读。"
+        }
+      ]
+    }
+  ],
+  "viable_sequence_ids": [],
+  "decision": "reject",
+  "reason_summary": "Triage reject: 0/1 candidate sequences allowed; 5 checks deferred. Upstream license decision remains review. unknown: 固定快照单实例入口与 data_1 的具体输入文件、版本及处理方式对应关系。: README 给出 MIPLIB MPS 示例，入口读取命令行指定的文件；快照的实例目录只有占位文件，无法核对实际实例。; unknown: 固定 commit 中 FJ 核心及单实例 Xpress 集成代码的实现者身份。: 论文作者称开发了参考实现并指向该仓库，但尚未核对固定 commit 与论文归档版本的关系，不能仅凭仓库所有者推定快照每部分的作者身份。; unknown: 当前选定单实例的模型输入及其转入 FJ 的具体设置。: 通用读取和转换操作可定位，但没有实际实例文件，无法确定该实例的类型、范围行和预处理后的模型是否落在受支持条件内。; unknown: 单实例首次可行解、目标值及可选 Xpress 接收的评估输入、指标和真值规则。: 论文和代码说明了相关观察量，但具体 MPS、运行设置，以及将 FJSOL 候选确认为原始模型可行解的规则尚未固定。; unknown: 现有材料能否支持当前目标的原始 MPS 首次可行解和目标值结论。: 论文的可行性定义适用，但直接使用 FJSOL 有已确认缺陷；若补充原始实例解验证及状态关联，局部目标仍可检验。现有材料未给出完整验证设计。; unknown: 将 FJSOL 解释为当前单实例目标所需的首次可行解时间与目标值。: 日志格式和计时位置清楚，但预处理候选在映射前即被打印；尚未给出如何仅保留原始 MPS 已验证解的规则。; fail: 仅凭原始 FJSOL 行认定已找到原始 MPS 的首次可行解及其目标值。: 代码先打印 FJSOL，再尝试映射预处理解；映射失败时仍已产生该行。因此该单独指标不能证明当前目标中的原始实例可行性。这是静态输出顺序判断，不断言某个实际实例已经产生错误解。; unknown: 使用集成模式输出确认单实例原始模型可行性及目标值。: 代码区分 Xpress 接收与拒绝状态，但当前没有实例和运行记录；还需确认保存解及最终状态是否与原始 MPS 一致。; unknown: exp_1 的 FJ 候选和可选 Xpress 产物，能否被 eval_1 用于确认单实例首次可行解及目标值。: 评估输入对应实验的预期日志和解文件，但 FJSOL 先于原始模型映射确认；选定 MPS 和验证产物也未提供。; unknown: 选定 MPS 是否满足固定代码实际支持的论文方法前提。: 论文的一般 MIP 前提与代码支持类型可以定位，但选定实例尚未提供。; fail: 把固定入口的 FJSOL 行直接对应为论文意义上的原始 MPS 已验证可行解及目标值。: 打印发生在可能失败的映射与检查之前；该行本身不具备所需证明力。偏差限于当前入口的输出解释，不推断论文算法错误。; unknown: FJSOL 时间及目标值是否精确对应原始 MPS 首次可行解的指标定义。: 计时和打印表达式可定位，但预处理解目标值与原始模型目标值的转换，以及失败候选的排除规则尚未核定。; fail: 以未附加映射结果的 FJSOL 行充当原始 MPS 可行性的真值证明。: 内部 FJ 模型复查不能覆盖随后可能失败的预处理到原始模型映射；原始 MPS 真值需要另行核验。; unknown: paper_1 在 workflow_1 单实例 FJ 及可选 Xpress 集成目标内的整体静态材料与分析覆盖。: 正式论文相关方法与集成章节、固定快照核心路径和全部必查对应方面均已审查；但当前目标必需的具体 MPS 未提供，数据版本、模型转换和原始解验证协议不能完成实例级静态核验。已确认 FJSOL 先于映射检查输出的问题。论文批量性能结果不属于此处覆盖要求。; unknown: workflow_1、paper_1、data_1 的执行材料、一个候选序列及对应评分分析的整体静态覆盖。: 已覆盖单实例 FJ、可选 Xpress 集成和已知 FJSOL 输出缺陷，且候选及评分引用了上游 exp_1、eval_1；但必要的单个 MPS、Xpress 安装与许可部署、实际资源消耗及隐藏评分环境尚未确定。上游质量分析的实例对应 unknown 和 FJSOL 真值 fail 均未被视为已解决；license gate 的 review 仍须由调用方处理。; Missing component-level paper/code checks for aspects: ['mathematical_formulation', 'computational_algorithm', 'assumption', 'experiment_setup', 'output_definition'].; Missing component-level paper/code checks for aspects: ['metric_definition', 'ground_truth', 'experiment_setup', 'output_definition'].; Only 0 viable sequences; at least 1 required.",
+  "decision_reasons": [
+    {
+      "policy_path": "quality.source_reliability.source_traceability.datasets.repo_dataset_alignment",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "data_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 固定快照单实例入口与 data_1 的具体输入文件、版本及处理方式对应关系。: README 给出 MIPLIB MPS 示例，入口读取命令行指定的文件；快照的实例目录只有占位文件，无法核对实际实例。"
+    },
+    {
+      "policy_path": "quality.source_reliability.implementation_origin_check",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 固定 commit 中 FJ 核心及单实例 Xpress 集成代码的实现者身份。: 论文作者称开发了参考实现并指向该仓库，但尚未核对固定 commit 与论文归档版本的关系，不能仅凭仓库所有者推定快照每部分的作者身份。"
+    },
+    {
+      "policy_path": "quality.experiments.experiment_method.specification_check",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 当前选定单实例的模型输入及其转入 FJ 的具体设置。: 通用读取和转换操作可定位，但没有实际实例文件，无法确定该实例的类型、范围行和预处理后的模型是否落在受支持条件内。"
+    },
+    {
+      "policy_path": "quality.evaluations.design_specification",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 单实例首次可行解、目标值及可选 Xpress 接收的评估输入、指标和真值规则。: 论文和代码说明了相关观察量，但具体 MPS、运行设置，以及将 FJSOL 候选确认为原始模型可行解的规则尚未固定。"
+    },
+    {
+      "policy_path": "quality.evaluations.design_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 现有材料能否支持当前目标的原始 MPS 首次可行解和目标值结论。: 论文的可行性定义适用，但直接使用 FJSOL 有已确认缺陷；若补充原始实例解验证及状态关联，局部目标仍可检验。现有材料未给出完整验证设计。"
+    },
+    {
+      "policy_path": "quality.evaluations.evaluation_method.specification_check",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 将 FJSOL 解释为当前单实例目标所需的首次可行解时间与目标值。: 日志格式和计时位置清楚，但预处理候选在映射前即被打印；尚未给出如何仅保留原始 MPS 已验证解的规则。"
+    },
+    {
+      "policy_path": "quality.evaluations.evaluation_method.evaluation_step_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1.step_1"
+      ],
+      "action": "reject",
+      "reason": "fail: 仅凭原始 FJSOL 行认定已找到原始 MPS 的首次可行解及其目标值。: 代码先打印 FJSOL，再尝试映射预处理解；映射失败时仍已产生该行。因此该单独指标不能证明当前目标中的原始实例可行性。这是静态输出顺序判断，不断言某个实际实例已经产生错误解。"
+    },
+    {
+      "policy_path": "quality.evaluations.evaluation_method.evaluation_step_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 使用集成模式输出确认单实例原始模型可行性及目标值。: 代码区分 Xpress 接收与拒绝状态，但当前没有实例和运行记录；还需确认保存解及最终状态是否与原始 MPS 一致。"
+    },
+    {
+      "policy_path": "quality.experiment_evaluation_alignments",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: exp_1 的 FJ 候选和可选 Xpress 产物，能否被 eval_1 用于确认单实例首次可行解及目标值。: 评估输入对应实验的预期日志和解文件，但 FJSOL 先于原始模型映射确认；选定 MPS 和验证产物也未提供。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 选定 MPS 是否满足固定代码实际支持的论文方法前提。: 论文的一般 MIP 前提与代码支持类型可以定位，但选定实例尚未提供。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_3"
+      ],
+      "action": "review",
+      "reason": "fail: 把固定入口的 FJSOL 行直接对应为论文意义上的原始 MPS 已验证可行解及目标值。: 打印发生在可能失败的映射与检查之前；该行本身不具备所需证明力。偏差限于当前入口的输出解释，不推断论文算法错误。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: FJSOL 时间及目标值是否精确对应原始 MPS 首次可行解的指标定义。: 计时和打印表达式可定位，但预处理解目标值与原始模型目标值的转换，以及失败候选的排除规则尚未核定。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_1"
+      ],
+      "action": "review",
+      "reason": "fail: 以未附加映射结果的 FJSOL 行充当原始 MPS 可行性的真值证明。: 内部 FJ 模型复查不能覆盖随后可能失败的预处理到原始模型映射；原始 MPS 真值需要另行核验。"
+    },
+    {
+      "policy_path": "quality.coverage",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "unknown: paper_1 在 workflow_1 单实例 FJ 及可选 Xpress 集成目标内的整体静态材料与分析覆盖。: 正式论文相关方法与集成章节、固定快照核心路径和全部必查对应方面均已审查；但当前目标必需的具体 MPS 未提供，数据版本、模型转换和原始解验证协议不能完成实例级静态核验。已确认 FJSOL 先于映射检查输出的问题。论文批量性能结果不属于此处覆盖要求。"
+    },
+    {
+      "policy_path": "suitability.coverage",
+      "paper_id": null,
+      "object_ids": [
+        "check-35bb7bwn-0002-0001"
+      ],
+      "action": "review",
+      "reason": "unknown: workflow_1、paper_1、data_1 的执行材料、一个候选序列及对应评分分析的整体静态覆盖。: 已覆盖单实例 FJ、可选 Xpress 集成和已知 FJSOL 输出缺陷，且候选及评分引用了上游 exp_1、eval_1；但必要的单个 MPS、Xpress 安装与许可部署、实际资源消耗及隐藏评分环境尚未确定。上游质量分析的实例对应 unknown 和 FJSOL 真值 fail 均未被视为已解决；license gate 的 review 仍须由调用方处理。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.required_aspects.experiment",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "Missing component-level paper/code checks for aspects: ['mathematical_formulation', 'computational_algorithm', 'assumption', 'experiment_setup', 'output_definition']."
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.required_aspects.evaluation",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "Missing component-level paper/code checks for aspects: ['metric_definition', 'ground_truth', 'experiment_setup', 'output_definition']."
+    },
+    {
+      "policy_path": "suitability.min_viable_sequences",
+      "paper_id": null,
+      "object_ids": [],
+      "action": "review",
+      "reason": "Only 0 viable sequences; at least 1 required."
+    }
+  ],
+  "deferred_checks": [
+    {
+      "scope_id": "check-35bb7bwn-0002-0001",
+      "check_path": "suitability.execution.runtime_accessibility",
+      "paper_id": null,
+      "object_ids": [
+        "check-35bb7bwn-0002-0001"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "实验和运行型评分在禁止运行期登录及实时服务的配置下能否使用 Xpress。: 入口需要可用许可，但输入未说明许可是本地离线方式还是运行期联网方式；准备阶段可获取软件不等于运行期可访问。",
+      "required_evidence": [
+        "取得 Xpress 安装和许可部署说明，确认实验及评分运行时均无需登录或实时许可服务。"
+      ]
+    },
+    {
+      "scope_id": "check-35bb7bwn-0002-0001",
+      "check_path": "suitability.execution.resource_feasibility",
+      "paper_id": null,
+      "object_ids": [
+        "check-35bb7bwn-0002-0001"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "一个选定 MPS 的准备、集成实验和评分是否分别落在已给出的 CPU、内存、磁盘及时间预算内。: 预算已给出，但实例及 Xpress 版本未固定；代码没有可用于这些阶段的内存、磁盘或总耗时上界。--timeout 限制集成求解设置，不能直接当作整个任务的耗时上界。",
+      "required_evidence": [
+        "固定 MPS、Xpress 版本和运行参数；在相应 CPU 环境测量各阶段的峰值内存、磁盘、总耗时及评分耗时，并逐项与解析后的阶段预算比较。"
+      ]
+    },
+    {
+      "scope_id": "check-35bb7bwn-0002-0001",
+      "check_path": "suitability.materials.data_availability",
+      "paper_id": null,
+      "object_ids": [
+        "check-35bb7bwn-0002-0001"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "固定范围所需的一个 data_1 MPS 是否已经可供实验与评分。: 官方来源已由上游定位，但快照未包含实例，调用方也未指定单个文件或版本；技术可获得性与许可结论分别保留。",
+      "required_evidence": [
+        "选定并提供一个属于 data_1 的 MPS，记录发布版本、名称、校验值和实际许可适用信息。"
+      ]
+    },
+    {
+      "scope_id": "check-35bb7bwn-0002-0001",
+      "check_path": "suitability.materials.dependency_feasibility",
+      "paper_id": null,
+      "object_ids": [
+        "check-35bb7bwn-0002-0001"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "单实例入口及拟议运行型 grader 的构建和执行依赖。: 源码和构建规则可读，但 Xpress 安装、版本、许可部署及编译环境尚未提供或验证。",
+      "required_evidence": [
+        "确认执行与评分环境均有兼容的 C++ 工具链、Xpress 安装、可用许可和允许的离线运行方式。"
+      ]
+    },
+    {
+      "scope_id": "check-35bb7bwn-0002-0001",
+      "check_path": "suitability.task_verification.grading_repeatability",
+      "paper_id": null,
+      "object_ids": [
+        "seq_1"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "seq_1 的运行型 hard 评分在同一实例和预算内是否可重复。: FJ 使用伪随机选择且存在两个并发线程；Xpress 版本、实例、许可环境和运行记录尚未固定。",
+      "required_evidence": [
+        "在固定实例、Xpress 版本及 CPU 环境中重复运行，确定时间和首次解状态的波动及可接受评分条件。"
+      ]
+    }
+  ]
+}

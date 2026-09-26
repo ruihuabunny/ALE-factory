@@ -1,0 +1,1164 @@
+{
+  "schema_version": "0.1",
+  "assessment_scope": "固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29 的 workflow_2：以 paper_2 的 ADMM 不可行性检测理论作为方法依据，审查本地生成的凸 QP、求解器原问题不可行判定及精确状态断言。目标是测试该合成实例是否被报告为原问题不可行；未选定 paper_2 的数值图表、完整锥规划理论或整篇论文结果复现。本轮仅作静态材料核验。paper_2 正文材料状态为 needs_resolution，已定位的出版社摘要和附录片段不能代替完整定理与停止准则。",
+  "source_reliability": {
+    "source_traceability": {
+      "paper": {
+        "title": "Infeasibility Detection in the Alternating Direction Method of Multipliers for Convex Optimization",
+        "url": "https://link.springer.com/article/10.1007/s10957-019-01575-y",
+        "doi": "10.1007/s10957-019-01575-y",
+        "arxiv_id": null,
+        "version": "Version of record, published 13 August 2019",
+        "authors": [
+          "Goran Banjac",
+          "Paul Goulart",
+          "Bartolomeo Stellato",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Journal of Optimization Theory and Applications",
+        "publication_year": 2019
+      },
+      "repo": {
+        "source_id": "github:69313892",
+        "repo_url": "https://github.com/osqp/osqp",
+        "owner": "osqp",
+        "name": "osqp"
+      },
+      "datasets": [
+        {
+          "dataset_id": "data_2",
+          "dataset": {
+            "name": "OSQP primal-infeasibility generated test fixture",
+            "url": null,
+            "persistent_id": null,
+            "version": "generator in snapshot commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29"
+          },
+          "paper_dataset_alignment": {
+            "status": "not_applicable",
+            "scope": "data_2 是否需匹配 paper_2 已报告实验数据的身份、版本和处理流程",
+            "reason": "当前目标采用快照本地生成的合成测试输入，并未选定 paper_2 的数据实验或声称该夹具由论文使用；论文与夹具的关系是不可行性方法适用性，而非同一实验数据的对齐。",
+            "evidence": [
+              {
+                "evidence_id": "e_gen",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "repo_dataset_alignment": {
+            "status": "pass",
+            "scope": "data_2 在固定快照中由生成器定义、写成测试夹具并供 workflow_2 的状态测试读取的静态连接",
+            "reason": "生成器、代码生成函数和测试引用形成可定位的输入链；此结论不确认尚未生成的具体数值。",
+            "evidence": [
+              {
+                "evidence_id": "e_gen",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e_codegen",
+                "location": "tests/utils/codegen_utils.py:171-205,285-300",
+                "summary": "生成函数规定测试数据头文件及源码的写入方式，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e_test",
+                "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续生成并核对固定种子下的实际矩阵、边界和状态标签。"
+            ]
+          }
+        }
+      ],
+      "paper_repo_alignment": {
+        "status": "pass",
+        "scope": "paper_2 作为 workflow_2 原问题不可行检测的方法来源，与固定快照中 QP 证书判定路径的高层可追溯关系",
+        "reason": "仓库准确引用该论文为不可行性证明来源；指定出版社页面描述 ADMM 不可行证书，快照具有对应的 QP 证书条件和检查代码。此范围不声称论文定理、容差及停止准则已逐项与较晚的快照版本一致。",
+        "evidence": [
+          {
+            "evidence_id": "e_p_abs",
+            "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+            "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+            "basis": "declared",
+            "source_version": "Version of record, published 13 August 2019"
+          },
+          {
+            "evidence_id": "e_cite",
+            "location": "docs/citing/index.rst:28-42",
+            "summary": "快照将目标 DOI 和作者的论文列为 ADMM 不可行性检测证明的引用。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_aux",
+            "location": "src/auxil.c:460-511",
+            "summary": "原问题不可行检查使用对偶迭代差，检验边界符号内积为负及 A 转置乘积的无穷范数条件。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "取得 paper_2 可固定版本的完整正文，逐项核对定理假设、证书归一化和停止阈值与当前快照的关系。"
+        ]
+      },
+      "dataset_coverage": {
+        "status": "unknown",
+        "scope": "workflow_2 使用 data_2 的逻辑输入及实际测试构建所需数据依赖的覆盖",
+        "reason": "选定状态测试的直接合成输入已识别为 data_2；标准 osqp_tester 构建同时生成并编入其他测试数据，当前输入尚未明确隔离执行方式，因而不能确认实际准备范围的数据依赖均已登记。",
+        "evidence": [
+          {
+            "evidence_id": "e_build",
+            "location": "tests/CMakeLists.txt:53-78,99-120",
+            "summary": "测试构建纳入多个子目录，统一执行数据生成命令，并把测试源码与生成源码编入 osqp_tester。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_allgen",
+            "location": "tests/generate_tests_data.py:3-15",
+            "summary": "统一数据生成入口导入多个测试组的生成器，包括原问题不可行测试。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "调用方明确仅隔离当前不可行性测试的准备路径，或登记整体 osqp_tester 构建实际带入的其他数据材料。"
+        ]
+      }
+    },
+    "implementation_origin": "author",
+    "implementation_origin_check": {
+      "status": "pass",
+      "scope": "固定快照内与 paper_2 方法有关的 OSQP 自有不可行性检测实现的作者来源",
+      "reason": "快照开发者及方法贡献者名单与论文作者交叉对应，且仓库将该文列为方法来源；判断限于 OSQP 自有实现，不把外部数值模块归为论文作者代码。",
+      "evidence": [
+        {
+          "evidence_id": "e_p_meta",
+          "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (article header)",
+          "summary": "出版社正式页面列出目标论文的四位作者、期刊与 2019 年发表信息。",
+          "basis": "observed",
+          "source_version": "Version of record, published 13 August 2019"
+        },
+        {
+          "evidence_id": "e_credits",
+          "location": "docs/index.rst:69-78",
+          "summary": "快照开发与方法贡献者名单包含目标论文的四位作者，并列明各自参与 OSQP 的角色。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e_cite",
+          "location": "docs/citing/index.rst:28-42",
+          "summary": "快照将目标 DOI 和作者的论文列为 ADMM 不可行性检测证明的引用。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    }
+  },
+  "experiments": [
+    {
+      "experiment_id": "exp_1",
+      "description": "workflow_2 的局部方法组件：构造重复约束行的凸 QP，生成 C 测试夹具，以固定快照的 OSQP 原问题不可行检测路径求解。paper_2 提供不可行证书与停止准则的方法背景，当前组件不复现该文的数值实验。",
+      "experiment_method": [
+        {
+          "experiment_step_id": "exp_1.step_1",
+          "description": "固定随机种子，构造二次目标及线性区间约束，并对两条相同约束行设置预期冲突的边界。",
+          "experiment_inputs": [
+            "PCG64 种子 2；n=50、m=150；NumPy 与 SciPy 的稀疏矩阵生成接口"
+          ],
+          "expected_outputs": [
+            "供测试使用的 P、q、A、l、u，以及 primal_infeasible 预期状态标签"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "随机生成的凸二次目标和区间约束",
+              "action": "令 A[25]=A[26]，并设置 l[25]=u[26]+10·r、u[25]=l[25]+0.5，其中 r=rg.random()。"
+            }
+          ],
+          "experiment_assumptions": [
+            "P=PtᵀPt+I 为正定矩阵，保存上三角用于求解器输入。",
+            "若 r>0，两条相同约束行的允许区间不相交。"
+          ],
+          "missing_information": [
+            "快照未包含生成后的固定数值；尚未核对 r 是否严格大于零，以及所有行的 l≤u 是否满足 setup 输入条件。",
+            "生成数据所用 NumPy、SciPy 的具体版本尚未固定。"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "exp_1.step_1 的生成器输入、构造操作和预期产物的静态说明",
+            "reason": "代码给出种子、规模、目标矩阵构造、重复约束行、边界修改和状态标签；通过的是生成规则说明，不是已生成数值或求解结果。",
+            "evidence": [
+              {
+                "evidence_id": "e_gen",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续核对生成文件中的实际间隙与全部边界。"
+            ]
+          }
+        },
+        {
+          "experiment_step_id": "exp_1.step_2",
+          "description": "把合成 QP 与预期状态标签写成 C/C++ 测试夹具。",
+          "experiment_inputs": [
+            "exp_1.step_1 定义的 P、q、A、l、u 和 primal_infeasible 标签"
+          ],
+          "expected_outputs": [
+            "primal_infeasibility_data.h 与 primal_infeasibility_data.cpp 形式的测试输入"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "生成器持有问题矩阵、边界和字符串状态标签",
+              "action": "调用 generate_problem_data 写测试数据，并把标签映射为 OSQP_PRIMAL_INFEASIBLE。"
+            }
+          ],
+          "experiment_assumptions": [
+            "统一数据生成入口和构建环境能够调用该生成函数。"
+          ],
+          "missing_information": [
+            "本快照中未观察到实际生成的夹具文件及其数值。"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "exp_1.step_2 的数据写出方式和状态标签映射",
+            "reason": "代码明确了输出文件形式与状态常量映射；此静态检查不声称已执行生成。",
+            "evidence": [
+              {
+                "evidence_id": "e_codegen",
+                "location": "tests/utils/codegen_utils.py:171-205,285-300",
+                "summary": "生成函数规定测试数据头文件及源码的写入方式，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "experiment_step_id": "exp_1.step_3",
+          "description": "按测试设置建立并求解 QP；求解器在原始残差未满足可行条件时检查原问题不可行证书，并可设置不可行状态。",
+          "experiment_inputs": [
+            "生成的测试夹具；可用的直接或间接线性系统求解器",
+            "测试设置：scaling=0、warm_starting=0、polishing=1；公共夹具设置 rho=0.1、alpha=1.6、max_iter=2000、eps_abs=eps_rel=1e-5"
+          ],
+          "expected_outputs": [
+            "OSQP 求解器状态；若检出原问题不可行，API 中可提供原问题不可行证书字段"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "已载入 QP 数据且选定受支持的线性系统求解器",
+              "action": "调用 osqp_setup 和 osqp_solve，再由终止检查根据对偶迭代差决定是否设置原问题不可行状态。"
+            }
+          ],
+          "experiment_assumptions": [
+            "至少有一个被筛选的线性系统求解器可用。",
+            "测试沿用正的默认 eps_prim_inf=1e-4；本轮未核对该阈值与 paper_2 正文建议的关系。"
+          ],
+          "missing_information": [
+            "未取得该快照的实际求解状态、所选后端或返回证书。",
+            "paper_2 正文未就绪，无法逐项核对停止准则的证明前提和阈值。"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "exp_1.step_3 在快照中的设置、求解调用和原问题不可行状态路径",
+            "reason": "测试设置和求解调用可定位，代码明确检查证书条件并区分精确与放宽容差状态；本项只确认操作说明。",
+            "evidence": [
+              {
+                "evidence_id": "e_test",
+                "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e_aux",
+                "location": "src/auxil.c:460-511",
+                "summary": "原问题不可行检查使用对偶迭代差，检验边界符号内积为负及 A 转置乘积的无穷范数条件。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e_term",
+                "location": "src/auxil.c:842-925",
+                "summary": "终止逻辑仅在原始残差未通过可行性检查时调用原问题不可行检查，并将标准与放宽十倍容差的判定映射为不同状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "method_specification": {
+        "status": "pass",
+        "scope": "exp_1 作为本地合成 QP 状态测试的方法步骤、输入、设置与预期输出的静态可理解性",
+        "reason": "生成、写出、setup、求解和证书判定路径均可定位；paper_2 的完整定理说明和实际运行表现另行核验。",
+        "evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_aux",
+            "location": "src/auxil.c:460-511",
+            "summary": "原问题不可行检查使用对偶迭代差，检验边界符号内积为负及 A 转置乘积的无穷范数条件。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "method_consistency": {
+        "status": "pass",
+        "scope": "exp_1 已读取的本地 QP 证书公式、求解器核心检查条件与精确状态标签之间的静态一致性",
+        "reason": "本地文档的 Aᵀv 与边界符号内积条件，对应代码中的有限容差检查；生成器预期的状态常量与测试断言一致。此命题限于已读快照材料，不表示 paper_2 定理已完整核对。",
+        "evidence": [
+          {
+            "evidence_id": "e_doc",
+            "location": "docs/solver/index.rst:7-19,118-133",
+            "summary": "快照文档给出凸 QP 的区间约束形式，以及原问题不可行证书的 Aᵀv=0 和边界符号内积为负条件。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_aux",
+            "location": "src/auxil.c:460-511",
+            "summary": "原问题不可行检查使用对偶迭代差，检验边界符号内积为负及 A 转置乘积的无穷范数条件。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_codegen",
+            "location": "tests/utils/codegen_utils.py:171-205,285-300",
+            "summary": "生成函数规定测试数据头文件及源码的写入方式，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "method_rigor": {
+        "status": "unknown",
+        "scope": "exp_1 所采用的 paper_2 不可行证书论证及固定生成实例足以支持原问题不可行预期的严谨性",
+        "reason": "若 r=rg.random()>0，取第 25、26 行的证书分量分别为 −1、+1，可由相同行与 l[25]=u[26]+10r 推得 Aᵀv=0、uᵀv₊+lᵀv₋=−10r<0。这是基于生成规则的条件推断。固定输出尚未核对，且出版社预览未提供所需主定理和停止准则全文。",
+        "evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_p_abs",
+            "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+            "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+            "basis": "declared",
+            "source_version": "Version of record, published 13 August 2019"
+          }
+        ],
+        "pending_checks": [
+          "核对固定种子生成后的间隙严格为正，且各行边界满足求解器 setup 条件。",
+          "取得 paper_2 正文，审查适用于此 QP 特例的定理假设、证明和有限容差停止准则。"
+        ]
+      },
+      "inconsistent_experiment_steps": []
+    }
+  ],
+  "evaluations": [
+    {
+      "evaluation_id": "eval_1",
+      "description": "对合成 QP 的单例状态评估：先由重复约束行建立独立的不可行真值，再检查 setup 成功及求解状态精确等于 OSQP_PRIMAL_INFEASIBLE。它不评估返回证书的数值有效性或 paper_2 的一般理论结论。",
+      "experiment_ids": [
+        "exp_1"
+      ],
+      "evaluation_method": [
+        {
+          "evaluation_step_id": "eval_1.step_1",
+          "description": "用重复约束行与边界间隙为测试输入建立独立的原问题不可行判据。",
+          "experiment_step_ids": [
+            "exp_1.step_1"
+          ],
+          "evaluation_inputs": [
+            "生成器定义的 A[25]、A[26]、l[25] 和 u[26]"
+          ],
+          "expected_outputs": [
+            "在间隙严格为正时，原问题不可行的逻辑真值及可写出的两行证书"
+          ],
+          "evaluation_state_action_pairs": [
+            {
+              "state": "两条约束行相同且候选间隙为 10·rg.random()",
+              "action": "比较 l[25] 与 u[26]，并在严格正间隙下取 v[25]=−1、v[26]=+1 验证证书等式和严格不等式。"
+            }
+          ],
+          "evaluation_assumptions": [
+            "固定种子对应的间隙严格大于零。",
+            "生成后的边界可供求解器 setup 接受。"
+          ],
+          "missing_information": [
+            "本轮未观察生成后的实际间隙与其他约束行边界。"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "eval_1.step_1 从生成规则推出条件性不可行真值的方法说明",
+            "reason": "重复行与边界公式明确，可写出条件性解析证书；此检查不把条件推断当作已观察的固定数值。",
+            "evidence": [
+              {
+                "evidence_id": "e_gen",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_step_rigor": {
+            "status": "unknown",
+            "scope": "eval_1.step_1 对固定生成夹具实际提供严格原问题不可行真值的判断",
+            "reason": "解析论证在间隙大于零时成立；脚本使用 rg.random()，未在材料中直接固定或核对其最终取值，也未核对其他边界是否使 setup 有效。",
+            "evidence": [
+              {
+                "evidence_id": "e_gen",
+                "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+                "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对生成数据中 l[25]>u[26]，并检查全部 l、u 与矩阵输入满足 setup 要求。"
+            ]
+          }
+        },
+        {
+          "evaluation_step_id": "eval_1.step_2",
+          "description": "检查 osqp_setup 无错误，并将 status_val 与预期的精确原问题不可行状态比较。",
+          "experiment_step_ids": [
+            "exp_1.step_2",
+            "exp_1.step_3"
+          ],
+          "evaluation_inputs": [
+            "生成夹具中的预期状态常量、osqp_setup 的 exitflag、osqp_solve 后的 solver->info->status_val"
+          ],
+          "expected_outputs": [
+            "setup 与精确状态断言的测试通过或失败报告"
+          ],
+          "evaluation_state_action_pairs": [
+            {
+              "state": "测试夹具和求解器结果可供比较",
+              "action": "断言 exitflag==OSQP_NO_ERROR 且 status_val==OSQP_PRIMAL_INFEASIBLE。"
+            }
+          ],
+          "evaluation_assumptions": [
+            "至少有一个受支持的直接或间接线性系统求解器参与测试。",
+            "OSQP_PRIMAL_INFEASIBLE_INACCURATE 与精确状态不同，不能通过此断言。"
+          ],
+          "missing_information": [
+            "测试未单独断言 osqp_solve 返回码。",
+            "测试未读取 prim_inf_cert，也未独立计算返回证书的 Aᵀv 残差和边界内积。"
+          ],
+          "specification_check": {
+            "status": "pass",
+            "scope": "eval_1.step_2 的 setup 门槛、精确状态指标及预期输出定义",
+            "reason": "测试和生成函数明确指定 setup 无错误与精确枚举值相等的断言；未把此静态定义写成运行结果。",
+            "evidence": [
+              {
+                "evidence_id": "e_test",
+                "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e_codegen",
+                "location": "tests/utils/codegen_utils.py:171-205,285-300",
+                "summary": "生成函数规定测试数据头文件及源码的写入方式，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_step_rigor": {
+            "status": "pass",
+            "scope": "eval_1.step_2 对当前单例“是否报告精确原问题不可行状态”的指标适用性",
+            "reason": "精确状态枚举的相等比较直接检验固定目标，并把 setup 错误单独暴露；该指标不支持数值证书有效性或一般检测性能的结论。",
+            "evidence": [
+              {
+                "evidence_id": "e_test",
+                "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+                "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "e_codegen",
+                "location": "tests/utils/codegen_utils.py:171-205,285-300",
+                "summary": "生成函数规定测试数据头文件及源码的写入方式，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "design_specification": {
+        "status": "pass",
+        "scope": "eval_1 的单例输入、条件性真值、设置、精确状态指标和测试输出的静态定义",
+        "reason": "生成规则、公共设置、测试覆写及精确状态断言均可定位；这是设计说明充分性的判断，不确认固定生成值或实际测试通过。",
+        "evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_settings",
+            "location": "tests/osqp_tester.h:62-81",
+            "summary": "公共测试夹具设定 rho=0.1、alpha=1.6、max_iter=2000、eps_abs=eps_rel=1e-5。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "evaluation_consistency": {
+        "status": "pass",
+        "scope": "eval_1 的预期标签、生成状态常量、测试断言及精确/非精确状态区分的内部一致性",
+        "reason": "primal_infeasible 标签映射为精确状态常量，测试以相同常量比较；放宽容差状态另有枚举，未被误当作同一结果。",
+        "evidence": [
+          {
+            "evidence_id": "e_codegen",
+            "location": "tests/utils/codegen_utils.py:171-205,285-300",
+            "summary": "生成函数规定测试数据头文件及源码的写入方式，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_status",
+            "location": "include/public/osqp_api_constants.h:25-39",
+            "summary": "公开状态枚举分别定义精确与 inaccurate 的原问题不可行状态。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "design_rigor": {
+        "status": "unknown",
+        "scope": "eval_1 对固定 workflow_2 合成实例的精确不可行状态目标是否具有有效真值与充分控制",
+        "reason": "若生成后的重复行间隙严格为正且 setup 接受输入，独立构造真值加精确状态断言足以检验当前单例目标。实际生成数值尚未固定和检查，因此不能确定这些前提在固定夹具上成立。未核验数值证书限制了可宣称的结论，但不把当前目标扩为证书定理的完整验证。",
+        "evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对固定生成文件中冲突间隙、各行边界和矩阵是否与生成规则一致且可被 setup 接受。"
+        ]
+      },
+      "inconsistent_evaluation_steps": []
+    }
+  ],
+  "experiment_evaluation_alignments": [
+    {
+      "experiment_id": "exp_1",
+      "evaluation_id": "eval_1",
+      "assessment": {
+        "status": "pass",
+        "scope": "exp_1 的预期夹具和求解状态与 eval_1 的真值推导、setup 检查及精确状态比较之间的静态输入输出连接",
+        "reason": "评估读取同一生成数据及求解器状态，状态标签经代码生成函数映射为测试断言所用枚举；此连接判断不表示数据已生成或测试已运行。",
+        "evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_codegen",
+            "location": "tests/utils/codegen_utils.py:171-205,285-300",
+            "summary": "生成函数规定测试数据头文件及源码的写入方式，并把 primal_infeasible 标签映射为 OSQP_PRIMAL_INFEASIBLE。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "paper_code_alignment": {
+    "checks": [
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_1",
+        "aspect": "mathematical_formulation",
+        "paper_statement": "paper_2 出版社页面附录将相关 QP 写为最小化 1/2 xᵀPx+qᵀx+I_C(z)，约束 Ax=z。",
+        "code_observation": "快照以 P=PtᵀPt+I 构造凸二次目标，并用 l≤Ax≤u 给出箱式集合 C 的特例。",
+        "paper_evidence": [
+          {
+            "evidence_id": "e_p_app",
+            "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Appendix A, Lemma A.1)",
+            "summary": "出版社页面附录把相关 QP 写成二次目标加集合 C 的指示函数，并施加 Ax=z；该片段不包含主不可行定理。",
+            "basis": "declared",
+            "source_version": "Version of record, published 13 August 2019"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "e_doc",
+            "location": "docs/solver/index.rst:7-19,118-133",
+            "summary": "快照文档给出凸 QP 的区间约束形式，以及原问题不可行证书的 Aᵀv=0 和边界符号内积为负条件。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "pass",
+          "scope": "exp_1 采用的凸 QP 与 paper_2 可见附录 QP 形式之间的特例关系",
+          "reason": "箱式区间约束可作为附录集合 C 的具体选择，目标函数同为凸二次形式；不据此认定不可行定理全部假设已经满足。",
+          "evidence": [
+            {
+              "evidence_id": "e_p_app",
+              "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Appendix A, Lemma A.1)",
+              "summary": "出版社页面附录把相关 QP 写成二次目标加集合 C 的指示函数，并施加 Ax=z；该片段不包含主不可行定理。",
+              "basis": "declared",
+              "source_version": "Version of record, published 13 August 2019"
+            },
+            {
+              "evidence_id": "e_gen",
+              "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+              "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_3",
+        "aspect": "computational_algorithm",
+        "paper_statement": "摘要称 ADMM 迭代可给出原问题不可行证书，并据此提出终止准则；精确更新和有限容差规则尚未取得。",
+        "code_observation": "快照以对偶迭代差检查边界内积和 Aᵀ 乘积范数，随后设置原问题不可行状态。",
+        "paper_evidence": [
+          {
+            "evidence_id": "e_p_abs",
+            "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+            "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+            "basis": "declared",
+            "source_version": "Version of record, published 13 August 2019"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "e_aux",
+            "location": "src/auxil.c:460-511",
+            "summary": "原问题不可行检查使用对偶迭代差，检验边界符号内积为负及 A 转置乘积的无穷范数条件。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "unknown",
+          "scope": "exp_1 使用的 paper_2 有限容差不可行检测算法与固定快照代码的逐项对应",
+          "reason": "摘要只支持方法方向；正文未就绪，不能核对迭代量、归一化、严格不等式和停止阈值的精确对应。",
+          "evidence": [
+            {
+              "evidence_id": "e_p_abs",
+              "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+              "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+              "basis": "declared",
+              "source_version": "Version of record, published 13 August 2019"
+            },
+            {
+              "evidence_id": "e_aux",
+              "location": "src/auxil.c:460-511",
+              "summary": "原问题不可行检查使用对偶迭代差，检验边界符号内积为负及 A 转置乘积的无穷范数条件。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "取得 paper_2 正文的不可行性定理及停止准则，与 src/auxil.c 的计算条件逐项比较。"
+          ]
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_1",
+        "aspect": "assumption",
+        "paper_statement": "摘要把论证范围概括为线性或二次目标、锥约束下的凸优化；具体不可行证书定理前提未在已准备材料中定位。",
+        "code_observation": "本地实例具有正定 P 和区间约束；实际生成后的严格冲突间隙、边界有效性及论文定理条件尚未核对。",
+        "paper_evidence": [
+          {
+            "evidence_id": "e_p_abs",
+            "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+            "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+            "basis": "declared",
+            "source_version": "Version of record, published 13 August 2019"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "unknown",
+          "scope": "exp_1 的实际生成输入是否满足 paper_2 用于原问题不可行判定的全部适用前提",
+          "reason": "QP 类型在高层范围内，但正文假设及固定生成数值未取得，无法确认全部条件。",
+          "evidence": [
+            {
+              "evidence_id": "e_p_abs",
+              "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+              "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+              "basis": "declared",
+              "source_version": "Version of record, published 13 August 2019"
+            },
+            {
+              "evidence_id": "e_gen",
+              "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+              "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "读取 paper_2 定理假设，并核对固定生成数据的严格间隙及有效边界。"
+          ]
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_1",
+        "aspect": "experiment_setup",
+        "paper_statement": null,
+        "code_observation": "固定种子与局部测试设置由快照定义；当前目标未选定 paper_2 的某个数值实验配置。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "exp_1 的合成实例设置是否匹配 paper_2 某项选定的数值实验设置",
+          "reason": "paper_2 在此提供方法依据，固定目标没有选择其数值实验或要求复制论文实例设置；本地设置已在实验方法检查中审查。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_3",
+        "aspect": "output_definition",
+        "paper_statement": "摘要称 ADMM 不可行情形可产生证书并据此制定检测停止准则。",
+        "code_observation": "固定快照可设置 OSQP_PRIMAL_INFEASIBLE，并在公开结果结构中提供 prim_inf_cert 字段；当前测试只读取状态。",
+        "paper_evidence": [
+          {
+            "evidence_id": "e_p_abs",
+            "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+            "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+            "basis": "declared",
+            "source_version": "Version of record, published 13 August 2019"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "e_term",
+            "location": "src/auxil.c:842-925",
+            "summary": "终止逻辑仅在原始残差未通过可行性检查时调用原问题不可行检查，并将标准与放宽十倍容差的判定映射为不同状态。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_public",
+            "location": "include/public/osqp_api_types.h:162-171",
+            "summary": "公开解结构包含原问题与对偶问题不可行证书字段。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "pass",
+          "scope": "exp_1 中 paper_2 的高层检测输出主张与快照状态、证书接口的存在性对应",
+          "reason": "论文摘要的检测与证书输出类别在代码中均有对应路径和字段；此结论不判断证书数值、终止条件细节或实际运行输出。",
+          "evidence": [
+            {
+              "evidence_id": "e_p_abs",
+              "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+              "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+              "basis": "declared",
+              "source_version": "Version of record, published 13 August 2019"
+            },
+            {
+              "evidence_id": "e_term",
+              "location": "src/auxil.c:842-925",
+              "summary": "终止逻辑仅在原始残差未通过可行性检查时调用原问题不可行检查，并将标准与放宽十倍容差的判定映射为不同状态。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e_public",
+              "location": "include/public/osqp_api_types.h:162-171",
+              "summary": "公开解结构包含原问题与对偶问题不可行证书字段。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_2",
+        "aspect": "metric_definition",
+        "paper_statement": "摘要声明提出不可行性检测的终止准则，未给出已准备正文中的具体有限容差判定式。",
+        "code_observation": "本地评估指标是 setup 成功且 status_val 精确等于 OSQP_PRIMAL_INFEASIBLE；求解器内部另有证书阈值。",
+        "paper_evidence": [
+          {
+            "evidence_id": "e_p_abs",
+            "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+            "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+            "basis": "declared",
+            "source_version": "Version of record, published 13 August 2019"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "unknown",
+          "scope": "eval_1 的状态指标与 paper_2 正文停止准则及其容差定义的关系",
+          "reason": "局部指标清楚，但论文侧只有摘要级声明，不能把状态枚举比较等同于论文的完整停止准则。",
+          "evidence": [
+            {
+              "evidence_id": "e_p_abs",
+              "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+              "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+              "basis": "declared",
+              "source_version": "Version of record, published 13 August 2019"
+            },
+            {
+              "evidence_id": "e_test",
+              "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+              "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "取得 paper_2 的停止准则正文，核对其与精确状态及内部证书阈值的关系。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "baseline_definition",
+        "paper_statement": null,
+        "code_observation": "当前单例只检验 OSQP 的不可行状态，没有跨方法或求解器性能比较。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "eval_1 是否需与 paper_2 的比较 baseline 对齐",
+          "reason": "固定目标是单例状态测试，没有选定跨方法性能主张；此评估不需要论文比较 baseline。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_1",
+        "aspect": "ground_truth",
+        "paper_statement": null,
+        "code_observation": "本地真值拟由重复约束行的严格冲突独立推出，而非采用 paper_2 某个已报告实例的标签。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "eval_1 的合成实例真值与 paper_2 已报告实验标签的一致性",
+          "reason": "当前目标不采用论文实例或其标签；本地真值的有效性已在 eval_1.step_1 和设计严谨性检查中保留待查。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "experiment_setup",
+        "paper_statement": null,
+        "code_observation": "状态测试的种子、规模、求解器设置和后端筛选由快照规定。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "e_gen",
+            "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+            "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "eval_1 的本地设置是否复制 paper_2 某项选定实验设置",
+          "reason": "当前目标未选定该论文的数值实验；本地评估设置自身已在设计检查中审查。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_2",
+        "aspect": "output_definition",
+        "paper_statement": "摘要称可给出不可行证书并制定检测终止准则；未定位其对报告状态和返回证书的完整定义。",
+        "code_observation": "评估只断言精确不可行状态；快照 API 有证书字段，但此测试不读取或验证它。",
+        "paper_evidence": [
+          {
+            "evidence_id": "e_p_abs",
+            "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+            "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+            "basis": "declared",
+            "source_version": "Version of record, published 13 August 2019"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "e_test",
+            "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+            "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "unknown",
+          "scope": "eval_1 的精确状态输出与 paper_2 检测主张的完整输出定义之间的关系",
+          "reason": "状态报告符合当前局部目标；正文未就绪，不能判断论文所要求的证书输出与状态报告应如何共同核验。",
+          "evidence": [
+            {
+              "evidence_id": "e_p_abs",
+              "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+              "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+              "basis": "declared",
+              "source_version": "Version of record, published 13 August 2019"
+            },
+            {
+              "evidence_id": "e_test",
+              "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+              "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "读取 paper_2 的检测输出定义，明确当前状态断言可支持的论文方法结论范围。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "reported_result_traceability",
+        "paper_statement": null,
+        "code_observation": "当前目标没有指定需追溯的 paper_2 已报告数值、图或表。",
+        "paper_evidence": [],
+        "code_evidence": [],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "eval_1 对 paper_2 已报告实验结果的追溯",
+          "reason": "固定 workflow 只测试合成实例的原问题不可行状态，未选定 paper_2 的已报告结果作为复现目标。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      }
+    ],
+    "coverage": {
+      "status": "unknown",
+      "scope": "exp_1 的五项和 eval_1 的六项必查论文—代码方面及其适用性的静态覆盖",
+      "reason": "11 项方面均已记录；QP 形式和高层输出有双边材料，局部实验设置、baseline、论文实验真值及报告结果按当前目标说明不适用。算法、假设、指标阈值和评估输出的精确对照仍缺 paper_2 正文，不能声称论文—代码对应检查已完成。",
+      "evidence": [
+        {
+          "evidence_id": "e_p_abs",
+          "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+          "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+          "basis": "declared",
+          "source_version": "Version of record, published 13 August 2019"
+        },
+        {
+          "evidence_id": "e_aux",
+          "location": "src/auxil.c:460-511",
+          "summary": "原问题不可行检查使用对偶迭代差，检验边界符号内积为负及 A 转置乘积的无穷范数条件。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "解决 paper_2 正文 needs_resolution，核对定理假设、证书算法、有限容差停止准则及输出定义。"
+      ]
+    }
+  },
+  "coverage": {
+    "status": "unknown",
+    "scope": "paper_2 在固定 workflow_2 中的方法依据、一个实验组件、一个状态评估组件及其静态对应关系的整体覆盖",
+    "reason": "已审查本地合成规则、证书代码路径、精确状态断言与来源关系；确认当前测试不独立检查返回证书。paper_2 正文、固定生成数据和整体测试构建边界仍有目标相关缺口。本轮未生成数据、运行求解器或核验作者报告结果；上游 license gate 的 review、适用义务及未决事项保持原状。",
+    "evidence": [
+      {
+        "evidence_id": "e_p_abs",
+        "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y (Abstract)",
+        "summary": "出版社摘要声明作者研究线性或二次目标与锥约束下 ADMM 的不可行证书，并提出原、对偶不可行停止准则；这是作者的主张。",
+        "basis": "declared",
+        "source_version": "Version of record, published 13 August 2019"
+      },
+      {
+        "evidence_id": "e_gen",
+        "location": "tests/primal_infeasibility/generate_problem.py:5-33",
+        "summary": "快照生成器固定 PCG64 种子 2，构造 P、q、A、l、u，并将预期状态写为 primal_infeasible；生成后的数值文件未在此处观察到。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e_test",
+        "location": "tests/primal_infeasibility/test_primal_infeasibility.cpp:11-40",
+        "summary": "测试读取生成数据，设置求解器、调用 osqp_solve，检查 setup 成功及 status_val 与预期状态相等；未检查数值证书。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "e_build",
+        "location": "tests/CMakeLists.txt:53-78,99-120",
+        "summary": "测试构建纳入多个子目录，统一执行数据生成命令，并把测试源码与生成源码编入 osqp_tester。",
+        "basis": "observed",
+        "source_version": null
+      }
+    ],
+    "pending_checks": [
+      "调用方需提供 paper_2 可固定版本的完整正文；当前出版社预览不能完成主定理和停止准则审查。",
+      "后续生成并核对 data_2 的固定数值、严格冲突间隙、边界有效性及状态测试结果；若目标扩展到证书数值，应另行验证返回证书条件。",
+      "明确是否隔离当前测试；若使用整体 osqp_tester 构建，识别其余被生成和编入的数据材料。",
+      "沿用上游 license gate 的 review：paper_2 全文再分发、data_2 生成输出及实际构建所涉外部依赖和材料的适用条件仍由调用方按原决议处理。"
+    ]
+  }
+}

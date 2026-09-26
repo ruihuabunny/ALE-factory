@@ -258,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--triage-config", type=path_from_project, default=PROJECT_ROOT / "configs/quality_suitability_triage.yaml")
     parser.add_argument("--discovery-run", type=path_from_project)
     parser.add_argument("--license-batch", type=path_from_project)
-    parser.add_argument("--max-candidates", type=int, default=1)
+    parser.add_argument("--max-candidates", type=int, default=2)
     parser.add_argument("--output-root", type=path_from_project, default=PROJECT_ROOT / "runs/manual_check_first_three_stages")
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args(argv)

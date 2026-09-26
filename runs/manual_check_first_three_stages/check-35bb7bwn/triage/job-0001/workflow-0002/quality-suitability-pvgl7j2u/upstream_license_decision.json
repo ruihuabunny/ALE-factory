@@ -1,0 +1,479 @@
+{
+  "schema_version": "0.2",
+  "decision": "review",
+  "reason_summary": "LicenseInfo reports incomplete material coverage; Workflow material/version/use coverage not independently confirmed; Global pending check: workflow_1 的默认后端从外部获取 QDLDL v0.1.8；algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20 表明该依赖未包含在固定源码快照中。需核对该版本源码及许可，并由调用方补充必要材料输入或覆盖表示。; Global pending check: workflow_2 的测试配置从外部获取 Catch2 v2.13.6；tests/CMakeLists.txt:38-44 和测试入口的头文件引用表明其为运行依赖。需核对该版本许可及适用范围，并由调用方补充必要材料输入或覆盖表示。; Global pending check: data_1 的原始分发版本及六个内置矩阵的来源链尚未固定；当前范围只定位到快照内置数据，不能据此确认原始问题集的授权。; Global pending check: paper_1 的正式版本再分发条款未取得；出版社页面提供转载许可入口，尚不足以确认所需权限。; Global pending check: data_2 的生成数据是否受项目 Apache-2.0 声明覆盖尚未确认。; repo_osqp: license expression/path applicability not verified; repo_amd: license expression/path applicability not verified; repo_suite_config: license expression/path applicability not verified; paper_vor: license expression/path applicability not verified; paper_vor/academic/redistribute: unknown: 取得适用于该正式版本、所拟再分发内容及方式的出版社许可条款或权利人授权。; dataset_maros_examples: scope evidence check incomplete; dataset_maros_examples: license expression/path applicability not verified; dataset_maros_examples/academic/execute: unknown: 核对六个内置矩阵与原始问题文件及转换记录，并取得适用于该版本数据实验使用的条款。; dataset_synthetic: license expression/path applicability not verified; dataset_synthetic/academic/execute: unknown: 确认项目许可是否覆盖该脚本定义及其生成的测试数据，或取得数据的独立使用声明。",
+  "policy": {
+    "schema_version": "0.2",
+    "policy_id": "ale-academic",
+    "policy_version": "0.1",
+    "required_uses": [
+      {
+        "material_type": "repo",
+        "scenario": "academic",
+        "actions": [
+          "modify"
+        ]
+      },
+      {
+        "material_type": "dataset",
+        "scenario": "academic",
+        "actions": [
+          "execute"
+        ]
+      },
+      {
+        "material_type": "paper",
+        "scenario": "academic",
+        "actions": [
+          "redistribute"
+        ]
+      }
+    ],
+    "accepted_obligations": [],
+    "on_unknown": "review",
+    "on_incomplete": "review",
+    "on_conditional": "review"
+  },
+  "license_info": {
+    "schema_version": "0.2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/repo_discovery/candidates/0001/repo_manifest.json",
+    "manifest_sha256": "876319d0e0be4a84a05f5bf9d0d83793ac1487eb3d7cd884458031e74966eb7c",
+    "workflow_ids": [
+      "workflow_1",
+      "workflow_2"
+    ],
+    "repo_identity": {
+      "source_id": "github:69313892",
+      "repo_url": "https://github.com/osqp/osqp",
+      "owner": "osqp",
+      "name": "osqp"
+    },
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "repo_licenses": [
+      {
+        "assessment_id": "repo_1",
+        "license_name": "Apache License 2.0",
+        "license_expression": "Apache-2.0",
+        "selected_expression": "Apache-2.0",
+        "license_evidence": [
+          {
+            "evidence_id": "repo_license",
+            "location": "LICENSE:1-5,66-71,89-128,189-201",
+            "summary": "快照根目录包含 Apache License 2.0 原文、修改作品的授权条款及 OSQP 作者的适用声明。",
+            "quote": "Licensed under the Apache License, Version 2.0",
+            "source_version": null
+          }
+        ],
+        "applicable_scope": {
+          "scope_id": "repo_osqp",
+          "applicable_scope": "两个工作流使用的 OSQP 自有求解器、示例入口及测试源码；不包含单独授权的 AMD、外部获取的依赖及示例中所载外部问题数据。",
+          "locations": [
+            "src/osqp_api.c",
+            "examples/osqp_demo.c",
+            "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp",
+            "tests/primal_dual_infeasibility/generate_problem.py"
+          ],
+          "applicable_evidence": [
+            {
+              "evidence_id": "repo_license",
+              "location": "LICENSE:1-5,66-71,89-128,189-201",
+              "summary": "快照根目录包含 Apache License 2.0 原文、修改作品的授权条款及 OSQP 作者的适用声明。",
+              "quote": "Licensed under the Apache License, Version 2.0",
+              "source_version": null
+            },
+            {
+              "evidence_id": "repo_notice",
+              "location": "NOTICE:1-13",
+              "summary": "NOTICE 标识 OSQP 项目作者，并另列 QDLDL 和 AMD 外部模块，支持将外部组件与项目自有内容分开评估。",
+              "quote": "The following external modules are included in this software library",
+              "source_version": null
+            }
+          ]
+        },
+        "permissions": [
+          {
+            "scenario": "academic",
+            "action": "modify",
+            "status": "allowed",
+            "reason_summary": "Apache-2.0 第 2 节授权制作修改作品。就本次要求的修改动作而言，已读取的附带条件由分发触发。",
+            "evidence": [
+              {
+                "evidence_id": "repo_license",
+                "location": "LICENSE:1-5,66-71,89-128,189-201",
+                "summary": "快照根目录包含 Apache License 2.0 原文、修改作品的授权条款及 OSQP 作者的适用声明。",
+                "quote": "Licensed under the Apache License, Version 2.0",
+                "source_version": null
+              }
+            ],
+            "obligations": [],
+            "pending_checks": []
+          }
+        ]
+      },
+      {
+        "assessment_id": "repo_2",
+        "license_name": "BSD 3-Clause License",
+        "license_expression": "BSD-3-Clause",
+        "selected_expression": "BSD-3-Clause",
+        "license_evidence": [
+          {
+            "evidence_id": "amd_license",
+            "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-34",
+            "summary": "AMD 子目录的许可原文明确标为 BSD 3-clause，并允许修改；保留声明及免责声明的条件针对源码或二进制再分发。",
+            "quote": "Redistribution and use in source and binary forms, with or without modification, are permitted",
+            "source_version": null
+          }
+        ],
+        "applicable_scope": {
+          "scope_id": "repo_amd",
+          "applicable_scope": "默认内置代数后端编入的 AMD 源文件；不覆盖 QDLDL 外部获取的源码。",
+          "locations": [
+            "algebra/_common/lin_sys/qdldl/amd/src/amd_1.c",
+            "algebra/_common/lin_sys/qdldl/amd/LICENSE"
+          ],
+          "applicable_evidence": [
+            {
+              "evidence_id": "amd_header",
+              "location": "algebra/_common/lin_sys/qdldl/amd/src/amd_1.c:5-9",
+              "summary": "AMD 源文件标明独立的作者版权，并指向所在组件的许可说明。",
+              "quote": "AMD, Copyright (c) Timothy A. Davis",
+              "source_version": null
+            },
+            {
+              "evidence_id": "amd_license",
+              "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-34",
+              "summary": "AMD 子目录的许可原文明确标为 BSD 3-clause，并允许修改；保留声明及免责声明的条件针对源码或二进制再分发。",
+              "quote": "Redistribution and use in source and binary forms, with or without modification, are permitted",
+              "source_version": null
+            },
+            {
+              "evidence_id": "amd_build",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:27-48",
+              "summary": "默认后端的构建配置将 AMD 子目录的 C 源文件纳入线性系统组件。",
+              "quote": null,
+              "source_version": null
+            }
+          ]
+        },
+        "permissions": [
+          {
+            "scenario": "academic",
+            "action": "modify",
+            "status": "allowed",
+            "reason_summary": "BSD-3-Clause 原文允许修改 AMD 源码；本次要求的修改动作未触发其再分发条件。",
+            "evidence": [
+              {
+                "evidence_id": "amd_license",
+                "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-34",
+                "summary": "AMD 子目录的许可原文明确标为 BSD 3-clause，并允许修改；保留声明及免责声明的条件针对源码或二进制再分发。",
+                "quote": "Redistribution and use in source and binary forms, with or without modification, are permitted",
+                "source_version": null
+              }
+            ],
+            "obligations": [],
+            "pending_checks": []
+          }
+        ]
+      },
+      {
+        "assessment_id": "repo_3",
+        "license_name": "SuiteSparse_config 文件的无许可限制声明",
+        "license_expression": "LicenseRef-SuiteSparse-config-no-restrictions",
+        "selected_expression": "LicenseRef-SuiteSparse-config-no-restrictions",
+        "license_evidence": [
+          {
+            "evidence_id": "suite_config",
+            "location": "algebra/_common/lin_sys/qdldl/amd/src/SuiteSparse_config.c:5-9",
+            "summary": "该文件自身的作者声明表示其及 SuiteSparse_config 目录不受许可限制；此声明仅用于这个文件的评估。",
+            "quote": "No licensing restrictions apply to this file or to the SuiteSparse_config directory.",
+            "source_version": null
+          }
+        ],
+        "applicable_scope": {
+          "scope_id": "repo_suite_config",
+          "applicable_scope": "默认后端中的 SuiteSparse_config.c 文件；不扩展到 AMD 的其他文件。",
+          "locations": [
+            "algebra/_common/lin_sys/qdldl/amd/src/SuiteSparse_config.c"
+          ],
+          "applicable_evidence": [
+            {
+              "evidence_id": "suite_config",
+              "location": "algebra/_common/lin_sys/qdldl/amd/src/SuiteSparse_config.c:5-9",
+              "summary": "该文件自身的作者声明表示其及 SuiteSparse_config 目录不受许可限制；此声明仅用于这个文件的评估。",
+              "quote": "No licensing restrictions apply to this file or to the SuiteSparse_config directory.",
+              "source_version": null
+            },
+            {
+              "evidence_id": "amd_build",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:27-48",
+              "summary": "默认后端的构建配置将 AMD 子目录的 C 源文件纳入线性系统组件。",
+              "quote": null,
+              "source_version": null
+            }
+          ]
+        },
+        "permissions": [
+          {
+            "scenario": "academic",
+            "action": "modify",
+            "status": "allowed",
+            "reason_summary": "该文件的作者声明未对修改施加许可限制；判断仅适用于明确标识的文件。",
+            "evidence": [
+              {
+                "evidence_id": "suite_config",
+                "location": "algebra/_common/lin_sys/qdldl/amd/src/SuiteSparse_config.c:5-9",
+                "summary": "该文件自身的作者声明表示其及 SuiteSparse_config 目录不受许可限制；此声明仅用于这个文件的评估。",
+                "quote": "No licensing restrictions apply to this file or to the SuiteSparse_config directory.",
+                "source_version": null
+              }
+            ],
+            "obligations": [],
+            "pending_checks": []
+          }
+        ]
+      }
+    ],
+    "papers": [
+      {
+        "paper_id": "paper_1",
+        "paper_identity": {
+          "title": "OSQP: an operator splitting solver for quadratic programs",
+          "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+          "doi": "10.1007/s12532-020-00179-2",
+          "arxiv_id": null,
+          "version": "Version of record, published 20 February 2020",
+          "authors": [
+            "Bartolomeo Stellato",
+            "Goran Banjac",
+            "Paul Goulart",
+            "Alberto Bemporad",
+            "Stephen Boyd"
+          ],
+          "publication_venue": "Mathematical Programming Computation",
+          "publication_year": 2020
+        },
+        "paper_licenses": [
+          {
+            "assessment_id": "paper_1",
+            "license_name": null,
+            "license_expression": null,
+            "selected_expression": null,
+            "license_evidence": [
+              {
+                "evidence_id": "paper_rights",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#rights-and-permissions",
+                "summary": "出版社将该文标为 2020 年 2 月 20 日的正式版本；所读页面在 Rights and permissions 下提供转载许可入口，但没有给出可据以确认全文再分发的许可条款。",
+                "quote": "Reprints and permissions",
+                "source_version": "Version of record, published 20 February 2020"
+              }
+            ],
+            "applicable_scope": {
+              "scope_id": "paper_vor",
+              "applicable_scope": "输入指定的 2020 年正式发表论文正文；不包括仓库源码、预印本或另行提供的补充材料。",
+              "locations": [
+                "https://link.springer.com/article/10.1007/s12532-020-00179-2"
+              ],
+              "applicable_evidence": [
+                {
+                  "evidence_id": "paper_rights",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#rights-and-permissions",
+                  "summary": "出版社将该文标为 2020 年 2 月 20 日的正式版本；所读页面在 Rights and permissions 下提供转载许可入口，但没有给出可据以确认全文再分发的许可条款。",
+                  "quote": "Reprints and permissions",
+                  "source_version": "Version of record, published 20 February 2020"
+                }
+              ]
+            },
+            "permissions": [
+              {
+                "scenario": "academic",
+                "action": "redistribute",
+                "status": "unknown",
+                "reason_summary": "出版社页面确认了正式版本身份，但已读取的权利信息不足以确定该版本全文的学术再分发权限及条件。",
+                "evidence": [
+                  {
+                    "evidence_id": "paper_rights",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#rights-and-permissions",
+                    "summary": "出版社将该文标为 2020 年 2 月 20 日的正式版本；所读页面在 Rights and permissions 下提供转载许可入口，但没有给出可据以确认全文再分发的许可条款。",
+                    "quote": "Reprints and permissions",
+                    "source_version": "Version of record, published 20 February 2020"
+                  }
+                ],
+                "obligations": [],
+                "pending_checks": [
+                  "取得适用于该正式版本、所拟再分发内容及方式的出版社许可条款或权利人授权。"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "datasets": [
+      {
+        "dataset_id": "data_1",
+        "dataset_identity": {
+          "name": "Maros–Mészáros convex quadratic programming problem set",
+          "url": null,
+          "persistent_id": null,
+          "version": null
+        },
+        "dataset_licenses": [
+          {
+            "assessment_id": "dataset_1",
+            "license_name": null,
+            "license_expression": null,
+            "selected_expression": null,
+            "license_evidence": [],
+            "applicable_scope": {
+              "scope_id": "dataset_maros_examples",
+              "applicable_scope": "workflow_1 实际读取的六个内置问题矩阵；其与原始 Maros–Mészáros 分发版本的对应关系尚未证实。",
+              "locations": [
+                "examples/problems/cvxqp2_s.c",
+                "examples/problems/qpcblend.c",
+                "examples/problems/qptest.c",
+                "examples/problems/hs21.c",
+                "examples/problems/hs35.c",
+                "examples/problems/primalc1.c"
+              ],
+              "applicable_evidence": [
+                {
+                  "evidence_id": "maros_usage",
+                  "location": "examples/osqp_demo.c:82-124",
+                  "summary": "示例入口将六个具名问题称为 Maros Mesaros 问题集中的问题，并选择相应内置数据；这是来源线索，不能单独证明原始版本或授权。",
+                  "quote": "CVXQP2_S problem from the Maros Mesaros problem set",
+                  "source_version": null
+                }
+              ]
+            },
+            "permissions": [
+              {
+                "scenario": "academic",
+                "action": "execute",
+                "status": "unknown",
+                "reason_summary": "已定位 workflow_1 使用的内置矩阵，但未确认其原始版本、权利来源或适用于实验使用的条款。",
+                "evidence": [
+                  {
+                    "evidence_id": "maros_usage",
+                    "location": "examples/osqp_demo.c:82-124",
+                    "summary": "示例入口将六个具名问题称为 Maros Mesaros 问题集中的问题，并选择相应内置数据；这是来源线索，不能单独证明原始版本或授权。",
+                    "quote": "CVXQP2_S problem from the Maros Mesaros problem set",
+                    "source_version": null
+                  }
+                ],
+                "obligations": [],
+                "pending_checks": [
+                  "核对六个内置矩阵与原始问题文件及转换记录，并取得适用于该版本数据实验使用的条款。"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "dataset_id": "data_2",
+        "dataset_identity": {
+          "name": "OSQP primal and dual infeasibility synthetic test fixtures",
+          "url": null,
+          "persistent_id": null,
+          "version": null
+        },
+        "dataset_licenses": [
+          {
+            "assessment_id": "dataset_2",
+            "license_name": null,
+            "license_expression": null,
+            "selected_expression": null,
+            "license_evidence": [],
+            "applicable_scope": {
+              "scope_id": "dataset_synthetic",
+              "applicable_scope": "workflow_2 的脚本所定义并供测试使用的四组合成 QP 输入和参考值；评估对象是数据内容，不是生成脚本的源码许可。",
+              "locations": [
+                "tests/primal_dual_infeasibility/generate_problem.py:5-36"
+              ],
+              "applicable_evidence": [
+                {
+                  "evidence_id": "synthetic_data",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                  "summary": "快照脚本明确给出矩阵、界、参考解及四个状态标签，并调用数据生成函数；文件中未见针对生成数据的单独授权声明。",
+                  "quote": null,
+                  "source_version": null
+                }
+              ]
+            },
+            "permissions": [
+              {
+                "scenario": "academic",
+                "action": "execute",
+                "status": "unknown",
+                "reason_summary": "已确认合成数据直接定义于快照脚本，但尚不能仅凭脚本的项目许可推定生成数据本身的授权范围。",
+                "evidence": [
+                  {
+                    "evidence_id": "synthetic_data",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-36",
+                    "summary": "快照脚本明确给出矩阵、界、参考解及四个状态标签，并调用数据生成函数；文件中未见针对生成数据的单独授权声明。",
+                    "quote": null,
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "repo_license",
+                    "location": "LICENSE:1-5,66-71,89-128,189-201",
+                    "summary": "快照根目录包含 Apache License 2.0 原文、修改作品的授权条款及 OSQP 作者的适用声明。",
+                    "quote": "Licensed under the Apache License, Version 2.0",
+                    "source_version": null
+                  }
+                ],
+                "obligations": [],
+                "pending_checks": [
+                  "确认项目许可是否覆盖该脚本定义及其生成的测试数据，或取得数据的独立使用声明。"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "coverage_status": "incomplete",
+    "checked_scope": [
+      "repo_osqp",
+      "repo_amd",
+      "repo_suite_config",
+      "paper_vor",
+      "dataset_synthetic"
+    ],
+    "pending_checks": [
+      "workflow_1 的默认后端从外部获取 QDLDL v0.1.8；algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20 表明该依赖未包含在固定源码快照中。需核对该版本源码及许可，并由调用方补充必要材料输入或覆盖表示。",
+      "workflow_2 的测试配置从外部获取 Catch2 v2.13.6；tests/CMakeLists.txt:38-44 和测试入口的头文件引用表明其为运行依赖。需核对该版本许可及适用范围，并由调用方补充必要材料输入或覆盖表示。",
+      "data_1 的原始分发版本及六个内置矩阵的来源链尚未固定；当前范围只定位到快照内置数据，不能据此确认原始问题集的授权。",
+      "paper_1 的正式版本再分发条款未取得；出版社页面提供转载许可入口，尚不足以确认所需权限。",
+      "data_2 的生成数据是否受项目 Apache-2.0 声明覆盖尚未确认。"
+    ]
+  },
+  "evaluated_scope": [
+    "dataset_maros_examples",
+    "dataset_synthetic",
+    "paper_vor",
+    "repo_amd",
+    "repo_osqp",
+    "repo_suite_config"
+  ],
+  "obligation_handling": [],
+  "pending_checks": [
+    "LicenseInfo reports incomplete material coverage",
+    "Workflow material/version/use coverage not independently confirmed",
+    "Global pending check: workflow_1 的默认后端从外部获取 QDLDL v0.1.8；algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20 表明该依赖未包含在固定源码快照中。需核对该版本源码及许可，并由调用方补充必要材料输入或覆盖表示。",
+    "Global pending check: workflow_2 的测试配置从外部获取 Catch2 v2.13.6；tests/CMakeLists.txt:38-44 和测试入口的头文件引用表明其为运行依赖。需核对该版本许可及适用范围，并由调用方补充必要材料输入或覆盖表示。",
+    "Global pending check: data_1 的原始分发版本及六个内置矩阵的来源链尚未固定；当前范围只定位到快照内置数据，不能据此确认原始问题集的授权。",
+    "Global pending check: paper_1 的正式版本再分发条款未取得；出版社页面提供转载许可入口，尚不足以确认所需权限。",
+    "Global pending check: data_2 的生成数据是否受项目 Apache-2.0 声明覆盖尚未确认。",
+    "repo_osqp: license expression/path applicability not verified",
+    "repo_amd: license expression/path applicability not verified",
+    "repo_suite_config: license expression/path applicability not verified",
+    "paper_vor: license expression/path applicability not verified",
+    "paper_vor/academic/redistribute: unknown: 取得适用于该正式版本、所拟再分发内容及方式的出版社许可条款或权利人授权。",
+    "dataset_maros_examples: scope evidence check incomplete",
+    "dataset_maros_examples: license expression/path applicability not verified",
+    "dataset_maros_examples/academic/execute: unknown: 核对六个内置矩阵与原始问题文件及转换记录，并取得适用于该版本数据实验使用的条款。",
+    "dataset_synthetic: license expression/path applicability not verified",
+    "dataset_synthetic/academic/execute: unknown: 确认项目许可是否覆盖该脚本定义及其生成的测试数据，或取得数据的独立使用声明。"
+  ]
+}

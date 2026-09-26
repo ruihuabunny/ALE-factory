@@ -47,12 +47,24 @@ quality:
       on_unknown: review
       allow_not_applicable: false
       defer_to: null
-    method_consistency:
+    paper_method_vs_implementation:
       required: true
       on_fail: reject
       on_unknown: review
       allow_not_applicable: false
       defer_to: null
+    paper_method_vs_documentation:
+      required: false
+      on_fail: review
+      on_unknown: defer
+      allow_not_applicable: true
+      defer_to: reproducibility_analysis
+    documentation_vs_implementation:
+      required: false
+      on_fail: defer
+      on_unknown: pass
+      allow_not_applicable: true
+      defer_to: reproducibility_analysis
     method_rigor:
       required: true
       on_fail: reject

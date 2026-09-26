@@ -40,7 +40,7 @@ class GitHubClient:
     def __post_init__(self):
         headers = {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "ALE-factory",
+            "User-Agent": "data-synthesis",
         }
 
         if self.token:

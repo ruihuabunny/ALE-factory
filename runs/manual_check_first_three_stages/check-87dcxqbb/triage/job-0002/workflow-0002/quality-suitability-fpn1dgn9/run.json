@@ -1,0 +1,26 @@
+{
+  "status": "completed",
+  "phase": "done",
+  "can_proceed": false,
+  "started_at": "2026-09-26T09:14:25.742905+00:00",
+  "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/triage/job-0002/workflow-0002/quality-suitability-fpn1dgn9",
+  "workflow_id": "workflow_2",
+  "scope_id": "check-87dcxqbb-0002-0002",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/repo_discovery/candidates/0002/repo_manifest.json",
+  "manifest_sha256": "b6aebaa4806144bb0ec26b5293bd498c6f49f195c0f3fca306e3e8e3317cf033",
+  "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/license_gate/license-gate-batch-50l2ytu2/job-0002/decision.json",
+  "license_decision_sha256": "b78694b621b703b7ae5a8cd5ab254dd750e53d587962dec8055c93a306825e64",
+  "license_decision": "review",
+  "runtime": {
+    "output_root": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/triage/job-0002/workflow-0002",
+    "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory",
+    "timeout_s": 1800,
+    "model": "gpt-6-sol",
+    "reasoning_effort": "ultra",
+    "web_search": "live"
+  },
+  "decision": "reject",
+  "report_id": "triage-368ec138741c45699f123662ad108298",
+  "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/triage/job-0002/workflow-0002/quality-suitability-fpn1dgn9/triage_report.json",
+  "finished_at": "2026-09-26T09:38:19.279333+00:00"
+}

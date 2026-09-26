@@ -1,0 +1,1073 @@
+{
+  "schema_version": "0.2",
+  "repo_summary": "固定快照提供 Feasibility Jump 混合整数线性规划原始启发式的 C++ 实现，以及通过 FICO Xpress 读取 MPS、独立运行启发式或将其解交给 Xpress 的入口。仓库还提供以 MIPLIB 2017 基准集比较 Xpress 基线与集成版本的脚本和 HTML 报告模板。快照不含基准实例或实验结果。",
+  "repo_probe": {
+    "topic_relevance": {
+      "status": "pass",
+      "reason": "README、启发式实现和求解入口均针对混合整数优化；此判断仅覆盖 optimisation 主题。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "README.md，第 1–7 行及 Usage、Benchmark 节",
+          "summary": "README 声明仓库是 Feasibility Jump 的参考 C++ 实现，用于混合整数线性规划，并描述单实例运行与 MIPLIB 基准流程。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e2",
+          "location": "feasibilityjump.hh，第 526–579、631–725 行",
+          "summary": "源码实现候选变量移动、局部极小值时更新约束权重，以及找到可行解后的检查和回调。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "source_reliability": {
+      "status": "pass",
+      "reason": "固定快照 README 所链论文的正式版本指向该仓库，且快照包含相应源码入口；这是来源可追溯性的初查，不证明实现忠实性或作者身份。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "README.md，第 1–7 行及 Usage、Benchmark 节",
+          "summary": "README 声明仓库是 Feasibility Jump 的参考 C++ 实现，用于混合整数线性规划，并描述单实例运行与 MIPLIB 基准流程。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e9",
+          "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Introduction、Code availability 及注 2",
+          "summary": "正式论文描述 C++ 实现及 Xpress 集成，给出 SINTEF/feasibilityjump 仓库链接。",
+          "basis": "observed",
+          "source_version": "正式发表版本，2023-03-14"
+        }
+      ],
+      "pending_checks": [
+        "如需确认该 commit 与论文归档代码的逐文件关系，核对论文引用的 Zenodo 版本与固定快照。"
+      ]
+    },
+    "data_reliability": {
+      "status": "unknown",
+      "reason": "README 指向 MIPLIB 2017，官方来源可追溯；快照实例目录为空，所需基准集版本及文件清单未固定，无法核对实验输入。",
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "README.md，Benchmark 节；benchmark/instances/.empty",
+          "summary": "README 要求用户放入 240 个 MIPLIB 2017 MPS 实例；快照中的 instances 目录只有空目录占位文件。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确定论文实验采用的 MIPLIB 基准集版本，并核对准备后的 240 个实例文件清单。"
+      ]
+    },
+    "method_rigor": {
+      "status": "unknown",
+      "reason": "源码包含局部搜索、权重更新和可行性复查，但批量比较脚本存在 600 秒基线配置不一致；本轮未完成算法逐项核验或实验。",
+      "evidence": [
+        {
+          "evidence_id": "e2",
+          "location": "feasibilityjump.hh，第 526–579、631–725 行",
+          "summary": "源码实现候选变量移动、局部极小值时更新约束权重，以及找到可行解后的检查和回调。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e6",
+          "location": "run_benchmark.sh，第 11–17 行；benchmark/baseline/xpress_baseline.cc，第 82–87、144–151 行",
+          "summary": "脚本向基线传入 60 或 600 秒，但基线程序设置 Xpress 时间上限时使用常数 60，覆盖已解析的 timeout 参数。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "核对论文算法与固定快照实现细节，处理基线时间上限问题后再评估 600 秒比较设计。"
+      ]
+    },
+    "result_reliability": {
+      "status": "unknown",
+      "reason": "快照含结果收集和报告代码，但没有实例或运行结果；尚不能验证论文图表或报告数值。",
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "README.md，Benchmark 节；benchmark/instances/.empty",
+          "summary": "README 要求用户放入 240 个 MIPLIB 2017 MPS 实例；快照中的 instances 目录只有空目录占位文件。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e7",
+          "location": "benchmark/report.py，全文；benchmark/report.html，第 1–7、23–103 行；benchmark/results/.empty",
+          "summary": "报告脚本汇总运行 JSON 和 .sol 文件，HTML 展示实例解的时间与目标值；快照 results 目录只有占位文件，HTML 引用外部 D3 脚本。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "获得固定数据和运行记录后，核对首次可行解、最优性时间及论文图表的计算规则。"
+      ]
+    }
+  },
+  "candidate_workflows": [
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_1",
+        "name": "单实例 Feasibility Jump 求解",
+        "summary": "在一个 MPS 混合整数规划实例上运行 FJ，观察首次可行解及目标值；可选择仅运行启发式，或把启发式解交给 Xpress。",
+        "entrypoint": "xpress_fj.cc，经 Makefile 构建的 xpress_fj",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [
+          "data_1"
+        ],
+        "paper_result_refs": [
+          {
+            "paper_id": "paper_1",
+            "location": "Section 4，MIPLIB 2017 可行解数量；Section 4.1，Figure 3",
+            "summary": "论文报告 FJ 在 240 个基准实例中找到 123 个实例的可行解，并比较首次可行解时间。单实例入口可生成该类观察，但单次运行不能重建汇总图。",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "evidence_id": "e10",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4、Section 4.1、Figure 3",
+                "summary": "论文说明 240 个 MIPLIB 实例、FJ 找到可行解的数量，以及首次可行解时间的性能曲线。",
+                "basis": "declared",
+                "source_version": "正式发表版本，2023-03-14"
+              },
+              {
+                "evidence_id": "e4",
+                "location": "xpress_fj.cc，第 386–479、495–619 行",
+                "summary": "入口解析 MPS、时间上限及 heuristic-only 参数；两个 FJ 线程分别处理原始和预处理模型，集成模式将候选解提交给 Xpress，并打印解时间及边界。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对单实例输出转换为论文汇总指标的规则。"
+            ]
+          }
+        ],
+        "inputs": [
+          "一个 .mps 混合整数规划实例",
+          "已安装的 FICO Xpress、XPRESSDIR 及可用许可",
+          "可选 --timeout、--heuristic-only、--save-solutions 参数"
+        ],
+        "expected_outputs": [
+          "标准输出中的 FJSOL 时间与目标值；集成模式还输出 Xpress 解及最终上下界",
+          "指定 --save-solutions 时可能生成 .sol 文件"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": null,
+        "requires_live_service_at_runtime": null,
+        "preparation_notes": [
+          "准备 MPS 输入与 Xpress 安装和许可；README 示例使用 MIPLIB 2017 实例，快照未提供该文件。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "README.md，第 1–7 行及 Usage、Benchmark 节",
+            "summary": "README 声明仓库是 Feasibility Jump 的参考 C++ 实现，用于混合整数线性规划，并描述单实例运行与 MIPLIB 基准流程。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e4",
+            "location": "xpress_fj.cc，第 386–479、495–619 行",
+            "summary": "入口解析 MPS、时间上限及 heuristic-only 参数；两个 FJ 线程分别处理原始和预处理模型，集成模式将候选解提交给 Xpress，并打印解时间及边界。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e13",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4，实验硬件",
+            "summary": "论文报告在 AMD Threadripper CPU 上执行计算实验；结合当前 C++ 入口的 CPU 线程路径，支持此流程无需 GPU 的限定判断。",
+            "basis": "observed",
+            "source_version": "正式发表版本，2023-03-14"
+          }
+        ],
+        "pending_checks": [
+          "核实 Xpress 许可部署方式是否带来运行时登录或在线服务要求。",
+          "取得实例后核对保存的解是否满足原始 MPS 约束。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "该入口处理混合整数规划的可行解搜索，符合 optimisation 主题；仅核对静态用途。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "xpress_fj.cc，第 386–479、495–619 行",
+              "summary": "入口解析 MPS、时间上限及 heuristic-only 参数；两个 FJ 线程分别处理原始和预处理模型，集成模式将候选解提交给 Xpress，并打印解时间及边界。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "入口、编译目标和论文所述 FJ/Xpress 结构可相互定位；未核验二进制行为。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "xpress_fj.cc，第 386–479、495–619 行",
+              "summary": "入口解析 MPS、时间上限及 heuristic-only 参数；两个 FJ 线程分别处理原始和预处理模型，集成模式将候选解提交给 Xpress，并打印解时间及边界。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e9",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Introduction、Code availability 及注 2",
+              "summary": "正式论文描述 C++ 实现及 Xpress 集成，给出 SINTEF/feasibilityjump 仓库链接。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2023-03-14"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "示例实例属于所述 MIPLIB 基准集，但快照没有输入文件，无法核查具体文件或版本。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "README.md，Benchmark 节；benchmark/instances/.empty",
+              "summary": "README 要求用户放入 240 个 MIPLIB 2017 MPS 实例；快照中的 instances 目录只有空目录占位文件。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "记录实际采用的实例来源、版本和校验值。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "静态代码可见原始及预处理双路径和可行性复查，但尚未核验 Xpress 接口、求解正确性及所有边界条件。",
+          "evidence": [
+            {
+              "evidence_id": "e2",
+              "location": "feasibilityjump.hh，第 526–579、631–725 行",
+              "summary": "源码实现候选变量移动、局部极小值时更新约束权重，以及找到可行解后的检查和回调。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e4",
+              "location": "xpress_fj.cc，第 386–479、495–619 行",
+              "summary": "入口解析 MPS、时间上限及 heuristic-only 参数；两个 FJ 线程分别处理原始和预处理模型，集成模式将候选解提交给 Xpress，并打印解时间及边界。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核查映射后的解及 Xpress 接收状态，并与论文算法步骤逐项比对。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "能定位目标输出与论文首次可行解结果，但快照没有实际运行记录。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "xpress_fj.cc，第 386–479、495–619 行",
+              "summary": "入口解析 MPS、时间上限及 heuristic-only 参数；两个 FJ 线程分别处理原始和预处理模型，集成模式将候选解提交给 Xpress，并打印解时间及边界。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e10",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4、Section 4.1、Figure 3",
+              "summary": "论文说明 240 个 MIPLIB 实例、FJ 找到可行解的数量，以及首次可行解时间的性能曲线。",
+              "basis": "declared",
+              "source_version": "正式发表版本，2023-03-14"
+            }
+          ],
+          "pending_checks": [
+            "取得运行记录后核对解的有效性、计时起点和输出解析。"
+          ]
+        }
+      }
+    },
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_2",
+        "name": "MIPLIB 2017 批量比较",
+        "summary": "对基准实例分别运行 Xpress 基线与 Xpress+FJ，使用 60 秒和 600 秒设定收集解与边界，再汇总供报告查看。",
+        "entrypoint": "run_benchmark.sh",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [
+          "data_1"
+        ],
+        "paper_result_refs": [
+          {
+            "paper_id": "paper_1",
+            "location": "Section 4.1，Figures 3–4、Table 1",
+            "summary": "论文比较 FJ、Xpress 与集成版本的首次可行解时间，报告 60 秒实验。脚本的 60 秒求解运行与此类结果相关；快照报告模板没有直接生成论文性能曲线的代码。",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "evidence_id": "e10",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4、Section 4.1、Figure 3",
+                "summary": "论文说明 240 个 MIPLIB 实例、FJ 找到可行解的数量，以及首次可行解时间的性能曲线。",
+                "basis": "declared",
+                "source_version": "正式发表版本，2023-03-14"
+              },
+              {
+                "evidence_id": "e5",
+                "location": "run_benchmark.sh，全文；benchmark/run.py，第 95–176 行",
+                "summary": "脚本对基线和 FJ 集成求解器各运行 60、600 秒；Python 逐实例调用求解器，保存 run.json、group JSON 和可选 .sol。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确定从原始结果生成论文 Figures 3–4 和 Table 1 的具体计算程序。"
+            ]
+          },
+          {
+            "paper_id": "paper_1",
+            "location": "Section 4.2，Figures 5–6",
+            "summary": "论文比较 600 秒内 Xpress 与集成版本的最优性证明时间。脚本计划两组 600 秒运行，但当前基线源码实际设置 60 秒，故该结果对应关系存在未解决的执行配置冲突。",
+            "status": "conflicting",
+            "evidence": [
+              {
+                "evidence_id": "e11",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4.2，Figures 5–6",
+                "summary": "论文报告 10 分钟上限下 Xpress 与 Xpress+FJ 的最优性时间比较。",
+                "basis": "declared",
+                "source_version": "正式发表版本，2023-03-14"
+              },
+              {
+                "evidence_id": "e6",
+                "location": "run_benchmark.sh，第 11–17 行；benchmark/baseline/xpress_baseline.cc，第 82–87、144–151 行",
+                "summary": "脚本向基线传入 60 或 600 秒，但基线程序设置 Xpress 时间上限时使用常数 60，覆盖已解析的 timeout 参数。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对论文实验所用的基线代码版本；修正或解释时间上限差异后方可比较 600 秒结果。"
+            ]
+          }
+        ],
+        "inputs": [
+          "置于 benchmark/instances/miplib2017benchmark 的 240 个 .mps 实例",
+          "已安装且可用的 FICO Xpress、XPRESSDIR、Linux 与 Python 3",
+          "两种求解器及 60、600 秒配置"
+        ],
+        "expected_outputs": [
+          "各运行目录中的 run.json、group_miplib2017benchmark.json 及可能生成的 .sol 文件",
+          "benchmark/results/summary.json 和 summary.json.js；benchmark/report.html 显示实例级解时间与目标值",
+          "论文报告的首次可行解与最优性时间曲线是待重建目标，并非该脚本直接生成的文件"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": null,
+        "requires_live_service_at_runtime": null,
+        "preparation_notes": [
+          "一次性取得并放置 MIPLIB MPS 文件；记录版本和文件清单。",
+          "预先配置 Xpress 安装与许可。报告 HTML 引用在线 D3；若需离线查看图表，需预备本地 D3 资源。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e5",
+            "location": "run_benchmark.sh，全文；benchmark/run.py，第 95–176 行",
+            "summary": "脚本对基线和 FJ 集成求解器各运行 60、600 秒；Python 逐实例调用求解器，保存 run.json、group JSON 和可选 .sol。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e6",
+            "location": "run_benchmark.sh，第 11–17 行；benchmark/baseline/xpress_baseline.cc，第 82–87、144–151 行",
+            "summary": "脚本向基线传入 60 或 600 秒，但基线程序设置 Xpress 时间上限时使用常数 60，覆盖已解析的 timeout 参数。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e7",
+            "location": "benchmark/report.py，全文；benchmark/report.html，第 1–7、23–103 行；benchmark/results/.empty",
+            "summary": "报告脚本汇总运行 JSON 和 .sol 文件，HTML 展示实例解的时间与目标值；快照 results 目录只有占位文件，HTML 引用外部 D3 脚本。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e13",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4，实验硬件",
+            "summary": "论文报告在 AMD Threadripper CPU 上执行计算实验；结合当前 C++ 入口的 CPU 线程路径，支持此流程无需 GPU 的限定判断。",
+            "basis": "observed",
+            "source_version": "正式发表版本，2023-03-14"
+          }
+        ],
+        "pending_checks": [
+          "处理 600 秒基线硬编码问题，并核对论文使用的 Xpress 版本与参数。",
+          "报告页在线 D3 的获取要求只涉及查看 HTML；求解运行的许可服务模式尚需核实。",
+          "确认报告汇总如何转换为论文中的性能曲线。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "该流程比较混合整数优化求解器的可行解与最优性时间，符合 optimisation 主题。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "run_benchmark.sh，全文；benchmark/run.py，第 95–176 行",
+              "summary": "脚本对基线和 FJ 集成求解器各运行 60、600 秒；Python 逐实例调用求解器，保存 run.json、group JSON 和可选 .sol。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "入口和输出路径可在固定快照追踪，论文也明确描述相应比较；此项不证明结果可复现。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "run_benchmark.sh，全文；benchmark/run.py，第 95–176 行",
+              "summary": "脚本对基线和 FJ 集成求解器各运行 60、600 秒；Python 逐实例调用求解器，保存 run.json、group JSON 和可选 .sol。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e10",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4、Section 4.1、Figure 3",
+              "summary": "论文说明 240 个 MIPLIB 实例、FJ 找到可行解的数量，以及首次可行解时间的性能曲线。",
+              "basis": "declared",
+              "source_version": "正式发表版本，2023-03-14"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "官方 MIPLIB 基准集可定位，但快照既无实例文件，也未固定其版本和校验清单。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "README.md，Benchmark 节；benchmark/instances/.empty",
+              "summary": "README 要求用户放入 240 个 MIPLIB 2017 MPS 实例；快照中的 instances 目录只有空目录占位文件。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e12",
+              "location": "https://miplib.zib.de/download，Instance Sets 表",
+              "summary": "MIPLIB 官方下载页提供基准集归档，并将当前 benchmark.zip 标为 version 2；此信息不能确定论文实验实际使用的版本。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对论文实验所用基准版本及本地实例清单。"
+          ]
+        },
+        "method_rigor": {
+          "status": "fail",
+          "reason": "固定快照的 600 秒比较存在明确配置错误：基线解析 --timeout 后，设置求解器上限时仍使用常数 60。此判断仅针对当前批量流程的 600 秒分支。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "run_benchmark.sh，第 11–17 行；benchmark/baseline/xpress_baseline.cc，第 82–87、144–151 行",
+              "summary": "脚本向基线传入 60 或 600 秒，但基线程序设置 Xpress 时间上限时使用常数 60，覆盖已解析的 timeout 参数。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "确认论文实际运行版本；修正或解释上限差异，并重新检查比较条件。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "报告代码能收集实例级输出，但快照没有结果数据；600 秒基线配置还妨碍将当前流程直接对应论文最优性结果。",
+          "evidence": [
+            {
+              "evidence_id": "e7",
+              "location": "benchmark/report.py，全文；benchmark/report.html，第 1–7、23–103 行；benchmark/results/.empty",
+              "summary": "报告脚本汇总运行 JSON 和 .sol 文件，HTML 展示实例解的时间与目标值；快照 results 目录只有占位文件，HTML 引用外部 D3 脚本。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e6",
+              "location": "run_benchmark.sh，第 11–17 行；benchmark/baseline/xpress_baseline.cc，第 82–87、144–151 行",
+              "summary": "脚本向基线传入 60 或 600 秒，但基线程序设置 Xpress 时间上限时使用常数 60，覆盖已解析的 timeout 参数。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "获得有效的同条件运行记录后，重建并核对论文性能指标。"
+          ]
+        }
+      }
+    }
+  ],
+  "paper_hints": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "Feasibility Jump: an LP-free Lagrangian MIP heuristic",
+        "url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+        "doi": "10.1007/s12532-023-00234-8",
+        "arxiv_id": null,
+        "version": "正式发表版本，2023-03-14",
+        "authors": [
+          "Bjørnar Luteberget",
+          "Giorgio Sartor"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2023
+      },
+      "identity_status": "confirmed",
+      "research_problem": "在不求解连续松弛的情况下，为混合整数线性规划快速寻找可行解，并考察将这些解交给完整 MIP 求解器的效果。",
+      "contribution_summary": "作者提出基于拉格朗日权重和引导式局部搜索的 Feasibility Jump，描述 C++ 实现及 Xpress 集成，并报告 MIPLIB 2017 上的首次可行解和最优性时间比较。",
+      "repo_relation": {
+        "relation_type": "implements",
+        "implementation_origin": "unknown",
+        "status": "confirmed",
+        "implementation_scope": "固定快照可见 FJ 核心启发式、Xpress 集成入口和 MIPLIB 批量比较脚本；静态关联已建立，但未逐项验证算法忠实性，亦未确认该 commit 与作者归档版本完全一致。",
+        "evidence": [
+          {
+            "evidence_id": "e1",
+            "location": "README.md，第 1–7 行及 Usage、Benchmark 节",
+            "summary": "README 声明仓库是 Feasibility Jump 的参考 C++ 实现，用于混合整数线性规划，并描述单实例运行与 MIPLIB 基准流程。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e2",
+            "location": "feasibilityjump.hh，第 526–579、631–725 行",
+            "summary": "源码实现候选变量移动、局部极小值时更新约束权重，以及找到可行解后的检查和回调。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e9",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Introduction、Code availability 及注 2",
+            "summary": "正式论文描述 C++ 实现及 Xpress 集成，给出 SINTEF/feasibilityjump 仓库链接。",
+            "basis": "observed",
+            "source_version": "正式发表版本，2023-03-14"
+          }
+        ],
+        "pending_checks": [
+          "核对固定 commit 与论文所引 Zenodo 发布包的差异，以及实现提交者身份。"
+        ]
+      },
+      "paper_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "论文研究混合整数规划的可行解搜索，符合 optimisation。",
+          "evidence": [
+            {
+              "evidence_id": "e14",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，标题、作者、期刊、发表日期及 Abstract",
+              "summary": "出版社页面确认论文身份和 2023 年期刊版本；摘要描述 FJ 为混合整数规划原始启发式。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2023-03-14"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "出版社正式论文页明确给出标题、作者、DOI、期刊及引用年份；仅评价来源与身份可追溯性。",
+          "evidence": [
+            {
+              "evidence_id": "e14",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，标题、作者、期刊、发表日期及 Abstract",
+              "summary": "出版社页面确认论文身份和 2023 年期刊版本；摘要描述 FJ 为混合整数规划原始启发式。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2023-03-14"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "论文指明使用 MIPLIB 2017 的 240 个实例，但所读内容未固定实验输入的具体版本和文件清单。",
+          "evidence": [
+            {
+              "evidence_id": "e10",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4、Section 4.1、Figure 3",
+              "summary": "论文说明 240 个 MIPLIB 实例、FJ 找到可行解的数量，以及首次可行解时间的性能曲线。",
+              "basis": "declared",
+              "source_version": "正式发表版本，2023-03-14"
+            }
+          ],
+          "pending_checks": [
+            "查明论文实验所用 MIPLIB 基准集版本和实例清单。"
+          ]
+        },
+        "method_rigor": {
+          "status": "pass",
+          "reason": "在已读算法和实验条件范围内，论文给出局部搜索移动、约束权重更新、60/600 秒比较，并说明集成版本使用额外线程的资源差异；这是有限的方法说明检查。",
+          "evidence": [
+            {
+              "evidence_id": "e15",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Sections 2.4–2.5、4",
+              "summary": "论文具体描述局部极小值时增加被违反约束的权重、懒更新跳跃值，以及实验的求解器配置和额外线程条件。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2023-03-14"
+            }
+          ],
+          "pending_checks": [
+            "进一步核对全部实现细节与实验参数；当前快照的 600 秒基线代码差异须单独解释。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "论文的结果、图表与实验描述可对应，但本轮没有独立运行记录或原始结果核验。",
+          "evidence": [
+            {
+              "evidence_id": "e10",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4、Section 4.1、Figure 3",
+              "summary": "论文说明 240 个 MIPLIB 实例、FJ 找到可行解的数量，以及首次可行解时间的性能曲线。",
+              "basis": "declared",
+              "source_version": "正式发表版本，2023-03-14"
+            },
+            {
+              "evidence_id": "e11",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4.2，Figures 5–6",
+              "summary": "论文报告 10 分钟上限下 Xpress 与 Xpress+FJ 的最优性时间比较。",
+              "basis": "declared",
+              "source_version": "正式发表版本，2023-03-14"
+            }
+          ],
+          "pending_checks": [
+            "获取原始结果并核验图表计算规则及代码版本。"
+          ]
+        }
+      },
+      "venue_match": {
+        "status": "pass",
+        "reason": "出版社正式版本明确标为 Mathematical Programming Computation，与输入 venue 完全一致。",
+        "evidence": [
+          {
+            "evidence_id": "e14",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，标题、作者、期刊、发表日期及 Abstract",
+            "summary": "出版社页面确认论文身份和 2023 年期刊版本；摘要描述 FJ 为混合整数规划原始启发式。",
+            "basis": "observed",
+            "source_version": "正式发表版本，2023-03-14"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "出版社规范引用年份为 2023，属于输入年份集合。",
+        "evidence": [
+          {
+            "evidence_id": "e14",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，标题、作者、期刊、发表日期及 Abstract",
+            "summary": "出版社页面确认论文身份和 2023 年期刊版本；摘要描述 FJ 为混合整数规划原始启发式。",
+            "basis": "observed",
+            "source_version": "正式发表版本，2023-03-14"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e14",
+          "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，标题、作者、期刊、发表日期及 Abstract",
+          "summary": "出版社页面确认论文身份和 2023 年期刊版本；摘要描述 FJ 为混合整数规划原始启发式。",
+          "basis": "observed",
+          "source_version": "正式发表版本，2023-03-14"
+        },
+        {
+          "evidence_id": "e15",
+          "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Sections 2.4–2.5、4",
+          "summary": "论文具体描述局部极小值时增加被违反约束的权重、懒更新跳跃值，以及实验的求解器配置和额外线程条件。",
+          "basis": "observed",
+          "source_version": "正式发表版本，2023-03-14"
+        }
+      ],
+      "pending_checks": [
+        "核对论文归档代码与此固定快照的差异。"
+      ]
+    },
+    {
+      "paper_id": "paper_2",
+      "paper_identity": {
+        "title": "MIPLIB 2017: data-driven compilation of the 6th mixed-integer programming library",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00194-3",
+        "doi": "10.1007/s12532-020-00194-3",
+        "arxiv_id": null,
+        "version": "正式发表版本，2021-01-07",
+        "authors": [
+          "Ambros Gleixner",
+          "Gregor Hendel",
+          "Gerald Gamrath",
+          "Tobias Achterberg",
+          "Michael Bastubbe",
+          "Timo Berthold",
+          "Philipp Christophel",
+          "Kati Jarck",
+          "Thorsten Koch",
+          "Jeff Linderoth",
+          "Marco Lübbecke",
+          "Hans D. Mittelmann",
+          "Derya Ozyurt",
+          "Ted K. Ralphs",
+          "Domenico Salvagnin",
+          "Yuji Shinano"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2021
+      },
+      "identity_status": "confirmed",
+      "research_problem": "如何选择多样且适于公平比较混合整数规划求解器的公开基准实例。",
+      "contribution_summary": "作者描述 MIPLIB 2017 的数据驱动构建方法，从候选实例中形成 1065 个实例的集合和 240 个实例的基准子集。",
+      "repo_relation": {
+        "relation_type": "unknown",
+        "implementation_origin": "unknown",
+        "status": "unconfirmed",
+        "implementation_scope": null,
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "README.md，Benchmark 节；benchmark/instances/.empty",
+            "summary": "README 要求用户放入 240 个 MIPLIB 2017 MPS 实例；快照中的 instances 目录只有空目录占位文件。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e10",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，Section 4、Section 4.1、Figure 3",
+            "summary": "论文说明 240 个 MIPLIB 实例、FJ 找到可行解的数量，以及首次可行解时间的性能曲线。",
+            "basis": "declared",
+            "source_version": "正式发表版本，2023-03-14"
+          }
+        ],
+        "pending_checks": [
+          "快照提到 MIPLIB 数据集，但未直接引用这篇数据集论文或实现其构建方法；如需确定直接 repo-paper 关系，检查归档版本的引用材料。"
+        ]
+      },
+      "paper_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "论文研究混合整数优化基准实例的构建，符合 optimisation 主题。",
+          "evidence": [
+            {
+              "evidence_id": "e16",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，标题、作者、期刊、发表日期及 Abstract",
+              "summary": "出版社正式页面确认 2021 年期刊版本，并说明以数据驱动方法选出 240 个优化基准实例。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "论文身份和发表元数据可由出版社正式页面追溯。",
+          "evidence": [
+            {
+              "evidence_id": "e16",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，标题、作者、期刊、发表日期及 Abstract",
+              "summary": "出版社正式页面确认 2021 年期刊版本，并说明以数据驱动方法选出 240 个优化基准实例。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "pass",
+          "reason": "已读部分交代实例征集、筛选规模与官方发布途径；通过仅限于来源和构建说明，未审计单个实例。",
+          "evidence": [
+            {
+              "evidence_id": "e17",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，Sections 3、6.3 及 Conclusion",
+              "summary": "论文描述实例征集、数据驱动筛选、240 个基准实例，以及官方页面提供版本化列表和下载。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": [
+            "若实际使用数据，核验所取版本及单个实例来源与许可。"
+          ]
+        },
+        "method_rigor": {
+          "status": "pass",
+          "reason": "已读范围具体说明候选来源、实例特征、多种聚类与平衡性选择，并承认人工决策的影响；未全面审核筛选模型。",
+          "evidence": [
+            {
+              "evidence_id": "e17",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，Sections 3、6.3 及 Conclusion",
+              "summary": "论文描述实例征集、数据驱动筛选、240 个基准实例，以及官方页面提供版本化列表和下载。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": [
+            "如需深评基准代表性，核查特征、选择模型及原始数据。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "论文的 240 个基准实例数量与官网说明相符，但未核对完整实例清单或重建选择过程。",
+          "evidence": [
+            {
+              "evidence_id": "e16",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，标题、作者、期刊、发表日期及 Abstract",
+              "summary": "出版社正式页面确认 2021 年期刊版本，并说明以数据驱动方法选出 240 个优化基准实例。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": [
+            "核对官方版本化清单与论文所述基准子集。"
+          ]
+        }
+      },
+      "venue_match": {
+        "status": "pass",
+        "reason": "出版社将正式版本列于 Mathematical Programming Computation，与输入 venue 一致。",
+        "evidence": [
+          {
+            "evidence_id": "e16",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，标题、作者、期刊、发表日期及 Abstract",
+            "summary": "出版社正式页面确认 2021 年期刊版本，并说明以数据驱动方法选出 240 个优化基准实例。",
+            "basis": "observed",
+            "source_version": "正式发表版本，2021-01-07"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "出版社规范引用年份为 2021，属于输入年份集合。",
+        "evidence": [
+          {
+            "evidence_id": "e16",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，标题、作者、期刊、发表日期及 Abstract",
+            "summary": "出版社正式页面确认 2021 年期刊版本，并说明以数据驱动方法选出 240 个优化基准实例。",
+            "basis": "observed",
+            "source_version": "正式发表版本，2021-01-07"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e16",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，标题、作者、期刊、发表日期及 Abstract",
+          "summary": "出版社正式页面确认 2021 年期刊版本，并说明以数据驱动方法选出 240 个优化基准实例。",
+          "basis": "observed",
+          "source_version": "正式发表版本，2021-01-07"
+        },
+        {
+          "evidence_id": "e17",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，Sections 3、6.3 及 Conclusion",
+          "summary": "论文描述实例征集、数据驱动筛选、240 个基准实例，以及官方页面提供版本化列表和下载。",
+          "basis": "observed",
+          "source_version": "正式发表版本，2021-01-07"
+        }
+      ],
+      "pending_checks": [
+        "此论文是数据集背景候选，不能因 venue 和年份匹配而视为仓库实现的目标论文。"
+      ]
+    }
+  ],
+  "dataset_hints": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "MIPLIB 2017 Benchmark Set",
+        "url": "https://miplib.zib.de/tag_benchmark.html",
+        "persistent_id": null,
+        "version": null
+      },
+      "identity_status": "confirmed",
+      "usage_summary": "论文和仓库计划用其 240 个混合整数规划实例评估 FJ、Xpress 及集成版本；当前快照未包含实例，实际实验版本尚未确定。",
+      "paper_refs": [
+        "paper_1",
+        "paper_2"
+      ],
+      "access_notes": [
+        "官方 MIPLIB 页面提供基准集下载；本轮只查看网页，没有下载归档。",
+        "当前官方下载页将 benchmark.zip 标为 version 2；这不能证明论文实验采用 version 2。",
+        "快照要求用户自行将 .mps 文件放入 benchmark/instances/miplib2017benchmark。"
+      ],
+      "dataset_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "数据集由混合整数规划实例组成，适用于优化算法评测。",
+          "evidence": [
+            {
+              "evidence_id": "e16",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，标题、作者、期刊、发表日期及 Abstract",
+              "summary": "出版社正式页面确认 2021 年期刊版本，并说明以数据驱动方法选出 240 个优化基准实例。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "数据集身份和获取页面可由 MIPLIB 官方站点及数据集论文交叉追溯；未核验下载文件。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "https://miplib.zib.de/download，Instance Sets 表",
+              "summary": "MIPLIB 官方下载页提供基准集归档，并将当前 benchmark.zip 标为 version 2；此信息不能确定论文实验实际使用的版本。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e17",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，Sections 3、6.3 及 Conclusion",
+              "summary": "论文描述实例征集、数据驱动筛选、240 个基准实例，以及官方页面提供版本化列表和下载。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "官方来源与版本化说明清楚，但工作流所用版本未知，快照也无文件可核对。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "README.md，Benchmark 节；benchmark/instances/.empty",
+              "summary": "README 要求用户放入 240 个 MIPLIB 2017 MPS 实例；快照中的 instances 目录只有空目录占位文件。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e12",
+              "location": "https://miplib.zib.de/download，Instance Sets 表",
+              "summary": "MIPLIB 官方下载页提供基准集归档，并将当前 benchmark.zip 标为 version 2；此信息不能确定论文实验实际使用的版本。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "确定目标版本并核对实例名称、文件校验值与处理方式。"
+          ]
+        },
+        "method_rigor": {
+          "status": "pass",
+          "reason": "已读数据集论文部分说明征集、特征分析与平衡性选择方法；只支持构建方法的有限初查。",
+          "evidence": [
+            {
+              "evidence_id": "e17",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，Sections 3、6.3 及 Conclusion",
+              "summary": "论文描述实例征集、数据驱动筛选、240 个基准实例，以及官方页面提供版本化列表和下载。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": [
+            "审阅具体选择模型及实例级元数据。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "已确认官方页面和论文均描述 240 个基准实例，但未检查完整数据或使用后的评测记录。",
+          "evidence": [
+            {
+              "evidence_id": "e16",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，标题、作者、期刊、发表日期及 Abstract",
+              "summary": "出版社正式页面确认 2021 年期刊版本，并说明以数据驱动方法选出 240 个优化基准实例。",
+              "basis": "observed",
+              "source_version": "正式发表版本，2021-01-07"
+            }
+          ],
+          "pending_checks": [
+            "核验下载归档的实例清单和后续实验记录。"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "README.md，Benchmark 节；benchmark/instances/.empty",
+          "summary": "README 要求用户放入 240 个 MIPLIB 2017 MPS 实例；快照中的 instances 目录只有空目录占位文件。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e12",
+          "location": "https://miplib.zib.de/download，Instance Sets 表",
+          "summary": "MIPLIB 官方下载页提供基准集归档，并将当前 benchmark.zip 标为 version 2；此信息不能确定论文实验实际使用的版本。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e17",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3，Sections 3、6.3 及 Conclusion",
+          "summary": "论文描述实例征集、数据驱动筛选、240 个基准实例，以及官方页面提供版本化列表和下载。",
+          "basis": "observed",
+          "source_version": "正式发表版本，2021-01-07"
+        }
+      ],
+      "pending_checks": [
+        "确定论文实际实验所用版本；当前 version 字段保持为空。"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "e1",
+      "location": "README.md，第 1–7 行及 Usage、Benchmark 节",
+      "summary": "README 声明仓库是 Feasibility Jump 的参考 C++ 实现，用于混合整数线性规划，并描述单实例运行与 MIPLIB 基准流程。",
+      "basis": "declared",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e2",
+      "location": "feasibilityjump.hh，第 526–579、631–725 行",
+      "summary": "源码实现候选变量移动、局部极小值时更新约束权重，以及找到可行解后的检查和回调。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e4",
+      "location": "xpress_fj.cc，第 386–479、495–619 行",
+      "summary": "入口解析 MPS、时间上限及 heuristic-only 参数；两个 FJ 线程分别处理原始和预处理模型，集成模式将候选解提交给 Xpress，并打印解时间及边界。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e5",
+      "location": "run_benchmark.sh，全文；benchmark/run.py，第 95–176 行",
+      "summary": "脚本对基线和 FJ 集成求解器各运行 60、600 秒；Python 逐实例调用求解器，保存 run.json、group JSON 和可选 .sol。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e8",
+      "location": "LICENSE，全文",
+      "summary": "根目录文件包含 MIT License 文本及 Copyright (c) 2022 SINTEF；该声明不证明外部 Xpress 或 MIPLIB 数据受此许可覆盖。",
+      "basis": "observed",
+      "source_version": null
+    }
+  ],
+  "scan_scope": [
+    "列举固定快照文件与 benchmark 子目录；确认 benchmark/instances 和 benchmark/results 仅含 .empty 占位文件。",
+    "全文读取 README.md、LICENSE、Makefile、run_benchmark.sh、benchmark/baseline/Makefile、benchmark/run.py、benchmark/report.py、benchmark/report.html。",
+    "定向阅读 feasibilityjump.hh 的求解与权重更新段、xpress_fj.cc 的线程、参数与 Xpress 集成段、benchmark/baseline/xpress_baseline.cc 的参数与时间上限段；未逐行审计全部 C++ 源码。",
+    "访问 Springer 两篇正式论文页面，核对身份、发表元数据、相关算法、实验、数据集构建与结果章节。",
+    "访问 MIPLIB 官方基准集与下载页面，查看基准集规模和当前下载版本说明；未下载数据。"
+  ],
+  "pending_checks": [
+    "核对固定 commit 与论文所引代码归档版本的差异，以及当前快照 600 秒基线时间上限为何固定为 60 秒。",
+    "确定论文实验所用 MIPLIB 基准集版本和 Xpress 版本；快照未提供数据、权重、二进制文件或结果。",
+    "本轮仅作静态检查，未安装依赖、构建程序或运行实验；论文图表和解的有效性尚未验证。",
+    "LICENSE 中的 MIT 声明仅针对仓库所述软件及文档；外部求解器和数据的条件需分别核查。"
+  ]
+}

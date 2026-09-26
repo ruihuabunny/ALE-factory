@@ -1,0 +1,1209 @@
+{
+  "schema_version": "0.1",
+  "scope_id": "check-35bb7bwn-0001-0002",
+  "execution": {
+    "requirements": [
+      {
+        "requirement_id": "cpu_experiment",
+        "kind": "hardware",
+        "phase": "experiment",
+        "description": "使用 CPU 和 builtin 代数后端构建并运行四组 QP 的求解状态测试。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "build_backend",
+            "location": "CMakeLists.txt:67-99",
+            "summary": "单元测试需显式启用；默认代数后端为 builtin，CUDA 是另一个可选后端。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "cpu_grading",
+        "kind": "hardware",
+        "phase": "grading",
+        "description": "拟议的求解状态评分需在 CPU 上运行测试程序。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "build_backend",
+            "location": "CMakeLists.txt:67-99",
+            "summary": "单元测试需显式启用；默认代数后端为 builtin，CUDA 是另一个可选后端。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "network_setup",
+        "kind": "network",
+        "phase": "setup",
+        "description": "未预先提供依赖时，现有 CMake 配置会获取 QDLDL v0.1.8 和 Catch2 v2.13.6；能否离线预置尚未确定。",
+        "necessity": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "fetch_qdldl",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-25",
+            "summary": "builtin 后端通过 FetchContent 指定 QDLDL v0.1.8。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "fetch_catch",
+            "location": "tests/CMakeLists.txt:32-45",
+            "summary": "测试配置通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "resource_estimates": [],
+    "cpu_compatibility": {
+      "status": "pass",
+      "scope": "四组局部 QP 状态测试在 CPU-only 约束下的静态后端选择。",
+      "reason": "固定测试可选默认 builtin 后端；材料没有显示该范围必须使用 CUDA。构建和实际运行仍待核验。",
+      "evidence": [
+        {
+          "evidence_id": "build_backend",
+          "location": "CMakeLists.txt:67-99",
+          "summary": "单元测试需显式启用；默认代数后端为 builtin，CUDA 是另一个可选后端。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "code_only_compatibility": {
+      "status": "pass",
+      "scope": "当前四组合成 QP 的构造、求解和状态评分是否需要新的物理实验。",
+      "reason": "矩阵和边界由快照脚本定义，测试通过程序生成数据并调用求解器。",
+      "evidence": [
+        {
+          "evidence_id": "fixture",
+          "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+          "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "runtime_accessibility": {
+      "status": "pass",
+      "scope": "依赖已在 setup 阶段备齐的条件下，实验和评分运行期对登录及实时服务的需求。",
+      "reason": "所选测试读取本地生成数据并调用本地求解器；已发现的外部获取发生在构建准备阶段。此结论以依赖能预置为条件。",
+      "evidence": [
+        {
+          "evidence_id": "test_cases",
+          "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+          "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "fetch_catch",
+          "location": "tests/CMakeLists.txt:32-45",
+          "summary": "Catch2 的外部获取配置位于构建准备过程。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "在后续环境核对 QDLDL 和 Catch2 的预置及离线构建方式。"
+      ]
+    },
+    "resource_feasibility": {
+      "status": "unknown",
+      "scope": "setup、experiment 和 grading 对已解析的 8 核、16 GiB、20 GiB 及各阶段时间上限的符合性。",
+      "reason": "四组 QP 虽仅为二维，但材料没有给出依赖获取、完整测试目标构建及 CPU 评分的可靠时间、内存或磁盘上界；不能由问题维度推断预算足够。",
+      "evidence": [
+        {
+          "evidence_id": "fixture",
+          "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+          "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "在固定 CPU 环境测量或取得可信的 setup 构建与依赖占用上界，并与 setup 的 1800 秒、16 GiB、20 GiB 比较。",
+        "测量四例实验及评分的峰值内存、磁盘和时间，并分别与 experiment 的 3600 秒和 grading 的 300 秒上限比较。"
+      ]
+    }
+  },
+  "materials": {
+    "requirements": [
+      {
+        "material_id": "synthetic_qp",
+        "kind": "dataset",
+        "name": "四组合成 QP 的源定义",
+        "dataset_id": "data_2",
+        "version_requirement": "固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "由固定快照脚本提供；数据头须在 setup 阶段生成。",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "生成后的数据头及 C++ 源码尚未确认已存在；数据内容的上游许可结论仍为 review。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "fixture",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+            "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "solver_snapshot",
+        "kind": "other",
+        "name": "固定版本 OSQP 源码及 builtin 后端配置",
+        "dataset_id": null,
+        "version_requirement": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "调用方给定的 snapshot_root。",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "missing_information": [],
+        "evidence": [
+          {
+            "evidence_id": "build_backend",
+            "location": "CMakeLists.txt:67-99",
+            "summary": "单元测试需显式启用；默认代数后端为 builtin，CUDA 是另一个可选后端。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "qdldl",
+        "kind": "package",
+        "name": "QDLDL",
+        "dataset_id": null,
+        "version_requirement": "v0.1.8",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "CMake FetchContent 从上游仓库获取，或经核验后预先提供相同版本。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "固定版本源码是否已缓存或允许在 setup 阶段获取。",
+          "上游 license gate 指明该外部依赖尚未纳入完整材料覆盖。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "fetch_qdldl",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-25",
+            "summary": "builtin 后端通过 FetchContent 指定 QDLDL v0.1.8。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "catch2",
+        "kind": "package",
+        "name": "Catch2",
+        "dataset_id": null,
+        "version_requirement": "v2.13.6",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "CMake FetchContent 从上游仓库获取，或经核验后预先提供相同版本。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "固定版本源码是否已缓存或允许在 setup 阶段获取。",
+          "上游 license gate 指明该外部依赖尚未纳入完整材料覆盖。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "fetch_catch",
+            "location": "tests/CMakeLists.txt:32-45",
+            "summary": "测试配置通过 FetchContent 指定 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "python_stack",
+        "kind": "package",
+        "name": "Python、NumPy 和 SciPy",
+        "dataset_id": null,
+        "version_requirement": "SciPy >= 0.17.0；其余版本未固定",
+        "required_phases": [
+          "setup"
+        ],
+        "acquisition_method": "由调用方环境预先提供，或在 setup 阶段安装相容版本。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "当前执行环境中的版本与安装状态未知。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "python_requirements",
+            "location": "tests/CMakeLists.txt:1-30",
+            "summary": "测试数据生成配置要求 Python、NumPy 和 SciPy，并检查 SciPy 最低版本。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "build_chain",
+        "kind": "build_tool",
+        "name": "CMake、C 编译器和支持 C++14 的编译器",
+        "dataset_id": null,
+        "version_requirement": "CMake >= 3.18；C++14",
+        "required_phases": [
+          "setup",
+          "grading"
+        ],
+        "acquisition_method": "由调用方环境预先提供。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "当前环境中的工具版本和可用编译器未知。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "build_tools",
+            "location": "CMakeLists.txt:1-2；tests/CMakeLists.txt:32-35,79-109",
+            "summary": "项目声明 CMake 3.18 起，测试配置要求 C++14 并构建链接 C 求解器的测试程序。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "paper_method",
+        "kind": "other",
+        "name": "paper_1 的不可行性证书和有限精度终止准则",
+        "dataset_id": null,
+        "version_requirement": "2020 年正式发表版本",
+        "required_phases": [
+          "setup",
+          "grading"
+        ],
+        "acquisition_method": "调用方提供经确认的正式论文材料，或提供已核验的必要方法摘录。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "missing_information": [
+          "调用方 paper_materials 中 paper_1 的解析状态为 failed；质量分析的论文观察不能静默替代该材料记录。",
+          "正式版本全文再分发权限在上游 license gate 中仍为 unknown。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "paper_threshold",
+            "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647 页，§3.4",
+            "summary": "输入质量分析记录：论文有限精度不可行性判据使用容差乘迭代差分范数的上界；调用方的正式论文材料解析仍失败。",
+            "basis": "declared",
+            "source_version": "2020 年正式发表版本"
+          }
+        ]
+      }
+    ],
+    "data_availability": {
+      "status": "pass",
+      "scope": "data_2 四组 QP 的源定义在给定快照中是否可定位。",
+      "reason": "矩阵、界和参考值均直接写在脚本中；生成产物及其许可仍需分别核验。",
+      "evidence": [
+        {
+          "evidence_id": "fixture",
+          "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+          "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "在后续执行阶段确认数据生成成功，并处理上游 data_2 使用范围的许可待查项。"
+      ]
+    },
+    "dependency_feasibility": {
+      "status": "unknown",
+      "scope": "固定版本测试及拟议评分所需软件、构建工具和论文方法材料的取得与配置。",
+      "reason": "快照明确列出 QDLDL、Catch2、Python 栈及编译链需求，但当前环境状态、外部源码预置方式和调用方失败的论文材料记录尚未解决。",
+      "evidence": [
+        {
+          "evidence_id": "fetch_qdldl",
+          "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-25",
+          "summary": "builtin 后端通过 FetchContent 指定 QDLDL v0.1.8。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "fetch_catch",
+          "location": "tests/CMakeLists.txt:32-45",
+          "summary": "测试配置通过 FetchContent 指定 Catch2 v2.13.6。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "核对 QDLDL v0.1.8、Catch2 v2.13.6、Python 栈及构建工具的可用性和离线配置。",
+        "由调用方处理 paper_1 的 failed 材料记录；保留上游 license gate 的 review 及外部依赖覆盖缺口。"
+      ]
+    }
+  },
+  "task_construction": {
+    "sequential_milestone_candidates": [
+      {
+        "sequence_id": "seq_1",
+        "objective": "基于 data_2 的四组 QP 构建独立的状态真值判定，再将其接入 CPU 上的 OSQP 求解状态测试，覆盖可行、原始不可行、对偶不可行和双重不可行情形。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null
+          }
+        ],
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "objective": "实现针对四组 QP 的独立数学真值检查：可行例检查 KKT 与目标值，原始不可行例给出约束冲突， 对偶不可行例给出下降方向，双重情形允许两类证据。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_1"
+              }
+            ],
+            "depends_on": [],
+            "inputs": [
+              {
+                "description": "data_2 的 P、q、A、l、u 数值定义；任务可读版本需去除原测试中的答案标签和参考断言。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "fixture",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+                    "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "QP 最优性与两类不可行性证书的任务说明；调用方提供方式和正式论文材料身份仍需确定。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "paper_threshold",
+                    "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647 页，§3.4",
+                    "summary": "输入质量分析记录：论文有限精度不可行性判据使用容差乘迭代差分范数的上界；调用方的正式论文材料解析仍失败。",
+                    "basis": "declared",
+                    "source_version": "2020 年正式发表版本"
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "oracle_code",
+                "kind": "code",
+                "description": "从 QP 数值输入计算并核验四种参考性质及可行例数值关系的独立检查模块。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "analytic_classes",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+                    "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "新建或修改独立的 QP 真值检查模块；只读取任务提供的四组数值输入。"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m1 的输入数值、实现工作和必须提交的 oracle_code。",
+              "reason": "检查对象与输出边界可由四组矩阵和解析性质确定；具体任务材料打包方式仍待核验。",
+              "evidence": [
+                {
+                  "evidence_id": "analytic_classes",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+                  "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "objective": "将第一里程碑的真值检查结果用于四组 OSQP 状态测试，并在可行例检验解与目标值；双重不可行例接受任一有证据支持的不可行状态。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_2"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_2"
+              }
+            ],
+            "depends_on": [
+              "seq_1.m1"
+            ],
+            "inputs": [
+              {
+                "description": "第一里程碑产出的独立真值检查模块，提供状态及可行例数值的预期关系。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "oracle_code"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "test_cases",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                    "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "固定快照中的 OSQP API、测试夹具设置和可生成的四组 QP 输入。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "test_cases",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                    "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "status_tests",
+                "kind": "code",
+                "description": "CPU 测试代码：检查四组求解状态、可行例解及目标值，并实际使用第一里程碑的真值检查结果。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "test_cases",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                    "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "新建或修改仅针对 primal_dual_infeasibility 四组问题的测试模块和必要的局部构建接线。"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m2 的上游 oracle_code、固定求解器接口和 status_tests 输出。",
+              "reason": "输出要求涵盖四组状态及可行例数值，并要求真实使用上游模块；测试构建能否成功仍取决于待查依赖。",
+              "evidence": [
+                {
+                  "evidence_id": "test_cases",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                  "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          }
+        ],
+        "final_outputs": [
+          {
+            "milestone_id": "seq_1.m1",
+            "artifact_id": "oracle_code"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "status_tests"
+          }
+        ],
+        "completion_criteria": [
+          "oracle_code 从四组 QP 数值关系建立可行、原始不可行、对偶不可行及双重不可行的依据，且核验可行例解和目标值。",
+          "status_tests 使用 oracle_code，对四组 QP 调用固定快照求解器并检查相应状态；双重不可行情形允许两类不可行状态之一。",
+          "在后续执行阶段，测试须于固定 CPU 环境构建并通过；当前静态分析不声称此项已完成。"
+        ],
+        "variant_probes": [
+          {
+            "variant_id": "seq_1.v1",
+            "axis": "boundary_initial_conditions",
+            "milestone_ids": [
+              "seq_1.m1",
+              "seq_1.m2"
+            ],
+            "proposed_change": "只调整四组问题的第一项上界：u1 从 5 改为 6，u2 从 0 改为 0.5，u3 从 2 改为 2.5，u4 从 0 改为 0.5；保持 P、q、A、其他边界和四类目标不变。",
+            "expected_agent_work": "重新推导四组真值、可行例参考数值与状态断言，并更新真值模块及测试输入；不能沿用原数据标签作为新真值。",
+            "validity_requirements": [
+              "仍只使用 data_2 的同一二维 QP 结构，不引入新数据来源或扩大用途。",
+              "第二例仍因 x1、x2 均不小于 1 而与 x1+x2≤0.5 冲突；第三例仍沿 x2 正方向无界下降；第四例仍有 x1≥1 与 x1≤0.5 的冲突。",
+              "保留 CPU-only、code-only、运行期无登录和无实时服务约束；变体构建及评分仍须满足原阶段预算。",
+              "对新的有限精度状态及容差重新核验，不直接沿用原测试运行结果。"
+            ],
+            "verification_idea": "以新矩阵和上界独立验算可行例 KKT 与目标值、两处显式约束冲突及 x2 下降方向；再用这些关系检查四组求解状态，混合例允许两类之一。",
+            "feasibility": {
+              "status": "pass",
+              "scope": "该单轴边界改动保持四种解析类别及原二维输入结构的静态可行性。",
+              "reason": "新边界仍留有明确的可行余量、约束冲突和下降方向；结论只覆盖数学真值与任务定义，实际数值终止和预算仍待执行核验。",
+              "evidence": [
+                {
+                  "evidence_id": "fixture",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+                  "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "variant_bounds",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-17",
+                  "summary": "由原矩阵推导：调整后的上界仍使第二、四例存在显式冲突，第三例保有 x2 下降方向；第一例原 KKT 点仍可行。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "后续在固定 CPU 和预算下核验变体的实际求解状态与有限精度容差。"
+              ]
+            }
+          }
+        ],
+        "scope_alignment": {
+          "status": "pass",
+          "scope": "seq_1 对 workflow_2 的四组状态功能检查的覆盖。",
+          "reason": "两个里程碑共同处理 data_2 的四组实例和可行例数值，不扩展到论文完整基准或跨求解器比较。",
+          "evidence": [
+            {
+              "evidence_id": "test_cases",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+              "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequence_boundary_clarity": {
+          "status": "pass",
+          "scope": "seq_1 的起始输入、两个产物、最终输出与完成标准。",
+          "reason": "数值输入、独立真值模块及其后续测试用途均已明确；实际任务材料和评分程序尚未生成。",
+          "evidence": [
+            {
+              "evidence_id": "fixture",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+              "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "test_cases",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+              "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequential_dependency_clarity": {
+          "status": "pass",
+          "scope": "seq_1.m2 对 seq_1.m1 产出的 oracle_code 的实质依赖。",
+          "reason": "后续测试以独立核验的状态和数值关系为断言依据，须调用该模块，而非仅引用无关日志。",
+          "evidence": [
+            {
+              "evidence_id": "test_cases",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+              "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "substantive_work_potential": {
+          "status": "pass",
+          "scope": "独立真值推导、实现及其与求解器测试接线的静态工作内容。",
+          "reason": "实现需处理 KKT、约束冲突、下降方向和双重类别，并把这些关系用于四项测试；原快照虽已有断言，必须在任务边界中隔离其答案。尚未测量 agent 难度。",
+          "evidence": [
+            {
+              "evidence_id": "fixture",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+              "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "test_cases",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+              "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "后续验证过滤后的任务工作区确实需要实现工作，且未暴露现有状态标签和断言。"
+          ]
+        },
+        "variant_potential": {
+          "status": "pass",
+          "scope": "seq_1 在允许的 boundary_initial_conditions 轴上的具体边界变体。",
+          "reason": "一项已定位到两个里程碑的边界改动具有可重新推导的四类真值和明确核验方法；尚未证明实际 agent 难度增加。",
+          "evidence": [
+            {
+              "evidence_id": "variant_bounds",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:5-17",
+              "summary": "由原矩阵推导：调整后的上界仍使第二、四例存在显式冲突，第三例保有 x2 下降方向；第一例原 KKT 点仍可行。",
+              "basis": "inferred",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      }
+    ]
+  },
+  "task_verification": [
+    {
+      "sequence_id": "seq_1",
+      "milestones": [
+        {
+          "milestone_id": "seq_1.m1",
+          "target_artifact_ids": [
+            "oracle_code"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "analytic_qp",
+              "kind": "mathematical_property",
+              "description": "从当前 P、q、A、l、u 独立计算 KKT、显式约束冲突与目标下降方向；混合例接受两类证据。",
+              "limitations": [
+                "解析性质证明参考类别，不证明有限精度求解器必在预算内返回该状态。",
+                "边界变体必须从新数值重新推导。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "analytic_classes",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+                  "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "以独立计算的 KKT 残差、目标值、两项约束冲突及下降方向检查 oracle_code 的实际输出；对双重例要求至少识别一种有效不可行证据，并检查它没有把可行例判为不可行。",
+            "对边界变体重新计算预期关系；浮点比较使用当前测试双精度 1e-4、单精度 1e-3 的容差作为候选起点，后续核验该容差对证据检查是否合适。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "使用保持四类解析性质的未公开边界数值，独立重算 KKT、冲突和下降方向，检查实现是否计算关系而非硬编码原四个标签。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 采用 policy 允许的 hard 模式。",
+            "reason": "hard 属于允许模式，且输出是可计算性质的代码。",
+            "evidence": [
+              {
+                "evidence_id": "analytic_classes",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+                "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "pass",
+            "scope": "对 oracle_code 的数学关系实施静态上可构造的硬判定。",
+            "reason": "四类参考关系可直接由二维输入核算；容差的实际稳定性仍待执行核验。",
+            "evidence": [
+              {
+                "evidence_id": "analytic_classes",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+                "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "实现后核验浮点容差及隐藏边界样例的稳定性。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的 hard 模式是否需要 LLM 评分。",
+            "reason": "所选模式为 hard。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的 hard 模式是否需要 hybrid 合并规则。",
+            "reason": "所选模式为 hard。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "四组固定 QP 的独立数学性质能否作为 oracle_code 的正确性依据。",
+            "reason": "可行例、两种单类不可行及双重情形均可由输入直接推导；不依赖求解器自身标签作真值。",
+            "evidence": [
+              {
+                "evidence_id": "analytic_classes",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+                "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "reference_material_sufficiency": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的正确性是否依赖原仓库测试答案或论文报告数值。",
+            "reason": "拟议 hard oracle 使用输入矩阵的独立数学性质；原答案只作为隔离对象。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hidden_test_feasibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 的同结构边界隐藏样例是否能重新建立真值。",
+            "reason": "存在保持冲突和下降方向的显式边界改动，预期关系可从新输入重新计算。",
+            "evidence": [
+              {
+                "evidence_id": "variant_bounds",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-17",
+                "summary": "由原矩阵推导：调整后的上界仍使第二、四例存在显式冲突，第三例保有 x2 下降方向；第一例原 KKT 点仍可行。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "milestone_id": "seq_1.m2",
+          "target_artifact_ids": [
+            "status_tests"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "status_properties",
+              "kind": "mathematical_property",
+              "description": "由四组 QP 的 KKT、约束冲突和下降方向确定允许的求解状态；可行例同时有 x、y 和目标值的解析关系。",
+              "limitations": [
+                "数学真值不保证固定快照的有限精度求解器实际达到状态；源码与论文阈值差异必须保留。",
+                "测试代码还须经构建与受控错误注入核验其断言确实生效。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "analytic_classes",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+                  "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "在隔离的评分环境构建并执行 status_tests；检查四组 osqp_setup 成功、求解状态符合各自解析类别，且可行例 x、y、目标值满足经核验的数值容差。",
+            "使用受控的错误状态或错误数值替身检查 status_tests 必须失败，防止只运行求解器却遗漏断言；双重例不得强制唯一状态。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "以保持四类性质的私有边界输入生成测试数据，再独立推导预期状态；结合错误状态替身检查测试是否真实使用 oracle_code，不能沿用原夹具标签。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m2 采用 policy 允许的 hard 模式。",
+            "reason": "状态、可行例数值及测试失败行为有客观判定条件；模式选择本身符合 policy。",
+            "evidence": [
+              {
+                "evidence_id": "test_cases",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+                "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 的 CPU 构建、执行和受控错误注入能否在 grading 阶段可靠完成。",
+            "reason": "判定条件可定义，但 QDLDL、Catch2、构建环境和 300 秒评分预算尚未核实。",
+            "evidence": [
+              {
+                "evidence_id": "fetch_qdldl",
+                "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-25",
+                "summary": "builtin 后端通过 FetchContent 指定 QDLDL v0.1.8。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "fetch_catch",
+                "location": "tests/CMakeLists.txt:32-45",
+                "summary": "测试配置通过 FetchContent 指定 Catch2 v2.13.6。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "预置依赖后核验评分环境的离线构建和 300 秒内执行。",
+              "验证受控错误注入能区分真实断言与仅调用求解器的提交。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的 hard 模式是否需要 LLM 评分。",
+            "reason": "所选模式为 hard。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的 hard 模式是否需要 hybrid 合并规则。",
+            "reason": "所选模式为 hard。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "四组状态及可行例数值的独立预期关系。",
+            "reason": "解析约束与 KKT 推导支持所需类别；混合例明确允许两类不可行状态。它不证明程序已经返回这些状态。",
+            "evidence": [
+              {
+                "evidence_id": "analytic_classes",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+                "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "reference_material_sufficiency": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的状态真值是否必须取自原测试答案或论文报告数值。",
+            "reason": "拟议评分使用由 QP 数值独立推导的数学 oracle；原测试只提供 API 与测试接线线索。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 的私有边界实例在固定求解器、容差与 grading 预算下的可用性。",
+            "reason": "变体数学类别可推导，但有限精度状态、构建开销及隐藏输入接线尚未执行核验。",
+            "evidence": [
+              {
+                "evidence_id": "variant_bounds",
+                "location": "tests/primal_dual_infeasibility/generate_problem.py:5-17",
+                "summary": "由原矩阵推导：调整后的上界仍使第二、四例存在显式冲突，第三例保有 x2 下降方向；第一例原 KKT 点仍可行。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "在固定 CPU 环境运行每个隐藏实例并记录状态、耗时和数值波动。",
+              "核对私有输入接线不会把参考答案或 grader 文件暴露给任务 agent。"
+            ]
+          }
+        }
+      ],
+      "protected_artifacts": [
+        "原始 generate_problem.py 中的 status1–status4、x1、y1 与 obj_value1 答案字段。",
+        "原始 test_primal_dual_infeasibility.cpp 中的四组状态断言、可行例参考比较及完整目标实现。",
+        "评分端的独立数学 oracle、私有边界输入、错误状态替身和 grader 文件。"
+      ],
+      "randomness_controls": [
+        "原四组 QP 为确定性输入；隐藏边界实例应固定数值和顺序。",
+        "后续对相同 CPU 构建及输入重复评分，记录状态、数值误差和耗时；任何波动阈值须据实测确定。"
+      ],
+      "grading_repeatability": {
+        "status": "unknown",
+        "scope": "seq_1 两个 hard 评分在固定 CPU 环境中的重复结果。",
+        "reason": "输入可固定，但求解器数值行为、依赖构建和评分耗时均未实际测量。",
+        "evidence": [
+          {
+            "evidence_id": "test_cases",
+            "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+            "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "在固定 CPU、依赖版本和编译配置下重复运行原四例及隐藏边界例，核验状态、容差和 300 秒评分上限。"
+        ]
+      },
+      "answer_isolation_feasibility": {
+        "status": "unknown",
+        "scope": "任务可读源码与原答案、参考实现及私有 grader 之间的隔离。",
+        "reason": "固定快照的生成脚本和测试文件直接包含答案。拟议方案需要构建仅含数值输入、求解接口及必要上下文的任务工作区，并将原断言和 grader 置于不可读的评分环境；该打包与访问控制尚未核验。",
+        "evidence": [
+          {
+            "evidence_id": "fixture",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+            "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "test_cases",
+            "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+            "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "生成任务可读视图后检查答案字段、原测试断言、构建产物及 grader 均不可从任务环境读取。",
+          "确认公开论文或其他保留文件不会直接提供拟用隐藏边界实例的答案。"
+        ]
+      },
+      "coverage": {
+        "status": "pass",
+        "scope": "seq_1 两个里程碑及其全部必要输出的评分分析记录。",
+        "reason": "oracle_code 与 status_tests 均有对应 hard 评分分析和目标产物；个别评分可行性仍为 unknown。",
+        "evidence": [
+          {
+            "evidence_id": "analytic_classes",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:5-33",
+            "summary": "由脚本输入可推导：可行例有 KKT 解；第二例的和约束冲突；第三例沿 x2 正方向下降；第四例兼具冲突与下降方向。",
+            "basis": "inferred",
+            "source_version": null
+          },
+          {
+            "evidence_id": "test_cases",
+            "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+            "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "coverage": {
+    "status": "unknown",
+    "scope": "固定 workflow_2、paper_1、data_2 的执行、材料、组件引用、候选序列和评分方案的整体静态覆盖。",
+    "reason": "已按 paper_1 的 exp_1 与 eval_1 覆盖四组 QP，并为唯一候选的两个里程碑给出评分分析。整体材料覆盖仍受 paper_1 的 failed 解析记录、QDLDL 与 Catch2 的获取和上游许可 review 限制；质量分析确认的论文—源码有限精度阈值差异也未被视为已修复。",
+    "evidence": [
+      {
+        "evidence_id": "fixture",
+        "location": "tests/primal_dual_infeasibility/generate_problem.py:1-36",
+        "summary": "脚本直接定义四组二维 QP 的矩阵、边界及参考值。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "test_cases",
+        "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-136",
+        "summary": "四个测试从本地数据头读取 QP，调用 osqp_setup、osqp_solve 并断言状态。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "paper_threshold",
+        "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，第 646–647 页，§3.4",
+        "summary": "输入质量分析记录：论文有限精度不可行性判据使用容差乘迭代差分范数的上界；调用方的正式论文材料解析仍失败。",
+        "basis": "declared",
+        "source_version": "2020 年正式发表版本"
+      }
+    ],
+    "pending_checks": [
+      "调用方处理 paper_1 的 failed 材料记录并确认正式版本身份；保留质量分析中论文与固定快照的有限精度阈值 fail，不将本候选的局部功能检查解释为该偏差已修复。",
+      "调用方补充 QDLDL v0.1.8、Catch2 v2.13.6 的固定材料、获取方式及上游许可覆盖；保留 paper_1 再分发和 data_2 使用范围的 license gate review。",
+      "核验依赖与编译环境、各阶段资源预算、评分稳定性及答案隔离的实际任务打包。"
+    ]
+  }
+}

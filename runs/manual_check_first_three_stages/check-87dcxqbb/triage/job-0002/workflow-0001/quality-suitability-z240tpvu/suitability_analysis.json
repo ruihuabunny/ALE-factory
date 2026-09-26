@@ -1,0 +1,1840 @@
+{
+  "schema_version": "0.1",
+  "scope_id": "check-87dcxqbb-0002-0001",
+  "execution": {
+    "requirements": [
+      {
+        "requirement_id": "ex_cpu",
+        "kind": "hardware",
+        "phase": "experiment",
+        "description": "使用 CPU 运行 Xpress 基线、独立 FJ 和 Xpress+FJ；集成程序配置一个 Xpress 求解线程，并启动两条 FJ 线程。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_threads",
+            "location": "xpress_fj.cc:400-408,599-608；benchmark/baseline/xpress_baseline.cc:137-151",
+            "summary": "集成程序启动两条 FJ 线程并将主 Xpress 设为单线程；基线也设为单线程。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_linux",
+        "kind": "other",
+        "phase": "setup",
+        "description": "现有构建和批处理入口要求 Linux 环境。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_readme",
+            "location": "README.md:11-13,39-52",
+            "summary": "README 要求安装 Xpress、设置 XPRESSDIR，并说明基准脚本假定 Linux 和另行放置的 MPS 实例。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_xpress_license",
+        "kind": "credential",
+        "phase": "experiment",
+        "description": "三组所用程序均通过 Xpress 初始化读取 MPS 或求解，运行时需要有效的 Xpress 许可；许可是否要求登录尚未确认。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_license_init",
+            "location": "xpress_fj.cc:549-562；benchmark/baseline/xpress_baseline.cc:98-116",
+            "summary": "两个程序每次运行均调用 XPRSinit，失败时读取并报告许可错误；独立 FJ 模式也经过该初始化。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_xpress_grading",
+        "kind": "credential",
+        "phase": "grading",
+        "description": "若用 Xpress 重新读取 MPS、核验解或动态检查真实求解器接口，评分阶段也需要有效许可；独立验证器能否替代尚未确定。",
+        "necessity": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_license_init",
+            "location": "xpress_fj.cc:549-562；benchmark/baseline/xpress_baseline.cc:98-116",
+            "summary": "两个程序每次运行均调用 XPRSinit，失败时读取并报告许可错误；独立 FJ 模式也经过该初始化。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_live_license",
+        "kind": "external_service",
+        "phase": "experiment",
+        "description": "上游 manifest 将运行期实时服务需求标为 true；快照只显示 Xpress 许可初始化，尚不能确定许可是否必须连接实时服务。",
+        "necessity": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_license_init",
+            "location": "xpress_fj.cc:549-562；benchmark/baseline/xpress_baseline.cc:98-116",
+            "summary": "两个程序每次运行均调用 XPRSinit，失败时读取并报告许可错误；独立 FJ 模式也经过该初始化。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "ex_setup_network",
+        "kind": "network",
+        "phase": "setup",
+        "description": "MIPLIB 实例和 Xpress 均未随快照提供；若调用方不预先提供，准备阶段需要获取材料。获取方式尚未固定。",
+        "necessity": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_empty",
+            "location": "benchmark/instances/.empty；benchmark/results/.empty",
+            "summary": "实例和结果目录只有占位文件，没有 MPS 实例或实验记录。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "resource_estimates": [
+      {
+        "phase": "experiment",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "完整三组共 240×3 次尝试。若每次都耗尽 60 秒，串行求解窗口合计 43200 秒；这是条件情形，不是实际耗时下界或含开销的上界。现有运行器逐实例串行执行，缺少逐例耗时及可安全并行的内存记录。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_runner",
+            "location": "benchmark/run.py:98-121,153-177",
+            "summary": "运行器逐实例启动求解器、施加外层超时并串行记录结果；进程终止时长与首次可行解时间分开。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_paper_setup",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4",
+            "summary": "作者声明在 240 个 MIPLIB 2017 基准实例上比较 FJ、Xpress 8.14 与集成组，使用 CPU 并披露集成组额外 FJ 线程。",
+            "basis": "declared",
+            "source_version": "Version of record, 2023-03-14"
+          }
+        ]
+      }
+    ],
+    "cpu_compatibility": {
+      "status": "pass",
+      "scope": "固定 workflow_1 的三组求解路径能否在 CPU 硬件上执行；不判断 Xpress、数据和预算是否已满足。",
+      "reason": "快照中的求解与 FJ 线程均为 CPU 路径，未发现必须使用 GPU 的步骤。",
+      "evidence": [
+        {
+          "evidence_id": "sa_threads",
+          "location": "xpress_fj.cc:400-408,599-608；benchmark/baseline/xpress_baseline.cc:137-151",
+          "summary": "集成程序启动两条 FJ 线程并将主 Xpress 设为单线程；基线也设为单线程。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "code_only_compatibility": {
+      "status": "pass",
+      "scope": "当前首次可行解比较是否必须重新进行现实中的物理实验。",
+      "reason": "目标是对已有 MIP 实例运行软件求解器并分析记录，无物理过程。",
+      "evidence": [
+        {
+          "evidence_id": "sa_readme",
+          "location": "README.md:11-13,39-52",
+          "summary": "README 要求安装 Xpress、设置 XPRESSDIR，并说明基准脚本假定 Linux 和另行放置的 MPS 实例。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "runtime_accessibility": {
+      "status": "unknown",
+      "scope": "三组实验及拟议动态评分能否在禁止运行期登录和实时服务的条件下使用 Xpress；候选不使用原 HTML 页面的远程 D3。",
+      "reason": "Xpress 许可在每次运行时初始化。上游 manifest 标示需要实时服务，但快照未说明是本地许可还是在线许可，也未给出可离线使用的许可配置；不能确认与运行期限制兼容。",
+      "evidence": [
+        {
+          "evidence_id": "sa_license_init",
+          "location": "xpress_fj.cc:549-562；benchmark/baseline/xpress_baseline.cc:98-116",
+          "summary": "两个程序每次运行均调用 XPRSinit，失败时读取并报告许可错误；独立 FJ 模式也经过该初始化。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "核实上游实时服务标记对应的具体 Xpress 许可机制；提供实验与评分环境可离线运行且无需登录的许可配置，或确认确有被禁止的实时依赖。",
+        "确定评分是否调用 Xpress，以及评分阶段许可能否在 300 秒预算内使用。"
+      ]
+    },
+    "resource_feasibility": {
+      "status": "unknown",
+      "scope": "完整 240 实例×三组实验及评分能否分别满足实验阶段 8 核、16 GiB、20 GiB、3600 秒和评分阶段 8 核、16 GiB、20 GiB、300 秒的预算。",
+      "reason": "现有运行器串行；全部尝试用满时限的条件窗口为 43200 秒，但实际完成时间、可并行数、MPS 与解文件大小、峰值内存和评分开销均未知，不能由该条件值证明必然超限或预算充足。",
+      "evidence": [
+        {
+          "evidence_id": "sa_runner",
+          "location": "benchmark/run.py:98-121,153-177",
+          "summary": "运行器逐实例启动求解器、施加外层超时并串行记录结果；进程终止时长与首次可行解时间分开。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_threads",
+          "location": "xpress_fj.cc:400-408,599-608；benchmark/baseline/xpress_baseline.cc:137-151",
+          "summary": "集成程序启动两条 FJ 线程并将主 Xpress 设为单线程；基线也设为单线程。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "取得代表性实例的逐组耗时、内存和输出大小记录，核算完整 720 次尝试在实际 CPU 上的调度计划。",
+        "核算 300 秒内对完整记录和解文件执行拟议评分的开销。"
+      ]
+    }
+  },
+  "materials": {
+    "requirements": [
+      {
+        "material_id": "mat_miplib",
+        "kind": "dataset",
+        "name": "MIPLIB 2017 benchmark set 的 240 个 MPS 实例",
+        "dataset_id": "data_1",
+        "version_requirement": "须与论文 §4.1 实际实例清单和文件版本核对；当前版本未确定",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "官方 MIPLIB 下载入口或由调用方预先提供；获取后核对清单、哈希及逐实例使用条件",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "论文实际采用的 benchmark 版本、240 个文件名及哈希。",
+          "实例文件未随快照提供；上游逐实例许可核验仍待完成。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_empty",
+            "location": "benchmark/instances/.empty；benchmark/results/.empty",
+            "summary": "实例和结果目录只有占位文件，没有 MPS 实例或实验记录。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_download",
+            "location": "https://miplib.zib.de/download.html，Instance Sets",
+            "summary": "上游已观察到官方 benchmark 下载入口及版本清单；当前包的版本不能证明论文所用版本。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_repo",
+        "kind": "other",
+        "name": "固定提交的 Feasibility Jump 源码与基准脚本",
+        "dataset_id": null,
+        "version_requirement": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "调用方已提供固定快照",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": null
+          }
+        ],
+        "missing_information": [],
+        "evidence": [
+          {
+            "evidence_id": "sa_batch",
+            "location": "run_benchmark.sh:11-21",
+            "summary": "固定批处理入口仅启动 Xpress 基线和 Xpress+FJ 的 60、600 秒组，未启动独立 FJ 组。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_xpress",
+        "kind": "package",
+        "name": "FICO Xpress 头文件、libxprs 与可用许可",
+        "dataset_id": null,
+        "version_requirement": "论文报告 Xpress 8.14；实际可用版本及与固定代码的兼容性待核对",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "由调用方提供已安装且获许可的版本；获取或授权方式尚未确认",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "安装位置、版本、许可获取和运行期离线能力。",
+          "上游许可 gate 对外部 Xpress 材料的覆盖尚未完成；此处仅记录技术可获得性。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_readme",
+            "location": "README.md:11-13,39-52",
+            "summary": "README 要求安装 Xpress、设置 XPRESSDIR，并说明基准脚本假定 Linux 和另行放置的 MPS 实例。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "sa_license_init",
+            "location": "xpress_fj.cc:549-562；benchmark/baseline/xpress_baseline.cc:98-116",
+            "summary": "两个程序每次运行均调用 XPRSinit，失败时读取并报告许可错误；独立 FJ 模式也经过该初始化。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_xpressdir",
+        "kind": "configuration",
+        "name": "XPRESSDIR 与 Xpress 运行期许可配置",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "由实际 Xpress 安装和许可配置确定",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "实际路径及实验、评分阶段是否无需登录或实时服务。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_build",
+            "location": "Makefile:1-10；benchmark/baseline/Makefile:1-4",
+            "summary": "构建要求 C++11 编译器、make、XPRESSDIR 指向的头文件和 libxprs；集成程序还链接 pthread。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_compiler",
+        "kind": "build_tool",
+        "name": "g++ 或兼容 C++11 编译器",
+        "dataset_id": null,
+        "version_requirement": "支持 C++11",
+        "required_phases": [
+          "setup"
+        ],
+        "acquisition_method": "由目标 Linux 环境预先提供",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "目标执行环境的编译器及版本未提供。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_build",
+            "location": "Makefile:1-10；benchmark/baseline/Makefile:1-4",
+            "summary": "构建要求 C++11 编译器、make、XPRESSDIR 指向的头文件和 libxprs；集成程序还链接 pthread。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_make",
+        "kind": "build_tool",
+        "name": "make",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": [
+          "setup"
+        ],
+        "acquisition_method": "由目标 Linux 环境预先提供",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "目标执行环境是否提供 make 未确认。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_build",
+            "location": "Makefile:1-10；benchmark/baseline/Makefile:1-4",
+            "summary": "构建要求 C++11 编译器、make、XPRESSDIR 指向的头文件和 libxprs；集成程序还链接 pthread。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_python",
+        "kind": "runtime",
+        "name": "Python 3 与标准库",
+        "dataset_id": null,
+        "version_requirement": "Python 3；精确版本未指定",
+        "required_phases": [
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "由目标执行环境预先提供",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "目标执行与评分环境的 Python 版本未提供。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_python",
+            "location": "run_benchmark.sh:11-21；benchmark/run.py:1-7；benchmark/report.py:1-2",
+            "summary": "批处理调用 python3；所读运行和报告脚本导入 Python 标准库模块。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_paper",
+        "kind": "other",
+        "name": "paper_1 正式发表版本及其 §4.1 评估说明",
+        "dataset_id": null,
+        "version_requirement": "Version of record, 2023-03-14",
+        "required_phases": [
+          "setup",
+          "grading"
+        ],
+        "acquisition_method": "调用方需解析并固定对应 PDF 或等效可定位材料；当前 PaperMaterial 为 needs_resolution",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null
+          }
+        ],
+        "missing_information": [
+          "调用方尚未给出已解析的固定论文文件或哈希。",
+          "现有材料未确定约 25% 平均降幅的计算公式、纳入样本及未解规则。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_paper_eval",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+            "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+            "basis": "declared",
+            "source_version": "Version of record, 2023-03-14"
+          }
+        ]
+      },
+      {
+        "material_id": "mat_statistics",
+        "kind": "configuration",
+        "name": "论文平均降幅及未解实例处理的统计规则",
+        "dataset_id": null,
+        "version_requirement": "应对应 paper_1 §4.1 的报告值",
+        "required_phases": [
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "取得作者统计脚本或可核验的正式定义后提供；当前未定位",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "平均公式、样本选择、单边未解和两边未解的处理规则。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "sa_paper_gap",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1 正文与 Figure 4 图注",
+            "summary": "上游质量分析所读正文与图注未给出约 25% 平均值的公式、纳入样本和未解实例规则。",
+            "basis": "observed",
+            "source_version": "Version of record, 2023-03-14"
+          }
+        ]
+      }
+    ],
+    "data_availability": {
+      "status": "unknown",
+      "scope": "完整 workflow_1 所需 data_1 的 240 个实际 MPS 文件及与论文版本的对应关系。",
+      "reason": "官方获取入口已定位，但固定快照无实例，论文所用文件版本、清单和哈希未确认；上游逐实例许可事项仍保留。",
+      "evidence": [
+        {
+          "evidence_id": "sa_empty",
+          "location": "benchmark/instances/.empty；benchmark/results/.empty",
+          "summary": "实例和结果目录只有占位文件，没有 MPS 实例或实验记录。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_download",
+          "location": "https://miplib.zib.de/download.html，Instance Sets",
+          "summary": "上游已观察到官方 benchmark 下载入口及版本清单；当前包的版本不能证明论文所用版本。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "提供 240 个 MPS 文件并核对名称、版本、哈希和模型类型。",
+        "将实际实例及其用途送回上游许可覆盖检查。"
+      ]
+    },
+    "dependency_feasibility": {
+      "status": "unknown",
+      "scope": "固定快照的三组构建、实验以及拟议硬评分所需软件和配置。",
+      "reason": "源码明确依赖 Xpress、XPRESSDIR、C++11 构建工具和 Python 3；未确认目标环境中的安装、版本、许可和离线运行能力。",
+      "evidence": [
+        {
+          "evidence_id": "sa_build",
+          "location": "Makefile:1-10；benchmark/baseline/Makefile:1-4",
+          "summary": "构建要求 C++11 编译器、make、XPRESSDIR 指向的头文件和 libxprs；集成程序还链接 pthread。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "sa_license_init",
+          "location": "xpress_fj.cc:549-562；benchmark/baseline/xpress_baseline.cc:98-116",
+          "summary": "两个程序每次运行均调用 XPRSinit，失败时读取并报告许可错误；独立 FJ 模式也经过该初始化。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确认目标 Linux 环境、编译器、make、Python 3、Xpress 8.14 或兼容版本及 XPRESSDIR。",
+        "确认实验和评分所需 Xpress 许可机制及其上游许可覆盖。"
+      ]
+    }
+  },
+  "task_construction": {
+    "sequential_milestone_candidates": [
+      {
+        "sequence_id": "seq_1",
+        "objective": "在同一批 MIPLIB 2017 基准实例上完成独立 FJ、Xpress 基线和 Xpress+FJ 的 60 秒首次可行解比较，并产生可追溯的逐例结果、Figure 3–4、Table 1 及对论文约 25% 声称的统计对照。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null
+          }
+        ],
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "objective": "基于固定快照实现三组 60 秒运行与记录协议：补独立 FJ 批处理及其外层截止，记录组别、实例、种子、时钟、验证后的首解和 Xpress 阶段；明确固定实现与论文移动评分及 effort 规则的差异。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_3"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_3"
+              }
+            ],
+            "depends_on": [],
+            "inputs": [
+              {
+                "description": "调用方提供的固定源码快照，以及已校验质量分析对评分、停止准则和缺失独立 FJ 组的定位。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_batch",
+                    "location": "run_benchmark.sh:11-21",
+                    "summary": "固定批处理入口仅启动 Xpress 基线和 Xpress+FJ 的 60、600 秒组，未启动独立 FJ 组。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "论文实验实际源码版本与正式 PDF 的固定材料尚未解析；方法差异的历史归因待查。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  }
+                ],
+                "evidence": []
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "runner",
+                "kind": "code",
+                "description": "可批量调度三组、对独立 FJ 施加有效截止并记录结构化首解及阶段事件的代码。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_fj_timeout",
+                    "location": "xpress_fj.cc:449-479,521-532,601-608",
+                    "summary": "已有独立 FJ 参数，但其路径只等待启发式结束；解析的求解时限仅在非独立 FJ 路径施加。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "protocol",
+                "kind": "configuration",
+                "description": "固定 240 实例×三组、每组 60 秒、时间起点、未解状态、线程配置、版本与实例哈希的实验协议；记录论文与固定代码的已知方法差异。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_paper_eval",
+                    "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                    "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                    "basis": "declared",
+                    "source_version": "Version of record, 2023-03-14"
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "固定快照中与三组批处理、独立 FJ 截止和事件记录相关的入口及模块；具体新文件尚未生成。",
+              "实验协议配置与方法差异说明；保留固定提交身份，不把上游 fail 改写为已解决。"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m1 的拟修改范围、三组协议及两个必需输出的静态边界。",
+              "reason": "当前入口缺少独立 FJ，且其命令行模式没有内部 60 秒截止；拟议代码和协议各有明确验收对象。方法版本归因仍需后续核对。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_batch",
+                  "location": "run_benchmark.sh:11-21",
+                  "summary": "固定批处理入口仅启动 Xpress 基线和 Xpress+FJ 的 60、600 秒组，未启动独立 FJ 组。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_fj_timeout",
+                  "location": "xpress_fj.cc:449-479,521-532,601-608",
+                  "summary": "已有独立 FJ 参数，但其路径只等待启发式结束；解析的求解时限仅在非独立 FJ 路径施加。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "核对论文实际源码提交，以解释固定实现与论文算法描述的差异。"
+              ]
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "objective": "在核对后的同一批 240 个 MPS 实例上按 m1 协议运行三组，保存每个实例×组的原始事件、有效解或未解状态、首解时间及运行来源。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_3"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_1"
+              }
+            ],
+            "depends_on": [
+              "seq_1.m1"
+            ],
+            "inputs": [
+              {
+                "description": "m1 的三组运行和结构化记录代码。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "runner"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": []
+              },
+              {
+                "description": "m1 的固定组别、截止、时钟和来源协议。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "protocol"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": []
+              },
+              {
+                "description": "与论文版本对应的 240 个 data_1 MPS 文件。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_empty",
+                    "location": "benchmark/instances/.empty；benchmark/results/.empty",
+                    "summary": "实例和结果目录只有占位文件，没有 MPS 实例或实验记录。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "可在运行期按政策使用的 Xpress 安装与许可。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_license_init",
+                    "location": "xpress_fj.cc:549-562；benchmark/baseline/xpress_baseline.cc:98-116",
+                    "summary": "两个程序每次运行均调用 XPRSinit，失败时读取并报告许可错误；独立 FJ 模式也经过该初始化。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "records",
+                "kind": "dataset",
+                "description": "覆盖 240 个实例×三组的逐次运行记录、回调事件、有效 .sol 或明确未解状态、TF、阶段和来源元数据。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_paper_eval",
+                    "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                    "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                    "basis": "declared",
+                    "source_version": "Version of record, 2023-03-14"
+                  }
+                ]
+              },
+              {
+                "artifact_id": "run_audit",
+                "kind": "report",
+                "description": "实例和版本核对、可行解检查、缺失或失败作业、时限、许可配置及实际资源使用的审计记录。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_runner",
+                    "location": "benchmark/run.py:98-121,153-177",
+                    "summary": "运行器逐实例启动求解器、施加外层超时并串行记录结果；进程终止时长与首次可行解时间分开。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "仅用于本序列的运行配置、结果采集与审计模块，以及生成的记录；目标文件尚未生成。"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m2 的输入组别、逐实例记录及审计输出的静态边界。",
+              "reason": "三组和同实例配对目标已确定，必须为每个实例×组给出有效解或明确未解及运行来源；实际数据和许可仍未取得。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_paper_eval",
+                  "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                  "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                  "basis": "declared",
+                  "source_version": "Version of record, 2023-03-14"
+                }
+              ],
+              "pending_checks": [
+                "确定数据版本、Xpress 运行条件和完整实验能否满足预算。"
+              ]
+            }
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "objective": "从 m2 的可信逐例事件重算三组性能曲线、XPR 对 XPR+FJ 的 TF 比值、Table 1 阶段分类和平均降幅，并与论文约 25% 声称作有公式和删失规则的对照。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_2"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_3"
+              }
+            ],
+            "depends_on": [
+              "seq_1.m2"
+            ],
+            "inputs": [
+              {
+                "description": "m2 的完整逐例三组事件、可行解和未解记录。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m2",
+                  "artifact_id": "records"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  }
+                ],
+                "evidence": []
+              },
+              {
+                "description": "m2 的版本、数据、时限与失败作业审计记录。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m2",
+                  "artifact_id": "run_audit"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  }
+                ],
+                "evidence": []
+              },
+              {
+                "description": "论文约 25% 平均降幅的原始计算公式、样本选择及未解处理规则。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_paper_gap",
+                    "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1 正文与 Figure 4 图注",
+                    "summary": "上游质量分析所读正文与图注未给出约 25% 平均值的公式、纳入样本和未解实例规则。",
+                    "basis": "observed",
+                    "source_version": "Version of record, 2023-03-14"
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "analysis_code",
+                "kind": "code",
+                "description": "从逐例事件可重复计算配对 TF、性能曲线、阶段计数与所选平均统计量的分析代码。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_report",
+                    "location": "benchmark/report.py:33-77,85-94",
+                    "summary": "现有报告只从 .sol 文件名读取时间并生成逐例汇总，未计算论文平均降幅或 Figure 3–4、Table 1。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "metrics",
+                "kind": "numerical_result",
+                "description": "三组逐例 TF、配对比值和单边未解状态、Table 1 类别计数及带明确公式的平均降幅。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_paper_eval",
+                    "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                    "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                    "basis": "declared",
+                    "source_version": "Version of record, 2023-03-14"
+                  }
+                ]
+              },
+              {
+                "artifact_id": "figures",
+                "kind": "figure",
+                "description": "对应 Figure 3 的三组性能曲线和 Figure 4 的 XPR 与 XPR+FJ 配对 TF 比值图。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_3"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_paper_eval",
+                    "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                    "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                    "basis": "declared",
+                    "source_version": "Version of record, 2023-03-14"
+                  }
+                ]
+              },
+              {
+                "artifact_id": "comparison",
+                "kind": "report",
+                "description": "给出 Table 1 分类、公式、样本、未解处理、线程资源差异、固定代码与论文方法差异，以及约 25% 声称能否在相同定义下对照的结论。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": null
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "sa_paper_gap",
+                    "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1 正文与 Figure 4 图注",
+                    "summary": "上游质量分析所读正文与图注未给出约 25% 平均值的公式、纳入样本和未解实例规则。",
+                    "basis": "observed",
+                    "source_version": "Version of record, 2023-03-14"
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "由 m2 记录生成统计量、Figure 3–4 对应图形、Table 1 和对照报告的分析模块；具体新文件尚未生成。"
+            ],
+            "task_boundary_clarity": {
+              "status": "unknown",
+              "scope": "seq_1.m3 对论文约 25% 平均值的完整验收边界；其余图表和逐例输出已列明。",
+              "reason": "必需产物明确，但论文平均公式、样本及未解规则尚未定位，不能确定与作者报告值作同指标对照的验收标准。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_paper_gap",
+                  "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1 正文与 Figure 4 图注",
+                  "summary": "上游质量分析所读正文与图注未给出约 25% 平均值的公式、纳入样本和未解实例规则。",
+                  "basis": "observed",
+                  "source_version": "Version of record, 2023-03-14"
+                }
+              ],
+              "pending_checks": [
+                "取得作者统计定义或脚本，固定平均公式、样本及未解规则后写定该产物的完整验收条件。"
+              ]
+            }
+          }
+        ],
+        "final_outputs": [
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "analysis_code"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "metrics"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "figures"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "comparison"
+          }
+        ],
+        "completion_criteria": [
+          "同一批经核对的 240 个实例各有独立 FJ、XPR、XPR+FJ 三组 60 秒有效运行或明确失败记录；不得把 FJSOL 文本直接当作已验证可行解。",
+          "逐例 TF、未解状态、Figure 3–4 与 Table 1 可追溯到经原模型核验的事件和运行来源。",
+          "约 25% 降幅须使用已核实的作者统计定义作同口径对照；该定义目前待查。"
+        ],
+        "variant_probes": [
+          {
+            "variant_id": "seq_1.v1",
+            "axis": "evaluation_protocol",
+            "milestone_ids": [
+              "seq_1.m1",
+              "seq_1.m2"
+            ],
+            "proposed_change": "仅改变三组作业顺序：由按求解器分批运行改为按实例确定性轮换 FJ、XPR、XPR+FJ 的先后；保留相同实例、三组、单次 60 秒、种子及线程配置。",
+            "expected_agent_work": "实现可重现的实例排序和轮换调度，在运行记录中保存实际顺序，并检查每实例三组各恰好出现一次。",
+            "validity_requirements": [
+              "不得减少 240 个实例、删去独立 FJ 或改变核心 TF 指标。",
+              "不得增加作业次数、放宽实验与评分预算，或改变 Xpress、数据和许可用途。",
+              "保留集成组额外两条 FJ 线程的披露，并重新检查顺序变化对时间波动的影响。"
+            ],
+            "verification_idea": "用私有合成实例清单独立推导预期轮换顺序，核对调度日志的三组覆盖、唯一性与每次 60 秒配置；真实结果仍按原模型验解并重新评估顺序效应。",
+            "feasibility": {
+              "status": "pass",
+              "scope": "轮换顺序这一单轴改动的静态实现与合成调度验收潜力；不判断完整 720 次运行能否满足预算。",
+              "reason": "现有脚本按组运行，运行器逐例遍历；改变调度顺序无需增加实例、组别或时限，且可用确定性清单核验。",
+              "evidence": [
+                {
+                  "evidence_id": "sa_batch",
+                  "location": "run_benchmark.sh:11-21",
+                  "summary": "固定批处理入口仅启动 Xpress 基线和 Xpress+FJ 的 60、600 秒组，未启动独立 FJ 组。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "sa_runner",
+                  "location": "benchmark/run.py:98-121,153-177",
+                  "summary": "运行器逐实例启动求解器、施加外层超时并串行记录结果；进程终止时长与首次可行解时间分开。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "执行时比较轮换顺序与原顺序的资源占用及 TF 波动。"
+              ]
+            }
+          }
+        ],
+        "scope_alignment": {
+          "status": "pass",
+          "scope": "seq_1 的设计是否覆盖固定 workflow_1 的三组 60 秒 TF、Figure 3–4、Table 1 和论文平均值对照。",
+          "reason": "三组运行、逐例有效首解、两幅图、分类表和平均值对照均列为必需工作及产物；此项仅判断设计覆盖。",
+          "evidence": [
+            {
+              "evidence_id": "sa_paper_eval",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+              "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+              "basis": "declared",
+              "source_version": "Version of record, 2023-03-14"
+            },
+            {
+              "evidence_id": "sa_batch",
+              "location": "run_benchmark.sh:11-21",
+              "summary": "固定批处理入口仅启动 Xpress 基线和 Xpress+FJ 的 60、600 秒组，未启动独立 FJ 组。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequence_boundary_clarity": {
+          "status": "unknown",
+          "scope": "seq_1 从固定快照到全部最终产物的完整验收标准。",
+          "reason": "里程碑及最终产物已明确，但约 25% 统计口径未确定，故最终同指标对照的验收边界仍不完整。",
+          "evidence": [
+            {
+              "evidence_id": "sa_paper_gap",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1 正文与 Figure 4 图注",
+              "summary": "上游质量分析所读正文与图注未给出约 25% 平均值的公式、纳入样本和未解实例规则。",
+              "basis": "observed",
+              "source_version": "Version of record, 2023-03-14"
+            }
+          ],
+          "pending_checks": [
+            "固定作者平均公式、样本和未解规则，并确认 Table 1 阶段事件的可采集定义。"
+          ]
+        },
+        "sequential_dependency_clarity": {
+          "status": "pass",
+          "scope": "seq_1.m1→m2→m3 的产物依赖。",
+          "reason": "m2 使用 m1 的运行器与协议产生逐例记录；m3 使用 m2 的记录和审计信息计算最终结果，依赖具有实际数据作用。",
+          "evidence": [
+            {
+              "evidence_id": "sa_runner",
+              "location": "benchmark/run.py:98-121,153-177",
+              "summary": "运行器逐实例启动求解器、施加外层超时并串行记录结果；进程终止时长与首次可行解时间分开。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_report",
+              "location": "benchmark/report.py:33-77,85-94",
+              "summary": "现有报告只从 .sol 文件名读取时间并生成逐例汇总，未计算论文平均降幅或 Figure 3–4、Table 1。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "substantive_work_potential": {
+          "status": "pass",
+          "scope": "seq_1 是否需要实质性的实现、实验设计及统计工作。",
+          "reason": "需补独立 FJ 截止与事件记录、核验三组解和阶段、实现论文图表及未定义的平均统计对照；超出机械运行现有命令。",
+          "evidence": [
+            {
+              "evidence_id": "sa_fj_timeout",
+              "location": "xpress_fj.cc:449-479,521-532,601-608",
+              "summary": "已有独立 FJ 参数，但其路径只等待启发式结束；解析的求解时限仅在非独立 FJ 路径施加。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "sa_report",
+              "location": "benchmark/report.py:33-77,85-94",
+              "summary": "现有报告只从 .sol 文件名读取时间并生成逐例汇总，未计算论文平均降幅或 Figure 3–4、Table 1。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "variant_potential": {
+          "status": "pass",
+          "scope": "seq_1 的一次 evaluation_protocol 单轴轮换调度变体的静态工作与核验潜力。",
+          "reason": "seq_1.v1 指定了实际调度改动、m1/m2 工作、保持条件及可独立核验的顺序规则；不推断该变体已完成或增加 agent 难度。",
+          "evidence": [
+            {
+              "evidence_id": "sa_runner",
+              "location": "benchmark/run.py:98-121,153-177",
+              "summary": "运行器逐实例启动求解器、施加外层超时并串行记录结果；进程终止时长与首次可行解时间分开。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      }
+    ]
+  },
+  "task_verification": [
+    {
+      "sequence_id": "seq_1",
+      "milestones": [
+        {
+          "milestone_id": "seq_1.m1",
+          "target_artifact_ids": [
+            "runner",
+            "protocol"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "seq_1.m1.o1",
+              "kind": "mathematical_property",
+              "description": "给定三组、实例清单和 60 秒协议，独立核验每实例×组恰一次、超时不得产生有效 TF，以及仅原模型可行解事件可成为 TF；小型 MIP 的行约束、边界与整数性提供解验证性质。",
+              "limitations": [
+                "合成求解器可核验调度和事件契约，不能证明真实 Xpress 阶段回调或许可可用。",
+                "固定代码与论文 Eq(8)、effort 规则存在差异，不能把任一版本的轨迹直接当作另一版本的真值。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "sa_paper_eval",
+                  "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                  "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                  "basis": "declared",
+                  "source_version": "Version of record, 2023-03-14"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "用私有小型 MIP 和合成求解器检查三组调度、严格截止、种子与来源记录；先输出 FJSOL 再故意不产出有效 .sol，确认不会虚报 TF。",
+            "检查协议明确记录固定提交、实例哈希、计时起点、未解状态与集成组额外线程；真实 Xpress 阶段事件需后续动态核验。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "私有合成实例和假求解器覆盖重复事件、乱序解、60 秒后解、无解及失败退出，预期结果由事件状态机和小型 MIP 约束独立计算。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 选择 hard 模式是否符合当前允许的 hard/hybrid 模式及其可观察代码契约。",
+            "reason": "当前 policy 允许 hard；三组调度与事件契约可提出明确的硬检查，但完整动态可行性另行保留未知。",
+            "evidence": [
+              {
+                "evidence_id": "sa_batch",
+                "location": "run_benchmark.sh:11-21",
+                "summary": "固定批处理入口仅启动 Xpress 基线和 Xpress+FJ 的 60、600 秒组，未启动独立 FJ 组。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m1 两个必需产物的完整硬验收，包括真实 Xpress 阶段事件。",
+            "reason": "合成调度可测试；真实 Xpress 回调的阶段语义和许可运行条件未确认，静态材料不足以证明完整硬评分可执行。",
+            "evidence": [],
+            "pending_checks": [
+              "确认可用于评分的 Xpress 配置及阶段回调定义，并以真实小实例验证首解和阶段事件。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的 hard 评分模式。",
+            "reason": "该里程碑未采用 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的 hard 评分模式。",
+            "reason": "该里程碑没有硬软评分合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m1 对三组调度、有效 TF 和真实 Xpress 阶段记录的完整 oracle。",
+            "reason": "数学可行性与合成调度性质明确，但真实阶段分类及 FJ 候选被接受的记录接口尚未验证。",
+            "evidence": [],
+            "pending_checks": [
+              "核实原模型回调、Xpress presolve/root/branch 阶段与 FJ 候选接受状态的可观测接口。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "unknown",
+            "scope": "seq_1.m1 使用固定快照及 paper_1 正式版定义三组协议与方法差异。",
+            "reason": "固定代码可读，但 PaperMaterial 尚未解析为固定文件；论文实验实际源码版本也未确认。",
+            "evidence": [],
+            "pending_checks": [
+              "固定正式论文材料及实验所用源码版本，并核对 Eq(8) 与 effort 差异。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 调度、截止和事件契约的私有合成测试潜力；不覆盖真实 Xpress 集成。",
+            "reason": "隐藏实例和假求解器可独立构造已知事件序列及预期状态，能检出漏组、超时解和未经验证的 FJSOL。",
+            "evidence": [
+              {
+                "evidence_id": "sa_fj_timeout",
+                "location": "xpress_fj.cc:449-479,521-532,601-608",
+                "summary": "已有独立 FJ 参数，但其路径只等待启发式结束；解析的求解时限仅在非独立 FJ 路径施加。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "milestone_id": "seq_1.m2",
+          "target_artifact_ids": [
+            "records",
+            "run_audit"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "seq_1.m2.o1",
+              "kind": "mathematical_property",
+              "description": "按原 MPS 的线性行、变量边界与整数性独立核验 .sol；按固定清单验证 240×三组覆盖，并从可信事件的最早有效回调取得 TF。",
+              "limitations": [
+                "解的数值可行性容差须与实际 Xpress 配置核对。",
+                "静态文件不能独立证明真实计时和全部 720 次运行确在预算内完成。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "sa_paper_form",
+                  "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§2.1–2.3，Eqs (1)–(8)",
+                  "summary": "论文定义线性 MIP 的约束、边界、整数性与加权违反量，为解可行性提供数学判据。",
+                  "basis": "declared",
+                  "source_version": "Version of record, 2023-03-14"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "按固定 240 个文件哈希建立实例清单，核查每实例三组恰一条运行记录、60 秒截止和失败显式标记；不能把进程终止时间当 TF。",
+            "解析每份被计入 TF 的 .sol 并在原 MPS 上核验 Ax、边界及整数性；容差需依据实际求解器设置确定，同时检查最早可信事件时间与 .sol 对应。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "私有小型 MPS 与篡改的 .sol 检测行违反、越界、非整数、伪造时间和缺失组别；预期解可由原模型直接核算。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m2 选择 hard 模式是否在允许范围且有客观记录与可行性判据。",
+            "reason": "policy 允许 hard；模型约束和三组清单可形成硬条件，完整执行及计时鉴别仍待查。",
+            "evidence": [
+              {
+                "evidence_id": "sa_paper_form",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§2.1–2.3，Eqs (1)–(8)",
+                "summary": "论文定义线性 MIP 的约束、边界、整数性与加权违反量，为解可行性提供数学判据。",
+                "basis": "declared",
+                "source_version": "Version of record, 2023-03-14"
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 全部真实记录及审计产物在 300 秒评分预算内的硬验收。",
+            "reason": "MPS 解可行性与清单一致性可定义，但数据、许可、计时来源、容差和完整记录的评分成本未知。",
+            "evidence": [],
+            "pending_checks": [
+              "提供实际 MPS、Xpress 容差与可信计时机制，并估计 720 条记录和解文件在 300 秒内的核验成本。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的 hard 评分模式。",
+            "reason": "该里程碑未采用 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的 hard 评分模式。",
+            "reason": "该里程碑没有硬软评分合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 对真实首解、未解和运行来源的完整 oracle。",
+            "reason": "原模型可行性可数学核验；真实 TF 还需要可信时钟和执行记录，现有从两位小数文件名取时的方式不足以独立认证时间。",
+            "evidence": [
+              {
+                "evidence_id": "sa_report",
+                "location": "benchmark/report.py:33-77,85-94",
+                "summary": "现有报告只从 .sol 文件名读取时间并生成逐例汇总，未计算论文平均降幅或 Figure 3–4、Table 1。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "验证可信计时与已核验原模型解之间的事件关联，并确定容差。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "unknown",
+            "scope": "seq_1.m2 核验完整论文实例与 Xpress 8.14 设置所需参考材料。",
+            "reason": "论文设置已在质量分析中定位，但实际 240 个文件、Xpress 版本及实验提交未固定。",
+            "evidence": [],
+            "pending_checks": [
+              "取得实例清单及哈希、Xpress 版本和参数、论文实验源码版本。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 真实 240×三组记录的完整隐藏测试。",
+            "reason": "小型合成 MPS 可检测解与记录错误，但不能替代真实全量计时和版本对应；所需数据及许可未提供。",
+            "evidence": [],
+            "pending_checks": [
+              "确认可隔离的真实测试实例、运行许可和可信时间记录，再确定隐藏测试规模。"
+            ]
+          }
+        },
+        {
+          "milestone_id": "seq_1.m3",
+          "target_artifact_ids": [
+            "analysis_code",
+            "metrics",
+            "figures",
+            "comparison"
+          ],
+          "proposed_grading_mode": "hybrid",
+          "oracle_candidates": [
+            {
+              "oracle_id": "seq_1.m3.o1",
+              "kind": "mathematical_property",
+              "description": "在可信三组事件表上独立重算最早有效 TF、配对比值、已解计数、三组曲线及按记录的 presolve/root/branch 阶段得到的 Table 1 计数。",
+              "limitations": [
+                "可信事件表和阶段标签尚未取得。",
+                "该性质不能单独确定论文约 25% 的平均公式或证明新运行数值应等于作者报告值。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "sa_paper_eval",
+                  "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                  "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                  "basis": "declared",
+                  "source_version": "Version of record, 2023-03-14"
+                }
+              ]
+            },
+            {
+              "oracle_id": "seq_1.m3.o2",
+              "kind": "paper_result",
+              "description": "论文报告约 25% 平均首次可行解时间降幅，可作为相同公式、样本、时限和硬件设置得到确认后的对照值。",
+              "limitations": [
+                "这是作者报告值，不是当前候选的固定真值。",
+                "平均公式、未解处理、实例版本、Xpress 条件和代码版本尚未核定。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "sa_paper_eval",
+                  "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                  "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                  "basis": "declared",
+                  "source_version": "Version of record, 2023-03-14"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "从受保护的可信事件表独立重算逐例 TF、两组比值、单边未解标记、三组性能曲线的数据点和 Table 1 类别计数，再与 metrics 和 figures 的数据对应。",
+            "用私有合成记录检查双边未解、单边未解、相同 TF、FJ 晚于 XPR 以及阶段缺失；平均降幅的期望值须在作者公式与样本规则确认后才固定。"
+          ],
+          "llm_judge_criteria": [
+            "仅评价 comparison 是否明确写出公式、样本、未解处理和与作者约 25% 结果的可比条件，并引用实际运行来源。",
+            "检查报告是否区分 FJSOL 候选与原模型已核验解，说明集成组额外线程及固定代码与论文评分、停止规则差异；不得把作者数值写成本轮测量值。"
+          ],
+          "hybrid_aggregation_idea": "所有必需数值、Table 1 计数、图形数据与可信事件表的一致性为硬门槛；任何硬门槛失败即不得通过。硬门槛满足后，LLM 只按有依据的报告准则评价解释和限制，软评价不能抵消硬错误。",
+          "hidden_test_ideas": [
+            "用私有三组事件表构造已知首解、未解及阶段类别，独立推导曲线和计数；平均值隐藏答案须等作者统计定义确认后再构建。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m3 使用 policy 允许的 hybrid 模式处理必需数值与解释报告。",
+            "reason": "policy 允许 hybrid；数值一致性适用硬门槛，来源及可比条件的解释可按明确准则软评。",
+            "evidence": [
+              {
+                "evidence_id": "sa_paper_eval",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+                "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+                "basis": "declared",
+                "source_version": "Version of record, 2023-03-14"
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m3 全部必需数值和图形，包括与论文约 25% 同口径对照的硬门槛。",
+            "reason": "逐例及图形数据可设计独立重算，但原始事件可信性、Table 1 阶段记录和作者平均规则未确认。",
+            "evidence": [],
+            "pending_checks": [
+              "确认阶段记录接口与作者平均公式、纳入样本和未解规则，并取得可信事件表。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "pass",
+            "scope": "seq_1.m3 的 comparison 报告对来源、统计定义和限制的可观察说明；不判断数值真伪。",
+            "reason": "质量分析已定位必须披露的线程差异、方法差异及统计缺口，可形成逐项报告准则。",
+            "evidence": [
+              {
+                "evidence_id": "sa_paper_gap",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1 正文与 Figure 4 图注",
+                "summary": "上游质量分析所读正文与图注未给出约 25% 平均值的公式、纳入样本和未解实例规则。",
+                "basis": "observed",
+                "source_version": "Version of record, 2023-03-14"
+              }
+            ],
+            "pending_checks": [
+              "后续仍须对具体 rubric 做评分一致性检查。"
+            ]
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "pass",
+            "scope": "seq_1.m3 拟议硬门槛与软报告评价的职责和合并顺序。",
+            "reason": "数值及图形一致性先作不可抵消的硬条件，报告说明仅在其后评分；这只确认规则清楚，未实现 grader。",
+            "evidence": [
+              {
+                "evidence_id": "sa_report",
+                "location": "benchmark/report.py:33-77,85-94",
+                "summary": "现有报告只从 .sol 文件名读取时间并生成逐例汇总，未计算论文平均降幅或 Figure 3–4、Table 1。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m3 对 Figure 3–4、Table 1 和约 25% 同口径对照的完整正确性依据。",
+            "reason": "从可信记录重算曲线与计数有数学依据，但作者平均口径、阶段来源及数据版本未确定；论文数值不能直接作为新运行答案。",
+            "evidence": [],
+            "pending_checks": [
+              "取得作者统计规则和阶段分类依据，固定可信三组逐例记录。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "unknown",
+            "scope": "seq_1.m3 依赖的 paper_1 图表与平均降幅参考材料。",
+            "reason": "正式版的报告目标已定位，但 PaperMaterial 仍为 needs_resolution，且平均值计算细节及原始记录缺失。",
+            "evidence": [
+              {
+                "evidence_id": "sa_paper_gap",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1 正文与 Figure 4 图注",
+                "summary": "上游质量分析所读正文与图注未给出约 25% 平均值的公式、纳入样本和未解实例规则。",
+                "basis": "observed",
+                "source_version": "Version of record, 2023-03-14"
+              }
+            ],
+            "pending_checks": [
+              "固定正式版材料，取得作者统计脚本或等效定义及必要原始记录。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m3 覆盖全部必需图表、Table 1 和平均降幅的隐藏测试。",
+            "reason": "合成记录可形成部分独立预期值；完整平均值的隐藏答案仍缺作者公式与未解规则。",
+            "evidence": [],
+            "pending_checks": [
+              "固定统计定义后构造私有边界记录并核验期望平均值和阶段计数。"
+            ]
+          }
+        }
+      ],
+      "protected_artifacts": [
+        "m1 的参考修复实现与真实 Xpress 阶段事件映射",
+        "私有小型 MPS、合成事件表、预期 TF 和分类计数",
+        "m3 的参考统计结果、隐藏测试与 grader 文件",
+        "如取得作者原始逐例记录，用于对照但不拟提供给 agent 的受保护副本"
+      ],
+      "randomness_controls": [
+        "记录固定代码中两条 FJ 线程的种子 0 和 1、Xpress 版本、参数、线程数及每次作业顺序。",
+        "在预算允许且材料到位后重复代表性实例，测量异步 FJ 与时钟造成的 TF 和评分波动；固定种子本身不证明稳定。"
+      ],
+      "grading_repeatability": {
+        "status": "unknown",
+        "scope": "seq_1 三个里程碑的动态运行、数值核验和报告评分能否稳定重复。",
+        "reason": "FJ 两线程异步运行，实际 Xpress、硬件、数据和许可配置未固定；没有重复执行或 grader 稳定性测量。",
+        "evidence": [
+          {
+            "evidence_id": "sa_threads",
+            "location": "xpress_fj.cc:400-408,599-608；benchmark/baseline/xpress_baseline.cc:137-151",
+            "summary": "集成程序启动两条 FJ 线程并将主 Xpress 设为单线程；基线也设为单线程。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "在固定实例、Xpress 版本、硬件和种子条件下重复代表性运行，测量 TF 与阶段分类波动。",
+          "实测硬检查及 LLM 报告 rubric 的重复评分一致性。"
+        ]
+      },
+      "answer_isolation_feasibility": {
+        "status": "unknown",
+        "scope": "seq_1 的参考修复、私有 MPS、统计答案和 grader 是否能与 agent 可读任务副本隔离。",
+        "reason": "保护对象已识别，可拟用只含允许源码和任务输入的副本及独立受限评分环境；当前没有任务副本访问控制或隔离验证材料。",
+        "evidence": [
+          {
+            "evidence_id": "sa_batch",
+            "location": "run_benchmark.sh:11-21",
+            "summary": "固定批处理入口仅启动 Xpress 基线和 Xpress+FJ 的 60、600 秒组，未启动独立 FJ 组。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核验 agent 可读路径不含参考补丁、私有输入、参考统计和 grader，且评分环境独立访问这些材料。",
+          "确认完整原仓库中已有目标实现与拟议修复答案的边界。"
+        ]
+      },
+      "coverage": {
+        "status": "pass",
+        "scope": "seq_1 的三个已声明里程碑及其全部 required_for_acceptance 产物是否各有评分分析和目标 ID。",
+        "reason": "m1、m2、m3 均有一份对应评分分析，所有必需输出均列入各自 target_artifact_ids；具体评分可行性仍按局部 unknown 保留。",
+        "evidence": [
+          {
+            "evidence_id": "sa_paper_eval",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1，Figures 3–4、Table 1",
+            "summary": "作者声明三组 60 秒首次可行解比较、两组比值、三组曲线、Table 1 分类及约 25% 平均降幅。",
+            "basis": "declared",
+            "source_version": "Version of record, 2023-03-14"
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "coverage": {
+    "status": "unknown",
+    "scope": "固定 scope 的执行、材料、paper_1 质量组件、完整候选及评分分析的整体覆盖和输入充分性。",
+    "reason": "已关联 exp_1、eval_1 及其相关步骤，并分析三组、Figure 3–4、Table 1 和平均声称；但实例与论文固定材料未到位，Xpress 运行机制、原始记录、统计规则和全量预算可行性尚未确认。上游质量分析的算法一致性 fail、三组评估一致性 fail 与许可 review 均未被本候选消除。",
+    "evidence": [
+      {
+        "evidence_id": "sa_empty",
+        "location": "benchmark/instances/.empty；benchmark/results/.empty",
+        "summary": "实例和结果目录只有占位文件，没有 MPS 实例或实验记录。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "sa_batch",
+        "location": "run_benchmark.sh:11-21",
+        "summary": "固定批处理入口仅启动 Xpress 基线和 Xpress+FJ 的 60、600 秒组，未启动独立 FJ 组。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "sa_paper_gap",
+        "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8，§4.1 正文与 Figure 4 图注",
+        "summary": "上游质量分析所读正文与图注未给出约 25% 平均值的公式、纳入样本和未解实例规则。",
+        "basis": "observed",
+        "source_version": "Version of record, 2023-03-14"
+      }
+    ],
+    "pending_checks": [
+      "调用方固定 paper_1 正式版材料及哈希，并提供论文实验提交或版本关系。",
+      "提供 data_1 的 240 个 MPS 文件、版本、哈希与逐实例许可核验；保留上游 license gate 的 review、MIT 与 CC BY 义务及外部 Xpress 材料待查。",
+      "确认 Xpress 版本、离线许可和评分期依赖，取得作者平均统计定义、阶段分类依据及必要原始记录。",
+      "测量完整三组实验和评分在所给 CPU、内存、磁盘及分阶段时限内的资源需求。"
+    ]
+  }
+}

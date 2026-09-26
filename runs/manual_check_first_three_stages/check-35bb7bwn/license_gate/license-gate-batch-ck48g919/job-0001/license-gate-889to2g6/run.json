@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "started_at": "2026-09-26T09:51:32.508964+00:00",
+  "stage_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/license_gate/license-gate-batch-ck48g919/job-0001/license-gate-889to2g6",
+  "runtime": {
+    "output_root": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/license_gate/license-gate-batch-ck48g919/job-0001",
+    "timeout_s": 900.0,
+    "model": "gpt-6-sol",
+    "reasoning_effort": "medium"
+  },
+  "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-tjny7vas/0001/snapshot/osqp-osqp-1572ae0",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/repo_discovery/candidates/0001/repo_manifest.json",
+  "manifest_sha256": "876319d0e0be4a84a05f5bf9d0d83793ac1487eb3d7cd884458031e74966eb7c",
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "workflow_ids": [
+    "workflow_1",
+    "workflow_2"
+  ],
+  "decision": "review",
+  "result_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/license_gate/license-gate-batch-ck48g919/job-0001/license-gate-889to2g6/license_gate_decision.json",
+  "finished_at": "2026-09-26T09:54:08.827947+00:00"
+}

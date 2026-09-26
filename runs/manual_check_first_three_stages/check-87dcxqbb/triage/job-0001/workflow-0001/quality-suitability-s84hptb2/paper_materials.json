@@ -1,0 +1,41 @@
+{
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/repo_discovery/candidates/0001/repo_manifest.json",
+  "manifest_sha256": "eac2ffcc642abf86a087c2cb8ad01a63fae59909f8dba059f758684ee84a2a68",
+  "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/license_gate/license-gate-batch-50l2ytu2/job-0001/decision.json",
+  "license_decision_sha256": "de80c6d50673bb50999204f626bcbe8313f81baaa4351a66c7fcf52fb2e69928",
+  "source_id": "github:69313892",
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-bwz4q2un/0001/snapshot/osqp-osqp-1572ae0",
+  "scope": {
+    "scope_id": "check-87dcxqbb-0001-0001",
+    "workflow_id": "workflow_1",
+    "paper_ids": [
+      "paper_1"
+    ],
+    "dataset_ids": [
+      "data_1"
+    ],
+    "description": "使用快照内置的 QPTEST 二次规划实例检查 OSQP 的求解状态与数值输出；它只覆盖论文 Maros–Mészáros 基准问题集中的候选单例，不能单独重建汇总比较。"
+  },
+  "source_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-bwz4q2un/0001/snapshot/osqp-osqp-1572ae0",
+  "papers_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-bwz4q2un/0001/papers",
+  "paper_materials": [
+    {
+      "manifest_sha256": "eac2ffcc642abf86a087c2cb8ad01a63fae59909f8dba059f758684ee84a2a68",
+      "paper_id": "paper_1",
+      "status": "needs_resolution",
+      "requested_url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+      "resolved_url": null,
+      "requested_version": "Version of record, published 20 February 2020",
+      "resolved_version": null,
+      "local_path": null,
+      "sha256": null,
+      "retrieved_at": null,
+      "error": null,
+      "pending_checks": [
+        "核对当前快照与论文发表时实现和数值实验所用版本的差异。",
+        "需要明确 PDF 链接、固定版本 arXiv 或本地 PDF；不自动解析 DOI/论文主页。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,567 @@
+{
+  "schema_version": "0.2",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/repo_discovery/candidates/0001/repo_manifest.json",
+  "manifest_sha256": "eac2ffcc642abf86a087c2cb8ad01a63fae59909f8dba059f758684ee84a2a68",
+  "workflow_ids": [
+    "workflow_1",
+    "workflow_2"
+  ],
+  "repo_identity": {
+    "source_id": "github:69313892",
+    "repo_url": "https://github.com/osqp/osqp",
+    "owner": "osqp",
+    "name": "osqp"
+  },
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "repo_licenses": [
+    {
+      "assessment_id": "repo_osqp",
+      "license_name": "Apache License 2.0",
+      "license_expression": "Apache-2.0",
+      "selected_expression": "Apache-2.0",
+      "license_evidence": [
+        {
+          "evidence_id": "r_apache",
+          "location": "LICENSE:189-201",
+          "summary": "快照根目录的许可声明将所列作者的软件置于 Apache License 2.0 下；该声明不确定第三方组件或外部数据的授权。",
+          "quote": "Licensed under the Apache License, Version 2.0",
+          "source_version": null
+        }
+      ],
+      "applicable_scope": {
+        "scope_id": "scope_repo_osqp",
+        "applicable_scope": "两个所选 workflow 使用的 OSQP 自有求解器、内置后端接口、示例入口、测试及构建源码；不包含 QPTEST 数值、AMD 文件、另有文件级声明的 SuiteSparse_config 文件或构建时获取的外部依赖。",
+        "locations": [
+          "src",
+          "include",
+          "algebra/builtin",
+          "algebra/_common/lin_sys/qdldl/qdldl_interface.c",
+          "examples/osqp_demo.c",
+          "tests/primal_infeasibility",
+          "tests/utils",
+          "CMakeLists.txt",
+          "tests/CMakeLists.txt"
+        ],
+        "applicable_evidence": [
+          {
+            "evidence_id": "r_apache",
+            "location": "LICENSE:189-201",
+            "summary": "快照根目录的许可声明将所列作者的软件置于 Apache License 2.0 下；该声明不确定第三方组件或外部数据的授权。",
+            "quote": "Licensed under the Apache License, Version 2.0",
+            "source_version": null
+          },
+          {
+            "evidence_id": "r_notice",
+            "location": "NOTICE:1-13",
+            "summary": "NOTICE 标识 OSQP 软件，并另列 QDLDL 和 AMD 外部模块，支持将仓库自有软件与第三方组件分开评估。",
+            "quote": "The following external modules are included in this software library",
+            "source_version": null
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "scenario": "academic",
+          "action": "modify",
+          "status": "allowed",
+          "reason_summary": "Apache-2.0 明确授予制作衍生作品的权利。当前要求是学术用途修改；第 4 节所列许可文本、变更标记和通知保留条件以再分发为触发前提，未在本动作下触发。",
+          "evidence": [
+            {
+              "evidence_id": "r_apache_grant",
+              "location": "LICENSE:66-71",
+              "summary": "Apache-2.0 第 2 节授予制作衍生作品的版权许可。",
+              "quote": "prepare Derivative Works of",
+              "source_version": null
+            },
+            {
+              "evidence_id": "r_apache_redistribution",
+              "location": "LICENSE:89-121",
+              "summary": "第 4 节将提供许可证、标记修改和保留通知等条件置于复制并分发作品或衍生作品的上下文。",
+              "quote": "You may reproduce and distribute copies of the Work or Derivative Works thereof",
+              "source_version": null
+            }
+          ],
+          "obligations": [],
+          "pending_checks": []
+        }
+      ]
+    },
+    {
+      "assessment_id": "repo_amd",
+      "license_name": "BSD 3-Clause License",
+      "license_expression": "BSD-3-Clause",
+      "selected_expression": "BSD-3-Clause",
+      "license_evidence": [
+        {
+          "evidence_id": "r_amd_license",
+          "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-22",
+          "summary": "AMD 子目录许可原文标明 BSD 3-clause，允许修改；版权声明、条款和免责声明的保留条件针对源码或二进制再分发。",
+          "quote": "Redistribution and use in source and binary forms, with or without modification, are permitted",
+          "source_version": null
+        }
+      ],
+      "applicable_scope": {
+        "scope_id": "scope_repo_amd",
+        "applicable_scope": "内置 QDLDL 后端编入的快照内 AMD 源码与头文件；不包含另有文件级声明的 SuiteSparse_config.c 和 SuiteSparse_config.h，也不包含构建时获取的 QDLDL 源码。",
+        "locations": [
+          "algebra/_common/lin_sys/qdldl/amd/src",
+          "algebra/_common/lin_sys/qdldl/amd/include",
+          "algebra/_common/lin_sys/qdldl/amd/LICENSE"
+        ],
+        "applicable_evidence": [
+          {
+            "evidence_id": "r_amd_license",
+            "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-22",
+            "summary": "AMD 子目录许可原文标明 BSD 3-clause，允许修改；版权声明、条款和免责声明的保留条件针对源码或二进制再分发。",
+            "quote": "Redistribution and use in source and binary forms, with or without modification, are permitted",
+            "source_version": null
+          },
+          {
+            "evidence_id": "r_amd_header",
+            "location": "algebra/_common/lin_sys/qdldl/amd/src/amd_1.c:5-9",
+            "summary": "AMD 源文件头列出 AMD 作者和版权归属，支持该子目录许可对应于 AMD 代码。",
+            "quote": "AMD, Copyright (c) Timothy A. Davis",
+            "source_version": null
+          },
+          {
+            "evidence_id": "r_amd_build",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:27-37",
+            "summary": "内置后端配置将 AMD 子目录的 C 源文件和头文件列为编译输入。",
+            "quote": null,
+            "source_version": null
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "scenario": "academic",
+          "action": "modify",
+          "status": "allowed",
+          "reason_summary": "AMD 的 BSD-3-Clause 条款明确允许修改；当前仅要求学术用途修改，所列声明保留条件在再分发时触发。",
+          "evidence": [
+            {
+              "evidence_id": "r_amd_license",
+              "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-22",
+              "summary": "AMD 子目录许可原文标明 BSD 3-clause，允许修改；版权声明、条款和免责声明的保留条件针对源码或二进制再分发。",
+              "quote": "Redistribution and use in source and binary forms, with or without modification, are permitted",
+              "source_version": null
+            }
+          ],
+          "obligations": [],
+          "pending_checks": []
+        }
+      ]
+    },
+    {
+      "assessment_id": "repo_suitesparse_config",
+      "license_name": "SuiteSparse_config 文件级无限制声明",
+      "license_expression": "LicenseRef-SuiteSparse-Config-No-Restrictions",
+      "selected_expression": "LicenseRef-SuiteSparse-Config-No-Restrictions",
+      "license_evidence": [
+        {
+          "evidence_id": "r_ss_c",
+          "location": "algebra/_common/lin_sys/qdldl/amd/src/SuiteSparse_config.c:5-10",
+          "summary": "该 C 文件自身声明不受许可限制，故以文件级自定义声明评估，而不套用相邻 AMD 文件的 BSD 条款。",
+          "quote": "No licensing restrictions apply to this file",
+          "source_version": null
+        },
+        {
+          "evidence_id": "r_ss_h",
+          "location": "algebra/_common/lin_sys/qdldl/amd/include/SuiteSparse_config.h:31-36",
+          "summary": "对应头文件重复声明该文件不受许可限制。",
+          "quote": "No licensing restrictions apply to this file",
+          "source_version": null
+        }
+      ],
+      "applicable_scope": {
+        "scope_id": "scope_repo_suitesparse_config",
+        "applicable_scope": "内置后端使用的两个 SuiteSparse_config 文件；仅限这两个带有文件级无限制声明的文件。",
+        "locations": [
+          "algebra/_common/lin_sys/qdldl/amd/src/SuiteSparse_config.c",
+          "algebra/_common/lin_sys/qdldl/amd/include/SuiteSparse_config.h"
+        ],
+        "applicable_evidence": [
+          {
+            "evidence_id": "r_ss_c",
+            "location": "algebra/_common/lin_sys/qdldl/amd/src/SuiteSparse_config.c:5-10",
+            "summary": "该 C 文件自身声明不受许可限制，故以文件级自定义声明评估，而不套用相邻 AMD 文件的 BSD 条款。",
+            "quote": "No licensing restrictions apply to this file",
+            "source_version": null
+          },
+          {
+            "evidence_id": "r_ss_h",
+            "location": "algebra/_common/lin_sys/qdldl/amd/include/SuiteSparse_config.h:31-36",
+            "summary": "对应头文件重复声明该文件不受许可限制。",
+            "quote": "No licensing restrictions apply to this file",
+            "source_version": null
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "scenario": "academic",
+          "action": "modify",
+          "status": "allowed",
+          "reason_summary": "两个文件各自声明不受许可限制；就本次学术用途修改而言，未见适用的文件级义务。",
+          "evidence": [
+            {
+              "evidence_id": "r_ss_c",
+              "location": "algebra/_common/lin_sys/qdldl/amd/src/SuiteSparse_config.c:5-10",
+              "summary": "该 C 文件自身声明不受许可限制，故以文件级自定义声明评估，而不套用相邻 AMD 文件的 BSD 条款。",
+              "quote": "No licensing restrictions apply to this file",
+              "source_version": null
+            },
+            {
+              "evidence_id": "r_ss_h",
+              "location": "algebra/_common/lin_sys/qdldl/amd/include/SuiteSparse_config.h:31-36",
+              "summary": "对应头文件重复声明该文件不受许可限制。",
+              "quote": "No licensing restrictions apply to this file",
+              "source_version": null
+            }
+          ],
+          "obligations": [],
+          "pending_checks": []
+        }
+      ]
+    }
+  ],
+  "papers": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "Version of record, published 20 February 2020",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "paper_licenses": [
+        {
+          "assessment_id": "paper_1_vor",
+          "license_name": null,
+          "license_expression": null,
+          "selected_expression": null,
+          "license_evidence": [
+            {
+              "evidence_id": "p1_copyright",
+              "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf#page=1",
+              "summary": "带有目标 DOI 和期刊信息的论文 PDF 首页列有 Springer 等权利人的 2020 年版权声明；未列开放许可。",
+              "quote": "© Springer-Verlag GmbH Germany, part of Springer Nature and Mathematical Optimization Society 2020",
+              "source_version": "2020 journal-paginated PDF, DOI 10.1007/s12532-020-00179-2"
+            },
+            {
+              "evidence_id": "p1_rights",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#rights-and-permissions",
+              "summary": "出版社正式版本页面将转载和许可导向 Reprints and permissions，页面此处未给出可再分发全文的开放许可。",
+              "quote": "Reprints and permissions",
+              "source_version": "Version of record, published 20 February 2020"
+            }
+          ],
+          "applicable_scope": {
+            "scope_id": "scope_paper_1",
+            "applicable_scope": "paper_1 的 2020 年正式发表全文；不含 OSQP 仓库代码、基准数据或其他论文。",
+            "locations": [
+              "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+              "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf"
+            ],
+            "applicable_evidence": [
+              {
+                "evidence_id": "p1_identity",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#about-this-article",
+                "summary": "出版社页面给出目标 DOI，并标明正式版本于 2020 年 2 月 20 日发表。",
+                "quote": "Version of record: 20 February 2020",
+                "source_version": "Version of record, published 20 February 2020"
+              },
+              {
+                "evidence_id": "p1_copyright",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf#page=1",
+                "summary": "带有目标 DOI 和期刊信息的论文 PDF 首页列有 Springer 等权利人的 2020 年版权声明；未列开放许可。",
+                "quote": "© Springer-Verlag GmbH Germany, part of Springer Nature and Mathematical Optimization Society 2020",
+                "source_version": "2020 journal-paginated PDF, DOI 10.1007/s12532-020-00179-2"
+              }
+            ]
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "redistribute",
+              "status": "unknown",
+              "reason_summary": "正式版本有版权声明和转载许可入口，但已读取材料未载明学术用途再分发全文的授权路径或适用义务；作者网站可访问 PDF 不足以确认再分发权。",
+              "evidence": [
+                {
+                  "evidence_id": "p1_copyright",
+                  "location": "https://web.stanford.edu/~boyd/papers/pdf/osqp.pdf#page=1",
+                  "summary": "带有目标 DOI 和期刊信息的论文 PDF 首页列有 Springer 等权利人的 2020 年版权声明；未列开放许可。",
+                  "quote": "© Springer-Verlag GmbH Germany, part of Springer Nature and Mathematical Optimization Society 2020",
+                  "source_version": "2020 journal-paginated PDF, DOI 10.1007/s12532-020-00179-2"
+                },
+                {
+                  "evidence_id": "p1_rights",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#rights-and-permissions",
+                  "summary": "出版社正式版本页面将转载和许可导向 Reprints and permissions，页面此处未给出可再分发全文的开放许可。",
+                  "quote": "Reprints and permissions",
+                  "source_version": "Version of record, published 20 February 2020"
+                }
+              ],
+              "obligations": [],
+              "pending_checks": [
+                "确认该 DOI 正式版本对拟议全文再分发方式是否有适用授权或权利人许可，并取得其具体条件。"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "paper_id": "paper_2",
+      "paper_identity": {
+        "title": "Infeasibility Detection in the Alternating Direction Method of Multipliers for Convex Optimization",
+        "url": "https://link.springer.com/article/10.1007/s10957-019-01575-y",
+        "doi": "10.1007/s10957-019-01575-y",
+        "arxiv_id": null,
+        "version": "Version of record, published 13 August 2019",
+        "authors": [
+          "Goran Banjac",
+          "Paul Goulart",
+          "Bartolomeo Stellato",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Journal of Optimization Theory and Applications",
+        "publication_year": 2019
+      },
+      "paper_licenses": [
+        {
+          "assessment_id": "paper_2_vor",
+          "license_name": null,
+          "license_expression": null,
+          "selected_expression": null,
+          "license_evidence": [
+            {
+              "evidence_id": "p2_copyright",
+              "location": "https://web.stanford.edu/~boyd/papers/pdf/admm_infeas.pdf#page=1",
+              "summary": "带有目标 DOI 的期刊论文 PDF 首页列有 Springer Nature 2019 年版权声明，后续页标有作者个人副本；未列开放许可。",
+              "quote": "© Springer Science+Business Media, LLC, part of Springer Nature 2019",
+              "source_version": "2019 journal PDF marked author's personal copy, DOI 10.1007/s10957-019-01575-y"
+            },
+            {
+              "evidence_id": "p2_rights",
+              "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y#rights-and-permissions",
+              "summary": "出版社正式版本页面将转载和许可导向 Reprints and permissions，页面此处未给出可再分发全文的开放许可。",
+              "quote": "Reprints and permissions",
+              "source_version": "Version of record, published 13 August 2019"
+            }
+          ],
+          "applicable_scope": {
+            "scope_id": "scope_paper_2",
+            "applicable_scope": "paper_2 的 2019 年正式发表全文；不含 OSQP 仓库代码、生成测试数据或其他论文。",
+            "locations": [
+              "https://link.springer.com/article/10.1007/s10957-019-01575-y",
+              "https://web.stanford.edu/~boyd/papers/pdf/admm_infeas.pdf"
+            ],
+            "applicable_evidence": [
+              {
+                "evidence_id": "p2_identity",
+                "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y#about-this-article",
+                "summary": "出版社页面给出目标 DOI，并标明正式版本于 2019 年 8 月 13 日发表。",
+                "quote": "Version of record: 13 August 2019",
+                "source_version": "Version of record, published 13 August 2019"
+              },
+              {
+                "evidence_id": "p2_copyright",
+                "location": "https://web.stanford.edu/~boyd/papers/pdf/admm_infeas.pdf#page=1",
+                "summary": "带有目标 DOI 的期刊论文 PDF 首页列有 Springer Nature 2019 年版权声明，后续页标有作者个人副本；未列开放许可。",
+                "quote": "© Springer Science+Business Media, LLC, part of Springer Nature 2019",
+                "source_version": "2019 journal PDF marked author's personal copy, DOI 10.1007/s10957-019-01575-y"
+              }
+            ]
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "redistribute",
+              "status": "unknown",
+              "reason_summary": "正式版本有版权声明和转载许可入口，但已读取材料未载明学术用途再分发全文的授权路径或适用义务；作者个人副本可访问不等于下游可再分发。",
+              "evidence": [
+                {
+                  "evidence_id": "p2_copyright",
+                  "location": "https://web.stanford.edu/~boyd/papers/pdf/admm_infeas.pdf#page=1",
+                  "summary": "带有目标 DOI 的期刊论文 PDF 首页列有 Springer Nature 2019 年版权声明，后续页标有作者个人副本；未列开放许可。",
+                  "quote": "© Springer Science+Business Media, LLC, part of Springer Nature 2019",
+                  "source_version": "2019 journal PDF marked author's personal copy, DOI 10.1007/s10957-019-01575-y"
+                },
+                {
+                  "evidence_id": "p2_rights",
+                  "location": "https://link.springer.com/article/10.1007/s10957-019-01575-y#rights-and-permissions",
+                  "summary": "出版社正式版本页面将转载和许可导向 Reprints and permissions，页面此处未给出可再分发全文的开放许可。",
+                  "quote": "Reprints and permissions",
+                  "source_version": "Version of record, published 13 August 2019"
+                }
+              ],
+              "obligations": [],
+              "pending_checks": [
+                "确认该 DOI 正式版本对拟议全文再分发方式是否有适用授权或权利人许可，并取得其具体条件。"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "Maros–Mészáros convex quadratic programming test set",
+        "url": null,
+        "persistent_id": null,
+        "version": null
+      },
+      "dataset_licenses": [
+        {
+          "assessment_id": "data_1_qptest",
+          "license_name": null,
+          "license_expression": null,
+          "selected_expression": null,
+          "license_evidence": [],
+          "applicable_scope": {
+            "scope_id": "scope_data_1_qptest",
+            "applicable_scope": "workflow_1 实际使用的快照内 QPTEST 数值实例；不扩展为 Maros–Mészáros 全部问题集，也不涵盖示例程序代码。快照数值与上游版本的对应关系尚未确认。",
+            "locations": [
+              "examples/problems/qptest.c",
+              "https://www.doc.ic.ac.uk/~im/00README.QP"
+            ],
+            "applicable_evidence": []
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "execute",
+              "status": "unknown",
+              "reason_summary": "快照含 QPTEST 数值，原发布者目录也列出同名实例，并称其为论文中的小型示例；尚未核对数值转换与版本。原论文提及为研究社区提供问题集，但未给出可绑定到此快照实例的明确使用许可和条件。",
+              "evidence": [
+                {
+                  "evidence_id": "d1_local",
+                  "location": "examples/problems/qptest.c:1-4,45-121",
+                  "summary": "快照内自动生成的 QPTEST 文件含问题维度及 P、A、q、l、u 数值；文件头未列数据授权。",
+                  "quote": "This file was autogenerated by OSQP",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "d1_entry",
+                  "location": "examples/osqp_demo.c:100-104",
+                  "summary": "示例入口称 QPTEST 来自 Maros–Mészáros 问题集，并选用该内置实例。",
+                  "quote": "QPTEST problem from the Maros Mesaros problem set",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "d1_origin",
+                  "location": "https://www.doc.ic.ac.uk/~im/00README.QP#lines=269-274",
+                  "summary": "原发布者说明 QPTEST 是其论文第 2 节的小型 QP 示例；该说明未给出实例的下游许可条款。",
+                  "quote": "We also included the small QP example shown in section 2 in a separate file qptest",
+                  "source_version": "00README.QP dated October 1998"
+                },
+                {
+                  "evidence_id": "d1_research",
+                  "location": "https://www.doc.ic.ac.uk/research/technicalreports/1997/DTR97-6.pdf#page=2",
+                  "summary": "原作者称经问题所有者许可向研究社区提供问题集；该表述未明确本地转换版 QPTEST 的下游授权范围及义务。",
+                  "quote": "we are making the test set available for the research community",
+                  "source_version": "Departmental Technical Report DOC 97/6, 1 July 1997"
+                }
+              ],
+              "obligations": [],
+              "pending_checks": [
+                "比对快照 QPTEST 数值与原发布实例及转换步骤，固定对应版本，并取得适用于该实例学术实验使用的明确授权条件。"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "dataset_id": "data_2",
+      "dataset_identity": {
+        "name": "OSQP primal-infeasibility generated test fixture",
+        "url": null,
+        "persistent_id": null,
+        "version": "generator in snapshot commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29"
+      },
+      "dataset_licenses": [
+        {
+          "assessment_id": "data_2_generated",
+          "license_name": null,
+          "license_expression": null,
+          "selected_expression": null,
+          "license_evidence": [],
+          "applicable_scope": {
+            "scope_id": "scope_data_2_generated",
+            "applicable_scope": "workflow_2 由快照生成器定义的原问题不可行性数值测试输入；本轮未生成输出文件。脚本代码本身属于仓库源码范围，不能据此自动给数值输出指定相同许可。",
+            "locations": [
+              "tests/primal_infeasibility/generate_problem.py",
+              "tests/utils/codegen_utils.py",
+              "tests/primal_infeasibility/CMakeLists.txt"
+            ],
+            "applicable_evidence": []
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "execute",
+              "status": "unknown",
+              "reason_summary": "快照脚本固定随机种子并从随机数构造测试输入，但未生成或固定实际数据文件；仓库的 Apache-2.0 软件声明未明确说明生成数据的授权。现有证据不足以确定该数据的学术实验使用权限及义务。",
+              "evidence": [
+                {
+                  "evidence_id": "d2_generator",
+                  "location": "tests/primal_infeasibility/generate_problem.py:1-33",
+                  "summary": "脚本以 PCG64 种子 2 构造矩阵、边界和预期状态，并调用本地函数生成测试数据。",
+                  "quote": "rg = Generator(PCG64(2))",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "d2_output",
+                  "location": "tests/utils/codegen_utils.py:171-196",
+                  "summary": "本地生成函数将问题数据写入测试目录中的源码形式文件；此处未写入单独的数据许可声明。",
+                  "quote": "Generate test problem data.",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "d2_root_license",
+                  "location": "LICENSE:189-201",
+                  "summary": "根目录 Apache-2.0 声明针对软件；文字未明确将脚本生成的数值测试数据纳入授权。",
+                  "quote": "software distributed under the License",
+                  "source_version": null
+                }
+              ],
+              "obligations": [],
+              "pending_checks": [
+                "确认生成数值及输出文件的权利归属和适用条款，并固定生成时 NumPy、SciPy 版本及输出内容。"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "coverage_status": "incomplete",
+  "checked_scope": [
+    "scope_repo_osqp",
+    "scope_repo_amd",
+    "scope_repo_suitesparse_config",
+    "scope_paper_1",
+    "scope_paper_2"
+  ],
+  "pending_checks": [
+    "workflow_1 的 data_1 身份未固定版本：需核对 examples/problems/qptest.c 与原发布者 QPTEST 的数值和转换链，并由调用方更新数据版本线索；原问题集的研究社区可获取声明不足以确定本地实例的许可条件。",
+    "workflow_2 的实际构建范围需澄清：tests/generate_tests_data.py:3-15 会导入多组其他测试数据生成器，tests/CMakeLists.txt:53-67,99-104 将多组测试编入同一 osqp_tester。若按该目标整体构建或运行，调用方需补齐额外数据材料及相应 required_uses；若只使用所选不可行性测试，需明确隔离方式。",
+    "两个 workflow 的准备过程还涉及快照外的 QDLDL v0.1.8、Catch2 v2.13.6，以及生成数据所需的 NumPy、SciPy。现有输入未为这些外部软件提供独立材料身份及适用动作；调用方需补充可表达其许可检查的输入。",
+    "data_2 的实际生成文件尚未固定，且未确认脚本生成的数值输出是否受仓库软件许可覆盖；需补充生成环境、输出版本及适用数据条款。"
+  ]
+}

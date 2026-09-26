@@ -44,7 +44,7 @@ runtime:
   workspace: .
   timeout_s: 1800  # 每次 agent 调用的超时，不是实验/评分资源预算。
   model: gpt-6-sol
-  reasoning_effort: ultra
+  reasoning_effort: xhigh
   web_search: live
   budget_profile: configs/budgets.yaml
 

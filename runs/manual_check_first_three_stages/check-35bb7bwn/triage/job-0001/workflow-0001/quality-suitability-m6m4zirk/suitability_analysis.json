@@ -1,0 +1,1114 @@
+{
+  "schema_version": "0.1",
+  "scope_id": "check-35bb7bwn-0001-0001",
+  "execution": {
+    "requirements": [
+      {
+        "requirement_id": "exec_cpu",
+        "kind": "hardware",
+        "phase": "experiment",
+        "description": "使用 CPU 和 builtin 代数后端构建并运行六个具名实例。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "s_cmake",
+            "location": "CMakeLists.txt:77-100,455-478",
+            "summary": "默认代数后端为 builtin；osqp_demo 目标编入六个具名问题的源码。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "exec_qdldl_acquisition",
+        "kind": "network",
+        "phase": "setup",
+        "description": "默认构建会通过 FetchContent 获取 QDLDL v0.1.8；若预先提供该固定版本源码，准备阶段可不联网。",
+        "necessity": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "s_qdldl",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21；algebra/builtin/CMakeLists.txt:1-27",
+            "summary": "builtin 后端使用 FetchContent 声明并构建外部 QDLDL v0.1.8。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "resource_estimates": [],
+    "cpu_compatibility": {
+      "status": "pass",
+      "scope": "固定六题示例采用 builtin 后端时，对 CPU-only 实验和评分的静态兼容性。",
+      "reason": "默认后端及示例目标均有 CPU 构建路径；此项不证明依赖已取得或构建已成功。",
+      "evidence": [
+        {
+          "evidence_id": "s_cmake",
+          "location": "CMakeLists.txt:77-100,455-478",
+          "summary": "默认代数后端为 builtin；osqp_demo 目标编入六个具名问题的源码。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "code_only_compatibility": {
+      "status": "pass",
+      "scope": "固定 workflow 的六个内置 QP 单题调用及其评估是否需要新的物理实验。",
+      "reason": "实例矩阵编入源码，入口调用软件求解器；所拟评估只处理程序状态和数值记录。",
+      "evidence": [
+        {
+          "evidence_id": "s_demo",
+          "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+          "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "runtime_accessibility": {
+      "status": "pass",
+      "scope": "完成准备后，六题实验和拟议本地评分对运行期登录及实时服务的需求。",
+      "reason": "入口读取编入程序的问题数据并调用本地库；QDLDL 的获取发生在构建准备阶段。结论以依赖已预置且构建完成为条件。",
+      "evidence": [
+        {
+          "evidence_id": "s_demo",
+          "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+          "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "s_qdldl",
+          "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21；algebra/builtin/CMakeLists.txt:1-27",
+          "summary": "builtin 后端使用 FetchContent 声明并构建外部 QDLDL v0.1.8。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "后续执行时确认 QDLDL 已在 setup 阶段取得，评分运行环境不会再次触发 FetchContent。"
+      ]
+    },
+    "resource_feasibility": {
+      "status": "unknown",
+      "scope": "setup、六题实验及评分分别相对于已解析 CPU、内存、磁盘和时长上限的可行性。",
+      "reason": "预算上限已给出，但快照和上游分析没有可比较的构建峰值、逐题运行时间或评分开销；不把实例维度当作资源实测值。",
+      "evidence": [],
+      "pending_checks": [
+        "在获准执行阶段测量 QDLDL 获取与构建的 setup 资源。",
+        "测量六题在目标 CPU 上的耗时、峰值内存和评分开销，并分别对照各阶段预算。"
+      ]
+    }
+  },
+  "materials": {
+    "requirements": [
+      {
+        "material_id": "mat_data_1",
+        "kind": "dataset",
+        "name": "六个编入源码的具名 Maros–Mészáros QP 实例",
+        "dataset_id": "data_1",
+        "version_requirement": "固定提交中的六组矩阵；外部原始问题集版本未确认",
+        "required_phases": [
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "由固定源码快照提供",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1"
+          }
+        ],
+        "missing_information": [
+          "六组内置矩阵与原始问题文件的版本及转换关系未确认；技术可读取性不表示原始身份或使用授权已确认。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "s_demo",
+            "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+            "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_settings",
+        "kind": "configuration",
+        "name": "六题内置设置及示例覆盖设置",
+        "dataset_id": null,
+        "version_requirement": "固定提交版本",
+        "required_phases": [
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "由 examples/problems 与 examples/osqp_demo.c 提供",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "missing_information": [],
+        "evidence": [
+          {
+            "evidence_id": "s_settings",
+            "location": "examples/osqp_demo.c:143-167",
+            "summary": "示例设置缩放、抛光、禁用自适应 rho，并将 rho 固定为 1。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_qdldl",
+        "kind": "package",
+        "name": "QDLDL",
+        "dataset_id": null,
+        "version_requirement": "v0.1.8",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "CMake FetchContent 指向外部 Git 仓库；也可由调用方预置同版本源码",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "missing_information": [
+          "固定版本源码尚未作为本次输入确认可取得；上游 license gate 的材料覆盖仍为 review。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "s_qdldl",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21；algebra/builtin/CMakeLists.txt:1-27",
+            "summary": "builtin 后端使用 FetchContent 声明并构建外部 QDLDL v0.1.8。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_cmake",
+        "kind": "build_tool",
+        "name": "CMake",
+        "dataset_id": null,
+        "version_requirement": "至少 3.18",
+        "required_phases": [
+          "setup"
+        ],
+        "acquisition_method": "调用方执行环境提供",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": null
+          }
+        ],
+        "missing_information": [
+          "目标执行环境中的 CMake 版本未提供。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "s_cmake_version",
+            "location": "CMakeLists.txt:1-2",
+            "summary": "顶层构建文件声明 cmake_minimum_required(VERSION 3.18)。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_c_compiler",
+        "kind": "build_tool",
+        "name": "C 编译器及本机链接工具",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": [
+          "setup"
+        ],
+        "acquisition_method": "调用方执行环境提供",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": null
+          }
+        ],
+        "missing_information": [
+          "目标环境的编译器、链接工具及兼容性未提供。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "s_cmake",
+            "location": "CMakeLists.txt:77-100,455-478",
+            "summary": "默认代数后端为 builtin；osqp_demo 目标编入六个具名问题的源码。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "data_availability": {
+      "status": "pass",
+      "scope": "固定 workflow 实际调用的六组内置 QP 数据的技术可读取性。",
+      "reason": "六组数据及入口选择分支均在快照内；原始问题集身份、数值一致性与授权仍保留上游 unknown/review。",
+      "evidence": [
+        {
+          "evidence_id": "s_demo",
+          "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+          "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "按上游待查项核对六组矩阵与原始问题集版本及转换记录。"
+      ]
+    },
+    "dependency_feasibility": {
+      "status": "unknown",
+      "scope": "固定 builtin 构建及后续评分所需软件材料能否在目标环境准备完成。",
+      "reason": "QDLDL v0.1.8 需要外部获取或预置，且未确认目标环境的 CMake 与 C 编译器；静态配置不证明安装成功。",
+      "evidence": [],
+      "pending_checks": [
+        "确认 QDLDL v0.1.8 的取得方式、固定源码及上游许可覆盖。",
+        "确认目标环境提供 CMake 3.18 以上版本和可用 C 编译器。"
+      ]
+    }
+  },
+  "task_construction": {
+    "sequential_milestone_candidates": [
+      {
+        "sequence_id": "seq_1",
+        "objective": "在固定六个具名内置 QP 上，形成可核验的单题调用记录，并据此逐题解释求解状态、摘要数值和 API 退出值。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null
+          }
+        ],
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "objective": "完善具名问题的输入校验和结构化单题记录接口，分别记录 API exitflag、求解状态、按状态适用的摘要与解向量。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_1",
+                "step_id": "exp_1.step_2"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_1"
+              }
+            ],
+            "depends_on": [],
+            "inputs": [
+              {
+                "description": "固定快照中的示例入口、六组内置数据及 OSQP 公开状态接口。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_demo",
+                    "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+                    "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "s_api_info",
+                    "location": "include/public/osqp_api_types.h:128-155",
+                    "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "固定版本 QDLDL 和目标构建工具的供给方式尚未确认。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_qdldl",
+                    "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21；algebra/builtin/CMakeLists.txt:1-27",
+                    "summary": "builtin 后端使用 FetchContent 声明并构建外部 QDLDL v0.1.8。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "recording_code",
+                "kind": "code",
+                "description": "支持六个明确问题名、拒绝缺失或无效名称，并输出可解析的逐题状态、摘要、解向量和 API 退出值的实现。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_demo",
+                    "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+                    "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "示例入口及其局部记录接口；保留六组内置数据和求解器核心算法的固定范围"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "第一里程碑的输入、允许修改边界及必需代码产物。",
+              "reason": "入口、数据和状态字段均可定位；无参数路径当前读取未初始化的问题名，为输入校验提供明确工作点。",
+              "evidence": [
+                {
+                  "evidence_id": "s_cli",
+                  "location": "examples/osqp_demo.c:68-82",
+                  "summary": "problem_name 只在 argc==2 时写入，之后即参与 strcmp。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "s_api_info",
+                  "location": "include/public/osqp_api_types.h:128-155",
+                  "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "objective": "使用第一步的记录接口驱动六个具名实例，生成逐题行为报告，并实现状态条件化的摘要与退出值检查。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_1",
+                "step_id": "eval_1.step_2"
+              }
+            ],
+            "depends_on": [
+              "seq_1.m1"
+            ],
+            "inputs": [
+              {
+                "description": "第一步实现的结构化单题记录接口，作为六题评估的直接输入。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "recording_code"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_api_info",
+                    "location": "include/public/osqp_api_types.h:128-155",
+                    "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "固定快照中的六组 QP 输入与示例设置。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_1",
+                    "step_id": "exp_1.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_demo",
+                    "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+                    "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "evaluation_code",
+                "kind": "code",
+                "description": "逐题调用并核对记录完整性、状态与退出值区别、按状态适用的摘要字段的评估实现。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_1"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": "eval_1.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_output",
+                    "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                    "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "six_case_report",
+                "kind": "report",
+                "description": "六个具名实例各自的调用状态、API 退出值、可用摘要及异常说明；不宣称复现论文完整基准。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_1",
+                    "step_id": null
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "s_demo",
+                    "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+                    "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "六题驱动与报告生成模块；不得替换固定实例或把论文性能表当作期望输出"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "第二里程碑的上游输入、六题评估代码和报告产物。",
+              "reason": "逐题状态、退出值和摘要字段的来源可定位，两个必需输出均已明确；实际数值留待执行。",
+              "evidence": [
+                {
+                  "evidence_id": "s_output",
+                  "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                  "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          }
+        ],
+        "final_outputs": [
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "evaluation_code"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "six_case_report"
+          }
+        ],
+        "completion_criteria": [
+          "第一步接口只接受六个固定具名实例，分别保留 API exitflag 与求解器 status。",
+          "第二步消费第一步接口，对六题各生成一条可追溯记录和状态条件化的摘要解释。",
+          "报告明确区分单题行为观察与论文完整问题集的性能基准。"
+        ],
+        "variant_probes": [
+          {
+            "variant_id": "seq_1.v1",
+            "axis": "implementation_state",
+            "milestone_ids": [
+              "seq_1.m1",
+              "seq_1.m2"
+            ],
+            "proposed_change": "在任务初始接口骨架中引入一个局部缺陷：把 osqp_solve 的 API exitflag 填入求解状态字段；仍保留六题数据和固定设置。",
+            "expected_agent_work": "追踪 API 返回值与 OSQPInfo.status 的不同来源，修复记录接口，并使六题评估分别解释两者。",
+            "validity_requirements": [
+              "只改变任务初始实现状态，不改变六个固定实例、求解器算法或预算。",
+              "保持 CPU、纯代码和无运行期登录及实时服务约束。",
+              "受上游许可 review 约束；不得据此扩大材料用途。"
+            ],
+            "verification_idea": "对六题和错误输入分别取得 API 返回值及 OSQPInfo.status_val，检查记录字段来源，并以隐藏的字段混淆样例确认评估代码能识别该错误；不沿用论文性能阈值。",
+            "feasibility": {
+              "status": "pass",
+              "scope": "该单轴实现状态改动能否在固定接口和评分依据内形成可核验的额外调试工作。",
+              "reason": "源码及 API 类型明确分离退出值和求解状态，缺陷位置与修复判据可定位；这是静态变体设想，尚未注入或测量难度。",
+              "evidence": [
+                {
+                  "evidence_id": "s_output",
+                  "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                  "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "s_api_info",
+                  "location": "include/public/osqp_api_types.h:128-155",
+                  "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          }
+        ],
+        "scope_alignment": {
+          "status": "pass",
+          "scope": "整套两步方案相对于 workflow_1 六个具名 QP 的单题求解行为观察。",
+          "reason": "方案覆盖六题、求解状态、摘要与进程退出值；不引入论文完整基准或外部问题数据。",
+          "evidence": [
+            {
+              "evidence_id": "s_demo",
+              "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+              "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "s_output",
+              "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+              "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequence_boundary_clarity": {
+          "status": "pass",
+          "scope": "序列起点、两步必需产物、最终输出及完成条件。",
+          "reason": "入口和固定数据已定位；记录接口先于并供给六题评估，最终代码与报告均已指定。",
+          "evidence": [
+            {
+              "evidence_id": "s_demo",
+              "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+              "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequential_dependency_clarity": {
+          "status": "pass",
+          "scope": "第二步对第一步 recording_code 的实质依赖。",
+          "reason": "六题评估消费第一步定义的结构化状态和摘要记录；缺少该接口便无法按所拟合同生成和核对报告。",
+          "evidence": [
+            {
+              "evidence_id": "s_api_info",
+              "location": "include/public/osqp_api_types.h:128-155",
+              "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "substantive_work_potential": {
+          "status": "pass",
+          "scope": "两步方案的静态实现和调试工作量是否超出机械运行命令。",
+          "reason": "需要修复无参数输入路径、设计无歧义的状态记录、处理不同求解状态下的摘要语义，并使六题评估消费该接口；尚未测量 agent 难度。",
+          "evidence": [
+            {
+              "evidence_id": "s_cli",
+              "location": "examples/osqp_demo.c:68-82",
+              "summary": "problem_name 只在 argc==2 时写入，之后即参与 strcmp。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "s_output",
+              "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+              "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "variant_potential": {
+          "status": "pass",
+          "scope": "当前允许轴中的一个可定位、可核验的实现状态变体。",
+          "reason": "seq_1.v1 精确改变状态字段来源，涉及两步且可由分离的 API 返回值与 OSQPInfo 状态核验；不代表变体已构建或难度已提高。",
+          "evidence": [
+            {
+              "evidence_id": "s_api_info",
+              "location": "include/public/osqp_api_types.h:128-155",
+              "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      }
+    ]
+  },
+  "task_verification": [
+    {
+      "sequence_id": "seq_1",
+      "milestones": [
+        {
+          "milestone_id": "seq_1.m1",
+          "target_artifact_ids": [
+            "recording_code"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m1_api_contract",
+              "kind": "mathematical_property",
+              "description": "对同一固定 QP，记录的 API exitflag 应来自 setup/solve 返回值，求解状态应来自 OSQPInfo；已求解状态的摘要字段应与信息结构一致。",
+              "limitations": [
+                "验证记录忠实性及接口行为，不独立证明 OSQP 求解器的数学正确性。",
+                "数值字段的容差需按打印精度或原始结构字段的比较方式确定。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "s_api_info",
+                  "location": "include/public/osqp_api_types.h:128-155",
+                  "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "s_output",
+                  "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                  "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "用隔离的本地 API 调用器读取同一具名实例的返回值和 OSQPInfo，逐字段比对提交接口；六个有效名称必须分别选中相应数据，缺失或无效名称必须被拒绝。",
+            "数值字段优先比较未格式化结构值；若接口输出打印文本，则按输出格式的舍入精度设容差。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "评分时隐藏所抽取的六题子集及无效名称样例；以同一固定数据上的独立 API 字段读取为预期值，检查状态与退出值混淆。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "第一里程碑 hard 模式相对于 policy 允许评分模式。",
+            "reason": "policy 允许 hard，目标为可执行接口合同与字段关系。",
+            "evidence": [
+              {
+                "evidence_id": "s_api_info",
+                "location": "include/public/osqp_api_types.h:128-155",
+                "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "pass",
+            "scope": "第一里程碑接口行为及记录来源的静态硬验证方案。",
+            "reason": "返回值、状态结构和有效名称均可从固定源码确定；实际 grader 尚未实现。",
+            "evidence": [
+              {
+                "evidence_id": "s_output",
+                "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "第一里程碑 hard 模式下的 LLM 评分。",
+            "reason": "所选模式不包含 LLM judge。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "第一里程碑 hard 模式下的混合评分合并。",
+            "reason": "所选模式不是 hybrid。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "第一里程碑的字段来源与输入分支 oracle。",
+            "reason": "固定 API 把返回值与状态信息分开，足以核验记录忠实性；不把求解器自身当作独立最优解真值。",
+            "evidence": [
+              {
+                "evidence_id": "s_api_info",
+                "location": "include/public/osqp_api_types.h:128-155",
+                "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "reference_material_sufficiency": {
+            "status": "pass",
+            "scope": "第一里程碑记录接口所需的本地 API 参考材料。",
+            "reason": "固定快照提供入口和 OSQPInfo 字段定义，足以设定报告接口合同；论文全文缺口不影响该局部合同。",
+            "evidence": [
+              {
+                "evidence_id": "s_api_info",
+                "location": "include/public/osqp_api_types.h:128-155",
+                "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hidden_test_feasibility": {
+            "status": "pass",
+            "scope": "六个固定名称与错误输入上的隐藏接口测试构思。",
+            "reason": "输入集合和字段来源均在快照中确定；隐藏的是评分选择及断言，不引入新数据集。",
+            "evidence": [
+              {
+                "evidence_id": "s_demo",
+                "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+                "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "milestone_id": "seq_1.m2",
+          "target_artifact_ids": [
+            "evaluation_code",
+            "six_case_report"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m2_reporting_contract",
+              "kind": "evaluation_rubric",
+              "description": "六题各有一条记录；API 退出值与求解状态分别解释；只有状态允许时才把目标值表述为最优目标，并核对报告与记录接口一致。",
+              "limitations": [
+                "该 rubric 评价固定 workflow 的行为记录，不为六题提供独立最优值。",
+                "任何逐题求解失败均须如实报告，不能仅由进程退出码推定 solved。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "s_output",
+                  "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                  "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ]
+            },
+            {
+              "oracle_id": "m2_residual_relation",
+              "kind": "mathematical_property",
+              "description": "对报告为已求解且提供 x、y 的记录，可由固定 P、q、A、l、u 复算原始及对偶残差，核对摘要数值的解释。",
+              "limitations": [
+                "残差关系不能单独证明全局最优值，也不适用于将不可行状态的目标值解释为有限最优值。",
+                "具体数值容差须结合固定构建精度和输出舍入确定。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "s_residual",
+                  "location": "docs/solver/index.rst:62-90",
+                  "summary": "文档给出 r_prim=Ax-z、r_dual=Px+q+Aᵀy 及无穷范数终止容差。",
+                  "basis": "declared",
+                  "source_version": null
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "检查评估代码对六个固定名称逐一调用第一步接口；报告每题的名称、API 退出值、求解状态及适用摘要须与原始结构化记录对应。",
+            "对已求解记录，使用固定矩阵和解向量复算残差关系；按实际数值类型与输出舍入制定容差。对失败或不可行记录，检查报告没有无条件宣称有限最优目标。",
+            "用故意交换 status 与 exitflag、删去一题及错误解释目标值的记录作隐藏扰动，确认评估实现能拒绝。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "隐藏所选六题记录的字段扰动和缺失题目情形，预期关系由第一步原始记录、固定矩阵及状态条件规则给出。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "第二里程碑 hard 模式相对于 policy 允许评分模式。",
+            "reason": "policy 允许 hard；报告覆盖、字段一致性及状态条件规则可结构化检查。",
+            "evidence": [
+              {
+                "evidence_id": "s_output",
+                "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "pass",
+            "scope": "第二里程碑六题覆盖、报告一致性和条件化解释的静态硬验证方案。",
+            "reason": "固定名称、状态字段和残差公式为结构化检查提供依据；实际 grader 和容差尚待实现与校准。",
+            "evidence": [
+              {
+                "evidence_id": "s_residual",
+                "location": "docs/solver/index.rst:62-90",
+                "summary": "文档给出 r_prim=Ax-z、r_dual=Px+q+Aᵀy 及无穷范数终止容差。",
+                "basis": "declared",
+                "source_version": null
+              },
+              {
+                "evidence_id": "s_output",
+                "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续在固定构建精度下校准数值比较容差。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "第二里程碑 hard 模式下的 LLM 评分。",
+            "reason": "所选模式不包含 LLM judge。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "第二里程碑 hard 模式下的混合评分合并。",
+            "reason": "所选模式不是 hybrid。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "第二里程碑描述性报告的逐题覆盖、字段一致性和状态条件 oracle。",
+            "reason": "评估对象是固定调用行为，源码提供独立可读的状态及退出值来源；残差公式提供有限数值关系，不声称独立最优值。",
+            "evidence": [
+              {
+                "evidence_id": "s_output",
+                "location": "examples/osqp_demo.c:186-203；src/util.c:193-227,263-295",
+                "summary": "示例返回 API exitflag；求解器另外打印 status、残差，并按状态解释目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "reference_material_sufficiency": {
+            "status": "pass",
+            "scope": "第二里程碑所用固定示例、状态语义和残差关系的技术参考充分性。",
+            "reason": "本地材料足以核验单题报告的字段及解释；不支持论文逐题结果或完整基准复现判断。",
+            "evidence": [
+              {
+                "evidence_id": "s_residual",
+                "location": "docs/solver/index.rst:62-90",
+                "summary": "文档给出 r_prim=Ax-z、r_dual=Px+q+Aᵀy 及无穷范数终止容差。",
+                "basis": "declared",
+                "source_version": null
+              },
+              {
+                "evidence_id": "s_demo",
+                "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+                "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hidden_test_feasibility": {
+            "status": "pass",
+            "scope": "固定六题报告中的隐藏字段扰动与遗漏检测设想。",
+            "reason": "可从固定记录和矩阵推得预期字段关系；扰动不改变数据集或论文结果口径。",
+            "evidence": [
+              {
+                "evidence_id": "s_demo",
+                "location": "examples/osqp_demo.c:8-28,82-124,186-203",
+                "summary": "入口选择六个具名内置问题，调用 osqp_setup 和 osqp_solve，并返回 API exitflag。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "protected_artifacts": [
+        "评分用的独立 API 调用器、预期字段记录及断言",
+        "隐藏的名称选择、字段扰动样例与评分脚本",
+        "若生成参考修复实现，其完整代码和预期报告"
+      ],
+      "randomness_controls": [
+        "固定六个源码内置实例、设置和 builtin 后端；逐题记录构建精度及运行环境。",
+        "数值比较按结构字段或输出舍入精度设置容差，后续执行时检查重复运行的状态和残差波动。"
+      ],
+      "grading_repeatability": {
+        "status": "unknown",
+        "scope": "该候选在目标 CPU 环境中重复构建、求解和硬评分的稳定性。",
+        "reason": "当前仅有静态代码与设置，未运行六题，也未测量数值波动或构建可重复性。",
+        "evidence": [],
+        "pending_checks": [
+          "在固定 QDLDL 版本、编译器和精度下重复运行六题，核验状态及数值容差稳定性。",
+          "确认评分阶段可在 300 秒上限内稳定完成。"
+        ]
+      },
+      "answer_isolation_feasibility": {
+        "status": "unknown",
+        "scope": "拟议参考实现、隐藏输入和评分脚本相对于 agent 可读任务内容的隔离。",
+        "reason": "原始示例源码可以作为任务上下文，但生成的参考修复和评分材料须放在 agent 不可读位置；调用方尚未提供可核验的访问映射或隔离机制。",
+        "evidence": [],
+        "pending_checks": [
+          "确认任务工作区只暴露固定快照与允许编辑内容，参考修复、独立调用器和隐藏断言由独立评分环境保存。",
+          "核对日志、构建产物及路径映射不会泄露隐藏记录或答案。"
+        ]
+      },
+      "coverage": {
+        "status": "pass",
+        "scope": "seq_1 两个里程碑及全部必需产物的评分分析是否逐项列出。",
+        "reason": "m1 的 recording_code 和 m2 的 evaluation_code、six_case_report 均有对应评分目标与依据；此项只表示分析覆盖，不表示 grader 已实现。",
+        "evidence": [
+          {
+            "evidence_id": "s_api_info",
+            "location": "include/public/osqp_api_types.h:128-155",
+            "summary": "OSQPInfo 分别包含 status、status_val、目标值、原始及对偶残差、迭代数和耗时。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "coverage": {
+    "status": "unknown",
+    "scope": "固定 workflow_1、paper_1、data_1 的执行条件、材料、候选序列、变体与评分静态分析。",
+    "reason": "已覆盖选定的实验 exp_1、评估 eval_1 和六题入口，并保留上游质量分析中算法文档更新式不一致及数据对应 unknown。正式论文完整材料读取失败，QDLDL 供给、数据原始身份、资源测量和答案隔离仍未解决；上游 license gate 的 review 及其材料用途待查项保持原状。",
+    "evidence": [],
+    "pending_checks": [
+      "按 paper_1 取得正式发表版完整材料，核对适用假设、实例设置及输出定义；保留上游 docs/solver/index.rst 更新式与 Algorithm 1 不一致的 fail，不把候选任务视作修复完成。",
+      "确认 data_1 六个内置矩阵的原始版本、转换记录、半正定性及上游许可待查项。",
+      "确认 QDLDL v0.1.8 的固定源码、获取方式与许可覆盖，以及目标构建工具。",
+      "在后续阶段测量资源与评分稳定性，并确认隐藏评分材料的实际隔离。"
+    ]
+  }
+}

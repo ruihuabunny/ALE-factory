@@ -1,0 +1,41 @@
+{
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/repo_discovery/candidates/0002/repo_manifest.json",
+  "manifest_sha256": "b6aebaa4806144bb0ec26b5293bd498c6f49f195c0f3fca306e3e8e3317cf033",
+  "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-87dcxqbb/license_gate/license-gate-batch-50l2ytu2/job-0002/decision.json",
+  "license_decision_sha256": "b78694b621b703b7ae5a8cd5ab254dd750e53d587962dec8055c93a306825e64",
+  "source_id": "github:550769665",
+  "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-bwz4q2un/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+  "scope": {
+    "scope_id": "check-87dcxqbb-0002-0002",
+    "workflow_id": "workflow_2",
+    "paper_ids": [
+      "paper_1"
+    ],
+    "dataset_ids": [
+      "data_1"
+    ],
+    "description": "比较 Xpress 基线与 Xpress+FJ 证明最优性的用时。固定快照中基线程序将实际求解时限写死为约 60 秒，与脚本传入的 600 秒冲突。"
+  },
+  "source_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-bwz4q2un/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+  "papers_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-bwz4q2un/0002/papers",
+  "paper_materials": [
+    {
+      "manifest_sha256": "b6aebaa4806144bb0ec26b5293bd498c6f49f195c0f3fca306e3e8e3317cf033",
+      "paper_id": "paper_1",
+      "status": "needs_resolution",
+      "requested_url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+      "resolved_url": null,
+      "requested_version": "Version of record, 2023-03-14",
+      "resolved_version": null,
+      "local_path": null,
+      "sha256": null,
+      "retrieved_at": null,
+      "error": null,
+      "pending_checks": [
+        "核对快照与论文计算实验所用源码、Xpress 版本及实例文件。",
+        "需要明确 PDF 链接、固定版本 arXiv 或本地 PDF；不自动解析 DOI/论文主页。"
+      ]
+    }
+  ]
+}

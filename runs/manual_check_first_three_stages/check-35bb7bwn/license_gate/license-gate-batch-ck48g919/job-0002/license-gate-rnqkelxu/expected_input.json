@@ -1,0 +1,53 @@
+{
+  "schema_version": "0.2",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-35bb7bwn/repo_discovery/candidates/0002/repo_manifest.json",
+  "manifest_sha256": "7f1d527ed55917b3333f2025a0febf285de6f5bd0a10ff611d079a15cb331a54",
+  "workflow_ids": [
+    "workflow_1",
+    "workflow_2"
+  ],
+  "repo_identity": {
+    "source_id": "github:550769665",
+    "repo_url": "https://github.com/SINTEF/feasibilityjump",
+    "owner": "SINTEF",
+    "name": "feasibilityjump"
+  },
+  "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+  "repo_licenses": [],
+  "papers": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "Feasibility Jump: an LP-free Lagrangian MIP heuristic",
+        "url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+        "doi": "10.1007/s12532-023-00234-8",
+        "arxiv_id": null,
+        "version": "正式发表版本，2023-03-14",
+        "authors": [
+          "Bjørnar Luteberget",
+          "Giorgio Sartor"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2023
+      },
+      "paper_licenses": []
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "MIPLIB 2017 Benchmark Set",
+        "url": "https://miplib.zib.de/tag_benchmark.html",
+        "persistent_id": null,
+        "version": null
+      },
+      "dataset_licenses": []
+    }
+  ],
+  "coverage_status": "incomplete",
+  "checked_scope": [],
+  "pending_checks": [
+    "尚未核验所选 workflows 的材料覆盖、材料版本及许可情况。"
+  ]
+}
