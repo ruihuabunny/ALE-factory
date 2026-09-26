@@ -1,0 +1,44 @@
+{
+  "status": "passed",
+  "started_at": "2026-09-25T16:07:44.243881+00:00",
+  "check_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d",
+  "items": [
+    {
+      "workflow_id": "workflow_1",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/repo_discovery/candidates/0001/repo_manifest.json",
+      "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix/job-0001/decision.json",
+      "license_decision": "review",
+      "status": "completed",
+      "can_proceed": false,
+      "artifacts": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/triage/job-0001/workflow-0001",
+      "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/triage/job-0001/workflow-0001/quality-suitability-r4lve80q",
+      "report_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/triage/job-0001/workflow-0001/quality-suitability-r4lve80q/triage_report.json",
+      "decision": "reject",
+      "skip_reason": null
+    },
+    {
+      "workflow_id": "workflow_2",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/repo_discovery/candidates/0001/repo_manifest.json",
+      "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix/job-0001/decision.json",
+      "license_decision": "review",
+      "status": "completed",
+      "can_proceed": false,
+      "artifacts": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/triage/job-0001/workflow-0002",
+      "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/triage/job-0001/workflow-0002/quality-suitability-lv8nwdzw",
+      "report_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/triage/job-0001/workflow-0002/quality-suitability-lv8nwdzw/triage_report.json",
+      "decision": "review",
+      "skip_reason": null
+    }
+  ],
+  "errors": [],
+  "discovery_run": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/repo_discovery/run.json",
+  "empty_workflow_manifests": [],
+  "discovery_status": "completed",
+  "license_batch": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix/batch.json",
+  "counts": {
+    "completed": 2
+  },
+  "can_proceed_count": 0,
+  "exit_code": 0,
+  "finished_at": "2026-09-25T17:11:04.068044+00:00"
+}

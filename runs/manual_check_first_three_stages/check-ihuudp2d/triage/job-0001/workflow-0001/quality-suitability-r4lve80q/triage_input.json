@@ -1,0 +1,413 @@
+{
+  "schema_version": "0.1",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/repo_discovery/candidates/0001/repo_manifest.json",
+  "manifest_sha256": "33999dad0054125c9b92daf09ffd7475218d71b0c2e9c098f4aaf6af217ce8d1",
+  "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-ihuudp2d/license_gate/license-gate-batch-cagnknix/job-0001/decision.json",
+  "license_decision_sha256": "92e5bc1a0ac57edf0b02979181e4abbf58eeb9acbc009787d354b5208b71f63d",
+  "source_id": "github:69313892",
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-b2kc0txm/0001/snapshot/osqp-osqp-1572ae0",
+  "scope": {
+    "scope_id": "check-ihuudp2d-0001-0001",
+    "workflow_id": "workflow_1",
+    "paper_ids": [
+      "paper_1"
+    ],
+    "dataset_ids": [
+      "data_1"
+    ],
+    "description": "对内嵌的若干凸二次规划实例调用 OSQP，观察求解状态、目标值和残差；可作为论文困难问题基准的局部功能检查。"
+  },
+  "policy": {
+    "schema_version": "0.1",
+    "policy_id": "ale-cpu-code-triage",
+    "policy_version": "0.1",
+    "quality": {
+      "source_reliability": {
+        "source_traceability": {
+          "paper_repo_alignment": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "dataset_coverage": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "datasets": {
+            "paper_dataset_alignment": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "repo_dataset_alignment": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          }
+        },
+        "implementation_origin_check": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "allowed_implementation_origins": [
+          "author",
+          "third_party",
+          "mixed"
+        ],
+        "on_disallowed_origin": "reject"
+      },
+      "experiments": {
+        "method_specification": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "method_consistency": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "method_rigor": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "experiment_method": {
+          "specification_check": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          }
+        }
+      },
+      "evaluations": {
+        "design_specification": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "evaluation_consistency": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "design_rigor": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "evaluation_method": {
+          "specification_check": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "evaluation_step_rigor": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          }
+        }
+      },
+      "experiment_evaluation_alignments": {
+        "required": true,
+        "on_fail": "reject",
+        "on_unknown": "review",
+        "allow_not_applicable": false,
+        "defer_to": null
+      },
+      "paper_code_alignment": {
+        "checks": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": true,
+          "defer_to": null
+        },
+        "coverage": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "required_aspects": {
+          "experiment": [
+            "mathematical_formulation",
+            "computational_algorithm",
+            "assumption",
+            "experiment_setup",
+            "output_definition"
+          ],
+          "evaluation": [
+            "metric_definition",
+            "baseline_definition",
+            "ground_truth",
+            "experiment_setup",
+            "output_definition",
+            "reported_result_traceability"
+          ]
+        }
+      },
+      "coverage": {
+        "required": true,
+        "on_fail": "review",
+        "on_unknown": "review",
+        "allow_not_applicable": false,
+        "defer_to": null
+      },
+      "min_experiments": 1,
+      "min_evaluations": 1
+    },
+    "suitability": {
+      "execution": {
+        "cpu_compatibility": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "defer",
+          "allow_not_applicable": true,
+          "defer_to": "reproducibility_analysis"
+        },
+        "code_only_compatibility": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "defer",
+          "allow_not_applicable": true,
+          "defer_to": "reproducibility_analysis"
+        },
+        "runtime_accessibility": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "defer",
+          "allow_not_applicable": false,
+          "defer_to": "reproducibility_analysis"
+        },
+        "resource_feasibility": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "defer",
+          "allow_not_applicable": false,
+          "defer_to": "reproducibility_analysis"
+        }
+      },
+      "materials": {
+        "data_availability": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "defer",
+          "allow_not_applicable": true,
+          "defer_to": "reproducibility_analysis"
+        },
+        "dependency_feasibility": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "defer",
+          "allow_not_applicable": false,
+          "defer_to": "reproducibility_analysis"
+        }
+      },
+      "task_construction": {
+        "scope_alignment": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "sequence_boundary_clarity": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "sequential_dependency_clarity": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "substantive_work_potential": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "milestones": {
+          "task_boundary_clarity": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          }
+        },
+        "min_milestones": 2,
+        "variant_potential": {
+          "required": false,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": true,
+          "defer_to": null
+        },
+        "variants": {
+          "allowed_axes": [
+            "mathematical_assumptions",
+            "problem_formulation",
+            "problem_structure",
+            "problem_scale",
+            "numerical_regime",
+            "data_distribution",
+            "data_quality",
+            "algorithmic_component",
+            "implementation_state",
+            "resource_budget",
+            "accuracy_requirement",
+            "interface_contract",
+            "evaluation_metric",
+            "comparison_baseline",
+            "evaluation_protocol",
+            "boundary_initial_conditions"
+          ],
+          "feasibility": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "min_feasible_variants": 1
+        }
+      },
+      "task_verification": {
+        "milestones": {
+          "allowed_grading_modes": [
+            "hard",
+            "hybrid"
+          ],
+          "grading_mode_compatibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "hard_verifier_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "llm_judge_feasibility": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "hybrid_aggregation_clarity": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "oracle_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "reference_material_sufficiency": {
+            "required": false,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "hidden_test_feasibility": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          }
+        },
+        "grading_repeatability": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "defer",
+          "allow_not_applicable": false,
+          "defer_to": "reproducibility_analysis"
+        },
+        "answer_isolation_feasibility": {
+          "required": true,
+          "on_fail": "reject",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "coverage": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        }
+      },
+      "min_viable_sequences": 1,
+      "on_insufficient_viable_sequences": "review",
+      "coverage": {
+        "required": true,
+        "on_fail": "review",
+        "on_unknown": "review",
+        "allow_not_applicable": false,
+        "defer_to": null
+      }
+    },
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    },
+    "budget_profile_ref": "ale-cpu-manual-v1",
+    "on_incomplete": "review"
+  }
+}

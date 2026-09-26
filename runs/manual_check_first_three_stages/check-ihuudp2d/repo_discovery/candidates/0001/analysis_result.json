@@ -1,0 +1,759 @@
+{
+  "schema_version": "0.2",
+  "repo_summary": "固定快照是 OSQP 凸二次规划求解器的 C 实现，求解半正定二次目标及区间线性约束。可见代码包含 ADMM 迭代、稀疏线性系统求解、解修正、不可行性检测、演示程序和单元测试；数值基准的完整流程被 README 指向另一仓库。",
+  "repo_probe": {
+    "topic_relevance": {
+      "status": "pass",
+      "reason": "README 明确给出凸二次规划形式，符合 optimisation 主题；判断仅限主题。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "README.md:17-26,40-41",
+          "summary": "README 描述 OSQP 求解的凸二次规划形式，并将数值基准链接指向另一仓库。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "source_reliability": {
+      "status": "pass",
+      "reason": "本快照的引用文件、可定位源码与作者论文页面相互支持仓库身份；尚未核对该提交的个人作者来源。",
+      "evidence": [
+        {
+          "evidence_id": "e2",
+          "location": "CITATION.cff:1-39",
+          "summary": "快照将 OSQP Solver 与 Stellato 等人的 2020 年 Mathematical Programming Computation 论文及 DOI 关联。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e7",
+          "location": "https://stanford.edu/~boyd/papers/osqp.html#software-package",
+          "summary": "论文作者页面列出 2020 年期刊引文，并将 GitHub 仓库标为 OSQP 软件包。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "如需确认此提交的具体作者来源，核对固定提交的提交者与项目维护记录。"
+      ]
+    },
+    "data_reliability": {
+      "status": "unknown",
+      "reason": "演示程序内嵌了具名测试问题，但尚未核对其原始数据版本和转换过程。",
+      "evidence": [
+        {
+          "evidence_id": "e10",
+          "location": "examples/osqp_demo.c:7-122,155-190",
+          "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+          "basis": "declared",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "对照原始问题文件核验内嵌矩阵、边界和转换方式。"
+      ]
+    },
+    "method_rigor": {
+      "status": "pass",
+      "reason": "限定范围内，源码中的线性系统求解、松弛、区间投影和对偶更新与论文预印本 Algorithm 1 的步骤相对应；未逐项验证数值正确性或全部后端。",
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "src/auxil.c:161-229; src/osqp_api.c:697-725",
+          "summary": "源码在 ADMM 循环中依次调用线性系统求解、x 更新、区间投影和 y 更新。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e8",
+          "location": "https://arxiv.org/pdf/1711.08013#page=8, Section 3.2, Algorithm 1",
+          "summary": "相关论文预印本列出线性系统求解、松弛、区间投影和对偶更新步骤。",
+          "basis": "observed",
+          "source_version": "arXiv v4"
+        }
+      ],
+      "pending_checks": [
+        "逐项核对固定快照的终止条件、数值处理和各代数后端与正式论文版本的关系。"
+      ]
+    },
+    "result_reliability": {
+      "status": "unknown",
+      "reason": "本轮只做静态检查；快照中的演示和测试未构成论文所报告的完整跨求解器基准，也没有执行记录。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "README.md:17-26,40-41",
+          "summary": "README 描述 OSQP 求解的凸二次规划形式，并将数值基准链接指向另一仓库。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e9",
+          "location": "https://arxiv.org/pdf/1711.08013#page=21, Section 8.3, Tables 5-6",
+          "summary": "arXiv v4 报告 Maros–Mészáros 全集的跨求解器时间、失败率及 OSQP 统计量。",
+          "basis": "observed",
+          "source_version": "arXiv v4"
+        }
+      ],
+      "pending_checks": [
+        "检查独立基准仓库、完整问题集和正式版本的结果表，再设计对应验证。"
+      ]
+    }
+  },
+  "candidate_workflows": [
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_1",
+        "name": "内嵌 Maros–Mészáros 问题求解演示",
+        "summary": "对内嵌的若干凸二次规划实例调用 OSQP，观察求解状态、目标值和残差；可作为论文困难问题基准的局部功能检查。",
+        "entrypoint": "examples/osqp_demo.c",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [
+          "data_1"
+        ],
+        "paper_result_refs": [
+          {
+            "paper_id": "paper_1",
+            "location": "arXiv v4 Section 8.3, Tables 5-6 and Figure 5",
+            "summary": "论文预印本报告整个 Maros–Mészáros 测试集的跨求解器比较；当前演示仅处理内嵌的少数实例，尚不能对应汇总结果。",
+            "status": "unconfirmed",
+            "evidence": [
+              {
+                "evidence_id": "e9",
+                "location": "https://arxiv.org/pdf/1711.08013#page=21, Section 8.3, Tables 5-6",
+                "summary": "arXiv v4 报告 Maros–Mészáros 全集的跨求解器时间、失败率及 OSQP 统计量。",
+                "basis": "observed",
+                "source_version": "arXiv v4"
+              },
+              {
+                "evidence_id": "e10",
+                "location": "examples/osqp_demo.c:7-122,155-190",
+                "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对正式论文结果位置，并检查完整基准流程是否覆盖这些内嵌实例。"
+            ]
+          }
+        ],
+        "inputs": [
+          "问题名称参数，例如 cvxqp2_s、qpcblend 或 qptest",
+          "examples/problems/ 中对应的内嵌 P、q、A、l、u 和设置",
+          "CMake 选择的代数后端；默认值为 builtin"
+        ],
+        "expected_outputs": [
+          "程序输出求解状态、目标值、迭代信息和残差；退出码反映设置或求解错误",
+          "这些单实例输出不能直接生成论文 Table 5 的几何均值或失败率"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": false,
+        "requires_live_service_at_runtime": false,
+        "preparation_notes": [
+          "需先构建演示程序；本轮未构建。",
+          "论文的全量对照基准还需另外准备问题集、对照求解器和基准脚本。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e10",
+            "location": "examples/osqp_demo.c:7-122,155-190",
+            "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e4",
+            "location": "CMakeLists.txt:59-79,94-100,459-480",
+            "summary": "CMake 默认使用 builtin 代数后端，可选 cuda 后端，并定义演示程序构建目标。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "静态检查发现程序在无参数时可能读取未初始化的问题名；使用具名参数前需核验入口行为。",
+          "核对内嵌问题的数据来源、求解设置及与论文基准的差异。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "该流程直接求解凸二次规划实例，符合 optimisation 主题。",
+          "evidence": [
+            {
+              "evidence_id": "e10",
+              "location": "examples/osqp_demo.c:7-122,155-190",
+              "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "入口和输入矩阵可在固定快照内定位；外部原始问题的转换来源仍待核验。",
+          "evidence": [
+            {
+              "evidence_id": "e10",
+              "location": "examples/osqp_demo.c:7-122,155-190",
+              "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对原始问题与内嵌数组。"
+          ]
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "已见内嵌数据和具名来源声明，未见可核对的原始文件版本或转换记录。",
+          "evidence": [
+            {
+              "evidence_id": "e11",
+              "location": "examples/problems/cvxqp2_s.c:1-50",
+              "summary": "文件含自动生成声明、求解设置以及 CVXQP2_S 的维度和稀疏矩阵数组。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "获取原始 CVXQP2_S 文件并比较数组。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "入口确实设置并求解问题，但固定的 rho 和禁用自适应更新与论文全量基准设置尚未核对。",
+          "evidence": [
+            {
+              "evidence_id": "e10",
+              "location": "examples/osqp_demo.c:7-122,155-190",
+              "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "比较演示设置与论文 Section 8 的基准设置。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "可预期单实例求解输出；未运行，也缺少论文 Table 5 所需的全量比较和汇总。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://arxiv.org/pdf/1711.08013#page=21, Section 8.3, Tables 5-6",
+              "summary": "arXiv v4 报告 Maros–Mészáros 全集的跨求解器时间、失败率及 OSQP 统计量。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            }
+          ],
+          "pending_checks": [
+            "取得完整基准流程后核验指标定义和结果。"
+          ]
+        }
+      }
+    },
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_2",
+        "name": "可行及不可行二次规划状态测试",
+        "summary": "用构造的可行、原始不可行和对偶不可行实例检查 OSQP 的状态分类，并对可行例比较原始解、对偶解及目标值。",
+        "entrypoint": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [],
+        "paper_result_refs": [],
+        "inputs": [
+          "tests/primal_dual_infeasibility/generate_problem.py 构造的矩阵、边界和预期状态",
+          "测试套件所需的 Python、NumPy、SciPy 与 Catch2"
+        ],
+        "expected_outputs": [
+          "测试断言可行例为 solved，并在容差内匹配解与目标值",
+          "测试断言指定问题分别报告原始不可行或对偶不可行"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": false,
+        "requires_live_service_at_runtime": false,
+        "preparation_notes": [
+          "测试数据需由 Python 生成；CMake 测试配置声明 Catch2 获取步骤。本轮未准备依赖或运行测试。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e12",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:1-35; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+            "summary": "生成脚本构造四类预期状态；C++ 测试检查状态，并对可行例检查解和目标值。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e14",
+            "location": "tests/CMakeLists.txt:1-82",
+            "summary": "测试配置要求 Python、NumPy、SciPy，并声明获取 Catch2 与生成测试数据的步骤。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "论文的不可行性论述位于方法部分；尚未找到与此四例测试逐项对应的论文结果图表。",
+          "静态核对预期解和状态，并在后续阶段运行测试。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "测试凸二次规划求解和不可行性分类，符合 optimisation 主题。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:1-35; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "生成脚本构造四类预期状态；C++ 测试检查状态，并对可行例检查解和目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "输入生成和预期断言均可追溯到固定快照中的具体文件。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:1-35; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "生成脚本构造四类预期状态；C++ 测试检查状态，并对可行例检查解和目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "pass",
+          "reason": "限定于这些合成小例，矩阵、边界和预期状态的生成规则明确；尚未独立证明每个预期状态。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:1-35; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "生成脚本构造四类预期状态；C++ 测试检查状态，并对可行例检查解和目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "独立核算各实例的可行性与证书条件。"
+          ]
+        },
+        "method_rigor": {
+          "status": "pass",
+          "reason": "限定范围内，测试区分可行、原始不可行和对偶不可行，并检查可行例的解与目标值；未覆盖更大规模或数值困难实例。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:1-35; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "生成脚本构造四类预期状态；C++ 测试检查状态，并对可行例检查解和目标值。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "e13",
+              "location": "src/auxil.c:463-586",
+              "summary": "源码分别检查原始不可行与对偶不可行的迭代差分证书条件。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "独立核算实例并检查容差附近的边界行为。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "断言和预期值可见，但本轮未运行测试，也没有定位到这四例在论文中的结果表。",
+          "evidence": [
+            {
+              "evidence_id": "e12",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:1-35; tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-135",
+              "summary": "生成脚本构造四类预期状态；C++ 测试检查状态，并对可行例检查解和目标值。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "后续执行测试并保存结果；如需论文结果对应，继续检查正文与补充材料。"
+          ]
+        }
+      }
+    }
+  ],
+  "paper_hints": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "Version of record",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "identity_status": "confirmed",
+      "research_problem": "求解具有半正定二次目标和区间线性约束的凸二次规划，并识别不可行问题。",
+      "contribution_summary": "作者提出基于 ADMM 的算子分裂求解方法，并报告线性系统复用、热启动、解修正和不可行性检测；论文还报告多类问题的数值比较。",
+      "repo_relation": {
+        "relation_type": "implements",
+        "implementation_origin": "unknown",
+        "status": "confirmed",
+        "implementation_scope": "固定快照中的核心 C 求解器实现了与论文 Algorithm 1 对应的 ADMM 更新及不可行性检查；快照还含论文之后加入的后端和接口。尚未核实论文全部基准实验由此快照覆盖。",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "CITATION.cff:1-39",
+            "summary": "快照将 OSQP Solver 与 Stellato 等人的 2020 年 Mathematical Programming Computation 论文及 DOI 关联。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e3",
+            "location": "src/auxil.c:161-229; src/osqp_api.c:697-725",
+            "summary": "源码在 ADMM 循环中依次调用线性系统求解、x 更新、区间投影和 y 更新。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e7",
+            "location": "https://stanford.edu/~boyd/papers/osqp.html#software-package",
+            "summary": "论文作者页面列出 2020 年期刊引文，并将 GitHub 仓库标为 OSQP 软件包。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对固定提交的作者来源与论文发表时使用的源码版本。",
+          "核对完整基准代码及该快照新增功能与 2020 年论文的差异。"
+        ]
+      },
+      "paper_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "论文明确研究凸二次规划求解，符合 optimisation 主题。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#Abs1",
+              "summary": "出版社页面给出论文身份、期刊、2020 年和摘要；摘要描述凸二次规划的算子分裂求解器。",
+              "basis": "observed",
+              "source_version": "Version of record"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "出版社正式版本页面与快照引用文件在标题、作者、DOI、期刊和年份上相符。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#Abs1",
+              "summary": "出版社页面给出论文身份、期刊、2020 年和摘要；摘要描述凸二次规划的算子分裂求解器。",
+              "basis": "observed",
+              "source_version": "Version of record"
+            },
+            {
+              "evidence_id": "e2",
+              "location": "CITATION.cff:1-39",
+              "summary": "快照将 OSQP Solver 与 Stellato 等人的 2020 年 Mathematical Programming Computation 论文及 DOI 关联。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "arXiv v4 描述了问题类别及部分生成条件，但本轮未获取完整基准数据和版本记录。",
+          "evidence": [
+            {
+              "evidence_id": "e17",
+              "location": "https://arxiv.org/pdf/1711.08013#page=17, Section 8",
+              "summary": "预印本说明比较求解器、两档容差、1000 秒时限、残差判定和性能汇总方法。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            }
+          ],
+          "pending_checks": [
+            "核对基准仓库、各问题来源和数据版本。"
+          ]
+        },
+        "method_rigor": {
+          "status": "pass",
+          "reason": "限定于已读预印本内容，Algorithm 1 明示更新步骤，Section 8 明示比较对象、容差、失败判据与时间汇总方式；尚未核对正式版本正文是否完全一致。",
+          "evidence": [
+            {
+              "evidence_id": "e8",
+              "location": "https://arxiv.org/pdf/1711.08013#page=8, Section 3.2, Algorithm 1",
+              "summary": "相关论文预印本列出线性系统求解、松弛、区间投影和对偶更新步骤。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            },
+            {
+              "evidence_id": "e17",
+              "location": "https://arxiv.org/pdf/1711.08013#page=17, Section 8",
+              "summary": "预印本说明比较求解器、两档容差、1000 秒时限、残差判定和性能汇总方法。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            }
+          ],
+          "pending_checks": [
+            "核对正式版本正文及基准实现细节。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "已读预印本的结果表及判定方法，但未取得原始结果或执行基准，且尚未逐项核对正式版本表格。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://arxiv.org/pdf/1711.08013#page=21, Section 8.3, Tables 5-6",
+              "summary": "arXiv v4 报告 Maros–Mészáros 全集的跨求解器时间、失败率及 OSQP 统计量。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            }
+          ],
+          "pending_checks": [
+            "核对正式版本结果、完整基准脚本及原始输出。"
+          ]
+        }
+      },
+      "venue_match": {
+        "status": "pass",
+        "reason": "Springer 正式版本页面明确标注 Mathematical Programming Computation。",
+        "evidence": [
+          {
+            "evidence_id": "e6",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#Abs1",
+            "summary": "出版社页面给出论文身份、期刊、2020 年和摘要；摘要描述凸二次规划的算子分裂求解器。",
+            "basis": "observed",
+            "source_version": "Version of record"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "Springer 正式版本的卷期和规范引文年份为 2020，属于指定年份集合。",
+        "evidence": [
+          {
+            "evidence_id": "e6",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#Abs1",
+            "summary": "出版社页面给出论文身份、期刊、2020 年和摘要；摘要描述凸二次规划的算子分裂求解器。",
+            "basis": "observed",
+            "source_version": "Version of record"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e6",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2#Abs1",
+          "summary": "出版社页面给出论文身份、期刊、2020 年和摘要；摘要描述凸二次规划的算子分裂求解器。",
+          "basis": "observed",
+          "source_version": "Version of record"
+        },
+        {
+          "evidence_id": "e8",
+          "location": "https://arxiv.org/pdf/1711.08013#page=8, Section 3.2, Algorithm 1",
+          "summary": "相关论文预印本列出线性系统求解、松弛、区间投影和对偶更新步骤。",
+          "basis": "observed",
+          "source_version": "arXiv v4"
+        }
+      ],
+      "pending_checks": [
+        "本轮方法和结果细节取自 arXiv v4；进一步核对其与正式发表正文的对应关系。"
+      ]
+    }
+  ],
+  "dataset_hints": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "Maros–Mészáros convex quadratic programming problem set",
+        "url": null,
+        "persistent_id": null,
+        "version": null
+      },
+      "identity_status": "unconfirmed",
+      "usage_summary": "快照演示程序使用被注释标为该问题集来源的少数内嵌实例；论文预印本 Section 8.3 使用该问题集作全量跨求解器比较。",
+      "paper_refs": [
+        "paper_1"
+      ],
+      "access_notes": [
+        "本快照含少数实例的内嵌 C 数组；未核验完整问题集的获取地址、版本、转换过程或再分发条件。",
+        "本轮未下载数据。"
+      ],
+      "dataset_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "候选数据由凸二次规划测试问题组成，与 optimisation 主题相关。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://arxiv.org/pdf/1711.08013#page=21, Section 8.3, Tables 5-6",
+              "summary": "arXiv v4 报告 Maros–Mészáros 全集的跨求解器时间、失败率及 OSQP 统计量。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "unknown",
+          "reason": "论文和代码均指向同名问题集，但未对照原始发布源确认内嵌实例的来源。",
+          "evidence": [
+            {
+              "evidence_id": "e10",
+              "location": "examples/osqp_demo.c:7-122,155-190",
+              "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对原始发布说明和同名问题文件。"
+          ]
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "内嵌数组可见，但缺少可核对的数据版本和转换说明。",
+          "evidence": [
+            {
+              "evidence_id": "e11",
+              "location": "examples/problems/cvxqp2_s.c:1-50",
+              "summary": "文件含自动生成声明、求解设置以及 CVXQP2_S 的维度和稀疏矩阵数组。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "比较原始文件与内嵌数据的维度、矩阵和边界。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "尚未阅读该数据集的构建和筛选方法；只核对了代码中的来源注释。",
+          "evidence": [
+            {
+              "evidence_id": "e10",
+              "location": "examples/osqp_demo.c:7-122,155-190",
+              "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "阅读原始问题集说明及快照中的转换记录。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "论文报告全量问题集的统计结果，当前只确认少数实例的代码线索，未验证统计结果与本快照数据的对应。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://arxiv.org/pdf/1711.08013#page=21, Section 8.3, Tables 5-6",
+              "summary": "arXiv v4 报告 Maros–Mészáros 全集的跨求解器时间、失败率及 OSQP 统计量。",
+              "basis": "observed",
+              "source_version": "arXiv v4"
+            }
+          ],
+          "pending_checks": [
+            "取得完整基准输入清单和原始结果后核对。"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "e10",
+          "location": "examples/osqp_demo.c:7-122,155-190",
+          "summary": "演示程序为若干问题选择内嵌矩阵，其中注释把 CVXQP2_S 等问题归于 Maros–Mészáros 问题集。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e9",
+          "location": "https://arxiv.org/pdf/1711.08013#page=21, Section 8.3, Tables 5-6",
+          "summary": "arXiv v4 报告 Maros–Mészáros 全集的跨求解器时间、失败率及 OSQP 统计量。",
+          "basis": "observed",
+          "source_version": "arXiv v4"
+        }
+      ],
+      "pending_checks": [
+        "确定原始数据源、持久标识和版本，并核实内嵌问题是否经过修改。"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "e1",
+      "location": "README.md:17-26,40-41",
+      "summary": "README 描述 OSQP 求解的凸二次规划形式，并将数值基准链接指向另一仓库。",
+      "basis": "declared",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e3",
+      "location": "src/auxil.c:161-229; src/osqp_api.c:697-725",
+      "summary": "源码在 ADMM 循环中依次调用线性系统求解、x 更新、区间投影和 y 更新。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e4",
+      "location": "CMakeLists.txt:59-79,94-100,459-480",
+      "summary": "CMake 默认使用 builtin 代数后端，可选 cuda 后端，并定义演示程序构建目标。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e13",
+      "location": "src/auxil.c:463-586",
+      "summary": "源码分别检查原始不可行与对偶不可行的迭代差分证书条件。",
+      "basis": "observed",
+      "source_version": null
+    }
+  ],
+  "scan_scope": [
+    "目录级扫描固定快照的根目录、src、include、algebra、examples、tests 和 docs 的文件名；未全文读取这些目录。",
+    "读取固定快照 README.md、CITATION.cff、NOTICE、LICENSE 相关段落、CHANGELOG.md 开头及 docs/citing/index.rst。",
+    "定向读取 CMakeLists.txt、src/osqp_api.c、src/auxil.c、src/polish.c、include/public/osqp_api_types.h、examples/osqp_demo.c、examples/osqp_simple_demo.c、examples/problems/cvxqp2_s.c 的相关段落。",
+    "定向读取 tests/README.md、tests/CMakeLists.txt、tests/generate_tests_data.py、tests/testenv.yml、basic_qp 和 primal_dual_infeasibility 的生成脚本与测试文件。",
+    "访问 Springer 正式论文元数据和摘要、作者论文页面、arXiv:1711.08013 摘要页及 v4 PDF 的方法、基准设计和结果段落。",
+    "对原始 Maros–Mészáros 来源做定向网页搜索；尝试访问一个数据源页面未成功，未取得原始数据文件。",
+    "未安装依赖、构建、运行实验或下载数据。"
+  ],
+  "pending_checks": [
+    "README 指向独立的 osqp_benchmarks 仓库；需在固定版本上检查其脚本、输入清单和与论文结果的对应关系。",
+    "核对 arXiv v4 所读方法与结果段落是否与 Springer 正式版本完全一致。",
+    "核对内嵌 Maros–Mészáros 实例的原始来源、转换过程和完整数据集版本。",
+    "快照 CHANGELOG 记载论文之后加入的代数后端等功能；需核对论文实验所用源码版本与当前快照的差异。",
+    "快照含 Apache 2.0 根目录许可声明，NOTICE 另列 QDLDL、AMD 等模块；各组件的许可覆盖范围仍需逐项核对。"
+  ]
+}

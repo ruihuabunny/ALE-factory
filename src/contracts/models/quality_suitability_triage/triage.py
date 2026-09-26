@@ -33,13 +33,7 @@ from .suitability_policy import ExecutionConstraints, SuitabilityPolicy
 class TriagePolicy(ContractModel):
     """用户配置的准入规则，不保存具体候选及其核验结果。
 
-    结构与语义验证成功后，由 evaluator 按当前范围的最顶层结构应用这些规则：
-    execution_constraints 收到 reject 则整个 workflow 被 reject，
-    suitability 字段内的boardline pass条件是整个 SuitabilityPolicy 内只有 variants 字段被拒绝，其他字段均通过，
-    若有 variants 之外的字段遭到拒绝则整个 workflow 被 review/defer，
-    quality 字段要求全部通过核验，否则整个 workflow 被 review/defer。
-    结构合法但必查材料/范围不完整时使用 on_incomplete；缺必填字段或非法
-    引用仍属于验证错误，不能通过调整 policy 绕过。
+    结构与语义验证成功后，由 evaluator 按当前范围的最顶层结构应用规则以CheckRule为准。
     """
 
     schema_version: SCHEMA_VERSION = "0.1"
