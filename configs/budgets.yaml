@@ -12,7 +12,7 @@ limits:
   - {phase: experiment, resource: cpu_cores, unit: cores, maximum: 8}
   - {phase: experiment, resource: memory, unit: GiB, maximum: 16}
   - {phase: experiment, resource: disk, unit: GiB, maximum: 20}
-  - {phase: experiment, resource: wall_time, unit: seconds, maximum: 3600}
+  - {phase: experiment, resource: wall_time, unit: seconds, maximum: 14400}
 
   - {phase: grading, resource: cpu_cores, unit: cores, maximum: 8}
   - {phase: grading, resource: memory, unit: GiB, maximum: 16}

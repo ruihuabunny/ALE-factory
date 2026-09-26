@@ -95,20 +95,37 @@ class CheckRule(ContractModel):
     """一个检查项如何参与准入；不是检查结果。
 
     required=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据
-    自洽性校验，也不允许伪造 pass。required=True 时：
+    自洽性校验，也不允许伪造 pass。非必查项的 fail/N/A 不阻断准入；
+    unknown 在 on_unknown='defer' 时仍生成交接记录，配置为 review 时
+    仅保留分析结果。required=True 时：
     - pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。
     - not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，
       否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。
     - 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。
     defer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续
     后续分析，不代表已经满足实验执行或任务发布条件。
+
+    未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项
+    默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用
+    reproducibility_analysis，其他情况默认为 None。显式参数始终保留，
+    包括显式 defer_to=None；不自洽的组合仍由 policy semantic validation
+    报错。none 表示不产生阻断原因，不能作为 DecisionReason 写入报告。
+    默认工厂依赖前序字段，required 和 on_unknown 必须保持在依赖项之前。
     """
 
     required: bool = True
-    on_fail: BlockingAction = "reject" if required == True else "none"
-    on_unknown: Literal["review", "defer"] = "review" if required == True else "defer"
+    on_fail: BlockingAction = Field(
+        default_factory=lambda data: "reject" if data["required"] else "none"
+    )
+    on_unknown: Literal["review", "defer"] = Field(
+        default_factory=lambda data: "review" if data["required"] else "defer"
+    )
     allow_not_applicable: bool = False
-    defer_to: DeferredStage | None = None
+    defer_to: DeferredStage | None = Field(
+        default_factory=lambda data: (
+            "reproducibility_analysis" if data["on_unknown"] == "defer" else None
+        )
+    )
 
 
 def _coverage_rule() -> CheckRule:
@@ -141,4 +158,5 @@ class DeferredCheck(ContractModel):
     responsible_stage: DeferredStage
     reason: NonEmptyStr
     required_evidence: list[NonEmptyStr] = Field(min_length=1)
+
 

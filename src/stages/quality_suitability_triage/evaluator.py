@@ -239,20 +239,22 @@ class _Evaluation:
         *, ids: tuple[str, ...] = (), paper_id: str | None = None,
         action: BlockingAction | None = None,
     ) -> None:
+        effective_action = self.triage_input.policy.on_incomplete if action is None else action
+        if effective_action == "none":
+            return
         reasons.append(DecisionReason(
             policy_path=path, paper_id=paper_id, object_ids=list(ids),
-            action=self.triage_input.policy.on_incomplete if action is None else action,
+            action=effective_action,
             reason=text,
         ))
 
     def apply(self, target: _Target, reasons: list[DecisionReason], *, observations_only: bool = False) -> None:
         rule, check = target.rule, target.check
-        if not rule.required:
-            return
         if not target.object_ids:
             # 未登记数据材料由质量范围检查统一记录，不编造 dataset_id。
             return
         if check.status == "unknown" and rule.on_unknown == "defer":
+            # 延期是交接记录；非必查项也应保留明确配置的后续核验。
             if rule.defer_to is None or not check.pending_checks:
                 raise TriageSemanticError([f"{target.path}: defer requires a stage and explicit pending checks"])
             record = DeferredCheck(
@@ -266,6 +268,8 @@ class _Evaluation:
             if key not in self._deferred_keys:
                 self._deferred_keys.add(key)
                 self.deferred.append(record)
+            return
+        if not rule.required:
             return
         if observations_only:
             # Variant probes 是备选；不可用项不单独否决已足够的可行变体。
@@ -618,3 +622,4 @@ def evaluate_triage(
 __all__ = [
     "ResourceLimit", "ResolvedBudget", "TriageEvaluationResult", "evaluate_triage",
 ]
+

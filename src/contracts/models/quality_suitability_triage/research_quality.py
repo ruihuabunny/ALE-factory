@@ -106,9 +106,24 @@ class ExperimentStatement(ContractModel):
     evidence: list[EvidenceRef] = Field(min_length=1)
 
 
-class InconsistentExperimentSteps(ContractModel):
-    """一对有证据的矛盾陈述；允许位于同一步骤的不同位置。"""
+ExperimentConsistencyCheck = Literal[
+    "paper_method_vs_implementation",
+    "paper_method_vs_documentation",
+    "documentation_vs_implementation",
+]
 
+
+class InconsistentExperimentSteps(ContractModel):
+    """一对有证据的矛盾陈述，明确归属于一个方法一致性检查。
+
+    允许位于同一步骤的不同位置。check_name 指向 ExperimentSpec 的检查
+    字段；两侧证据必须对应该关系，文档偏差不能自动否定论文与实现的一致性。
+    同一问题若影响多个关系，应分别记录各关系的陈述与证据。
+    """
+
+    check_name: ExperimentConsistencyCheck = Field(
+        description="这条矛盾对应的 ExperimentSpec 检查字段；只约束该项状态。"
+    )
     left: ExperimentStatement
     right: ExperimentStatement
     reason: NonEmptyStr

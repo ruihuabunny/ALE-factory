@@ -71,8 +71,14 @@ class ExperimentPolicy(ContractModel):
 
     method_specification: CheckRule = Field(default_factory=CheckRule)
     paper_method_vs_implementation: CheckRule = Field(default_factory=CheckRule)
-    paper_method_vs_documentation: CheckRule = Field(default_factory=CheckRule)
-    documentation_vs_implementation: CheckRule = Field(default_factory=CheckRule)
+    paper_method_vs_documentation: CheckRule = Field(
+        default_factory=lambda: CheckRule(on_fail="review"),
+        description="论文与文档的偏差默认进入复核，不据此直接否定实现。",
+    )
+    documentation_vs_implementation: CheckRule = Field(
+        default_factory=lambda: CheckRule(on_fail="review"),
+        description="文档与实现的偏差默认进入复核，不据此直接否定论文方法。",
+    )
     method_rigor: CheckRule = Field(default_factory=CheckRule)
     experiment_method: ExperimentStepPolicy = Field(
         default_factory=ExperimentStepPolicy
