@@ -46,6 +46,12 @@ runtime:
   model: gpt-6-sol
   reasoning_effort: xhigh
   web_search: live
+  # quality（逐 paper）与 suitability 研究草稿并发；汇合后绑定真实组件 ID。
+  parallel_analyses: true
+  max_workflow_workers: 2  # batch / manual check 同时运行的 workflow 上限
+  max_quality_workers: 2   # 每个 workflow 内同时分析的 paper 上限
+  max_codex_processes: 4   # 整个 batch 共享的 Codex 进程上限，排队不计 timeout_s
+  # 完全串行调试：parallel_analyses=false，以上三个上限均设为 1。
   budget_profile: configs/budgets.yaml
 
   collection:

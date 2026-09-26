@@ -1,11 +1,12 @@
-"""Sequential triage batch: one completed license job -> its workflow scopes.
+"""Concurrent triage batch: one completed license job -> its workflow scopes.
 
 
     python -m src.stages.quality_suitability_triage.batch --license-batch runs/.../batch.json
 
 只消费指定的 license batch，不扫描历史目录。每个 workflow 复用 collection
 和现有单份 stage；许可 reject 由 collection 返回 skipped，review 保留原状态。
-全局配置错误在执行前抛出；单项准备/运行错误落盘后继续。首版顺序执行。
+全局配置错误在执行前抛出；单项准备/运行错误落盘后继续。
+collection 顺序准备共享论文材料，随后有界并发 workflow，索引仅由主线程保存。
 batch.json 是运行索引，正式业务结果仍是各 workflow 的 TriageReport。
 """
 
@@ -13,7 +14,8 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -31,7 +33,8 @@ from src.contracts.models.quality_suitability_triage.triage import TriagePolicy
 from src.contracts.models.repo_discovery import RepoManifest
 from src.contracts.validation.quality_suitability_triage.triage import validate_triage_policy_semantics
 from . import quality_suitability_triage as single
-from .collection import collect_triage_input
+from .collection import PreparedTriageInput, SkippedTriageInput, collect_triage_input
+from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl
 from .connect_license_gate import connect_license_gate
 
 
@@ -182,12 +185,14 @@ def run_quality_suitability_triage_batch(
     *,
     runtime_overrides: Mapping[str, Any] | None = None,
     snapshot_root: str | Path | None = None,
+    result_validator: Callable[[single.TriageStageResult, PreparedTriageInput | SkippedTriageInput], None] | None = None,
 ) -> dict[str, Any]:
-    """读取一份 license batch，按 workflow 顺序执行并逐项保存 batch.json。
+    """读取一份 license batch，有界并发 workflow 并按输入顺序保存 batch.json。
 
     显式 license_batch_path 优先于 runtime.license_batch。输出、模型等参数
     通过 runtime_overrides 覆盖 YAML；timeout_s 仍是每次 agent 调用的时限。
     每个任务保存不含 batch 参数的 triage_config.yaml，可直接用于单份 main。
+    result_validator 供 manual check 复用同一调度器，在每项成功返回前核对产物。
     """
     config = load_batch_config(config_path, runtime_overrides=runtime_overrides,
                                snapshot_root=snapshot_root)
@@ -223,14 +228,47 @@ def run_quality_suitability_triage_batch(
     def save() -> None:
         statuses = Counter(item["status"] for item in report["items"])
         decisions = Counter(item["decision"] for item in report["items"] if item["status"] == "completed")
-        report["counts"] = {key: statuses[key] for key in ("completed", "skipped", "failed", "cancelled")}
+        report["counts"] = {key: statuses[key] for key in ("preparing", "queued", "running", "completed", "skipped", "failed", "cancelled")}
         report["decision_counts"] = {key: decisions[key] for key in ("allow", "review", "reject")}
         report["can_proceed_count"] = sum(item["can_proceed"] for item in report["items"])
         report["upstream_failed_count"] = len(upstream_failures)
         single._write_json(report_path, report)
 
+    control = CodexRunControl(config.runtime["max_codex_processes"])
+    ready: list[tuple[dict[str, Any], PreparedTriageInput | SkippedTriageInput, dict[str, Any]]] = []
+    active: dict[Future, dict[str, Any]] = {}
+    pool: ThreadPoolExecutor | None = None
+
+    def fail(item: dict[str, Any], exc: BaseException) -> None:
+        item.update(status="cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit))
+                    else "failed", error=_error(exc), can_proceed=False)
+        job_dir = Path(item["output_root"])
+        single._write_json(job_dir / "error.json", item["error"])
+        (job_dir / "traceback.log").write_text(
+            "".join(traceback.format_exception(exc)), encoding="utf-8")
+
+    def complete(future: Future, item: dict[str, Any]) -> None:
+        try:
+            result = future.result()
+            item.update(status=result.status, run_dir=str(result.run_dir),
+                        report_ref=str(result.report_path) if result.report_path else None,
+                        decision=result.report.decision if result.report else None,
+                        can_proceed=result.can_proceed, skip_reason=result.skip_reason)
+        except Exception as exc:
+            fail(item, exc)
+
+    def execute(prepared, runtime):
+        control.raise_if_cancelled()
+        result = single.run_quality_suitability_triage(
+            prepared, runtime_config=runtime, run_control=control)
+        if result_validator is not None:
+            result_validator(result, prepared)
+        return result
+
     save()
     try:
+        # 准备先于模型并发：同一 candidate 的 PaperClient 缓存没有并发写协议。
+        # 这里不新增 evidence cache，也不跨 workflow 复用任何分析结论。
         for index, job in enumerate(jobs, 1):
             job_id = f"job-{index:04d}"
             job_dir = batch_dir / job_id
@@ -240,14 +278,18 @@ def run_quality_suitability_triage_batch(
                 "job_id": job_id, "license_job_id": job.license_job_id,
                 "manifest_ref": str(job.manifest_path), "license_decision_ref": str(job.license_decision_path),
                 "workflow_id": job.workflow_id, "scope_id": scope_id,
-                "license_decision": job.license_decision, "status": "running",
+                "license_decision": job.license_decision, "status": "queued",
                 "output_root": str(job_dir), "config_ref": str(job_dir / "triage_config.yaml"),
                 "run_dir": None, "report_ref": None, "decision": None,
                 "can_proceed": False, "skip_reason": None, "error": None,
             }
             report["items"].append(item)
+        save()
+        for item, job in zip(report["items"], jobs):
+            job_dir = Path(item["output_root"])
+            scope_id = item["scope_id"]
+            item["status"] = "preparing"
             save()
-            print(f"[triage {index}/{len(jobs)}] {job.workflow_id} (license={job.license_decision})", flush=True)
             try:
                 inputs = {**deepcopy(config.collection), "manifest_path": str(job.manifest_path),
                           "license_decision_path": str(job.license_decision_path),
@@ -257,7 +299,6 @@ def run_quality_suitability_triage_batch(
                     **_jsonable(runtime), "budget_profile": str(budget_path), "collection": inputs}}
                 Path(item["config_ref"]).write_text(yaml.safe_dump(per_job, allow_unicode=True,
                                                     sort_keys=False), encoding="utf-8")
-                # 核对索引与实际决定的绑定，之后 collection 仍负责 manifest/hash 配对。
                 license_input = connect_license_gate(job.license_decision_path)
                 decision = license_input.license_decision
                 if (decision.decision != job.license_decision or
@@ -270,32 +311,62 @@ def run_quality_suitability_triage_batch(
                 )
                 if prepared.license_gate.license_decision_sha256 != license_input.license_decision_sha256:
                     raise ValueError("License decision changed while preparing this workflow.")
-                result = single.run_quality_suitability_triage(prepared, runtime_config=runtime)
-                item.update(status=result.status, run_dir=str(result.run_dir),
-                            report_ref=str(result.report_path) if result.report_path else None,
-                            decision=result.report.decision if result.report else None,
-                            can_proceed=result.can_proceed, skip_reason=result.skip_reason)
-            except (KeyboardInterrupt, SystemExit) as exc:
-                item.update(status="cancelled", error=_error(exc), can_proceed=False)
-                raise
-            except Exception as exc:
-                item.update(status="failed", error=_error(exc), can_proceed=False)
-                single._write_json(job_dir / "error.json", item["error"])
-                (job_dir / "traceback.log").write_text(traceback.format_exc(), encoding="utf-8")
+                item["status"] = "queued"
+                ready.append((item, prepared, runtime))
+            except BaseException as exc:
+                fail(item, exc)
+                if not isinstance(exc, Exception):
+                    raise
             finally:
                 save()
-        failures = report["counts"]["failed"] + len(upstream_failures)
+
+        pool = ThreadPoolExecutor(max_workers=config.runtime["max_workflow_workers"],
+                                  thread_name_prefix="triage-workflow")
+        pending = iter(ready)
+
+        def submit_next() -> bool:
+            job_data = next(pending, None)
+            if job_data is None:
+                return False
+            item, prepared, runtime = job_data
+            control.raise_if_cancelled()
+            item["status"] = "running"
+            active[pool.submit(execute, prepared, runtime)] = item
+            print(f"[triage {item['job_id']}/{len(jobs)}] {item['workflow_id']} "
+                  f"(license={item['license_decision']})", flush=True)
+            save()
+            return True
+
+        for _ in range(config.runtime["max_workflow_workers"]):
+            if not submit_next():
+                break
+        while active:
+            completed, _ = wait(active, return_when=FIRST_COMPLETED)
+            for future in sorted(completed, key=lambda value: active[value]["job_id"]):
+                item = active.pop(future)
+                complete(future, item)
+                save()
+                submit_next()
+        failures = report["counts"]["failed"] + report["counts"]["cancelled"] + len(upstream_failures)
         successes = report["counts"]["completed"] + report["counts"]["skipped"]
         report["status"] = ("partial" if successes else "failed") if failures else (
             "completed" if jobs else "empty")
         return report
-    except (KeyboardInterrupt, SystemExit):
-        report["status"] = "cancelled"
-        raise
-    except Exception as exc:
-        report.update(status="failed", error=_error(exc))
+    except BaseException as exc:
+        control.cancel()  # 先通知 runner 清理进程组，再等待工作线程，避免 Ctrl-C 挂起。
+        report.update(status="cancelled" if isinstance(exc, (KeyboardInterrupt, SystemExit, CodexRunCancelled))
+                      else "failed", error=_error(exc))
         raise
     finally:
+        if pool is not None:
+            pool.shutdown(wait=True, cancel_futures=True)
+        for future, item in active.items():
+            if future.done() and not future.cancelled():
+                complete(future, item)
+        for item in report["items"]:
+            if item["status"] in {"preparing", "queued", "running"}:
+                item.update(status="cancelled", can_proceed=False,
+                            error={"type": "CodexRunCancelled", "message": "Batch stopped before completion"})
         report["finished_at"] = datetime.now(timezone.utc).isoformat()
         save()
 
@@ -324,6 +395,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model")
     parser.add_argument("--reasoning-effort", choices=single.EFFORTS)
     parser.add_argument("--web-search", choices=single.WEB_SEARCH_MODES)
+    parser.add_argument("--parallel-analyses", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--max-workflow-workers", type=int)
+    parser.add_argument("--max-quality-workers", type=int)
+    parser.add_argument("--max-codex-processes", type=int)
     args = parser.parse_args(argv)
     try:
         report = run_quality_suitability_triage_batch(

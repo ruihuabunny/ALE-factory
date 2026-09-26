@@ -12,7 +12,8 @@
 默认新跑三个 stage，只覆盖一个仓库候选及其全部 workflows；--max-candidates
 可扩大新 discovery 的范围。复用路径必须指向同一批真实产物，不扫描历史目录。
 模型、effort、timeout 和策略均读取各 stage 的 YAML；手动检查输出统一放在
-独立 check-* 目录。各 workflow 的 triage_config.yaml 可用于单独重跑第三阶段。
+独立 check-* 目录。第三阶段调用统一并发 batch，逐项运行 check_triage 核对产物；
+各 workflow 的 triage_config.yaml 可用于单独重跑第三阶段。
 
 退出码：0=至少一份完整 report 且无执行/衔接错误；1=执行或校验失败；
 2=没有覆盖完整三阶段（没有候选、没有 workflow 或全部被许可 reject）。
@@ -53,11 +54,10 @@ from src.contracts.validation.quality_suitability_triage.triage import (
     validate_triage_policy_semantics,
 )
 from src.stages.license_gate.batch import LicenseGateJob, run_license_gate_batch
-from src.stages.quality_suitability_triage.collection import collect_triage_input
+from src.stages.quality_suitability_triage.batch import run_quality_suitability_triage_batch
 from src.stages.quality_suitability_triage.quality_suitability_triage import (
     _runtime as triage_runtime,
     resolve_budget_profile,
-    run_quality_suitability_triage,
 )
 
 
@@ -94,6 +94,7 @@ def preflight(args: argparse.Namespace):
     _, license_runtime = load_license_gate_config(args.license_config)
     policy, raw_runtime = load_quality_suitability_triage_config(args.triage_config)
     validate_triage_policy_semantics(policy)
+    raw_runtime.pop("license_batch", None)  # 本次检查绑定本次上游批次。
     collection = raw_runtime.pop("collection", {})
     require(isinstance(collection, dict), "runtime.collection must be a mapping")
     allowed = {"manifest_path", "license_decision_path", "workflow_id", "scope_id",
@@ -311,43 +312,27 @@ def main(argv: list[str] | None = None) -> int:
         summary["license_batch"] = str(batch_path)
         check_license_batch(batch, jobs)
 
-        for job_index, job in enumerate(batch["items"], 1):
-            if job["status"] == "failed":
-                summary["errors"].append({"license_job": job["job_id"], "error": job.get("error")})
-                continue
-            for workflow_index, workflow_id in enumerate(job["workflow_ids"], 1):
-                workflow_dir = check_dir / "triage" / f"job-{job_index:04d}" / f"workflow-{workflow_index:04d}"
-                workflow_dir.mkdir(parents=True)
-                item = {"workflow_id": workflow_id, "manifest_ref": job["manifest_ref"],
-                        "license_decision_ref": job["decision_ref"], "license_decision": job["decision"],
-                        "status": "running", "can_proceed": False, "artifacts": str(workflow_dir)}
-                summary["items"].append(item)
-                write_json(summary_path, summary)
-                print(f"[3/3] {workflow_id} (license={job['decision']})", flush=True)
-                try:
-                    inputs = {**collection, "manifest_path": str(path_from_project(job["manifest_ref"])),
-                              "license_decision_path": str(path_from_project(job["decision_ref"])),
-                              "workflow_id": workflow_id, "scope_id": f"{check_dir.name}-{job_index:04d}-{workflow_index:04d}",
-                              "snapshot_root": str(snapshot_root)}
-                    settings = {**runtime, "output_root": workflow_dir}
-                    effective = {**policy.model_dump(mode="json"), "runtime": {
-                        **{k: str(v) if isinstance(v, Path) else v for k, v in settings.items()},
-                        "budget_profile": str(check_dir / "budget_profile.json"), "collection": inputs}}
-                    (workflow_dir / "triage_config.yaml").write_text(yaml.safe_dump(effective, allow_unicode=True, sort_keys=False), encoding="utf-8")
-                    prepared = collect_triage_input(**inputs, policy=policy,
-                        budget_loader=lambda ref: load_budget_profile(check_dir / "budget_profile.json", expected_ref=ref),
-                        project_root=PROJECT_ROOT)
-                    result = run_quality_suitability_triage(prepared, runtime_config=settings)
-                    check_triage(result, prepared)
-                    item.update(status=result.status, run_dir=str(result.run_dir),
-                                report_ref=str(result.report_path) if result.report_path else None,
-                                decision=result.report.decision if result.report else None,
-                                skip_reason=result.skip_reason, can_proceed=result.can_proceed)
-                except Exception as exc:
-                    item.update(status="failed", error={"type": type(exc).__name__, "message": str(exc)})
-                    (workflow_dir / "traceback.log").write_text(traceback.format_exc(), encoding="utf-8")
-                    summary["errors"].append(item["error"])
-                write_json(summary_path, summary)
+        print("[3/3] Running concurrent quality/suitability triage batch", flush=True)
+        batch_collection = {key: value for key, value in collection.items()
+                            if key not in {"manifest_path", "license_decision_path", "workflow_id", "scope_id"}}
+        effective = {**policy.model_dump(mode="json"), "runtime": {
+            **{key: str(value) if isinstance(value, Path) else value for key, value in runtime.items()},
+            "output_root": str(check_dir / "triage"),
+            "budget_profile": str(check_dir / "budget_profile.json"),
+            "collection": {**batch_collection, "snapshot_root": str(snapshot_root)},
+        }}
+        triage_config = check_dir / "triage_batch_config.yaml"
+        triage_config.write_text(yaml.safe_dump(effective, allow_unicode=True, sort_keys=False), encoding="utf-8")
+        triage_batch = run_quality_suitability_triage_batch(
+            triage_config, batch_path, result_validator=check_triage)
+        triage_batch_path = Path(triage_batch["batch_dir"]) / "batch.json"
+        require(read_json(triage_batch_path) == triage_batch, "Triage batch return/file mismatch")
+        summary["triage_batch"] = str(triage_batch_path)
+        summary["items"] = triage_batch["items"]
+        summary["errors"].extend(item["error"] for item in triage_batch["items"]
+                                 if item["status"] in {"failed", "cancelled"})
+        summary["errors"].extend({"license_job": item["job_id"], "error": item.get("error")}
+                                 for item in triage_batch["upstream_failures"])
         completed = sum(item["status"] == "completed" for item in summary["items"])
         summary["counts"] = dict(Counter(item["status"] for item in summary["items"]))
         summary["can_proceed_count"] = sum(item["can_proceed"] for item in summary["items"])

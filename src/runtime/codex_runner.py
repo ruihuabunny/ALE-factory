@@ -8,10 +8,61 @@ import signal
 import subprocess
 import tempfile
 import time
+from contextlib import contextmanager
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import BoundedSemaphore, Event
 from typing import Any, Literal
+
+
+class CodexRunCancelled(RuntimeError):
+    """The caller cancelled this run (including while it was queued)."""
+
+
+class CodexRunControl:
+    """Share a process limit across workflows, with local cancellation scopes.
+
+    A child shares its parent's semaphore. Cancelling a child stops only that
+    workflow; cancelling a parent also stops all its children. No process-wide
+    environment or signal handlers are changed, so worker threads can use it.
+    """
+
+    def __init__(self, max_concurrent: int = 4) -> None:
+        if isinstance(max_concurrent, bool) or not isinstance(max_concurrent, int) or max_concurrent < 1:
+            raise ValueError("max_concurrent must be a positive integer")
+        self._slots = BoundedSemaphore(max_concurrent)
+        self._cancelled = Event()
+        self._parent: CodexRunControl | None = None
+
+    def child(self) -> CodexRunControl:
+        child = CodexRunControl.__new__(CodexRunControl)
+        child._slots = self._slots
+        child._cancelled = Event()
+        child._parent = self
+        return child
+
+    def cancel(self) -> None:
+        self._cancelled.set()
+
+    def raise_if_cancelled(self) -> None:
+        if self._cancelled.is_set():
+            raise CodexRunCancelled("Codex run cancelled by caller")
+        if self._parent is not None:
+            self._parent.raise_if_cancelled()
+
+    @contextmanager
+    def slot(self):
+        while True:
+            self.raise_if_cancelled()
+            if self._slots.acquire(timeout=0.1):
+                break
+        try:
+            self.raise_if_cancelled()
+            yield
+        finally:
+            self._slots.release()
+
 
 class CodexRunError(RuntimeError):
     """一次调用失败；stage 可通过 kind 和 attempt_dir 定位原因与日志。"""
@@ -129,6 +180,7 @@ def run_codex(
     env: Mapping[str, str] | None = None,
     skip_git_repo_check: bool = False,
     output_validator: Callable[[str], Any] | None = None,
+    run_control: CodexRunControl | None = None,
 ) -> Path:
     """执行一次 Codex 任务；成功返回最终 JSON 的绝对路径，失败抛出异常。
 
@@ -137,6 +189,8 @@ def run_codex(
     output_validator 接收原始 JSON 文本，必须在校验失败时抛异常（返回值不使用）。
     未传 output_validator 时，本地只检查 JSON 语法；CLI 负责请求 schema 输出。
     参数/输入文件错误在启动前直接抛出 ValueError/OSError，不会调用模型。
+    run_control 共享并发进程配额和取消信号；排队不计入 timeout_s。
+    每次调用仍使用独立 attempt_dir、进程组及 stdout/stderr 文件。
     """
     if os.name != "posix":
         raise NotImplementedError("This runner targets Linux/WSL; run it inside WSL.")
@@ -210,7 +264,7 @@ def run_codex(
     metadata: dict[str, Any] = {
         "schema_version": "0.1",  # 本文件的日志格式版本，不是业务 contract 版本
         "attempt_id": attempt_dir.name,
-        "status": "running",
+        "status": "queued",
         "started_at": datetime.now(timezone.utc).isoformat(),
         "workspace": str(workspace),
         "schema_source": str(schema_path),
@@ -222,14 +276,19 @@ def run_codex(
         "contract_validated": False,
         "returncode": None,
         "error_kind": None,
+        "queue_wait_s": None,
     }
     _write_json(metadata_path, metadata)
     started = time.monotonic()
     process: subprocess.Popen[bytes] | None = None
+    control = run_control if run_control is not None else CodexRunControl(1)
     try:
         # stdout/stderr 直接落盘，不会因长轨迹填满 PIPE 而互相阻塞。
         with prompt_path.open("rb") as stdin, events_path.open("wb") as stdout, \
-                stderr_path.open("wb") as stderr:
+                stderr_path.open("wb") as stderr, control.slot():
+            metadata.update(status="running", queue_wait_s=round(time.monotonic() - started, 3),
+                            process_started_at=datetime.now(timezone.utc).isoformat())
+            _write_json(metadata_path, metadata)
             process = subprocess.Popen(
                 command,
                 cwd=workspace,
@@ -239,8 +298,18 @@ def run_codex(
                 stderr=stderr,
                 start_new_session=True,
             )
+            deadline = time.monotonic() + timeout_s
             try:
-                process.wait(timeout=timeout_s)
+                while True:
+                    control.raise_if_cancelled()
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired(command, timeout_s)
+                    try:
+                        process.wait(timeout=min(0.1, remaining))
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
             except subprocess.TimeoutExpired as exc:
                 _stop_process_group(process)
                 raise CodexRunError("timeout", "Codex exceeded timeout_s", attempt_dir) from exc
@@ -248,6 +317,7 @@ def run_codex(
                 _stop_process_group(process)
                 raise
 
+        control.raise_if_cancelled()
         if process.returncode != 0:
             raise CodexRunError("process_failed", "Codex exited unsuccessfully; see stderr.log", attempt_dir)
         events = _read_events(events_path)
@@ -271,7 +341,7 @@ def run_codex(
     except CodexRunError as exc:
         metadata.update(status="failed", error_kind=exc.kind)
         raise
-    except (KeyboardInterrupt, SystemExit):
+    except (CodexRunCancelled, KeyboardInterrupt, SystemExit):
         metadata.update(status="cancelled", error_kind="cancelled")
         raise
     except OSError as exc:
@@ -288,4 +358,3 @@ def run_codex(
         if events_path.exists():
             metadata.update(_read_events(events_path))
         _write_json(metadata_path, metadata)
-
