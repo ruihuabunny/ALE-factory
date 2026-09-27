@@ -1,17 +1,14 @@
 """Research-quality and ALE-suitability agents for one workflow scope.
 
 
-本模块提供两次独立 LLM 分析的入口，复用现有 prompt、schema 和 run_codex：
+本模块提供两个 LLM 分析入口，复用现有 prompt、schema 和 run_codex：
     analyze_research_quality(...) -> QualityAnalysis（每篇论文一次）
-    analyze_ale_suitability(...) -> SuitabilityAnalysis（每个 scope 一次）
+    analyze_ale_suitability(...) -> SuitabilityAnalysis（scope 的草稿/定稿或完整分析）
 
-stage 的调用顺序：
-1. collection.collect_triage_input，处理 SkippedTriageInput。
-2. 对 scope.paper_ids 逐篇调用 analyze_research_quality。
-3. 用 validate_quality_analysis_semantics 校验每份新输出，随后绑定为
-   PaperQualityAnalysis(paper_id=paper_id, analysis=analysis)。
-4. 将已校验的绑定列表交给 analyze_ale_suitability，再校验其新输出。
-5. stage 调用 evaluator 并组装、校验、保存 TriageReport。
+stage 先调用 collection 固定 workflow scope，再并发逐篇 quality 与 scope
+级 suitability draft。quality 完成语义校验后，suitability 使用草稿和已验证的
+组件 ID 做 finalization；最终校验、evaluator 和 TriageReport 仍由 stage 负责。
+保留不传 draft 的串行 suitability 接口；草稿绝不能作为最终分析直接准入。
 
 输入来自 PreparedTriageInput，但 agent 不导入 stages，保持单向依赖。
 stage 可直接展开 prepared.triage_input、discovery.manifest、
@@ -45,7 +42,7 @@ from ..contracts.models.quality_suitability_triage.research_quality import (
 )
 from ..contracts.models.quality_suitability_triage.triage import TriageInput
 from ..contracts.models.repo_discovery.repo_discovery_analysis import RepoManifest
-from ..runtime.codex_runner import run_codex
+from ..runtime.codex_runner import CodexRunControl, run_codex
 
 if TYPE_CHECKING:
     from ..integrations.papers import PaperMaterial
@@ -157,6 +154,7 @@ def analyze_research_quality(
     model: str | None = "gpt-6-astra",
     reasoning_effort: ReasoningEffort | None = "max",
     web_search: WebSearch = "live",
+    run_control: CodexRunControl | None = None,
 ) -> QualityAnalysis:
     """分析一篇论文在固定 workflow scope 中的科研质量。
 
@@ -200,6 +198,7 @@ def analyze_research_quality(
         web_search=web_search,
         skip_git_repo_check=True,
         output_validator=QualityAnalysis.model_validate_json,
+        run_control=run_control,
     )
     return QualityAnalysis.model_validate_json(result_path.read_text(encoding="utf-8"))
 
@@ -209,7 +208,7 @@ def analyze_ale_suitability(
     manifest: RepoManifest,
     license_decision: LicenseGateDecision,
     *,
-    quality_analyses: Sequence[PaperQualityAnalysis],
+    quality_analyses: Sequence[PaperQualityAnalysis] | None = None,
     budget_profile: Mapping[str, Any],
     paper_materials: Sequence[PaperMaterial],
     source_dir: str | Path,
@@ -221,6 +220,8 @@ def analyze_ale_suitability(
     model: str | None = "gpt-6-astra",
     reasoning_effort: ReasoningEffort | None = "max",
     web_search: WebSearch = "live",
+    draft_analysis: SuitabilityAnalysis | None = None,
+    run_control: CodexRunControl | None = None,
 ) -> SuitabilityAnalysis:
     """结合已校验的逐篇质量分析，分析整个固定 workflow scope 的适用性。
 
@@ -228,6 +229,11 @@ def analyze_ale_suitability(
     列表组合的重复/越界 ID，不重新校验或调用质量分析。保留 unknown/fail。
     显式列出尚缺分析的论文，允许不完整输入继续表达缺口；不重建缺失分析，
     不允许模型虚构引用。是否接受不完整结果由 evaluator 按 policy 判断。
+
+    quality_analyses=None 明确表示与 quality 并发的研究草稿，不等于质量缺失。
+    草稿中所有 component_refs 必须为空；组件的含义和来源保留在描述/证据中。
+    draft_analysis 与已校验的 quality_analyses 同时提供时执行 finalization：
+    绑定真实组件引用并修订依赖 quality 的判断，不重复检索或运行实验。
 
     budget_profile 是 collection 已加载、与 policy.budget_profile_ref 对应
     的实际 JSON 预算，不能只传引用或空字典；预算绑定及单位解释由 stage
@@ -240,7 +246,12 @@ def analyze_ale_suitability(
 
     if not isinstance(budget_profile, Mapping) or not budget_profile:
         raise ValueError("budget_profile must contain the resolved, non-empty budget.")
-    analyses = tuple(quality_analyses)
+    is_draft = quality_analyses is None
+    if is_draft and draft_analysis is not None:
+        raise ValueError("Finalization requires quality_analyses.")
+    if draft_analysis is not None and draft_analysis.scope_id != triage_input.scope.scope_id:
+        raise ValueError("draft_analysis belongs to a different scope.")
+    analyses = tuple(quality_analyses or ())
     paper_ids = [item.paper_id for item in analyses]
     if len(paper_ids) != len(set(paper_ids)):
         raise ValueError("quality_analyses must not contain duplicate paper_id values.")
@@ -251,6 +262,22 @@ def analyze_ale_suitability(
     missing = [item for item in triage_input.scope.paper_ids if item not in set(paper_ids)]
 
     source, runtime, logs = _runtime_paths(source_dir, workspace, run_dir)
+    mode = "draft" if is_draft else "finalize" if draft_analysis is not None else "full"
+    sections: list[tuple[str, Any]] = [
+        ("适用性调用模式", {"mode": mode}),
+        ("已校验的 PaperQualityAnalysis 列表", [item.model_dump(mode="json") for item in analyses]),
+        ("当前质量分析覆盖情况", {
+            "quality_analysis_pending": is_draft,
+            "missing_quality_analysis_paper_ids": [] if is_draft else missing,
+        }),
+        ("已解析的固定版本预算", {
+            "budget_profile_ref": triage_input.policy.budget_profile_ref,
+            "budget_profile": dict(budget_profile),
+        }),
+    ]
+    if draft_analysis is not None:
+        sections.append(("已完成静态研究的适用性草稿（尚未通过语义校验）",
+                         draft_analysis.model_dump(mode="json")))
     prompt = _build_prompt(
         prompt_path=prompt_path,
         triage_input=triage_input,
@@ -259,16 +286,7 @@ def analyze_ale_suitability(
         source_dir=source,
         workspace=runtime,
         paper_materials=paper_materials,
-        sections=[
-            ("已校验的 PaperQualityAnalysis 列表", [
-                item.model_dump(mode="json") for item in analyses
-            ]),
-            ("当前质量分析覆盖情况", {"missing_quality_analysis_paper_ids": missing}),
-            ("已解析的固定版本预算", {
-                "budget_profile_ref": triage_input.policy.budget_profile_ref,
-                "budget_profile": dict(budget_profile),
-            }),
-        ],
+        sections=sections,
         output_name="SuitabilityAnalysis",
     )
     result_path = run_codex(
@@ -280,12 +298,12 @@ def analyze_ale_suitability(
         model=model,
         reasoning_effort=reasoning_effort,
         sandbox="read-only",
-        web_search=web_search,
+        web_search="disabled" if mode == "finalize" else web_search,
         skip_git_repo_check=True,
         output_validator=SuitabilityAnalysis.model_validate_json,
+        run_control=run_control,
     )
     return SuitabilityAnalysis.model_validate_json(result_path.read_text(encoding="utf-8"))
 
 
 __all__ = ["analyze_research_quality", "analyze_ale_suitability"]
-

@@ -3,7 +3,7 @@
 
 run_quality_suitability_triage(prepared, runtime_config=...) 直接接收
 collect_triage_input() 的返回值。stage 拆出两个现有 agent 各自需要的参数：
-逐篇 quality -> 绑定 paper_id -> 整个 scope 的 suitability -> evaluator
+逐篇 quality 与 scope suitability 草稿并发 -> 绑定组件引用 -> evaluator
 -> 按现有 TriageReport contract 聚合、校验并保存 triage_report.json。
 
 main 只做 loader -> collection -> run 的衔接。配置沿用 policy/runtime 分离：
@@ -25,6 +25,7 @@ import argparse
 import json
 import math
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -41,6 +42,7 @@ from src.config.config_loader import (
     load_budget_profile,
     load_quality_suitability_triage_config,
 )
+from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl
 from src.contracts.models.license_gate.common import LicenseGateDecision
 from src.contracts.models.quality_suitability_triage.ALE_suitability import SuitabilityAnalysis
 from src.contracts.models.quality_suitability_triage.report import (
@@ -75,6 +77,10 @@ RUNTIME_DEFAULTS = {
     "model": "gpt-6-astra",
     "reasoning_effort": "max",
     "web_search": "live",
+    "parallel_analyses": True,
+    "max_workflow_workers": 2,
+    "max_quality_workers": 2,
+    "max_codex_processes": 4,
 }
 
 
@@ -144,6 +150,12 @@ def _runtime(config: Mapping[str, Any] | None) -> dict[str, Any]:
         raise ValueError(f"reasoning_effort must be one of {EFFORTS} or None.")
     if settings["web_search"] not in WEB_SEARCH_MODES:
         raise ValueError(f"web_search must be one of {WEB_SEARCH_MODES}.")
+    if not isinstance(settings["parallel_analyses"], bool):
+        raise ValueError("parallel_analyses must be a boolean.")
+    for key in ("max_workflow_workers", "max_quality_workers", "max_codex_processes"):
+        value = settings[key]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"{key} must be a positive integer.")
     settings["output_root"] = _path(settings["output_root"])
     workspace = settings["workspace"]
     settings["workspace"] = PROJECT_ROOT if workspace is None else _path(workspace)
@@ -167,8 +179,10 @@ def _write_json(path: Path, value: Any) -> None:
             temporary.unlink(missing_ok=True)
 
 
-def _agent_inputs(prepared: PreparedTriageInput, settings: Mapping[str, Any]) -> dict[str, Any]:
-    """从 collection 对象展开现有 agent 的公共参数，不新增 agent 接口。
+def _agent_inputs(
+    prepared: PreparedTriageInput, settings: Mapping[str, Any], control: CodexRunControl,
+) -> dict[str, Any]:
+    """从 collection 展开 agent 业务参数，并传入共享运行控制。
 
     返回独立副本，避免 agent 修改 stage 用于最终校验的输入快照。
     source_dir 是目标源码；workspace 是运行目录，两者分别传递。
@@ -179,6 +193,7 @@ def _agent_inputs(prepared: PreparedTriageInput, settings: Mapping[str, Any]) ->
         "license_decision": prepared.license_gate.license_decision.model_copy(deep=True),
         "paper_materials": deepcopy(prepared.paper_materials),
         "source_dir": prepared.workspace.source_dir,
+        "run_control": control,
         **{key: settings[key] for key in (
             "workspace", "timeout_s", "model", "reasoning_effort", "web_search",
         )},
@@ -187,16 +202,19 @@ def _agent_inputs(prepared: PreparedTriageInput, settings: Mapping[str, Any]) ->
 
 def _run_quality(
     prepared: PreparedTriageInput, settings: Mapping[str, Any], run_dir: Path,
+    control: CodexRunControl,
 ) -> list[PaperQualityAnalysis]:
-    """逐篇调用 quality；每份输出校验成功后，才纳入 suitability 的输入。"""
-    analyses: list[PaperQualityAnalysis] = []
+    """有界并发逐篇 quality；仅 coordinator 按 scope 原顺序保存汇总。"""
+    analyses: dict[int, PaperQualityAnalysis] = {}
     _write_json(run_dir / "quality_analyses.json", [])
-    for index, paper_id in enumerate(prepared.triage_input.scope.paper_ids, start=1):
+
+    def analyze(index: int, paper_id: str) -> PaperQualityAnalysis:
+        control.raise_if_cancelled()
         # 外部 ID 只写入 JSON；目录使用序号，保留 paper_id 与输出的明确映射。
         paper_dir = run_dir / "quality" / f"{index:04d}"
         _write_json(paper_dir / "paper.json", {"paper_id": paper_id})
         analysis = analyze_research_quality(
-            **_agent_inputs(prepared, settings),
+            **_agent_inputs(prepared, settings, control),
             paper_id=paper_id,
             run_dir=paper_dir / "agent",
         )
@@ -205,23 +223,60 @@ def _run_quality(
             analysis, paper_id=paper_id,
             expected_input=prepared.triage_input, manifest=prepared.discovery.manifest,
         )
-        analyses.append(PaperQualityAnalysis(paper_id=paper_id, analysis=analysis))
-        _write_json(run_dir / "quality_analyses.json", [item.model_dump(mode="json") for item in analyses])
-    return analyses
+        return PaperQualityAnalysis(paper_id=paper_id, analysis=analysis)
+
+    pool = ThreadPoolExecutor(max_workers=settings["max_quality_workers"], thread_name_prefix="triage-quality")
+    futures = {}
+    try:
+        for index, paper_id in enumerate(prepared.triage_input.scope.paper_ids, start=1):
+            futures[pool.submit(analyze, index, paper_id)] = index
+        for future in as_completed(futures):
+            analyses[futures[future]] = future.result()
+            _write_json(run_dir / "quality_analyses.json", [
+                analyses[index].model_dump(mode="json") for index in sorted(analyses)
+            ])
+    except BaseException:
+        control.cancel()
+        raise
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+    return [analyses[index] for index in sorted(analyses)]
 
 
 def _run_suitability(
-    prepared: PreparedTriageInput, quality_analyses: list[PaperQualityAnalysis],
+    prepared: PreparedTriageInput, quality_analyses: list[PaperQualityAnalysis] | None,
     settings: Mapping[str, Any], run_dir: Path,
+    control: CodexRunControl, *, draft: SuitabilityAnalysis | None = None,
 ) -> SuitabilityAnalysis:
-    """整个 scope 调用一次 suitability，传入完整的逐篇质量结果和原预算。"""
+    """草稿只检查 scope/无虚构引用；最终分析须通过原有跨组件语义校验。"""
+    control.raise_if_cancelled()
+    name = "suitability_draft" if quality_analyses is None else "suitability_analysis"
     analysis = analyze_ale_suitability(
-        **_agent_inputs(prepared, settings),
-        quality_analyses=[item.model_copy(deep=True) for item in quality_analyses],
+        **_agent_inputs(prepared, settings, control),
+        quality_analyses=None if quality_analyses is None else [
+            item.model_copy(deep=True) for item in quality_analyses
+        ],
+        draft_analysis=None if draft is None else draft.model_copy(deep=True),
         budget_profile=deepcopy(prepared.budget_profile),
-        run_dir=run_dir / "suitability" / "agent",
+        run_dir=run_dir / ("suitability_draft" if quality_analyses is None else "suitability") / "agent",
     )
-    _write_json(run_dir / "suitability_analysis.raw.json", analysis.model_dump(mode="json"))
+    _write_json(run_dir / f"{name}.raw.json", analysis.model_dump(mode="json"))
+    if quality_analyses is None:
+        if analysis.scope_id != prepared.triage_input.scope.scope_id:
+            raise ValueError("Suitability draft belongs to a different scope.")
+
+        def check_draft(value: Any) -> None:
+            if isinstance(value, dict):
+                if value.get("component_refs"):
+                    raise ValueError("Suitability draft must not invent quality component references.")
+                for child in value.values():
+                    check_draft(child)
+            elif isinstance(value, list):
+                for child in value:
+                    check_draft(child)
+
+        check_draft(analysis.model_dump(mode="json"))
+        return analysis
     validate_suitability_analysis_semantics(
         analysis, expected_input=prepared.triage_input, quality_analyses=quality_analyses,
     )
@@ -229,11 +284,52 @@ def _run_suitability(
     return analysis
 
 
+def _run_analyses(
+    prepared: PreparedTriageInput, settings: Mapping[str, Any], run_dir: Path,
+    control: CodexRunControl, update_record: Callable[..., None],
+) -> tuple[list[PaperQualityAnalysis], SuitabilityAnalysis]:
+    if not settings["parallel_analyses"]:
+        update_record(phase="research_quality")
+        quality = _run_quality(prepared, settings, run_dir, control)
+        update_record(phase="ale_suitability")
+        return quality, _run_suitability(prepared, quality, settings, run_dir, control)
+
+    update_record(phase="parallel_analysis")
+    pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="triage-analysis")
+    futures = []
+    try:
+        # 各 paper 的 quality 与整个 workflow 的 suitability 研究同时启动。
+        quality_future = pool.submit(_run_quality, prepared, settings, run_dir, control)
+        futures.append(quality_future)
+        draft_future = pool.submit(_run_suitability, prepared, None, settings, run_dir, control)
+        futures.append(draft_future)
+        for future in as_completed(futures):
+            future.result()  # 任一路失败立即取消本 workflow 的另一条路径。
+        quality, draft = quality_future.result(), draft_future.result()
+    except BaseException as exc:
+        control.cancel()
+        pool.shutdown(wait=True, cancel_futures=True)
+        # 质量校验失败会取消另一条路径；保留原始失败，不能被 sibling 的
+        # cancelled 抢先完成而掩盖成一次普通取消。
+        if isinstance(exc, CodexRunCancelled):
+            for future in futures:
+                if future.done() and not future.cancelled():
+                    failure = future.exception()
+                    if failure is not None and not isinstance(failure, CodexRunCancelled):
+                        raise failure from exc
+        raise
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+    update_record(phase="suitability_finalization")
+    return quality, _run_suitability(prepared, quality, settings, run_dir, control, draft=draft)
+
+
 def run_quality_suitability_triage(
     prepared: PreparedTriageInput | SkippedTriageInput,
     *,
     runtime_config: Mapping[str, Any] | None = None,
     budget_resolver: BudgetResolver = resolve_budget_profile,
+    run_control: CodexRunControl | None = None,
 ) -> TriageStageResult:
     """消费 collection 返回值，执行两个 substage 并输出现有 TriageReport。
 
@@ -244,6 +340,8 @@ def run_quality_suitability_triage(
         raise TypeError("prepared must be the result of collect_triage_input().")
     prepared = deepcopy(prepared)
     settings = _runtime(runtime_config)
+    control = (run_control if run_control is not None else
+               CodexRunControl(settings["max_codex_processes"])).child()
     output = settings["output_root"]
     if isinstance(prepared, PreparedTriageInput):
         protected_paths = (prepared.workspace.snapshot_root, prepared.workspace.source_dir,
@@ -274,6 +372,7 @@ def run_quality_suitability_triage(
         _write_json(run_dir / "run.json", record)
 
     try:
+        control.raise_if_cancelled()
         update_record()
         _write_json(run_dir / "upstream_license_decision.json", license_decision.model_dump(mode="json"))
         if isinstance(prepared, SkippedTriageInput):
@@ -293,10 +392,10 @@ def run_quality_suitability_triage(
         _write_json(run_dir / "resolved_budget.json", asdict(budget))
         write_paper_materials(prepared, run_dir / "paper_materials.json")
 
-        update_record(phase="research_quality")
-        quality_analyses = _run_quality(prepared, settings, run_dir)
-        update_record(phase="ale_suitability")
-        suitability_analysis = _run_suitability(prepared, quality_analyses, settings, run_dir)
+        quality_analyses, suitability_analysis = _run_analyses(
+            prepared, settings, run_dir, control, update_record,
+        )
+        control.raise_if_cancelled()
 
         update_record(phase="evaluation")
         evaluation = evaluate_triage(
@@ -335,9 +434,10 @@ def run_quality_suitability_triage(
                       can_proceed=result.can_proceed, finished_at=datetime.now(timezone.utc).isoformat())
         return result
     except BaseException as exc:
+        control.cancel()
         try:
             update_record(
-                status="cancelled" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed",
+                status="cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)) else "failed",
                 can_proceed=False, finished_at=datetime.now(timezone.utc).isoformat(),
                 error={"type": type(exc).__name__, "message": str(exc)},
             )
@@ -356,6 +456,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model")
     parser.add_argument("--reasoning-effort", choices=EFFORTS)
     parser.add_argument("--web-search", choices=WEB_SEARCH_MODES)
+    parser.add_argument("--parallel-analyses", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument("--max-workflow-workers", type=int)
+    parser.add_argument("--max-quality-workers", type=int)
+    parser.add_argument("--max-codex-processes", type=int)
     args = parser.parse_args(argv)
     try:
         policy, runtime = load_quality_suitability_triage_config(_path(args.config))

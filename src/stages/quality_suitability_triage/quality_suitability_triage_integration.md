@@ -2,7 +2,9 @@
 
 本文说明 `src/stages/quality_suitability_triage/` 的实际集成过程，按 **contracts → schemas 与结构校验 → connectors → collection → agents → stage 集成、语义校验与 batch** 展开。
 
-实现依据：[`ruihuabunny/ALE-factory`](https://github.com/ruihuabunny/ALE-factory/tree/9c9a246a94a434b71d59af4f7a26c19582b428de)，分支 `quality-suitability-triage`，提交 `9c9a246a94a434b71d59af4f7a26c19582b428de`，查阅日期 2026-09-26。本文依据该提交的代码调用关系；命令示例用于说明入口，未执行真实模型调用。
+本文已随 `reproducibility-analysis` 的并发实现更新（基于 `f259599`）。
+并发配置、依赖边界和运行方式见 [并发执行说明](concurrency.md)。验证使用离线
+集成测试和真实本地子进程，不调用在线模型；实际加速比尚需使用真实任务测量。
 
 ## 1. 阶段目标与处理粒度
 
@@ -29,7 +31,9 @@ flowchart TD
     C --> G{"许可是否 reject？"}
     G -->|是| K["SkippedTriageInput 与运行记录"]
     G -->|否| Q["逐篇 quality agent 与语义校验"]
-    Q --> S["Scope suitability agent 与语义校验"]
+    G -->|否| D["Scope suitability 研究草稿"]
+    Q --> S["Suitability 引用绑定与语义校验"]
+    D --> S
     S --> E["确定性 evaluator"]
     E --> R["组装并校验 TriageReport"]
     R --> H["结合上游许可计算 can_proceed"]
@@ -238,7 +242,7 @@ Collection 不生成 prompt、不调用 LLM、不生成报告。它返回结构�
 | Quality | `src/agents/prompts/quality_suitability_triage/research_quality.md` | `quality_analysis.schema.json` |
 | Suitability | `src/agents/prompts/quality_suitability_triage/ALE_suitability.md` | `suitability_analysis.schema.json` |
 
-`_build_prompt()` 将模板与本次结构化输入拼接。Quality 显式指定当前唯一论文；suitability 接收逐篇分析绑定列表、缺失分析 ID 列表及预算内容。
+`_build_prompt()` 将模板与本次结构化输入拼接。Quality 显式指定当前唯一论文；suitability 的 `draft` 模式仅接收固定范围及材料/预算，`finalize` 模式同时接收草稿和已校验的逐篇分析绑定列表。原有 `full` 模式保留用于串行执行。
 
 当前单份 stage 会依次成功完成全部论文分析后才调用 suitability。虽然 suitability agent 接口可以表达部分分析缺失，stage 并不会在某篇 agent 调用异常时伪造缺失记录并继续运行。
 
@@ -272,8 +276,8 @@ run_quality_suitability_triage(
 3. 若为 `SkippedTriageInput`，保存许可决定与跳过原因，返回 `status="skipped"`，不生成报告。
 4. 保留独立 `expected_input`，校验 policy 和 scope。
 5. 将实际预算转换成 `ResolvedBudget`，保存输入、上游上下文、预算与材料索引。
-6. `_run_quality()` 按 `scope.paper_ids` 逐篇调用 quality agent；保存结构已解析的原始分析，执行语义校验，再绑定 `PaperQualityAnalysis` 并更新累计结果。
-7. `_run_suitability()` 传入全部已校验质量分析和原预算，执行一次 suitability 分析与语义校验。
+6. `_run_analyses()` 并发启动 `_run_quality()` 与 scope suitability 草稿；quality 内按 `max_quality_workers` 有界并发论文，逐篇语义校验，并按 `scope.paper_ids` 原顺序保存绑定列表。
+7. 两路汇合后，将草稿、全部已校验 quality 和原预算交给 suitability finalization，绑定真实组件/步骤 ID 并核验依赖质量的判断，然后执行原有语义校验。`parallel_analyses=false` 时使用原串行 quality → full suitability 路径。
 8. 调用 `evaluate_triage()`，获得确定性聚合结果。
 9. 构造 `TriageReport`，对照独立输入和 evaluator 输出校验最终报告。
 10. 校验通过后写入 `triage_report.json`，更新运行记录并返回结果。
@@ -345,6 +349,7 @@ Suitability agent 接收完整的原始 `budget_profile`；evaluator 接收 `res
 | `quality/0001/analysis.raw.json` | 已通过结构解析、尚待语义校验的质量输出 |
 | `quality/0001/agent/` | 对应模型调用产物 |
 | `quality_analyses.json` | 累计已通过语义校验的论文绑定列表 |
+| `suitability_draft.raw.json`、`suitability_draft/agent/` | 并发研究草稿与轨迹，仅是中间产物 |
 | `suitability_analysis.raw.json`、`suitability_analysis.json` | 语义校验前后的适用性分析 |
 | `suitability/agent/` | 适用性模型调用产物 |
 | `triage_report.json` | 组装并通过最终校验的正式报告 |
@@ -400,10 +405,10 @@ python -m src.stages.quality_suitability_triage.quality_suitability_triage --con
 3. 创建 `quality-suitability-batch-*` 目录，保存有效配置、预算和上游批次原始文件。
 4. 按顺序为每个 workflow 创建 job 目录与独立 scope ID，写入可单独重跑的 `triage_config.yaml`。
 5. 核对批次索引与实际许可文件的决定、workflow 集合；调用 collection 后再次检查许可文件哈希是否变化。
-6. 调用同一套 `collect_triage_input()` 和 `run_quality_suitability_triage()`。
-7. 每项完成、跳过或失败后更新本批次 `batch.json`。
+6. 顺序完成 collection，避免不同 workflow 同时写共享的论文材料缓存；随后按 `max_workflow_workers` 并发调用同一套单份 stage，所有 workflow 共用 `max_codex_processes` 配额。
+7. 每项完成、跳过或失败后，由主线程更新本批次 `batch.json`。`items` 保留输入顺序，各 job 有独立目录和 scope ID。
 
-当前实现是顺序执行，不提供并发调度或自动重试。单项准备/运行异常写入该 job 的 `error.json` 和 `traceback.log` 后继续后续任务；中断则取消批次。全局配置或批次索引错误直接终止。
+并发调度不自动重试。单项准备/运行异常写入该 job 的 `error.json` 和 `traceback.log`，只取消本 workflow 的其余调用，其他 workflow 继续。批次中断先取消共享 runner，再等待线程退出并记录排队项的取消状态。全局配置或批次索引错误直接终止。
 
 批量配置中的四个来源/scope 字段由上游展开生成，应省略或保留 null；不能给 batch 固定填写另一个 workflow 的这四项。可选材料过滤参数会应用到每个 workflow。
 
@@ -417,7 +422,7 @@ python -m src.stages.quality_suitability_triage.batch --config configs/quality_s
 
 批次 `batch.json` 记录各 job 的来源、workflow、scope、配置、运行目录、报告引用、业务决定、跳过原因和错误，并统计：
 
-- `counts`：completed、skipped、failed、cancelled。
+- `counts`：preparing、queued、running、completed、skipped、failed、cancelled。
 - `decision_counts`：正式报告中的 allow、review、reject。
 - `can_proceed_count`：同时满足许可与 triage 准入条件的数量。
 - `upstream_failed_count`：保留的上游失败数量。
@@ -444,7 +449,7 @@ python scripts/manual_checks/manual_check_first_three_stages.py --check-only
 python scripts/manual_checks/manual_check_first_three_stages.py --discovery-run /absolute/path/to/discovery/run.json --license-batch /absolute/path/to/license/batch.json
 ```
 
-该提交中的 manual check 自己循环 workflows 并直接调用 collection 与单份 stage，没有转调新建的 triage batch 入口。它验证的是前三阶段衔接；独立 batch 则提供第三阶段的批量运行入口。
+manual check 的第三阶段调用同一个 triage batch 入口，并用 `result_validator=check_triage` 逐项核对输入绑定、论文顺序、许可状态及落盘报告。YAML 中的并发配置同时作用于 batch 和前三阶段联调。
 
 Manual check 的成功标准也不同：至少产生一份完整报告且无执行/衔接错误即可，合法的 review/reject 不算执行失败。`--check-only` 只检查配置、入口和静态文件可用性。
 
