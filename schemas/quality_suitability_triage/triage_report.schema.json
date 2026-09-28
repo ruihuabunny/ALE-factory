@@ -100,7 +100,7 @@
     },
     "CheckRule": {
       "additionalProperties": false,
-      "description": "一个检查项如何参与准入；不是检查结果。\n\nrequired=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据\n自洽性校验，也不允许伪造 pass。required=True 时：\n- pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。\n- not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，\n  否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。\n- 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。\ndefer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续\n后续分析，不代表已经满足实验执行或任务发布条件。",
+      "description": "一个检查项如何参与准入；不是检查结果。\n\nrequired=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据\n自洽性校验，也不允许伪造 pass。非必查项的 fail/N/A 不阻断准入；\nunknown 在 on_unknown='defer' 时仍生成交接记录，配置为 review 时\n仅保留分析结果。required=True 时：\n- pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。\n- not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，\n  否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。\n- 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。\ndefer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续\n后续分析，不代表已经满足实验执行或任务发布条件。\n\n未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项\n默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用\nreproducibility_analysis，其他情况默认为 None。显式参数始终保留，\n包括显式 defer_to=None；不自洽的组合仍由 policy semantic validation\n报错。none 表示不产生阻断原因，不能作为 DecisionReason 写入报告。\n默认工厂依赖前序字段，required 和 on_unknown 必须保持在依赖项之前。",
       "properties": {
         "required": {
           "default": true,
@@ -108,8 +108,8 @@
           "type": "boolean"
         },
         "on_fail": {
-          "default": "reject",
           "enum": [
+            "none",
             "review",
             "reject"
           ],
@@ -117,7 +117,6 @@
           "type": "string"
         },
         "on_unknown": {
-          "default": "review",
           "enum": [
             "review",
             "defer"
@@ -140,7 +139,6 @@
               "type": "null"
             }
           ],
-          "default": null,
           "title": "Defer To"
         }
       },
@@ -333,6 +331,7 @@
         },
         "action": {
           "enum": [
+            "none",
             "review",
             "reject"
           ],
@@ -883,8 +882,16 @@
         "method_specification": {
           "$ref": "#/$defs/CheckRule"
         },
-        "method_consistency": {
+        "paper_method_vs_implementation": {
           "$ref": "#/$defs/CheckRule"
+        },
+        "paper_method_vs_documentation": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "论文与文档的偏差默认进入复核，不据此直接否定实现。"
+        },
+        "documentation_vs_implementation": {
+          "$ref": "#/$defs/CheckRule",
+          "description": "文档与实现的偏差默认进入复核，不据此直接否定论文方法。"
         },
         "method_rigor": {
           "$ref": "#/$defs/CheckRule"
@@ -920,7 +927,13 @@
         "method_specification": {
           "$ref": "#/$defs/CheckResult"
         },
-        "method_consistency": {
+        "paper_method_vs_implementation": {
+          "$ref": "#/$defs/CheckResult"
+        },
+        "paper_method_vs_documentation": {
+          "$ref": "#/$defs/CheckResult"
+        },
+        "documentation_vs_implementation": {
           "$ref": "#/$defs/CheckResult"
         },
         "method_rigor": {
@@ -939,7 +952,9 @@
         "experiment_id",
         "description",
         "method_specification",
-        "method_consistency",
+        "paper_method_vs_implementation",
+        "paper_method_vs_documentation",
+        "documentation_vs_implementation",
         "method_rigor"
       ],
       "title": "ExperimentSpec",
@@ -1093,8 +1108,18 @@
     },
     "InconsistentExperimentSteps": {
       "additionalProperties": false,
-      "description": "一对有证据的矛盾陈述；允许位于同一步骤的不同位置。",
+      "description": "一对有证据的矛盾陈述，明确归属于一个方法一致性检查。\n\n允许位于同一步骤的不同位置。check_name 指向 ExperimentSpec 的检查\n字段；两侧证据必须对应该关系，文档偏差不能自动否定论文与实现的一致性。\n同一问题若影响多个关系，应分别记录各关系的陈述与证据。",
       "properties": {
+        "check_name": {
+          "description": "这条矛盾对应的 ExperimentSpec 检查字段；只约束该项状态。",
+          "enum": [
+            "paper_method_vs_implementation",
+            "paper_method_vs_documentation",
+            "documentation_vs_implementation"
+          ],
+          "title": "Check Name",
+          "type": "string"
+        },
         "left": {
           "$ref": "#/$defs/ExperimentStatement"
         },
@@ -1108,6 +1133,7 @@
         }
       },
       "required": [
+        "check_name",
         "left",
         "right",
         "reason"
@@ -2070,6 +2096,7 @@
             }
           ],
           "default": null,
+          "description": "在所声明范围、目标硬件和允许的执行方式下有依据成立的资源需求下界。对于 wall_time，允许并发时不能把串行累计耗时直接当作下界；某个执行方案的耗时或一次历史测量也不自动构成下界。无法支持有效下界时为 null。",
           "title": "Lower Bound"
         },
         "upper_bound": {
@@ -2083,6 +2110,7 @@
             }
           ],
           "default": null,
+          "description": "在明确执行方案及其适用条件下有依据成立的资源需求上界。对于 wall_time，须考虑任务依赖、并发限制和资源竞争。未知时为 null；上界超过预算本身不能证明必然超预算。",
           "title": "Upper Bound"
         },
         "basis": {
@@ -2289,6 +2317,7 @@
         "on_disallowed_origin": {
           "default": "reject",
           "enum": [
+            "none",
             "review",
             "reject"
           ],
@@ -2391,6 +2420,7 @@
         "on_insufficient_viable_sequences": {
           "default": "review",
           "enum": [
+            "none",
             "review",
             "reject"
           ],
@@ -2704,7 +2734,7 @@
     },
     "TriagePolicy": {
       "additionalProperties": false,
-      "description": "用户配置的准入规则，不保存具体候选及其核验结果。\n\n结构与语义验证成功后，由 evaluator 按当前范围的最顶层结构应用这些规则：\nexecution_constraints 收到 reject 则整个 workflow 被 reject，\nsuitability 字段内的boardline pass条件是整个 SuitabilityPolicy 内只有 variants 字段被拒绝，其他字段均通过，\n若有 variants 之外的字段遭到拒绝则整个 workflow 被 reject，\nquality 字段要求全部通过核验，否则整个 workflow 被 reject。\n结构合法但必查材料/范围不完整时使用 on_incomplete；缺必填字段或非法\n引用仍属于验证错误，不能通过调整 policy 绕过。",
+      "description": "用户配置的准入规则，不保存具体候选及其核验结果。\n\n结构与语义验证成功后，由 evaluator 按当前范围的最顶层结构应用规则以CheckRule为准。",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -2741,6 +2771,7 @@
         "on_incomplete": {
           "default": "review",
           "enum": [
+            "none",
             "review",
             "reject"
           ],

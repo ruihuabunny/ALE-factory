@@ -102,8 +102,24 @@ class ResourceEstimate(ContractModel):
     phase: ExecutionPhase
     resource: Literal["cpu_cores", "memory", "disk", "wall_time"]
     unit: Literal["cores", "GiB", "seconds"]
-    lower_bound: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    upper_bound: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    lower_bound: float | None = Field(
+        default=None,
+        ge=0,
+        allow_inf_nan=False,
+        description=(
+            "在所声明范围、目标硬件和允许的执行方式下有依据成立的资源需求下界。"
+            "对于 wall_time，允许并发时不能把串行累计耗时直接当作下界；"
+            "某个执行方案的耗时或一次历史测量也不自动构成下界。"
+            "无法支持有效下界时为 null。"))
+    upper_bound: float | None = Field(
+        default=None,
+        ge=0,
+        allow_inf_nan=False,
+        description=(
+            "在明确执行方案及其适用条件下有依据成立的资源需求上界。"
+            "对于 wall_time，须考虑任务依赖、并发限制和资源竞争。"
+            "未知时为 null；上界超过预算本身不能证明必然超预算。"
+        ))
     basis: NonEmptyStr
     component_refs: list[ComponentRef] = Field(default_factory=list)
     evidence: list[EvidenceRef] = Field(default_factory=list)

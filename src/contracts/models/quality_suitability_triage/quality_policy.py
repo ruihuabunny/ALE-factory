@@ -70,7 +70,15 @@ class ExperimentPolicy(ContractModel):
     """应用到每个范围内的 ExperimentSpec；不配置某个具体实验的内容。"""
 
     method_specification: CheckRule = Field(default_factory=CheckRule)
-    method_consistency: CheckRule = Field(default_factory=CheckRule)
+    paper_method_vs_implementation: CheckRule = Field(default_factory=CheckRule)
+    paper_method_vs_documentation: CheckRule = Field(
+        default_factory=lambda: CheckRule(on_fail="review"),
+        description="论文与文档的偏差默认进入复核，不据此直接否定实现。",
+    )
+    documentation_vs_implementation: CheckRule = Field(
+        default_factory=lambda: CheckRule(on_fail="review"),
+        description="文档与实现的偏差默认进入复核，不据此直接否定论文方法。",
+    )
     method_rigor: CheckRule = Field(default_factory=CheckRule)
     experiment_method: ExperimentStepPolicy = Field(
         default_factory=ExperimentStepPolicy
@@ -184,7 +192,9 @@ QUALITY_CHECK_PATHS: dict[str, str] = {
     "source_reliability.implementation_origin_check":
         "source_reliability.implementation_origin_check",
     "experiments.method_specification": "experiments[*].method_specification",
-    "experiments.method_consistency": "experiments[*].method_consistency",
+    "experiments.paper_method_vs_implementation": "experiments[*].paper_method_vs_implementation",
+    "experiments.paper_method_vs_documentation": "experiments[*].paper_method_vs_documentation",
+    "experiments.documentation_vs_implementation": "experiments[*].documentation_vs_implementation",
     "experiments.method_rigor": "experiments[*].method_rigor",
     "experiments.experiment_method.specification_check":
         "experiments[*].experiment_method[*].specification_check",

@@ -2,7 +2,7 @@
 
 一份任务 = 固定 manifest + 该 manifest 内的一组 workflow IDs。
 None 表示选择该 manifest 的全部候选 workflows；显式空列表是错误。
-每份任务单独分析和决策，单份失败不终止后续任务。首版顺序执行。
+每份任务单独分析和决策，单份失败不终止其他任务；按 job 并发，主线程汇总。
 """
 
 from __future__ import annotations
@@ -11,6 +11,8 @@ import argparse
 import json
 import tempfile
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +21,7 @@ from typing import Any
 import yaml
 
 from ...config.config_loader import load_license_gate_config
+from ...runtime.codex_runner import CodexRunCancelled, CodexRunControl
 from ...contracts.models.repo_discovery.repo_discovery_analysis import RepoManifest
 from . import license_gate as single
 
@@ -66,6 +69,9 @@ def run_license_gate_batch(
     model: str | None = None,
     reasoning_effort: str | None = None,
     verification_provider: single.VerificationProvider | None = None,
+    max_job_workers: int | None = None,
+    max_codex_processes: int | None = None,
+    run_control: CodexRunControl | None = None,
 ) -> dict[str, Any]:
     """为每个任务调用 run_license_gate，逐项保存 batch.json。
 
@@ -79,13 +85,18 @@ def run_license_gate_batch(
     runtime = single._runtime(raw_runtime, {
         "output_root": output_root, "timeout_s": timeout_s,
         "model": model, "reasoning_effort": reasoning_effort,
+        "max_job_workers": max_job_workers, "max_codex_processes": max_codex_processes,
     })
     root = Path(runtime["output_root"])
+    control = (run_control if run_control is not None else
+               CodexRunControl(runtime["max_codex_processes"])).child()
+    control.raise_if_cancelled()
 
     # 先读取任务范围。损坏的 manifest 留作单份错误；在任何落盘之前，
     # 检查批次输出目录不会位于能够解析的目标快照内。
     prepared = []
     for job in jobs:
+        control.raise_if_cancelled()
         ref = str(job.manifest_path)
         ids = None if job.workflow_ids is None else list(job.workflow_ids)
         error = None
@@ -122,47 +133,92 @@ def run_license_gate_batch(
     }
     report_path = batch_dir / "batch.json"
     single._write_json(report_path, report)
+    # 共用的自定义核验回调仍串行调用；模型与独立 stage 可以并发。
+    provider_lock = Lock()
+
+    def verify(info, policy):
+        with provider_lock:
+            control.raise_if_cancelled()
+            return verification_provider(info, policy)
+
+    def process(item):
+        item = {**item, "status": "running"}  # worker 独占此副本及 job_dir。
+        job_dir = Path(item["output_root"])
+        if item["error"] is None:
+            try:
+                control.raise_if_cancelled()
+                decision = single.run_license_gate(
+                    config_snapshot, item["manifest_ref"], workflow_ids=item["workflow_ids"],
+                    output_root=job_dir,
+                    verification_provider=verify if verification_provider is not None else None,
+                    run_control=control.child(),
+                )
+                result_path = job_dir / "decision.json"
+                single._write_json(result_path, decision.model_dump(mode="json"))
+                item.update(status="completed", decision=decision.decision, decision_ref=str(result_path))
+            except CodexRunCancelled as exc:
+                item.update(status="cancelled", error=_error(exc))
+                return item
+            except Exception as exc:
+                item["error"] = _error(exc)
+        if item["error"] is not None:
+            item["status"] = "failed"
+            single._write_json(job_dir / "error.json", item["error"])
+        return item
+
+    def refresh_counts():
+        report["counts"] = {key: 0 for key in ("allow", "review", "reject", "failed")}
+        for item in report["items"]:
+            if item["status"] == "completed":
+                report["counts"][item["decision"]] += 1
+            elif item["status"] == "failed":
+                report["counts"]["failed"] += 1
+
+    futures = {}
+    pool = None
     try:
         for index, (ref, ids, error) in enumerate(prepared, start=1):
             job_dir = batch_dir / f"job-{index:04d}"
             job_dir.mkdir()
-            item: dict[str, Any] = {
+            report["items"].append({
                 "job_id": f"job-{index:04d}", "manifest_ref": ref,
-                "workflow_ids": ids, "status": "running", "decision": None,
+                "workflow_ids": ids, "status": "queued", "decision": None,
                 "output_root": str(job_dir), "decision_ref": None, "error": error,
-            }
-            report["items"].append(item)
+            })
+        single._write_json(report_path, report)
+        pool = ThreadPoolExecutor(max_workers=runtime["max_job_workers"], thread_name_prefix="license-job")
+        for index, item in enumerate(report["items"]):
+            control.raise_if_cancelled()
+            futures[pool.submit(process, item)] = index
+        for future in as_completed(futures):
+            report["items"][futures[future]] = future.result()
+            refresh_counts()
             single._write_json(report_path, report)
-            if error is None:
-                try:
-                    decision = single.run_license_gate(
-                        config_snapshot, ref, workflow_ids=ids,
-                        output_root=job_dir, verification_provider=verification_provider,
-                    )
-                    # 固定的结果入口，便于后续 stage 直接读取。
-                    # 单份 stage 的完整运行记录仍保留在本任务目录内。
-                    result_path = job_dir / "decision.json"
-                    single._write_json(result_path, decision.model_dump(mode="json"))
-                    item.update(status="completed", decision=decision.decision,
-                                decision_ref=str(result_path))
-                    report["counts"][decision.decision] += 1
-                except Exception as exc:
-                    item["error"] = _error(exc)
-            if item["error"] is not None:
-                item["status"] = "failed"
-                report["counts"]["failed"] += 1
-                single._write_json(job_dir / "error.json", item["error"])
-            single._write_json(report_path, report)
+            control.raise_if_cancelled()
         failures = report["counts"]["failed"]
         report["status"] = ("failed" if failures == len(prepared) else "partial") if failures else "completed"
         return report
-    except (KeyboardInterrupt, SystemExit):
+    except (CodexRunCancelled, KeyboardInterrupt, SystemExit):
+        control.cancel()
         report["status"] = "cancelled"
         raise
-    except Exception:
+    except BaseException:
+        control.cancel()
         report["status"] = "failed"
         raise
     finally:
+        # 必须先取消，再 shutdown；否则 Ctrl+C 会等模型自然超时。
+        if pool is not None:
+            pool.shutdown(wait=True, cancel_futures=True)
+        for future, index in futures.items():
+            if future.cancelled():
+                report["items"][index]["status"] = "cancelled"
+            elif future.exception() is None:
+                report["items"][index] = future.result()
+        for item in report["items"]:
+            if item["status"] in {"queued", "running"}:
+                item["status"] = "cancelled"
+        refresh_counts()
         report["finished_at"] = datetime.now(timezone.utc).isoformat()
         single._write_json(report_path, report)
 
@@ -172,6 +228,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", type=Path, default=single.PROJECT_ROOT / "configs/license_gate.yaml")
     parser.add_argument("--discovery-run", type=Path, default=None, help="Path to repo discovery run.json")
     parser.add_argument("--output-root", type=Path, default=None)
+    parser.add_argument("--max-job-workers", type=int, default=None)
+    parser.add_argument("--max-codex-processes", type=int, default=None)
     parser.add_argument("--timeout-s", type=float, default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument("--reasoning-effort", choices=single.EFFORTS, default=None)
@@ -195,6 +253,7 @@ def main(argv: list[str] | None = None) -> int:
             config_path, jobs_from_discovery_run(discovery_run),
             output_root=args.output_root, timeout_s=args.timeout_s,
             model=args.model, reasoning_effort=args.reasoning_effort,
+            max_job_workers=args.max_job_workers, max_codex_processes=args.max_codex_processes,
         )
     except Exception as exc:
         parser.exit(1, f"License gate batch failed: {exc}\n")

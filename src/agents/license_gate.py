@@ -15,7 +15,7 @@ from ..contracts.models.license_gate.common import (
     LicenseInfo,
 )
 from ..contracts.models.repo_discovery.repo_discovery_analysis import RepoManifest
-from ..runtime.codex_runner import run_codex
+from ..runtime.codex_runner import CodexRunControl, run_codex
 
 
 
@@ -33,6 +33,7 @@ def analyze_license(
     reasoning_effort: Literal[
         "minimal", "low", "medium", "high", "xhigh", "max", "ultra"
     ] | None = "max",
+    run_control: CodexRunControl | None = None,
 ) -> LicenseInfo:
     """分析固定仓库快照及所选 workflows 关联材料的许可信息。
 
@@ -83,6 +84,7 @@ def analyze_license(
     # 4. 复用通用 runner：调用 Codex、记录轨迹，并校验输出结构。
     result_path = run_codex(
         prompt=prompt,
+        run_control=run_control,
         schema_path=schema_path,
         workspace=workspace,
         run_dir=run_dir,
