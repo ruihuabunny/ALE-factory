@@ -37,7 +37,7 @@
 - `source_reliability.source_traceability.repo` 完整沿用 `manifest.repo_identity`。
 - 已登记数据集的 `dataset_id` 和 `dataset` 沿用当前 scope 中对应的上游 ID 与 `dataset_identity`。
 - `assessment_scope` 说明固定 workflow、当前论文提供的方法依据或需要复现的具体结果，以及本轮静态核验边界；既不能删除困难目标，也不能自动扩展为复现整篇论文。当前目标所需但材料实际未覆盖的部分写入相应检查和顶层 `coverage`。
-- 本轮分配实验、评估、步骤和证据的局部 ID；不能重造上游身份。
+- 本轮分配实验、评估、步骤的局部 ID；证据填写非空临时标签，最终证据 ID 由 stage 规范化；不能重造上游身份。
 
 新增事实或身份疑点写入相关 `CheckResult.reason`、`evidence` 和 `pending_checks`，不静默修改固定身份。若发现未登记的必要数据集，可以使用 `DatasetTraceability.dataset_id=null` 并记录实际可确认的 `DatasetIdentity`；不能编造 manifest ID，也不能声称数据覆盖已完成。相关新材料、用途或身份修正交由调用方处理，原许可结论不会自动扩展。
 
@@ -185,7 +185,7 @@
 
 | 字段 | 填写规则 |
 | --- | --- |
-| `evidence_id` | 本份分析内稳定、非空的局部证据 ID |
+| `evidence_id` | 非空临时标签；最终编号由 stage 根据证据内容生成，不需要自行计算哈希 |
 | `location` | 实际材料的快照相对路径及具体位置，或真实 URL 加章节、页码等定位 |
 | `summary` | 证据内容及其支持的具体判断；推断需说明材料依据与适用条件 |
 | `basis` | `observed` 表示直接观察；`declared` 表示来源声明；`inferred` 表示基于材料的推断 |
@@ -195,7 +195,7 @@
 
 每个证据字段嵌入完整对象，不使用只含 ID 的替代对象，不增加顶层证据注册表。license gate 的证据使用另一种结构；不要复制其中的 `quote` 字段，也不要添加 `url`、`path`、`line_start` 等 schema 外字段。定位信息统一放入 `location`。
 
-同一证据列表内 `evidence_id` 不重复；同一 ID 在本份分析的不同位置复用时，五个字段完全一致。证据内容或推断不同则使用不同 ID。不要伪造路径、行号、URL、版本或工具观察。
+`evidence_id` 是临时标签，不用于替代证据内容或建立其他对象引用。stage 保存原始输出后，按调用方命名空间及 `location`、`summary`、`basis`、`source_version` 四个字段生成确定性 ID，并去除同一列表内完全相同的证据记录。四个字段不同的记录分别保留；同一来源上的不同判断也应完整写出。规范化不修复缺失证据或错误判断。不要伪造路径、行号、URL、版本或工具观察。
 
 `experiment_id` 和 `evaluation_id` 各自在本份分析内唯一；`experiment_step_id` 在全部实验中唯一，`evaluation_step_id` 在全部评估中唯一。可使用 `exp_1.step_1`、`eval_1.step_1` 等前缀。实验步骤、评估步骤和组件 ID 属于不同引用层级；只引用真实存在的对应对象。
 

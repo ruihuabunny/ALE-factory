@@ -38,7 +38,14 @@ class DiscoverySpec(ContractModel):
 class EvidenceRef(ContractModel):
     """可定位的仓库、论文、数据集或外部材料证据。"""
 
-    evidence_id: str = Field(min_length=1)
+    evidence_id: str = Field(
+        min_length=1,
+        description=(
+            "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage "
+            "会在保存原始输出后按命名空间和完整证据内容生成最终 ID；"
+            "此时 agent 填写非空临时标签即可。"
+        ),
+    )
     location: str = Field(
         min_length=1,
         description="源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",

@@ -333,6 +333,7 @@
       "description": "可定位的仓库、论文、数据集或外部材料证据。",
       "properties": {
         "evidence_id": {
+          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
           "minLength": 1,
           "title": "Evidence Id",
           "type": "string"
