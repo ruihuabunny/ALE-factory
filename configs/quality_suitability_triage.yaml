@@ -11,6 +11,41 @@ quality:
   min_evaluations: 1
   source_reliability:
     allowed_implementation_origins: [author, third_party, mixed]
+  experiments:
+    paper_method_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    paper_method_vs_documentation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    documentation_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    method_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+  evaluations:
+    evaluation_consistency:
+      required: true
+      on_fail: review
+      on_unknown: review
+    design_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+    evaluation_method:
+      evaluation_step_rigor:
+        required: true
+        on_fail: review
+        on_unknown: review
+  experiment_evaluation_alignments:
+      required: true
+      on_fail: review
+      on_unknown: review
 
 suitability:
   min_viable_sequences: 1
