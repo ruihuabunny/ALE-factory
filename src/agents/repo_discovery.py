@@ -21,7 +21,7 @@ from ..contracts.models.repo_discovery import (
     RepoIdentity,
     RepoSearchCandidate,
 )
-from ..runtime.codex_runner import run_codex
+from ..runtime.codex_runner import CodexRunControl, run_codex
 
 
 def search_repository(
@@ -32,7 +32,9 @@ def search_repository(
     prompt_path: Path,
     schema_path: Path,
     model: str | None = "gpt-6-sol",
-    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "medium"
+    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "medium",
+    *,
+    run_control: CodexRunControl | None = None,
 ) -> RepoDiscoverySearchResult:
     # 1. 读取 Markdown 文件，得到任务指令文本
     instructions = prompt_path.read_text(encoding="utf-8")
@@ -50,6 +52,7 @@ def search_repository(
     # 3. 调用 runner 执行搜索，得到结果文件的路径
     result_path = run_codex(
         prompt=prompt,
+        run_control=run_control,
         schema_path=schema_path,
         workspace=workspace,
         run_dir=run_dir,
@@ -81,7 +84,8 @@ def analyze_repository(
     schema_path: Path,
     search_candidate: RepoSearchCandidate | None = None,
     model: str | None = "gpt-6-sol",
-    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "xhigh"
+    reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "xhigh",
+    run_control: CodexRunControl | None = None,
 ) -> RepoDiscoveryAnalysis:
     """分析一个固定版本的仓库源码快照。
 
@@ -134,6 +138,7 @@ def analyze_repository(
     # 4. 在源码快照目录执行静态分析，日志由 runner 写入 run_dir。
     result_path = run_codex(
         prompt=prompt,
+        run_control=run_control,
         schema_path=schema_path,
         workspace=workspace,
         run_dir=run_dir,
@@ -153,3 +158,4 @@ def analyze_repository(
     result = RepoDiscoveryAnalysis.model_validate_json(result_json)
 
     return result
+

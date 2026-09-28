@@ -333,6 +333,7 @@
       "description": "可定位的仓库、论文、数据集或外部材料证据。",
       "properties": {
         "evidence_id": {
+          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
           "minLength": 1,
           "title": "Evidence Id",
           "type": "string"
@@ -432,7 +433,13 @@
         "method_specification": {
           "$ref": "#/$defs/CheckResult"
         },
-        "method_consistency": {
+        "paper_method_vs_implementation": {
+          "$ref": "#/$defs/CheckResult"
+        },
+        "paper_method_vs_documentation": {
+          "$ref": "#/$defs/CheckResult"
+        },
+        "documentation_vs_implementation": {
           "$ref": "#/$defs/CheckResult"
         },
         "method_rigor": {
@@ -451,7 +458,9 @@
         "experiment_id",
         "description",
         "method_specification",
-        "method_consistency",
+        "paper_method_vs_implementation",
+        "paper_method_vs_documentation",
+        "documentation_vs_implementation",
         "method_rigor"
       ],
       "title": "ExperimentSpec",
@@ -594,8 +603,18 @@
     },
     "InconsistentExperimentSteps": {
       "additionalProperties": false,
-      "description": "一对有证据的矛盾陈述；允许位于同一步骤的不同位置。",
+      "description": "一对有证据的矛盾陈述，明确归属于一个方法一致性检查。\n\n允许位于同一步骤的不同位置。check_name 指向 ExperimentSpec 的检查\n字段；两侧证据必须对应该关系，文档偏差不能自动否定论文与实现的一致性。\n同一问题若影响多个关系，应分别记录各关系的陈述与证据。",
       "properties": {
+        "check_name": {
+          "description": "这条矛盾对应的 ExperimentSpec 检查字段；只约束该项状态。",
+          "enum": [
+            "paper_method_vs_implementation",
+            "paper_method_vs_documentation",
+            "documentation_vs_implementation"
+          ],
+          "title": "Check Name",
+          "type": "string"
+        },
         "left": {
           "$ref": "#/$defs/ExperimentStatement"
         },
@@ -609,6 +628,7 @@
         }
       },
       "required": [
+        "check_name",
         "left",
         "right",
         "reason"

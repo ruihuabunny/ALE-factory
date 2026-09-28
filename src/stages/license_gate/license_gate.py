@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from ...agents.license_gate import analyze_license
+from ...runtime.codex_runner import CodexRunCancelled, CodexRunControl
 from ...contracts.models.license_gate.common import (
     LicenseGateDecision, LicenseGatePolicy, LicenseInfo, ObligationHandling,
 )
@@ -33,6 +34,8 @@ RUNTIME_DEFAULTS = {
     "timeout_s": 900,
     "model": "gpt-6-sol",
     "reasoning_effort": "max",
+    "max_job_workers": 2,
+    "max_codex_processes": 4,
 }
 EFFORTS = ("minimal", "low", "medium", "high", "xhigh", "max", "ultra")
 VerificationProvider = Callable[
@@ -72,6 +75,10 @@ def _runtime(raw: dict[str, Any], overrides: dict[str, Any]) -> dict[str, Any]:
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("timeout_s must be a finite positive number")
     result["timeout_s"] = timeout
+    for key in ("max_job_workers", "max_codex_processes"):
+        value = result[key]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"{key} must be a positive integer")
     if result["reasoning_effort"] not in EFFORTS:
         raise ValueError(f"reasoning_effort must be one of {EFFORTS}")
     if not isinstance(result["model"], str) or not result["model"].strip():
@@ -92,6 +99,7 @@ def run_license_gate(
     model: str | None = None,
     reasoning_effort: str | None = None,
     verification_provider: VerificationProvider | None = None,
+    run_control: CodexRunControl | None = None,
 ) -> LicenseGateDecision:
     """配置/connector -> agent -> evaluator -> 保存决定。
 
@@ -106,10 +114,14 @@ def run_license_gate(
         _path(manifest_path, exists=True),
         workflow_ids=workflow_ids,
     )
+    runtime_config.pop("discovery_run", None)  # batch 输入路径不属于单份执行参数。
     runtime = _runtime(runtime_config, {
         "output_root": output_root, "timeout_s": timeout_s,
         "model": model, "reasoning_effort": reasoning_effort,
     })
+    control = (run_control if run_control is not None else
+               CodexRunControl(runtime["max_codex_processes"])).child()
+    control.raise_if_cancelled()
     # 复用 repo-discovery 固定的本地快照；不重新解析分支或下载最新版本。
     if "://" in manifest.snapshot_ref:
         raise ValueError("This stage expects a materialized local snapshot_ref")
@@ -145,8 +157,9 @@ def run_license_gate(
             workspace=workspace, run_dir=stage_dir / "analysis",
             timeout_s=runtime["timeout_s"], prompt_path=PROMPT_PATH,
             schema_path=SCHEMA_PATH, model=runtime["model"],
-            reasoning_effort=runtime["reasoning_effort"],
+            reasoning_effort=runtime["reasoning_effort"], run_control=control,
         )
+        control.raise_if_cancelled()
         # 尚未通过业务校验的分析单独标注，便于定位错误。
         _write_json(stage_dir / "license_info.raw.json", info.model_dump(mode="json"))
         validate_license_info_semantics(info, expected_input=expected_input)
@@ -171,6 +184,10 @@ def run_license_gate(
         record.update(status="completed", decision=decision.decision,
                       result_path=str(stage_dir / "license_gate_decision.json"))
         return decision
+    except (CodexRunCancelled, KeyboardInterrupt, SystemExit):
+        control.cancel()
+        record["status"] = "cancelled"
+        raise
     except Exception as exc:
         record.update(status="failed", error={"type": type(exc).__name__, "message": str(exc)})
         raise

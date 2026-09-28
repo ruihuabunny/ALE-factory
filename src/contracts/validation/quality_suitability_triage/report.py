@@ -178,7 +178,7 @@ def _blocking_action(target: _Target, expected_input: TriageInput) -> str | None
     if not rule.required:
         return None
     if status == "fail":
-        return rule.on_fail
+        return None if rule.on_fail == "none" else rule.on_fail
     if status == "unknown" and rule.on_unknown == "review":
         return "review"
     if status == "not_applicable" and not rule.allow_not_applicable:
@@ -271,6 +271,9 @@ def _check_decision(
     known_checks.update(f"suitability.{key}" for key in SUITABILITY_CHECK_PATHS)
     for i, reason in enumerate(reasons):
         location = f"{path}.decision_reasons[{i}]"
+        if reason.action == "none":
+            issues.append(f"{location}.action: none is non-blocking and must not be a decision reason")
+            continue
         if reason.policy_path in _PARAMETER_PATHS:
             _parameter_reason(reason, parent, report, expected_input, targets, location, issues)
             continue
@@ -307,7 +310,7 @@ def _check_deferrals(
         if not matches:
             issues.append(f"{path}: cannot resolve check_path/paper_id/object_ids")
         elif not any(
-            target.check.status == "unknown" and target.rule.required
+            target.check.status == "unknown"
             and target.rule.on_unknown == "defer"
             and target.rule.defer_to == record.responsible_stage
             for target in matches
@@ -376,3 +379,4 @@ def validate_triage_report_semantics(
 
 
 __all__ = ["TriageEvaluation", "validate_triage_report_semantics"]
+

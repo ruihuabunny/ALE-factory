@@ -19,8 +19,8 @@
 接口分工
 --------
 main：解析命令行、加载配置、创建本次目录、调用 discover。
-discover：搜索一次、遍历候选、记录整批运行状态，返回成功的 list[RepoManifest]。
-_process_candidate：处理一个候选；私有函数，仅供本模块使用。
+discover：搜索一次、顺序核实身份并去重、并发处理候选，返回成功的 list[RepoManifest]。
+_identify_candidate：顺序核实身份并去重；_process_candidate：并发处理已准入候选。
 agents：组装 prompt，调用 runtime，将 JSON 解析成已有 contract。
 integrations：获取 GitHub 的客观数据；collection：URL 解析、解压、文件清单。
 contracts：定义数据结构；contracts/.../run.py 只导出 schema / 校验 JSON。
@@ -48,6 +48,7 @@ manual_check_repo_discovery_analysis.py 中的 URL 解析、解压和快照目�
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import json
 import logging
@@ -65,6 +66,7 @@ from ...contracts.models.repo_discovery import (
 )
 from ...contracts.models.repo_discovery.run import export_schemas
 from ...integrations.github import GitHubClient
+from ...runtime.codex_runner import CodexRunCancelled, CodexRunControl
 from .collection import (
     collect_snapshot_files, extract_snapshot, parse_github_repository,
     resolve_snapshot_root,
@@ -82,6 +84,8 @@ PROMPT_ROOT = PROJECT_ROOT / "src/agents/prompts/repo_discovery"
 ReasoningEffort = Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
 DEFAULT_MODEL = "gpt-6-sol"
 DEFAULT_TIMEOUT_S = 900
+DEFAULT_REPO_WORKERS = 2
+DEFAULT_CODEX_PROCESSES = 4
 DEFAULT_SEARCH_EFFORT: ReasoningEffort = "medium"
 DEFAULT_ANALYSIS_EFFORT: ReasoningEffort = "xhigh"
 
@@ -100,26 +104,12 @@ def _error(exc: Exception) -> dict[str, str]:
     return error
 
 
-def _process_candidate(
-    candidate: RepoSearchCandidate,
-    *,
-    spec: DiscoverySpec,
-    client: GitHubClient,
-    stage_dir: Path,
-    snapshot_dir: Path,
-    candidate_dir: Path,
-    record: dict[str, Any],
-    seen_urls: set[tuple[str, str]],
-    seen_ids: set[str],
-    timeout_s: float,
-    model: str | None,
-    reasoning_effort: ReasoningEffort | None,
-) -> RepoManifest | None:
-    """处理一个候选，更新该候选的记录；重复项返回 None，失败交由 discover 记录。
-
-    这里不新建 agent 或客户端，只调用已有接口。参数全部来自本次批量运行。
-    seen_urls / seen_ids 在当前批次内共享，用于按 URL 和稳定 repository ID 去重。
-    """
+def _identify_candidate(
+    candidate: RepoSearchCandidate, *, client: GitHubClient,
+    candidate_dir: Path, record: dict[str, Any],
+    seen_urls: set[tuple[str, str]], seen_ids: set[str],
+) -> tuple[RepoIdentity, str] | None:
+    """只在调度线程调用；保持候选顺序、去重及 max_candidates 计数语义。"""
     record["step"] = "identity"
     owner, repo = parse_github_repository(str(candidate.repo_url))
     normalized_url = (owner.lower(), repo.lower())
@@ -141,10 +131,31 @@ def _process_candidate(
         return None
     seen_ids.add(identity.source_id)
 
+    return identity, metadata["default_branch"]
+
+
+def _process_candidate(
+    candidate: RepoSearchCandidate,
+    *,
+    spec: DiscoverySpec,
+    client: GitHubClient,
+    identity: RepoIdentity,
+    default_branch: str,
+    stage_dir: Path,
+    snapshot_dir: Path,
+    candidate_dir: Path,
+    record: dict[str, Any],
+    timeout_s: float,
+    model: str | None,
+    reasoning_effort: ReasoningEffort | None,
+    run_control: CodexRunControl,
+) -> RepoManifest:
+    """处理已核实身份的候选；record 为 worker 私有副本，目录按候选隔离。"""
+    run_control.raise_if_cancelled()
     # 2. 固定版本，再下载这一版本。解压直接复用 collection.py。
     record["step"] = "resolve_commit"
     commit_sha = client.resolve_commit(
-        identity.owner, identity.name, ref=f"heads/{metadata['default_branch']}",
+        identity.owner, identity.name, ref=f"heads/{default_branch}",
     )
     record["commit_sha"] = commit_sha
     snapshot_dir.mkdir()
@@ -159,6 +170,7 @@ def _process_candidate(
         identity.owner, identity.name, commit_sha=commit_sha,
         destination=snapshot_dir / "snapshot.tar.gz",
     )
+    run_control.raise_if_cancelled()
     record["step"] = "extract_snapshot"
     source_dir = extract_snapshot(archive, snapshot_dir / "snapshot")
     snapshot.update(archive_path=str(archive), workspace=str(source_dir))
@@ -167,6 +179,7 @@ def _process_candidate(
     # 3. 确定性采集只列文件名；理解源码和论文的工作交给已有 analysis agent。
     record["step"] = "collect_snapshot"
     collection = collect_snapshot_files(source_dir)
+    run_control.raise_if_cancelled()
     record["step"] = "analysis"
     LOGGER.info("Analyzing %s at %s", identity.repo_url, commit_sha)
     analysis = analyze_repository(
@@ -175,7 +188,7 @@ def _process_candidate(
         search_candidate=candidate,
         prompt_path=PROMPT_ROOT / "repo_discovery_analysis.md",
         schema_path=stage_dir / "schemas/repo_discovery/repo_discovery_analysis.schema.json",
-        model=model, reasoning_effort=reasoning_effort,
+        model=model, reasoning_effort=reasoning_effort, run_control=run_control,
     )
     # 新增：检查跨对象的一致性。
     validate_analysis_semantics(analysis)
@@ -206,6 +219,9 @@ def discover(
     analysis_model: str | None = DEFAULT_MODEL,
     search_reasoning_effort: ReasoningEffort | None = DEFAULT_SEARCH_EFFORT,
     analysis_reasoning_effort: ReasoningEffort | None = DEFAULT_ANALYSIS_EFFORT,
+    max_repo_workers: int = DEFAULT_REPO_WORKERS,
+    max_codex_processes: int = DEFAULT_CODEX_PROCESSES,
+    run_control: CodexRunControl | None = None,
 ) -> list[RepoManifest]:
     """公开 Python 接口：串联现有包，返回成功的仓库档案。
 
@@ -216,6 +232,11 @@ def discover(
     """
     if not math.isfinite(timeout_s) or timeout_s <= 0:
         raise ValueError("timeout_s must be a finite positive number")
+    for name, value in (("max_repo_workers", max_repo_workers), ("max_codex_processes", max_codex_processes)):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    control = (run_control if run_control is not None else CodexRunControl(max_codex_processes)).child()
+    control.raise_if_cancelled()
     allowed_efforts = get_args(ReasoningEffort)
     for effort in (search_reasoning_effort, analysis_reasoning_effort):
         if effort is not None and effort not in allowed_efforts:
@@ -239,6 +260,7 @@ def discover(
         "timeout_s": timeout_s, "search_model": search_model, "analysis_model": analysis_model,
         "search_reasoning_effort": search_reasoning_effort,
         "analysis_reasoning_effort": analysis_reasoning_effort, "candidates": [],
+        "max_repo_workers": max_repo_workers, "max_codex_processes": max_codex_processes,
     }
     _write_json(run_path, record)
     LOGGER.info("Repo discovery run: %s", stage_dir)
@@ -255,7 +277,7 @@ def discover(
                 spec=spec, workspace=workspace, run_dir=stage_dir / "search", timeout_s=timeout_s,
                 prompt_path=PROMPT_ROOT / "repo_discovery_search.md",
                 schema_path=stage_dir / "schemas/repo_discovery/repo_discovery_search.schema.json",
-                model=search_model, reasoning_effort=search_reasoning_effort,
+                model=search_model, reasoning_effort=search_reasoning_effort, run_control=control.child(),
             )
         elif isinstance(search_result, Path):
             search_path = search_result.expanduser().resolve(strict=True)
@@ -263,43 +285,104 @@ def discover(
             search_result = RepoDiscoverySearchResult.model_validate_json(search_path.read_bytes())
         _write_json(stage_dir / "search_result.json", search_result.model_dump(mode="json"))
 
-        # C. 整批共用一个 GitHubClient；每个候选有独立的记录、归档和 analysis 日志。
+        # C1. 身份核实、去重、名额分配只在主线程完成。
         if search_result.candidates:
             snapshot_root.mkdir(parents=True, exist_ok=True)
             snapshot_run_dir = Path(tempfile.mkdtemp(prefix=f"{stage_dir.name}-", dir=snapshot_root))
             record["snapshot_run_dir"] = str(snapshot_run_dir)
+            # 底层 httpx.Client 支持线程共享；全部 workers 退出后才 close。
             client = GitHubClient(token=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
             seen_urls: set[tuple[str, str]] = set()
             seen_ids: set[str] = set()
+            prepared = []
             for index, candidate in enumerate(search_result.candidates, start=1):
-                candidate_record: dict[str, Any] = {"repo_url": str(candidate.repo_url), "status": "running"}
-                record["candidates"].append(candidate_record)
+                control.raise_if_cancelled()
+                item: dict[str, Any] = {"repo_url": str(candidate.repo_url), "status": "running"}
+                record["candidates"].append(item)
                 if len(seen_ids) >= spec.max_candidates:
-                    candidate_record.update(status="skipped", reason="max_candidates")
+                    item.update(status="skipped", reason="max_candidates")
                     continue
                 candidate_dir = stage_dir / "candidates" / f"{index:04d}"
-                candidate_record.update(artifact_dir=str(candidate_dir), step="prepare_candidate")
+                item.update(artifact_dir=str(candidate_dir), step="prepare_candidate")
                 try:
                     _write_json(run_path, record)
                     candidate_dir.mkdir(parents=True)
                     _write_json(candidate_dir / "search_candidate.json", candidate.model_dump(mode="json"))
-                    manifest = _process_candidate(
-                        candidate, spec=spec, client=client, stage_dir=stage_dir,
-                        snapshot_dir=snapshot_run_dir / f"{index:04d}", candidate_dir=candidate_dir,
-                        record=candidate_record, seen_urls=seen_urls, seen_ids=seen_ids,
-                        timeout_s=timeout_s, model=analysis_model, reasoning_effort=analysis_reasoning_effort,
+                    identified = _identify_candidate(
+                        candidate, client=client, candidate_dir=candidate_dir, record=item,
+                        seen_urls=seen_urls, seen_ids=seen_ids,
                     )
-                    if manifest is not None:
-                        manifests.append(manifest)
+                    if identified is not None:
+                        identity, default_branch = identified
+                        item["status"] = "queued"
+                        prepared.append((index, candidate, identity, default_branch, candidate_dir, item))
                 except Exception as exc:
-                    failure = {"step": candidate_record["step"], **_error(exc)}
-                    candidate_record.update(status="failed", error=failure)
+                    failure = {"step": item["step"], **_error(exc)}
+                    item.update(status="failed", error=failure)
                     if candidate_dir.is_dir():
                         _write_json(candidate_dir / "error.json", failure)
                     LOGGER.warning("[%s] %s failed: %s", index, failure["step"], exc)
                 finally:
-                    candidate_record.pop("step", None)
+                    item.pop("step", None)
                     _write_json(run_path, record)
+
+            # C2. 下载、解压、analysis、manifest 并发；worker 不写批次 run.json。
+            def process(job):
+                index, candidate, identity, default_branch, candidate_dir, item = job
+                local_record = {**item, "status": "running", "step": "queued"}
+                manifest = None
+                try:
+                    manifest = _process_candidate(
+                        candidate, spec=spec, client=client, identity=identity,
+                        default_branch=default_branch, stage_dir=stage_dir,
+                        snapshot_dir=snapshot_run_dir / f"{index:04d}", candidate_dir=candidate_dir,
+                        record=local_record, timeout_s=timeout_s, model=analysis_model,
+                        reasoning_effort=analysis_reasoning_effort, run_control=control.child(),
+                    )
+                except CodexRunCancelled as exc:
+                    local_record.update(status="cancelled", error=_error(exc))
+                except Exception as exc:
+                    failure = {"step": local_record["step"], **_error(exc)}
+                    local_record.update(status="failed", error=failure)
+                    _write_json(candidate_dir / "error.json", failure)
+                    LOGGER.warning("[%s] %s failed: %s", index, failure["step"], exc)
+                finally:
+                    local_record.pop("step", None)
+                return manifest, local_record
+
+            by_index: dict[int, RepoManifest] = {}
+            futures = {}
+            pool = ThreadPoolExecutor(max_workers=max_repo_workers, thread_name_prefix="discovery-repo")
+
+            def collect_result(future):
+                index, item = futures[future]
+                if future.cancelled():
+                    item["status"] = "cancelled"
+                    return
+                manifest, update = future.result()
+                item.update(update)
+                if manifest is not None:
+                    by_index[index] = manifest
+
+            try:
+                for job in prepared:
+                    control.raise_if_cancelled()
+                    future = pool.submit(process, job)
+                    futures[future] = (job[0], job[-1])
+                for future in as_completed(futures):
+                    collect_result(future)
+                    _write_json(run_path, record)
+                    control.raise_if_cancelled()
+            except BaseException:
+                control.cancel()
+                raise
+            finally:
+                pool.shutdown(wait=True, cancel_futures=True)
+                for future in futures:
+                    # 正常结果重复赋值是幂等的；取消时也保留已经完成的产物。
+                    if future.cancelled() or future.exception() is None:
+                        collect_result(future)
+                manifests = [by_index[index] for index in sorted(by_index)]
 
         # D. 批次状态与单次 Codex 状态分开记录：一次搜索 + 多次 analysis 可以部分成功。
         failed = sum(item["status"] == "failed" for item in record["candidates"])
@@ -308,8 +391,13 @@ def discover(
             completed_count=len(manifests), failed_count=failed,
         )
         return manifests
-    except (KeyboardInterrupt, SystemExit):
+    except (CodexRunCancelled, KeyboardInterrupt, SystemExit):
+        control.cancel()
         record["status"] = "cancelled"
+        for item in record["candidates"]:
+            if item["status"] in {"running", "queued"}:
+                item["status"] = "cancelled"
+                item.pop("step", None)
         raise
     except Exception as exc:
         record.update(status="failed", error=_error(exc))
@@ -334,6 +422,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--snapshot-root", type=Path, help="Snapshot parent directory outside this project.", default=None)
     parser.add_argument("--search-result", type=Path, help="Reuse existing search-result JSON.", default=None)
     parser.add_argument("--max-candidates", type=int, help="Override this run's candidate limit.", default=None)
+    parser.add_argument("--max-repo-workers", type=int, default=None)
+    parser.add_argument("--max-codex-processes", type=int, default=None)
     parser.add_argument("--timeout-s", type=float, default=None)
     parser.add_argument("--search-model", default=None)
     parser.add_argument("--analysis-model", default=None)
@@ -351,6 +441,8 @@ def main(argv: list[str] | None = None) -> int:
             "snapshot_root": None,
             "search_result": None,
             "max_candidates": 3,
+            "max_repo_workers": DEFAULT_REPO_WORKERS,
+            "max_codex_processes": DEFAULT_CODEX_PROCESSES,
             "timeout_s": DEFAULT_TIMEOUT_S,
             "search_model": DEFAULT_MODEL,
             "analysis_model": DEFAULT_MODEL,
@@ -395,6 +487,7 @@ def main(argv: list[str] | None = None) -> int:
         discover(
             spec, run_dir=stage_dir, snapshot_root=args.snapshot_root, search_result=args.search_result,
             timeout_s=args.timeout_s, search_model=args.search_model, analysis_model=args.analysis_model,
+            max_repo_workers=args.max_repo_workers, max_codex_processes=args.max_codex_processes,
             search_reasoning_effort=args.search_reasoning_effort, analysis_reasoning_effort=args.analysis_reasoning_effort,
         )
     except Exception as exc:

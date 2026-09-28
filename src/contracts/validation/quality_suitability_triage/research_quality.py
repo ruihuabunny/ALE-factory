@@ -26,9 +26,11 @@ allowed_implementation_origins 均留给 evaluator 处理。本函数不生成 d
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import get_args
 
 from ...models.quality_suitability_triage.research_quality import (
     EvaluationDesign,
+    ExperimentConsistencyCheck,
     ExperimentSpec,
     QualityAnalysis,
 )
@@ -177,17 +179,22 @@ def _check_contradictions(
     path: str,
     check_path: str,
     issues: list[str],
+    check_name: ExperimentConsistencyCheck | None = None,
 ) -> None:
-    """允许同一步骤的不同陈述互相矛盾；不判断自然语言命题本身的真假。"""
+    """只检查所属关系的矛盾，保留原列表索引；不判断自然语言命题真假。"""
+    has_records = False
     for i, record in enumerate(records):
+        if check_name is not None and record.check_name != check_name:
+            continue
+        has_records = True
         for side in ("left", "right"):
             statement = getattr(record, side)
             if statement.step_id not in step_ids:
                 issues.append(f"{path}[{i}].{side}.step_id: not a step of this component")
         if record.left.model_dump(mode="json") == record.right.model_dump(mode="json"):
             issues.append(f"{path}[{i}]: the two contradiction statements are identical")
-        if i == 0 and status in ("pass", "not_applicable"):
-            issues.append(f"{check_path}: status={status!r} contradicts recorded inconsistencies")
+    if has_records and status in ("pass", "not_applicable"):
+        issues.append(f"{check_path}: status={status!r} contradicts recorded inconsistencies")
 
 
 def _check_components(analysis: QualityAnalysis, issues: list[str]) -> None:
@@ -210,13 +217,16 @@ def _check_components(analysis: QualityAnalysis, issues: list[str]) -> None:
 
     for i, experiment in enumerate(analysis.experiments):
         path = f"analysis.experiments[{i}]"
-        _check_contradictions(
-            experiment.inconsistent_experiment_steps,
-            step_ids={step.experiment_step_id for step in experiment.experiment_method},
-            status=experiment.method_consistency.status,
-            path=f"{path}.inconsistent_experiment_steps",
-            check_path=f"{path}.method_consistency", issues=issues,
-        )
+        for check_name in get_args(ExperimentConsistencyCheck):
+            _check_contradictions(
+                experiment.inconsistent_experiment_steps,
+                step_ids={step.experiment_step_id for step in experiment.experiment_method},
+                status=getattr(experiment, check_name).status,
+                path=f"{path}.inconsistent_experiment_steps",
+                check_path=f"{path}.{check_name}", issues=issues,
+                check_name=check_name,
+            )
+
 
     for i, evaluation in enumerate(analysis.evaluations):
         path = f"analysis.evaluations[{i}]"
