@@ -374,7 +374,7 @@ class PaperClient:
             timeout=self.timeout_s,
             follow_redirects=True,
             max_redirects=5,
-            headers={"User-Agent": "ALE-factory", "Accept": "application/pdf, text/html;q=0.9, */*;q=0.8"},
+            headers={"User-Agent": "data-synthesis", "Accept": "application/pdf, text/html;q=0.9, */*;q=0.8"},
         )
 
     def close(self) -> None:

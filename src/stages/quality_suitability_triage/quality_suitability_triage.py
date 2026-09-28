@@ -64,6 +64,7 @@ from .collection import (
     write_paper_materials,
 )
 from .connect_ale_workspace import PROJECT_ROOT
+from .evidence import normalize_evidence_ids
 from .evaluator import ResolvedBudget, ResourceLimit, evaluate_triage
 
 
@@ -200,6 +201,18 @@ def _agent_inputs(
     }
 
 
+def _evidence_namespace(
+    prepared: PreparedTriageInput, kind: str, paper_id: str | None = None,
+) -> str:
+    """调用方绑定证据命名空间；suitability draft/final 使用同一个 namespace。"""
+    return json.dumps([
+        prepared.discovery.manifest.repo_identity.source_id,
+        prepared.discovery.manifest.commit_sha,
+        prepared.triage_input.scope.scope_id,
+        kind, paper_id,
+    ], ensure_ascii=False, separators=(",", ":"))
+
+
 def _run_quality(
     prepared: PreparedTriageInput, settings: Mapping[str, Any], run_dir: Path,
     control: CodexRunControl,
@@ -219,6 +232,11 @@ def _run_quality(
             run_dir=paper_dir / "agent",
         )
         _write_json(paper_dir / "analysis.raw.json", analysis.model_dump(mode="json"))
+        namespace = _evidence_namespace(prepared, "quality", paper_id)
+        analysis, evidence_audit = normalize_evidence_ids(analysis, namespace=namespace)
+        _write_json(paper_dir / "evidence_normalization.json", {
+            "namespace": namespace, "occurrences": [asdict(item) for item in evidence_audit],
+        })
         validate_quality_analysis_semantics(
             analysis, paper_id=paper_id,
             expected_input=prepared.triage_input, manifest=prepared.discovery.manifest,
@@ -261,6 +279,11 @@ def _run_suitability(
         run_dir=run_dir / ("suitability_draft" if quality_analyses is None else "suitability") / "agent",
     )
     _write_json(run_dir / f"{name}.raw.json", analysis.model_dump(mode="json"))
+    namespace = _evidence_namespace(prepared, "suitability")
+    analysis, evidence_audit = normalize_evidence_ids(analysis, namespace=namespace)
+    _write_json(run_dir / f"{name}.evidence_normalization.json", {
+        "namespace": namespace, "occurrences": [asdict(item) for item in evidence_audit],
+    })
     if quality_analyses is None:
         if analysis.scope_id != prepared.triage_input.scope.scope_id:
             raise ValueError("Suitability draft belongs to a different scope.")

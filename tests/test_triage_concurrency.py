@@ -23,6 +23,7 @@ from src.contracts.models.quality_suitability_triage.research_quality import Qua
 from src.contracts.models.quality_suitability_triage.report import TriageReport
 from src.contracts.models.quality_suitability_triage.triage import TriagePolicy
 from src.contracts.models.repo_discovery.repo_discovery_analysis import RepoManifest
+from src.contracts.models.repo_discovery.common import EvidenceRef
 from src.stages.quality_suitability_triage import batch, collection
 from src.stages.quality_suitability_triage import quality_suitability_triage as stage
 from scripts.manual_checks.manual_check_first_three_stages import check_triage
@@ -178,6 +179,54 @@ class TriageConcurrencyTests(unittest.TestCase):
         saved = TriageReport.model_validate_json(result.report_path.read_text())
         self.assertEqual(saved, result.report)
         self.assertTrue((result.run_dir / "suitability_draft.raw.json").is_file())
+
+    def test_evidence_conflicts_are_normalized_before_real_validators(self):
+        def records():
+            first = EvidenceRef(evidence_id="p5", location="paper.pdf#page=15",
+                                summary="Synthetic dataset evidence", basis="observed")
+            second = EvidenceRef(evidence_id="p5", location="paper.pdf#page=16",
+                                 summary="Synthetic baseline evidence", basis="observed")
+            return [first, second, first.model_copy(update={"evidence_id": "repeat"})]
+
+        def quality(**kwargs):
+            result = self.quality(**kwargs)
+            check = result.experiments[0].paper_method_vs_implementation
+            check.status = "fail"
+            check.reason = "Synthetic baseline mismatch"
+            check.evidence = records()
+            return result
+
+        def suitability(**kwargs):
+            if kwargs["draft_analysis"] is not None:
+                draft = kwargs["draft_analysis"].execution.requirements[0].evidence
+                self.assertEqual(len(draft), 2)
+                self.assertTrue(all(item.evidence_id.startswith("ev_") for item in draft))
+            result = self.suitability(**kwargs)
+            result.execution.requirements[0].evidence = records()
+            return result
+
+        with patch.object(stage, "analyze_research_quality", side_effect=quality), \
+                patch.object(stage, "analyze_ale_suitability", side_effect=suitability):
+            result = self.run_stage()
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.report.decision, "reject")
+        self.assertTrue(result.report_path.is_file())
+        for paper in result.report.quality_analyses:
+            check = paper.analysis.experiments[0].paper_method_vs_implementation
+            self.assertEqual(check.status, "fail")
+            self.assertEqual(len(check.evidence), 2)
+            self.assertNotEqual(check.evidence[0].evidence_id, check.evidence[1].evidence_id)
+        paper_dir = result.run_dir / "quality" / "0001"
+        raw = json.loads((paper_dir / "analysis.raw.json").read_text())
+        raw_evidence = raw["experiments"][0]["paper_method_vs_implementation"]["evidence"]
+        self.assertEqual([item["evidence_id"] for item in raw_evidence], ["p5", "p5", "repeat"])
+        audit = json.loads((paper_dir / "evidence_normalization.json").read_text())["occurrences"]
+        self.assertEqual(sum(item["duplicate_of"] is not None for item in audit), 1)
+        draft = json.loads((result.run_dir / "suitability_draft.evidence_normalization.json").read_text())
+        final = json.loads((result.run_dir / "suitability_analysis.evidence_normalization.json").read_text())
+        self.assertEqual(draft["namespace"], final["namespace"])
+        self.assertEqual([item["new_id"] for item in draft["occurrences"]],
+                         [item["new_id"] for item in final["occurrences"]])
 
     def test_serial_compatibility_uses_one_full_suitability_call(self):
         with patch.object(stage, "analyze_research_quality", side_effect=self.quality), \
