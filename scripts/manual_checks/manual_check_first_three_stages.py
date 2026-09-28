@@ -11,7 +11,10 @@
 
 默认新跑三个 stage，只覆盖一个仓库候选及其全部 workflows；--max-candidates
 可扩大新 discovery 的范围。复用路径必须指向同一批真实产物，不扫描历史目录。
-模型、effort、timeout 和策略均读取各 stage 的 YAML；手动检查输出统一放在
+模型、effort、timeout 和策略均读取各 stage 的 YAML；并发数可由 CLI 覆盖：
+--max-repo-workers 仅 discovery，--max-job-workers 仅 license gate，
+--max-codex-processes 统一覆盖三个 stage；未指定时使用各自 YAML。
+手动检查输出统一放在
 独立 check-* 目录。第三阶段调用统一并发 batch，逐项运行 check_triage 核对产物；
 各 workflow 的 triage_config.yaml 可用于单独重跑第三阶段。
 
@@ -93,6 +96,14 @@ def preflight(args: argparse.Namespace):
     spec, discovery_runtime = load_repo_discovery_config(args.discovery_config)
     _, license_runtime = load_license_gate_config(args.license_config)
     policy, raw_runtime = load_quality_suitability_triage_config(args.triage_config)
+    # CLI > 各 stage YAML；None 表示未覆盖，避免默认值遮掉 YAML。
+    if args.max_repo_workers is not None:
+        discovery_runtime["max_repo_workers"] = args.max_repo_workers
+    if args.max_job_workers is not None:
+        license_runtime["max_job_workers"] = args.max_job_workers
+    if args.max_codex_processes is not None:
+        for settings in (discovery_runtime, license_runtime, raw_runtime):
+            settings["max_codex_processes"] = args.max_codex_processes
     validate_triage_policy_semantics(policy)
     raw_runtime.pop("license_batch", None)  # 本次检查绑定本次上游批次。
     collection = raw_runtime.pop("collection", {})
@@ -108,7 +119,8 @@ def preflight(args: argparse.Namespace):
 
     known_discovery = {"output_root", "snapshot_root", "search_result", "max_candidates",
                        "timeout_s", "search_model", "analysis_model",
-                       "search_reasoning_effort", "analysis_reasoning_effort"}
+                       "search_reasoning_effort", "analysis_reasoning_effort",
+                       "max_repo_workers", "max_codex_processes"}
     require(not set(discovery_runtime) - known_discovery, "Unknown discovery runtime keys")
     spec = DiscoverySpec.model_validate({**spec.model_dump(), "max_candidates": args.max_candidates})
     static_files = [
@@ -150,6 +162,7 @@ def run_discovery(discovery, spec, runtime, run_dir: Path) -> Path:
     options = {key: runtime[key] for key in (
         "snapshot_root", "search_result", "timeout_s", "search_model", "analysis_model",
         "search_reasoning_effort", "analysis_reasoning_effort",
+        "max_repo_workers", "max_codex_processes",
     ) if key in runtime}
     for key in ("snapshot_root", "search_result"):
         if options.get(key) is not None:
@@ -260,6 +273,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--discovery-run", type=path_from_project)
     parser.add_argument("--license-batch", type=path_from_project)
     parser.add_argument("--max-candidates", type=int, default=2)
+    parser.add_argument("--max-repo-workers", type=int, default=None,
+                        help="Override repo discovery worker count; otherwise use its YAML.")
+    parser.add_argument("--max-job-workers", type=int, default=None,
+                        help="Override license gate worker count; otherwise use its YAML.")
+    parser.add_argument("--max-codex-processes", type=int, default=None,
+                        help="Override Codex process limit for each of the three stages.")
     parser.add_argument("--output-root", type=path_from_project, default=PROJECT_ROOT / "runs/manual_check_first_three_stages")
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args(argv)
@@ -267,6 +286,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--license-batch requires its matching --discovery-run")
     if args.max_candidates < 1:
         parser.error("--max-candidates must be positive")
+    for name in ("max_repo_workers", "max_job_workers", "max_codex_processes"):
+        value = getattr(args, name)
+        if value is not None and value < 1:
+            parser.error(f"--{name.replace('_', '-')} must be positive")
     try:
         discovery, spec, druntime, policy, runtime, collection, budget = preflight(args)
     except Exception as exc:
@@ -304,7 +327,11 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.license_batch is None:
             print("[2/3] Running license gate batch", flush=True)
-            batch = run_license_gate_batch(args.license_config, jobs, output_root=check_dir / "license_gate")
+            batch = run_license_gate_batch(
+                args.license_config, jobs, output_root=check_dir / "license_gate",
+                max_job_workers=args.max_job_workers,
+                max_codex_processes=args.max_codex_processes,
+            )
             batch_path = Path(batch["batch_dir"]) / "batch.json"
             require(read_json(batch_path) == batch, "License batch return/file mismatch")
         else:

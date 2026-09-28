@@ -145,7 +145,10 @@ class DiscoveryStageTests(unittest.TestCase):
         self.assertEqual(search.call_args.kwargs["prompt_path"],
                          stage.PROJECT_ROOT / "src/agents/prompts/repo_discovery/repo_discovery_search.md")
         saved_search = RepoDiscoverySearchResult.model_validate_json((run_dir / "search_result.json").read_bytes())
-        for index, (manifest, call) in enumerate(zip(manifests, analyze.call_args_list)):
+        calls_by_source = {call.kwargs["repo_identity"].source_id: call
+                           for call in analyze.call_args_list}
+        for index, manifest in enumerate(manifests):
+            call = calls_by_source[manifest.repo_identity.source_id]
             self.assertIsInstance(manifest, RepoManifest)
             self.assertEqual(manifest.commit_sha, COMMIT_SHA)
             self.assertEqual(manifest.repo_identity.owner, "canonical")
@@ -251,3 +254,4 @@ class DiscoveryStageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

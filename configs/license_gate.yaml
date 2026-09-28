@@ -20,6 +20,8 @@ required_uses:
 accepted_obligations: []
 
 runtime:
+  max_job_workers: 2
+  max_codex_processes: 4
   output_root: runs/license_gate
   timeout_s: 900
   model: gpt-6-sol
