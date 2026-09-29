@@ -1,0 +1,313 @@
+# reproducibility-analysis contract 草稿
+
+
+## 1. 核心层级
+
+| 模型 | 责任 |
+| --- | --- |
+| `ReproductionPlan` | 固定 workflow scope 的整体方案和对象目录 |
+| `MilestoneSequence` | 一个明确目标的完整依赖图、起点、终点与整体验收 |
+| `MilestonePlan` | 一步工作的输入、前置条件、操作、输出与局部验收 |
+
+`ReproductionPlan.sequences` 持有序列，序列通过 `milestones` 持有步骤。
+target、protocol、artifact、oracle、criterion、issue 的定义集中在 plan，其他位置通过 ID 引用。
+这种组织方式保留类型化对象，同时减少在每个 milestone 下反复嵌入同一份材料和规则。
+
+## 2. 文件与阅读顺序
+
+| 文件 | 内容 |
+| --- | --- |
+| `common.py` | 复用公共类型；文档、上游序列/步骤、当前步骤、上游检查引用 |
+| `artifact.py` | `ArtifactSource`、`ArtifactSpec` |
+| `acceptance.py` | `OracleSpec`、`ExpectedOutcome`、`ComparisonRule`、`AcceptanceCriterion` |
+| `target.py` | `ClaimRef`、`ReproductionTarget` |
+| `protocol.py` | 参数、假设与 `ReproductionProtocol` |
+| `milestone.py` | 输入产物绑定与 `MilestonePlan` |
+| `sequence.py` | `MilestoneSequence`、`SequenceGroup` |
+| `issues.py` | `IssueResolutionPlan` |
+| `changes.py` | `PlanChange`、旧/新对象引用及变更类型 |
+| `plan.py` | 整体 `ReproductionPlan` |
+| `input.py` | 上游报告引用与 `ReproducibilityInput` |
+| `report.py` | agent 的 `ReproducibilityAnalysis` 与 stage 的 `ReproducibilityReport` |
+| `__init__.py` | 显式导出本包模型 |
+
+审阅时可先看 `artifact.py`、`acceptance.py`，再看 `milestone.py`、`sequence.py`、`plan.py`。
+输入和报告外壳可以最后调整。
+本轮重点审阅 `changes.py`、`report.py` 及第 9 节的修订示例。
+
+## 3. 分析与执行的边界
+
+本阶段定义怎样复现、修复和核验，记录实际完成的静态材料核对。
+未来的运行记录再保存真实命令、产物路径与哈希、检查结果、资源测量和 checkpoint。
+
+- `ArtifactSpec.origin=milestone_output` 声明将生成的产物，不代表已经存在。
+- `AcceptanceCriterion` 表达验收命题，不带执行后的 pass/fail。
+- `ResourceEstimate` 继续表示有依据的静态区间估计。
+- `IssueResolutionPlan.disposition=open` 表示尚待处理，安排了步骤仍然是 open。
+- `ReproducibilityAnalysis.coverage=pass` 只说明其声明范围内的分析完整性。
+- `ReproducibilityAnalysis.plan_changes` 说明本轮怎样修订计划，不表示修改过源码或完成修复。
+
+当前没有新增阶段级准入 policy 或 `ready/reject` 聚合规则，也没有 `run.py`。
+这些入口和判断逻辑在你改定 contract 后再讨论。报告可以先保存部分计划与其缺口。
+
+## 4. 输入与上游衔接
+
+`ReproducibilityInput` 是调用方组装的固定输入，包含：
+
+- 上游报告的引用、SHA-256、report ID 和原始 decision；
+- source ID、commit、快照与复用的 `TriageScope`；
+- 明确选定的上游候选 sequence IDs；
+- 当前实际采用的 `ExecutionConstraints` 和固定预算文件引用；
+- 本次分析的补充要求。
+
+输入不嵌入完整 `TriageReport`。调用方仍需解析引用并实际向 agent 提供材料；
+仅把文件路径写进 JSON 不能算已读取上游内容。
+
+按本次讨论采用：`allow`、`review` 均可继续分析；`reject` 停止。
+`unknown` 是 check status，不是第四种报告 decision。
+`selected_source_sequence_ids=[]` 表示尚未指定候选，不自动代表全选。
+
+收集上游问题时需要读取相关的原始 quality/suitability checks、deferred checks 和原因。
+`required=False` 只影响强制准入，不删除事实；只读取 `decision_reasons` 会遗漏这些问题。
+问题按选定 target 的相关性处理，范围外问题也保留来源及不适用理由。
+
+### 现有上游文字需要后续联动
+
+本次读取的 `reproducibility-analysis` 分支中，`TriageReport` 与 `SequenceDecision`
+的 docstring 仍描述仅整体 `allow` 可进入下游，`viable_sequence_ids` 也仅含序列级 allow。
+新草稿按我们刚讨论的 allow/review 路由设计，因此后续 connector 的候选选择不能只依赖该列表。
+本稿没有修改这些上游文件。
+
+## 5. target 与 protocol
+
+`ReproductionTarget.target_kind` 有三个值：
+
+| 值 | 目标含义 |
+| --- | --- |
+| `paper_result` | 重建明确的论文实验结果 |
+| `method_property` | 核验方法的数学/计算性质 |
+| `workflow_behavior` | 核验固定工作流的局部行为 |
+
+每个 target 保存 scope、已有组件引用与具体来源命题。
+实验有效性与来源命题是否得到支持分别表达；得到相反结论也必须如实记录。
+提出 scope 变更需要说明，但说明本身不等于已获准扩展。
+
+`ReproductionProtocol` 固定输入、参数、假设、过程、评估方法和随机性控制。
+它复用上游 `ExecutionRequirement`、`MaterialRequirement`、`ResourceEstimate`，
+记录还缺哪些材料或证据，不重复定义另一套资源单位与预算阈值。
+并发假设用 `schedule_assumptions` 表达，备选方案的 wall time 不累计相加。
+
+## 6. artifact 与 acceptance
+
+同一个 artifact 在 plan 中定义一次，其语义由 `content_spec` 描述。
+文件路径之外，需要明确适用的字段、格式、单位、变量身份、维度等内容。
+修改同一路径产生的新状态使用新 artifact ID，避免下游无法分辨输入版本。
+
+验收规则由以下对象组成：
+
+| 对象 | 要回答的问题 |
+| --- | --- |
+| `OracleSpec` | 依据是什么、在哪里、是否独立、有哪些限制？ |
+| `ExpectedOutcome` | 应得到什么值、关系、性质或参考产物？ |
+| `ComparisonRule` | 按什么规则比较，容差和标准化依据是什么？ |
+| `AcceptanceCriterion` | 检查哪个 observable、怎样取得它、要保存什么证据？ |
+
+expected/tolerance 尚未确定时明确保留 pending issue。
+`null` 不自动变为 0；参考实现与独立数学依据不能自动视为相同的证据等级。
+`intended_exposure=protected` 是任务包装意图，不代表真实的文件隔离已实现。
+
+target/plan 层的验收只引用各适用方案共有的条件。
+某条备选产物专有的验收放入对应 sequence，避免 any 组被隐式变成 all。
+
+## 7. milestone 与 sequence 的具体关系
+
+以局部“构造检测夹具，再复用夹具做割检查”的计划为例：
+
+| 对象 | 草稿中的表达 |
+| --- | --- |
+| 已有源码材料 | `ArtifactSpec(artifact_id="source", origin="provided", ...)` |
+| 第一步的夹具 | `ArtifactSpec(artifact_id="fixture", origin="milestone_output", ...)` |
+| 第二步的检查产物 | `ArtifactSpec(artifact_id="cut_audit", origin="milestone_output", ...)` |
+| 第一步 | `milestone_id="m1"`，输入 source，输出 fixture |
+| 第二步 | `milestone_id="m2"`，`depends_on=["m1"]`，消费 fixture |
+| 第二步输入绑定 | `artifact_ref="fixture"`，`producer_milestone_id="m1"` |
+| 消费前要求 | 输入的 `required_criteria_refs` 引用 fixture 必须满足的条件 |
+| 序列终点 | `final_output_refs=["cut_audit"]`，另有整体 completion criteria |
+
+这里的省略号用于说明结构，不是完整可执行示例。
+
+`depends_on` 表达先后关系，输入引用表达真正的产物依赖。
+执行阶段应绑定前序验收通过的真实产物，而不是另造一个同名文件。
+列表顺序只是展示顺序，依赖决定允许的执行顺序；独立节点可以并发。
+
+`MilestonePlan.kind` 描述 prepare/repair/clarify/reproduce/verify/aggregate。
+`purpose` 区分 reference_preparation、task_candidate、both。
+环境准备等工厂内部工作不自动成为最终训练/评测任务。
+
+每条序列的 `source_sequence_refs`、每步的 `source_milestone_refs` 只记录来源 lineage，
+包括未发生实质变化的对象。`rationale` 解释当前对象的设计目的与边界。
+拆分、合并、新增、修订等变更操作及其理由集中写入 `analysis.plan_changes`，
+不在各层 `rationale` 重复保存变更日志。消费者不得仅凭来源引用推断发生了什么修改。
+
+第一版仅支持 sequence 内的产物依赖。共享必需中间状态的步骤放在同一
+sequence 内，组成分支 DAG；跨序列主要表达备选或独立的共同组成部分。
+
+### 多序列组合
+
+`SequenceGroup.completion_mode` 显式表达：
+
+- `any`：组内是可替代方案，至少完成一条即可满足该组目标。
+- `all`：组内各条共同构成目标，全部完成才满足该组目标。
+
+计划中的所有 groups 都是必需的，第一版每条 sequence 只属于一个 group。
+一个计划仅有一条 sequence 时，也放入一个单成员 group，保持组合语义一致。
+这只定义计划关系，不自动选择或执行候选。
+
+## 8. 问题处理与关闭条件
+
+`IssueResolutionPlan` 保留上游 `SourceCheckRef`，通过 report ID 与 JSON Pointer
+定位事实记录，另存规则路径和原始 check status。review 不会被自动解释成 fail。
+同一根因可关联多项检查，后续由若干 milestone 共同处理。
+
+| action | 适用情形 |
+| --- | --- |
+| `repair` | 已确认的实现、配置或材料缺陷 |
+| `verify` | 尚缺运行、数值、资源等证据 |
+| `clarify` | 文档、论文、代码或参考值之间的冲突 |
+| `handoff` | 需要其他阶段处理，并保留责任阶段与所需证据 |
+| `out_of_scope` | 与选定目标无关，明确保留理由 |
+
+`resolving_milestone_refs` 指向处理问题的步骤；`blocked_milestone_refs` 指向
+问题解决前不能开始的步骤；`closure_criteria_refs` 和 `required_evidence` 定义关闭条件。
+不能因为写好了修复计划就标记 resolved。
+
+`PlanChange.issue_refs` 单向引用 `plan.issue_resolutions` 中的 issue ID；
+issue 不再反向保存一份 change ID 列表。issue 中的 milestone 引用一律指向最终 plan，
+不使用 change ID 代替执行步骤，也不引用已经删除的旧 milestone。
+
+`resolved_by_analysis` 仅用于本阶段静态证据已经解决的命题，并用
+`analysis_check` 记录范围和证据；资源实测、修复成功等仍由未来执行结果确认。
+
+## 9. repair 的输出格式
+
+一次分析同时输出最终完整计划和净变更记录：
+
+| 字段 | 内容 |
+| --- | --- |
+| `analysis.plan` | 修订后的完整方案，包括保留的对象与新增/修改的对象 |
+| `analysis.plan_changes` | 上游候选到最终方案的 `PlanChange` 列表 |
+| `analysis.plan.issue_resolutions` | 问题事实、处置方案、负责步骤与关闭条件 |
+
+从概念上看，`R(上游候选, issues, constraints) = (完整新计划, changes)`。
+执行方直接使用新计划，不必先运行 patch 才能得到可读取的方案。
+
+### 变更与修复步骤的区别
+
+- `PlanChange` 修改计划的表达，例如插入修复步骤、拆分序列、调整产物依赖。
+- `MilestonePlan.kind="repair"` 声明未来实际修改代码、配置或材料的工作。
+- `IssueResolutionPlan` 规定问题关闭条件，写出了上述两者仍不能声称问题已解决。
+
+一个 repair milestone 应明确待修复输入、operation、修复后的新产物及验收。
+修改同一路径也使用不同的前后 artifact ID；修复结果可以由该步骤的验收或后续 verify 步骤核验。
+
+### before 与 after 的命名空间
+
+`SourcePlanObjectRef` 包含 `report_id`、`result_pointer`、`object_kind` 和可空的 `object_id`。
+本版 before 只引用本轮 `input.upstream_triage` 绑定的固定上游报告，版本由输入 SHA-256 确定。
+JSON Pointer 始终相对于完整报告，不相对于之后可能构造的裁剪视图。
+上游无 ID 的验收文字等片段使用 pointer 定位，`object_id=null`，不编造 ID。
+
+`PlanObjectRef` 包含 `object_kind`、`object_id` 和可空的 `sequence_id`。
+after 只引用本轮 `analysis.plan` 的最终对象；milestone 必须带所属 sequence ID，
+其他对象的 ID 在 plan 对应集合内解析。criterion 对应 `acceptance_criteria`，
+sequence_group 对应 `sequence_groups`，plan 类型引用根 `plan_id`。
+
+旧/新引用均不重复嵌入完整对象。变更列表是相对同一上游基准的净差异，
+没有隐含的 patch 顺序，也不把本轮中间草稿写成 before。
+当前不提供以上一轮 ReproductionPlan 为基准的通用补丁 API。
+
+### operation 语义
+
+| operation | before → after | 用途 |
+| --- | --- | --- |
+| `add` | 0 → 1 或多个 | 新增步骤、序列或相关计划对象 |
+| `revise` | 1 → 1 | 修改同一角色对象的计划内容 |
+| `split` | 1 → 多个 | 拆分 milestone 或 sequence |
+| `merge` | 多个 → 1 | 合并 milestone 或 sequence |
+| `remove` | 1 或多个 → 0 | 删除不再适用的对象并保留原因 |
+| `relink` | 1 → 1 | 修改对象的依赖、输入绑定、协议/验收引用或组关系 |
+
+`revise`、`relink` 的前后角色相同；`split`、`merge` 的全部端点也保持同类。
+before/after 是一项变更的整体对象集合，不是按数组下标配对的批处理。
+拆分/合并的父对象不要求再为其中每个无独立变化的子对象重复生成 change。
+真正新增或变化的共享对象及其最终引用仍需在完整 plan 中定义清楚。
+删除不能消除必须完成的目标、验收要求或未关闭的问题。
+
+正常的 schema 投影、ID 规范化不单独记录为实质变更；否则会将所有建模步骤
+误作 repair。没有关联 issue 的合理计划扩展可以填写 `issue_refs=[]`，但必须说明 reason。
+
+### 示例：为原实验步骤补上修复与验证
+
+假设上游 `seq_original` 只有 `seq_original.m_run`，分析发现参数解析缺陷。
+最终 `seq_repaired` 包含以下步骤（示意 ID，不对应真实运行证据）：
+
+| 最终 milestone | 工作 | depends_on |
+| --- | --- | --- |
+| `m_fix` | 修改参数解析，产生 `repaired_code` | `[]` |
+| `m_check` | 检查正常与边界输入，产生 `repair_check_record` | `["m_fix"]` |
+| `m_run` | 使用已验证的代码运行原实验 | `["m_fix", "m_check"]` |
+
+`m_run` 同时声明修复代码的生产依赖和检查记录的依赖，输入绑定分别指向实际产物。
+
+可记录两个 add，分别加入修复/验证步骤及其新产物，再记录一个 relink。
+下面是一条完整的 `PlanChange` 示意；它不是完整的分析结果，实际输出还需要
+包含上述最终 plan 对象、对应 issue、协议和验收条件：
+
+```json
+{
+  "change_id": "change_relink_run",
+  "issue_refs": ["issue_argument_parser"],
+  "operation": "relink",
+  "before_refs": [
+    {
+      "report_id": "triage-example",
+      "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/milestones/0",
+      "object_kind": "milestone",
+      "object_id": "seq_original.m_run"
+    }
+  ],
+  "after_refs": [
+    {
+      "object_kind": "milestone",
+      "object_id": "m_run",
+      "sequence_id": "seq_repaired"
+    }
+  ],
+  "reason": "原实验步骤改为消费 repaired_code，并等待 m_check 对修复结果的核验；原实验目标保持原范围。",
+  "evidence": []
+}
+```
+
+该 issue 的 `resolving_milestone_refs` 可以包含 `m_fix` 和 `m_check`，
+`blocked_milestone_refs` 包含 `m_run`，`closure_criteria_refs` 指向修复验收规则。
+即使这些计划已写完，issue.disposition 仍为 `open`，直到后续获得实际关闭证据。
+
+### 本轮接口变化
+
+新增 `changes.py` 及 `ReproducibilityAnalysis.plan_changes` 必填列表；无实质变化时显式传 `[]`。
+旧草稿 JSON 若缺少这个字段，需要由调用方按真实分析补充，不自动把遗漏解释为无变化。
+保留现有 source/rationale 字段名，收窄它们的职责；没有引入 validator 或自动迁移代码。
+
+## 10. 接入与依赖
+
+将压缩包中的 `src/contracts/models/reproducibility_analysis/` 复制到项目同名目录。
+包依赖项目现有的：
+
+- `quality_suitability_triage.common`：基础模型、证据、状态与字符串/摘要类型；
+- `quality_suitability_triage.ALE_suitability`：组件引用、执行/材料需求与资源估计；
+- `quality_suitability_triage.suitability_policy`：执行约束与 grading mode；
+- `quality_suitability_triage.triage`：`TriageScope`。
+
+这些依赖文件未包含在交付包中，也未被修改。若今后将共享类型移到跨阶段
+common 包，只需调整这几处导入位置。本稿基于 2026-09-29 读取的
+`ruihuabunny/ALE-factory` 的 `reproducibility-analysis` 分支。
