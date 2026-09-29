@@ -127,7 +127,7 @@
     },
     "WorkflowAssessment": {
       "additionalProperties": false,
-      "description": "Stage 对单个已有 workflow 的准入评估；详细候选信息保存在 manifest。",
+      "description": "预留的逐 workflow 策略评估；详细候选信息保存在 manifest。\n\n当前 discovery stage 尚未生成本模型；decision 使用 discovery 自身的\nproceed/reject/needs_review，不与 license 或 triage 的三态决定互换。",
       "properties": {
         "workflow_id": {
           "description": "对应 manifest.analysis.candidate_workflows 中的 workflow_id",
@@ -174,7 +174,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Stage 依据固定 manifest 和准入策略生成的前期报告。\n\nproceed：仓库级必选检查满足，且至少一个 workflow 可继续。\nreject：有确定的仓库级阻塞，或已经充分核验没有可继续的 workflow。\nneeds_review：证据不足或冲突，尚不能作出上述决定。\n\n具体必选维度、资源限制、论文关联要求、unknown/not_applicable 的处理，\n由 assessment_policy_ref 规定；仅本次必选项参与硬准入。\n未完成的科研深评不自动阻止 discovery 进入后续质量评估。",
+  "description": "固定 manifest 的前期策略报告 contract；当前策略生成入口尚待接入。\n\nproceed：仓库级必选检查满足，且至少一个 workflow 可继续。\nreject：有确定的仓库级阻塞，或已经充分核验没有可继续的 workflow。\nneeds_review：证据不足或冲突，尚不能作出上述决定。\n\n具体必选维度、资源限制、论文关联要求、unknown/not_applicable 的处理，\n由 assessment_policy_ref 规定；仅本次必选项参与硬准入。\n未完成的科研深评不自动否定 discovery 线索；当前交接先进入\nlicense_gate，再由质量/适用性分析处理相应范围。此处的 needs_review\n不自动映射为后续阶段的 review，也不替代接收阶段的入口规则。",
   "properties": {
     "schema_version": {
       "const": "0.2",

@@ -930,7 +930,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Stage 组装的固定版本仓库档案：确定性身份/快照 + agent 分析。",
+  "description": "Stage 组装的固定版本仓库档案：确定性身份/快照 + agent 分析。\n\n当前由 license_gate 读取本档案及显式选定的 workflow IDs，组装许可输入。\n档案中的初筛、pending_checks 和 collection_status 均不代替许可决定、\nworkflow 的质量/适用性判断或后续复现计划。",
   "properties": {
     "schema_version": {
       "const": "0.2",

@@ -1,3 +1,11 @@
+"""License evidence, policy, and decisions for fixed workflow materials.
+
+LicenseInfo 保存许可事实及覆盖缺口；LicenseGatePolicy 定义所需用途和动作；
+LicenseGateDecision 由 evaluator 生成。quality_suitability_triage 的当前入口
+过滤允许 allow/review 继续分析，reject 跳过；继续分析不改写原始许可决定、
+权限状态、待查项或义务，也不表示执行、修改或再分发已经获准。
+"""
+
 from __future__ import annotations
 
 from typing import Annotated, Literal, Self
@@ -157,7 +165,12 @@ class DatasetLicenseInfo(ContractModel):
 
 
 class LicenseInfo(ContractModel):
-    """固定 manifest 下，指定 workflows 所涉及材料的许可信息。"""
+    """固定 manifest 下，指定 workflows 所涉及材料的许可信息。
+
+    来源、commit、workflow 与材料身份沿用调用方绑定；agent 提供评估事实，
+    evaluator 再生成 LicenseGateDecision。覆盖缺口和未知权限必须保留，
+    后续分析继续进行不使这些字段自动变为 complete 或 allowed。
+    """
 
     schema_version: SCHEMA_VERSION
 
@@ -221,7 +234,8 @@ class LicenseGatePolicy(ContractModel):
     allow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。
     accepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。
     同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。
-    默认将未知、覆盖不完整及有条件授权送入 review。
+    默认将未知、覆盖不完整及有条件授权送入 review。是否继续下游分析
+    由接收阶段的入口过滤决定；本 policy 的 review 不会因此改为 allow。
     """
 
     schema_version: SCHEMA_VERSION
@@ -245,12 +259,17 @@ class ObligationHandling(ContractModel):
 
 
 class LicenseGateDecision(ContractModel):
-    """evaluator 生成的准入结果；只有 allow 可以进入后续阶段。
+    """evaluator 生成的许可准入结果，保留实际规则及评估依据。
 
-    review 和 reject 均阻断自动继续；reject 可表示违反流程 policy，不能仅凭
-    此值推断某许可证在法律上禁止商用。reason_summary 必须说明具体原因。
-    policy 保存本次实际规则快照；license_info 保存评估依据。
-    此模型的校验不是 hard gate 实现，最终结果必须通过跨对象 semantic validation。
+    allow 表示满足本次 policy 的准入要求，仍须遵守适用义务及履行时点；
+    review 表示尚有待核对事实或义务；reject 表示未满足当前 policy。不能
+    仅凭 reject 推断某许可证在法律上禁止商用，reason_summary 须说明原因。
+
+    当前 quality_suitability_triage 的入口过滤接收 allow/review，reject
+    跳过。该过滤仅允许继续分析，不把 review 改为 allow，不宣称许可缺口
+    已解决，也不构成执行、修改或再分发的通用授权。下游须保留 policy、
+    license_info、pending_checks 和 obligation_handling 的原始范围及状态。
+    模型结构校验不代替跨对象 semantic validation 或 evaluator 的决定。
     """
 
     schema_version: SCHEMA_VERSION
@@ -262,4 +281,4 @@ class LicenseGateDecision(ContractModel):
         description="本次决策实际覆盖的 scope_id；必须覆盖 policy 所需材料，不能自行缩小。"
     )
     obligation_handling: list[ObligationHandling]
-    pending_checks: list[NonEmptyStr] = Field(description="仍阻碍本次准入判断的待查项。")
+    pending_checks: list[NonEmptyStr] = Field(description="本次许可判断仍未解决的待查项；下游继续分析时也须保留，不视为已关闭。")

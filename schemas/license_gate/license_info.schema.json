@@ -585,7 +585,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "固定 manifest 下，指定 workflows 所涉及材料的许可信息。",
+  "description": "固定 manifest 下，指定 workflows 所涉及材料的许可信息。\n\n来源、commit、workflow 与材料身份沿用调用方绑定；agent 提供评估事实，\nevaluator 再生成 LicenseGateDecision。覆盖缺口和未知权限必须保留，\n后续分析继续进行不使这些字段自动变为 complete 或 allowed。",
   "properties": {
     "schema_version": {
       "const": "0.2",

@@ -274,7 +274,7 @@
     },
     "LicenseGatePolicy": {
       "additionalProperties": false,
-      "description": "准入规则，不包含某个仓库的评估结果。\n\nallow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。\naccepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。\n同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。\n默认将未知、覆盖不完整及有条件授权送入 review。",
+      "description": "准入规则，不包含某个仓库的评估结果。\n\nallow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。\naccepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。\n同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。\n默认将未知、覆盖不完整及有条件授权送入 review。是否继续下游分析\n由接收阶段的入口过滤决定；本 policy 的 review 不会因此改为 allow。",
       "properties": {
         "schema_version": {
           "const": "0.2",
@@ -355,7 +355,7 @@
     },
     "LicenseInfo": {
       "additionalProperties": false,
-      "description": "固定 manifest 下，指定 workflows 所涉及材料的许可信息。",
+      "description": "固定 manifest 下，指定 workflows 所涉及材料的许可信息。\n\n来源、commit、workflow 与材料身份沿用调用方绑定；agent 提供评估事实，\nevaluator 再生成 LicenseGateDecision。覆盖缺口和未知权限必须保留，\n后续分析继续进行不使这些字段自动变为 complete 或 allowed。",
       "properties": {
         "schema_version": {
           "const": "0.2",
@@ -870,7 +870,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "evaluator 生成的准入结果；只有 allow 可以进入后续阶段。\n\nreview 和 reject 均阻断自动继续；reject 可表示违反流程 policy，不能仅凭\n此值推断某许可证在法律上禁止商用。reason_summary 必须说明具体原因。\npolicy 保存本次实际规则快照；license_info 保存评估依据。\n此模型的校验不是 hard gate 实现，最终结果必须通过跨对象 semantic validation。",
+  "description": "evaluator 生成的许可准入结果，保留实际规则及评估依据。\n\nallow 表示满足本次 policy 的准入要求，仍须遵守适用义务及履行时点；\nreview 表示尚有待核对事实或义务；reject 表示未满足当前 policy。不能\n仅凭 reject 推断某许可证在法律上禁止商用，reason_summary 须说明原因。\n\n当前 quality_suitability_triage 的入口过滤接收 allow/review，reject\n跳过。该过滤仅允许继续分析，不把 review 改为 allow，不宣称许可缺口\n已解决，也不构成执行、修改或再分发的通用授权。下游须保留 policy、\nlicense_info、pending_checks 和 obligation_handling 的原始范围及状态。\n模型结构校验不代替跨对象 semantic validation 或 evaluator 的决定。",
   "properties": {
     "schema_version": {
       "const": "0.2",
@@ -914,7 +914,7 @@
       "type": "array"
     },
     "pending_checks": {
-      "description": "仍阻碍本次准入判断的待查项。",
+      "description": "本次许可判断仍未解决的待查项；下游继续分析时也须保留，不视为已关闭。",
       "items": {
         "minLength": 1,
         "type": "string"

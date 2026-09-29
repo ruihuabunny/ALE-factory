@@ -1,0 +1,29 @@
+"""Reproducibility-analysis contract draft; no semantic validation or execution."""
+
+from .acceptance import AcceptanceCriterion, ComparisonRule, ExpectedOutcome, OracleSpec
+from .artifact import ArtifactSource, ArtifactSpec
+from .changes import PlanChange, PlanChangeOperation, PlanObjectKind, PlanObjectRef, SourcePlanObjectRef
+from .common import (
+    DocumentRef, MilestoneRef, SourceCheckRef, SourceMilestoneRef, SourceSequenceRef,
+)
+from .input import ReproducibilityInput, TriageReportRef
+from .issues import IssueResolutionPlan
+from .milestone import MilestoneInput, MilestonePlan
+from .plan import ReproductionPlan
+from .protocol import ProtocolAssumption, ProtocolParameter, ReproductionProtocol
+from .report import ReproducibilityAnalysis, ReproducibilityReport
+from .sequence import MilestoneSequence, SequenceGroup
+from .target import ClaimRef, ReproductionTarget
+from .context import TriageContext
+
+__all__ = [
+    "AcceptanceCriterion", "ComparisonRule", "ExpectedOutcome", "OracleSpec",
+    "ArtifactSource", "ArtifactSpec", "DocumentRef", "MilestoneRef",
+    "PlanChange", "PlanChangeOperation", "PlanObjectKind", "PlanObjectRef", "SourcePlanObjectRef",
+    "SourceCheckRef", "SourceMilestoneRef", "SourceSequenceRef",
+    "ReproducibilityInput", "TriageReportRef", "IssueResolutionPlan",
+    "MilestoneInput", "MilestonePlan", "ReproductionPlan", "ProtocolAssumption",
+    "ProtocolParameter", "ReproductionProtocol", "ReproducibilityAnalysis",
+    "ReproducibilityReport", "MilestoneSequence", "SequenceGroup", "ClaimRef",
+    "ReproductionTarget", TriageContext
+]
