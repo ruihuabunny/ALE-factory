@@ -32,6 +32,7 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 | `report.py` | agent 的 `ReproducibilityAnalysis` 与 stage 的 `ReproducibilityReport` |
 | `run.py` | 五份顶层 schema 的导出与模型结构校验 |
 | `__init__.py` | 显式导出本包模型 |
+| `context.py` | 裁剪 `TriageReport` 的上下文 |
 
 审阅时可先看 `artifact.py`、`acceptance.py`，再看 `milestone.py`、`sequence.py`、`plan.py`。
 输入和报告外壳可以最后调整。
