@@ -14,6 +14,7 @@ from .protocol import ProtocolAssumption, ProtocolParameter, ReproductionProtoco
 from .report import ReproducibilityAnalysis, ReproducibilityReport
 from .sequence import MilestoneSequence, SequenceGroup
 from .target import ClaimRef, ReproductionTarget
+from .context import TriageContext
 
 __all__ = [
     "AcceptanceCriterion", "ComparisonRule", "ExpectedOutcome", "OracleSpec",
@@ -24,5 +25,5 @@ __all__ = [
     "MilestoneInput", "MilestonePlan", "ReproductionPlan", "ProtocolAssumption",
     "ProtocolParameter", "ReproductionProtocol", "ReproducibilityAnalysis",
     "ReproducibilityReport", "MilestoneSequence", "SequenceGroup", "ClaimRef",
-    "ReproductionTarget",
+    "ReproductionTarget", TriageContext
 ]

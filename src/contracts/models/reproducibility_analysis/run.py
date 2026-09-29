@@ -26,6 +26,7 @@ from pydantic import BaseModel, ValidationError
 from .input import ReproducibilityInput
 from .plan import ReproductionPlan
 from .report import ReproducibilityAnalysis, ReproducibilityReport
+from .context import TriageContext
 
 
 # 只注册需要独立交换、保存或校验的顶层 contract。
@@ -38,6 +39,7 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "reproducibility_analysis": ReproducibilityAnalysis,
     "reproducibility_report": ReproducibilityReport,
     "reproduction_plan": ReproductionPlan,
+    "triage_context": TriageContext
 }
 
 
