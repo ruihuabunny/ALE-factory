@@ -3,9 +3,9 @@
 规则保存用户要求；ALE_suitability.py 保存候选内容和 CheckResult。
 本模块只依赖 common.py，不导入分析模型，不执行语义验证或准入判断。
 
-接入时，triage.py 应从本模块导入 SuitabilityPolicy、ExecutionConstraints，
-并移除 common.py 中这两个类型的旧定义。execution_constraints 和固定版本
-budget_profile_ref 仍只在 TriagePolicy 配置一次；本模块不重复预算数值。
+triage.py 从本模块导入 SuitabilityPolicy、ExecutionConstraints；common.py
+只提供共享基础类型。execution_constraints 和固定版本 budget_profile_ref
+在 TriagePolicy 配置一次；本模块不重复预算数值。
 
 准入聚合约定（由 stage evaluator 实现）：
 1. execution、materials 和整体 coverage 面向 TriageInput 的固定 scope。
@@ -13,8 +13,10 @@ budget_profile_ref 仍只在 TriagePolicy 配置一次；本模块不重复预�
    应用 construction 规则及其 verification；某个备选失败不否决其他方案。
 3. 方案必须覆盖既定 scope，不能通过删除困难目标、遗漏评分或扩大材料范围
    获得通过。新增材料和用途仍需经过上游相应检查。
-4. viable 指按当前规则可进入下一阶段，不代表已复现或达到发布条件。
-   被合法 defer 的 unknown 保持 unknown，并由 evaluator 生成 DeferredCheck。
+4. viable 仅指序列级 decision=allow 的候选，用于 min_viable_sequences
+   计数；不是下游全部可分析候选。整体 allow/review 可进入复现分析，
+   显式选择可包含 review 候选；整体 reject 停止交接。合法 defer 保留
+   unknown，由 evaluator 生成 DeferredCheck，不表示已复现或达到发布条件。
 5. 空列表、非法引用、缺失检查和不满足数量要求必须分别处理。引用和结构错误
    不能靠关闭 CheckRule 绕过；覆盖不足按 TriagePolicy.on_incomplete 处理。
 
@@ -228,10 +230,12 @@ class SuitabilityPolicy(ContractModel):
     """一个固定 workflow scope 的适用性准入规则。
 
     全局检查先按各自 CheckRule 处理。候选序列的 construction 与其对应的
-    verification 联合决定该候选能否进入后续阶段。被拒绝、待复核或覆盖不全
-    的备选不能计入 min_viable_sequences；合法延期不改写原 unknown 状态。
+    verification 联合形成该候选的局部 decision。只有序列级 allow 计入
+    min_viable_sequences；review/reject 不计入，合法延期不改写 unknown。
+    该计数不负责选定后续分析候选：整体报告允许交接时，调用方可显式选择
+    待修复的 review 候选，并保留其问题与原始决定。
 
-    候选覆盖完整但可进入后续阶段的方案数量不足时，使用
+    候选覆盖完整但序列级 allow 的方案数量不足时，使用
     on_insufficient_viable_sequences。缺失本应报告的检查/verification 则按
     TriagePolicy.on_incomplete 处理；非法引用仍是验证错误。
     本模型不保存 viable_sequence_ids、最终 decision 或 DeferredCheck。

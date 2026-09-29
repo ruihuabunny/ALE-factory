@@ -341,7 +341,10 @@ class SuitabilityAnalysis(ContractModel):
     scope_id 绑定 TriageInput.scope；来源、commit、预算与 policy 从输入获取，
     不在此重复定义。每个候选需要一份同 sequence_id 的 task_verification。
     coverage 说明整个 scope 的材料和分析覆盖，不能将空候选、空评分清单
-    或不存在的材料当作通过。选择哪些候选进入后续阶段由 evaluator 决定。
+    或不存在的材料当作通过。evaluator 记录各候选及整体报告的决定；
+    下游调用方在整体 allow/review 时显式选择分析候选，可包含 review
+    候选，不能仅以 viable_sequence_ids 裁掉待修复计划。整体 reject 停止
+    交接，但原始候选、评分、检查及其证据仍保留在报告中。
     """
 
     schema_version: SCHEMA_VERSION = "0.1"

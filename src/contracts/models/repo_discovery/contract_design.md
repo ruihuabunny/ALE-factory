@@ -82,6 +82,14 @@ flowchart TD
 
 `RepoManifest` 保存固定版本的来源、分析和证据；`RepoAssessment` 保存基于该档案作出的策略决定。评估报告通过 `manifest_ref` 引用档案，不再复制整份分析。
 
+## 与后续阶段的交接
+
+当前 `license_gate` 从 `RepoManifest` 及显式指定的 `workflow_ids` 组装 `LicenseInfo`，沿用原始 `source_id`、`commit_sha`、论文/数据集 ID 与 manifest 文件摘要。`RepoAssessment` 的策略生成尚未接入，因此不能把它当作当前流水线已经产生的许可前置结果。
+
+`proceed/reject/needs_review` 是 discovery 自身的评估词汇，不与后续 `LicenseGateDecision` 或 `TriageReport` 的 `allow/review/reject` 自动互换。后续阶段分别执行自己的准入规则；discovery 的初步 `pass`、README 许可声明或采集完成状态不代替这些决定。
+
+质量与适用性分析产生 `TriageReport` 后，整体 `allow/review` 可交给复现分析，整体 `reject` 停止。复现分析沿用固定来源和 scope，保留原始未决项并设计核验/修复计划；该交接不会追溯改写 discovery 的检查结果。
+
 ## 生成与校验
 
 在仓库根目录执行以下命令，重新生成注册的五份 schema，并覆盖同名文件：
@@ -104,7 +112,7 @@ from src.contracts.models.repo_discovery.run import export_schemas
 paths = export_schemas("/tmp/ale-schemas")
 ```
 
-需要统一导出所有已注册阶段时，使用上层 CLI；当前仅本阶段已实现导出器，所以也生成上述五份文件：
+上层 CLI 只导出 `STAGE_EXPORTERS` 中实际注册的阶段；当前仅注册 `repo_discovery`，所以生成上述五份文件。`license_gate`、`quality_suitability_triage` 和 `reproducibility_analysis` 已各有自己的 `run.py` 导出器，尚未加入该全局注册表：
 
 ```bash
 .venv/bin/python -m src.contracts.models.cli

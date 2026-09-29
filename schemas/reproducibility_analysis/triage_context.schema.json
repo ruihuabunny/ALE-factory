@@ -539,7 +539,7 @@
     },
     "DecisionReason": {
       "additionalProperties": false,
-      "description": "evaluator 产生的一项阻断原因；其作用范围由所在父对象确定。\n\n放在 TriageReport.decision_reasons 中时，作用于整个 workflow scope；\n放在 SequenceDecision.decision_reasons 中时，只作用于该候选序列。\n检查事实、证据及原始状态保留在分析中，此处记录规则应用后的影响。\n\npolicy_path 相对 TriagePolicy，指向 CheckRule 或参与判断的 policy 参数，\n如 quality.experiments.method_rigor、suitability.min_viable_sequences、\nsuitability.task_construction.min_milestones 或 on_incomplete。\n参数对应的处理动作仍按 policy 约定解析，不对字符串使用 eval。\n\npaper_id 用于质量分析中的论文命名空间。object_ids 沿用已有实验、评估、\n步骤、序列、里程碑或变体 ID，具体命名空间按规则路径和父对象解析。\n[] 明确表示父对象的整体范围，例如全局可行候选数量不足；不能用空列表\n代替本应定位到具体组件的原因，也不能为缺失的分析对象编造 ID。\n\n这里只记录实际阻断本层准入的 review/reject。可延期 unknown 通过\nDeferredCheck 记录；可选检查的普通观察继续保留在原分析中。",
+      "description": "evaluator 产生的一项准入原因；其作用范围由所在父对象确定。\n\n放在 TriageReport.decision_reasons 中时，作用于整个 workflow scope；\n放在 SequenceDecision.decision_reasons 中时，只作用于该候选序列。\n检查事实、证据及原始状态保留在分析中，此处记录规则应用后的影响。\n\npolicy_path 相对 TriagePolicy，指向 CheckRule 或参与判断的 policy 参数，\n如 quality.experiments.method_rigor、suitability.min_viable_sequences、\nsuitability.task_construction.min_milestones 或 on_incomplete。\n参数对应的处理动作仍按 policy 约定解析，不对字符串使用 eval。\n\npaper_id 用于质量分析中的论文命名空间。object_ids 沿用已有实验、评估、\n步骤、序列、里程碑或变体 ID，具体命名空间按规则路径和父对象解析。\n[] 明确表示父对象的整体范围，例如全局可行候选数量不足；不能用空列表\n代替本应定位到具体组件的原因，也不能为缺失的分析对象编造 ID。\n\n这里只记录使本层不能判为 allow 的 review/reject 原因；review 不等于\n停止后续分析，也不能从该动作推断事实检查一定为 fail。可延期 unknown\n通过 DeferredCheck 记录；可选检查的普通观察继续保留在原分析中。",
       "properties": {
         "policy_path": {
           "minLength": 1,
@@ -646,7 +646,7 @@
     },
     "DeferredCheck": {
       "additionalProperties": false,
-      "description": "evaluator 为真实的 unknown 生成的交接记录，保存于未来的 TriageReport。\n\ncheck_path 是规则路径，不是自然语言，也不应交给 eval 执行；如\nquality.experiments.method_rigor 或 suitability.resource_feasibility。\nobject_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，\nscope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。\nevaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实\n为 unknown。下游接收并按自身规则处理，不能因存在计划就声称完成核验。",
+      "description": "evaluator 为规则允许延期的 unknown 生成的交接记录，保存于 TriageReport。\n\ncheck_path 是规则路径，不是自然语言，也不应交给 eval 执行；如\nquality.experiments.method_rigor 或 suitability.execution.resource_feasibility。\nobject_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，\nscope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。\nevaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实\n为 unknown。整体 allow/review 报告可向 reproducibility_analysis 交接\n相关公共项及显式选中候选的延期项，整体 reject 不继续。下游仍须收集\n相关原始 fail/unknown、带 pending 的 pass 和可选检查；本清单不是全部\n待处理问题的替代品，不能因已有计划就声称完成核验。",
       "properties": {
         "scope_id": {
           "minLength": 1,

@@ -96,7 +96,7 @@
     },
     "TriageScope": {
       "additionalProperties": false,
-      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，未来报告应使用 paper_id 与 analysis\n的绑定记录逐份保存；相关质量分析共同覆盖本范围。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
+      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，TriageReport.quality_analyses 通过\nPaperQualityAnalysis 将 paper_id 与 analysis 逐份绑定；相关分析共同\n覆盖本范围，缺失论文的分析按 policy 的覆盖规则处理。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
       "properties": {
         "scope_id": {
           "minLength": 1,

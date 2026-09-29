@@ -28,7 +28,9 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 | `changes.py` | `PlanChange`、旧/新对象引用及变更类型 |
 | `plan.py` | 整体 `ReproductionPlan` |
 | `input.py` | 上游报告引用与 `ReproducibilityInput` |
+| `context.py` | collection 聚合的独立 `TriageContext` 输入视图 |
 | `report.py` | agent 的 `ReproducibilityAnalysis` 与 stage 的 `ReproducibilityReport` |
+| `run.py` | 五份顶层 schema 的导出与模型结构校验 |
 | `__init__.py` | 显式导出本包模型 |
 
 审阅时可先看 `artifact.py`、`acceptance.py`，再看 `milestone.py`、`sequence.py`、`plan.py`。
@@ -47,8 +49,11 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 - `ReproducibilityAnalysis.coverage=pass` 只说明其声明范围内的分析完整性。
 - `ReproducibilityAnalysis.plan_changes` 说明本轮怎样修订计划，不表示修改过源码或完成修复。
 
-当前没有新增阶段级准入 policy 或 `ready/reject` 聚合规则，也没有 `run.py`。
-这些入口和判断逻辑在你改定 contract 后再讨论。报告可以先保存部分计划与其缺口。
+当前 `run.py` 已导出 `reproducibility_input`、`triage_context`、
+`reproducibility_analysis`、`reproducibility_report` 和 `reproduction_plan`
+五份 schema，并支持模型结构校验。collection、agent/stage 接入及跨对象
+语义验证尚待实现；未新增阶段级准入 policy 或 `ready/reject` 聚合规则。
+报告可以先保存部分计划及其缺口，结构通过不表示计划已经可执行。
 
 ## 4. 输入与上游衔接
 
@@ -71,12 +76,17 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 `required=False` 只影响强制准入，不删除事实；只读取 `decision_reasons` 会遗漏这些问题。
 问题按选定 target 的相关性处理，范围外问题也保留来源及不适用理由。
 
-### 现有上游文字需要后续联动
+### 上游路由与裁剪视图
 
-本次读取的 `reproducibility-analysis` 分支中，`TriageReport` 与 `SequenceDecision`
-的 docstring 仍描述仅整体 `allow` 可进入下游，`viable_sequence_ids` 也仅含序列级 allow。
-新草稿按我们刚讨论的 allow/review 路由设计，因此后续 connector 的候选选择不能只依赖该列表。
-本稿没有修改这些上游文件。
+上游 `TriageReport` 与 `SequenceDecision` 的说明采用整体 `allow/review` 可交接、
+整体 `reject` 停止的约定。`viable_sequence_ids` 仍只含序列级 `allow`，用于
+上游计数；本阶段的显式选择可包含 `review` 候选，不能只依赖该列表。
+
+`TriageContext` 由 collection 聚合，与 `ReproducibilityInput` 分开传入 agent。
+`SequenceContext` 内嵌 `MilestoneContext`，其内嵌 `VerificationContext`；
+checks、concerns、原因、延期记录和 evidence 在各自目录定义并引用。
+所有来源 JSON Pointer 指向完整原报告；来源绑定及预算内容由调用方实际解析。
+`preparation_gaps` 保留缺失或无法关联的材料，不伪造 verification 或事实状态。
 
 ## 5. target 与 protocol
 
@@ -300,14 +310,14 @@ before/after 是一项变更的整体对象集合，不是按数组下标配对�
 
 ## 10. 接入与依赖
 
-将压缩包中的 `src/contracts/models/reproducibility_analysis/` 复制到项目同名目录。
-包依赖项目现有的：
+模型已位于 `src/contracts/models/reproducibility_analysis/`。本包依赖项目现有的：
 
 - `quality_suitability_triage.common`：基础模型、证据、状态与字符串/摘要类型；
 - `quality_suitability_triage.ALE_suitability`：组件引用、执行/材料需求与资源估计；
 - `quality_suitability_triage.suitability_policy`：执行约束与 grading mode；
 - `quality_suitability_triage.triage`：`TriageScope`。
 
-这些依赖文件未包含在交付包中，也未被修改。若今后将共享类型移到跨阶段
-common 包，只需调整这几处导入位置。本稿基于 2026-09-29 读取的
-`ruihuabunny/ALE-factory` 的 `reproducibility-analysis` 分支。
+`context.py` 另复用上游论文/数据集身份、质量组件材料及 `DecisionReason`
+等类型。若今后将共享类型移到跨阶段 common 包，应同步相关导入及 schema。
+本说明按 2026-09-29 的 `reproducibility-analysis` 分支接口整理；contract
+已定义不代表对应 collection、validator 或 stage 已执行。

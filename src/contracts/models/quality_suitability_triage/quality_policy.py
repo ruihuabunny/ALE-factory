@@ -140,7 +140,7 @@ class PaperCodeAlignmentPolicy(ContractModel):
         default_factory=lambda: CheckRule(
             on_fail="review", allow_not_applicable=True
         ),
-        description="实现偏差默认进入复核，可进一步评估 repair 用途；不自动放行。",
+        description="实现偏差默认产生 review；整体报告可交接时，由复现分析评估 repair，原检查与准入决定保持不变。",
     )
     coverage: CheckRule = Field(default_factory=_coverage_rule)
     required_aspects: AlignmentRequirements = Field(

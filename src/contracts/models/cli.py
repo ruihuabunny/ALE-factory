@@ -1,8 +1,10 @@
-"""Export JSON Schemas for every stage with an implemented exporter.
+"""Export JSON Schemas for the stages registered in STAGE_EXPORTERS.
 
 Run ``python -m src.contracts.models.cli`` from the project root, optionally with
 ``--output-dir PATH``. Each stage owns its model registry and export logic; this
 module selects a shared schema root and delegates to the registered exporters.
+The current registry contains repo_discovery only; other implemented stage
+exporters are available through their own run.py modules.
 Importing this module does not export files or execute agents or stages.
 """
 

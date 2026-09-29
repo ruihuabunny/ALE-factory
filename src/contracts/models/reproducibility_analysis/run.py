@@ -6,7 +6,7 @@
     python -m src.contracts.models.reproducibility_analysis.run export --output-dir schemas
     python -m src.contracts.models.reproducibility_analysis.run validate reproducibility_analysis PATH
 
-无子命令时默认导出本阶段的四份 schema。校验使用 Pydantic 的模型字段、
+无子命令时默认导出本阶段的五份 schema。校验使用 Pydantic 的模型字段、
 类型、默认值及基础约束，返回对应模型对象；不证明 ID 引用、依赖图、
 计划变更、问题覆盖或验收依据在语义上正确。相关检查由 validation 及
 stage 处理，后续准入聚合由 evaluator 负责。
@@ -44,7 +44,7 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
 
 
 def export_schemas(output_dir: str | Path | None = None) -> list[Path]:
-    """导出本阶段的四份 JSON Schema，返回它们的绝对路径。
+    """导出本阶段的五份 JSON Schema，返回它们的绝对路径。
 
     output_dir 是所有阶段共享的 schema 根目录；本阶段写入其中的
     reproducibility_analysis/ 子目录。默认使用项目根目录下的 schemas/，
@@ -54,6 +54,7 @@ def export_schemas(output_dir: str | Path | None = None) -> list[Path]:
     agent 的输出 schema 使用 reproducibility_analysis，包含完整 plan
     和必填 plan_changes；reproducibility_report 描述 stage 组装的报告。
     reproduction_plan 仅描述计划本身，不替代 agent 的完整分析输出。
+    triage_context 描述 collection 聚合的独立输入视图，不是 agent 输出。
     """
     if output_dir is None:
         schema_root = Path(__file__).resolve().parents[4] / "schemas"
