@@ -5,13 +5,14 @@
 数据流：
     DiscoverySpec -> agent -> RepoDiscoveryAnalysis
     collector 身份/快照 + analysis -> stage -> RepoManifest
-    manifest + assessment_policy -> stage -> RepoAssessment
+    manifest + assessment_policy -> RepoAssessment（contract 已定义，策略尚待接入）
 
 本版约定：
     1. AssessmentProbe 是一个对象的一组评估，每个维度使用 ProbeResult。
     2. 论文身份确认、repo-paper 关系确认、workflow-result 关系确认分别记录。
     3. EvidenceRef 直接嵌入使用它的对象；不再使用悬空的 evidence_refs。
-    4. Agent 不输出准入 decision；stage 依据版本化策略计算决定。
+    4. Agent 不输出准入 decision；RepoAssessment 的决定归版本化策略处理。
+       当前 stage 组装 RepoManifest，尚未生成 RepoAssessment。
     5. Discovery 的可靠性判断仅限声明的材料和检查范围；科研质量深评、
        正式许可准入、实际复现分别交给后续对应阶段。
 
@@ -247,7 +248,12 @@ class RepoDiscoveryAnalysis(ContractModel):
 
 
 class RepoManifest(ContractModel):
-    """Stage 组装的固定版本仓库档案：确定性身份/快照 + agent 分析。"""
+    """Stage 组装的固定版本仓库档案：确定性身份/快照 + agent 分析。
+
+    当前由 license_gate 读取本档案及显式选定的 workflow IDs，组装许可输入。
+    档案中的初筛、pending_checks 和 collection_status 均不代替许可决定、
+    workflow 的质量/适用性判断或后续复现计划。
+    """
 
     schema_version: SchemaVersion = "0.2"
     repo_identity: RepoIdentity
@@ -277,7 +283,11 @@ class RepoManifest(ContractModel):
 
 
 class WorkflowAssessment(ContractModel):
-    """Stage 对单个已有 workflow 的准入评估；详细候选信息保存在 manifest。"""
+    """预留的逐 workflow 策略评估；详细候选信息保存在 manifest。
+
+    当前 discovery stage 尚未生成本模型；decision 使用 discovery 自身的
+    proceed/reject/needs_review，不与 license 或 triage 的三态决定互换。
+    """
 
     workflow_id: str = Field(
         min_length=1, description="对应 manifest.analysis.candidate_workflows 中的 workflow_id"
@@ -294,7 +304,7 @@ class WorkflowAssessment(ContractModel):
 
 
 class RepoAssessment(ContractModel):
-    """Stage 依据固定 manifest 和准入策略生成的前期报告。
+    """固定 manifest 的前期策略报告 contract；当前策略生成入口尚待接入。
 
     proceed：仓库级必选检查满足，且至少一个 workflow 可继续。
     reject：有确定的仓库级阻塞，或已经充分核验没有可继续的 workflow。
@@ -302,7 +312,9 @@ class RepoAssessment(ContractModel):
 
     具体必选维度、资源限制、论文关联要求、unknown/not_applicable 的处理，
     由 assessment_policy_ref 规定；仅本次必选项参与硬准入。
-    未完成的科研深评不自动阻止 discovery 进入后续质量评估。
+    未完成的科研深评不自动否定 discovery 线索；当前交接先进入
+    license_gate，再由质量/适用性分析处理相应范围。此处的 needs_review
+    不自动映射为后续阶段的 review，也不替代接收阶段的入口规则。
     """
 
     schema_version: SchemaVersion = "0.2"

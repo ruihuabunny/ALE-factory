@@ -1,12 +1,19 @@
-"""Shared contracts for the planned ALE-factory production workflow.
+"""Shared contracts for the ALE-factory production workflow.
 
 Goal:
     Describe the validated data exchanged by stages and their agents. The
-    repo_discovery package implements its contracts; other stage modules remain
-    documentation scaffolds for planned types.
+    repo_discovery, license_gate, quality_suitability_triage, and
+    reproducibility_analysis packages define models and stage-owned schema
+    exporters. Later-stage modules still contain planned contract scaffolds;
+    a model or schema does not establish that its stage is implemented.
 
-Planned data:
-    RepoManifest and RepoAssessment -> LicenseDecision -> SuitabilityReport ->
+Data flow:
+    RepoManifest -> LicenseInfo / LicenseGateDecision -> TriageInput /
+    TriageReport -> ReproducibilityInput + TriageContext ->
+    ReproducibilityAnalysis / ReproducibilityReport (including ReproductionPlan).
+    RepoAssessment remains a discovery contract awaiting policy integration.
+
+    Planned downstream data:
     ReproductionPlan -> EnvironmentManifest and SourceBaselineResult ->
     TaskSpec / TaskGraph and TaskWorkspaceManifest -> ReferenceResult ->
     VerifierSpec -> RolloutResult[] -> DifficultyReport ->
@@ -29,6 +36,9 @@ Producer:
 
 Consumers:
     Downstream stages, orchestration, artifact validators, and report builders.
-    Mandatory gate failures block downstream work; stage records support
-    independent retries without restarting the complete workflow.
+    Routing uses the receiving stage's explicit policy. License allow/review
+    can continue to triage analysis; triage allow/review can be handed to
+    reproducibility analysis, while a root reject stops that handoff. Review
+    preserves unresolved checks and obligations; it does not authorize execution
+    or publication. Stage records retain failures and support independent retries.
 """

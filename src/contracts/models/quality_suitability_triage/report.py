@@ -7,11 +7,13 @@ scope 和 policy。一个 workflow 可以关联多篇论文；各篇质量分析
 commit 或 policy 下重跑时，应生成新的 report_id。
 
 agent 提供 QualityAnalysis / SuitabilityAnalysis；evaluator 生成决定、
-阻断原因、可行候选 ID 及 DeferredCheck；stage 组装并保存最终报告。
+准入原因、序列级 allow 的候选 ID 及 DeferredCheck；stage 组装并保存报告。
+allow/review/reject 均是正常分析报告的决定；运行错误与决定导致的停止分别记录。
 本文件只定义字段和基础约束，不调用 agent、不读写文件、不执行准入规则。
 运行错误、许可筛选跳过、日志和批次计数由 stage 运行记录及 summary 承载。
 
-src/contracts/validation/quality_suitability_triage/ 后续需要检查：
+跨对象语义约定，由 src/contracts/validation/quality_suitability_triage/、
+evaluator 及调用方按职责核验：
 - triage_input 的上游引用、哈希、许可范围、快照和预算绑定仍然有效；
 - paper_id 属于输入 scope、互不重复，并与 analysis 中论文身份一致；
   尚缺某篇分析属于覆盖不完整，按 on_incomplete 处理，不能默默省略；
@@ -60,7 +62,7 @@ class PaperQualityAnalysis(ContractModel):
 
 
 class DecisionReason(ContractModel):
-    """evaluator 产生的一项阻断原因；其作用范围由所在父对象确定。
+    """evaluator 产生的一项准入原因；其作用范围由所在父对象确定。
 
     放在 TriageReport.decision_reasons 中时，作用于整个 workflow scope；
     放在 SequenceDecision.decision_reasons 中时，只作用于该候选序列。
@@ -76,8 +78,9 @@ class DecisionReason(ContractModel):
     [] 明确表示父对象的整体范围，例如全局可行候选数量不足；不能用空列表
     代替本应定位到具体组件的原因，也不能为缺失的分析对象编造 ID。
 
-    这里只记录实际阻断本层准入的 review/reject。可延期 unknown 通过
-    DeferredCheck 记录；可选检查的普通观察继续保留在原分析中。
+    这里只记录使本层不能判为 allow 的 review/reject 原因；review 不等于
+    停止后续分析，也不能从该动作推断事实检查一定为 fail。可延期 unknown
+    通过 DeferredCheck 记录；可选检查的普通观察继续保留在原分析中。
     """
 
     policy_path: NonEmptyStr
@@ -98,10 +101,15 @@ class SequenceDecision(ContractModel):
     decision 依据该候选的 construction、verification 及适用的数量/覆盖
     要求计算。公共质量、执行、材料检查的阻断原因保留在根级报告中。
 
-    局部 allow 表示此候选满足当前的序列准入规则，包括规则允许的延期；
-    它只有在报告整体也为 allow 时才可交给后续阶段。某候选 review/reject
-    不直接否决其他备选。allow 时 decision_reasons 应为空；review/reject
+    局部 allow 表示此候选满足当前的序列准入规则，包括规则允许的延期，
+    因而计入 viable_sequence_ids。局部 review/reject 不计入该列表，也不
+    直接否决其他备选。allow 时 decision_reasons 应为空；review/reject
     需要非空原因，且本层 action 按 reject 优先于 review 聚合。
+
+    交给 reproducibility_analysis 前先检查报告整体决定：allow/review
+    可继续，reject 停止。整体可继续时，调用方可显式选择待修复的 review
+    候选，保留其原始决定、检查和原因；不能仅使用 viable_sequence_ids
+    作为候选来源。局部 allow 也不表示计划已经执行或任务可以发布。
     """
 
     sequence_id: NonEmptyStr
@@ -126,8 +134,11 @@ class TriageReport(ContractModel):
 
     sequence_decisions 覆盖原分析中的全部候选；viable_sequence_ids 仅列
     序列级 allow 的候选。该列表可在整体 review/reject 时非空，表示局部
-    分析结论仍有价值。下游必须先检查根级 decision，再选择其中的候选。
-    viable 仅表示可继续分析，不声称已复现、测得 agent 难度或满足发布条件。
+    分析结论仍有价值。下游交接约定为整体 allow/review 进入复现分析，
+    reject 停止；这一约定由接收阶段执行，不改写上游决定。
+    viable 仅表示序列级 allow，不是所有可分析候选的清单，也不证明已复现、
+    测得 agent 难度或满足发布条件。调用方须显式选择候选，可包含 review
+    候选；显式空选择不自动代表全部候选。
 
     根级 decision_reasons 保存公共阻断项及候选聚合后的阻断原因，例如
     可行候选不足；不重复收集各备选的局部原因。根级 allow 时该列表为空，
@@ -136,8 +147,15 @@ class TriageReport(ContractModel):
 
     deferred_checks 是本报告中规则允许延期的检查清单，保留其原对象身份。
     清单允许包含最终未获准候选的延期检查，表示该检查的局部处理结果。
-    后续阶段仅接收整体 allow 报告中的公共延期项，以及实际选中候选对应的
-    延期项；它须按 scope/paper/object ID 解析归属，不能无条件执行整张清单。
+    整体 allow/review 报告可交接相关公共延期项及显式选中候选对应的
+    延期项；整体 reject 不继续。接收方须按 scope/paper/object ID 解析归属，
+    并保留相关 fail/unknown、带 pending 的 pass、required=False 的观察及
+    尚未关闭的许可问题，不能只读取 decision_reasons 或 deferred_checks。
+
+    reproducibility_analysis 的 collection 将所需材料聚合为独立 TriageContext。
+    完整原报告仍是来源依据，所有来源 JSON Pointer 保持指向原报告；裁剪
+    视图不重新编号来源，也不把缺失 verification 或证据包装成已解决问题。
+    不同决定均可保存报告；执行异常或非法结构仍按运行/校验错误处理。
     """
 
     schema_version: SCHEMA_VERSION = "0.1"
@@ -156,7 +174,7 @@ class TriageReport(ContractModel):
         description="按候选声明顺序保存全部候选的局部决定，包括 review/reject。",
     )
     viable_sequence_ids: list[NonEmptyStr] = Field(
-        description="与所有序列级 allow 的 ID 一致；下游还须检查整体 decision。",
+        description="仅列全部序列级 allow 的 ID，供可行候选计数；下游先检查整体 decision，再显式选择候选，可包含 review。",
     )
     decision: TriageDecision
     reason_summary: NonEmptyStr
@@ -164,7 +182,7 @@ class TriageReport(ContractModel):
         description="作用于整个 workflow scope 的阻断原因及聚合原因。",
     )
     deferred_checks: list[DeferredCheck] = Field(
-        description="evaluator 为合法延期的 unknown 生成；无延期时显式填写空列表。",
+        description="evaluator 为合法延期的 unknown 生成；整体 allow/review 按范围交接相关项，无延期时显式 []，不替代原始检查。",
     )
 
 

@@ -8,9 +8,9 @@ TriageScope / TriageInput 由 stage 根据上游材料组装，不直接从 poli
 QUALITY_CHECK_PATHS 从 quality_policy.py 导入。research_quality.py 中的
 共享类型继续由 common.py 提供。
 
-SuitabilityPolicy 和 ExecutionConstraints 目前从 common.py 导入；待
-suitability_policy.py 实现后再调整这一处依赖。跨对象和跨产物校验仍由
-src/contracts/validation/quality_suitability_triage/ 负责。
+SuitabilityPolicy 和 ExecutionConstraints 从 suitability_policy.py 导入。
+跨对象和跨产物校验由 src/contracts/validation/quality_suitability_triage/
+及调用方按职责处理；模型结构校验不读取引用文件或执行入口过滤。
 """
 
 from __future__ import annotations
@@ -33,7 +33,9 @@ from .suitability_policy import ExecutionConstraints, SuitabilityPolicy
 class TriagePolicy(ContractModel):
     """用户配置的准入规则，不保存具体候选及其核验结果。
 
-    结构与语义验证成功后，由 evaluator 按当前范围的最顶层结构应用规则以CheckRule为准。
+    evaluator 对固定 scope 内的检查应用 CheckRule，并处理数量和覆盖要求，
+    生成报告与序列级决定。allow/review/reject 保留各自含义；报告的下游
+    分析路由另按接收阶段的入口约定处理，不改写原始检查。
     """
 
     schema_version: SCHEMA_VERSION = "0.1"
@@ -58,8 +60,9 @@ class TriageScope(ContractModel):
     """一个 workflow 的调用方选定范围；ID 沿用固定 manifest。
 
     paper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有
-    QualityAnalysis 是单论文模型，未来报告应使用 paper_id 与 analysis
-    的绑定记录逐份保存；相关质量分析共同覆盖本范围。
+    QualityAnalysis 是单论文模型，TriageReport.quality_analyses 通过
+    PaperQualityAnalysis 将 paper_id 与 analysis 逐份绑定；相关分析共同
+    覆盖本范围，缺失论文的分析按 policy 的覆盖规则处理。
     dataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有
     未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。
     """
@@ -79,9 +82,13 @@ class TriageInput(ContractModel):
     stage 解析引用并向 agent 提供该范围的实际材料。它须验证：
     - manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；
     - scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；
-    - LicenseGateDecision 为 allow，并覆盖本次全部材料、用途和义务；
-    - 新增、替换或扩大的材料范围重新经过许可核验；
+    - 入口过滤接收 LicenseGateDecision 的 allow/review，reject 跳过；
+    - 保留许可决定对材料、用途和义务的实际覆盖及未决事项，review 不代表
+      所有权限已获准；本输入的许可引用指向完整原决定，不只保留 decision；
+    - 新增、替换或扩大的材料范围及用途须重新进行相应许可核验；
     - policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。
+    入口过滤通过只表示可继续分析准备；来源绑定、材料范围和许可义务仍
+    按各自职责核对，未关闭的许可问题不能由质量/适用性 pass 自动消除。
     这些跨产物条件不是本模型的格式校验能够独立证明的。
     """
 

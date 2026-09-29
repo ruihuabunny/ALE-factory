@@ -3,9 +3,9 @@
 本文件保存基础模型、共享类型和枚举、CheckResult、CheckRule、规则工厂及
 DeferredCheck。它不导入本阶段的 policy 或分析模块，避免循环依赖。
 
-SuitabilityPolicy 与 ExecutionConstraints 暂留在这里，使现有 TriagePolicy
-和配置结构继续可用；suitability_policy.py 按当前安排仅保留占位说明。
-待 SuitabilityAnalysis 的接口确定后，再将这两个类型一并迁移。
+SuitabilityPolicy 与 ExecutionConstraints 定义于 suitability_policy.py；
+质量规则定义于 quality_policy.py。两个 policy 模块复用这里的基础类型，
+triage.py 再组合完整 TriagePolicy，本模块不反向导入它们。
 
 本文件仅定义字段、类型和基础约束。跨字段一致性、证据条件、ID 引用及
 覆盖检查交给 src/contracts/validation/quality_suitability_triage/；
@@ -103,7 +103,9 @@ class CheckRule(ContractModel):
       否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。
     - 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。
     defer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续
-    后续分析，不代表已经满足实验执行或任务发布条件。
+    后续分析，不代表已经满足实验执行或任务发布条件。review 同样可在
+    整体报告允许交接时进入 reproducibility_analysis，但不等同于 defer，
+    也不自动生成 DeferredCheck。非必查项的事实及 pending_checks 仍须保留。
 
     未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项
     默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用
@@ -139,14 +141,17 @@ def _deferred_rule() -> CheckRule:
 
 
 class DeferredCheck(ContractModel):
-    """evaluator 为真实的 unknown 生成的交接记录，保存于未来的 TriageReport。
+    """evaluator 为规则允许延期的 unknown 生成的交接记录，保存于 TriageReport。
 
     check_path 是规则路径，不是自然语言，也不应交给 eval 执行；如
-    quality.experiments.method_rigor 或 suitability.resource_feasibility。
+    quality.experiments.method_rigor 或 suitability.execution.resource_feasibility。
     object_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，
     scope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。
     evaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实
-    为 unknown。下游接收并按自身规则处理，不能因存在计划就声称完成核验。
+    为 unknown。整体 allow/review 报告可向 reproducibility_analysis 交接
+    相关公共项及显式选中候选的延期项，整体 reject 不继续。下游仍须收集
+    相关原始 fail/unknown、带 pending 的 pass 和可选检查；本清单不是全部
+    待处理问题的替代品，不能因已有计划就声称完成核验。
     """
 
     scope_id: NonEmptyStr

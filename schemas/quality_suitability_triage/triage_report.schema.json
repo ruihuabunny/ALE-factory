@@ -100,7 +100,7 @@
     },
     "CheckRule": {
       "additionalProperties": false,
-      "description": "一个检查项如何参与准入；不是检查结果。\n\nrequired=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据\n自洽性校验，也不允许伪造 pass。非必查项的 fail/N/A 不阻断准入；\nunknown 在 on_unknown='defer' 时仍生成交接记录，配置为 review 时\n仅保留分析结果。required=True 时：\n- pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。\n- not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，\n  否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。\n- 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。\ndefer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续\n后续分析，不代表已经满足实验执行或任务发布条件。\n\n未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项\n默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用\nreproducibility_analysis，其他情况默认为 None。显式参数始终保留，\n包括显式 defer_to=None；不自洽的组合仍由 policy semantic validation\n报错。none 表示不产生阻断原因，不能作为 DecisionReason 写入报告。\n默认工厂依赖前序字段，required 和 on_unknown 必须保持在依赖项之前。",
+      "description": "一个检查项如何参与准入；不是检查结果。\n\nrequired=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据\n自洽性校验，也不允许伪造 pass。非必查项的 fail/N/A 不阻断准入；\nunknown 在 on_unknown='defer' 时仍生成交接记录，配置为 review 时\n仅保留分析结果。required=True 时：\n- pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。\n- not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，\n  否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。\n- 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。\ndefer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续\n后续分析，不代表已经满足实验执行或任务发布条件。review 同样可在\n整体报告允许交接时进入 reproducibility_analysis，但不等同于 defer，\n也不自动生成 DeferredCheck。非必查项的事实及 pending_checks 仍须保留。\n\n未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项\n默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用\nreproducibility_analysis，其他情况默认为 None。显式参数始终保留，\n包括显式 defer_to=None；不自洽的组合仍由 policy semantic validation\n报错。none 表示不产生阻断原因，不能作为 DecisionReason 写入报告。\n默认工厂依赖前序字段，required 和 on_unknown 必须保持在依赖项之前。",
       "properties": {
         "required": {
           "default": true,
@@ -300,7 +300,7 @@
     },
     "DecisionReason": {
       "additionalProperties": false,
-      "description": "evaluator 产生的一项阻断原因；其作用范围由所在父对象确定。\n\n放在 TriageReport.decision_reasons 中时，作用于整个 workflow scope；\n放在 SequenceDecision.decision_reasons 中时，只作用于该候选序列。\n检查事实、证据及原始状态保留在分析中，此处记录规则应用后的影响。\n\npolicy_path 相对 TriagePolicy，指向 CheckRule 或参与判断的 policy 参数，\n如 quality.experiments.method_rigor、suitability.min_viable_sequences、\nsuitability.task_construction.min_milestones 或 on_incomplete。\n参数对应的处理动作仍按 policy 约定解析，不对字符串使用 eval。\n\npaper_id 用于质量分析中的论文命名空间。object_ids 沿用已有实验、评估、\n步骤、序列、里程碑或变体 ID，具体命名空间按规则路径和父对象解析。\n[] 明确表示父对象的整体范围，例如全局可行候选数量不足；不能用空列表\n代替本应定位到具体组件的原因，也不能为缺失的分析对象编造 ID。\n\n这里只记录实际阻断本层准入的 review/reject。可延期 unknown 通过\nDeferredCheck 记录；可选检查的普通观察继续保留在原分析中。",
+      "description": "evaluator 产生的一项准入原因；其作用范围由所在父对象确定。\n\n放在 TriageReport.decision_reasons 中时，作用于整个 workflow scope；\n放在 SequenceDecision.decision_reasons 中时，只作用于该候选序列。\n检查事实、证据及原始状态保留在分析中，此处记录规则应用后的影响。\n\npolicy_path 相对 TriagePolicy，指向 CheckRule 或参与判断的 policy 参数，\n如 quality.experiments.method_rigor、suitability.min_viable_sequences、\nsuitability.task_construction.min_milestones 或 on_incomplete。\n参数对应的处理动作仍按 policy 约定解析，不对字符串使用 eval。\n\npaper_id 用于质量分析中的论文命名空间。object_ids 沿用已有实验、评估、\n步骤、序列、里程碑或变体 ID，具体命名空间按规则路径和父对象解析。\n[] 明确表示父对象的整体范围，例如全局可行候选数量不足；不能用空列表\n代替本应定位到具体组件的原因，也不能为缺失的分析对象编造 ID。\n\n这里只记录使本层不能判为 allow 的 review/reject 原因；review 不等于\n停止后续分析，也不能从该动作推断事实检查一定为 fail。可延期 unknown\n通过 DeferredCheck 记录；可选检查的普通观察继续保留在原分析中。",
       "properties": {
         "policy_path": {
           "minLength": 1,
@@ -356,7 +356,7 @@
     },
     "DeferredCheck": {
       "additionalProperties": false,
-      "description": "evaluator 为真实的 unknown 生成的交接记录，保存于未来的 TriageReport。\n\ncheck_path 是规则路径，不是自然语言，也不应交给 eval 执行；如\nquality.experiments.method_rigor 或 suitability.resource_feasibility。\nobject_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，\nscope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。\nevaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实\n为 unknown。下游接收并按自身规则处理，不能因存在计划就声称完成核验。",
+      "description": "evaluator 为规则允许延期的 unknown 生成的交接记录，保存于 TriageReport。\n\ncheck_path 是规则路径，不是自然语言，也不应交给 eval 执行；如\nquality.experiments.method_rigor 或 suitability.execution.resource_feasibility。\nobject_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，\nscope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。\nevaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实\n为 unknown。整体 allow/review 报告可向 reproducibility_analysis 交接\n相关公共项及显式选中候选的延期项，整体 reject 不继续。下游仍须收集\n相关原始 fail/unknown、带 pending 的 pass 和可选检查；本清单不是全部\n待处理问题的替代品，不能因已有计划就声称完成核验。",
       "properties": {
         "scope_id": {
           "minLength": 1,
@@ -1720,7 +1720,7 @@
       "properties": {
         "checks": {
           "$ref": "#/$defs/CheckRule",
-          "description": "实现偏差默认进入复核，可进一步评估 repair 用途；不自动放行。"
+          "description": "实现偏差默认产生 review；整体报告可交接时，由复现分析评估 repair，原检查与准入决定保持不变。"
         },
         "coverage": {
           "$ref": "#/$defs/CheckRule"
@@ -2145,7 +2145,7 @@
     },
     "SequenceDecision": {
       "additionalProperties": false,
-      "description": "一个备选里程碑序列的局部准入结果，由 evaluator 生成。\n\nsequence_id 同时关联 task_construction 中的候选与 task_verification。\ndecision 依据该候选的 construction、verification 及适用的数量/覆盖\n要求计算。公共质量、执行、材料检查的阻断原因保留在根级报告中。\n\n局部 allow 表示此候选满足当前的序列准入规则，包括规则允许的延期；\n它只有在报告整体也为 allow 时才可交给后续阶段。某候选 review/reject\n不直接否决其他备选。allow 时 decision_reasons 应为空；review/reject\n需要非空原因，且本层 action 按 reject 优先于 review 聚合。",
+      "description": "一个备选里程碑序列的局部准入结果，由 evaluator 生成。\n\nsequence_id 同时关联 task_construction 中的候选与 task_verification。\ndecision 依据该候选的 construction、verification 及适用的数量/覆盖\n要求计算。公共质量、执行、材料检查的阻断原因保留在根级报告中。\n\n局部 allow 表示此候选满足当前的序列准入规则，包括规则允许的延期，\n因而计入 viable_sequence_ids。局部 review/reject 不计入该列表，也不\n直接否决其他备选。allow 时 decision_reasons 应为空；review/reject\n需要非空原因，且本层 action 按 reject 优先于 review 聚合。\n\n交给 reproducibility_analysis 前先检查报告整体决定：allow/review\n可继续，reject 停止。整体可继续时，调用方可显式选择待修复的 review\n候选，保留其原始决定、检查和原因；不能仅使用 viable_sequence_ids\n作为候选来源。局部 allow 也不表示计划已经执行或任务可以发布。",
       "properties": {
         "sequence_id": {
           "minLength": 1,
@@ -2353,7 +2353,7 @@
     },
     "SuitabilityAnalysis": {
       "additionalProperties": false,
-      "description": "一个 workflow scope 的静态适用性分析，不包含最终准入决定。\n\nscope_id 绑定 TriageInput.scope；来源、commit、预算与 policy 从输入获取，\n不在此重复定义。每个候选需要一份同 sequence_id 的 task_verification。\ncoverage 说明整个 scope 的材料和分析覆盖，不能将空候选、空评分清单\n或不存在的材料当作通过。选择哪些候选进入后续阶段由 evaluator 决定。",
+      "description": "一个 workflow scope 的静态适用性分析，不包含最终准入决定。\n\nscope_id 绑定 TriageInput.scope；来源、commit、预算与 policy 从输入获取，\n不在此重复定义。每个候选需要一份同 sequence_id 的 task_verification。\ncoverage 说明整个 scope 的材料和分析覆盖，不能将空候选、空评分清单\n或不存在的材料当作通过。evaluator 记录各候选及整体报告的决定；\n下游调用方在整体 allow/review 时显式选择分析候选，可包含 review\n候选，不能仅以 viable_sequence_ids 裁掉待修复计划。整体 reject 停止\n交接，但原始候选、评分、检查及其证据仍保留在报告中。",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -2398,7 +2398,7 @@
     },
     "SuitabilityPolicy": {
       "additionalProperties": false,
-      "description": "一个固定 workflow scope 的适用性准入规则。\n\n全局检查先按各自 CheckRule 处理。候选序列的 construction 与其对应的\nverification 联合决定该候选能否进入后续阶段。被拒绝、待复核或覆盖不全\n的备选不能计入 min_viable_sequences；合法延期不改写原 unknown 状态。\n\n候选覆盖完整但可进入后续阶段的方案数量不足时，使用\non_insufficient_viable_sequences。缺失本应报告的检查/verification 则按\nTriagePolicy.on_incomplete 处理；非法引用仍是验证错误。\n本模型不保存 viable_sequence_ids、最终 decision 或 DeferredCheck。",
+      "description": "一个固定 workflow scope 的适用性准入规则。\n\n全局检查先按各自 CheckRule 处理。候选序列的 construction 与其对应的\nverification 联合形成该候选的局部 decision。只有序列级 allow 计入\nmin_viable_sequences；review/reject 不计入，合法延期不改写 unknown。\n该计数不负责选定后续分析候选：整体报告允许交接时，调用方可显式选择\n待修复的 review 候选，并保留其问题与原始决定。\n\n候选覆盖完整但序列级 allow 的方案数量不足时，使用\non_insufficient_viable_sequences。缺失本应报告的检查/verification 则按\nTriagePolicy.on_incomplete 处理；非法引用仍是验证错误。\n本模型不保存 viable_sequence_ids、最终 decision 或 DeferredCheck。",
       "properties": {
         "execution": {
           "$ref": "#/$defs/ExecutionPolicy"
@@ -2669,7 +2669,7 @@
     },
     "TriageInput": {
       "additionalProperties": false,
-      "description": "由 stage 组装的单个 workflow 输入，不直接从 policy YAML 生成。\n\nstage 解析引用并向 agent 提供该范围的实际材料。它须验证：\n- manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；\n- scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；\n- LicenseGateDecision 为 allow，并覆盖本次全部材料、用途和义务；\n- 新增、替换或扩大的材料范围重新经过许可核验；\n- policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。\n这些跨产物条件不是本模型的格式校验能够独立证明的。",
+      "description": "由 stage 组装的单个 workflow 输入，不直接从 policy YAML 生成。\n\nstage 解析引用并向 agent 提供该范围的实际材料。它须验证：\n- manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；\n- scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；\n- 入口过滤接收 LicenseGateDecision 的 allow/review，reject 跳过；\n- 保留许可决定对材料、用途和义务的实际覆盖及未决事项，review 不代表\n  所有权限已获准；本输入的许可引用指向完整原决定，不只保留 decision；\n- 新增、替换或扩大的材料范围及用途须重新进行相应许可核验；\n- policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。\n入口过滤通过只表示可继续分析准备；来源绑定、材料范围和许可义务仍\n按各自职责核对，未关闭的许可问题不能由质量/适用性 pass 自动消除。\n这些跨产物条件不是本模型的格式校验能够独立证明的。",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -2735,7 +2735,7 @@
     },
     "TriagePolicy": {
       "additionalProperties": false,
-      "description": "用户配置的准入规则，不保存具体候选及其核验结果。\n\n结构与语义验证成功后，由 evaluator 按当前范围的最顶层结构应用规则以CheckRule为准。",
+      "description": "用户配置的准入规则，不保存具体候选及其核验结果。\n\nevaluator 对固定 scope 内的检查应用 CheckRule，并处理数量和覆盖要求，\n生成报告与序列级决定。allow/review/reject 保留各自含义；报告的下游\n分析路由另按接收阶段的入口约定处理，不改写原始检查。",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -2790,7 +2790,7 @@
     },
     "TriageScope": {
       "additionalProperties": false,
-      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，未来报告应使用 paper_id 与 analysis\n的绑定记录逐份保存；相关质量分析共同覆盖本范围。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
+      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，TriageReport.quality_analyses 通过\nPaperQualityAnalysis 将 paper_id 与 analysis 逐份绑定；相关分析共同\n覆盖本范围，缺失论文的分析按 policy 的覆盖规则处理。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
       "properties": {
         "scope_id": {
           "minLength": 1,
@@ -2965,7 +2965,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "一次评估中，一个 workflow 的选定 scope 对应一份最终报告。\n\ntriage_input 是本次实际使用的完整输入快照，内含来源、commit、许可引用、\nscope 及 policy。本层不再复制 workflow_id、paper_ids、policy 或哈希，\n以免同一信息出现两份互相矛盾的值。\n\nquality_analyses 的目标集合为 triage_input.scope.paper_ids。每个已产生\n的质量分析按 paper_id 保存一次；输入要求的分析缺失时，evaluator 应按\non_incomplete 产生阻断原因。空列表不会被解释为所有论文都已通过。\nsuitability_analysis 保留原始候选及检查结果，包括失败或未知的备选。\n\nsequence_decisions 覆盖原分析中的全部候选；viable_sequence_ids 仅列\n序列级 allow 的候选。该列表可在整体 review/reject 时非空，表示局部\n分析结论仍有价值。下游必须先检查根级 decision，再选择其中的候选。\nviable 仅表示可继续分析，不声称已复现、测得 agent 难度或满足发布条件。\n\n根级 decision_reasons 保存公共阻断项及候选聚合后的阻断原因，例如\n可行候选不足；不重复收集各备选的局部原因。根级 allow 时该列表为空，\nreview/reject 时须有与最终决定一致的原因。reason_summary 可概述局部\n结果，但不会替代结构化原因或改变 evaluator 的结果。\n\ndeferred_checks 是本报告中规则允许延期的检查清单，保留其原对象身份。\n清单允许包含最终未获准候选的延期检查，表示该检查的局部处理结果。\n后续阶段仅接收整体 allow 报告中的公共延期项，以及实际选中候选对应的\n延期项；它须按 scope/paper/object ID 解析归属，不能无条件执行整张清单。",
+  "description": "一次评估中，一个 workflow 的选定 scope 对应一份最终报告。\n\ntriage_input 是本次实际使用的完整输入快照，内含来源、commit、许可引用、\nscope 及 policy。本层不再复制 workflow_id、paper_ids、policy 或哈希，\n以免同一信息出现两份互相矛盾的值。\n\nquality_analyses 的目标集合为 triage_input.scope.paper_ids。每个已产生\n的质量分析按 paper_id 保存一次；输入要求的分析缺失时，evaluator 应按\non_incomplete 产生阻断原因。空列表不会被解释为所有论文都已通过。\nsuitability_analysis 保留原始候选及检查结果，包括失败或未知的备选。\n\nsequence_decisions 覆盖原分析中的全部候选；viable_sequence_ids 仅列\n序列级 allow 的候选。该列表可在整体 review/reject 时非空，表示局部\n分析结论仍有价值。下游交接约定为整体 allow/review 进入复现分析，\nreject 停止；这一约定由接收阶段执行，不改写上游决定。\nviable 仅表示序列级 allow，不是所有可分析候选的清单，也不证明已复现、\n测得 agent 难度或满足发布条件。调用方须显式选择候选，可包含 review\n候选；显式空选择不自动代表全部候选。\n\n根级 decision_reasons 保存公共阻断项及候选聚合后的阻断原因，例如\n可行候选不足；不重复收集各备选的局部原因。根级 allow 时该列表为空，\nreview/reject 时须有与最终决定一致的原因。reason_summary 可概述局部\n结果，但不会替代结构化原因或改变 evaluator 的结果。\n\ndeferred_checks 是本报告中规则允许延期的检查清单，保留其原对象身份。\n清单允许包含最终未获准候选的延期检查，表示该检查的局部处理结果。\n整体 allow/review 报告可交接相关公共延期项及显式选中候选对应的\n延期项；整体 reject 不继续。接收方须按 scope/paper/object ID 解析归属，\n并保留相关 fail/unknown、带 pending 的 pass、required=False 的观察及\n尚未关闭的许可问题，不能只读取 decision_reasons 或 deferred_checks。\n\nreproducibility_analysis 的 collection 将所需材料聚合为独立 TriageContext。\n完整原报告仍是来源依据，所有来源 JSON Pointer 保持指向原报告；裁剪\n视图不重新编号来源，也不把缺失 verification 或证据包装成已解决问题。\n不同决定均可保存报告；执行异常或非法结构仍按运行/校验错误处理。",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -3008,7 +3008,7 @@
       "type": "array"
     },
     "viable_sequence_ids": {
-      "description": "与所有序列级 allow 的 ID 一致；下游还须检查整体 decision。",
+      "description": "仅列全部序列级 allow 的 ID，供可行候选计数；下游先检查整体 decision，再显式选择候选，可包含 review。",
       "items": {
         "minLength": 1,
         "type": "string"
@@ -3039,7 +3039,7 @@
       "type": "array"
     },
     "deferred_checks": {
-      "description": "evaluator 为合法延期的 unknown 生成；无延期时显式填写空列表。",
+      "description": "evaluator 为合法延期的 unknown 生成；整体 allow/review 按范围交接相关项，无延期时显式 []，不替代原始检查。",
       "items": {
         "$ref": "#/$defs/DeferredCheck"
       },

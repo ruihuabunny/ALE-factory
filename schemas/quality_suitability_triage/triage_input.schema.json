@@ -50,7 +50,7 @@
     },
     "CheckRule": {
       "additionalProperties": false,
-      "description": "一个检查项如何参与准入；不是检查结果。\n\nrequired=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据\n自洽性校验，也不允许伪造 pass。非必查项的 fail/N/A 不阻断准入；\nunknown 在 on_unknown='defer' 时仍生成交接记录，配置为 review 时\n仅保留分析结果。required=True 时：\n- pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。\n- not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，\n  否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。\n- 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。\ndefer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续\n后续分析，不代表已经满足实验执行或任务发布条件。\n\n未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项\n默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用\nreproducibility_analysis，其他情况默认为 None。显式参数始终保留，\n包括显式 defer_to=None；不自洽的组合仍由 policy semantic validation\n报错。none 表示不产生阻断原因，不能作为 DecisionReason 写入报告。\n默认工厂依赖前序字段，required 和 on_unknown 必须保持在依赖项之前。",
+      "description": "一个检查项如何参与准入；不是检查结果。\n\nrequired=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据\n自洽性校验，也不允许伪造 pass。非必查项的 fail/N/A 不阻断准入；\nunknown 在 on_unknown='defer' 时仍生成交接记录，配置为 review 时\n仅保留分析结果。required=True 时：\n- pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。\n- not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，\n  否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。\n- 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。\ndefer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续\n后续分析，不代表已经满足实验执行或任务发布条件。review 同样可在\n整体报告允许交接时进入 reproducibility_analysis，但不等同于 defer，\n也不自动生成 DeferredCheck。非必查项的事实及 pending_checks 仍须保留。\n\n未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项\n默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用\nreproducibility_analysis，其他情况默认为 None。显式参数始终保留，\n包括显式 defer_to=None；不自洽的组合仍由 policy semantic validation\n报错。none 表示不产生阻断原因，不能作为 DecisionReason 写入报告。\n默认工厂依赖前序字段，required 和 on_unknown 必须保持在依赖项之前。",
       "properties": {
         "required": {
           "default": true,
@@ -305,7 +305,7 @@
       "properties": {
         "checks": {
           "$ref": "#/$defs/CheckRule",
-          "description": "实现偏差默认进入复核，可进一步评估 repair 用途；不自动放行。"
+          "description": "实现偏差默认产生 review；整体报告可交接时，由复现分析评估 repair，原检查与准入决定保持不变。"
         },
         "coverage": {
           "$ref": "#/$defs/CheckRule"
@@ -396,7 +396,7 @@
     },
     "SuitabilityPolicy": {
       "additionalProperties": false,
-      "description": "一个固定 workflow scope 的适用性准入规则。\n\n全局检查先按各自 CheckRule 处理。候选序列的 construction 与其对应的\nverification 联合决定该候选能否进入后续阶段。被拒绝、待复核或覆盖不全\n的备选不能计入 min_viable_sequences；合法延期不改写原 unknown 状态。\n\n候选覆盖完整但可进入后续阶段的方案数量不足时，使用\non_insufficient_viable_sequences。缺失本应报告的检查/verification 则按\nTriagePolicy.on_incomplete 处理；非法引用仍是验证错误。\n本模型不保存 viable_sequence_ids、最终 decision 或 DeferredCheck。",
+      "description": "一个固定 workflow scope 的适用性准入规则。\n\n全局检查先按各自 CheckRule 处理。候选序列的 construction 与其对应的\nverification 联合形成该候选的局部 decision。只有序列级 allow 计入\nmin_viable_sequences；review/reject 不计入，合法延期不改写 unknown。\n该计数不负责选定后续分析候选：整体报告允许交接时，调用方可显式选择\n待修复的 review 候选，并保留其问题与原始决定。\n\n候选覆盖完整但序列级 allow 的方案数量不足时，使用\non_insufficient_viable_sequences。缺失本应报告的检查/verification 则按\nTriagePolicy.on_incomplete 处理；非法引用仍是验证错误。\n本模型不保存 viable_sequence_ids、最终 decision 或 DeferredCheck。",
       "properties": {
         "execution": {
           "$ref": "#/$defs/ExecutionPolicy"
@@ -511,7 +511,7 @@
     },
     "TriagePolicy": {
       "additionalProperties": false,
-      "description": "用户配置的准入规则，不保存具体候选及其核验结果。\n\n结构与语义验证成功后，由 evaluator 按当前范围的最顶层结构应用规则以CheckRule为准。",
+      "description": "用户配置的准入规则，不保存具体候选及其核验结果。\n\nevaluator 对固定 scope 内的检查应用 CheckRule，并处理数量和覆盖要求，\n生成报告与序列级决定。allow/review/reject 保留各自含义；报告的下游\n分析路由另按接收阶段的入口约定处理，不改写原始检查。",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -566,7 +566,7 @@
     },
     "TriageScope": {
       "additionalProperties": false,
-      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，未来报告应使用 paper_id 与 analysis\n的绑定记录逐份保存；相关质量分析共同覆盖本范围。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
+      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，TriageReport.quality_analyses 通过\nPaperQualityAnalysis 将 paper_id 与 analysis 逐份绑定；相关分析共同\n覆盖本范围，缺失论文的分析按 policy 的覆盖规则处理。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
       "properties": {
         "scope_id": {
           "minLength": 1,
@@ -657,7 +657,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "由 stage 组装的单个 workflow 输入，不直接从 policy YAML 生成。\n\nstage 解析引用并向 agent 提供该范围的实际材料。它须验证：\n- manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；\n- scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；\n- LicenseGateDecision 为 allow，并覆盖本次全部材料、用途和义务；\n- 新增、替换或扩大的材料范围重新经过许可核验；\n- policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。\n这些跨产物条件不是本模型的格式校验能够独立证明的。",
+  "description": "由 stage 组装的单个 workflow 输入，不直接从 policy YAML 生成。\n\nstage 解析引用并向 agent 提供该范围的实际材料。它须验证：\n- manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；\n- scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；\n- 入口过滤接收 LicenseGateDecision 的 allow/review，reject 跳过；\n- 保留许可决定对材料、用途和义务的实际覆盖及未决事项，review 不代表\n  所有权限已获准；本输入的许可引用指向完整原决定，不只保留 decision；\n- 新增、替换或扩大的材料范围及用途须重新进行相应许可核验；\n- policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。\n入口过滤通过只表示可继续分析准备；来源绑定、材料范围和许可义务仍\n按各自职责核对，未关闭的许可问题不能由质量/适用性 pass 自动消除。\n这些跨产物条件不是本模型的格式校验能够独立证明的。",
   "properties": {
     "schema_version": {
       "const": "0.1",
