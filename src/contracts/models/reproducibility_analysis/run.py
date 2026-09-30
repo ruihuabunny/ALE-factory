@@ -27,6 +27,7 @@ from .input import ReproducibilityInput
 from .plan import ReproductionPlan
 from .report import ReproducibilityAnalysis, ReproducibilityReport
 from .context import TriageContext
+from .planning_result import SequencePlanningResult, MilestonePlanningResult
 
 
 # 只注册需要独立交换、保存或校验的顶层 contract。
@@ -39,12 +40,14 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "reproducibility_analysis": ReproducibilityAnalysis,
     "reproducibility_report": ReproducibilityReport,
     "reproduction_plan": ReproductionPlan,
-    "triage_context": TriageContext
+    "triage_context": TriageContext,
+    "sequence_planning_result": SequencePlanningResult,
+    "milestone_planning_result": MilestonePlanningResult
 }
 
 
 def export_schemas(output_dir: str | Path | None = None) -> list[Path]:
-    """导出本阶段的五份 JSON Schema，返回它们的绝对路径。
+    """导出本阶段的7份 JSON Schema，返回它们的绝对路径。
 
     output_dir 是所有阶段共享的 schema 根目录；本阶段写入其中的
     reproducibility_analysis/ 子目录。默认使用项目根目录下的 schemas/，
