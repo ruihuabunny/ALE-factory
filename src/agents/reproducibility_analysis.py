@@ -14,7 +14,51 @@ Responsibilities:
     an evidence-based feasibility assessment from a successful reference run.
 Corresponding stage/contract:
     src/stages/reproducibility_analysis/reproducibility_analysis.py
-    src/contracts/reproducibility_analysis.py (ReproductionPlan)
+    src/contracts/reproducibility_analysis (ReproductionPlan)
 
 This module documents planned behavior; no agent or contract is implemented yet.
 """
+
+
+
+def plan_milestone_reproduction(
+        prompt_path, 
+        triage_context, 
+        workspace, 
+        sequence, 
+        current_milestone, 
+        schema_path,
+        **runtime_params):
+    ...
+
+
+def repair_milestone_reproduction(
+        prompt_path, 
+        triage_context, 
+        workspace, 
+        sequence,
+        current_milestone, 
+        schema_path,
+        **runtime_params):
+    ...
+
+
+def plan_sequence_reproduction(
+        prompt_path, 
+        triage_context,
+        workspace,
+        sequence,
+        schema_path,
+        **runtime_params):
+    ...
+
+
+def repair_sequence_reproduction(
+        prompt_path, 
+        triage_context,
+        workspace,
+        sequence,
+        schema_path,
+        **runtime_params):
+    ...
+
