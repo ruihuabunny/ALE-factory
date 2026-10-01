@@ -3,14 +3,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import fields
 from typing import Any, Literal
-from ...reproducibility_analysis.agent_context import (
+from ...models.reproducibility_analysis.agent_context import (
     ReproducibilityMaterials, MilestonePlanningRequest, SequencePlanningRequest,
     SequenceInput, LocalResult,
 )
-from ...reproducibility_analysis.context import TriageContext, SequenceContext, MilestoneContext
-from ...reproducibility_analysis.milestone import MilestonePlan
-from ...reproducibility_analysis.planning_result import MilestonePlanningResult, SequencePlanningResult, PlanningObjectRef
-from ...reproducibility_analysis.sequence import MilestoneSequence
+from ...models.reproducibility_analysis.context import TriageContext, SequenceContext, MilestoneContext
+from ...models.reproducibility_analysis.milestone import MilestonePlan
+from ...models.reproducibility_analysis.planning_result import MilestonePlanningResult, SequencePlanningResult, PlanningObjectRef
+from ...models.reproducibility_analysis.sequence import MilestoneSequence
 from .common import validate_identifier, validate_unique, validate_instructions, typed_items
 
 def validate_materials(context: TriageContext, materials: ReproducibilityMaterials) -> None:

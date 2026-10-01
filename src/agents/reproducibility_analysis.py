@@ -1,7 +1,7 @@
 """Six stateless reproducibility-analysis LLM adapters.
 
 Stage owns dispatch, retry, budgets, persistence and reports. Validation lives in
-src/contracts/models/validation/reproducibility_analysis. Existing call-parameter
+src/contracts/validation/reproducibility_analysis. Existing call-parameter
 imports remain available here for compatibility; their definitions are shared.
 """
 from __future__ import annotations
@@ -21,13 +21,13 @@ from ..contracts.models.reproducibility_analysis.context import TriageContext
 from ..contracts.models.reproducibility_analysis.planning_result import MilestonePlanningResult, SequencePlanningResult
 from ..contracts.models.reproducibility_analysis.report import ReproducibilityAnalysis
 from ..contracts.models.reproducibility_analysis.router import ReproductionRoutingDecision
-from ..contracts.models.validation.reproducibility_analysis.common import (
+from ..contracts.validation.reproducibility_analysis.common import (
     json_value, make_output_validator, validate_call_files,
 )
-from ..contracts.models.validation.reproducibility_analysis.planning import (
+from ..contracts.validation.reproducibility_analysis.planning import (
     prepare_local_call, validate_finalization,
 )
-from ..contracts.models.validation.reproducibility_analysis.router import (
+from ..contracts.validation.reproducibility_analysis.router import (
     validate_routing_request, validate_routing_decision, validate_routing_handoff,
 )
 from ..runtime.codex_runner import CodexRunControl, run_codex
@@ -219,7 +219,7 @@ def finalize_reproduction_plan(
     integration_instructions: Sequence[str],
     milestone_results: Sequence[MilestonePlanningResult] = (),
     routing: RoutingHandoff | None = None,
-    prompt_path: str | Path = _PROMPT_DIR / "reproducibility_analysis_plan_finalize.md",
+    prompt_path: str | Path = _PROMPT_DIR / "reproducibility_analysis_plan_finalise.md",
     schema_path: str | Path = _SCHEMA_DIR / "reproducibility_analysis.schema.json",
     **runtime_params: Any,
 ) -> ReproducibilityAnalysis:
