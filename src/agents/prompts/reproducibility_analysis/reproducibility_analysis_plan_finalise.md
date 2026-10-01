@@ -27,7 +27,7 @@
 
 固定身份冲突、无法解析的必需草稿、缺失实际预算或调用方未明确的材料版本属于调用准备问题，应由 stage 在调用前处理；不伪造正常 JSON、占位 ID 或无限预算，也不把运行错误、取消、超时包装成 `coverage=unknown`。以下部分计划机制只适用于绑定有效、已经完成分析但科学证据或规划依据仍不足的情况。
 
-上游整体 `allow` 和 `review` 均可进入分析，整体 `reject` 由 stage 停止；本轮不改写上游决定。`unknown` 是检查状态，不是第四种报告决定。显式选中的待修复候选不能因不在 `viable_sequence_ids` 中而丢弃；`selected_source_sequence_ids=[]` 不表示自动全选，也不表示 workflow 没有目标。
+上游整体 `allow`、`review`、`reject` 均可进入分析；`reject` 的 repair 规划结果同样可以进入本轮归并。保留原始决定及尚未解决的问题，不能因为已形成修复计划就改写为 `allow`，也不能仅因原始 `reject` 标签仍在就拒绝归并。`unknown` 是检查状态，不是第四种报告决定。显式选中的待修复候选不能因不在 `viable_sequence_ids` 中而丢弃；`selected_source_sequence_ids=[]` 不表示自动全选，也不表示 workflow 没有目标。
 
 ## 2. 工作边界与证据使用
 

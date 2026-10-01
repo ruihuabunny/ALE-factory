@@ -16,16 +16,17 @@ class TriageReportRef(DocumentRef):
 
     report_id: NonEmptyStr = Field(description="从所引用 TriageReport 提取的原始 report_id，与 ref 和 sha256 对应。")
     decision: TriageDecision = Field(
-        description="上游报告的原始决定；allow/review 可继续分析，reject 由 stage 停止，不由 agent 改写。",
+        description="上游报告的原始决定；allow/review/reject 均可继续分析，reject 进入 repair 规划，由 router/stage 分流，不由 agent 改写。",
     )
 
 
 class ReproducibilityInput(ContractModel):
     """一个固定来源/commit/workflow scope 的分析输入。
 
-    按当前讨论，allow 和 review 均可继续分析，reject 由 stage 停止。
+    allow / review / reject 均可继续分析；reject 交由 router/stage 依据
+    原始问题进入 repair 规划。保留原始 decision，形成计划不表示已修复。
     unknown 是单项检查状态，不是 TriageReport 的第四种 decision。
-    不能仅依赖 viable_sequence_ids 过滤候选，否则 review 的修复价值丢失。
+    不能仅依赖 viable_sequence_ids 过滤候选，否则待修复候选会被丢失。
 
     selected_source_sequence_ids 显式列出本次要细化的上游候选；[] 仅表示
     尚无候选被指定，仍可依据固定 scope 形成有证据的新计划。它不表示自动

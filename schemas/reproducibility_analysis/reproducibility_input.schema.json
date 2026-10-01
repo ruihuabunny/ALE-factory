@@ -75,7 +75,7 @@
           "type": "string"
         },
         "decision": {
-          "description": "上游报告的原始决定；allow/review 可继续分析，reject 由 stage 停止，不由 agent 改写。",
+          "description": "上游报告的原始决定；allow/review/reject 均可继续分析，reject 进入 repair 规划，由 router/stage 分流，不由 agent 改写。",
           "enum": [
             "allow",
             "review",
@@ -144,7 +144,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "一个固定来源/commit/workflow scope 的分析输入。\n\n按当前讨论，allow 和 review 均可继续分析，reject 由 stage 停止。\nunknown 是单项检查状态，不是 TriageReport 的第四种 decision。\n不能仅依赖 viable_sequence_ids 过滤候选，否则 review 的修复价值丢失。\n\nselected_source_sequence_ids 显式列出本次要细化的上游候选；[] 仅表示\n尚无候选被指定，仍可依据固定 scope 形成有证据的新计划。它不表示自动\n选中所有序列。相关 fail/unknown、deferred checks 和未关闭许可问题需\n从完整报告提取，包括 required=False 的检查，不能只收 decision_reasons。\n\n上游报告、预算文件的真实内容由调用方解析并提供，引用字符串本身不是\nagent 已读过材料的证明。以下绑定字段由 stage 提取，不让 agent 重猜。\nbudget_profile 是本次实际选用并冻结的预算文件；没有可解析预算属于\n输入准备缺口，不以空值或无限预算替代。本模块不执行这些准备工作。",
+  "description": "一个固定来源/commit/workflow scope 的分析输入。\n\nallow / review / reject 均可继续分析；reject 交由 router/stage 依据\n原始问题进入 repair 规划。保留原始 decision，形成计划不表示已修复。\nunknown 是单项检查状态，不是 TriageReport 的第四种 decision。\n不能仅依赖 viable_sequence_ids 过滤候选，否则待修复候选会被丢失。\n\nselected_source_sequence_ids 显式列出本次要细化的上游候选；[] 仅表示\n尚无候选被指定，仍可依据固定 scope 形成有证据的新计划。它不表示自动\n选中所有序列。相关 fail/unknown、deferred checks 和未关闭许可问题需\n从完整报告提取，包括 required=False 的检查，不能只收 decision_reasons。\n\n上游报告、预算文件的真实内容由调用方解析并提供，引用字符串本身不是\nagent 已读过材料的证明。以下绑定字段由 stage 提取，不让 agent 重猜。\nbudget_profile 是本次实际选用并冻结的预算文件；没有可解析预算属于\n输入准备缺口，不以空值或无限预算替代。本模块不执行这些准备工作。",
   "properties": {
     "schema_version": {
       "const": "0.1",

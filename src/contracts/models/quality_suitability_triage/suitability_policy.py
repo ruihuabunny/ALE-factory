@@ -15,7 +15,7 @@ triage.py 从本模块导入 SuitabilityPolicy、ExecutionConstraints；common.p
    获得通过。新增材料和用途仍需经过上游相应检查。
 4. viable 仅指序列级 decision=allow 的候选，用于 min_viable_sequences
    计数；不是下游全部可分析候选。整体 allow/review 可进入复现分析，
-   显式选择可包含 review 候选；整体 reject 停止交接。合法 defer 保留
+   显式选择可包含 review/reject 候选；整体 reject 进入 repair 规划。合法 defer 保留
    unknown，由 evaluator 生成 DeferredCheck，不表示已复现或达到发布条件。
 5. 空列表、非法引用、缺失检查和不满足数量要求必须分别处理。引用和结构错误
    不能靠关闭 CheckRule 绕过；覆盖不足按 TriagePolicy.on_incomplete 处理。

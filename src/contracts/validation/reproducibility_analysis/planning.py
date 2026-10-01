@@ -17,8 +17,8 @@ def validate_materials(context: TriageContext, materials: ReproducibilityMateria
     fixed = materials.reproducibility_input
     if context.input_id != fixed.input_id or context.upstream_triage != fixed.upstream_triage:
         raise ValueError("triage_context does not match the fixed input/report binding.")
-    if fixed.upstream_triage.decision == "reject":
-        raise ValueError("A rejected upstream report must be stopped by the stage.")
+    # All triage decisions can enter planning. Stage/router use the original
+    # rejection reasons to select repair work; the fixed decision stays unchanged.
     if not isinstance(materials.budget_profile, Mapping) or not materials.budget_profile:
         raise ValueError("budget_profile must contain the resolved, non-empty budget.")
     if not isinstance(materials.source_materials, Mapping):

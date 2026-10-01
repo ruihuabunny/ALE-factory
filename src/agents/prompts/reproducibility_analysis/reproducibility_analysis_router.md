@@ -24,7 +24,11 @@
 
 必需身份缺失或互相矛盾属于调用准备错误，应由 adapter 在调用前拦截，不能伪造一个正常路由 JSON 来掩盖。身份有效但科学材料不足时，判断现有 planner 能否在固定范围内澄清；确实需要新材料或外部动作时用 `stop/blocked`，说明缺什么以及恢复条件。
 
-上游整体 `reject` 在进入 router 前由 stage 停止；整体 `allow` 与 `review` 均可能需要规划或修订。`unknown` 是检查状态。保留 scope、执行约束、相关 optional 检查和延期义务；不能为了完成而放宽验收、删目标或重新判定上游准入。
+上游整体 `allow`、`review`、`reject` 均进入 router。`reject` 进入 repair 规划路径：读取实际拒绝原因、原始检查、相关候选及反馈，对尚未处理且可定位的规划问题选择 `repair_milestone` 或 `repair_sequence`；不能仅因整体 `reject` 就返回 `stop`。`allow` 与 `review` 也可能需要规划或修订。`unknown` 是检查状态。保留 scope、执行约束、相关 optional 检查和延期义务；不能为了完成而放宽验收、删目标或重新判定上游准入。
+
+repair 仍须具有可定位的上游/草稿对象或合法待吸收结果。若 `reject` 报告尚无可修订对象，但固定 scope 的材料足以建立方案，可先用允许的 `plan_sequence` 建立承接修复义务的序列，并在指令中保留拒绝原因；不得编造对象引用。确需新材料或外部动作时用 `stop/blocked`，预算和无进展限制仍由 stage 执行。
+
+原始 `reject` 是固定来源判断，不会随着规划进展消失。相关缺口已有明确处理步骤、约束及验收安排后，应依据当前结果继续整合或 `finalize`；不能因为原决定仍为 `reject` 而无限重复 repair。只有满足本 prompt 的全局验证与规划阻塞检查后才能 `stop/completed`，且不把它解释为实际修复成功。
 
 ## 六个动作
 

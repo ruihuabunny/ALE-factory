@@ -69,7 +69,7 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 输入不嵌入完整 `TriageReport`。调用方仍需解析引用并实际向 agent 提供材料；
 仅把文件路径写进 JSON 不能算已读取上游内容。
 
-按本次讨论采用：`allow`、`review` 均可继续分析；`reject` 停止。
+`allow`、`review`、`reject` 均可继续分析；`reject` 进入 repair 规划，保留原始决定与问题。
 `unknown` 是 check status，不是第四种报告 decision。
 `selected_source_sequence_ids=[]` 表示尚未指定候选，不自动代表全选。
 
@@ -79,9 +79,9 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 
 ### 上游路由与裁剪视图
 
-上游 `TriageReport` 与 `SequenceDecision` 的说明采用整体 `allow/review` 可交接、
-整体 `reject` 停止的约定。`viable_sequence_ids` 仍只含序列级 `allow`，用于
-上游计数；本阶段的显式选择可包含 `review` 候选，不能只依赖该列表。
+上游 `TriageReport` 与 `SequenceDecision` 采用三种整体决定均可交接的约定，
+整体 `reject` 进入 repair 规划。`viable_sequence_ids` 仍只含序列级 `allow`，
+用于上游计数；本阶段显式选择可包含 `review/reject` 候选，不能只依赖该列表。
 
 `TriageContext` 由 collection 聚合，与 `ReproducibilityInput` 分开传入 agent。
 `SequenceContext` 内嵌 `MilestoneContext`，其内嵌 `VerificationContext`；
