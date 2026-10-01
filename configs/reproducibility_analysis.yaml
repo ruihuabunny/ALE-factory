@@ -32,13 +32,13 @@ runtime:
   output_root: runs/reproducibility_analysis
   workspace: .  # 开发仓库；源码 snapshot 路径由 collection 交接
   # 与 quality_suitability_triage 的现有模型配置一致。
-  model: gpt-6-sol
+  model: gpt-6.1-sol
   reasoning_effort: xhigh
   web_search: live
   timeout_s: 1800         # 单次 agent 调用时限；不含 runner 排队
-  max_seconds: 14400     # 单 workflow 从启动起的实际耗时；含排队、重试和校验
-  max_calls: 24          # 包括 router、失败调用和 worker 重试
-  max_rounds: 12
+  max_seconds: 7200     # 单 workflow 从启动起的实际耗时；含排队、重试和校验
+  max_calls: 12          # 包括 router、失败调用和 worker 重试
+  max_rounds: 6
   max_attempts: 2
   max_no_progress: 3
   max_repeated_task: 2
