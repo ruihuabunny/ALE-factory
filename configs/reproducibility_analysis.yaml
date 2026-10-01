@@ -5,12 +5,10 @@
 # 复现实验资源预算；与下面的 Codex 调用/规划耗时预算分别管理。
 budget_path: configs/budgets.yaml
 
-# 当前分支只有 StageValidators 接口，尚无具体的 local/analysis 语义校验器。
-# 实现应位于 src/contracts/validation/reproducibility_analysis/，batch 只调用。
-# 接入后填该模块内真实的零参数工厂路径 module:factory，返回 StageValidators。
-# CLI 也可用 --validators-factory 覆盖；manual check 可向 main 注入 validators。
-# null 会在启动模型前报错，不会默认放行语义校验。
-validators_factory: null
+# validation.run 是统一集成入口，由它装配 semantics 的局部/全局语义规则。
+# 可省略或设为 null，仍使用该默认工厂；自定义工厂必须返回 StageValidators。
+# CLI 可用 --validators-factory 覆盖；manual check 也可向 main 注入 validators。
+validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 
 # 填入本地已有的 triage 报告，每项经 collection 得到独立 ReproducibilityInput。
 # input_id 由 collection 原样绑定，batch 使用返回的 input_id 调度；同批不能重复。
