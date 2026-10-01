@@ -5,8 +5,9 @@
 
 配置示例；所有相对路径均相对于开发仓库根目录：
     budget_path: configs/budgets.yaml
-    # 替换为项目中真实的零参数工厂；返回 StageValidators。
-    validators_factory: your_package.validators:build_validators
+    # 接入 src.contracts.validation.reproducibility_analysis 内的真实校验工厂。
+    # 工厂须返回 StageValidators；当前仓库尚未提供 local/analysis 的具体实现。
+    validators_factory: null
     inputs:
       - triage_report_path: runs/triage/workflow-a/triage_report.json
         input_id: reproduction-a
@@ -16,8 +17,13 @@
         selected_source_sequence_ids: []
     runtime:
       output_root: runs/reproducibility_analysis
+      model: gpt-6-sol
+      reasoning_effort: xhigh
       max_job_workers: 4
       max_codex_processes: 4
+
+命令行 --model / --reasoning-effort 等显式参数覆盖 YAML runtime；未提供时
+保留配置值。--config 默认读取 configs/reproducibility_analysis.yaml。
 
 main 顺序调用 collection，全部输入准备成功后才启动 batch。候选选择必须显式
 提供；[] 保留为空。当前 collection 接收 input_id 后写入 ReproducibilityInput，
@@ -374,8 +380,12 @@ def main(argv: Sequence[str] | None = None, *, validators: StageValidators | Non
     130=取消。配置中的工厂是可执行 Python，只加载调用方自己维护的配置。
     """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--config", required=True, help="JSON/YAML batch configuration")
+    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/reproducibility_analysis.yaml",
+                        help="JSON/YAML batch configuration")
     parser.add_argument("--output-root")
+    parser.add_argument("--model", help="Override runtime.model from the configuration")
+    parser.add_argument("--reasoning-effort", choices=("minimal", "low", "medium", "high", "xhigh", "max", "ultra"),
+                        help="Override runtime.reasoning_effort from the configuration")
     parser.add_argument("--max-job-workers", type=int)
     parser.add_argument("--max-codex-processes", type=int)
     parser.add_argument("--validators-factory", help="module:factory returning real StageValidators")
@@ -387,9 +397,10 @@ def main(argv: Sequence[str] | None = None, *, validators: StageValidators | Non
         raw_runtime = config.get("runtime", {})
         if not isinstance(raw_runtime, dict):
             raise TypeError("runtime must be a mapping.")
-        runtime = {**raw_runtime, **{key: value for key, value in
-            (("output_root", args.output_root), ("max_job_workers", args.max_job_workers),
-             ("max_codex_processes", args.max_codex_processes)) if value is not None}}
+        # 与前序 stages 一致：只覆盖显式 CLI 参数，避免 argparse 默认值盖掉 YAML。
+        runtime_keys = (*single.RUNTIME_DEFAULTS, "max_job_workers")
+        runtime = {**raw_runtime, **{key: getattr(args, key) for key in runtime_keys
+                                    if getattr(args, key, None) is not None}}
         _runtime(runtime)  # 在读取全部材料前检查全局配置。
         if validators is None:
             factory = args.validators_factory or config.get("validators_factory")
