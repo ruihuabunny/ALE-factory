@@ -1,18 +1,558 @@
-"""Goal: select bounded reproduction targets and plan their execution (stage 05).
+"""Single-workflow orchestration for reproducibility analysis.
 
-Planned inputs: RepoManifest, PaperManifest, and an accepted SuitabilityReport.
-Planned output: ReproductionPlan.
+业务入口只消费 collection 的 PreparedReproducibilityInput。router 每轮只选
+一个动作，stage 保存冻结请求、调用现有六个 agent、接入校验并管理候选寿命。
+局部结果不直接 patch 草稿；只有通过全局校验的 finalizer 输出成为新草稿。
+所有 triage decision 均可进入规划；这里没有新的准入 evaluator。
 
-Responsibilities:
-    Use the agent to map tables, figures, algorithms, and metrics to code and data.
-    Specify commands, dependencies, seeds, hardware assumptions, resource budgets,
-    expected outputs, tolerances, and an execution order for worthwhile targets.
-    Record missing evidence and blockers. A plausible plan is not proof of a
-    successful reproduction; that evidence must come from reference execution.
+校验类型、worker 调用/输出绑定和语义校验入口统一位于
+contracts/validation/reproducibility_analysis/run.py；stage 只调用这些接口。
+局部/全局语义校验器仍是必需依赖，没有默认空实现。
 
-Corresponding agent: src/agents/reproducibility_analysis.py.
-Corresponding contract: src/contracts/reproducibility_analysis.py.
-Previous stage: src/stages/quality_suitability_triage/check_quality_suitability.py.
-Next stage: src/stages/repo_env_building/build_repo_env.py.
-Analysis and plan validation are planned, not implemented here yet.
+runtime 的调用次数/轮数/实际耗时与 materials.budget_profile 中的实验预算
+分别管理。单 workflow 顺序运行；跨 workflow 可共享 CodexRunControl。
+本版保存审计和中间版本，不提供跨进程 resume，也不执行 milestone。
 """
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from copy import deepcopy
+from dataclasses import dataclass, replace
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+from tempfile import mkdtemp, NamedTemporaryFile
+from threading import Timer
+from time import monotonic
+from typing import Any, Literal
+from uuid import uuid4
+
+from src.contracts.models.reproducibility_analysis.agent_context import (
+    LocalResult, MilestonePlanningRequest,
+    ReproductionRoutingRequest, RoutingFeedback, RoutingHandoff, SequencePlanningRequest,
+)
+from src.contracts.models.reproducibility_analysis.common import DocumentRef, SourceSequenceRef
+from src.contracts.models.reproducibility_analysis.planning_result import (
+    MilestonePlanningResult, PlanningObjectRef, SequencePlanningResult,
+)
+from src.contracts.models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
+from src.contracts.models.reproducibility_analysis.router import RoutingAction
+from src.contracts.validation.reproducibility_analysis import run as validation
+from src.contracts.validation.reproducibility_analysis.common import json_value, validate_identifier
+from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
+from .collection import PreparedReproducibilityInput
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+ACTIONS: tuple[RoutingAction, ...] = (
+    "plan_milestone", "repair_milestone", "plan_sequence", "repair_sequence", "finalize", "stop",
+)
+RUNTIME_DEFAULTS = {
+    "output_root": "runs/reproducibility_analysis", "workspace": None,
+    "model": "gpt-6-astra", "reasoning_effort": "max", "web_search": "disabled",
+    "timeout_s": 1800, "max_seconds": 14400,
+    "max_calls": 24, "max_rounds": 12, "max_attempts": 2,
+    "max_no_progress": 3, "max_repeated_task": 2, "max_codex_processes": 1,
+}
+_SHARED = {
+    "targets": ("target", "target_id"), "protocols": ("protocol", "protocol_id"),
+    "artifacts": ("artifact", "artifact_id"), "oracles": ("oracle", "oracle_id"),
+    "acceptance_criteria": ("criterion", "criterion_id"),
+}
+
+
+@dataclass(frozen=True)
+class ReproducibilityStageResult:
+    """completed 仅指规划完成；stopped 不等于 reject 或执行失败。"""
+    status: Literal["completed", "stopped"]
+    run_dir: Path
+    stop_reason: str
+    report: ReproducibilityReport | None
+    calls: int
+    rounds: int
+
+    @property
+    def report_path(self) -> Path | None:
+        return self.run_dir / "reproducibility_report.json" if self.report is not None else None
+
+
+class _BudgetStop(Exception):
+    pass
+
+
+def _json(value: Any) -> Any:
+    # json_value deliberately doesn't stringify arbitrary unsupported objects.
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, Mapping):
+        return {key: _json(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_json(item) for item in value]
+    converted = json_value(value)
+    return _json(converted) if converted is not value else value
+
+
+def _bytes(value: Any) -> bytes:
+    return (json.dumps(_json(value), ensure_ascii=False, sort_keys=True,
+                       indent=2, allow_nan=False) + "\n").encode("utf-8")
+
+
+def _write_json(path: Path, value: Any) -> DocumentRef:
+    raw = _bytes(value)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(raw)
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return DocumentRef(ref=str(path), sha256=sha256(raw).hexdigest())
+
+
+def _runtime(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError("runtime_config must be a mapping.")
+    settings = {**RUNTIME_DEFAULTS, **(config or {})}
+    if set(settings) - set(RUNTIME_DEFAULTS):
+        raise ValueError(f"Unknown runtime keys: {sorted(set(settings) - set(RUNTIME_DEFAULTS))}")
+    for name in ("max_calls", "max_rounds", "max_attempts", "max_no_progress", "max_repeated_task", "max_codex_processes"):
+        value = settings[name]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"{name} must be a positive integer.")
+    for name in ("timeout_s", "max_seconds"):
+        value = settings[name]
+        if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{name} must be finite and positive.")
+    if settings["model"] is not None:
+        validate_identifier(settings["model"], "model")
+    if settings["reasoning_effort"] not in (None, "minimal", "low", "medium", "high", "xhigh", "max", "ultra"):
+        raise ValueError("Invalid reasoning_effort.")
+    if settings["web_search"] not in ("disabled", "cached", "live"):
+        raise ValueError("Invalid web_search.")
+    for name in ("workspace", "output_root"):
+        value = settings[name] if settings[name] is not None else PROJECT_ROOT
+        path = Path(value).expanduser()
+        settings[name] = (path if path.is_absolute() else PROJECT_ROOT / path).resolve()
+    if not settings["workspace"].is_dir():
+        raise NotADirectoryError(settings["workspace"])
+    return settings
+
+
+def _default_agents() -> dict[str, Callable[..., Any]]:
+    from src.agents import reproducibility_analysis as agents
+    return {
+        "route": agents.route_reproduction_analysis,
+        "plan_milestone": agents.plan_milestone_reproduction,
+        "repair_milestone": agents.repair_milestone_reproduction,
+        "plan_sequence": agents.plan_sequence_reproduction,
+        "repair_sequence": agents.repair_sequence_reproduction,
+        "finalize": agents.finalize_reproduction_plan,
+    }
+
+
+class _Run:
+    """一个 workflow 的状态；不会跨 workflow 共享候选或反馈。"""
+    def __init__(self, prepared, settings, validators, agents, control, run_dir):
+        self.prepared, self.settings, self.validators = prepared, settings, validators
+        self.agents, self.control, self.run_dir = agents, control, run_dir
+        self.materials = prepared.materials
+        self.context = prepared.triage_context
+        self.calls = self.rounds = self.no_progress = 0
+        self.started = monotonic()
+        self.deadline = self.started + settings["max_seconds"]
+        self.plan_id = "plan-" + uuid4().hex
+        self.available: dict[str, LocalResult] = {}
+        self.keys: dict[str, str] = {}
+        self.catalog: dict[str, dict[str, Any]] = {}
+        self.feedback: dict[str, RoutingFeedback] = {}
+        self.history: list[dict[str, Any]] = []
+        self.seen_progress: set[str] = set()
+        self.task_counts: dict[str, int] = {}
+        self.analysis: ReproducibilityAnalysis | None = None
+        self.analysis_complete = False
+        self.base_key: str | None = None
+        self.bindings = {
+            f"{self.plan_id}:source:{i}": (SourceSequenceRef(
+                report_id=self.context.upstream_triage.report_id, sequence_id=sequence.sequence_id),)
+            for i, sequence in enumerate(self.context.sequences, start=1)
+        }
+        self.bindings[f"{self.plan_id}:new"] = ()
+        self.reserved_bindings = set(self.bindings)
+        self.record = {
+            "status": "running", "started_at": datetime.now(timezone.utc).isoformat(),
+            "input_id": self.context.input_id, "plan_id": self.plan_id,
+            "run_dir": str(run_dir), "runtime": settings,
+        }
+        for i, gap in enumerate(self.context.preparation_gaps):
+            self.add_feedback("preparation", gap.description, True,
+                              {"pointer": f"/preparation_gaps/{i}", "gap": _json(gap)})
+
+    def add_feedback(self, source, message, blocks, details):
+        key = f"feedback-{len(self.feedback) + 1:04d}"
+        self.feedback[key] = RoutingFeedback(feedback_id=key, source=source,
+            message=message, blocks_planning=blocks, details=deepcopy(details))
+
+    def save(self, **changes):
+        self.record.update(changes, calls=self.calls, rounds=self.rounds,
+            consecutive_no_progress=self.no_progress, elapsed_seconds=monotonic() - self.started)
+        _write_json(self.run_dir / "run.json", self.record)
+        _write_json(self.run_dir / "feedback.json", list(self.feedback.values()))
+        _write_json(self.run_dir / "result_catalog.json", self.catalog)
+        _write_json(self.run_dir / "history.json", self.history)
+
+    def time_check(self):
+        # Deadline cancellation is local; cancelling this workflow cannot cancel siblings.
+        if monotonic() >= self.deadline:
+            raise _BudgetStop("Stage wall-time limit reached.")
+        self.control.raise_if_cancelled()
+
+    def invoke(self, action, kwargs, call_dir, *, attempts=1):
+        """Worker retries keep one logical request; every dispatch consumes one call.
+
+        Router retries use a new round/request because budget/history has changed.
+        Timeout covers queueing through the workflow deadline timer as well.
+        """
+        last = None
+        for attempt in range(1, attempts + 1):
+            self.time_check()
+            if self.calls >= self.settings["max_calls"]:
+                raise _BudgetStop("Agent-call limit reached.")
+            self.calls += 1
+            self.save(phase=action)
+            attempt_dir = call_dir / f"attempt-{attempt:02d}"
+            timeout = min(self.settings["timeout_s"], self.deadline - monotonic())
+            if timeout <= 0:
+                raise _BudgetStop("Stage wall-time limit reached.")
+            try:
+                # A runner/adapter cannot mutate the state later used for validation.
+                result = self.agents[action](**deepcopy(kwargs), workspace=self.settings["workspace"],
+                    run_dir=attempt_dir, timeout_s=timeout,
+                    model=self.settings["model"], reasoning_effort=self.settings["reasoning_effort"],
+                    web_search=self.settings["web_search"], run_control=self.control)
+                self.time_check()
+                return result
+            except CodexRunError as exc:
+                self.time_check()
+                _write_json(call_dir / f"attempt-{attempt:02d}.error.json",
+                            {"type": type(exc).__name__, "kind": exc.kind, "message": str(exc)})
+                if exc.kind == "io_error":
+                    raise
+                last = exc
+        assert last is not None
+        raise last
+
+    def routing_request(self):
+        writable = () if self.materials.base_plan is None else tuple(
+            PlanningObjectRef(object_kind=kind, object_id=getattr(obj, attr))
+            for collection, (kind, attr) in _SHARED.items()
+            for obj in getattr(self.materials.base_plan, collection)
+        )
+        request = ReproductionRoutingRequest(
+            request_id=f"{self.plan_id}:router:{self.rounds:04d}", allowed_actions=ACTIONS,
+            remaining_calls=max(0, self.settings["max_calls"] - self.calls - 1),
+            # max_rounds counts routing/dispatch cycles; this round's worker is still allowed.
+            remaining_rounds=max(0, self.settings["max_rounds"] - self.rounds + 1),
+            remaining_seconds=max(0, self.deadline - monotonic()),
+            sequence_bindings=deepcopy(self.bindings), writable_objects=writable,
+            available_results=tuple(deepcopy(list(self.available.values()))),
+            feedback=tuple(deepcopy(list(self.feedback.values()))), history=tuple(deepcopy(self.history)),
+            no_progress_limit_reached=self.no_progress >= self.settings["max_no_progress"],
+            validated_analysis=deepcopy(self.analysis) if self.analysis_complete else None,
+        )
+        validation.validate_routing_request(request, self.context, self.materials)
+        return request
+
+    def task_key(self, decision):
+        # Exclude fresh IDs, prose/instructions, feedback numbering and file hashes.
+        # Same target can receive a bounded number of retries, not infinite rewordings.
+        choice = {name: getattr(decision, name) for name in (
+            "action", "sequence_id", "source_milestone_refs", "base_milestone_ids",
+            "source_sequence_refs", "base_sequence_ids", "writable_objects")}
+        choice.update(base_semantics=self.base_key,
+            result_semantics=sorted(self.keys[key] for key in decision.selected_result_request_ids),
+            available_semantics=sorted(self.keys[key] for key in self.available))
+        return sha256(_bytes(choice)).hexdigest()
+
+    def worker_call(self, decision, routing, worker_id, namespace):
+        common = {"triage_context": self.context, "materials": self.materials, "routing": routing}
+        selected = [self.available[key] for key in decision.selected_result_request_ids]
+        request = None
+        if decision.action == "finalize":
+            sequences = tuple(item for item in selected if isinstance(item, SequencePlanningResult))
+            milestones = tuple(item for item in selected if isinstance(item, MilestonePlanningResult))
+            kwargs = dict(common, sequence_results=sequences, milestone_results=milestones,
+                plan_id=self.plan_id, id_namespace=namespace, integration_instructions=tuple(decision.instructions))
+        else:
+            _, level = decision.action.split("_", 1)
+            req = dict(request_id=worker_id, id_namespace=namespace,
+                writable_objects=tuple(decision.writable_objects), instructions=tuple(decision.instructions))
+            sources = {item.sequence_id: item for item in self.context.sequences}
+            bases = {item.sequence_id: item for item in self.materials.base_plan.sequences} if self.materials.base_plan else {}
+            if level == "milestone":
+                request = MilestonePlanningRequest(**req, sequence_id=decision.sequence_id,
+                    source_milestone_refs=tuple(decision.source_milestone_refs), base_milestone_ids=tuple(decision.base_milestone_ids))
+                if request.base_milestone_ids or request.sequence_id in bases:
+                    sequence = bases[request.sequence_id]
+                    milestones = [m for m in sequence.milestones if m.milestone_id in request.base_milestone_ids]
+                elif request.source_milestone_refs:
+                    sequence = sources[request.source_milestone_refs[0].sequence_id]
+                    ids = {ref.milestone_id for ref in request.source_milestone_refs}
+                    milestones = [m for m in sequence.milestones if m.milestone_id in ids]
+                else:
+                    sequence, milestones = None, []
+                kwargs = dict(common, prompt_path=None, schema_path=None, sequence=sequence,
+                              current_milestone=milestones, request=request)
+            else:
+                request = SequencePlanningRequest(**req, source_sequence_refs=tuple(decision.source_sequence_refs),
+                                                  base_sequence_ids=tuple(decision.base_sequence_ids))
+                sequence = [sources[ref.sequence_id] for ref in request.source_sequence_refs]
+                sequence += [bases[key] for key in request.base_sequence_ids]
+                kwargs = dict(common, prompt_path=None, schema_path=None, sequence=sequence,
+                              milestone_results=tuple(selected), request=request)
+        return kwargs, request
+
+    def retire(self, key, status, reason):
+        self.catalog[key].update(status=status, reason=reason)
+        self.available.pop(key)
+
+    def accept(self, result, outcome, routing, worker_id, call_dir):
+        decision = routing.decision
+        for issue in outcome.issues:
+            self.add_feedback("validation", issue.message, issue.blocks_planning,
+                              {**issue.details, "worker_request_id": worker_id})
+        if not outcome.accepted:
+            return False
+        progress_key = f"{type(result).__name__}:{outcome.semantic_key}"
+        resolved = False
+        for key, reason in outcome.resolved_feedback.items():
+            item = self.feedback[key]
+            resolved |= not item.resolved
+            self.feedback[key] = replace(item, resolved=True,
+                details={**item.details, "resolution": reason, "resolved_by": worker_id})
+        progressed = progress_key not in self.seen_progress or resolved
+        self.seen_progress.add(progress_key)
+        if not isinstance(result, ReproducibilityAnalysis) and not progressed:
+            self.catalog[result.request_id] = {"status": "duplicate", "path": str(call_dir / "output.json")}
+            return False
+        for key, reason in outcome.superseded_results.items():
+            self.retire(key, "superseded", reason)
+        for key in decision.selected_result_request_ids:
+            if key in self.available:
+                self.retire(key, "absorbed", f"Validated integration by {worker_id}.")
+        if isinstance(result, ReproducibilityAnalysis):
+            # Unselected old-base results cannot be relabelled with the new hash.
+            for key in list(self.available):
+                item = self.available[key]
+                self.retire(key, "stale", f"Base advanced at {worker_id}; replan or justify retirement.")
+                self.add_feedback("stale_result", "An unabsorbed result belongs to the previous draft.", True,
+                    {"request_id": key, "result": _json(item), "required_action": "Replan or explicitly justify retirement."})
+            draft_ref = _write_json(call_dir / "reproduction_plan.json", result.plan)
+            self.materials = replace(self.materials, base_plan=result.plan.model_copy(deep=True), base_plan_ref=draft_ref)
+            self.analysis = result.model_copy(deep=True)
+            self.analysis_complete = outcome.complete
+            self.base_key = outcome.semantic_key
+            for sequence in result.plan.sequences:
+                self.bindings[sequence.sequence_id] = tuple(deepcopy(sequence.source_sequence_refs))
+            # Remove retired current-parent aliases, retaining only stage reservations/current sequences.
+            current = {item.sequence_id for item in result.plan.sequences}
+            self.bindings = {key: refs for key, refs in self.bindings.items() if key in self.reserved_bindings | current}
+            validation.validate_materials(self.context, self.materials)
+            _write_json(self.run_dir / "draft.json", {"base_plan_ref": draft_ref, "analysis_path": str(call_dir / "output.json")})
+        else:
+            self.available[result.request_id] = result.model_copy(deep=True)
+            # A new candidate changes the current material set. The old plan's
+            # validation cannot certify completion before another global merge.
+            self.analysis_complete = False
+            self.keys[result.request_id] = outcome.semantic_key
+            self.catalog[result.request_id] = {"status": "available", "path": str(call_dir / "output.json"),
+                                               "base_plan_ref": result.base_plan_ref, "semantic_key": outcome.semantic_key}
+            for i, followup in enumerate(result.followups):
+                self.add_feedback("followup", followup.required_action, followup.blocks_integration,
+                    {"request_id": result.request_id, "pointer": f"/followups/{i}", "followup": _json(followup)})
+        return progressed
+
+    def completed(self):
+        return validation.is_analysis_complete(self.analysis, globally_complete=self.analysis_complete,
+            available_results=tuple(self.available.values()), feedback=tuple(self.feedback.values()))
+
+    def loop(self):
+        while True:
+            self.time_check()
+            if self.completed():
+                return "completed"
+            if self.calls >= self.settings["max_calls"] or self.rounds >= self.settings["max_rounds"]:
+                return "budget_exhausted"
+            if self.no_progress >= self.settings["max_no_progress"]:
+                return "no_progress"
+            self.rounds += 1
+            request = self.routing_request()
+            round_dir = self.run_dir / "rounds" / f"{self.rounds:04d}"
+            _write_json(round_dir / "routing_input.json", {
+                "request": request, "materials": self.materials, "context": self.context})
+            try:
+                decision = self.invoke("route", {"triage_context": self.context,
+                    "materials": self.materials, "request": request}, round_dir / "router")
+            except CodexRunError as exc:
+                if exc.kind == "io_error":
+                    raise
+                self.add_feedback("router_runtime", str(exc), False, {"kind": exc.kind})
+                self.no_progress += 1
+                self.history.append({"round": self.rounds, "action": "route", "status": "failed"})
+                self.save()
+                continue
+            _write_json(round_dir / "routing_decision.json", decision)
+            try:
+                validation.validate_routing_decision(decision, request=request, context=self.context, materials=self.materials)
+            except ValueError as exc:
+                self.add_feedback("router_validation", str(exc), False, {"request_id": request.request_id})
+                self.no_progress += 1
+                self.history.append({"round": self.rounds, "action": "route", "status": "invalid"})
+                self.save()
+                continue
+            if decision.action == "stop":
+                self.history.append({"round": self.rounds, "action": "stop", "reason": decision.stop_reason})
+                return decision.stop_reason
+            self.time_check()
+            key = self.task_key(decision)
+            self.task_counts[key] = self.task_counts.get(key, 0) + 1
+            if self.task_counts[key] > self.settings["max_repeated_task"]:
+                self.add_feedback("deduplication", "Repeated task has no new validated material.", False,
+                                  {"action": decision.action, "task_key": key})
+                self.no_progress += 1
+                self.history.append({"round": self.rounds, "action": decision.action, "status": "duplicate_task"})
+                self.save()
+                continue
+            worker_id = f"{self.plan_id}:worker:{self.rounds:04d}"
+            namespace = f"{worker_id}:new"
+            routing = RoutingHandoff(decision=deepcopy(decision), request=deepcopy(request))
+            kwargs, worker_request = self.worker_call(decision, routing, worker_id, namespace)
+            validation_context = validation.ValidationContext(
+                triage_report=self.prepared.triage.triage_report, triage_context=self.context,
+                materials=self.materials, routing=routing, worker_request=worker_request,
+                plan_id=self.plan_id, id_namespace=namespace)
+            check = validation.validate_worker_call(validation_context, kwargs)
+            call_dir = round_dir / "worker"
+            _write_json(call_dir / "request.json", {"worker_request_id": worker_id, "id_namespace": namespace,
+                                                    "arguments": kwargs})
+            try:
+                result = self.invoke(decision.action, kwargs, call_dir, attempts=self.settings["max_attempts"])
+            except CodexRunError as exc:
+                if exc.kind == "io_error":
+                    raise
+                self.add_feedback("worker_runtime", str(exc), False, {"worker_request_id": worker_id, "kind": exc.kind})
+                self.no_progress += 1
+                self.history.append({"round": self.rounds, "action": decision.action, "status": "failed"})
+                self.save()
+                continue
+            _write_json(call_dir / "output.json", result)
+            try:
+                # Defence in depth: mock/custom adapters receive the same binding checks.
+                result = check(_bytes(result).decode("utf-8"))
+            except ValueError as exc:
+                self.add_feedback("output_binding", str(exc), False, {"worker_request_id": worker_id})
+                self.no_progress += 1
+                self.history.append({"round": self.rounds, "action": decision.action, "status": "invalid_binding"})
+                self.save()
+                continue
+            outcome = validation.validate_run_output(result, validation_context, self.validators)
+            self.time_check()
+            _write_json(call_dir / "validation.json", outcome)
+            progressed = self.accept(result, outcome, routing, worker_id, call_dir)
+            self.no_progress = 0 if progressed else self.no_progress + 1
+            self.history.append({"round": self.rounds, "action": decision.action,
+                "worker_request_id": worker_id, "status": "accepted" if outcome.accepted else "rejected",
+                "made_progress": progressed, "semantic_key": outcome.semantic_key})
+            self.save()
+
+
+def run_reproducibility_analysis(
+    prepared: PreparedReproducibilityInput,
+    *,
+    validators: validation.StageValidators,
+    runtime_config: Mapping[str, Any] | None = None,
+    run_control: CodexRunControl | None = None,
+    agents: Mapping[str, Callable[..., Any]] | None = None,
+) -> ReproducibilityStageResult:
+    """执行一个 workflow 的规划循环；不读取 discovery/license，也不重做 collection。
+
+    validators 必须接入真实的局部/全局语义校验。agents 默认为现有六个适配器；
+    注入仅用于离线测试/后端替换，不能省略绑定与语义验证。
+    runtime_config 只接受 RUNTIME_DEFAULTS 中的键，相对路径以开发仓库为根。
+    所有调用（含 router、失败与 worker 重试）计入 max_calls；每次 router
+    请求计一个 max_rounds。max_seconds 包括排队/重试/校验和持久化。
+    外部取消及配置/IO/validator 程序错误记录后抛出；预算耗尽等正常停止返回
+    stopped。只有已有通过语义校验的 analysis 才能组装报告；允许部分报告，
+    必须结合 status/stop_reason 使用，不能将 report 存在理解为规划完成。
+    """
+    if not isinstance(prepared, PreparedReproducibilityInput):
+        raise TypeError("prepared must come from collect_reproducibility_input().")
+    validation.validate_stage_validators(validators)
+    prepared = deepcopy(prepared)
+    validation.validate_materials(prepared.triage_context, prepared.materials)
+    if prepared.materials.base_plan is not None:
+        raise ValueError("This entry starts from collection; cross-run draft resume is not implemented.")
+    settings = _runtime(runtime_config)
+    source = Path(prepared.materials.source_dir).resolve(strict=True)
+    if not source.is_dir():
+        raise NotADirectoryError(source)
+    output = settings["output_root"]
+    if output.is_relative_to(source):
+        raise ValueError("output_root must be outside the source snapshot.")
+    if settings["workspace"].is_relative_to(source):
+        raise ValueError("runtime workspace must be separate from the source snapshot.")
+    backend = dict(_default_agents() if agents is None else agents)
+    expected = {"route", *ACTIONS} - {"stop"}
+    if set(backend) != expected or any(not callable(fn) for fn in backend.values()):
+        raise TypeError("agents must provide exactly the six callable adapters.")
+    control = (run_control or CodexRunControl(settings["max_codex_processes"])).child()
+    control.raise_if_cancelled()
+    output.mkdir(parents=True, exist_ok=True)
+    run_dir = Path(mkdtemp(prefix="reproducibility-", dir=output)).resolve()
+    run = _Run(prepared, settings, validators, backend, control, run_dir)
+    timer = Timer(settings["max_seconds"], control.cancel)
+    timer.daemon = True
+    timer.start()
+    try:
+        run.save(phase="preparation")
+        _write_json(run_dir / "reproducibility_input.json", prepared.reproducibility_input)
+        _write_json(run_dir / "triage_context.json", prepared.triage_context)
+        _write_json(run_dir / "materials.json", prepared.materials)
+        _write_json(run_dir / "upstream_triage.json", prepared.triage.triage_report)
+        try:
+            reason = run.loop()
+        except _BudgetStop:
+            reason = "budget_exhausted"
+        except CodexRunCancelled:
+            if monotonic() < run.deadline:
+                raise
+            reason = "budget_exhausted"
+        status = "completed" if reason == "completed" and run.completed() else "stopped"
+        report = None
+        if run.analysis is not None:
+            report = ReproducibilityReport(report_id="reproducibility-" + uuid4().hex,
+                created_at=datetime.now(timezone.utc), input=prepared.reproducibility_input.model_copy(deep=True),
+                analysis=run.analysis.model_copy(deep=True))
+            _write_json(run_dir / "reproducibility_report.json", report)
+        run.save(status=status, phase="done", stop_reason=reason,
+            report_path=str(run_dir / "reproducibility_report.json") if report else None,
+            finished_at=datetime.now(timezone.utc).isoformat())
+        return ReproducibilityStageResult(status, run_dir, reason, report, run.calls, run.rounds)
+    except BaseException as exc:
+        control.cancel()
+        try:
+            run.save(status="cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)) else "failed",
+                phase="failed", error={"type": type(exc).__name__, "message": str(exc)},
+                finished_at=datetime.now(timezone.utc).isoformat())
+        except Exception as log_error:
+            exc.add_note(f"Could not save stage failure: {log_error}")
+        exc.add_note(f"Reproducibility run artifacts: {run_dir}")
+        raise
+    finally:
+        timer.cancel()
+
+
+__all__ = ["ReproducibilityStageResult", "run_reproducibility_analysis"]
