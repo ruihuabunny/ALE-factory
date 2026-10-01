@@ -7,7 +7,7 @@
 
 校验类型、worker 调用/输出绑定和语义校验入口统一位于
 contracts/validation/reproducibility_analysis/run.py；stage 只调用这些接口。
-默认局部/全局语义校验器由 validation.run 装配，也允许显式注入替代实现。
+局部/全局语义校验器仍是必需依赖，没有默认空实现。
 
 runtime 的调用次数/轮数/实际耗时与 materials.budget_profile 中的实验预算
 分别管理。单 workflow 顺序运行；跨 workflow 可共享 CodexRunControl。
@@ -472,14 +472,14 @@ class _Run:
 def run_reproducibility_analysis(
     prepared: PreparedReproducibilityInput,
     *,
-    validators: validation.StageValidators | None = None,
+    validators: validation.StageValidators,
     runtime_config: Mapping[str, Any] | None = None,
     run_control: CodexRunControl | None = None,
     agents: Mapping[str, Callable[..., Any]] | None = None,
 ) -> ReproducibilityStageResult:
     """执行一个 workflow 的规划循环；不读取 discovery/license，也不重做 collection。
 
-    validators 默认使用 validation.run 的实际局部/全局规则。agents 默认为现有六个适配器；
+    validators 必须接入真实的局部/全局语义校验。agents 默认为现有六个适配器；
     注入仅用于离线测试/后端替换，不能省略绑定与语义验证。
     runtime_config 只接受 RUNTIME_DEFAULTS 中的键，相对路径以开发仓库为根。
     所有调用（含 router、失败与 worker 重试）计入 max_calls；每次 router
@@ -490,8 +490,6 @@ def run_reproducibility_analysis(
     """
     if not isinstance(prepared, PreparedReproducibilityInput):
         raise TypeError("prepared must come from collect_reproducibility_input().")
-    if validators is None:
-        validators = validation.build_stage_validators()
     validation.validate_stage_validators(validators)
     prepared = deepcopy(prepared)
     validation.validate_materials(prepared.triage_context, prepared.materials)

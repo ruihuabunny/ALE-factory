@@ -3,11 +3,10 @@
 只接受 contracts 模型和 Python 调用数据；不导入 stage、agents、runner，
 不读写文件、不安排调用、不修改候选目录或草稿。stage 根据校验结果编排。
 
-本模块是 stage 的 validation 集成入口：复用 planning/router 的调用检查，
-统一执行输出结构/绑定检查，装配并分发 semantics 的局部/全局规则，再核对
-ValidationOutcome。共享类型位于 types.py，在这里重新导出供现有调用方使用。
-默认工厂接入实际语义规则；StageValidators 注入保留用于测试或替换规则。
-semantics.py 不负责工厂、调用绑定或 stage/runtime 编排。
+本模块集中定义校验上下文/结果、worker 调用与输出绑定校验、语义校验
+适配器调用及其返回值检查。已有 planning/router 校验复用原实现。
+DAG、目标/问题覆盖等完整语义校验仍通过 StageValidators 注入；这里没有
+默认放行实现，也不将 schema 校验或 coverage=pass 当作语义校验通过。
 
 这是 validation 的 Python 入口，与 models/reproducibility_analysis/run.py
 的 schema 导出入口分开，不新增 JSON contract 或命令行行为。
@@ -16,76 +15,76 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
+from dataclasses import dataclass, field
 import json
 from pathlib import Path
 from typing import Any
 
+from ...models.quality_suitability_triage.report import TriageReport
 from ...models.reproducibility_analysis.agent_context import (
-    LocalResult, MilestonePlanningRequest, RoutingFeedback, SequencePlanningRequest,
+    LocalResult, MilestonePlanningRequest, ReproducibilityMaterials, RoutingFeedback,
+    RoutingHandoff, SequencePlanningRequest,
 )
+from ...models.reproducibility_analysis.context import TriageContext
 from ...models.reproducibility_analysis.planning_result import MilestonePlanningResult, SequencePlanningResult
 from ...models.reproducibility_analysis.report import ReproducibilityAnalysis
 from .common import json_value, make_output_validator, validate_identifier
-from .planning import prepare_local_call, validate_finalization, validate_materials, validate_planning_request
-from . import semantics
-from .types import ValidationContext, ValidationIssue, ValidationOutcome, StageValidators
+from .planning import prepare_local_call, validate_finalization, validate_materials
 from .router import validate_routing_decision, validate_routing_handoff, validate_routing_request
+
+
+@dataclass(frozen=True, kw_only=True)
+class ValidationIssue:
+    message: str
+    blocks_planning: bool = True
+    details: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, kw_only=True)
+class ValidationOutcome:
+    """由可信的语义校验适配器返回，不能由 agent 直接生成。
+
+    accepted：候选满足相应语义约束，可进入结果目录/成为草稿；允许保留缺口。
+    semantic_key：已验证内容的稳定语义标识，忽略 request/hash/新 ID 命名及
+    reason/summary 措辞，保留目标、依赖、验收、证据和问题处置等实质变化。
+    complete：仅全局校验可设置；须核对完整 scope、上游问题和所有规划反馈。
+    它与 agent 的 coverage=pass、无未解决 blocker 共同决定 stage 完成。
+
+    局部校验还必须检查 namespace、授权、退休对象、引用、变更提案，以及
+    所选结果已被吸收或明确交接；全局校验负责 DAG/生产者、预算、all/any、
+    目标/验收/问题覆盖、净变更和共享定义归并。返回 None 不表示校验通过。
+    resolved_feedback / superseded_results 的值必须是有依据的处置说明。
+    规划本身不能把未来执行问题标为已修复。
+    """
+    accepted: bool
+    semantic_key: str | None = None
+    complete: bool = False
+    issues: tuple[ValidationIssue, ...] = ()
+    resolved_feedback: Mapping[str, str] = field(default_factory=dict)
+    superseded_results: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, kw_only=True)
+class ValidationContext:
+    """只含 contracts 数据与冻结调用；不依赖 stage 的 prepared 容器。"""
+    triage_report: TriageReport
+    triage_context: TriageContext
+    materials: ReproducibilityMaterials
+    routing: RoutingHandoff
+    worker_request: MilestonePlanningRequest | SequencePlanningRequest | None
+    plan_id: str
+    id_namespace: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class StageValidators:
+    local: Callable[[LocalResult, ValidationContext], ValidationOutcome]
+    analysis: Callable[[ReproducibilityAnalysis, ValidationContext], ValidationOutcome]
 
 
 def validate_stage_validators(validators: StageValidators) -> None:
     if not isinstance(validators, StageValidators) or not callable(validators.local) or not callable(validators.analysis):
         raise TypeError("Provide explicit local and global semantic validators.")
-
-
-def build_stage_validators() -> StageValidators:
-    """默认零参数工厂；stage/batch/config 均从本入口获取实际语义校验器。"""
-    return StageValidators(
-        local=semantics.validate_local_result_semantics,
-        analysis=semantics.validate_analysis_semantics,
-    )
-
-
-def _validate_output_binding(
-    result: LocalResult | ReproducibilityAnalysis, context: ValidationContext,
-) -> tuple[ValidationIssue, ...]:
-    """核对冻结调用的输出身份；语义规则不能代替或跳过这个边界。"""
-    validate_materials(context.triage_context, context.materials)
-    fixed = context.materials.reproducibility_input
-    if context.triage_report.report_id != fixed.upstream_triage.report_id:
-        raise ValueError("ValidationContext carries a different upstream report.")
-    validate_identifier(context.plan_id, "plan_id")
-    validate_identifier(context.id_namespace, "id_namespace")
-    values: dict[str, Any] = {"input_id": fixed.input_id}
-    global_call = isinstance(result, ReproducibilityAnalysis)
-    if global_call:
-        if context.worker_request is not None:
-            raise ValueError("Global validation requires a finalizer context.")
-        actual = {"input_id": result.input_id, "plan.plan_id": result.plan.plan_id}
-        values["plan.plan_id"] = context.plan_id
-    else:
-        request = context.worker_request
-        expected = MilestonePlanningRequest if isinstance(result, MilestonePlanningResult) else SequencePlanningRequest
-        if not isinstance(request, expected):
-            raise TypeError("Local result and its frozen request have different levels.")
-        if request.id_namespace != context.id_namespace:
-            raise ValueError("ValidationContext changed the assigned worker namespace.")
-        mode, level = context.routing.decision.action.split("_", 1)
-        validate_planning_request(request, mode, context.triage_context, context.materials)
-        values.update(request_id=request.request_id, mode=mode, base_plan_ref=context.materials.base_plan_ref)
-        fields = ("sequence_id", "source_milestone_refs", "base_milestone_ids") if level == "milestone" else (
-            "source_sequence_refs", "base_sequence_ids")
-        values.update((name, getattr(request, name)) for name in fields)
-        actual = {name: getattr(result, name) for name in values}
-    return tuple(
-        ValidationIssue(
-            message=f"{name}: Output differs from its frozen worker request.",
-            blocks_planning=False,
-            details={"validator": "reproducibility-run-v1", "code": "output_binding",
-                     "path": name, "scope": "analysis" if global_call else "local"},
-        )
-        for name, value in values.items()
-        if actual[name] != (list(value) if isinstance(value, tuple) else value)
-    )
 
 
 def validate_worker_call(
@@ -187,39 +186,23 @@ def validate_validation_outcome(
 def validate_run_output(
     result: LocalResult | ReproducibilityAnalysis,
     context: ValidationContext,
-    validators: StageValidators | None = None,
+    validators: StageValidators,
 ) -> ValidationOutcome:
-    """统一执行输出结构/绑定检查、语义校验和返回值检查。
+    """调用对应语义校验器，并验证返回值；result 须先通过绑定/schema 检查。
 
     检查范围使用调用时冻结的反馈与候选目录。适配器收到独立副本，不能靠
     修改上下文来扩大授权，也不能修改 stage 随后接受的原始候选。
-    validate_worker_call 仍负责调度前的正文/路由授权检查，本入口复核返回对象。
-    结构无效抛出模型校验异常；绑定/语义不满足返回拒收结果；程序错误原样抛出。
+    语义不满足时返回 accepted=False 和 issues；适配器程序错误原样抛出。
     """
-    if not isinstance(context, ValidationContext):
-        raise TypeError("Provide a ValidationContext.")
-    action = context.routing.decision.action
-    if action not in {"finalize", "plan_milestone", "repair_milestone", "plan_sequence", "repair_sequence"}:
-        raise ValueError("Output validation requires a planning or finalization action.")
-    if validators is None:
-        validators = build_stage_validators()
     validate_stage_validators(validators)
-    global_call = action == "finalize"
+    global_call = context.routing.decision.action == "finalize"
     expected = (ReproducibilityAnalysis if global_call else
-                MilestonePlanningResult if action.endswith("_milestone")
+                MilestonePlanningResult if context.routing.decision.action.endswith("_milestone")
                 else SequencePlanningResult)
     if not isinstance(result, expected):
         raise TypeError(f"Expected {expected.__name__} for the accepted routing action.")
-    # Reparse even injected Python results: model_copy/model_construct can bypass
-    # field constraints. Serialization also gives the rules an independent result.
-    candidate = expected.model_validate_json(result.model_dump_json())
-    snapshot = deepcopy(context)
-    binding_issues = _validate_output_binding(candidate, snapshot)
-    if binding_issues:
-        outcome = ValidationOutcome(accepted=False, issues=binding_issues)
-    else:
-        validator = validators.analysis if global_call else validators.local
-        outcome = validator(candidate, snapshot)
+    validator = validators.analysis if global_call else validators.local
+    outcome = validator(deepcopy(result), deepcopy(context))
     validate_validation_outcome(outcome, global_call=global_call,
         feedback=context.routing.request.feedback, available_results=context.routing.request.available_results)
     return outcome
@@ -237,7 +220,8 @@ def is_analysis_complete(
 
 __all__ = [
     "ValidationIssue", "ValidationOutcome", "ValidationContext", "StageValidators",
-    "build_stage_validators", "validate_stage_validators", "validate_worker_call", "validate_validation_outcome",
+    "validate_stage_validators", "validate_worker_call", "validate_validation_outcome",
     "validate_run_output", "is_analysis_complete", "validate_materials",
     "validate_routing_request", "validate_routing_decision",
 ]
+

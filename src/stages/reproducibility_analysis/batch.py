@@ -5,8 +5,9 @@
 
 配置示例；所有相对路径均相对于开发仓库根目录：
     budget_path: configs/budgets.yaml
-    # 可省略；默认由 validation.run 装配局部/全局语义校验器。
-    validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
+    # 接入 src.contracts.validation.reproducibility_analysis 内的真实校验工厂。
+    # 工厂须返回 StageValidators；当前仓库尚未提供 local/analysis 的具体实现。
+    validators_factory: null
     inputs:
       - triage_report_path: runs/triage/workflow-a/triage_report.json
         input_id: reproduction-a
@@ -56,7 +57,7 @@ from typing import Any, Literal
 from src.config.config_loader import read_config_mapping
 from src.contracts.models.quality_suitability_triage.suitability_policy import ExecutionConstraints
 from src.contracts.validation.reproducibility_analysis.run import (
-    StageValidators, build_stage_validators, validate_stage_validators,
+    StageValidators, validate_stage_validators,
 )
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl
 from .collection import PreparedReproducibilityInput, collect_reproducibility_input
@@ -173,7 +174,7 @@ def _run_one(
 def run_reproducibility_batch(
     prepared_inputs: Sequence[PreparedReproducibilityInput],
     *,
-    validators: StageValidators | None = None,
+    validators: StageValidators,
     runtime_config: Mapping[str, Any] | None = None,
     run_control: CodexRunControl | None = None,
     agents: Mapping[str, Callable[..., Any]] | None = None,
@@ -193,8 +194,6 @@ def run_reproducibility_batch(
     prepared_inputs = tuple(prepared_inputs)
     if not prepared_inputs:
         raise ValueError("Provide at least one prepared input.")
-    if validators is None:
-        validators = build_stage_validators()
     validate_stage_validators(validators)
     runtime, workers = _runtime(runtime_config)
     if run_control is not None and not isinstance(run_control, CodexRunControl):
@@ -389,7 +388,7 @@ def main(argv: Sequence[str] | None = None, *, validators: StageValidators | Non
                         help="Override runtime.reasoning_effort from the configuration")
     parser.add_argument("--max-job-workers", type=int)
     parser.add_argument("--max-codex-processes", type=int)
-    parser.add_argument("--validators-factory", help="Optional module:factory override; defaults to validation.run")
+    parser.add_argument("--validators-factory", help="module:factory returning real StageValidators")
     args = parser.parse_args(argv)
     try:
         config = read_config_mapping(_path(args.config))
@@ -405,7 +404,9 @@ def main(argv: Sequence[str] | None = None, *, validators: StageValidators | Non
         _runtime(runtime)  # 在读取全部材料前检查全局配置。
         if validators is None:
             factory = args.validators_factory or config.get("validators_factory")
-            validators = build_stage_validators() if factory is None else _load_validators(factory)
+            if factory is None:
+                raise ValueError("Provide validators_factory (module:factory) or inject StageValidators into main().")
+            validators = _load_validators(factory)
         else:
             validate_stage_validators(validators)
             if args.validators_factory is not None:
