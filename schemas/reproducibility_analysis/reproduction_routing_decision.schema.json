@@ -1,0 +1,314 @@
+{
+  "$defs": {
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "PlanningObjectRef": {
+      "additionalProperties": false,
+      "description": "引用本次候选或已提供草稿中的对象，不是最终 PlanObjectRef。\n\n非 milestone ID 在对应目录中解析；milestone 使用 sequence_id 消歧。\nchange_proposals.after_refs 进一步要求对象必须由本结果完整返回。\nfollowups 可引用本结果或调用方实际提供的草稿对象。",
+      "properties": {
+        "object_kind": {
+          "description": "候选对象类型；criterion 对应 acceptance_criteria，不支持 plan 或 sequence_group。",
+          "enum": [
+            "target",
+            "protocol",
+            "artifact",
+            "oracle",
+            "criterion",
+            "sequence",
+            "milestone"
+          ],
+          "title": "Object Kind",
+          "type": "string"
+        },
+        "object_id": {
+          "description": "本次候选或实际提供的固定草稿中已有定义的 ID，不引用兄弟调用的未决产物。",
+          "minLength": 1,
+          "title": "Object Id",
+          "type": "string"
+        },
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "仅 milestone 必填所属候选/草稿 sequence_id；其他类型为 null。",
+          "title": "Sequence Id"
+        }
+      },
+      "required": [
+        "object_kind",
+        "object_id"
+      ],
+      "title": "PlanningObjectRef",
+      "type": "object"
+    },
+    "SourceMilestoneRef": {
+      "additionalProperties": false,
+      "description": "保留上游步骤的来源身份，可有多个来源；不编码拆分/合并操作。",
+      "properties": {
+        "report_id": {
+          "description": "所属上游 TriageReport.report_id。",
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "sequence_id": {
+          "description": "上游 milestone 所属候选的 sequence_id。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "milestone_id": {
+          "description": "在该上游 sequence 内解析的 milestone_id，保留原值。",
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id",
+        "sequence_id",
+        "milestone_id"
+      ],
+      "title": "SourceMilestoneRef",
+      "type": "object"
+    },
+    "SourceSequenceRef": {
+      "additionalProperties": false,
+      "description": "引用上游候选的来源身份；修订操作和变更理由由 PlanChange 记录。",
+      "properties": {
+        "report_id": {
+          "description": "所属上游 TriageReport.report_id，沿用原始报告身份。",
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "sequence_id": {
+          "description": "该上游报告中候选序列的 sequence_id，不是本轮新序列 ID。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id",
+        "sequence_id"
+      ],
+      "title": "SourceSequenceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "一次受约束的下一步建议；不是计划、运行结果或 stage 准入决定。\n\nplan 是构建/细化规划；repair 是围绕具体问题做定向规划，既可针对\n上游候选，也可针对已有草稿。二者不由上游 decision 或 milestone.kind\n机械决定。finalize 发起已有第五个 agent 的全局归并，不表示已经完成。\n\nfeedback_ids 仅定位本次关注的反馈，不是全部待办事项的替代清单；未选\n反馈仍由 stage 保留。future repair/verify 的执行问题可以一直 open，\n不能以此反复调用 repair。expected_progress 是预期，须由后续校验核实。",
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "input_id": {
+      "description": "原样返回固定 ReproducibilityInput.input_id。",
+      "minLength": 1,
+      "title": "Input Id",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "原样返回本次 router 逻辑请求 ID，绑定整份冻结路由输入；不是下一次 worker 的 ID。",
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "base_plan_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "原样返回已提供草稿的固定引用；无草稿为 null，不由 router 生成 hash。"
+    },
+    "action": {
+      "description": "只选择下一步：四种局部规划调用、一次全局 finalize，或停止当前编排。",
+      "enum": [
+        "plan_milestone",
+        "repair_milestone",
+        "plan_sequence",
+        "repair_sequence",
+        "finalize",
+        "stop"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "sequence_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "仅 milestone 动作填写 stage 已提供的当前父序列 ID；其他动作 null。不能新造或照抄上游 ID。",
+      "title": "Sequence Id"
+    },
+    "source_milestone_refs": {
+      "description": "milestone 动作选中的固定上游步骤，须同属一条上游序列；其他动作 []。",
+      "items": {
+        "$ref": "#/$defs/SourceMilestoneRef"
+      },
+      "title": "Source Milestone Refs",
+      "type": "array"
+    },
+    "base_milestone_ids": {
+      "description": "milestone 动作在固定草稿 sequence_id 内选中的步骤 ID；无草稿或其他动作 []。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Base Milestone Ids",
+      "type": "array"
+    },
+    "source_sequence_refs": {
+      "description": "sequence 动作选中的固定上游序列；可多选，其他动作 []。不改变 input 的准入范围。",
+      "items": {
+        "$ref": "#/$defs/SourceSequenceRef"
+      },
+      "title": "Source Sequence Refs",
+      "type": "array"
+    },
+    "base_sequence_ids": {
+      "description": "sequence 动作选中的固定草稿序列 ID；无草稿或其他动作 []。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Base Sequence Ids",
+      "type": "array"
+    },
+    "writable_objects": {
+      "description": "拟修改的已有共享目录对象，须在 stage 可授权集合内；新增对象由后续调用的 ID 命名空间约束；stop 为 []。",
+      "items": {
+        "$ref": "#/$defs/PlanningObjectRef"
+      },
+      "title": "Writable Objects",
+      "type": "array"
+    },
+    "selected_result_request_ids": {
+      "description": "从本轮可选目录中选择的局部结果 request_id；sequence 仅选 milestone 结果，finalize 可选两类；milestone/stop 为 []。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Selected Result Request Ids",
+      "type": "array"
+    },
+    "feedback_ids": {
+      "description": "本次决策所依据的 stage 反馈目录键，定位原检查、followup、validator 反馈或缺口；没有关联时 []，不编造 ID。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Feedback Ids",
+      "type": "array"
+    },
+    "instructions": {
+      "description": "传给所选 worker/finalizer 的具体任务、保留条件及结果取舍；非 stop 必须非空，stop 为 []；不要求执行实验或修改代码。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Instructions",
+      "type": "array"
+    },
+    "reason": {
+      "description": "简述为何现在选择此动作、此范围；停止时说明完成依据或剩余阻塞，不要求长篇推理。",
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "expected_progress": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "非 stop：下一次输出应带来的可核对规划变化，例如补齐某验收或完成共享归并；stop 为 null。不是已完成声明。",
+      "title": "Expected Progress"
+    },
+    "stop_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "completed",
+            "budget_exhausted",
+            "no_progress",
+            "blocked"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "仅 stop 必填：completed 已有全局验证通过的当前 analysis；budget_exhausted 预算耗尽；no_progress 重复无进展；blocked 缺材料或需外部动作。其他动作 null。",
+      "title": "Stop Reason"
+    }
+  },
+  "required": [
+    "input_id",
+    "request_id",
+    "base_plan_ref",
+    "action",
+    "sequence_id",
+    "source_milestone_refs",
+    "base_milestone_ids",
+    "source_sequence_refs",
+    "base_sequence_ids",
+    "writable_objects",
+    "selected_result_request_ids",
+    "feedback_ids",
+    "instructions",
+    "reason",
+    "expected_progress",
+    "stop_reason"
+  ],
+  "title": "ReproductionRoutingDecision",
+  "type": "object"
+}
