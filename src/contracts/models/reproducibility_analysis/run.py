@@ -6,7 +6,7 @@
     python -m src.contracts.models.reproducibility_analysis.run export --output-dir schemas
     python -m src.contracts.models.reproducibility_analysis.run validate reproducibility_analysis PATH
 
-无子命令时默认导出本阶段的五份 schema。校验使用 Pydantic 的模型字段、
+无子命令时默认导出本阶段的7份 schema。校验使用 Pydantic 的模型字段、
 类型、默认值及基础约束，返回对应模型对象；不证明 ID 引用、依赖图、
 计划变更、问题覆盖或验收依据在语义上正确。相关检查由 validation 及
 stage 处理，后续准入聚合由 evaluator 负责。
