@@ -139,7 +139,7 @@
 4. 对 `blocks_integration=true` 且仍影响最终组织的事项，明确记录整合阻塞，并反映在 `coverage.pending_checks` 与相应问题中。不能把它降格为一个普通未来执行任务后宣称全局规划完整。
 5. 非阻塞事项也应有明确的保留、处理或不适用理由；不能因为本轮没有根级 `followups` 字段就静默丢弃。
 
-输出 `ReproducibilityAnalysis` 没有 `followups` 字段。未解决事项落入 `plan.issue_resolutions` 和覆盖缺口；已处理的协调事项由完整计划及必要说明体现，不自造另一套交接 contract。
+输出 `ReproducibilityAnalysis` 没有 `followups` 字段。未解决事项通过现有 `plan.issue_resolutions` 和 `coverage.pending_checks` 表达，保留实际责任、影响及关闭条件；已处理的协调事项由完整计划及必要说明体现。stage 根据校验后的分析、候选和反馈组装报告及 handoff，不因后续会生成交接清单而省略本轮已识别的问题。
 
 安排 repair/verify、接受局部方案或完成全局归并，都不能将执行问题从 `disposition=open` 改为已解决。`resolved_by_analysis` 只用于本轮静态证据已经充分解决的具体命题，并提供限定范围的 `analysis_check` 和证据；改写计划本身不是执行缺陷关闭证据。`resolving_milestone_refs`、`blocked_milestone_refs` 与 `closure_criteria_refs` 全部解析到最终 plan，避免把解决问题的步骤自身阻断。
 
@@ -205,7 +205,9 @@ before/after 是同一净变换的对象集合，不是按下标配对的批量�
 
 `plan` 字段为 `schema_version`、`plan_id`、`objective`、`targets`、`protocols`、`artifacts`、`oracles`、`acceptance_criteria`、`sequences`、`sequence_groups`、`completion_criteria_refs`、`issue_resolutions`。
 
-所有目录与列表显式返回。根级不添加 `request_id`、`mode`、`base_plan_ref`、`definitions`、`change_proposals`、`followups`、退休列表、`decision`、`ready`、`report_id` 或 `created_at`；局部元数据只用于解释来源。stage 随后提供输入、报告身份和时间，组装 `ReproducibilityReport`。
+所有目录与列表显式返回。根级不添加 `request_id`、`mode`、`base_plan_ref`、`definitions`、`change_proposals`、`followups`、退休列表、`decision`、`ready`、`report_id` 或 `created_at`；局部元数据只用于解释来源。stage 负责组装 `ReproducibilityReport`，提供输入、报告身份、时间、终止状态、待整合候选引用及延期工作清单；这些报告层元数据不加入本次 agent 的输出字段。
+
+报告层的 `analysis=null` 仅表示 stage 尚未取得通过校验的分析，不改变本次调用的输出 contract。被调用时仍须返回一个符合上述 schema 的 `ReproducibilityAnalysis` 对象；科学材料或规划依据不足时，保留有依据的部分结构和具体缺口，不返回 `null` 或报告外壳。
 
 `summary` 简要说明最终方案、关键取舍、局部交接如何处理、纯草稿撤销的必要理由及剩余缺口，不重复整个 plan。单独保留一段文字不能替代完整对象、问题处置、验收或净变更。
 
