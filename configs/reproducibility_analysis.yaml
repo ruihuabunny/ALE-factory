@@ -10,12 +10,15 @@ budget_path: configs/budgets.yaml
 # 接入后填该模块内真实的零参数工厂路径 module:factory，返回 StageValidators。
 # CLI 也可用 --validators-factory 覆盖；manual check 可向 main 注入 validators。
 # null 会在启动模型前报错，不会默认放行语义校验。
-validators_factory: null
+validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 
 # 填入本地已有的 triage 报告，每项经 collection 得到独立 ReproducibilityInput。
 # input_id 由 collection 原样绑定，batch 使用返回的 input_id 调度；同批不能重复。
 # 本地运行产物不在仓库中，因此这里不预填不存在的报告路径或虚构 workflow ID。
-inputs: []
+inputs: 
+  - triage_report_path: runs/manual_check_first_three_stages/check-753522n0/triage/quality-suitability-batch-vln79uhp/job-0004/quality-suitability-mm1oaop4/triage_report.json
+    input_id: workflow_2
+    selected_source_sequence_ids: [seq_1]
 # 示例：将上面的 inputs: [] 替换为以下列表，并填写实际路径/ID。
 # inputs:
 #   - triage_report_path: runs/quality_suitability_triage/<run>/<workflow>/triage_report.json
@@ -32,7 +35,7 @@ runtime:
   output_root: runs/reproducibility_analysis
   workspace: .  # 开发仓库；源码 snapshot 路径由 collection 交接
   # 与 quality_suitability_triage 的现有模型配置一致。
-  model: gpt-6.1-sol
+  model: gpt-6-sol
   reasoning_effort: xhigh
   web_search: live
   timeout_s: 1800         # 单次 agent 调用时限；不含 runner 排队
