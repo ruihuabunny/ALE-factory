@@ -6,8 +6,8 @@
 配置示例；所有相对路径均相对于开发仓库根目录：
     budget_path: configs/budgets.yaml
     # 接入 src.contracts.validation.reproducibility_analysis 内的真实校验工厂。
-    # 工厂须返回 StageValidators；当前仓库尚未提供 local/analysis 的具体实现。
-    validators_factory: null
+    # 工厂须返回 StageValidators，默认入口装配真实语义规则。
+    validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
     inputs:
       - triage_report_path: runs/triage/workflow-a/triage_report.json
         input_id: reproduction-a
@@ -33,6 +33,7 @@ batch 只调度单 workflow stage；router/worker 顺序、预算、重试和语
 stage 负责。重复 input_id 在启动前报错。单项运行失败不取消其他任务；外部取消
 只取消本批次及其子任务。batch.json 是运行索引，正式结果仍是 stage 的报告。
 没有跨进程 resume。stopped 是未完成规划，不能因存在部分报告而记为 completed。
+已启动的 failed/cancelled workflow 尽力保存终止报告，batch 同步保留其索引。
 """
 from __future__ import annotations
 
@@ -151,13 +152,15 @@ def _run_one(
         result.update(
             status=stage_result.status, stop_reason=stage_result.stop_reason,
             run_dir=str(stage_result.run_dir),
-            report_path=str(stage_result.report_path) if stage_result.report_path else None,
+            report_path=str(stage_result.report_path),
             calls=stage_result.calls, rounds=stage_result.rounds,
         )
     except CodexRunCancelled as exc:
         result.update(status="cancelled", error=_failure(exc))
+        _retain_failure_report(result, exc)
     except Exception as exc:
         result.update(status="failed", error=_failure(exc))
+        _retain_failure_report(result, exc)
     result.update(elapsed_seconds=monotonic() - started,
                   finished_at=datetime.now(timezone.utc).isoformat())
     if job_dir.is_dir():
@@ -169,6 +172,14 @@ def _run_one(
             # 索引仍保留原始结果和写盘错误；不能将落盘失败记为完成。
             result.update(status="failed", persistence_error=_failure(exc))
     return result
+
+
+def _retain_failure_report(result: dict[str, Any], exc: BaseException) -> None:
+    """Index a saved failure/cancellation report without swallowing the error."""
+    saved = getattr(exc, "reproducibility_stage_result", None)
+    if isinstance(saved, single.ReproducibilityStageResult):
+        result.update(run_dir=str(saved.run_dir), report_path=str(saved.report_path),
+            stop_reason=saved.stop_reason, calls=saved.calls, rounds=saved.rounds)
 
 
 def run_reproducibility_batch(

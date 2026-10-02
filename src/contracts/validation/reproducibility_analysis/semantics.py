@@ -1,7 +1,7 @@
 """Deterministic semantic validation for reproducibility-analysis plans.
 
-本模块只实现局部候选和最终计划的语义规则，返回 ValidationOutcome。
-统一入口是 run.validate_run_output：由它负责结构重解析、调用/输出绑定、
+本模块实现局部候选、最终计划和终止报告的语义规则。
+统一入口是 run.validate_run_output / run.validate_report：负责结构重解析、调用/输出绑定、
 默认校验器装配、局部/全局分发及返回值检查。这里不提供 stage 工厂，
 也不从 run.py 反向导入；共享 Python 类型定义在 types.py。
 直接调用下方规则函数时，调用方须先完成结构和绑定检查。
@@ -25,7 +25,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
 import json
@@ -35,12 +35,13 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from ...models.reproducibility_analysis.agent_context import LocalResult
+from ...models.reproducibility_analysis.agent_context import LocalResult, RoutingFeedback
+from ...models.reproducibility_analysis.handoff import PendingPlanningResult
 from ...models.reproducibility_analysis.plan import ReproductionPlan
 from ...models.reproducibility_analysis.planning_result import (
     MilestonePlanningResult, SequencePlanningResult,
 )
-from ...models.reproducibility_analysis.report import ReproducibilityAnalysis
+from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
 from ...models.reproducibility_analysis.sequence import MilestoneSequence
 from ..quality_suitability_triage.common import collect_check_and_evidence_issues
 from .types import ValidationContext, ValidationIssue, ValidationOutcome
@@ -1058,4 +1059,57 @@ def validate_analysis_semantics(result: ReproducibilityAnalysis, context: Valida
     return _finish(result, context, view, audit)
 
 
-__all__ = ["validate_local_result_semantics", "validate_analysis_semantics"]
+def validate_report_semantics(
+    report: ReproducibilityReport, *, planning_complete: bool,
+    feedback: Sequence[RoutingFeedback], pending_results: Sequence[PendingPlanningResult],
+) -> None:
+    """Check terminal state and exhaustive handoff; never certify candidate execution."""
+    if report.status == "completed":
+        if not planning_complete or report.analysis is None or report.analysis.coverage.status != "pass":
+            raise ValueError("completed requires a globally complete current analysis.")
+        if report.stop_reason != "completed" or report.pending_result_refs:
+            raise ValueError("completed cannot retain unintegrated candidates or another stop reason.")
+        if any(item.blocks_execution for item in report.deferred_items):
+            raise ValueError("completed cannot retain a blocking planning handoff.")
+    elif report.stop_reason == "completed":
+        raise ValueError("Only completed may use stop_reason=completed.")
+    if (report.status in {"failed", "cancelled"}) != (report.error is not None):
+        raise ValueError("Only failed/cancelled reports must carry an error.")
+
+    def unique(values, label):
+        if len(values) != len(set(values)):
+            raise ValueError(f"Duplicate {label} in report handoff.")
+
+    unique([item.request_id for item in report.pending_result_refs], "candidate request_id")
+    unique([item.item_id for item in report.deferred_items], "deferred item_id")
+    unique([(item.source_kind, item.source_id) for item in report.deferred_items], "deferred source")
+    unique(report.open_issue_refs, "open issue_id")
+    if report.pending_result_refs != list(pending_results):
+        raise ValueError("Report must preserve every pending candidate's state and original version.")
+    expected_issues = ([] if report.analysis is None else
+        [item.issue_id for item in report.analysis.plan.issue_resolutions if item.disposition == "open"])
+    if report.open_issue_refs != expected_issues:
+        raise ValueError("Report must reference every open plan issue without closing or duplicating it.")
+
+    # Each expected source is accounted for exactly once. References bind actual
+    # frozen snapshots; the stage writes them, this module performs no file IO.
+    expected = {}
+    if report.status != "completed":
+        expected["planning", report.input.input_id] = (report.context_ref, "", True)
+    for index, item in enumerate(feedback):
+        if not item.resolved:
+            expected["feedback", item.feedback_id] = (report.feedback_ref, f"/{index}", item.blocks_planning)
+    for item in pending_results:
+        expected["candidate", item.request_id] = (item.result_ref, "", True)
+    actual = {(item.source_kind, item.source_id): item for item in report.deferred_items}
+    if actual.keys() != expected.keys():
+        raise ValueError("Report handoff must cover exactly the unfinished planning, feedback and candidates.")
+    for key, (ref, pointer, blocks) in expected.items():
+        item = actual[key]
+        if (item.source_ref, item.source_pointer, item.blocks_execution) != (ref, pointer, blocks):
+            raise ValueError("Deferred source/version or blocking scope differs from the retained state.")
+        if item.owner_stage != "reproducibility_analysis":
+            raise ValueError("Unfinished planning must retain its planning owner; execution issues belong in the plan.")
+
+
+__all__ = ["validate_local_result_semantics", "validate_analysis_semantics", "validate_report_semantics"]

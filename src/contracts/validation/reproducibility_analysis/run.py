@@ -24,7 +24,9 @@ from ...models.reproducibility_analysis.agent_context import (
     LocalResult, MilestonePlanningRequest, RoutingFeedback, SequencePlanningRequest,
 )
 from ...models.reproducibility_analysis.planning_result import MilestonePlanningResult, SequencePlanningResult
-from ...models.reproducibility_analysis.report import ReproducibilityAnalysis
+from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
+from ...models.reproducibility_analysis.input import ReproducibilityInput
+from ...models.reproducibility_analysis.handoff import PendingPlanningResult
 from .common import json_value, make_output_validator, validate_identifier
 from .planning import prepare_local_call, validate_finalization, validate_materials, validate_planning_request
 from . import semantics
@@ -225,6 +227,22 @@ def validate_run_output(
     return outcome
 
 
+def validate_report(
+    report: ReproducibilityReport, *, fixed_input: ReproducibilityInput,
+    last_analysis: ReproducibilityAnalysis | None, planning_complete: bool,
+    feedback: Sequence[RoutingFeedback], pending_results: Sequence[PendingPlanningResult],
+) -> ReproducibilityReport:
+    """Reparse/bind the stage envelope, then dispatch terminal handoff semantics."""
+    parsed = ReproducibilityReport.model_validate(report.model_dump(mode="python"))
+    if parsed.input != fixed_input or parsed.analysis != last_analysis:
+        raise ValueError("Report changed the fixed input or last validated analysis.")
+    if parsed.analysis is not None and parsed.analysis.input_id != fixed_input.input_id:
+        raise ValueError("Report analysis belongs to another input.")
+    semantics.validate_report_semantics(parsed, planning_complete=planning_complete,
+        feedback=feedback, pending_results=pending_results)
+    return parsed
+
+
 def is_analysis_complete(
     analysis: ReproducibilityAnalysis | None, *, globally_complete: bool,
     available_results: Sequence[LocalResult], feedback: Sequence[RoutingFeedback],
@@ -238,6 +256,6 @@ def is_analysis_complete(
 __all__ = [
     "ValidationIssue", "ValidationOutcome", "ValidationContext", "StageValidators",
     "build_stage_validators", "validate_stage_validators", "validate_worker_call", "validate_validation_outcome",
-    "validate_run_output", "is_analysis_complete", "validate_materials",
+    "validate_run_output", "validate_report", "is_analysis_complete", "validate_materials",
     "validate_routing_request", "validate_routing_decision",
 ]

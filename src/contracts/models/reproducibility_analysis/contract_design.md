@@ -30,7 +30,8 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 | `input.py` | 上游报告引用与 `ReproducibilityInput` |
 | `context.py` | collection 聚合的独立 `TriageContext` 输入视图 |
 | `report.py` | agent 的 `ReproducibilityAnalysis` 与 stage 的 `ReproducibilityReport` |
-| `run.py` | 五份顶层 schema 的导出与模型结构校验 |
+| `handoff.py` | stage 终止状态、未整合候选引用、延期工作和错误摘要 |
+| `run.py` | 顶层 schema 的导出与模型结构校验 |
 | `__init__.py` | 显式导出本包模型 |
 | `context.py` | 裁剪 `TriageReport` 的上下文 |
 
@@ -50,11 +51,33 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 - `ReproducibilityAnalysis.coverage=pass` 只说明其声明范围内的分析完整性。
 - `ReproducibilityAnalysis.plan_changes` 说明本轮怎样修订计划，不表示修改过源码或完成修复。
 
-当前 `run.py` 已导出 `reproducibility_input`、`triage_context`、
-`reproducibility_analysis`、`reproducibility_report` 和 `reproduction_plan`
-五份 schema，并支持模型结构校验。collection、agent/stage 接入及跨对象
-语义验证尚待实现；未新增阶段级准入 policy 或 `ready/reject` 聚合规则。
-报告可以先保存部分计划及其缺口，结构通过不表示计划已经可执行。
+`run.py` 导出八份顶层 schema，并支持模型结构校验。collection、agent、
+stage 和语义验证已接入；未新增阶段级准入 policy 或 `ready/reject` 聚合规则。
+agent 的分析输出 schema 不承担运行报告职责。
+
+每个已启动且能完成持久化的 workflow 在终止时均输出 `reproducibility_report.json`，
+包括 router stop、重复任务触发 no progress、调用/轮数/时间预算耗尽，以及捕获到的异常。
+收尾由 stage 确定性执行，不额外调用 finalizer，也不突破 agent 预算。
+
+- `status` / `stop_reason` 记录真实终止状态；仅 `completed` 表示当前材料的规划完成。
+- `analysis` 为最后通过全局语义校验的版本；尚未得到时为 `null`，不制造空的成功计划。
+- `pending_result_refs` 保留已通过局部校验的 available/stale 候选、实际内容 hash 和原 base。
+  旧 analysis 之后产生的候选也必须交接；拒绝或重复结果只保留诊断，不作为可执行方案。
+- `deferred_items` 逐项交接未完成规划、未解决反馈和待整合候选，包含来源文件/hash/pointer、
+  责任 stage、后续动作、关闭条件及是否阻塞执行。context/materials/feedback 快照保留实际材料。
+- `open_issue_refs` 引用已有 plan 内全部 open issue，复用其 `owner_stage`、阻塞步骤和验收要求，
+  不再复制一份问题事实。完成规划仍可有待执行的 open issues。
+- `failed` / `cancelled` 报告带 `error`；原异常继续抛出，并携带 `reproducibility_stage_result`，
+  batch 用它保存报告索引，同时保留真实失败/取消状态。未启动的准备失败不伪造 workflow 报告。
+
+stage 5 `repo_env_building` 应先读取报告状态及待办，再消费已规划的执行问题。
+尚未整合或有冲突的规划仍由 `reproducibility_analysis` 负责，处理前不能直接执行相关候选。
+本次不增加自动跨进程 resume 或 stage 5 调度器。报告与引用文件须一同保留，接收方读取时核对 hash。
+不可写磁盘或强制杀进程时只能依赖此前已落盘的审计材料，不能保证终止报告。
+
+报告语义由 `validation/reproducibility_analysis/semantics.py` 检查，结构/绑定与调用入口位于
+该 validation 目录的 `run.py`。旧版报告缺少这些必填交接字段，不能据其存在推断已完成；
+需要重新运行或从历史运行材料显式迁移，不能默认为 completed。
 
 ## 4. 输入与上游衔接
 

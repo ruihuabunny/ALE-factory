@@ -8,6 +8,7 @@ from .common import (
 )
 from .input import ReproducibilityInput, TriageReportRef
 from .issues import IssueResolutionPlan
+from .handoff import DeferredWorkItem, PendingPlanningResult, StageError, StageStatus
 from .milestone import MilestoneInput, MilestonePlan
 from .plan import ReproductionPlan
 from .protocol import ProtocolAssumption, ProtocolParameter, ReproductionProtocol
@@ -28,5 +29,5 @@ __all__ = [
     "ProtocolParameter", "ReproductionProtocol", "ReproducibilityAnalysis",
     "ReproducibilityReport", "MilestoneSequence", "SequenceGroup", "ClaimRef",
     "ReproductionTarget", "TriageContext", "MilestonePlanningResult", "SequencePlanningResult",
-    "ReproductionRoutingDecision"
+    "ReproductionRoutingDecision", "DeferredWorkItem", "PendingPlanningResult", "StageError", "StageStatus",
 ]

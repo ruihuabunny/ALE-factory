@@ -26,7 +26,7 @@ from pathlib import Path
 from tempfile import mkdtemp, NamedTemporaryFile
 from threading import Timer
 from time import monotonic
-from typing import Any, Literal
+from typing import Any
 from uuid import uuid4
 
 from src.contracts.models.reproducibility_analysis.agent_context import (
@@ -38,6 +38,9 @@ from src.contracts.models.reproducibility_analysis.planning_result import (
     MilestonePlanningResult, PlanningObjectRef, SequencePlanningResult,
 )
 from src.contracts.models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
+from src.contracts.models.reproducibility_analysis.handoff import (
+    DeferredWorkItem, PendingPlanningResult, StageError, StageStatus,
+)
 from src.contracts.models.reproducibility_analysis.router import RoutingAction
 from src.contracts.validation.reproducibility_analysis import run as validation
 from src.contracts.validation.reproducibility_analysis.common import json_value, validate_identifier
@@ -65,16 +68,16 @@ _SHARED = {
 @dataclass(frozen=True)
 class ReproducibilityStageResult:
     """completed 仅指规划完成；stopped 不等于 reject 或执行失败。"""
-    status: Literal["completed", "stopped"]
+    status: StageStatus
     run_dir: Path
     stop_reason: str
-    report: ReproducibilityReport | None
+    report: ReproducibilityReport
     calls: int
     rounds: int
 
     @property
-    def report_path(self) -> Path | None:
-        return self.run_dir / "reproducibility_report.json" if self.report is not None else None
+    def report_path(self) -> Path:
+        return self.run_dir / "reproducibility_report.json"
 
 
 class _BudgetStop(Exception):
@@ -369,7 +372,9 @@ class _Run:
             self.analysis_complete = False
             self.keys[result.request_id] = outcome.semantic_key
             self.catalog[result.request_id] = {"status": "available", "path": str(call_dir / "output.json"),
-                                               "base_plan_ref": result.base_plan_ref, "semantic_key": outcome.semantic_key}
+                "result_ref": _write_json(call_dir / "output.json", result),
+                "result_type": "milestone" if isinstance(result, MilestonePlanningResult) else "sequence",
+                "base_plan_ref": result.base_plan_ref, "semantic_key": outcome.semantic_key}
             for i, followup in enumerate(result.followups):
                 self.add_feedback("followup", followup.required_action, followup.blocks_integration,
                     {"request_id": result.request_id, "pointer": f"/followups/{i}", "followup": _json(followup)})
@@ -378,6 +383,65 @@ class _Run:
     def completed(self):
         return validation.is_analysis_complete(self.analysis, globally_complete=self.analysis_complete,
             available_results=tuple(self.available.values()), feedback=tuple(self.feedback.values()))
+
+    def finish(self, status: StageStatus, reason: str, *, error: StageError | None = None):
+        """Always export a terminal handoff from retained state; never invoke an agent."""
+        context_ref = _write_json(self.run_dir / "triage_context.json", self.context)
+        materials_ref = _write_json(self.run_dir / "terminal_materials.json", self.materials)
+        feedback = list(self.feedback.values())
+        feedback_ref = _write_json(self.run_dir / "feedback.json", feedback)
+        unresolved_stale = {item.details.get("request_id") for item in feedback
+                            if item.source == "stale_result" and not item.resolved}
+        pending = [PendingPlanningResult(
+            request_id=key, result_type=item["result_type"], result_ref=item["result_ref"],
+            base_plan_ref=item["base_plan_ref"], status=item["status"],
+        ) for key, item in self.catalog.items()
+            if item["status"] == "available" or (item["status"] == "stale" and key in unresolved_stale)]
+        deferred = []
+
+        def defer(kind, identity, ref, pointer, why, action, closure, blocks):
+            deferred.append(DeferredWorkItem(
+                item_id=f"deferred-{len(deferred) + 1:04d}", source_kind=kind,
+                source_id=identity, source_ref=ref, source_pointer=pointer,
+                owner_stage="reproducibility_analysis", reason=why,
+                required_action=action, closure_condition=closure, blocks_execution=blocks,
+            ))
+
+        if status != "completed":
+            defer("planning", self.context.input_id, context_ref, "",
+                f"Stage ended with {reason}; current planning has not been released as complete.",
+                "Complete planning for the fixed input and selected scope using the retained analysis, "
+                "candidates, upstream concerns and feedback before executing the affected workflow.",
+                "Obtain a globally validated current plan covering the fixed scope and all planning blockers.", True)
+        for index, item in enumerate(feedback):
+            if not item.resolved:
+                action = item.details.get("required_action") or item.message
+                defer("feedback", item.feedback_id, feedback_ref, f"/{index}", item.message,
+                    action, "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+                    item.blocks_planning)
+        for item in pending:
+            defer("candidate", item.request_id, item.result_ref, "",
+                f"Locally validated {item.result_type} candidate remains {item.status}.",
+                "Integrate and globally validate this candidate, or record a justified retirement; "
+                "replan against the current base if stale.",
+                "Candidate is absorbed into a validated current plan or explicitly retired with evidence.", True)
+        report = ReproducibilityReport(
+            report_id="reproducibility-" + uuid4().hex, created_at=datetime.now(timezone.utc),
+            input=self.prepared.reproducibility_input.model_copy(deep=True), status=status, stop_reason=reason,
+            analysis=None if self.analysis is None else self.analysis.model_copy(deep=True),
+            context_ref=context_ref, materials_ref=materials_ref, feedback_ref=feedback_ref,
+            pending_result_refs=pending, deferred_items=deferred,
+            open_issue_refs=[] if self.analysis is None else [item.issue_id
+                for item in self.analysis.plan.issue_resolutions if item.disposition == "open"], error=error,
+        )
+        report = validation.validate_report(report, fixed_input=self.prepared.reproducibility_input,
+            last_analysis=self.analysis, planning_complete=self.completed(), feedback=feedback, pending_results=pending)
+        _write_json(self.run_dir / "reproducibility_report.json", report)
+        self.save(status=status, phase="done" if error is None else "failed", stop_reason=reason,
+            report_path=str(self.run_dir / "reproducibility_report.json"),
+            error=None if error is None else error.model_dump(mode="json"),
+            finished_at=datetime.now(timezone.utc).isoformat())
+        return ReproducibilityStageResult(status, self.run_dir, reason, report, self.calls, self.rounds)
 
     def loop(self):
         while True:
@@ -485,8 +549,10 @@ def run_reproducibility_analysis(
     所有调用（含 router、失败与 worker 重试）计入 max_calls；每次 router
     请求计一个 max_rounds。max_seconds 包括排队/重试/校验和持久化。
     外部取消及配置/IO/validator 程序错误记录后抛出；预算耗尽等正常停止返回
-    stopped。只有已有通过语义校验的 analysis 才能组装报告；允许部分报告，
-    必须结合 status/stop_reason 使用，不能将 report 存在理解为规划完成。
+    stopped。已启动的运行统一保存报告；无全局分析时 analysis=null，局部
+    候选/反馈保留为待办，不虚构完整 plan。异常尽力保存报告后原样抛出，
+    在异常的 reproducibility_stage_result 属性中提供已保存结果供 batch 索引。
+    输入准备失败/不可写磁盘/强制杀进程不保证报告；报告存在不表示规划完成。
     """
     if not isinstance(prepared, PreparedReproducibilityInput):
         raise TypeError("prepared must come from collect_reproducibility_input().")
@@ -531,22 +597,14 @@ def run_reproducibility_analysis(
                 raise
             reason = "budget_exhausted"
         status = "completed" if reason == "completed" and run.completed() else "stopped"
-        report = None
-        if run.analysis is not None:
-            report = ReproducibilityReport(report_id="reproducibility-" + uuid4().hex,
-                created_at=datetime.now(timezone.utc), input=prepared.reproducibility_input.model_copy(deep=True),
-                analysis=run.analysis.model_copy(deep=True))
-            _write_json(run_dir / "reproducibility_report.json", report)
-        run.save(status=status, phase="done", stop_reason=reason,
-            report_path=str(run_dir / "reproducibility_report.json") if report else None,
-            finished_at=datetime.now(timezone.utc).isoformat())
-        return ReproducibilityStageResult(status, run_dir, reason, report, run.calls, run.rounds)
+        return run.finish(status, reason)
     except BaseException as exc:
         control.cancel()
         try:
-            run.save(status="cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)) else "failed",
-                phase="failed", error={"type": type(exc).__name__, "message": str(exc)},
-                finished_at=datetime.now(timezone.utc).isoformat())
+            cancelled = isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit))
+            exc.reproducibility_stage_result = run.finish(
+                "cancelled" if cancelled else "failed", "cancelled" if cancelled else "runtime_error",
+                error=StageError(type=type(exc).__name__, message=str(exc)))
         except Exception as log_error:
             exc.add_note(f"Could not save stage failure: {log_error}")
         exc.add_note(f"Reproducibility run artifacts: {run_dir}")
