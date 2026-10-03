@@ -18,6 +18,10 @@ from .target import ClaimRef, ReproductionTarget
 from .context import TriageContext
 from .planning_result import MilestonePlanningResult, SequencePlanningResult
 from .router import ReproductionRoutingDecision
+from .revision_context import (
+    PlanningRevisionContext, PlanningRevisionRecord, PlanningRevisionScope,
+    RevisionValidationIssue,
+)
 
 __all__ = [
     "AcceptanceCriterion", "ComparisonRule", "ExpectedOutcome", "OracleSpec",
@@ -30,4 +34,6 @@ __all__ = [
     "ReproducibilityReport", "MilestoneSequence", "SequenceGroup", "ClaimRef",
     "ReproductionTarget", "TriageContext", "MilestonePlanningResult", "SequencePlanningResult",
     "ReproductionRoutingDecision", "DeferredWorkItem", "PendingPlanningResult", "StageError", "StageStatus",
+    "PlanningRevisionContext", "PlanningRevisionRecord", "PlanningRevisionScope",
+    "RevisionValidationIssue",
 ]

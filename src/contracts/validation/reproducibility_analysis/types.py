@@ -17,6 +17,7 @@ from ...models.reproducibility_analysis.agent_context import (
 )
 from ...models.reproducibility_analysis.context import TriageContext
 from ...models.reproducibility_analysis.report import ReproducibilityAnalysis
+from ...models.reproducibility_analysis.revision_context import PlanningRevisionContext
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -52,7 +53,15 @@ class ValidationOutcome:
 
 @dataclass(frozen=True, kw_only=True)
 class ValidationContext:
-    """只含 contracts 数据与冻结调用；不依赖 stage 的 prepared 容器。"""
+    """只含 contracts 数据与冻结调用；不依赖 stage 的 prepared 容器。
+
+    revision_context 为可选 worker/finalizer 输入，不进入 router。
+    revision_documents 是 stage 已读出的原 request/result/validation bytes，
+    包括原请求中更早 revision_context 所引用的来源文档，以便验证继承链；
+    以 DocumentRef.ref 为键；只用于校验，不传给 agent 或序列化进 prompt。
+    worker_request_id 为 finalizer 补足逻辑身份；局部调用可沿用 worker_request。
+    无修订上下文时维持原有调用行为，不读取文档或扩大 ID 继承范围。
+    """
     triage_report: TriageReport
     triage_context: TriageContext
     materials: ReproducibilityMaterials
@@ -60,6 +69,9 @@ class ValidationContext:
     worker_request: MilestonePlanningRequest | SequencePlanningRequest | None
     plan_id: str
     id_namespace: str
+    revision_context: PlanningRevisionContext | None = None
+    revision_documents: Mapping[str, bytes] = field(default_factory=dict)
+    worker_request_id: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

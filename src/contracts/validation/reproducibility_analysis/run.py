@@ -32,6 +32,7 @@ from .planning import prepare_local_call, validate_finalization, validate_materi
 from . import semantics
 from .types import ValidationContext, ValidationIssue, ValidationOutcome, StageValidators
 from .router import validate_routing_decision, validate_routing_handoff, validate_routing_request
+from .revision_context import validate_revision_context
 
 
 def validate_stage_validators(validators: StageValidators) -> None:
@@ -102,9 +103,11 @@ def validate_worker_call(
     if not isinstance(context, ValidationContext) or not isinstance(arguments, Mapping):
         raise TypeError("Provide ValidationContext and worker argument mapping.")
     for key, expected in (("triage_context", context.triage_context),
-                          ("materials", context.materials), ("routing", context.routing)):
+                          ("materials", context.materials), ("routing", context.routing),
+                          ("revision_context", context.revision_context)):
         if arguments.get(key) != expected:
             raise ValueError(f"Worker {key} differs from its validation context.")
+    validate_revision_context(context)
     action = context.routing.decision.action
     if action == "finalize":
         if context.worker_request is not None:
@@ -216,6 +219,8 @@ def validate_run_output(
     # field constraints. Serialization also gives the rules an independent result.
     candidate = expected.model_validate_json(result.model_dump_json())
     snapshot = deepcopy(context)
+    # Validate frozen revision inputs even when a custom semantic validator is used.
+    validate_revision_context(snapshot)
     binding_issues = _validate_output_binding(candidate, snapshot)
     if binding_issues:
         outcome = ValidationOutcome(accepted=False, issues=binding_issues)
@@ -258,4 +263,5 @@ __all__ = [
     "build_stage_validators", "validate_stage_validators", "validate_worker_call", "validate_validation_outcome",
     "validate_run_output", "validate_report", "is_analysis_complete", "validate_materials",
     "validate_routing_request", "validate_routing_decision",
+    "validate_revision_context",
 ]

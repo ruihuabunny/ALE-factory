@@ -29,6 +29,7 @@ from .report import ReproducibilityAnalysis, ReproducibilityReport
 from .context import TriageContext
 from .planning_result import SequencePlanningResult, MilestonePlanningResult
 from .router import ReproductionRoutingDecision
+from .revision_context import PlanningRevisionContext
 
 
 # 只注册需要独立交换、保存或校验的顶层 contract。
@@ -44,7 +45,8 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "triage_context": TriageContext,
     "sequence_planning_result": SequencePlanningResult,
     "milestone_planning_result": MilestonePlanningResult,
-    "reproduction_routing_decision": ReproductionRoutingDecision
+    "reproduction_routing_decision": ReproductionRoutingDecision,
+    "planning_revision_context": PlanningRevisionContext
 }
 
 

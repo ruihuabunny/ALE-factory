@@ -45,6 +45,7 @@ from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, R
 from ...models.reproducibility_analysis.sequence import MilestoneSequence
 from ..quality_suitability_triage.common import collect_check_and_evidence_issues
 from .types import ValidationContext, ValidationIssue, ValidationOutcome
+from .revision_context import validate_revision_context
 
 _VERSION = "reproducibility-semantics-v1"
 _CATALOGS = {
@@ -796,6 +797,7 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
     base = context.materials.base_plan or ReproductionPlan(plan_id=context.plan_id, objective="Local candidate fragment")
     original = _View(base, audit)
     selected = {key: obj for r in _selected(context) for key, obj in _objects_from_result(r).items()}
+    inherited = validate_revision_context(context)
     writable = {_object_key(ref) for ref in context.worker_request.writable_objects}
     updates: dict[str, Any] = {}
     for kind, (collection, attr) in _CATALOGS.items():
@@ -809,7 +811,7 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
             previous = original.objects.get(key)
             if previous is not None and not _same(obj, previous) and key not in writable:
                 audit.add("write_authorization", "definitions." + collection, f"Shared object {identity!r} is read-only.")
-            if previous is None and key not in selected and not _namespace(identity, context.id_namespace):
+            if previous is None and key not in selected and key not in inherited and not _namespace(identity, context.id_namespace):
                 audit.add("new_id_namespace", "definitions." + collection, f"New ID {identity!r} is outside id_namespace.")
             merged[identity] = obj
         updates[collection] = list(merged.values())
@@ -835,7 +837,7 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
             key = ("milestone", m.milestone_id, result.sequence_id)
             if original.objects.get(key) is not None and m.milestone_id not in assigned:
                 audit.add("write_authorization", "milestones", "Returned an unassigned base milestone.")
-            if m.milestone_id not in assigned and key not in selected and not _namespace(m.milestone_id, context.id_namespace):
+            if m.milestone_id not in assigned and key not in selected and key not in inherited and not _namespace(m.milestone_id, context.id_namespace):
                 audit.add("new_id_namespace", "milestones", "New milestone ID is outside id_namespace.")
             if not {_source_key(r) for r in m.source_milestone_refs} <= allowed_sources:
                 audit.add("local_source_scope", "milestones", "Milestone lineage exceeds this local request's scope.")
@@ -856,7 +858,7 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
             if sid in sequences and sid not in assigned:
                 audit.add("write_authorization", "sequences", "Returned an unassigned base sequence.")
             key = ("sequence", sid, None)
-            if sid not in assigned and key not in selected and sid not in context.routing.request.sequence_bindings and not _namespace(sid, context.id_namespace):
+            if sid not in assigned and key not in selected and key not in inherited and sid not in context.routing.request.sequence_bindings and not _namespace(sid, context.id_namespace):
                 audit.add("new_id_namespace", "sequences", "New sequence ID is outside id_namespace.")
             if not {_source_key(r) for r in sequence.source_sequence_refs} <= allowed_sources:
                 audit.add("local_source_scope", "sequences", "Sequence lineage exceeds the local source scope.")
@@ -865,7 +867,7 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
                 key = ("milestone", m.milestone_id, sid)
                 if not {(r.report_id, r.sequence_id, None) for r in m.source_milestone_refs} <= allowed_sources:
                     audit.add("local_source_scope", "sequences.milestones", "Milestone lineage exceeds the sequence request's source scope.")
-                if key not in original.objects and key not in selected and not _namespace(m.milestone_id, context.id_namespace):
+                if key not in original.objects and key not in selected and key not in inherited and not _namespace(m.milestone_id, context.id_namespace):
                     audit.add("new_id_namespace", "sequences.milestones", "New milestone ID is outside id_namespace.")
             sequences[sid] = sequence
     updates["sequences"] = list(sequences.values())
@@ -1037,6 +1039,7 @@ def validate_analysis_semantics(result: ReproducibilityAnalysis, context: Valida
         known.update(_View(context.materials.base_plan, audit).objects)
     for candidate in _selected(context):
         known.update(_objects_from_result(candidate))
+    known.update(validate_revision_context(context))
     for key in view.objects:
         kind, identity, _ = key
         if kind == "plan" or key in known:
