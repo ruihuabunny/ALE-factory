@@ -646,7 +646,7 @@
     },
     "DeferredCheck": {
       "additionalProperties": false,
-      "description": "evaluator 为规则允许延期的 unknown 生成的交接记录，保存于 TriageReport。\n\ncheck_path 是规则路径，不是自然语言，也不应交给 eval 执行；如\nquality.experiments.method_rigor 或 suitability.execution.resource_feasibility。\nobject_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，\nscope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。\nevaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实\n为 unknown。整体 allow/review 报告可向 reproducibility_analysis 交接\n相关公共项及显式选中候选的延期项，整体 reject 不继续。下游仍须收集\n相关原始 fail/unknown、带 pending 的 pass 和可选检查；本清单不是全部\n待处理问题的替代品，不能因已有计划就声称完成核验。",
+      "description": "evaluator 为规则允许延期的 unknown 生成的交接记录，保存于 TriageReport。\n\ncheck_path 是规则路径，不是自然语言，也不应交给 eval 执行；如\nquality.experiments.method_rigor 或 suitability.execution.resource_feasibility。\nobject_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，\nscope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。\nevaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实\n为 unknown。allow/review/reject 报告均可向 reproducibility_analysis\n交接相关公共项及显式选中候选的延期项；reject 进入 repair 规划，\n不改写原决定或关闭检查。下游仍须收集\n相关原始 fail/unknown、带 pending 的 pass 和可选检查；本清单不是全部\n待处理问题的替代品，不能因已有计划就声称完成核验。",
       "properties": {
         "scope_id": {
           "minLength": 1,
@@ -2306,7 +2306,7 @@
           "type": "string"
         },
         "decision": {
-          "description": "上游报告的原始决定；allow/review 可继续分析，reject 由 stage 停止，不由 agent 改写。",
+          "description": "上游报告的原始决定；allow/review/reject 均可继续分析，reject 进入 repair 规划，由 router/stage 分流，不由 agent 改写。",
           "enum": [
             "allow",
             "review",

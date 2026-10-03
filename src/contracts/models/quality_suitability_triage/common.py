@@ -148,8 +148,9 @@ class DeferredCheck(ContractModel):
     object_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，
     scope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。
     evaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实
-    为 unknown。整体 allow/review 报告可向 reproducibility_analysis 交接
-    相关公共项及显式选中候选的延期项，整体 reject 不继续。下游仍须收集
+    为 unknown。allow/review/reject 报告均可向 reproducibility_analysis
+    交接相关公共项及显式选中候选的延期项；reject 进入 repair 规划，
+    不改写原决定或关闭检查。下游仍须收集
     相关原始 fail/unknown、带 pending 的 pass 和可选检查；本清单不是全部
     待处理问题的替代品，不能因已有计划就声称完成核验。
     """

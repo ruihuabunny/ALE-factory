@@ -106,9 +106,9 @@ class SequenceDecision(ContractModel):
     直接否决其他备选。allow 时 decision_reasons 应为空；review/reject
     需要非空原因，且本层 action 按 reject 优先于 review 聚合。
 
-    交给 reproducibility_analysis 前先检查报告整体决定：allow/review
-    可继续，reject 停止。整体可继续时，调用方可显式选择待修复的 review
-    候选，保留其原始决定、检查和原因；不能仅使用 viable_sequence_ids
+    交给 reproducibility_analysis 时保留报告整体决定：allow/review/reject
+    均可继续分析，reject 进入 repair 规划。调用方可显式选择待修复的
+    review/reject 候选，保留原始决定、检查和原因；不能仅使用 viable_sequence_ids
     作为候选来源。局部 allow 也不表示计划已经执行或任务可以发布。
     """
 
@@ -134,11 +134,11 @@ class TriageReport(ContractModel):
 
     sequence_decisions 覆盖原分析中的全部候选；viable_sequence_ids 仅列
     序列级 allow 的候选。该列表可在整体 review/reject 时非空，表示局部
-    分析结论仍有价值。下游交接约定为整体 allow/review 进入复现分析，
-    reject 停止；这一约定由接收阶段执行，不改写上游决定。
+    分析结论仍有价值。下游交接约定为整体 allow/review/reject 均进入
+    复现分析，reject 进入 repair 规划；接收阶段保留原始决定和问题。
     viable 仅表示序列级 allow，不是所有可分析候选的清单，也不证明已复现、
     测得 agent 难度或满足发布条件。调用方须显式选择候选，可包含 review
-    候选；显式空选择不自动代表全部候选。
+    或 reject 候选；显式空选择不自动代表全部候选。
 
     根级 decision_reasons 保存公共阻断项及候选聚合后的阻断原因，例如
     可行候选不足；不重复收集各备选的局部原因。根级 allow 时该列表为空，
@@ -147,8 +147,8 @@ class TriageReport(ContractModel):
 
     deferred_checks 是本报告中规则允许延期的检查清单，保留其原对象身份。
     清单允许包含最终未获准候选的延期检查，表示该检查的局部处理结果。
-    整体 allow/review 报告可交接相关公共延期项及显式选中候选对应的
-    延期项；整体 reject 不继续。接收方须按 scope/paper/object ID 解析归属，
+    整体 allow/review/reject 报告均交接相关公共延期项及显式选中候选
+    对应的延期项；reject 进入 repair 规划。接收方按 scope/paper/object ID 解析归属，
     并保留相关 fail/unknown、带 pending 的 pass、required=False 的观察及
     尚未关闭的许可问题，不能只读取 decision_reasons 或 deferred_checks。
 

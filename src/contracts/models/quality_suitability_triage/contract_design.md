@@ -31,9 +31,9 @@ evaluator 按 policy 生成每条 `SequenceDecision`、根级决定、原因、`
 | --- | --- |
 | `allow` | 继续细化计划，核验相关延期项、待查事项与现有验收依据 |
 | `review` | 继续分析缺陷、证据缺口或冲突，形成核验/修复方案 |
-| `reject` | 保存原报告及原因，停止本轮交接 |
+| `reject` | 保留原报告及原因，进入 repair 规划，由 router/stage 选择具体对象和动作 |
 
-接收阶段先检查根级决定，再显式选择候选；可以包含待修复的 `review` 候选，不能只读取 `viable_sequence_ids`。`selected_source_sequence_ids=[]` 表示尚未指定，不自动选择全部序列。
+接收阶段先检查根级决定，再显式选择候选；可以包含待修复的 `review/reject` 候选，不能只读取 `viable_sequence_ids`。`selected_source_sequence_ids=[]` 表示尚未指定，不自动选择全部序列。
 
 交接需按 scope 保留相关原始 `fail/unknown`、带 pending 的 `pass`、`required=False` 的检查、evaluator 独有原因和真实延期记录。`required=False` 影响强制准入，不删除事实；`review` 不等于 `fail`；普通 pending 文本不自动成为 `DeferredCheck`。范围外或归属不明的问题保留来源及说明。
 
@@ -41,7 +41,7 @@ evaluator 按 policy 生成每条 `SequenceDecision`、根级决定、原因、`
 
 复现分析输出 `ReproducibilityAnalysis`：完整修订后的 `ReproductionPlan`、必填 `plan_changes` 及分析覆盖说明。`IssueResolutionPlan` 保存问题和关闭条件；安排 repair/verify milestone 不表示已经解决问题。
 
-当前复现分析的 contracts/schemas 已定义，connector、collection 与 agent/stage 仍待接入。实现该交接时应读取报告的 `decision`；现有 `TriageStageResult.can_proceed` 及 CLI 成功码仍采用更严格的 allow 条件，不能直接作为此处 allow/review 分析路由的替代。
+当前复现分析的 contracts/schemas 已定义，connector、collection 与 agent/stage 仍待接入。实现该交接时应读取报告的 `decision`；现有 `TriageStageResult.can_proceed` 及 CLI 成功码仍采用更严格的 allow 条件，不能直接作为此处 allow/review/reject 分析路由的替代。
 
 ## 导出与验证
 

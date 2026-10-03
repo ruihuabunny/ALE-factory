@@ -1,16 +1,37 @@
-'''
-load yaml files from configs/
-'''
+"""Read stage configuration files and resolve reproducibility runtime settings.
 
+File loading and explicit caller/CLI overrides live here. Runtime resolvers also
+serve programmatic stage/batch callers without reading a configuration file.
+This module does not prepare materials, dispatch agents or construct validators.
+"""
+
+from collections.abc import Mapping
+from copy import deepcopy
 import json
+import math
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import yaml
 
+from ..agents.reproducibility_analysis import DEFAULT_AGENT_REASONING_EFFORT, ReasoningEffort
 from ..contracts.models.repo_discovery import DiscoverySpec
 from ..contracts.models.license_gate.common import LicenseGatePolicy
 from ..contracts.models.quality_suitability_triage.triage import TriagePolicy
+from ..contracts.models.quality_suitability_triage.suitability_policy import ExecutionConstraints
+from ..contracts.validation.reproducibility_analysis.common import validate_identifier
+
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+REPRODUCIBILITY_REASONING_EFFORTS: tuple[str, ...] = get_args(ReasoningEffort)
+REPRODUCIBILITY_RUNTIME_DEFAULTS = {
+    "output_root": "runs/reproducibility_analysis", "workspace": None,
+    "model": "gpt-6-astra", "reasoning_effort": "max", "web_search": "disabled",
+    "agent_reasoning_effort": dict(DEFAULT_AGENT_REASONING_EFFORT),
+    "timeout_s": 1800, "max_seconds": 14400,
+    "max_calls": 24, "max_rounds": 12, "max_attempts": 2,
+    "max_no_progress": 3, "max_repeated_task": 2, "max_codex_processes": 1,
+}
 
 def read_yaml(config_path: str | Path) -> dict[str, Any]:
     '''
@@ -118,3 +139,147 @@ def load_budget_profile(
             f"Budget profile_ref must match policy.budget_profile_ref={expected_ref!r}: {config_path}"
         )
     return profile
+
+
+def _reproducibility_path(value: str | Path, project_root: Path) -> Path:
+    path = Path(value).expanduser()
+    return (path if path.is_absolute() else project_root / path).resolve()
+
+
+def resolve_reproducibility_runtime(
+    config: Mapping[str, Any] | None = None,
+    *,
+    project_root: str | Path = _PROJECT_ROOT,
+) -> dict[str, Any]:
+    """Resolve/validate one workflow's runtime without loading a config file.
+
+    Missing agent efforts use adapter defaults. An explicit per-agent None
+    selects the global reasoning_effort fallback; a global None is forwarded to
+    Codex unchanged. Results own their role map and can be normalized repeatedly.
+    """
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError("runtime_config must be a mapping.")
+    settings = {**REPRODUCIBILITY_RUNTIME_DEFAULTS, **(config or {})}
+    if unknown := set(settings) - set(REPRODUCIBILITY_RUNTIME_DEFAULTS):
+        raise ValueError(f"Unknown runtime keys: {sorted(unknown, key=str)}")
+    for name in ("max_calls", "max_rounds", "max_attempts", "max_no_progress", "max_repeated_task", "max_codex_processes"):
+        value = settings[name]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"{name} must be a positive integer.")
+    for name in ("timeout_s", "max_seconds"):
+        value = settings[name]
+        if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{name} must be finite and positive.")
+    if settings["model"] is not None:
+        validate_identifier(settings["model"], "model")
+    valid_efforts = (None, *REPRODUCIBILITY_REASONING_EFFORTS)
+    if settings["reasoning_effort"] not in valid_efforts:
+        raise ValueError("Invalid reasoning_effort.")
+    agent_efforts = settings["agent_reasoning_effort"]
+    if not isinstance(agent_efforts, Mapping):
+        raise TypeError("agent_reasoning_effort must be a mapping.")
+    if unknown := set(agent_efforts) - set(DEFAULT_AGENT_REASONING_EFFORT):
+        raise ValueError(f"Unknown agent_reasoning_effort keys: {sorted(unknown, key=str)}")
+    for action, effort in agent_efforts.items():
+        if effort not in valid_efforts:
+            raise ValueError(f"Invalid agent_reasoning_effort for {action!r}.")
+    settings["agent_reasoning_effort"] = {**DEFAULT_AGENT_REASONING_EFFORT, **agent_efforts}
+    if settings["web_search"] not in ("disabled", "cached", "live"):
+        raise ValueError("Invalid web_search.")
+    root = Path(project_root).expanduser().resolve()
+    for name in ("workspace", "output_root"):
+        value = settings[name] if settings[name] is not None else root
+        settings[name] = _reproducibility_path(value, root)
+    if not settings["workspace"].is_dir():
+        raise NotADirectoryError(settings["workspace"])
+    return settings
+
+
+def resolve_reproducibility_batch_runtime(
+    config: Mapping[str, Any] | None = None,
+    *,
+    project_root: str | Path = _PROJECT_ROOT,
+) -> tuple[dict[str, Any], int]:
+    """Return single-workflow runtime plus the batch-only worker count."""
+    if config is not None and not isinstance(config, Mapping):
+        raise TypeError("runtime_config must be a mapping.")
+    settings = dict(config or {})
+    workers = settings.pop("max_job_workers", 4)
+    if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+        raise ValueError("max_job_workers must be a positive integer.")
+    settings.setdefault("max_codex_processes", 4)
+    return resolve_reproducibility_runtime(settings, project_root=project_root), workers
+
+
+def load_reproducibility_analysis_config(
+    config_path: str | Path,
+    *,
+    runtime_overrides: Mapping[str, Any] | None = None,
+    validators_factory: str | None = None,
+    project_root: str | Path = _PROJECT_ROOT,
+) -> dict[str, Any]:
+    """Read JSON/YAML, merge explicit overrides and resolve input declarations.
+
+    All relative paths, including config_path, are rooted at project_root, not
+    the config file's directory. Only the configuration file is read here;
+    collection later reads triage reports, budgets and material indexes.
+
+    runtime_overrides contains only explicitly supplied options. Per-agent
+    overrides merge by role, preserving other YAML entries. None is a meaningful
+    explicit override and is never discarded here. validators_factory is only
+    checked as a reference; batch owns importing and constructing the factory.
+    """
+    root = Path(project_root).expanduser().resolve()
+    config = read_config_mapping(_reproducibility_path(config_path, root))
+    if unknown := set(config) - {"inputs", "budget_path", "runtime", "validators_factory"}:
+        raise ValueError(f"Unknown batch configuration keys: {sorted(unknown, key=str)}")
+    raw_runtime = config.get("runtime", {})
+    if not isinstance(raw_runtime, Mapping):
+        raise TypeError("runtime must be a mapping.")
+    if runtime_overrides is not None and not isinstance(runtime_overrides, Mapping):
+        raise TypeError("runtime_overrides must be a mapping.")
+    runtime = dict(raw_runtime)
+    for key, value in (runtime_overrides or {}).items():
+        if key == "agent_reasoning_effort":
+            original = runtime.get(key, {})
+            if not isinstance(original, Mapping) or not isinstance(value, Mapping):
+                raise TypeError("agent_reasoning_effort must be a mapping.")
+            runtime[key] = {**original, **value}
+        else:
+            runtime[key] = value
+    runtime, workers = resolve_reproducibility_batch_runtime(runtime, project_root=root)
+    factory = validators_factory if validators_factory is not None else config.get("validators_factory")
+    if factory is not None and (
+        not isinstance(factory, str) or factory.count(":") != 1
+        or any(not part or part != part.strip() for part in factory.split(":"))
+    ):
+        raise ValueError("validators_factory must be 'module:factory'.")
+
+    raw_inputs = config.get("inputs")
+    if not isinstance(raw_inputs, list) or not raw_inputs:
+        raise ValueError("Configuration requires a non-empty inputs list.")
+    allowed = {"triage_report_path", "input_id", "selected_source_sequence_ids", "budget_path",
+               "paper_materials_path", "execution_constraints", "analysis_instructions"}
+    required = {"triage_report_path", "input_id", "selected_source_sequence_ids"}
+    inputs = []
+    for index, raw in enumerate(raw_inputs):
+        if not isinstance(raw, dict) or set(raw) - allowed:
+            raise ValueError(f"inputs[{index}] must be a collection mapping with known keys: {sorted(allowed)}")
+        if missing := required - set(raw):
+            raise ValueError(f"inputs[{index}] is missing {sorted(missing)}")
+        options = deepcopy(raw)
+        options.setdefault("budget_path", config.get("budget_path"))
+        if options["budget_path"] is None:
+            raise ValueError(f"inputs[{index}] requires budget_path, locally or at configuration top level.")
+        for name in ("triage_report_path", "budget_path", "paper_materials_path"):
+            if options.get(name) is not None:
+                options[name] = _reproducibility_path(options[name], root)
+        if options.get("execution_constraints") is not None:
+            options["execution_constraints"] = ExecutionConstraints.model_validate(options["execution_constraints"])
+        inputs.append(options)
+
+    resolved = {**config, "inputs": inputs, "runtime": {**runtime, "max_job_workers": workers},
+                "validators_factory": factory}
+    if resolved.get("budget_path") is not None:
+        resolved["budget_path"] = _reproducibility_path(resolved["budget_path"], root)
+    return resolved

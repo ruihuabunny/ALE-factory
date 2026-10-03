@@ -563,6 +563,81 @@
       "title": "ComponentRef",
       "type": "object"
     },
+    "DeferredWorkItem": {
+      "additionalProperties": false,
+      "description": "未进入最终 plan 的待办；已有执行问题由 report.open_issue_refs 引用。",
+      "properties": {
+        "item_id": {
+          "minLength": 1,
+          "title": "Item Id",
+          "type": "string"
+        },
+        "source_kind": {
+          "enum": [
+            "planning",
+            "feedback",
+            "candidate"
+          ],
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "source_id": {
+          "description": "对应 input_id、feedback_id 或候选 request_id。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_ref": {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        "source_pointer": {
+          "description": "相对于 source_ref 的 JSON Pointer；空字符串表示整个文档。",
+          "title": "Source Pointer",
+          "type": "string"
+        },
+        "owner_stage": {
+          "description": "实际处理责任；交给 stage 5 不会把未完成规划自动改为执行任务。",
+          "minLength": 1,
+          "title": "Owner Stage",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "required_action": {
+          "minLength": 1,
+          "title": "Required Action",
+          "type": "string"
+        },
+        "closure_condition": {
+          "description": "未来关闭待办所需的结果或证据；不是已完成声明。",
+          "minLength": 1,
+          "title": "Closure Condition",
+          "type": "string"
+        },
+        "blocks_execution": {
+          "description": "是否须先处理此规划缺口；false 也不单独授权执行。",
+          "title": "Blocks Execution",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_id",
+        "source_kind",
+        "source_id",
+        "source_ref",
+        "source_pointer",
+        "owner_stage",
+        "reason",
+        "required_action",
+        "closure_condition",
+        "blocks_execution"
+      ],
+      "title": "DeferredWorkItem",
+      "type": "object"
+    },
     "DocumentRef": {
       "additionalProperties": false,
       "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
@@ -1506,6 +1581,58 @@
       "title": "OracleSpec",
       "type": "object"
     },
+    "PendingPlanningResult": {
+      "additionalProperties": false,
+      "description": "已通过局部校验、尚未整合的候选；stale 保留原 base，不自动重绑定。",
+      "properties": {
+        "request_id": {
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "result_type": {
+          "enum": [
+            "milestone",
+            "sequence"
+          ],
+          "title": "Result Type",
+          "type": "string"
+        },
+        "result_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "实际保存的候选正文及 SHA-256；不是可执行 plan。"
+        },
+        "base_plan_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "候选当时绑定的草稿版本；直接基于上游时为 null。"
+        },
+        "status": {
+          "description": "available 待整合；stale 须重新规划或有依据地处置。",
+          "enum": [
+            "available",
+            "stale"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "result_type",
+        "result_ref",
+        "base_plan_ref",
+        "status"
+      ],
+      "title": "PendingPlanningResult",
+      "type": "object"
+    },
     "PlanChange": {
       "additionalProperties": false,
       "description": "一个有界的旧对象到新对象的净变换及其原因。\n\noperation 约定如下，跨字段关系留待后续 validation 实现：\n- add：before=[]，after 非空；新增计划对象。\n- revise：1 个 before -> 1 个 after，角色相同，修改该对象的计划内容。\n- split：1 个 before -> 多个 after，角色相同，拆分 milestone 或 sequence。\n- merge：多个 before -> 1 个 after，角色相同，合并 milestone 或 sequence。\n- remove：before 非空，after=[]；删除需说明不再适用的依据，不能借此\n  丢弃必须完成的目标、验收、问题或约束。\n- relink：1 个 before -> 1 个 after，角色相同，仅调整现有对象的依赖、\n  输入绑定、协议/验收引用或序列组关系。新增节点自己的依赖随 add 描述。\n\nbefore/after 是同一变更的对象集合，不是按下标配对的批量编辑列表。\n实际字段和边的最终值写在完整 plan 中；reason 解释净修改及其依据。\n同一字段本轮多次修改应归并成相对上游的最终差异，不模拟 patch 执行。\n对象 ID 规范化或换成新模型的普通投影不单独算 substantive change。\n\nissue_refs 指向同一 analysis.plan.issue_resolutions 的 issue_id；\n无 issue 的合理计划扩展可以用 []，但仍需 reason。关联仅在本侧保存，\nIssueResolutionPlan 不另存反向 change ID 列表。source_*_refs 只提供\n来源 lineage，具体修订方式和变更理由以本对象为准。\n\n插入 kind='repair' 的 milestone 只表示安排了未来修复。无论新增了\n多少 PlanChange，都不能据此将执行问题的 disposition 从 open 改成已解决。",
@@ -1768,7 +1895,7 @@
     },
     "ReproducibilityInput": {
       "additionalProperties": false,
-      "description": "一个固定来源/commit/workflow scope 的分析输入。\n\n按当前讨论，allow 和 review 均可继续分析，reject 由 stage 停止。\nunknown 是单项检查状态，不是 TriageReport 的第四种 decision。\n不能仅依赖 viable_sequence_ids 过滤候选，否则 review 的修复价值丢失。\n\nselected_source_sequence_ids 显式列出本次要细化的上游候选；[] 仅表示\n尚无候选被指定，仍可依据固定 scope 形成有证据的新计划。它不表示自动\n选中所有序列。相关 fail/unknown、deferred checks 和未关闭许可问题需\n从完整报告提取，包括 required=False 的检查，不能只收 decision_reasons。\n\n上游报告、预算文件的真实内容由调用方解析并提供，引用字符串本身不是\nagent 已读过材料的证明。以下绑定字段由 stage 提取，不让 agent 重猜。\nbudget_profile 是本次实际选用并冻结的预算文件；没有可解析预算属于\n输入准备缺口，不以空值或无限预算替代。本模块不执行这些准备工作。",
+      "description": "一个固定来源/commit/workflow scope 的分析输入。\n\nallow / review / reject 均可继续分析；reject 交由 router/stage 依据\n原始问题进入 repair 规划。保留原始 decision，形成计划不表示已修复。\nunknown 是单项检查状态，不是 TriageReport 的第四种 decision。\n不能仅依赖 viable_sequence_ids 过滤候选，否则待修复候选会被丢失。\n\nselected_source_sequence_ids 显式列出本次要细化的上游候选；[] 仅表示\n尚无候选被指定，仍可依据固定 scope 形成有证据的新计划。它不表示自动\n选中所有序列。相关 fail/unknown、deferred checks 和未关闭许可问题需\n从完整报告提取，包括 required=False 的检查，不能只收 decision_reasons。\n\n上游报告、预算文件的真实内容由调用方解析并提供，引用字符串本身不是\nagent 已读过材料的证明。以下绑定字段由 stage 提取，不让 agent 重猜。\nbudget_profile 是本次实际选用并冻结的预算文件；没有可解析预算属于\n输入准备缺口，不以空值或无限预算替代。本模块不执行这些准备工作。",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -2507,6 +2634,26 @@
       "title": "SourceSequenceRef",
       "type": "object"
     },
+    "StageError": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "message"
+      ],
+      "title": "StageError",
+      "type": "object"
+    },
     "TriageReportRef": {
       "additionalProperties": false,
       "description": "固定上游报告的引用；report_id 与 decision 由 stage 从该报告提取。",
@@ -2530,7 +2677,7 @@
           "type": "string"
         },
         "decision": {
-          "description": "上游报告的原始决定；allow/review 可继续分析，reject 由 stage 停止，不由 agent 改写。",
+          "description": "上游报告的原始决定；allow/review/reject 均可继续分析，reject 进入 repair 规划，由 router/stage 分流，不由 agent 改写。",
           "enum": [
             "allow",
             "review",
@@ -2599,7 +2746,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "stage 为一次 workflow 分析组装的报告。\n\ninput 保存轻量的固定输入绑定，原 TriageReport 由引用及摘要追溯，不\n将整个上游报告再次深嵌入。report_id/created_at 由 stage 提供。\n当前草稿不预设新的准入 policy、最终 decision 或执行成功字段；这些\n需要在 contract 审阅后与 validation/evaluator 的职责一起确定。\nstage 运行失败、跳过和批次计数不冒充正常分析结果。",
+  "description": "stage 为一次 workflow 分析组装的报告。\n\ninput 保存轻量的固定输入绑定，原 TriageReport 由引用及摘要追溯，不\n将整个上游报告再次深嵌入。report_id/created_at 由 stage 提供。\n所有已启动且能完成持久化的运行均生成报告，包括提前停止和异常。\nanalysis 只保存最后通过全局语义校验的版本，可为 null；旧版 analysis\n不覆盖后续待办。status=completed 仅表示当前材料的规划完成，不表示\n修复或复现成功。运行错误写入 error，不能伪装成 agent 分析结果。\nstage 5 消费报告、安排 open issues；尚未完成的规划仍由 owner_stage\n处理。pending_result_refs 不可直接执行，也不自动 patch analysis.plan。\n未开始的输入准备错误没有本报告；强制杀进程/写盘失败不保证落盘。",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -2623,16 +2770,97 @@
       "$ref": "#/$defs/ReproducibilityInput",
       "description": "本次实际采用的固定输入绑定，不嵌入完整上游报告。"
     },
+    "status": {
+      "description": "本次 stage 的终止状态；与准入 decision 和执行成功分开。",
+      "enum": [
+        "completed",
+        "stopped",
+        "failed",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "stop_reason": {
+      "description": "实际停止原因，包括 completed/no_progress/budget_exhausted/blocked/runtime_error/cancelled。",
+      "minLength": 1,
+      "title": "Stop Reason",
+      "type": "string"
+    },
     "analysis": {
-      "$ref": "#/$defs/ReproducibilityAnalysis",
-      "description": "与该输入对应的分析、完整计划和净变更记录。"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReproducibilityAnalysis"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "最后通过全局校验的分析，可能仍不完整；无此结果时为 null。"
+    },
+    "context_ref": {
+      "$ref": "#/$defs/DocumentRef",
+      "description": "固定 TriageContext，保留未处理的上游目标、问题和准备缺口。"
+    },
+    "materials_ref": {
+      "$ref": "#/$defs/DocumentRef",
+      "description": "终止时的实际材料与草稿绑定；不声明支持自动 resume。"
+    },
+    "feedback_ref": {
+      "$ref": "#/$defs/DocumentRef",
+      "description": "完整反馈快照，保留未解决项的正文、来源与对象定位。"
+    },
+    "pending_result_refs": {
+      "description": "全部尚待处置的已接受候选；不包含拒绝、重复或已吸收的结果。",
+      "items": {
+        "$ref": "#/$defs/PendingPlanningResult"
+      },
+      "title": "Pending Result Refs",
+      "type": "array"
+    },
+    "deferred_items": {
+      "description": "未完成规划和未解决反馈的显式交接清单，不把待办标成 resolved。",
+      "items": {
+        "$ref": "#/$defs/DeferredWorkItem"
+      },
+      "title": "Deferred Items",
+      "type": "array"
+    },
+    "open_issue_refs": {
+      "description": "引用 analysis.plan.issue_resolutions 中全部 disposition=open 的 issue_id；沿用其 owner_stage、动作、阻塞范围和关闭条件。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Open Issue Refs",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StageError"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "failed/cancelled 的原始异常摘要；正常完成或停止时为 null。"
     }
   },
   "required": [
     "report_id",
     "created_at",
     "input",
-    "analysis"
+    "status",
+    "stop_reason",
+    "analysis",
+    "context_ref",
+    "materials_ref",
+    "feedback_ref",
+    "pending_result_refs",
+    "deferred_items",
+    "open_issue_refs",
+    "error"
   ],
   "title": "ReproducibilityReport",
   "type": "object"
