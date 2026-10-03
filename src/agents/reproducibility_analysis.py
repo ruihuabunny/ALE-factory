@@ -3,6 +3,10 @@
 Stage owns dispatch, retry, budgets, persistence and reports. Validation lives in
 src/contracts/validation/reproducibility_analysis. Existing call-parameter
 imports remain available here for compatibility; their definitions are shared.
+
+Runtime options are explicit keyword arguments. Role-specific reasoning defaults
+are shared with stage; passing reasoning_effort=None directly leaves the choice
+to the Codex runtime/profile.
 """
 from __future__ import annotations
 import json
@@ -10,6 +14,7 @@ from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Literal, TypeVar, cast
 from pydantic import BaseModel
 from ..contracts.models.reproducibility_analysis.agent_context import (
@@ -34,6 +39,14 @@ from ..runtime.codex_runner import CodexRunControl, run_codex
 
 ReasoningEffort = Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
 WebSearch = Literal["disabled", "cached", "live"]
+DEFAULT_AGENT_REASONING_EFFORT: Mapping[str, ReasoningEffort] = MappingProxyType({
+    "route": "high",
+    "plan_milestone": "xhigh",
+    "repair_milestone": "xhigh",
+    "plan_sequence": "max",
+    "repair_sequence": "max",
+    "finalize": "xhigh",
+})
 ResultT = TypeVar("ResultT", bound=BaseModel)
 _PROMPT_DIR = Path(__file__).resolve().parent / "prompts" / "reproducibility_analysis"
 _SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas" / "reproducibility_analysis"
@@ -56,8 +69,8 @@ def _run_agent(
     output_model: type[ResultT], sections: Sequence[tuple[str, Any]],
     expected_bindings: Mapping[str, Any], plan_id: str | None = None,
     output_check: Callable[[ResultT], None] | None = None,
-    model: str | None = "gpt-6-astra",
-    reasoning_effort: ReasoningEffort | None = "max",
+    model: str | None,
+    reasoning_effort: ReasoningEffort | None,
     web_search: WebSearch = "disabled",
     run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex",
@@ -121,7 +134,13 @@ def _run_local(
     request: MilestonePlanningRequest | SequencePlanningRequest,
     run_dir: str | Path, timeout_s: float, current_milestone: Any = None,
     milestone_results: Sequence[MilestonePlanningResult] = (),
-    routing: RoutingHandoff | None = None, **runtime_params: Any,
+    routing: RoutingHandoff | None = None,
+    model: str | None,
+    reasoning_effort: ReasoningEffort | None,
+    web_search: WebSearch = "disabled",
+    run_control: CodexRunControl | None = None,
+    profile: str | None = None, codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
 ) -> LocalResult:
     payload, selection, results = prepare_local_call(
         level, mode, triage_context, materials, request, sequence, current_milestone, milestone_results)
@@ -140,7 +159,9 @@ def _run_local(
         sections=[("本次逻辑请求、选择与可写范围", payload),
                   ("本次中心对象（正文在 context/固定草稿中）", selection),
                   ("本轮待吸收的 milestone 局部结果", results), *_routing_sections(routing)],
-        expected_bindings={key: payload[key] for key in keys}, **runtime_params,
+        expected_bindings={key: payload[key] for key in keys},
+        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+        run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     )
 
 
@@ -150,14 +171,22 @@ def plan_milestone_reproduction(
     current_milestone: MilestoneInput | Sequence[MilestoneInput] | None,
     schema_path: str | Path | None, *, materials: ReproducibilityMaterials,
     request: MilestonePlanningRequest, run_dir: str | Path, timeout_s: float,
-    routing: RoutingHandoff | None = None, **runtime_params: Any,
+    routing: RoutingHandoff | None = None,
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["plan_milestone"],
+    web_search: WebSearch = "disabled",
+    run_control: CodexRunControl | None = None,
+    profile: str | None = None, codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
 ) -> MilestonePlanningResult:
     """细化明确步骤集合；current_milestone 可为单个中心步骤或多个合并对象。"""
     return cast(MilestonePlanningResult, _run_local(
         level="milestone", mode="plan", prompt_path=prompt_path, schema_path=schema_path,
         triage_context=triage_context, workspace=workspace, sequence=sequence,
         current_milestone=current_milestone, materials=materials, request=request,
-        run_dir=run_dir, timeout_s=timeout_s, routing=routing, **runtime_params,
+        run_dir=run_dir, timeout_s=timeout_s, routing=routing,
+        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+        run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     ))
 
 
@@ -167,14 +196,22 @@ def repair_milestone_reproduction(
     current_milestone: MilestoneInput | Sequence[MilestoneInput] | None,
     schema_path: str | Path | None, *, materials: ReproducibilityMaterials,
     request: MilestonePlanningRequest, run_dir: str | Path, timeout_s: float,
-    routing: RoutingHandoff | None = None, **runtime_params: Any,
+    routing: RoutingHandoff | None = None,
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["repair_milestone"],
+    web_search: WebSearch = "disabled",
+    run_control: CodexRunControl | None = None,
+    profile: str | None = None, codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
 ) -> MilestonePlanningResult:
     """按 request.instructions 定向修订步骤规划；不运行修复、不关闭问题。"""
     return cast(MilestonePlanningResult, _run_local(
         level="milestone", mode="repair", prompt_path=prompt_path, schema_path=schema_path,
         triage_context=triage_context, workspace=workspace, sequence=sequence,
         current_milestone=current_milestone, materials=materials, request=request,
-        run_dir=run_dir, timeout_s=timeout_s, routing=routing, **runtime_params,
+        run_dir=run_dir, timeout_s=timeout_s, routing=routing,
+        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+        run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     ))
 
 
@@ -184,14 +221,22 @@ def plan_sequence_reproduction(
     schema_path: str | Path | None, *, materials: ReproducibilityMaterials,
     request: SequencePlanningRequest, run_dir: str | Path, timeout_s: float,
     milestone_results: Sequence[MilestonePlanningResult] = (),
-    routing: RoutingHandoff | None = None, **runtime_params: Any,
+    routing: RoutingHandoff | None = None,
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["plan_sequence"],
+    web_search: WebSearch = "disabled",
+    run_control: CodexRunControl | None = None,
+    profile: str | None = None, codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
 ) -> SequencePlanningResult:
     """规划完整序列并按需吸收本轮 milestone 结果；不自动先调用 milestone agents。"""
     return cast(SequencePlanningResult, _run_local(
         level="sequence", mode="plan", prompt_path=prompt_path, schema_path=schema_path,
         triage_context=triage_context, workspace=workspace, sequence=sequence,
         materials=materials, request=request, milestone_results=milestone_results,
-        run_dir=run_dir, timeout_s=timeout_s, routing=routing, **runtime_params,
+        run_dir=run_dir, timeout_s=timeout_s, routing=routing,
+        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+        run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     ))
 
 
@@ -201,14 +246,22 @@ def repair_sequence_reproduction(
     schema_path: str | Path | None, *, materials: ReproducibilityMaterials,
     request: SequencePlanningRequest, run_dir: str | Path, timeout_s: float,
     milestone_results: Sequence[MilestonePlanningResult] = (),
-    routing: RoutingHandoff | None = None, **runtime_params: Any,
+    routing: RoutingHandoff | None = None,
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["repair_sequence"],
+    web_search: WebSearch = "disabled",
+    run_control: CodexRunControl | None = None,
+    profile: str | None = None, codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
 ) -> SequencePlanningResult:
     """定向修订完整序列、产物传递与验收；多序列参数支持有界拆分/合并。"""
     return cast(SequencePlanningResult, _run_local(
         level="sequence", mode="repair", prompt_path=prompt_path, schema_path=schema_path,
         triage_context=triage_context, workspace=workspace, sequence=sequence,
         materials=materials, request=request, milestone_results=milestone_results,
-        run_dir=run_dir, timeout_s=timeout_s, routing=routing, **runtime_params,
+        run_dir=run_dir, timeout_s=timeout_s, routing=routing,
+        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+        run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     ))
 
 
@@ -221,7 +274,12 @@ def finalize_reproduction_plan(
     routing: RoutingHandoff | None = None,
     prompt_path: str | Path = _PROMPT_DIR / "reproducibility_analysis_plan_finalise.md",
     schema_path: str | Path = _SCHEMA_DIR / "reproducibility_analysis.schema.json",
-    **runtime_params: Any,
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["finalize"],
+    web_search: WebSearch = "disabled",
+    run_control: CodexRunControl | None = None,
+    profile: str | None = None, codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
 ) -> ReproducibilityAnalysis:
     """一次全局归并判断，返回 analysis（含完整 plan），不组装 stage report。
 
@@ -245,7 +303,9 @@ def finalize_reproduction_plan(
         }), ("本轮选用的完整 SequencePlanningResult", sequences),
             ("显式提供的 milestone 结果（角色见归并说明）", milestones), *_routing_sections(routing)],
         expected_bindings={"input_id": materials.reproducibility_input.input_id},
-        plan_id=plan_id, **runtime_params,
+        plan_id=plan_id,
+        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+        run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     )
 
 
@@ -255,7 +315,12 @@ def route_reproduction_analysis(
     run_dir: str | Path, timeout_s: float,
     prompt_path: str | Path = _PROMPT_DIR / "reproducibility_analysis_router.md",
     schema_path: str | Path = _SCHEMA_DIR / "reproduction_routing_decision.schema.json",
-    **runtime_params: Any,
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["route"],
+    web_search: WebSearch = "disabled",
+    run_control: CodexRunControl | None = None,
+    profile: str | None = None, codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
 ) -> ReproductionRoutingDecision:
     """Return one validated routing suggestion; stage performs dispatch and hard stops.
 
@@ -283,15 +348,16 @@ def route_reproduction_analysis(
         expected_bindings={"input_id": context.input_id, "request_id": snapshot.request_id,
                            "base_plan_ref": fixed.base_plan_ref},
         output_check=partial(validate_routing_decision, request=snapshot, context=context, materials=fixed),
-        **runtime_params,
+        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+        run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     )
 
 
 __all__ = [
+    "ReasoningEffort", "WebSearch", "DEFAULT_AGENT_REASONING_EFFORT",
     "ReproducibilityMaterials", "MilestonePlanningRequest", "SequencePlanningRequest",
     "ReproductionRoutingRequest", "RoutingFeedback", "RoutingHandoff",
     "plan_milestone_reproduction", "repair_milestone_reproduction",
     "plan_sequence_reproduction", "repair_sequence_reproduction", "finalize_reproduction_plan",
     "route_reproduction_analysis",
 ]
-

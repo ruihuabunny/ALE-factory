@@ -19,11 +19,21 @@
       output_root: runs/reproducibility_analysis
       model: gpt-6-sol
       reasoning_effort: xhigh
+      agent_reasoning_effort:
+        route: high
+        plan_milestone: xhigh
+        repair_milestone: xhigh
+        plan_sequence: max
+        repair_sequence: max
+        finalize: xhigh
       max_job_workers: 4
       max_codex_processes: 4
 
-命令行 --model / --reasoning-effort 等显式参数覆盖 YAML runtime；未提供时
-保留配置值。--config 默认读取 configs/reproducibility_analysis.yaml。
+命令行显式参数覆盖 YAML 中对应项；未提供时保留配置值。
+--route-reasoning-effort medium 只覆盖 router；六个角色均有独立 effort 参数。
+--reasoning-effort 只覆盖全局回退值；角色设为 YAML null 或 CLI inherit 才继承它。
+--config 默认读取 configs/reproducibility_analysis.yaml。文件读取、配置结构检查、
+覆盖合并和 runtime 解析统一由 src/config/config_loader.py 处理。
 
 main 顺序调用 collection，全部输入准备成功后才启动 batch。候选选择必须显式
 提供；[] 保留为空。当前 collection 接收 input_id 后写入 ReproducibilityInput，
@@ -55,8 +65,10 @@ from time import monotonic
 import traceback
 from typing import Any, Literal
 
-from src.config.config_loader import read_config_mapping
-from src.contracts.models.quality_suitability_triage.suitability_policy import ExecutionConstraints
+from src.config.config_loader import (
+    REPRODUCIBILITY_REASONING_EFFORTS, REPRODUCIBILITY_RUNTIME_DEFAULTS,
+    load_reproducibility_analysis_config, resolve_reproducibility_batch_runtime,
+)
 from src.contracts.validation.reproducibility_analysis.run import (
     StageValidators, validate_stage_validators,
 )
@@ -83,21 +95,9 @@ class ReproducibilityBatchResult:
         return 130 if self.status == "cancelled" else (0 if self.status == "completed" else 1)
 
 
-def _path(value: str | Path, project_root: Path = PROJECT_ROOT) -> Path:
-    path = Path(value).expanduser()
-    return (path if path.is_absolute() else project_root / path).resolve()
-
-
 def _runtime(config: Mapping[str, Any] | None) -> tuple[dict[str, Any], int]:
-    if config is not None and not isinstance(config, Mapping):
-        raise TypeError("runtime_config must be a mapping.")
-    settings = deepcopy(dict(config or {}))
-    workers = settings.pop("max_job_workers", 4)
-    if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
-        raise ValueError("max_job_workers must be a positive integer.")
-    # Batch 默认允许四个进程；其余默认值和严格校验复用单 workflow stage。
-    settings.setdefault("max_codex_processes", 4)
-    return single._runtime(settings), workers
+    """Programmatic callers use the same resolver as the file-loading path."""
+    return resolve_reproducibility_batch_runtime(config, project_root=PROJECT_ROOT)
 
 
 def _write_json(path: Path, value: Any) -> None:
@@ -362,26 +362,9 @@ def _load_validators(spec: str) -> StageValidators:
 
 
 def _prepare_config_inputs(config: Mapping[str, Any]) -> list[PreparedReproducibilityInput]:
-    raw_inputs = config.get("inputs")
-    if not isinstance(raw_inputs, list) or not raw_inputs:
-        raise ValueError("Configuration requires a non-empty inputs list.")
-    allowed = {"triage_report_path", "input_id", "selected_source_sequence_ids", "budget_path",
-               "paper_materials_path", "execution_constraints", "analysis_instructions"}
-    prepared_inputs = []
-    for index, raw in enumerate(raw_inputs):
-        if not isinstance(raw, dict) or set(raw) - allowed:
-            raise ValueError(f"inputs[{index}] must be a collection mapping with known keys: {sorted(allowed)}")
-        required = {"triage_report_path", "input_id", "selected_source_sequence_ids"}
-        if missing := required - set(raw):
-            raise ValueError(f"inputs[{index}] is missing {sorted(missing)}")
-        options = deepcopy(raw)
-        options.setdefault("budget_path", config.get("budget_path"))
-        if options["budget_path"] is None:
-            raise ValueError(f"inputs[{index}] requires budget_path, locally or at configuration top level.")
-        if options.get("execution_constraints") is not None:
-            options["execution_constraints"] = ExecutionConstraints.model_validate(options["execution_constraints"])
-        prepared_inputs.append(collect_reproducibility_input(**options, project_root=PROJECT_ROOT))
-    return prepared_inputs
+    """Invoke collection on declarations already resolved by config_loader."""
+    return [collect_reproducibility_input(**deepcopy(options), project_root=PROJECT_ROOT)
+            for options in config["inputs"]]
 
 
 def main(argv: Sequence[str] | None = None, *, validators: StageValidators | None = None) -> int:
@@ -395,26 +378,34 @@ def main(argv: Sequence[str] | None = None, *, validators: StageValidators | Non
                         help="JSON/YAML batch configuration")
     parser.add_argument("--output-root")
     parser.add_argument("--model", help="Override runtime.model from the configuration")
-    parser.add_argument("--reasoning-effort", choices=("minimal", "low", "medium", "high", "xhigh", "max", "ultra"),
-                        help="Override runtime.reasoning_effort from the configuration")
+    parser.add_argument("--reasoning-effort", choices=REPRODUCIBILITY_REASONING_EFFORTS,
+                        help="Override the global fallback; a role uses it only with null/inherit")
+    for action in REPRODUCIBILITY_RUNTIME_DEFAULTS["agent_reasoning_effort"]:
+        parser.add_argument(f"--{action.replace('_', '-')}-reasoning-effort",
+                            choices=(*REPRODUCIBILITY_REASONING_EFFORTS, "inherit"),
+                            help=f"Override runtime.agent_reasoning_effort.{action}; inherit uses the global fallback")
     parser.add_argument("--max-job-workers", type=int)
     parser.add_argument("--max-codex-processes", type=int)
     parser.add_argument("--validators-factory", help="module:factory returning real StageValidators")
     args = parser.parse_args(argv)
     try:
-        config = read_config_mapping(_path(args.config))
-        if unknown := set(config) - {"inputs", "budget_path", "runtime", "validators_factory"}:
-            raise ValueError(f"Unknown batch configuration keys: {sorted(unknown)}")
-        raw_runtime = config.get("runtime", {})
-        if not isinstance(raw_runtime, dict):
-            raise TypeError("runtime must be a mapping.")
-        # 与前序 stages 一致：只覆盖显式 CLI 参数，避免 argparse 默认值盖掉 YAML。
-        runtime_keys = (*single.RUNTIME_DEFAULTS, "max_job_workers")
-        runtime = {**raw_runtime, **{key: getattr(args, key) for key in runtime_keys
-                                    if getattr(args, key, None) is not None}}
-        _runtime(runtime)  # 在读取全部材料前检查全局配置。
+        # argparse only collects explicit CLI options; config_loader owns merging.
+        runtime_keys = (*REPRODUCIBILITY_RUNTIME_DEFAULTS, "max_job_workers")
+        overrides = {key: getattr(args, key) for key in runtime_keys
+                     if getattr(args, key, None) is not None}
+        agent_efforts = {}
+        for action in REPRODUCIBILITY_RUNTIME_DEFAULTS["agent_reasoning_effort"]:
+            effort = getattr(args, f"{action}_reasoning_effort")
+            if effort is not None:
+                agent_efforts[action] = None if effort == "inherit" else effort
+        if agent_efforts:
+            overrides["agent_reasoning_effort"] = agent_efforts
+        config = load_reproducibility_analysis_config(
+            args.config, runtime_overrides=overrides,
+            validators_factory=args.validators_factory, project_root=PROJECT_ROOT,
+        )
         if validators is None:
-            factory = args.validators_factory or config.get("validators_factory")
+            factory = config["validators_factory"]
             if factory is None:
                 raise ValueError("Provide validators_factory (module:factory) or inject StageValidators into main().")
             validators = _load_validators(factory)
@@ -423,7 +414,7 @@ def main(argv: Sequence[str] | None = None, *, validators: StageValidators | Non
             if args.validators_factory is not None:
                 raise ValueError("Choose injected validators or --validators-factory, not both.")
         prepared_inputs = _prepare_config_inputs(config)
-        result = run_reproducibility_batch(prepared_inputs, validators=validators, runtime_config=runtime)
+        result = run_reproducibility_batch(prepared_inputs, validators=validators, runtime_config=config["runtime"])
     except (KeyboardInterrupt, CodexRunCancelled):
         print("Reproducibility batch cancelled.", file=sys.stderr)
         return 130

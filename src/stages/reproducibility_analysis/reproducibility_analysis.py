@@ -12,6 +12,12 @@ contracts/validation/reproducibility_analysis/run.py；stage 只调用这些接�
 runtime 的调用次数/轮数/实际耗时与 materials.budget_profile 中的实验预算
 分别管理。单 workflow 顺序运行；跨 workflow 可共享 CodexRunControl。
 本版保存审计和中间版本，不提供跨进程 resume，也不执行 milestone。
+
+agent_reasoning_effort 按六个 agent 的角色默认值补全，可分别覆盖。
+reasoning_effort 仅为全局回退；将某角色的 agent_reasoning_effort 配置为
+None（YAML null），该角色才使用全局值。model/web_search 仍由 stage 统一传入。
+配置读取、默认值、参数校验和路径解析集中在 src/config/config_loader.py；
+本入口只接收 runtime_config 映射，程序调用也复用同一套 runtime resolver。
 """
 from __future__ import annotations
 
@@ -21,7 +27,6 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
-import math
 from pathlib import Path
 from tempfile import mkdtemp, NamedTemporaryFile
 from threading import Timer
@@ -29,6 +34,10 @@ from time import monotonic
 from typing import Any
 from uuid import uuid4
 
+from src.config.config_loader import (
+    REPRODUCIBILITY_RUNTIME_DEFAULTS as RUNTIME_DEFAULTS,
+    resolve_reproducibility_runtime,
+)
 from src.contracts.models.reproducibility_analysis.agent_context import (
     LocalResult, MilestonePlanningRequest,
     ReproductionRoutingRequest, RoutingFeedback, RoutingHandoff, SequencePlanningRequest,
@@ -43,7 +52,7 @@ from src.contracts.models.reproducibility_analysis.handoff import (
 )
 from src.contracts.models.reproducibility_analysis.router import RoutingAction
 from src.contracts.validation.reproducibility_analysis import run as validation
-from src.contracts.validation.reproducibility_analysis.common import json_value, validate_identifier
+from src.contracts.validation.reproducibility_analysis.common import json_value
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
 from .collection import PreparedReproducibilityInput
 
@@ -51,13 +60,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ACTIONS: tuple[RoutingAction, ...] = (
     "plan_milestone", "repair_milestone", "plan_sequence", "repair_sequence", "finalize", "stop",
 )
-RUNTIME_DEFAULTS = {
-    "output_root": "runs/reproducibility_analysis", "workspace": None,
-    "model": "gpt-6-astra", "reasoning_effort": "max", "web_search": "disabled",
-    "timeout_s": 1800, "max_seconds": 14400,
-    "max_calls": 24, "max_rounds": 12, "max_attempts": 2,
-    "max_no_progress": 3, "max_repeated_task": 2, "max_codex_processes": 1,
-}
 _SHARED = {
     "targets": ("target", "target_id"), "protocols": ("protocol", "protocol_id"),
     "artifacts": ("artifact", "artifact_id"), "oracles": ("oracle", "oracle_id"),
@@ -117,32 +119,8 @@ def _write_json(path: Path, value: Any) -> DocumentRef:
 
 
 def _runtime(config: Mapping[str, Any] | None) -> dict[str, Any]:
-    if config is not None and not isinstance(config, Mapping):
-        raise TypeError("runtime_config must be a mapping.")
-    settings = {**RUNTIME_DEFAULTS, **(config or {})}
-    if set(settings) - set(RUNTIME_DEFAULTS):
-        raise ValueError(f"Unknown runtime keys: {sorted(set(settings) - set(RUNTIME_DEFAULTS))}")
-    for name in ("max_calls", "max_rounds", "max_attempts", "max_no_progress", "max_repeated_task", "max_codex_processes"):
-        value = settings[name]
-        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError(f"{name} must be a positive integer.")
-    for name in ("timeout_s", "max_seconds"):
-        value = settings[name]
-        if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or value <= 0:
-            raise ValueError(f"{name} must be finite and positive.")
-    if settings["model"] is not None:
-        validate_identifier(settings["model"], "model")
-    if settings["reasoning_effort"] not in (None, "minimal", "low", "medium", "high", "xhigh", "max", "ultra"):
-        raise ValueError("Invalid reasoning_effort.")
-    if settings["web_search"] not in ("disabled", "cached", "live"):
-        raise ValueError("Invalid web_search.")
-    for name in ("workspace", "output_root"):
-        value = settings[name] if settings[name] is not None else PROJECT_ROOT
-        path = Path(value).expanduser()
-        settings[name] = (path if path.is_absolute() else PROJECT_ROOT / path).resolve()
-    if not settings["workspace"].is_dir():
-        raise NotADirectoryError(settings["workspace"])
-    return settings
+    """Compatibility wrapper; configuration policy belongs to config_loader."""
+    return resolve_reproducibility_runtime(config, project_root=PROJECT_ROOT)
 
 
 def _default_agents() -> dict[str, Callable[..., Any]]:
@@ -219,6 +197,9 @@ class _Run:
         Router retries use a new round/request because budget/history has changed.
         Timeout covers queueing through the workflow deadline timer as well.
         """
+        reasoning_effort = self.settings["agent_reasoning_effort"][action]
+        if reasoning_effort is None:
+            reasoning_effort = self.settings["reasoning_effort"]
         last = None
         for attempt in range(1, attempts + 1):
             self.time_check()
@@ -234,7 +215,7 @@ class _Run:
                 # A runner/adapter cannot mutate the state later used for validation.
                 result = self.agents[action](**deepcopy(kwargs), workspace=self.settings["workspace"],
                     run_dir=attempt_dir, timeout_s=timeout,
-                    model=self.settings["model"], reasoning_effort=self.settings["reasoning_effort"],
+                    model=self.settings["model"], reasoning_effort=reasoning_effort,
                     web_search=self.settings["web_search"], run_control=self.control)
                 self.time_check()
                 return result

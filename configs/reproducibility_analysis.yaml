@@ -1,25 +1,25 @@
 # 运行入口：python -m src.stages.reproducibility_analysis.batch
-# CLI 显式参数覆盖 runtime；全部相对路径以 ALE-factory 开发仓库为根。
-# 例如：--model gpt-6-astra --reasoning-effort max
+# config_loader 负责读取、覆盖合并和路径解析；全部相对路径以开发仓库为根。
+# CLI 只覆盖对应项，例如：--model gpt-6-astra --route-reasoning-effort medium
+# --plan-sequence-reasoning-effort xhigh 只修改 plan_sequence，不影响其他角色。
+# --reasoning-effort 只修改全局回退；角色使用 null / CLI inherit 才继承它。
 
 # 复现实验资源预算；与下面的 Codex 调用/规划耗时预算分别管理。
 budget_path: configs/budgets.yaml
 
-# 当前分支只有 StageValidators 接口，尚无具体的 local/analysis 语义校验器。
-# 实现应位于 src/contracts/validation/reproducibility_analysis/，batch 只调用。
-# 接入后填该模块内真实的零参数工厂路径 module:factory，返回 StageValidators。
+# 真实结构/绑定/语义校验的集成工厂；返回 StageValidators，batch 负责实例化。
 # CLI 也可用 --validators-factory 覆盖；manual check 可向 main 注入 validators。
 # null 会在启动模型前报错，不会默认放行语义校验。
 validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 
 # 填入本地已有的 triage 报告，每项经 collection 得到独立 ReproducibilityInput。
 # input_id 由 collection 原样绑定，batch 使用返回的 input_id 调度；同批不能重复。
-# 本地运行产物不在仓库中，因此这里不预填不存在的报告路径或虚构 workflow ID。
-inputs: 
+# 下面保留当前已配置的输入；换批次时更新为对应的本地报告路径与 input_id。
+inputs:
   - triage_report_path: runs/manual_check_first_three_stages/check-753522n0/triage/quality-suitability-batch-vln79uhp/job-0004/quality-suitability-mm1oaop4/triage_report.json
     input_id: workflow_2
     selected_source_sequence_ids: [seq_1]
-# 示例：将上面的 inputs: [] 替换为以下列表，并填写实际路径/ID。
+# 其他输入项的写法示例；请填写实际路径/ID。
 # inputs:
 #   - triage_report_path: runs/quality_suitability_triage/<run>/<workflow>/triage_report.json
 #     input_id: reproduction-workflow-a
@@ -36,7 +36,17 @@ runtime:
   workspace: .  # 开发仓库；源码 snapshot 路径由 collection 交接
   # 与 quality_suitability_triage 的现有模型配置一致。
   model: gpt-6-sol
-  reasoning_effort: xhigh
+  reasoning_effort: xhigh  # 全局回退值；仅供下面显式设为 null 的角色使用
+  # 未列出的角色使用 agents/reproducibility_analysis.py 中的默认值。
+  # 可通过 --<角色名，使用连字符>-reasoning-effort 单独覆盖。
+  # 例如 route: null 或 --route-reasoning-effort inherit 会使用全局回退。
+  agent_reasoning_effort:
+    route: high
+    plan_milestone: xhigh
+    repair_milestone: xhigh
+    plan_sequence: max
+    repair_sequence: max
+    finalize: xhigh
   web_search: live
   timeout_s: 1800         # 单次 agent 调用时限；不含 runner 排队
   max_seconds: 7200     # 单 workflow 从启动起的实际耗时；含排队、重试和校验
