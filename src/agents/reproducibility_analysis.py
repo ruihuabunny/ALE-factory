@@ -7,6 +7,9 @@ imports remain available here for compatibility; their definitions are shared.
 Runtime options are explicit keyword arguments. Role-specific reasoning defaults
 are shared with stage; passing reasoning_effort=None directly leaves the choice
 to the Codex runtime/profile.
+
+Workers/finalizer optionally receive a stage-validated PlanningRevisionContext.
+The router continues to receive version summaries through request.history.
 """
 from __future__ import annotations
 import json
@@ -25,6 +28,7 @@ from ..contracts.models.reproducibility_analysis.agent_context import (
 from ..contracts.models.reproducibility_analysis.context import TriageContext
 from ..contracts.models.reproducibility_analysis.planning_result import MilestonePlanningResult, SequencePlanningResult
 from ..contracts.models.reproducibility_analysis.report import ReproducibilityAnalysis
+from ..contracts.models.reproducibility_analysis.revision_context import PlanningRevisionContext
 from ..contracts.models.reproducibility_analysis.router import ReproductionRoutingDecision
 from ..contracts.validation.reproducibility_analysis.common import (
     json_value, make_output_validator, validate_call_files,
@@ -61,6 +65,17 @@ def _routing_sections(routing: RoutingHandoff | None) -> list[tuple[str, Any]]:
     selected = set(routing.decision.feedback_ids)
     return [("已校验的路由决定（request_id 仅为路由来源，不覆盖本次 worker 绑定）", routing.decision),
             ("本次路由引用的反馈正文", tuple(item for item in routing.request.feedback if item.feedback_id in selected))]
+
+
+def _revision_sections(revision_context: PlanningRevisionContext | None) -> list[tuple[str, Any]]:
+    """Serialize the stage-validated input; original document bytes stay in stage."""
+    if revision_context is None:
+        return []
+    if not isinstance(revision_context, PlanningRevisionContext):
+        raise TypeError("revision_context must be PlanningRevisionContext.")
+    snapshot = PlanningRevisionContext.model_validate_json(revision_context.model_dump_json())
+    return [("revision_context（最新修订底稿、该版原诊断与可选历史合并来源）", snapshot)]
+
 
 def _run_agent(
     *, context: TriageContext, materials: ReproducibilityMaterials,
@@ -135,6 +150,7 @@ def _run_local(
     run_dir: str | Path, timeout_s: float, current_milestone: Any = None,
     milestone_results: Sequence[MilestonePlanningResult] = (),
     routing: RoutingHandoff | None = None,
+    revision_context: PlanningRevisionContext | None = None,
     model: str | None,
     reasoning_effort: ReasoningEffort | None,
     web_search: WebSearch = "disabled",
@@ -158,7 +174,8 @@ def _run_local(
         output_model=output_model,
         sections=[("本次逻辑请求、选择与可写范围", payload),
                   ("本次中心对象（正文在 context/固定草稿中）", selection),
-                  ("本轮待吸收的 milestone 局部结果", results), *_routing_sections(routing)],
+                  ("本轮待吸收的 milestone 局部结果", results), *_routing_sections(routing),
+                  *_revision_sections(revision_context)],
         expected_bindings={key: payload[key] for key in keys},
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
@@ -172,6 +189,7 @@ def plan_milestone_reproduction(
     schema_path: str | Path | None, *, materials: ReproducibilityMaterials,
     request: MilestonePlanningRequest, run_dir: str | Path, timeout_s: float,
     routing: RoutingHandoff | None = None,
+    revision_context: PlanningRevisionContext | None = None,
     model: str | None = "gpt-6-sol",
     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["plan_milestone"],
     web_search: WebSearch = "disabled",
@@ -184,7 +202,7 @@ def plan_milestone_reproduction(
         level="milestone", mode="plan", prompt_path=prompt_path, schema_path=schema_path,
         triage_context=triage_context, workspace=workspace, sequence=sequence,
         current_milestone=current_milestone, materials=materials, request=request,
-        run_dir=run_dir, timeout_s=timeout_s, routing=routing,
+        run_dir=run_dir, timeout_s=timeout_s, routing=routing, revision_context=revision_context,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     ))
@@ -197,6 +215,7 @@ def repair_milestone_reproduction(
     schema_path: str | Path | None, *, materials: ReproducibilityMaterials,
     request: MilestonePlanningRequest, run_dir: str | Path, timeout_s: float,
     routing: RoutingHandoff | None = None,
+    revision_context: PlanningRevisionContext | None = None,
     model: str | None = "gpt-6-sol",
     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["repair_milestone"],
     web_search: WebSearch = "disabled",
@@ -209,7 +228,7 @@ def repair_milestone_reproduction(
         level="milestone", mode="repair", prompt_path=prompt_path, schema_path=schema_path,
         triage_context=triage_context, workspace=workspace, sequence=sequence,
         current_milestone=current_milestone, materials=materials, request=request,
-        run_dir=run_dir, timeout_s=timeout_s, routing=routing,
+        run_dir=run_dir, timeout_s=timeout_s, routing=routing, revision_context=revision_context,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     ))
@@ -222,6 +241,7 @@ def plan_sequence_reproduction(
     request: SequencePlanningRequest, run_dir: str | Path, timeout_s: float,
     milestone_results: Sequence[MilestonePlanningResult] = (),
     routing: RoutingHandoff | None = None,
+    revision_context: PlanningRevisionContext | None = None,
     model: str | None = "gpt-6-sol",
     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["plan_sequence"],
     web_search: WebSearch = "disabled",
@@ -234,7 +254,7 @@ def plan_sequence_reproduction(
         level="sequence", mode="plan", prompt_path=prompt_path, schema_path=schema_path,
         triage_context=triage_context, workspace=workspace, sequence=sequence,
         materials=materials, request=request, milestone_results=milestone_results,
-        run_dir=run_dir, timeout_s=timeout_s, routing=routing,
+        run_dir=run_dir, timeout_s=timeout_s, routing=routing, revision_context=revision_context,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     ))
@@ -247,6 +267,7 @@ def repair_sequence_reproduction(
     request: SequencePlanningRequest, run_dir: str | Path, timeout_s: float,
     milestone_results: Sequence[MilestonePlanningResult] = (),
     routing: RoutingHandoff | None = None,
+    revision_context: PlanningRevisionContext | None = None,
     model: str | None = "gpt-6-sol",
     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["repair_sequence"],
     web_search: WebSearch = "disabled",
@@ -259,7 +280,7 @@ def repair_sequence_reproduction(
         level="sequence", mode="repair", prompt_path=prompt_path, schema_path=schema_path,
         triage_context=triage_context, workspace=workspace, sequence=sequence,
         materials=materials, request=request, milestone_results=milestone_results,
-        run_dir=run_dir, timeout_s=timeout_s, routing=routing,
+        run_dir=run_dir, timeout_s=timeout_s, routing=routing, revision_context=revision_context,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
     ))
@@ -272,6 +293,7 @@ def finalize_reproduction_plan(
     integration_instructions: Sequence[str],
     milestone_results: Sequence[MilestonePlanningResult] = (),
     routing: RoutingHandoff | None = None,
+    revision_context: PlanningRevisionContext | None = None,
     prompt_path: str | Path = _PROMPT_DIR / "reproducibility_analysis_plan_finalise.md",
     schema_path: str | Path = _SCHEMA_DIR / "reproducibility_analysis.schema.json",
     model: str | None = "gpt-6-sol",
@@ -301,7 +323,8 @@ def finalize_reproduction_plan(
             "plan_id": plan_id, "id_namespace": id_namespace,
             "integration_instructions": list(integration_instructions),
         }), ("本轮选用的完整 SequencePlanningResult", sequences),
-            ("显式提供的 milestone 结果（角色见归并说明）", milestones), *_routing_sections(routing)],
+            ("显式提供的 milestone 结果（角色见归并说明）", milestones), *_routing_sections(routing),
+            *_revision_sections(revision_context)],
         expected_bindings={"input_id": materials.reproducibility_input.input_id},
         plan_id=plan_id,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
@@ -357,6 +380,7 @@ __all__ = [
     "ReasoningEffort", "WebSearch", "DEFAULT_AGENT_REASONING_EFFORT",
     "ReproducibilityMaterials", "MilestonePlanningRequest", "SequencePlanningRequest",
     "ReproductionRoutingRequest", "RoutingFeedback", "RoutingHandoff",
+    "PlanningRevisionContext",
     "plan_milestone_reproduction", "repair_milestone_reproduction",
     "plan_sequence_reproduction", "repair_sequence_reproduction", "finalize_reproduction_plan",
     "route_reproduction_analysis",

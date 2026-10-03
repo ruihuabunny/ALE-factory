@@ -48,7 +48,7 @@ runtime:
     repair_sequence: max
     finalize: xhigh
   web_search: live
-  timeout_s: 1800         # 单次 agent 调用时限；不含 runner 排队
+  timeout_s: 2400         # 单次 agent 调用时限；不含 runner 排队
   max_seconds: 7200     # 单 workflow 从启动起的实际耗时；含排队、重试和校验
   max_calls: 12          # 包括 router、失败调用和 worker 重试
   max_rounds: 6

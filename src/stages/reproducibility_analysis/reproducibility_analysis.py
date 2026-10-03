@@ -13,6 +13,10 @@ runtime 的调用次数/轮数/实际耗时与 materials.budget_profile 中的�
 分别管理。单 workflow 顺序运行；跨 workflow 可共享 CodexRunControl。
 本版保存审计和中间版本，不提供跨进程 resume，也不执行 milestone。
 
+按固定 input/plan/base/目标/授权匹配最新候选，向 worker/finalizer 提供
+候选全文与原诊断，较早兼容记录供选择性合并。原文档 bytes 只进入校验；
+历史 rejected 不进入 available，也不因后续修订成功改写原校验结论。
+
 agent_reasoning_effort 按六个 agent 的角色默认值补全，可分别覆盖。
 reasoning_effort 仅为全局回退；将某角色的 agent_reasoning_effort 配置为
 None（YAML null），该角色才使用全局值。model/web_search 仍由 stage 统一传入。
@@ -51,10 +55,12 @@ from src.contracts.models.reproducibility_analysis.handoff import (
     DeferredWorkItem, PendingPlanningResult, StageError, StageStatus,
 )
 from src.contracts.models.reproducibility_analysis.router import RoutingAction
+from src.contracts.models.reproducibility_analysis.revision_context import PlanningRevisionRecord
 from src.contracts.validation.reproducibility_analysis import run as validation
 from src.contracts.validation.reproducibility_analysis.common import json_value
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
 from .collection import PreparedReproducibilityInput
+from .revision_history import RevisionHistory, revision_scope
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ACTIONS: tuple[RoutingAction, ...] = (
@@ -151,6 +157,7 @@ class _Run:
         self.catalog: dict[str, dict[str, Any]] = {}
         self.feedback: dict[str, RoutingFeedback] = {}
         self.history: list[dict[str, Any]] = []
+        self.revisions = RevisionHistory()
         self.seen_progress: set[str] = set()
         self.task_counts: dict[str, int] = {}
         self.analysis: ReproducibilityAnalysis | None = None
@@ -184,6 +191,7 @@ class _Run:
         _write_json(self.run_dir / "feedback.json", list(self.feedback.values()))
         _write_json(self.run_dir / "result_catalog.json", self.catalog)
         _write_json(self.run_dir / "history.json", self.history)
+        _write_json(self.run_dir / "revision_history.json", list(self.revisions.records.values()))
 
     def time_check(self):
         # Deadline cancellation is local; cancelling this workflow cannot cancel siblings.
@@ -243,14 +251,15 @@ class _Run:
             remaining_seconds=max(0, self.deadline - monotonic()),
             sequence_bindings=deepcopy(self.bindings), writable_objects=writable,
             available_results=tuple(deepcopy(list(self.available.values()))),
-            feedback=tuple(deepcopy(list(self.feedback.values()))), history=tuple(deepcopy(self.history)),
+            feedback=tuple(deepcopy(list(self.feedback.values()))),
+            history=deepcopy(self.revisions.router_history(self.history, self.materials.base_plan_ref)),
             no_progress_limit_reached=self.no_progress >= self.settings["max_no_progress"],
             validated_analysis=deepcopy(self.analysis) if self.analysis_complete else None,
         )
         validation.validate_routing_request(request, self.context, self.materials)
         return request
 
-    def task_key(self, decision):
+    def task_key(self, decision, revision_key=None):
         # Exclude fresh IDs, prose/instructions, feedback numbering and file hashes.
         # Same target can receive a bounded number of retries, not infinite rewordings.
         choice = {name: getattr(decision, name) for name in (
@@ -258,7 +267,8 @@ class _Run:
             "source_sequence_refs", "base_sequence_ids", "writable_objects")}
         choice.update(base_semantics=self.base_key,
             result_semantics=sorted(self.keys[key] for key in decision.selected_result_request_ids),
-            available_semantics=sorted(self.keys[key] for key in self.available))
+            available_semantics=sorted(self.keys[key] for key in self.available),
+            revision_input=revision_key)
         return sha256(_bytes(choice)).hexdigest()
 
     def worker_call(self, decision, routing, worker_id, namespace):
@@ -320,7 +330,7 @@ class _Run:
         progressed = progress_key not in self.seen_progress or resolved
         self.seen_progress.add(progress_key)
         if not isinstance(result, ReproducibilityAnalysis) and not progressed:
-            self.catalog[result.request_id] = {"status": "duplicate", "path": str(call_dir / "output.json")}
+            self.catalog[result.request_id].update(status="duplicate")
             return False
         for key, reason in outcome.superseded_results.items():
             self.retire(key, "superseded", reason)
@@ -328,6 +338,7 @@ class _Run:
             if key in self.available:
                 self.retire(key, "absorbed", f"Validated integration by {worker_id}.")
         if isinstance(result, ReproducibilityAnalysis):
+            self.catalog[worker_id].update(status="draft")
             # Unselected old-base results cannot be relabelled with the new hash.
             for key in list(self.available):
                 item = self.available[key]
@@ -352,10 +363,7 @@ class _Run:
             # validation cannot certify completion before another global merge.
             self.analysis_complete = False
             self.keys[result.request_id] = outcome.semantic_key
-            self.catalog[result.request_id] = {"status": "available", "path": str(call_dir / "output.json"),
-                "result_ref": _write_json(call_dir / "output.json", result),
-                "result_type": "milestone" if isinstance(result, MilestonePlanningResult) else "sequence",
-                "base_plan_ref": result.base_plan_ref, "semantic_key": outcome.semantic_key}
+            self.catalog[result.request_id].update(status="available", semantic_key=outcome.semantic_key)
             for i, followup in enumerate(result.followups):
                 self.add_feedback("followup", followup.required_action, followup.blocks_integration,
                     {"request_id": result.request_id, "pointer": f"/followups/{i}", "followup": _json(followup)})
@@ -462,27 +470,32 @@ class _Run:
                 self.history.append({"round": self.rounds, "action": "stop", "reason": decision.stop_reason})
                 return decision.stop_reason
             self.time_check()
-            key = self.task_key(decision)
+            worker_id = f"{self.plan_id}:worker:{self.rounds:04d}"
+            namespace = f"{worker_id}:new"
+            routing = RoutingHandoff(decision=deepcopy(decision), request=deepcopy(request))
+            kwargs, worker_request = self.worker_call(decision, routing, worker_id, namespace)
+            scope = revision_scope(self.context.input_id, self.plan_id, self.materials.base_plan_ref, decision)
+            revision, documents, revision_key = self.revisions.prepare(scope)
+            if revision is not None:
+                kwargs["revision_context"] = revision
+            validation_context = validation.ValidationContext(
+                triage_report=self.prepared.triage.triage_report, triage_context=self.context,
+                materials=self.materials, routing=routing, worker_request=worker_request,
+                plan_id=self.plan_id, id_namespace=namespace, worker_request_id=worker_id,
+                revision_context=revision, revision_documents=documents)
+            check = validation.validate_worker_call(validation_context, kwargs)
+            key = self.task_key(decision, revision_key)
             self.task_counts[key] = self.task_counts.get(key, 0) + 1
             if self.task_counts[key] > self.settings["max_repeated_task"]:
-                self.add_feedback("deduplication", "Repeated task has no new validated material.", False,
+                self.add_feedback("deduplication", "Repeated task has no new validated material or revision input.", False,
                                   {"action": decision.action, "task_key": key})
                 self.no_progress += 1
                 self.history.append({"round": self.rounds, "action": decision.action, "status": "duplicate_task"})
                 self.save()
                 continue
-            worker_id = f"{self.plan_id}:worker:{self.rounds:04d}"
-            namespace = f"{worker_id}:new"
-            routing = RoutingHandoff(decision=deepcopy(decision), request=deepcopy(request))
-            kwargs, worker_request = self.worker_call(decision, routing, worker_id, namespace)
-            validation_context = validation.ValidationContext(
-                triage_report=self.prepared.triage.triage_report, triage_context=self.context,
-                materials=self.materials, routing=routing, worker_request=worker_request,
-                plan_id=self.plan_id, id_namespace=namespace)
-            check = validation.validate_worker_call(validation_context, kwargs)
             call_dir = round_dir / "worker"
-            _write_json(call_dir / "request.json", {"worker_request_id": worker_id, "id_namespace": namespace,
-                                                    "arguments": kwargs})
+            request_ref = _write_json(call_dir / "request.json", {
+                "worker_request_id": worker_id, "id_namespace": namespace, "arguments": kwargs})
             try:
                 result = self.invoke(decision.action, kwargs, call_dir, attempts=self.settings["max_attempts"])
             except CodexRunError as exc:
@@ -493,7 +506,7 @@ class _Run:
                 self.history.append({"round": self.rounds, "action": decision.action, "status": "failed"})
                 self.save()
                 continue
-            _write_json(call_dir / "output.json", result)
+            result_ref = _write_json(call_dir / "output.json", result)
             try:
                 # Defence in depth: mock/custom adapters receive the same binding checks.
                 result = check(_bytes(result).decode("utf-8"))
@@ -505,12 +518,31 @@ class _Run:
                 continue
             outcome = validation.validate_run_output(result, validation_context, self.validators)
             self.time_check()
-            _write_json(call_dir / "validation.json", outcome)
+            validation_ref = _write_json(call_dir / "validation.json", outcome)
+            record = PlanningRevisionRecord(
+                worker_request_id=worker_id, scope=scope, id_namespace=namespace,
+                request_ref=request_ref, result_ref=result_ref, validation_ref=validation_ref,
+                validation_status="accepted" if outcome.accepted else "rejected",
+                validation_issues=_json(outcome.issues), summary=result.summary,
+                revision_of_request_id=None if revision is None else revision.latest.worker_request_id,
+            )
+            self.revisions.add(record)
+            _write_json(call_dir / "revision_record.json", record)
+            self.catalog[worker_id] = {
+                "status": record.validation_status, "path": result_ref.ref, "result_ref": result_ref,
+                "result_type": scope.result_type, "base_plan_ref": scope.base_plan_ref,
+                "validation_ref": validation_ref, "validation_status": record.validation_status,
+                "revision_of_request_id": record.revision_of_request_id,
+            }
             progressed = self.accept(result, outcome, routing, worker_id, call_dir)
             self.no_progress = 0 if progressed else self.no_progress + 1
             self.history.append({"round": self.rounds, "action": decision.action,
                 "worker_request_id": worker_id, "status": "accepted" if outcome.accepted else "rejected",
-                "made_progress": progressed, "semantic_key": outcome.semantic_key})
+                "made_progress": progressed, "semantic_key": outcome.semantic_key,
+                "revision_of_request_id": record.revision_of_request_id,
+                "revision_input_key": revision_key,
+                "feedback_ids": [key for key, item in self.feedback.items()
+                                 if item.details.get("worker_request_id") == worker_id]})
             self.save()
 
 
