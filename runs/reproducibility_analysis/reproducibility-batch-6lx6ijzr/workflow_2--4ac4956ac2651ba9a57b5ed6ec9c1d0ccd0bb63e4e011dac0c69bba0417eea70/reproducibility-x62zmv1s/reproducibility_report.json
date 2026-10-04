@@ -1,0 +1,211 @@
+{
+  "analysis": null,
+  "context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/triage_context.json",
+    "sha256": "ddaa19780ec134c9ba30817cbc9a39c19157352052be32f8ede7dd6f77d4b4b8"
+  },
+  "created_at": "2026-10-03T07:09:55.984930Z",
+  "deferred_items": [
+    {
+      "blocks_execution": true,
+      "closure_condition": "Obtain a globally validated current plan covering the fixed scope and all planning blockers.",
+      "item_id": "deferred-0001",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "Stage ended with no_progress; current planning has not been released as complete.",
+      "required_action": "Complete planning for the fixed input and selected scope using the retained analysis, candidates, upstream concerns and feedback before executing the affected workflow.",
+      "source_id": "workflow_2",
+      "source_kind": "planning",
+      "source_pointer": "",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/triage_context.json",
+        "sha256": "ddaa19780ec134c9ba30817cbc9a39c19157352052be32f8ede7dd6f77d4b4b8"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0002",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "followups[2].source_object_refs: object_id must equal the source object's actual typed ID.",
+      "required_action": "followups[2].source_object_refs: object_id must equal the source object's actual typed ID.",
+      "source_id": "feedback-0001",
+      "source_kind": "feedback",
+      "source_pointer": "/0",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0003",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "followups[2].source_object_refs: Pointer does not identify a source sequence object.",
+      "required_action": "followups[2].source_object_refs: Pointer does not identify a source sequence object.",
+      "source_id": "feedback-0002",
+      "source_kind": "feedback",
+      "source_pointer": "/1",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0004",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "plan.issue_resolutions[0]: A repair issue needs a repair-kind resolving milestone.",
+      "required_action": "plan.issue_resolutions[0]: A repair issue needs a repair-kind resolving milestone.",
+      "source_id": "feedback-0003",
+      "source_kind": "feedback",
+      "source_pointer": "/2",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0005",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "plan.issue_resolutions[6]: Open issues need closure criteria and required evidence.",
+      "required_action": "plan.issue_resolutions[6]: Open issues need closure criteria and required evidence.",
+      "source_id": "feedback-0004",
+      "source_kind": "feedback",
+      "source_pointer": "/3",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0006",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "plan.issue_resolutions[7]: Open issues need closure criteria and required evidence.",
+      "required_action": "plan.issue_resolutions[7]: Open issues need closure criteria and required evidence.",
+      "source_id": "feedback-0005",
+      "source_kind": "feedback",
+      "source_pointer": "/4",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0007",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "plan.issue_resolutions[7]: In-plan actions need a resolving milestone; use handoff for another stage.",
+      "required_action": "plan.issue_resolutions[7]: In-plan actions need a resolving milestone; use handoff for another stage.",
+      "source_id": "feedback-0006",
+      "source_kind": "feedback",
+      "source_pointer": "/5",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0008",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "plan.issue_resolutions[8]: Open issues need closure criteria and required evidence.",
+      "required_action": "plan.issue_resolutions[8]: Open issues need closure criteria and required evidence.",
+      "source_id": "feedback-0007",
+      "source_kind": "feedback",
+      "source_pointer": "/6",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0009",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "plan.issue_resolutions[2]: Blocked step must depend on its resolution steps.",
+      "required_action": "plan.issue_resolutions[2]: Blocked step must depend on its resolution steps.",
+      "source_id": "feedback-0008",
+      "source_kind": "feedback",
+      "source_pointer": "/7",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    },
+    {
+      "blocks_execution": false,
+      "closure_condition": "Record an evidenced disposition of this exact feedback; revalidate affected planning.",
+      "item_id": "deferred-0010",
+      "owner_stage": "reproducibility_analysis",
+      "reason": "Repeated task has no new validated material.",
+      "required_action": "Repeated task has no new validated material.",
+      "source_id": "feedback-0009",
+      "source_kind": "feedback",
+      "source_pointer": "/8",
+      "source_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+        "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+      }
+    }
+  ],
+  "error": null,
+  "feedback_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/feedback.json",
+    "sha256": "22304dc94332418e6b0ebd8e63b3639422c01d45bfa7a3825e4f79824bc8b0fe"
+  },
+  "input": {
+    "analysis_instructions": [],
+    "budget_profile": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/configs/budgets.yaml",
+      "sha256": "d3261e74c57622348e5f7c84752dcb6337cd88060c6b330615969d1c3ee96710"
+    },
+    "commit_sha": "1186233411ce4685375e270633cea7ca82e35c50",
+    "execution_constraints": {
+      "allow_live_service_at_runtime": false,
+      "allow_login_at_runtime": false,
+      "require_code_only": true,
+      "require_cpu_only": true
+    },
+    "input_id": "workflow_2",
+    "schema_version": "0.1",
+    "scope": {
+      "dataset_ids": [],
+      "description": "用人工构造的半连续变量及指示变量表达式，检查结构检测和生成割的系数。",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "scope_id": "quality-suitability-batch-vln79uhp-0004",
+      "workflow_id": "workflow_2"
+    },
+    "selected_source_sequence_ids": [
+      "seq_1"
+    ],
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0002/snapshot/KBestuzheva-SCIP-perspective-cuts-1186233",
+    "source_id": "github:663455244",
+    "upstream_triage": {
+      "decision": "review",
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/triage/quality-suitability-batch-vln79uhp/job-0004/quality-suitability-mm1oaop4/triage_report.json",
+      "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+      "sha256": "2f9bbc72d0d284f691b85cc747c3cfadc4ade58ce5f854f7d2da68523b0e3a9b"
+    }
+  },
+  "materials_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/terminal_materials.json",
+    "sha256": "3ac63a6f6d3520bda27ce95cfadb9f69bea7ee000d9020e9005130663327ff00"
+  },
+  "open_issue_refs": [],
+  "pending_result_refs": [],
+  "report_id": "reproducibility-1406d5c9bb734725ac40af1a86e90104",
+  "schema_version": "0.1",
+  "status": "stopped",
+  "stop_reason": "no_progress"
+}

@@ -1,0 +1,354 @@
+schema_version: '0.1'
+policy_id: ale-cpu-code-triage
+policy_version: '0.1'
+quality:
+  source_reliability:
+    source_traceability:
+      paper_repo_alignment:
+        required: true
+        on_fail: reject
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+      dataset_coverage:
+        required: true
+        on_fail: review
+        on_unknown: review
+        allow_not_applicable: true
+        defer_to: null
+      datasets:
+        paper_dataset_alignment:
+          required: true
+          on_fail: reject
+          on_unknown: review
+          allow_not_applicable: false
+          defer_to: null
+        repo_dataset_alignment:
+          required: true
+          on_fail: reject
+          on_unknown: review
+          allow_not_applicable: false
+          defer_to: null
+    implementation_origin_check:
+      required: true
+      on_fail: reject
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    allowed_implementation_origins:
+    - author
+    - third_party
+    - mixed
+    on_disallowed_origin: reject
+  experiments:
+    method_specification:
+      required: true
+      on_fail: reject
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    paper_method_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    paper_method_vs_documentation:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    documentation_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    method_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    experiment_method:
+      specification_check:
+        required: true
+        on_fail: reject
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+  evaluations:
+    design_specification:
+      required: true
+      on_fail: reject
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    evaluation_consistency:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    design_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    evaluation_method:
+      specification_check:
+        required: true
+        on_fail: reject
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+      evaluation_step_rigor:
+        required: true
+        on_fail: review
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+  experiment_evaluation_alignments:
+    required: true
+    on_fail: review
+    on_unknown: review
+    allow_not_applicable: false
+    defer_to: null
+  paper_code_alignment:
+    checks:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: true
+      defer_to: null
+    coverage:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    required_aspects:
+      experiment:
+      - mathematical_formulation
+      - computational_algorithm
+      - assumption
+      - experiment_setup
+      - output_definition
+      evaluation:
+      - metric_definition
+      - baseline_definition
+      - ground_truth
+      - experiment_setup
+      - output_definition
+      - reported_result_traceability
+  coverage:
+    required: true
+    on_fail: review
+    on_unknown: review
+    allow_not_applicable: false
+    defer_to: null
+  min_experiments: 1
+  min_evaluations: 1
+suitability:
+  execution:
+    cpu_compatibility:
+      required: true
+      on_fail: reject
+      on_unknown: defer
+      allow_not_applicable: true
+      defer_to: reproducibility_analysis
+    code_only_compatibility:
+      required: true
+      on_fail: reject
+      on_unknown: defer
+      allow_not_applicable: true
+      defer_to: reproducibility_analysis
+    runtime_accessibility:
+      required: true
+      on_fail: reject
+      on_unknown: defer
+      allow_not_applicable: false
+      defer_to: reproducibility_analysis
+    resource_feasibility:
+      required: true
+      on_fail: reject
+      on_unknown: defer
+      allow_not_applicable: false
+      defer_to: reproducibility_analysis
+  materials:
+    data_availability:
+      required: true
+      on_fail: reject
+      on_unknown: defer
+      allow_not_applicable: true
+      defer_to: reproducibility_analysis
+    dependency_feasibility:
+      required: true
+      on_fail: reject
+      on_unknown: defer
+      allow_not_applicable: false
+      defer_to: reproducibility_analysis
+  task_construction:
+    scope_alignment:
+      required: true
+      on_fail: reject
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    sequence_boundary_clarity:
+      required: true
+      on_fail: reject
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    sequential_dependency_clarity:
+      required: true
+      on_fail: reject
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    substantive_work_potential:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    milestones:
+      task_boundary_clarity:
+        required: true
+        on_fail: reject
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+    min_milestones: 2
+    variant_potential:
+      required: false
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: true
+      defer_to: null
+    variants:
+      allowed_axes:
+      - mathematical_assumptions
+      - problem_formulation
+      - problem_structure
+      - problem_scale
+      - numerical_regime
+      - data_distribution
+      - data_quality
+      - algorithmic_component
+      - implementation_state
+      - resource_budget
+      - accuracy_requirement
+      - interface_contract
+      - evaluation_metric
+      - comparison_baseline
+      - evaluation_protocol
+      - boundary_initial_conditions
+      feasibility:
+        required: true
+        on_fail: review
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+      min_feasible_variants: 1
+  task_verification:
+    milestones:
+      allowed_grading_modes:
+      - hard
+      - hybrid
+      grading_mode_compatibility:
+        required: true
+        on_fail: reject
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+      hard_verifier_feasibility:
+        required: true
+        on_fail: reject
+        on_unknown: review
+        allow_not_applicable: true
+        defer_to: null
+      llm_judge_feasibility:
+        required: true
+        on_fail: review
+        on_unknown: review
+        allow_not_applicable: true
+        defer_to: null
+      hybrid_aggregation_clarity:
+        required: true
+        on_fail: reject
+        on_unknown: review
+        allow_not_applicable: true
+        defer_to: null
+      oracle_feasibility:
+        required: true
+        on_fail: reject
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+      reference_material_sufficiency:
+        required: false
+        on_fail: review
+        on_unknown: defer
+        allow_not_applicable: true
+        defer_to: reproducibility_analysis
+      hidden_test_feasibility:
+        required: true
+        on_fail: review
+        on_unknown: review
+        allow_not_applicable: false
+        defer_to: null
+    grading_repeatability:
+      required: true
+      on_fail: reject
+      on_unknown: defer
+      allow_not_applicable: false
+      defer_to: reproducibility_analysis
+    answer_isolation_feasibility:
+      required: true
+      on_fail: reject
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+    coverage:
+      required: true
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: false
+      defer_to: null
+  min_viable_sequences: 1
+  on_insufficient_viable_sequences: review
+  coverage:
+    required: true
+    on_fail: review
+    on_unknown: review
+    allow_not_applicable: false
+    defer_to: null
+execution_constraints:
+  require_cpu_only: true
+  require_code_only: true
+  allow_login_at_runtime: false
+  allow_live_service_at_runtime: false
+budget_profile_ref: ale-cpu-manual-v1
+on_incomplete: review
+runtime:
+  output_root: /home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/triage
+  workspace: /home/ruihu/projects/ALE-factory/ALE-factory
+  timeout_s: 1800
+  model: gpt-6-sol
+  reasoning_effort: xhigh
+  web_search: live
+  parallel_analyses: true
+  max_workflow_workers: 2
+  max_quality_workers: 2
+  max_codex_processes: 4
+  budget_profile: /home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/budget_profile.json
+  collection:
+    paper_ids: null
+    dataset_ids: null
+    description: null
+    snapshot_root: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery
+    local_pdfs: {}

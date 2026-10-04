@@ -1,0 +1,2211 @@
+{
+  "coverage": {
+    "evidence": [
+      {
+        "basis": "observed",
+        "evidence_id": "ev_e74a00f5e8a747162aa4d7c9",
+        "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+        "source_version": null,
+        "summary": "sepa1 的固定构造案例依次执行结构检测与割检查。"
+      },
+      {
+        "basis": "inferred",
+        "evidence_id": "ev_d10ee0bfce54af6400bf9472",
+        "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页；tests/src/cons/expr/nlhdlr_perspective.c，第437–458、503–527行",
+        "source_version": null,
+        "summary": "由论文公式、实际二次式、关断点和测试点可推导两条测试预期割。"
+      }
+    ],
+    "pending_checks": [
+      "由 quality_suitability_triage 对照 decision_reasons/2–4 与 exp_1、eval_1 的逐项检查，正式解释组件级缺项和 0 viable sequences 计数；取得执行证据后复核可行性，保留原 review。",
+      "由 license_gate 正式处理依赖身份、用途、修改者资格及再分发义务。",
+      "在目标 CPU 环境核验依赖和 Ipopt 非跳过状态、答案隔离、受控错误及重复评分，并测量 setup、experiment、grading 完整资源；可选缩放变体单独验证。"
+    ],
+    "reason": "选定序列可组织为覆盖固定方法性质目标的单条完整计划，检测夹具到割检查的产物依赖、数学依据及未来验收已明确。上游组件级缺项原因与逐项覆盖检查的映射、0 viable sequences 的正式计数依据尚未复核，因此不能把本轮组织结果认定为全局可行性或准入验证通过；许可 review、构建、隔离、评分及资源问题保持 open。",
+    "scope": "固定 workflow_2 的全局静态规划、所选 seq_1 的完整产物图、目标覆盖、序列组、验收及问题交接。",
+    "status": "unknown"
+  },
+  "input_id": "workflow_2",
+  "plan": {
+    "acceptance_criteria": [
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": null,
+          "relative_tolerance": null,
+          "rule": "逐文件核对可读视图和权限清单；存在答案断言、遗漏构造接口、错误交叉项或可读保护材料即不满足。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_scaffold",
+        "evidence": [],
+        "expected": {
+          "derivation": "固定源码的实际解析式与直接答案位置已定位。",
+          "description": "采用 x1*x2 交叉项并标注原注释笔误；保留构造接口；原始关断值、割系数断言、隐藏输入和评分代码均不向任务 agent 暴露。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "任务视图的 C 文件、注释、答案字面量和实际读写权限清单。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_doc",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_isolation"
+        ],
+        "repetitions": 1,
+        "required_evidence": [
+          "脚手架内容与源快照差异",
+          "agent 可读、可写清单及访问测试结果"
+        ],
+        "role": "artifact_correctness",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_scaffold"
+        ],
+        "verification_method": "审查脚手架差异、目录枚举和权限测试，保存实际可读视图。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": null,
+          "relative_tolerance": null,
+          "rule": "逐项检查版本、构建日志、成功链接、实际 Ipopt 可用状态及运行期访问配置；缺失、失败或跳过均不满足。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_env",
+        "evidence": [],
+        "expected": {
+          "derivation": "固定构建路径与 sepa1 的 Ipopt 提前返回条件。",
+          "description": "Criterion、兼容 Ipopt、所选 LP 接口及工具链可供固定快照构建；Ipopt 接口报告可用；实验和评分无需运行期登录或实时服务。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "依赖版本、构建与链接状态、SCIPisIpoptAvailableIpopt()、CPU 与离线运行配置。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_deps"
+        ],
+        "repetitions": 1,
+        "required_evidence": [
+          "依赖清单与版本",
+          "构建、链接及 Ipopt 可用性日志",
+          "CPU 和运行期访问配置"
+        ],
+        "role": "precondition",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env"
+        ],
+        "verification_method": "在目标环境执行未来的构建与可用性探针，核对锁定配置和日志。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按 z1、z2 变量身份排序",
+          "relative_tolerance": null,
+          "rule": "先检查执行标记和指标集合相等，再按变量身份比较有限关断值；使用记录的 SCIP 数值参数及 SCIPisEQ 判定，缺失、NaN、无穷值或额外指标均不满足。",
+          "tolerance_basis": "沿用目标 SCIP 数值判定；稳定性由后续评分核验",
+          "unit": "表达式值",
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_detect",
+        "evidence": [],
+        "expected": {
+          "derivation": "隐含界给出关断点 (3,0)、(0,0)，实际二次式代入得到 9、0。",
+          "description": "测试非跳过执行；参与方向为 SEPABELOW；指标恰为 {z1,z2}；z1 对应 9，z2 对应 0。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "实际执行状态、SEPABELOW、指标集合及按指标身份对应的关断值。",
+        "oracle_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:o_bounds"
+        ],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_grade"
+        ],
+        "repetitions": 1,
+        "required_evidence": [
+          "检测夹具源码与构建记录",
+          "非跳过执行日志",
+          "指标和值的原始记录及 SCIP 数值参数"
+        ],
+        "role": "artifact_correctness",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_fixture",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_detect_log"
+        ],
+        "verification_method": "编译并运行检测夹具，检查非跳过日志、参与信息、指标身份和表达式关断值。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按指标身份匹配并以正比例将 auxvar 系数归一到 −1",
+          "relative_tolerance": null,
+          "rule": "按唯一的 z1 或 z2 系数匹配两行；仅允许保持不等式方向的正比例缩放，归一化 auxvar 系数至 −1；以记录的 SCIPisEQ 数值规则比较全部有限系数和右端。额外或缺失行、非有限值、错误方向及跳过均不满足。",
+          "tolerance_basis": "目标 SCIP 数值参数；重复稳定性另待核验",
+          "unit": "线性行系数及右端",
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_cut",
+        "evidence": [],
+        "expected": {
+          "derivation": "在 (0,4) 的凸梯度切线与两个关断点分别代入论文 Theorem 1。",
+          "description": "非跳过执行并得到两条割：4x1+8x2−13z1−auxvar≤3；4x1+8x2−16z2−auxvar≤0。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "Ipopt 可用性、分离实际执行、SCIP_SEPARATED、割数、各行变量身份、系数和右端。",
+        "oracle_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:o_formula"
+        ],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_grade"
+        ],
+        "repetitions": 1,
+        "required_evidence": [
+          "割检查源码与构建记录",
+          "Ipopt 可用及非跳过执行日志",
+          "两条原始割行、规范化结果、数值参数和断言结果"
+        ],
+        "role": "artifact_correctness",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cuts",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cut_log"
+        ],
+        "verification_method": "在固定测试点调用分离，保存原始行，按变量身份和正比例规范化逐项比较。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "statistical",
+          "lower_bound": null,
+          "normalization": "按实现、案例、构建身份和随机种子分组",
+          "relative_tolerance": null,
+          "rule": "预先登记重复次数 N、隐藏输入及数值规则；分别统计每个实现和案例的通过、失败及跳过次数。要求正确实现各次通过、错误实现各次失败、跳过次数为零；N 与容差须先校准，缺失记录不能视为通过。",
+          "tolerance_basis": null,
+          "unit": "判定次数",
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_grade",
+        "evidence": [],
+        "expected": {
+          "derivation": null,
+          "description": "正确实现通过，所列受控错误实现被检出；有效隐藏案例不跳过，重复判定一致。重复次数、隐藏案例构造及数值稳定条件须在运行前确定。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "正确实现与受控漏检、错误关断值、错误指标系数、错误符号及漏割实现的评分；隐藏案例和重复运行判定。",
+        "oracle_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:o_bounds",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:o_formula"
+        ],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_grade"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "预登记评分规格、重复次数与容差依据",
+          "正确及错误实现源码身份",
+          "隐藏输入有效性证明",
+          "所有运行的非跳过日志和评分耗时"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_grade"
+        ],
+        "verification_method": "在受保护端构建并运行正确实现、受控错误实现和隐藏案例，重复执行并汇总完整评分日志。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按 setup、experiment、grading 分组；单条必需序列的阶段用量按实际调度核算",
+          "relative_tolerance": null,
+          "rule": "按阶段核对完整流程的有限测量值；时间计入依赖、排队和资源竞争，内存采用阶段峰值。任一缺失值、非有限值或超过对应上限均不能证明满足预算。",
+          "tolerance_basis": null,
+          "unit": "cores、GiB、seconds",
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_resource",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:ev_budget",
+            "location": "configs/budgets.yaml，第5–20行",
+            "source_version": "ale-cpu-manual-v1",
+            "summary": "ale-cpu-manual-v1 对三个阶段分别规定 8 核、16 GiB、20 GiB 以及 1800、14400、300 秒上限；这是预算而非实测需求。"
+          }
+        ],
+        "expected": {
+          "derivation": "已解析的 ale-cpu-manual-v1 固定预算。",
+          "description": "每阶段均不超过 8 核、16 GiB、20 GiB；setup≤1800 秒，experiment≤14400 秒，grading≤300 秒。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "目标 CPU 上 setup、experiment、grading 的总经过时间、峰值核数、内存和磁盘占用。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_resources"
+        ],
+        "repetitions": 1,
+        "required_evidence": [
+          "目标硬件与并发配置",
+          "三个阶段的完整计时和峰值资源日志",
+          "构建、实验与评分任务清单"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_detect_log",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cut_log",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_grade"
+        ],
+        "verification_method": "在固定预算硬件上记录完整阶段资源和调度轨迹，与给定上限逐项比较。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "变量身份及正比例割行规范化",
+          "relative_tolerance": null,
+          "rule": "先核对非跳过及有效估计前提，再对照指标、关断值和两条行；任何不一致如实记录为不支持，不修改输入、指标或容差以求一致。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_claim",
+        "evidence": [],
+        "expected": {
+          "derivation": "论文 Theorem 1–2、实际界和凸二次式的独立代数推导。",
+          "description": "若前提及协议有效，关断值和归一化割行应与独立推导一致；不一致时如实报告实际结果及受影响的来源命题。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "有效执行所得检测结果与两条割是否支持论文关断修正公式在固定案例中的预期。",
+        "oracle_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:o_formula"
+        ],
+        "pending_issue_refs": [],
+        "repetitions": 1,
+        "required_evidence": [
+          "论文公式与推导表",
+          "原始检测、分离和割行日志",
+          "前提检查及一致或不一致结论"
+        ],
+        "role": "claim_agreement",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_grade"
+        ],
+        "verification_method": "用独立推导表对照实际报告，分别记录协议有效性和来源命题支持情况。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按产物 ID、commit 和变量身份对齐",
+          "relative_tolerance": null,
+          "rule": "核对生产者、消费关系、构建身份、变量映射和全部必需验收记录；缺失、重造同名上游产物或不一致均不满足，局部通过数量不能替代本检查。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_end",
+        "evidence": [],
+        "expected": {
+          "derivation": "固定 seq_1 的两步依赖与本候选的完整产物图。",
+          "description": "两个必需代码产物来自同一已核验脚手架及构建；割检查真实复用检测夹具；所有日志绑定同一表达式、界、变量和 commit；局部结果与评分证据完整。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "从受保护快照到脚手架、检测夹具、复用的割检查及最终报告的产物谱系和变量身份。",
+        "oracle_refs": [],
+        "pending_issue_refs": [],
+        "repetitions": 1,
+        "required_evidence": [
+          "产物谱系与构建身份",
+          "两个代码产物及其非跳过日志",
+          "完整评分报告"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_scaffold",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_fixture",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_detect_log",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cuts",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cut_log",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_grade"
+        ],
+        "verification_method": "审查构建与执行记录中的产物哈希、调用关系、变量身份及整体验收表。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "变量身份及正比例割行规范化",
+          "relative_tolerance": null,
+          "rule": "先检查缩放后的结构与有效估计，再以重新推导值比较实际非跳过结果；缺少有效测试点、稳定割或资源记录时保持待定。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_variant",
+        "evidence": [],
+        "expected": {
+          "derivation": null,
+          "description": "若采用 f→2f 变体，须重新推导关断值、梯度、测试点和割；实际非跳过行为、数值稳定性与预算适用性待核验。该变体不是当前必需交付物。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "可选的正比例缩放案例是否保留共同指标结构并产生稳定、可验收的割。",
+        "oracle_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:o_formula"
+        ],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_variant"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "变体输入与独立推导",
+          "非跳过割行和数值日志",
+          "阶段预算测量"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_grade"
+        ],
+        "verification_method": "在固定构建中单独运行可选缩放探针并保存推导、原始割及资源记录。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": null,
+          "relative_tolerance": null,
+          "rule": "核对正式决定及其逐项证据；没有记录或仍有未处理义务时保持待定。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_license",
+        "evidence": [],
+        "expected": {
+          "derivation": null,
+          "description": "review 的待查项经有权阶段处理，记录实际依赖身份、适用范围、修改者资格及再分发义务；最终结论尚待上游给出。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "上游 license gate 对外部依赖身份、用途及拟再分发内容的正式处理记录。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_license"
+        ],
+        "repetitions": 1,
+        "required_evidence": [
+          "正式许可决定",
+          "外部依赖身份、版本、用途及再分发义务记录"
+        ],
+        "role": "precondition",
+        "target_artifact_refs": [],
+        "verification_method": "由 license_gate 阶段核对其正式决定和依赖清单。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": null,
+          "relative_tolerance": null,
+          "rule": "逐条核对原 decision reason、对应组件检查和正式复核记录；不能仅凭本序列计划改写原决定。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_alignment",
+        "evidence": [],
+        "expected": {
+          "derivation": null,
+          "description": "有权阶段解释或修正映射与可行候选计数，并保留原始 review 记录；当前结论尚待确认。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "上游组件级缺项原因与逐项 paper/code 检查记录的映射，以及 0 viable sequences 原决定的后续处理。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_alignment"
+        ],
+        "repetitions": 1,
+        "required_evidence": [
+          "原始 decision reasons 与组件检查的映射表",
+          "有权阶段复核结论及可行候选计数依据"
+        ],
+        "role": "precondition",
+        "target_artifact_refs": [],
+        "verification_method": "由 workflow 归并方和质量适用性阶段复核完整报告中的检查与决定映射。"
+      }
+    ],
+    "artifacts": [
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_snapshot",
+        "component_refs": [],
+        "content_spec": "源码目录树；含 C 处理器、sepa1 原测试和构建文件。身份为 commit 1186233411ce4685375e270633cea7ca82e35c50；原测试含目标答案。",
+        "description": "受保护的固定 SCIP 源码快照。",
+        "evidence": [],
+        "format": "source tree",
+        "intended_exposure": "protected",
+        "kind": "code",
+        "origin": "provided",
+        "source": {
+          "location": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0002/snapshot/KBestuzheva-SCIP-perspective-cuts-1186233",
+          "sha256": null,
+          "source_version": "1186233411ce4685375e270633cea7ca82e35c50"
+        }
+      },
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper",
+        "component_refs": [],
+        "content_spec": "PDF；方法依据为 Theorem 1–2、§4.2–4.3，含关断修正公式和共同指标条件；文件字节与给定索引 hash 一致，正文身份仍按上游材料限定。",
+        "description": "paper_1 的已索引本地 PDF。",
+        "evidence": [],
+        "format": "PDF",
+        "intended_exposure": "agent_visible",
+        "kind": "report",
+        "origin": "provided",
+        "source": {
+          "location": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0002/papers/8d1231a05308d54695689de17fe42252c2bc2822560d9c592275e3de53196811/paper_1-9b062b54bfb814d875a507488f3fbe40d59bb456fbd75fc3cfbb7352ea3cf02c/e171bf9c4878b5f4b26777378b31a70ec3013b9815ff5e170185419f7c464ee4.pdf",
+          "sha256": "e171bf9c4878b5f4b26777378b31a70ec3013b9815ff5e170185419f7c464ee4",
+          "source_version": "出版社正式版本（上游标注）"
+        }
+      },
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_scaffold",
+        "component_refs": [],
+        "content_spec": "C 源文件及访问清单；保留变量、实际 x1*x2 表达式、两组界和调用接口；说明原注释笔误；去除原始关断值、割系数断言与隐藏评分代码。文件和清单均待生成、审查。",
+        "description": "拟生成的任务可读 C 脚手架。",
+        "evidence": [],
+        "format": "C source plus manifest",
+        "intended_exposure": "agent_visible",
+        "kind": "code",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env",
+        "component_refs": [],
+        "content_spec": "JSON 或等价结构，记录 commit、Criterion/Ipopt/SoPlex/工具链版本、构建选项、Ipopt 可用性、CPU 与离线运行条件、构建状态及 setup 资源测量；未知字段明确标记。",
+        "description": "拟生成的依赖与构建核验记录。",
+        "evidence": [],
+        "format": "structured diagnostic",
+        "intended_exposure": "agent_visible",
+        "kind": "diagnostic",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_fixture",
+        "component_refs": [
+          {
+            "component_id": "eval_1",
+            "component_kind": "evaluation",
+            "paper_id": "paper_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "content_spec": "C 测试代码；构造 x1、x2、z1、z2、f 和两组界，提供可供分离测试调用的相同变量及表达式身份，按指标身份断言 SEPABELOW、{z1,z2} 和关断值 {9,0}。",
+        "description": "可复用的检测夹具。",
+        "evidence": [],
+        "format": "C source",
+        "intended_exposure": "agent_visible",
+        "kind": "code",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_detect_log",
+        "component_refs": [],
+        "content_spec": "结构化日志；含测试名称、非跳过证明、指标身份、表达式关断值、断言结果、构建身份、耗时和峰值资源；不得以空退出码代替断言执行。",
+        "description": "检测夹具拟议执行记录。",
+        "evidence": [],
+        "format": "structured diagnostic",
+        "intended_exposure": "agent_visible",
+        "kind": "diagnostic",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cuts",
+        "component_refs": [
+          {
+            "component_id": "eval_1",
+            "component_kind": "evaluation",
+            "paper_id": "paper_1",
+            "step_id": "eval_1.step_2"
+          }
+        ],
+        "content_spec": "C 测试代码；使用同一变量、表达式和界，在点 (0,4,0.5,0.5)、auxvar=10 运行分离，检查非跳过、SCIP_SEPARATED、两条割及按指标身份匹配和正比例规范化后的系数、右端。",
+        "description": "复用检测夹具的割系数检查代码。",
+        "evidence": [],
+        "format": "C source",
+        "intended_exposure": "agent_visible",
+        "kind": "code",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cut_log",
+        "component_refs": [],
+        "content_spec": "结构化日志；含 Ipopt 可用状态、非跳过证明、测试点、分离状态、割数、每行变量身份/系数/左右端、数值参数、断言结果、耗时和峰值资源。",
+        "description": "分离与割检查拟议执行记录。",
+        "evidence": [],
+        "format": "structured diagnostic",
+        "intended_exposure": "agent_visible",
+        "kind": "diagnostic",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_grade",
+        "component_refs": [],
+        "content_spec": "结构化报告；绑定脚手架、环境、两项代码产物及执行日志，记录正确实现和受控错误实现、隐藏案例、重复评分、容差校准、答案隔离及 setup/experiment/grading 各阶段资源测量与结论；缺失和失败如实记录。",
+        "description": "拟生成的端到端受保护核验报告。",
+        "evidence": [],
+        "format": "structured diagnostic",
+        "intended_exposure": "protected",
+        "kind": "diagnostic",
+        "origin": "milestone_output",
+        "source": null
+      }
+    ],
+    "completion_criteria_refs": [
+      "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_end",
+      "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_claim",
+      "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_resource",
+      "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_license",
+      "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_alignment"
+    ],
+    "issue_resolutions": [
+      {
+        "action": "repair",
+        "affected_target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "category": "defect",
+        "closure_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_scaffold"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_62adddc20a96b7bf0577b123",
+            "location": "tests/src/cons/expr/nlhdlr_perspective.c，第415行",
+            "source_version": null,
+            "summary": "sepa1 注释称分离 x1²+x1*y1+x2²。"
+          },
+          {
+            "basis": "observed",
+            "evidence_id": "ev_b83ae1ed9da9a1ca43939a57",
+            "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–439行",
+            "source_version": null,
+            "summary": "实际解析 x1²+x1*x2+x2²。"
+          }
+        ],
+        "finding": "原 sepa1 注释写 x1*y1，实际解析 x1*x2；沿用错误注释会改变被检验函数。原上游 fail 保留。",
+        "handling_reason": "在新任务脚手架中修正说明并保留固定源码原件，使候选使用真实表达式。",
+        "issue_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_doc",
+        "owner_stage": "task_mining",
+        "required_evidence": [
+          "任务脚手架的实际表达式和修正说明",
+          "与受保护原件的差异记录"
+        ],
+        "resolving_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_scaffold",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "source_checks": [
+          {
+            "check_path": "quality.experiments.documentation_vs_implementation",
+            "object_ids": [
+              "exp_1"
+            ],
+            "original_status": "fail",
+            "paper_id": "paper_1",
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/quality_analyses/0/analysis/experiments/0/documentation_vs_implementation"
+          }
+        ]
+      },
+      {
+        "action": "verify",
+        "affected_target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_scaffold"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_a9afc1d8e251cabd2035964c",
+            "location": "tests/src/cons/expr/nlhdlr_perspective.c，第477–527行",
+            "source_version": null,
+            "summary": "原测试直接包含两个关断值及两条割的系数断言。"
+          }
+        ],
+        "finding": "原测试直接含目标关断值及割系数；裁剪后的可读视图和保护端访问边界尚未生成、核验。",
+        "handling_reason": "生成脚手架时须实际枚举可读、可写材料并测试隔离。",
+        "issue_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_isolation",
+        "owner_stage": "task_packaging",
+        "required_evidence": [
+          "实际任务视图",
+          "文件权限枚举",
+          "原答案、隐藏输入及评分代码不可读且不可修改的测试结果"
+        ],
+        "resolving_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_scaffold",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "source_checks": [
+          {
+            "check_path": "suitability.task_verification.answer_isolation_feasibility",
+            "object_ids": [
+              "seq_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_verification/0/answer_isolation_feasibility"
+          }
+        ]
+      },
+      {
+        "action": "verify",
+        "affected_target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_env"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_018a14cc44d7095463d9358e",
+            "location": "CMakeLists.txt，第263–301、425–445、473行；tests/src/cons/expr/nlhdlr_perspective.c，第433–435行",
+            "source_version": null,
+            "summary": "构建查找外部库，sepa1 会在 Ipopt 不可用时提前返回。"
+          }
+        ],
+        "finding": "Criterion、Ipopt、SoPlex、工具链及配置在目标环境中的兼容性未证实；原 sepa1 在 Ipopt 不可用时会跳过。",
+        "handling_reason": "割验收必须以实际可用构建和非跳过执行为前提。",
+        "issue_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_deps",
+        "owner_stage": "repo_env_building",
+        "required_evidence": [
+          "依赖及工具链版本与用途",
+          "构建、链接和 Ipopt 可用性日志",
+          "离线运行配置"
+        ],
+        "resolving_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_env",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "source_checks": [
+          {
+            "check_path": "suitability.materials.dependency_feasibility",
+            "object_ids": [
+              "quality-suitability-batch-vln79uhp-0004"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/materials/dependency_feasibility"
+          }
+        ]
+      },
+      {
+        "action": "verify",
+        "affected_target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_grade"
+        ],
+        "disposition": "open",
+        "evidence": [],
+        "finding": "两个硬评分步骤的受控错误实现、隐藏案例、重复次数、数值容差和完整评分耗时尚无目标构建证据。",
+        "handling_reason": "静态数学预期可设计检查，仍须实际核验评分能检出错误且稳定运行。",
+        "issue_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_grade",
+        "owner_stage": "verifier_building",
+        "required_evidence": [
+          "预登记重复次数及数值规则",
+          "正确实现与受控错误实现的非跳过完整日志",
+          "隐藏案例有效性和完整评分时间"
+        ],
+        "resolving_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_grade",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "source_checks": [
+          {
+            "check_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+            "object_ids": [
+              "seq_1.m1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/0/hard_verifier_feasibility"
+          },
+          {
+            "check_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+            "object_ids": [
+              "seq_1.m2"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/1/hard_verifier_feasibility"
+          },
+          {
+            "check_path": "suitability.task_verification.milestones.hidden_test_feasibility",
+            "object_ids": [
+              "seq_1.m1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/0/hidden_test_feasibility"
+          },
+          {
+            "check_path": "suitability.task_verification.milestones.hidden_test_feasibility",
+            "object_ids": [
+              "seq_1.m2"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/1/hidden_test_feasibility"
+          },
+          {
+            "check_path": "suitability.task_verification.grading_repeatability",
+            "object_ids": [
+              "seq_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_verification/0/grading_repeatability"
+          }
+        ]
+      },
+      {
+        "action": "verify",
+        "affected_target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_resource"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "inferred",
+            "evidence_id": "ev_9052da081a643b5dee7e0098",
+            "location": "tests/CMakeLists.txt，第77–127行；tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+            "source_version": null,
+            "summary": "材料可定位构建和测试步骤，但没有对应目标硬件的资源测量。"
+          }
+        ],
+        "finding": "setup、experiment、grading 的总耗时及峰值资源没有目标 CPU 实测或有效上界；现有下界未证明超预算。",
+        "handling_reason": "各阶段固定预算已知，实际资源可行性须由完整流程测量。",
+        "issue_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_resources",
+        "owner_stage": "reference_reproduction",
+        "required_evidence": [
+          "目标硬件说明",
+          "三阶段完整经过时间、峰值核数、内存和磁盘记录",
+          "调度与并发日志"
+        ],
+        "resolving_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_grade",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "source_checks": [
+          {
+            "check_path": "suitability.execution.resource_feasibility",
+            "object_ids": [
+              "quality-suitability-batch-vln79uhp-0004"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/execution/resource_feasibility"
+          }
+        ]
+      },
+      {
+        "action": "verify",
+        "affected_target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_variant"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "inferred",
+            "evidence_id": "ev_dcea43cfd68baa653887e8ee",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11、13–15页，Theorem 1–2、§4.2–4.3",
+            "source_version": "出版社正式版本",
+            "summary": "论文给出可用于重新推导缩放案例期望值的割公式和结构条件。"
+          }
+        ],
+        "finding": "f→2f 缩放变体有数学推导依据，但固定构建中的实际分离、稳定性与预算适用性未知；本轮未将其计为可行变体。",
+        "handling_reason": "该变体仅是可选探针；须重新确定有效测试点及预期，且 variants_required=false。",
+        "issue_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_variant",
+        "owner_stage": "reference_reproduction",
+        "required_evidence": [
+          "变体有效性与独立推导",
+          "非跳过分离及规范化割行日志",
+          "数值稳定与原阶段预算记录"
+        ],
+        "resolving_milestone_refs": [
+          {
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_grade",
+            "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+          }
+        ],
+        "source_checks": [
+          {
+            "check_path": "suitability.task_construction.variants.feasibility",
+            "object_ids": [
+              "seq_1.v1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/variant_probes/0/feasibility"
+          },
+          {
+            "check_path": "suitability.task_construction.variant_potential",
+            "object_ids": [
+              "seq_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/variant_potential"
+          }
+        ]
+      },
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_license"
+        ],
+        "disposition": "open",
+        "evidence": [],
+        "finding": "上游 license gate 仍为 review；外部依赖身份、用途、修改者资格及拟再分发内容的适用义务待有权阶段处理。",
+        "handling_reason": "feedback-0001 要求保留原 review，并由 license_gate 正式处理依赖与再分发义务；计划形成不改变许可决定。",
+        "issue_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_license",
+        "owner_stage": "license_gate",
+        "required_evidence": [
+          "正式许可决定",
+          "实际依赖身份、版本、用途和相应义务",
+          "修改者资格及再分发内容清单"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": [
+          {
+            "check_path": "suitability.materials.dependency_feasibility",
+            "object_ids": [
+              "quality-suitability-batch-vln79uhp-0004"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/materials/dependency_feasibility"
+          },
+          {
+            "check_path": "suitability.coverage",
+            "object_ids": [
+              "quality-suitability-batch-vln79uhp-0004"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/coverage"
+          }
+        ]
+      },
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "conflict",
+        "closure_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_alignment"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_905b1002a257178228fcba7c",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–15页；src/scip/cons_expr_nlhdlr_perspective.c，第369–415、597–650、1690–1835、2145–2150、2413–2553行；tests/src/cons/expr/nlhdlr_perspective.c，第415–527行",
+            "source_version": null,
+            "summary": "论文方法段、处理器关键路径和 sepa1 构造与断言均已用于逐项对应检查。"
+          }
+        ],
+        "finding": "原 decision reasons 称 exp_1 与 eval_1 的组件级方面缺失，并记录 0 个可行序列；报告同时有 exp_1 的五项、eval_1 的适用逐项 paper/code 检查及覆盖 pass。需核对政策映射；0 viable 也可能反映资源和评分尚不可确认，不能凭本计划改写原计数或 review。",
+        "handling_reason": "feedback-0002 涉及完整报告的规则映射及正式可行候选计数，须由质量适用性阶段复核；本轮仅将选定序列组织为计划。",
+        "issue_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_alignment",
+        "owner_stage": "quality_suitability_triage",
+        "required_evidence": [
+          "组件级检查与 decision reasons 的逐项映射",
+          "0 viable sequences 的原计数依据、执行证据及正式复核记录"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": [
+          {
+            "check_path": "quality.paper_code_alignment.required_aspects.experiment",
+            "object_ids": [
+              "exp_1"
+            ],
+            "original_status": null,
+            "paper_id": "paper_1",
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/decision_reasons/2"
+          },
+          {
+            "check_path": "quality.paper_code_alignment.required_aspects.evaluation",
+            "object_ids": [
+              "eval_1"
+            ],
+            "original_status": null,
+            "paper_id": "paper_1",
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/decision_reasons/3"
+          },
+          {
+            "check_path": "suitability.min_viable_sequences",
+            "object_ids": [],
+            "original_status": null,
+            "paper_id": null,
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/decision_reasons/4"
+          },
+          {
+            "check_path": "quality.paper_code_alignment.coverage",
+            "object_ids": [
+              "paper_1"
+            ],
+            "original_status": "pass",
+            "paper_id": "paper_1",
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/quality_analyses/0/analysis/paper_code_alignment/coverage"
+          }
+        ]
+      }
+    ],
+    "objective": "在固定 SCIP 快照的 sepa1 构造案例中，规划共同指标检测、关断值和两条 perspective 割的可复用检查及端到端验收。",
+    "oracles": [
+      {
+        "artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_snapshot",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper"
+        ],
+        "availability": "located",
+        "description": "由两组隐含界在 z=0 时求得 z1 的关断点 (3,0)、z2 的关断点 (0,0)，代入实际二次式分别得 9、0。",
+        "evidence": [
+          {
+            "basis": "inferred",
+            "evidence_id": "ev_37ebbe835e086614c80cb07b",
+            "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–458、477–491行",
+            "source_version": null,
+            "summary": "实际界给出两个关断点，表达式代入后得到 9 和 0。"
+          }
+        ],
+        "independence": "independent",
+        "independence_reason": "预期值由输入界和代数代入推导，不读取待核验检测夹具的输出；独立性限于该固定输入上的计算。",
+        "kind": "mathematical_property",
+        "limitations": [
+          "只覆盖所给界和实际 x1*x2 表达式，不证明一般检测算法正确。"
+        ],
+        "oracle_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:o_bounds",
+        "pending_issue_refs": []
+      },
+      {
+        "artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_snapshot",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper"
+        ],
+        "availability": "located",
+        "description": "Hessian [[2,1],[1,2]] 正定；在 (0,4) 的梯度为 (4,8)，切线为 4x1+8x2−16。对关断点 (3,0)、(0,0) 应用论文修正公式，得到 4x1+8x2−13z1−auxvar≤3 和 4x1+8x2−16z2−auxvar≤0。",
+        "evidence": [
+          {
+            "basis": "inferred",
+            "evidence_id": "ev_d10ee0bfce54af6400bf9472",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页；tests/src/cons/expr/nlhdlr_perspective.c，第437–458、503–527行",
+            "source_version": null,
+            "summary": "由论文公式、实际二次式、关断点和测试点可推导两条测试预期割。"
+          }
+        ],
+        "independence": "independent",
+        "independence_reason": "期望行由论文公式、解析梯度及输入界计算，不从待核验割检查代码或其输出复制；独立性限于该固定案例。",
+        "kind": "mathematical_property",
+        "limitations": [
+          "要求凸处理器实际提供有效开态估计。",
+          "SCIP 行可能重排或正比例缩放；实际割数和数值稳定性仍待核验。"
+        ],
+        "oracle_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:o_formula",
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_grade"
+        ]
+      }
+    ],
+    "plan_id": "plan-67ad9bebce2d40a3be4632fa6c635a55",
+    "protocols": [
+      {
+        "assumptions": [
+          {
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_a9afc1d8e251cabd2035964c",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第477–527行",
+                "source_version": null,
+                "summary": "原测试直接包含两个关断值及两条割的系数断言。"
+              }
+            ],
+            "justification": "固定源码直接包含关断值与割系数，任务视图尚未生成。",
+            "pending_issue_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_isolation"
+            ],
+            "statement": "原 sepa1 的答案断言及评分材料可从任务可读视图隔离；该前提尚未经验证。"
+          }
+        ],
+        "description": "从受保护固定源码准备无直接答案的任务脚手架，并核验离线 CPU 构建材料。",
+        "evaluation_method": "核对任务视图内容与访问清单、依赖及构建记录。本构造案例无需性能 baseline 或外部数据划分。",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_018a14cc44d7095463d9358e",
+            "location": "CMakeLists.txt，第263–301、425–445、473行；tests/src/cons/expr/nlhdlr_perspective.c，第433–435行",
+            "source_version": null,
+            "summary": "构建查找外部库，sepa1 会在 Ipopt 不可用时提前返回。"
+          }
+        ],
+        "execution_requirements": [
+          {
+            "component_refs": [],
+            "description": "使用目标 CPU 环境准备本地 C 测试构建。",
+            "evidence": [],
+            "kind": "hardware",
+            "necessity": "required",
+            "phase": "setup",
+            "requirement_id": "prepare_cpu"
+          },
+          {
+            "component_refs": [],
+            "description": "若依赖未预先提供，准备阶段可能需要获取；实验和评分阶段使用本地库。",
+            "evidence": [],
+            "kind": "network",
+            "necessity": "unknown",
+            "phase": "setup",
+            "requirement_id": "prepare_network"
+          }
+        ],
+        "input_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_snapshot",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper"
+        ],
+        "material_requirements": [
+          {
+            "acquisition_method": "调用方提供的固定快照",
+            "availability": "available",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "other",
+            "material_id": "prepare_source",
+            "missing_information": [],
+            "name": "固定 SCIP 源码",
+            "required_phases": [
+              "setup"
+            ],
+            "version_requirement": "1186233411ce4685375e270633cea7ca82e35c50"
+          },
+          {
+            "acquisition_method": "预先提供或在 setup 阶段取得",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "package",
+            "material_id": "prepare_criterion",
+            "missing_information": [
+              "兼容版本和目标环境安装状态"
+            ],
+            "name": "Criterion",
+            "required_phases": [
+              "setup",
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": null
+          },
+          {
+            "acquisition_method": "预先提供或在 setup 阶段取得并链接",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "package",
+            "material_id": "prepare_ipopt",
+            "missing_information": [
+              "版本、链接结果及运行期可用状态"
+            ],
+            "name": "Ipopt 及 SCIP 接口",
+            "required_phases": [
+              "setup",
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": "CMake 查找 >=3.12.0；目标版本待核验"
+          },
+          {
+            "acquisition_method": "预先提供或在 setup 阶段取得并链接",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "package",
+            "material_id": "prepare_soplex",
+            "missing_information": [
+              "版本和目标环境安装状态"
+            ],
+            "name": "LPS=spx 路径的 SoPlex",
+            "required_phases": [
+              "setup",
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": "与固定 SCIP 快照兼容"
+          },
+          {
+            "acquisition_method": "目标环境提供",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "build_tool",
+            "material_id": "prepare_toolchain",
+            "missing_information": [
+              "版本及完整构建结果"
+            ],
+            "name": "CMake 与 C/C++ 工具链",
+            "required_phases": [
+              "setup"
+            ],
+            "version_requirement": "兼容固定快照及 C99 测试"
+          }
+        ],
+        "parameters": [
+          {
+            "basis": "固定 ReproducibilityInput",
+            "evidence": [],
+            "name": "commit_sha",
+            "unit": null,
+            "value": "1186233411ce4685375e270633cea7ca82e35c50"
+          },
+          {
+            "basis": "固定快照构建路径；目标环境配置待核验",
+            "evidence": [],
+            "name": "build_interface",
+            "unit": null,
+            "value": "记录实际采用的 SCIP、Criterion、Ipopt、LP 接口及编译配置；若采用 LPS=spx，须有兼容 SoPlex"
+          }
+        ],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_doc",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_isolation",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_deps",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_resources"
+        ],
+        "procedure": [
+          "保留固定快照原件；在任务脚手架中按实际解析的 x1*x2 交叉项说明输入并修正原注释笔误。",
+          "生成并测试任务可读、可写清单，排除原始答案断言、隐藏输入及评分代码。",
+          "在目标 CPU 环境记录依赖身份、版本、构建选项、Ipopt 可用性及 setup 阶段资源。"
+        ],
+        "protocol_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_prepare",
+        "randomness_controls": [
+          "固定源码 commit 和脚手架输入；记录构建选项与依赖版本。"
+        ],
+        "resource_estimates": [
+          {
+            "basis": "完整依赖准备与构建的并发及峰值需求未测量；预算上限为 8 核。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "setup",
+            "resource": "cpu_cores",
+            "unit": "cores",
+            "upper_bound": null
+          },
+          {
+            "basis": "目标构建峰值未测量；预算上限为 16 GiB。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "setup",
+            "resource": "memory",
+            "unit": "GiB",
+            "upper_bound": null
+          },
+          {
+            "basis": "依赖及构建产物占用未测量；预算上限为 20 GiB。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "setup",
+            "resource": "disk",
+            "unit": "GiB",
+            "upper_bound": null
+          },
+          {
+            "basis": "脚手架准备与完整构建的目标硬件耗时未知；预算上限为 1800 秒。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "setup",
+            "resource": "wall_time",
+            "unit": "seconds",
+            "upper_bound": null
+          }
+        ],
+        "schedule_assumptions": "脚手架准备和环境核验可独立推进；setup 经过时间须按实际调度、排队及资源竞争测量。"
+      },
+      {
+        "assumptions": [
+          {
+            "evidence": [],
+            "justification": "二次式 Hessian [[2,1],[1,2]] 正定；原测试先取得凸处理器参与信息。",
+            "pending_issue_refs": [],
+            "statement": "z1、z2 为二元指标，凸处理器提供有效开态下估计；运行时须核对该前提。"
+          },
+          {
+            "evidence": [],
+            "justification": "原 sepa1 在 Ipopt 不可用时提前返回。",
+            "pending_issue_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_deps"
+            ],
+            "statement": "割检查所用 Ipopt 接口实际可用，检测与分离代码均未跳过；该前提尚未经运行验证。"
+          }
+        ],
+        "description": "在同一构造状态上先检查检测结果，再检查 perspective 分离割，并以独立代数推导及受保护评分核验。",
+        "evaluation_method": "固定案例检查 SEPABELOW、指标集合 {z1,z2}、关断值 {z1:9,z2:0}、SCIP_SEPARATED 及两条割：4x1+8x2−13z1−auxvar≤3 和 4x1+8x2−16z2−auxvar≤0。按变量身份及正比例规范化比较；数值规则以记录的 SCIP 参数并经稳定性核验。无数据划分或性能 baseline。",
+        "evidence": [
+          {
+            "basis": "inferred",
+            "evidence_id": "ev_d10ee0bfce54af6400bf9472",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页；tests/src/cons/expr/nlhdlr_perspective.c，第437–458、503–527行",
+            "source_version": null,
+            "summary": "由论文公式、实际二次式、关断点和测试点可推导两条测试预期割。"
+          }
+        ],
+        "execution_requirements": [
+          {
+            "component_refs": [],
+            "description": "在 CPU 上运行本地 C 测试。",
+            "evidence": [],
+            "kind": "hardware",
+            "necessity": "required",
+            "phase": "experiment",
+            "requirement_id": "case_cpu"
+          },
+          {
+            "component_refs": [],
+            "description": "分离与割验收需要 SCIP 的本地 Ipopt 接口。",
+            "evidence": [],
+            "kind": "other",
+            "necessity": "required",
+            "phase": "experiment",
+            "requirement_id": "case_ipopt"
+          },
+          {
+            "component_refs": [],
+            "description": "采用 LPS=spx 时需要兼容 SoPlex；更换 LP 接口须重新核验。",
+            "evidence": [],
+            "kind": "other",
+            "necessity": "required",
+            "phase": "experiment",
+            "requirement_id": "case_soplex"
+          },
+          {
+            "component_refs": [],
+            "description": "非跳过的割评分需要本地 Ipopt 接口。",
+            "evidence": [],
+            "kind": "other",
+            "necessity": "required",
+            "phase": "grading",
+            "requirement_id": "grade_ipopt"
+          }
+        ],
+        "input_artifact_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_scaffold",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper"
+        ],
+        "material_requirements": [
+          {
+            "acquisition_method": "setup 阶段预先提供",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "package",
+            "material_id": "case_criterion",
+            "missing_information": [
+              "目标构建中的版本和链接结果"
+            ],
+            "name": "Criterion",
+            "required_phases": [
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": null
+          },
+          {
+            "acquisition_method": "setup 阶段预先提供",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "package",
+            "material_id": "case_ipopt",
+            "missing_information": [
+              "实际可用性及版本"
+            ],
+            "name": "Ipopt 及 SCIP 接口",
+            "required_phases": [
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": "与固定快照兼容；CMake 查找 >=3.12.0"
+          },
+          {
+            "acquisition_method": "setup 阶段预先提供",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "package",
+            "material_id": "case_soplex",
+            "missing_information": [
+              "实际版本和链接结果"
+            ],
+            "name": "LPS=spx 路径的 SoPlex",
+            "required_phases": [
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": "与固定 SCIP 快照兼容"
+          }
+        ],
+        "parameters": [
+          {
+            "basis": "固定源码实际解析的表达式",
+            "evidence": [],
+            "name": "expression",
+            "unit": null,
+            "value": "f(x1,x2)=x1²+x1*x2+x2²"
+          },
+          {
+            "basis": "sepa1 中的隐含界",
+            "evidence": [],
+            "name": "z1_implied_bounds",
+            "unit": null,
+            "value": "3−3z1≤x1≤3+3z1；−z1≤x2≤5z1"
+          },
+          {
+            "basis": "sepa1 中的隐含界",
+            "evidence": [],
+            "name": "z2_implied_bounds",
+            "unit": null,
+            "value": "z2≤x1≤3z2；−z2≤x2≤5z2"
+          },
+          {
+            "basis": "sepa1 固定测试点",
+            "evidence": [],
+            "name": "separation_point",
+            "unit": null,
+            "value": "x1=0，x2=4，z1=z2=0.5，auxvar=10"
+          }
+        ],
+        "pending_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_deps",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_grade",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_resources",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_variant"
+        ],
+        "procedure": [
+          "从脚手架生成可复用检测夹具，按变量身份取得 z1、z2 和关断点，计算 f(3,0)=9、f(0,0)=0。",
+          "分离测试复用同一夹具、表达式、界和变量身份，在固定点初始化凸处理器估计并调用 perspective 分离。",
+          "独立计算梯度 (4,8)、切线 4x1+8x2−16，并对两个关断点分别应用论文修正公式。",
+          "保存实际执行、跳过状态、检测输出及原始割行；按指标身份匹配并在正比例规范化后比较有限系数与右端。",
+          "在受保护端检查正确实现、受控错误实现、隐藏案例及重复判定，并记录三个阶段完整资源。"
+        ],
+        "protocol_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_case",
+        "randomness_controls": [
+          "固定变量、界、表达式、测试点、源码 commit 和构建配置。",
+          "按指标身份匹配割行，不依赖输出顺序；重复次数和数值稳定条件在评分前确定。"
+        ],
+        "resource_estimates": [
+          {
+            "basis": "本地执行至少使用一个 CPU 核；8 核预算不能当作需求上界。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": 1.0,
+            "phase": "experiment",
+            "resource": "cpu_cores",
+            "unit": "cores",
+            "upper_bound": null
+          },
+          {
+            "basis": "SCIP 与 Ipopt 峰值未知；预算上限为 16 GiB。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "experiment",
+            "resource": "memory",
+            "unit": "GiB",
+            "upper_bound": null
+          },
+          {
+            "basis": "测试及日志占用未知；预算上限为 20 GiB。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "experiment",
+            "resource": "disk",
+            "unit": "GiB",
+            "upper_bound": null
+          },
+          {
+            "basis": "检测夹具先于割检查，目标 CPU 非跳过执行耗时未知；预算上限为 14400 秒。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "experiment",
+            "resource": "wall_time",
+            "unit": "seconds",
+            "upper_bound": null
+          },
+          {
+            "basis": "本地硬评分至少使用一个 CPU 核；完整并发需求未知。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": 1.0,
+            "phase": "grading",
+            "resource": "cpu_cores",
+            "unit": "cores",
+            "upper_bound": null
+          },
+          {
+            "basis": "正确实现、错误实现和隐藏检查的峰值未知；预算上限为 16 GiB。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "grading",
+            "resource": "memory",
+            "unit": "GiB",
+            "upper_bound": null
+          },
+          {
+            "basis": "受保护构建物及日志占用未知；预算上限为 20 GiB。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "grading",
+            "resource": "disk",
+            "unit": "GiB",
+            "upper_bound": null
+          },
+          {
+            "basis": "测试数量、重复次数及调度未知，不能证明满足 300 秒预算。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "grading",
+            "resource": "wall_time",
+            "unit": "seconds",
+            "upper_bound": null
+          }
+        ],
+        "schedule_assumptions": "检测夹具完成后才能实现割检查；评分在两项代码产物生成后执行。各阶段按实际 DAG、排队及资源竞争计时，内存比较峰值；本计划仅有一条必需序列。"
+      }
+    ],
+    "schema_version": "0.1",
+    "sequence_groups": [
+      {
+        "completion_mode": "all",
+        "group_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002:new:g_case",
+        "reason": "固定范围仅选用一条完整路径；检测夹具、依赖它的割检查及最终核验均在同一序列内，须共同完成该方法性质目标。上游 0 viable sequences 决定仍待正式复核。",
+        "sequence_ids": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case"
+        ],
+        "target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ]
+      }
+    ],
+    "sequences": [
+      {
+        "completion_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_end",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_grade",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_resource",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_claim"
+        ],
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_d3627552bf2db7e509d936ac",
+            "location": "tests/src/cons/expr/nlhdlr_perspective.c，第443–527行",
+            "source_version": null,
+            "summary": "原案例在相同构造状态上先检测，再分离和检查生成割。"
+          }
+        ],
+        "final_output_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_fixture",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cuts",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_grade"
+        ],
+        "initial_input_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_snapshot",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper"
+        ],
+        "milestones": [
+          {
+            "acceptance_criteria_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_scaffold"
+            ],
+            "component_refs": [
+              {
+                "component_id": "exp_1",
+                "component_kind": "experiment",
+                "paper_id": "paper_1",
+                "step_id": "exp_1.step_1"
+              }
+            ],
+            "depends_on": [],
+            "editable_targets": [
+              "拟生成的任务脚手架及访问清单"
+            ],
+            "evidence": [],
+            "expected_output_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_scaffold"
+            ],
+            "inputs": [
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_snapshot",
+                "description": "受保护原件提供变量、界和接口；仅在任务视图副本中修正说明、隔离答案。",
+                "producer_milestone_id": null,
+                "required_criteria_refs": []
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper",
+                "description": "提供方法说明以核对任务视图中的科学边界。",
+                "producer_milestone_id": null,
+                "required_criteria_refs": []
+              }
+            ],
+            "kind": "repair",
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_scaffold",
+            "objective": "生成修正表达式说明且隔离原答案的任务脚手架。",
+            "operation": "拟从固定源码生成新的 C 脚手架，将任务说明中的 x1*y1 修为实际 x1*x2；保留构造接口，移除目标断言，并核验原测试、隐藏输入和 grader 不在 agent 可读写视图。",
+            "precondition_refs": [],
+            "protocol_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_prepare"
+            ],
+            "purpose": "reference_preparation",
+            "rationale": "原测试注释和直接答案影响任务输入与评分边界。",
+            "source_milestone_refs": [],
+            "target_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+            ]
+          },
+          {
+            "acceptance_criteria_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_env"
+            ],
+            "component_refs": [
+              {
+                "component_id": "exp_1",
+                "component_kind": "experiment",
+                "paper_id": "paper_1",
+                "step_id": "exp_1.step_3"
+              }
+            ],
+            "depends_on": [],
+            "editable_targets": [
+              "拟生成的环境与构建记录"
+            ],
+            "evidence": [],
+            "expected_output_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env"
+            ],
+            "inputs": [
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_snapshot",
+                "description": "固定源码及构建配置供未来目标环境核验。",
+                "producer_milestone_id": null,
+                "required_criteria_refs": []
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper",
+                "description": "核对方法所需处理器路径；不作为构建成功证据。",
+                "producer_milestone_id": null,
+                "required_criteria_refs": []
+              }
+            ],
+            "kind": "verify",
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_env",
+            "objective": "确认固定快照的目标 CPU 构建材料及非跳过分离前提。",
+            "operation": "拟在目标 CPU 环境核对 Criterion、Ipopt、SoPlex、工具链及构建配置，执行未来构建和 Ipopt 可用性探针，记录依赖身份、离线运行条件及 setup 资源。",
+            "precondition_refs": [],
+            "protocol_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_prepare"
+            ],
+            "purpose": "reference_preparation",
+            "rationale": "实际依赖、链接及 Ipopt 可用性是后续检测和割验收的启动条件。",
+            "source_milestone_refs": [],
+            "target_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+            ]
+          },
+          {
+            "acceptance_criteria_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_detect"
+            ],
+            "component_refs": [
+              {
+                "component_id": "exp_1",
+                "component_kind": "experiment",
+                "paper_id": "paper_1",
+                "step_id": "exp_1.step_1"
+              },
+              {
+                "component_id": "exp_1",
+                "component_kind": "experiment",
+                "paper_id": "paper_1",
+                "step_id": "exp_1.step_2"
+              },
+              {
+                "component_id": "eval_1",
+                "component_kind": "evaluation",
+                "paper_id": "paper_1",
+                "step_id": "eval_1.step_1"
+              }
+            ],
+            "depends_on": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_scaffold",
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_env"
+            ],
+            "editable_targets": [
+              "拟新建的检测夹具代码"
+            ],
+            "evidence": [],
+            "expected_output_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_fixture",
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_detect_log"
+            ],
+            "inputs": [
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_scaffold",
+                "description": "以核验后的无答案脚手架构造实际 x1*x2 案例。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_scaffold",
+                "required_criteria_refs": [
+                  "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_scaffold"
+                ]
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env",
+                "description": "使用已核验的本地构建与 Ipopt 环境。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_env",
+                "required_criteria_refs": [
+                  "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_env"
+                ]
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper",
+                "description": "提供共同指标和有效估计的论文依据。",
+                "producer_milestone_id": null,
+                "required_criteria_refs": []
+              }
+            ],
+            "kind": "reproduce",
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect",
+            "objective": "实现并非跳过地检查共同指标及两个关断值的可复用检测夹具。",
+            "operation": "拟实现 C 检测夹具，先取得凸处理器参与信息，再调用 perspective 检测及初始化；按变量身份核验 z1、z2 与关断值 9、0，保存实际非跳过日志。",
+            "precondition_refs": [],
+            "protocol_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_case"
+            ],
+            "purpose": "task_candidate",
+            "rationale": "该夹具固定变量和表达式身份，供后续分离检查直接消费。",
+            "source_milestone_refs": [
+              {
+                "milestone_id": "seq_1.m1",
+                "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+                "sequence_id": "seq_1"
+              }
+            ],
+            "target_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+            ]
+          },
+          {
+            "acceptance_criteria_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_cut"
+            ],
+            "component_refs": [
+              {
+                "component_id": "exp_1",
+                "component_kind": "experiment",
+                "paper_id": "paper_1",
+                "step_id": "exp_1.step_3"
+              },
+              {
+                "component_id": "eval_1",
+                "component_kind": "evaluation",
+                "paper_id": "paper_1",
+                "step_id": "eval_1.step_2"
+              }
+            ],
+            "depends_on": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect"
+            ],
+            "editable_targets": [
+              "拟新建的分离与割检查代码"
+            ],
+            "evidence": [],
+            "expected_output_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cuts",
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cut_log"
+            ],
+            "inputs": [
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_fixture",
+                "description": "直接复用已生成的构造接口和变量身份。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect",
+                "required_criteria_refs": [
+                  "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_detect"
+                ]
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_detect_log",
+                "description": "确认检测阶段确已执行并记录其状态。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect",
+                "required_criteria_refs": []
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env",
+                "description": "继承已核验的 Ipopt 与构建状态。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_env",
+                "required_criteria_refs": [
+                  "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_env"
+                ]
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper",
+                "description": "提供割扩展公式。",
+                "producer_milestone_id": null,
+                "required_criteria_refs": []
+              }
+            ],
+            "kind": "reproduce",
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_cut",
+            "objective": "复用检测夹具并检查固定点生成的两条 perspective 割。",
+            "operation": "拟在固定点初始化凸估计并调用分离；确认 Ipopt 可用、测试未跳过及 SCIP_SEPARATED，按指标身份匹配两行，规范化后检查全部变量系数和右端，保存原始割行。",
+            "precondition_refs": [],
+            "protocol_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_case"
+            ],
+            "purpose": "task_candidate",
+            "rationale": "割检查需要第一步已确定的变量、表达式、界和指标身份。",
+            "source_milestone_refs": [
+              {
+                "milestone_id": "seq_1.m2",
+                "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+                "sequence_id": "seq_1"
+              }
+            ],
+            "target_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+            ]
+          },
+          {
+            "acceptance_criteria_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_grade",
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_resource",
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_claim",
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_end"
+            ],
+            "component_refs": [
+              {
+                "component_id": "eval_1",
+                "component_kind": "evaluation",
+                "paper_id": "paper_1",
+                "step_id": null
+              }
+            ],
+            "depends_on": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_cut"
+            ],
+            "editable_targets": [
+              "拟生成的受保护评分规格、受控错误实现及核验报告"
+            ],
+            "evidence": [],
+            "expected_output_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_grade"
+            ],
+            "inputs": [
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_fixture",
+                "description": "核验第一项必需代码产物。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect",
+                "required_criteria_refs": [
+                  "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_detect"
+                ]
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_detect_log",
+                "description": "核验检测非跳过与实验资源。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_detect",
+                "required_criteria_refs": []
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cuts",
+                "description": "核验第二项必需代码产物。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_cut",
+                "required_criteria_refs": [
+                  "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_cut"
+                ]
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_cut_log",
+                "description": "核验实际割行与实验资源。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_cut",
+                "required_criteria_refs": []
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_scaffold",
+                "description": "核验任务视图与产物谱系。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_scaffold",
+                "required_criteria_refs": [
+                  "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_scaffold"
+                ]
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_env",
+                "description": "核验依赖、构建与 setup 记录。",
+                "producer_milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_env",
+                "required_criteria_refs": [
+                  "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_env"
+                ]
+              },
+              {
+                "artifact_ref": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:a_paper",
+                "description": "独立核对来源公式。",
+                "producer_milestone_id": null,
+                "required_criteria_refs": []
+              }
+            ],
+            "kind": "verify",
+            "milestone_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:m_grade",
+            "objective": "核验两项必需代码产物的端到端谱系、评分稳定性和阶段预算。",
+            "operation": "拟在受保护端实施并运行硬评分，核验正确实现和受控错误实现、有效隐藏案例、重复判定、答案隔离及三个阶段资源；可选地单独探测 f→2f 变体，未通过时保持其待验证状态。汇总实际结果及不一致事实。",
+            "precondition_refs": [],
+            "protocol_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_case"
+            ],
+            "purpose": "reference_preparation",
+            "rationale": "局部断言尚不足以证明受保护评分能检错、重复一致或满足预算。",
+            "source_milestone_refs": [],
+            "target_refs": [
+              "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+            ]
+          }
+        ],
+        "objective": "在同一半连续二次构造上产出可复用检测夹具与依赖它的割检查，并保存独立评分和资源证据。",
+        "protocol_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_prepare",
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_case"
+        ],
+        "rationale": "受保护快照和论文是外部起点；脚手架及环境核验可并行准备，检测先于割检查，最终核验汇合两个代码产物及执行记录。",
+        "sequence_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case",
+        "source_sequence_refs": [
+          {
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "sequence_id": "seq_1"
+          }
+        ],
+        "target_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method"
+        ]
+      }
+    ],
+    "targets": [
+      {
+        "acceptance_criteria_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_claim"
+        ],
+        "claims": [
+          {
+            "evidence": [
+              {
+                "basis": "declared",
+                "evidence_id": "ev_e1223a59338133c5307e7607",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–10、13–15页，Theorem 1、§4.2–4.3",
+                "source_version": "出版社正式版本",
+                "summary": "论文给出关断修正公式、共同指标检测及从其他处理器取得有效估计的条件。"
+              }
+            ],
+            "location": "paper_1，Theorem 1–2、§4.2–4.3，第9–15页",
+            "source_version": "出版社正式版本",
+            "statement": "有效开态线性估计 φ 可按 φ+[f(y0)−φ(y0)](1−z) 扩展；共同指标及其他处理器提供的有效估计是本案例的适用前提。"
+          }
+        ],
+        "component_refs": [
+          {
+            "component_id": "exp_1",
+            "component_kind": "experiment",
+            "paper_id": "paper_1",
+            "step_id": null
+          },
+          {
+            "component_id": "eval_1",
+            "component_kind": "evaluation",
+            "paper_id": "paper_1",
+            "step_id": null
+          }
+        ],
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_e74a00f5e8a747162aa4d7c9",
+            "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+            "source_version": null,
+            "summary": "sepa1 的固定构造案例依次执行结构检测与割检查。"
+          }
+        ],
+        "objective": "核验固定构造案例的共同指标检测、表达式关断值和两条 perspective 割是否符合论文方法。",
+        "protocol_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:p_case"
+        ],
+        "scope": "仅覆盖固定快照中实际解析的 f(x1,x2)=x1²+x1x2+x2²、两组指示变量界和 sepa1 测试点；不覆盖论文性能实验或一般非凸情形。",
+        "scope_change_reason": null,
+        "target_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:t_method",
+        "target_kind": "method_property"
+      }
+    ]
+  },
+  "plan_changes": [
+    {
+      "after_refs": [
+        {
+          "object_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case",
+          "object_kind": "sequence",
+          "sequence_id": null
+        }
+      ],
+      "before_refs": [
+        {
+          "object_id": "seq_1",
+          "object_kind": "sequence",
+          "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+          "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0"
+        }
+      ],
+      "change_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002:new:change_seq",
+      "evidence": [
+        {
+          "basis": "observed",
+          "evidence_id": "ev_d3627552bf2db7e509d936ac",
+          "location": "tests/src/cons/expr/nlhdlr_perspective.c，第443–527行",
+          "source_version": null,
+          "summary": "原案例在相同构造状态上先检测，再分离和检查生成割。"
+        }
+      ],
+      "issue_refs": [
+        "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_doc",
+        "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_isolation",
+        "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_deps",
+        "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_grade",
+        "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_resources"
+      ],
+      "operation": "revise",
+      "reason": "保留原检测夹具与割检查两项科学工作及其状态传递；增设受保护脚手架修正、环境核验、非跳过日志和端到端评分，落实文档偏差、答案隔离、依赖与预算的处理条件。"
+    },
+    {
+      "after_refs": [
+        {
+          "object_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002:new:g_case",
+          "object_kind": "sequence_group",
+          "sequence_id": null
+        }
+      ],
+      "before_refs": [],
+      "change_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002:new:change_group",
+      "evidence": [
+        {
+          "basis": "observed",
+          "evidence_id": "ev_e74a00f5e8a747162aa4d7c9",
+          "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+          "source_version": null,
+          "summary": "sepa1 的固定构造案例依次执行结构检测与割检查。"
+        }
+      ],
+      "issue_refs": [
+        "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_alignment"
+      ],
+      "operation": "add",
+      "reason": "明确所选单条完整序列承担固定 workflow 的唯一必需方法性质目标；这是计划组合关系，不重判上游可行序列计数。"
+    },
+    {
+      "after_refs": [
+        {
+          "object_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_license",
+          "object_kind": "criterion",
+          "sequence_id": null
+        }
+      ],
+      "before_refs": [],
+      "change_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002:new:change_license_gate",
+      "evidence": [],
+      "issue_refs": [
+        "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_license"
+      ],
+      "operation": "add",
+      "reason": "将仍为 review 的许可义务明确列入计划级交接与最终验收，正式决定由 license_gate 作出。"
+    },
+    {
+      "after_refs": [
+        {
+          "object_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:c_alignment",
+          "object_kind": "criterion",
+          "sequence_id": null
+        }
+      ],
+      "before_refs": [],
+      "change_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002:new:change_alignment_gate",
+      "evidence": [],
+      "issue_refs": [
+        "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_alignment"
+      ],
+      "operation": "add",
+      "reason": "将原组件级缺项原因、逐项检查与 0 viable sequences 计数的正式复核列为计划级条件，保留原 review 和决定来源。"
+    }
+  ],
+  "schema_version": "0.1",
+  "summary": "采用 worker:0001 的完整 seq_1 方案，保留检测夹具到割检查的同序列依赖，并建立单序列 all 组和计划级验收。原 sepa1 注释 fail、上游 review 与 0 viable sequences 决定均未改写；feedback-0001 交由 license_gate，feedback-0002 交由 quality_suitability_triage。无基线草稿或撤销对象。依赖、隔离、评分、资源及可选变体仍待未来核验。"
+}

@@ -1,0 +1,30 @@
+{
+  "action": "plan_sequence",
+  "base_milestone_ids": [],
+  "base_plan_ref": null,
+  "base_sequence_ids": [],
+  "expected_progress": "形成覆盖 detection_fixture 与 cut_checks 的序列候选，明确产物依赖、独立验收依据，以及依赖、答案隔离和资源验证的后续安排。",
+  "feedback_ids": [],
+  "input_id": "workflow_2",
+  "instructions": [
+    "以固定上游 seq_1 为范围，规划检测夹具和割系数检查两个相依步骤，明确第一步产物如何供第二步复用，并为两个必需代码产物分别给出输入、输出和验收依据。",
+    "以实际解析的 x1²+x1x2+x2² 为输入定义，记录 sepa1 注释写成 x1*y1 的已确认偏差；由隐含界、凸二次函数和论文割扩展公式独立确定指标、关断值及两条割的检查依据。",
+    "安排确认 Criterion、Ipopt、SoPlex、工具链及构建配置的前置检查；割验收须确认 Ipopt 可用且测试实际执行，并说明按变量身份和规范化割行比较系数、右端及数值容差的验收方法。",
+    "为答案隔离、受控错误实现、隐藏案例、重复评分及 setup、experiment、grading 各阶段资源预算列出责任步骤、所需证据和验收条件。缩放变体保持待验证状态，不预设其可行。",
+    "保留 CPU、纯代码、运行期无登录和无实时服务的约束，以及上游 license review、外部依赖身份与用途待查项；将需要实际构建或运行才能确认的事项列为后续执行义务。"
+  ],
+  "reason": "尚无草稿或局部结果；固定上游 seq_1 已给出两个步骤及依赖，适合先规划完整序列和端到端验收。",
+  "request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:router:0001",
+  "schema_version": "0.1",
+  "selected_result_request_ids": [],
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "source_sequence_refs": [
+    {
+      "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "stop_reason": null,
+  "writable_objects": []
+}

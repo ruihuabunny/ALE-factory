@@ -1,0 +1,45 @@
+{
+  "stage": "reproducibility_analysis",
+  "status": "partial",
+  "started_at": "2026-10-03T06:36:10.673368+00:00",
+  "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr",
+  "total": 1,
+  "runtime": {
+    "output_root": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis",
+    "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory",
+    "model": "gpt-6-sol",
+    "reasoning_effort": "xhigh",
+    "web_search": "live",
+    "timeout_s": 1800,
+    "max_seconds": 7200,
+    "max_calls": 12,
+    "max_rounds": 6,
+    "max_attempts": 2,
+    "max_no_progress": 3,
+    "max_repeated_task": 2,
+    "max_codex_processes": 4,
+    "max_job_workers": 2
+  },
+  "process_limit_source": "runtime",
+  "elapsed_seconds": 2026.6110434329998,
+  "counts": {
+    "stopped": 1
+  },
+  "items": [
+    {
+      "input_id": "workflow_2",
+      "status": "stopped",
+      "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70",
+      "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s",
+      "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-6lx6ijzr/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-x62zmv1s/reproducibility_report.json",
+      "stop_reason": "no_progress",
+      "calls": 5,
+      "rounds": 3,
+      "error": null,
+      "elapsed_seconds": 2026.6093529170003,
+      "started_at": "2026-10-03T06:36:10.673788+00:00",
+      "finished_at": "2026-10-03T07:09:55.987571+00:00"
+    }
+  ],
+  "finished_at": "2026-10-03T07:09:55.988787+00:00"
+}

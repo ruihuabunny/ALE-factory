@@ -1,0 +1,36 @@
+{
+  "analysis_instructions": [],
+  "budget_profile": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/configs/budgets.yaml",
+    "sha256": "d3261e74c57622348e5f7c84752dcb6337cd88060c6b330615969d1c3ee96710"
+  },
+  "commit_sha": "1186233411ce4685375e270633cea7ca82e35c50",
+  "execution_constraints": {
+    "allow_live_service_at_runtime": false,
+    "allow_login_at_runtime": false,
+    "require_code_only": true,
+    "require_cpu_only": true
+  },
+  "input_id": "workflow_2",
+  "schema_version": "0.1",
+  "scope": {
+    "dataset_ids": [],
+    "description": "用人工构造的半连续变量及指示变量表达式，检查结构检测和生成割的系数。",
+    "paper_ids": [
+      "paper_1"
+    ],
+    "scope_id": "quality-suitability-batch-vln79uhp-0004",
+    "workflow_id": "workflow_2"
+  },
+  "selected_source_sequence_ids": [
+    "seq_1"
+  ],
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0002/snapshot/KBestuzheva-SCIP-perspective-cuts-1186233",
+  "source_id": "github:663455244",
+  "upstream_triage": {
+    "decision": "review",
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/triage/quality-suitability-batch-vln79uhp/job-0004/quality-suitability-mm1oaop4/triage_report.json",
+    "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+    "sha256": "2f9bbc72d0d284f691b85cc747c3cfadc4ade58ce5f854f7d2da68523b0e3a9b"
+  }
+}

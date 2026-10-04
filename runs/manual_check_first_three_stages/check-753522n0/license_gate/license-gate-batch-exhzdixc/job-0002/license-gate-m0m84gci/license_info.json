@@ -1,0 +1,425 @@
+{
+  "schema_version": "0.2",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/repo_discovery/candidates/0002/repo_manifest.json",
+  "manifest_sha256": "8d1231a05308d54695689de17fe42252c2bc2822560d9c592275e3de53196811",
+  "workflow_ids": [
+    "workflow_1",
+    "workflow_2"
+  ],
+  "repo_identity": {
+    "source_id": "github:663455244",
+    "repo_url": "https://github.com/KBestuzheva/SCIP-perspective-cuts",
+    "owner": "KBestuzheva",
+    "name": "SCIP-perspective-cuts"
+  },
+  "commit_sha": "1186233411ce4685375e270633cea7ca82e35c50",
+  "repo_licenses": [
+    {
+      "assessment_id": "repo_1",
+      "license_name": "ZIB Academic License",
+      "license_expression": "LicenseRef-ZIB-Academic-License",
+      "selected_expression": "LicenseRef-ZIB-Academic-License",
+      "license_evidence": [
+        {
+          "evidence_id": "repo_zib_terms",
+          "location": "COPYING，第1–26、44–49、63–77行",
+          "summary": "快照包含 ZIB Academic License 原文；第1条将适用对象限定为非商业学术机构成员，第4至5条涉及修改权限及接受条款。",
+          "quote": "This license applies to you only if you are a member of a noncommercial and academic institution",
+          "source_version": null
+        },
+        {
+          "evidence_id": "repo_zib_headers",
+          "location": "src/scip/cons_expr_nlhdlr_perspective.c，第3–12行；tests/src/cons/expr/nlhdlr_perspective.c，第3–12行；Makefile，第3–12行",
+          "summary": "所选流程的核心处理器、构造性测试和测试入口均在文件头声明按 ZIB Academic License 分发，并指向根目录 COPYING。",
+          "quote": "SCIP is distributed under the terms of the ZIB Academic License.",
+          "source_version": null
+        }
+      ],
+      "applicable_scope": {
+        "scope_id": "repo_scope_1",
+        "applicable_scope": "所选流程使用的 SCIP 自有处理器、构造性测试及通用测试入口；不包含单独授权的 CppAD、外部求解器或外部实例。",
+        "locations": [
+          "src/scip/cons_expr_nlhdlr_perspective.c",
+          "tests/src/cons/expr/nlhdlr_perspective.c",
+          "Makefile",
+          "check/check.sh",
+          "check/run.sh"
+        ],
+        "applicable_evidence": [
+          {
+            "evidence_id": "repo_zib_headers",
+            "location": "src/scip/cons_expr_nlhdlr_perspective.c，第3–12行；tests/src/cons/expr/nlhdlr_perspective.c，第3–12行；Makefile，第3–12行",
+            "summary": "所选流程的核心处理器、构造性测试和测试入口均在文件头声明按 ZIB Academic License 分发，并指向根目录 COPYING。",
+            "quote": "SCIP is distributed under the terms of the ZIB Academic License.",
+            "source_version": null
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "scenario": "academic",
+          "action": "modify",
+          "status": "unknown",
+          "reason_summary": "ZIB Academic License 描述学术修改，但许可只适用于非商业学术机构成员；本次使用者资格尚未提供，且内部修改与条款第3至5条的关系需确认。",
+          "evidence": [
+            {
+              "evidence_id": "repo_zib_terms",
+              "location": "COPYING，第1–26、44–49、63–77行",
+              "summary": "快照包含 ZIB Academic License 原文；第1条将适用对象限定为非商业学术机构成员，第4至5条涉及修改权限及接受条款。",
+              "quote": "This license applies to you only if you are a member of a noncommercial and academic institution",
+              "source_version": null
+            }
+          ],
+          "obligations": [],
+          "pending_checks": [
+            "确认实际修改者是否为非商业学术机构成员，并核对拟进行的修改是否符合该许可第3至5条；若将修改成果分发或发表，另行确认相应义务触发条件。"
+          ]
+        }
+      ]
+    },
+    {
+      "assessment_id": "repo_2",
+      "license_name": "Eclipse Public License 1.0",
+      "license_expression": "EPL-1.0",
+      "selected_expression": "EPL-1.0",
+      "license_evidence": [
+        {
+          "evidence_id": "repo_cppad_license",
+          "location": "src/cppad/COPYING，第1–17、51–58、89–129行",
+          "summary": "随快照提供的 CppAD 声明此分发版本采用 EPL 1.0；条款授权制作衍生作品，所读源码分发要求不因单纯内部修改触发。",
+          "quote": "This distribution is under the terms of the Eclipse Public License Version 1.0.",
+          "source_version": null
+        },
+        {
+          "evidence_id": "repo_cppad_use",
+          "location": "CMakeLists.txt，第95–96、145–149行；src/nlpi/exprinterpret_cppad.cpp，第89–90行",
+          "summary": "CMake 将 cppad 设为默认表达式解释器，所选解释器源码包含 CppAD 头文件，证明该第三方范围与默认构建路径相关。",
+          "quote": null,
+          "source_version": null
+        }
+      ],
+      "applicable_scope": {
+        "scope_id": "repo_scope_2",
+        "applicable_scope": "快照内默认表达式解释器路径使用的第三方 CppAD 代码；不覆盖 SCIP 自有代码。",
+        "locations": [
+          "src/cppad",
+          "src/nlpi/exprinterpret_cppad.cpp"
+        ],
+        "applicable_evidence": [
+          {
+            "evidence_id": "repo_cppad_license",
+            "location": "src/cppad/COPYING，第1–17、51–58、89–129行",
+            "summary": "随快照提供的 CppAD 声明此分发版本采用 EPL 1.0；条款授权制作衍生作品，所读源码分发要求不因单纯内部修改触发。",
+            "quote": "This distribution is under the terms of the Eclipse Public License Version 1.0.",
+            "source_version": null
+          },
+          {
+            "evidence_id": "repo_cppad_use",
+            "location": "CMakeLists.txt，第95–96、145–149行；src/nlpi/exprinterpret_cppad.cpp，第89–90行",
+            "summary": "CMake 将 cppad 设为默认表达式解释器，所选解释器源码包含 CppAD 头文件，证明该第三方范围与默认构建路径相关。",
+            "quote": null,
+            "source_version": null
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "scenario": "academic",
+          "action": "modify",
+          "status": "allowed",
+          "reason_summary": "快照中的 CppAD 选择 EPL-1.0 路径；第2条授权制作衍生作品，当前要求的内部修改未触发所读第3条的分发义务。",
+          "evidence": [
+            {
+              "evidence_id": "repo_cppad_license",
+              "location": "src/cppad/COPYING，第1–17、51–58、89–129行",
+              "summary": "随快照提供的 CppAD 声明此分发版本采用 EPL 1.0；条款授权制作衍生作品，所读源码分发要求不因单纯内部修改触发。",
+              "quote": "This distribution is under the terms of the Eclipse Public License Version 1.0.",
+              "source_version": null
+            }
+          ],
+          "obligations": [],
+          "pending_checks": []
+        }
+      ]
+    }
+  ],
+  "papers": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "A computational study of perspective cuts",
+        "url": "https://link.springer.com/article/10.1007/s12532-023-00246-4",
+        "doi": "10.1007/s12532-023-00246-4",
+        "arxiv_id": null,
+        "version": "出版社正式版本",
+        "authors": [
+          "Ksenia Bestuzheva",
+          "Ambros Gleixner",
+          "Stefan Vigerske"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2023
+      },
+      "paper_licenses": [
+        {
+          "assessment_id": "paper_1_license",
+          "license_name": "Creative Commons Attribution 4.0 International",
+          "license_expression": "CC-BY-4.0",
+          "selected_expression": "CC-BY-4.0",
+          "license_evidence": [
+            {
+              "evidence_id": "paper_publisher_license",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，Rights and permissions、About this article",
+              "summary": "出版社正式版本页面声明该文章采用 CC BY 4.0，列出版本记录日期为2023年8月21日，并说明第三方材料若有单独署名排除则不在该许可内。",
+              "quote": "This article is licensed under a Creative Commons Attribution 4.0 International License",
+              "source_version": "Version of record: 21 August 2023"
+            },
+            {
+              "evidence_id": "ccby_legalcode",
+              "location": "https://creativecommons.org/licenses/by/4.0/legalcode.en，§2(a)(1)、§3(a)(1)",
+              "summary": "CC BY 4.0 正式条款允许分享材料；分享时要求保留署名和许可相关信息，并在修改过材料时标明修改。",
+              "quote": null,
+              "source_version": "CC BY 4.0"
+            }
+          ],
+          "applicable_scope": {
+            "scope_id": "paper_scope_1",
+            "applicable_scope": "出版社正式版本的论文正文及未注明排除的文章材料；不覆盖单独注明不属于文章 CC 许可的第三方材料。",
+            "locations": [
+              "https://link.springer.com/article/10.1007/s12532-023-00246-4"
+            ],
+            "applicable_evidence": [
+              {
+                "evidence_id": "paper_publisher_license",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，Rights and permissions、About this article",
+                "summary": "出版社正式版本页面声明该文章采用 CC BY 4.0，列出版本记录日期为2023年8月21日，并说明第三方材料若有单独署名排除则不在该许可内。",
+                "quote": "This article is licensed under a Creative Commons Attribution 4.0 International License",
+                "source_version": "Version of record: 21 August 2023"
+              }
+            ]
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "redistribute",
+              "status": "unknown",
+              "reason_summary": "CC-BY-4.0 允许分享出版社正式版本，且署名及许可信息义务已确定；尚不清楚拟再分发的具体内容是否含单独排除的第三方材料，以及是否经过修改。",
+              "evidence": [
+                {
+                  "evidence_id": "paper_publisher_license",
+                  "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，Rights and permissions、About this article",
+                  "summary": "出版社正式版本页面声明该文章采用 CC BY 4.0，列出版本记录日期为2023年8月21日，并说明第三方材料若有单独署名排除则不在该许可内。",
+                  "quote": "This article is licensed under a Creative Commons Attribution 4.0 International License",
+                  "source_version": "Version of record: 21 August 2023"
+                },
+                {
+                  "evidence_id": "ccby_legalcode",
+                  "location": "https://creativecommons.org/licenses/by/4.0/legalcode.en，§2(a)(1)、§3(a)(1)",
+                  "summary": "CC BY 4.0 正式条款允许分享材料；分享时要求保留署名和许可相关信息，并在修改过材料时标明修改。",
+                  "quote": null,
+                  "source_version": "CC BY 4.0"
+                }
+              ],
+              "obligations": [
+                {
+                  "obligation_id": "paper_1_attribution",
+                  "obligation_type": "attribution",
+                  "trigger_actions": [
+                    "redistribute"
+                  ],
+                  "obligation_trigger": "依据 CC BY 4.0 §3(a)(1)，向公众分享获许可的论文材料时触发。",
+                  "obligation_description": "以合理方式保留作者及指定署名方、版权和免责信息，并在可行时提供论文来源链接。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ccby_legalcode",
+                      "location": "https://creativecommons.org/licenses/by/4.0/legalcode.en，§2(a)(1)、§3(a)(1)",
+                      "summary": "CC BY 4.0 正式条款允许分享材料；分享时要求保留署名和许可相关信息，并在修改过材料时标明修改。",
+                      "quote": null,
+                      "source_version": "CC BY 4.0"
+                    }
+                  ]
+                },
+                {
+                  "obligation_id": "paper_1_license_notice",
+                  "obligation_type": "include_license",
+                  "trigger_actions": [
+                    "redistribute"
+                  ],
+                  "obligation_trigger": "依据 CC BY 4.0 §3(a)(1)，向公众分享获许可的论文材料时触发。",
+                  "obligation_description": "说明分享材料采用 CC BY 4.0，并提供该许可证文本或链接。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ccby_legalcode",
+                      "location": "https://creativecommons.org/licenses/by/4.0/legalcode.en，§2(a)(1)、§3(a)(1)",
+                      "summary": "CC BY 4.0 正式条款允许分享材料；分享时要求保留署名和许可相关信息，并在修改过材料时标明修改。",
+                      "quote": null,
+                      "source_version": "CC BY 4.0"
+                    }
+                  ]
+                }
+              ],
+              "pending_checks": [
+                "确定再分发的具体论文内容，检查其中是否有单独署名排除的第三方材料。",
+                "确认是否再分发改编版本；若有修改，需评估并记录标明修改及保留既有修改说明的义务。"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "MINLPLib",
+        "url": "https://www.minlplib.org/",
+        "persistent_id": null,
+        "version": null
+      },
+      "dataset_licenses": [
+        {
+          "assessment_id": "dataset_1_license",
+          "license_name": "Creative Commons Attribution 4.0 International",
+          "license_expression": "CC-BY-4.0",
+          "selected_expression": "CC-BY-4.0",
+          "license_evidence": [
+            {
+              "evidence_id": "minlplib_site_license",
+              "location": "https://www.minlplib.org/，主页页脚及实例库说明",
+              "summary": "当前 MINLPLib 主页将网站许可标示为 CC BY 4.0，并说明实例库持续更新；该页面未将许可和论文实验时的具体实例快照绑定。",
+              "quote": "License: CC-BY 4.0",
+              "source_version": "主页标示 Last updated: 2026-09-14；Git hash: 9472b011"
+            },
+            {
+              "evidence_id": "minlplib_snapshot_list",
+              "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，第1–3行",
+              "summary": "固定快照的通用清单标示 MINLP_minlplib 有1598项，所列路径指向快照外的压缩 OSiL 实例，未提供实例文件或其版本。",
+              "quote": null,
+              "source_version": null
+            }
+          ],
+          "applicable_scope": {
+            "scope_id": "dataset_scope_1",
+            "applicable_scope": "workflow_1 拟用于实验的 MINLPLib 外部实例；具体论文子集与数据版本尚未固定，当前网站许可对该历史子集的覆盖关系尚未证实。",
+            "locations": [
+              "https://www.minlplib.org/",
+              "check/testset/MINLP_minlplib.test"
+            ],
+            "applicable_evidence": []
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "execute",
+              "status": "unknown",
+              "reason_summary": "当前 MINLPLib 网站标示 CC-BY-4.0，但论文使用的实例版本未确定，不能据此确认目标实例的实验使用权限。",
+              "evidence": [
+                {
+                  "evidence_id": "minlplib_site_license",
+                  "location": "https://www.minlplib.org/，主页页脚及实例库说明",
+                  "summary": "当前 MINLPLib 主页将网站许可标示为 CC BY 4.0，并说明实例库持续更新；该页面未将许可和论文实验时的具体实例快照绑定。",
+                  "quote": "License: CC-BY 4.0",
+                  "source_version": "主页标示 Last updated: 2026-09-14；Git hash: 9472b011"
+                },
+                {
+                  "evidence_id": "minlplib_snapshot_list",
+                  "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，第1–3行",
+                  "summary": "固定快照的通用清单标示 MINLP_minlplib 有1598项，所列路径指向快照外的压缩 OSiL 实例，未提供实例文件或其版本。",
+                  "quote": null,
+                  "source_version": null
+                }
+              ],
+              "obligations": [],
+              "pending_checks": [
+                "取得论文所用 MINLPLib 实例清单、版本及适用于该版本实例文件的许可记录；核对论文1703项与快照通用清单1598项的关系。"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "dataset_id": "data_2",
+      "dataset_identity": {
+        "name": "QPLIB",
+        "url": "https://qplib.zib.de/",
+        "persistent_id": null,
+        "version": null
+      },
+      "dataset_licenses": [
+        {
+          "assessment_id": "dataset_2_license",
+          "license_name": "Creative Commons Attribution 4.0 International",
+          "license_expression": "CC-BY-4.0",
+          "selected_expression": "CC-BY-4.0",
+          "license_evidence": [
+            {
+              "evidence_id": "qplib_site_license",
+              "location": "https://qplib.zib.de/，History and updates（2021年8月30日）及页脚",
+              "summary": "QPLIB 官方网站记载自2021年8月30日起采用 CC BY 4.0，页脚亦声明 QPLIB 采用该许可；网站同时记录后续实例信息更新。",
+              "quote": "QPLIB is now licensed under CC-BY 4.0.",
+              "source_version": null
+            },
+            {
+              "evidence_id": "qplib_snapshot_list",
+              "location": "check/testset/README.md，第33–34行；check/testset/MINLP_qplib.test，第1–3行",
+              "summary": "固定快照另列453项 QPLIB 通用测试清单，实例路径指向快照外的压缩 LP 文件；尚不能确定它与论文所用 MINLPLib 内 QPLIB 子集的关系。",
+              "quote": null,
+              "source_version": null
+            }
+          ],
+          "applicable_scope": {
+            "scope_id": "dataset_scope_2",
+            "applicable_scope": "workflow_1 可能使用的 QPLIB 实例子集；论文所用子集及具体实例版本未固定。",
+            "locations": [
+              "https://qplib.zib.de/",
+              "check/testset/MINLP_qplib.test"
+            ],
+            "applicable_evidence": []
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "execute",
+              "status": "unknown",
+              "reason_summary": "QPLIB 官方网站记载 CC-BY-4.0 授权始于2021年，但尚未确定 workflow_1 使用的具体 QPLIB 子集、文件版本及与 MINLPLib 清单的关系。",
+              "evidence": [
+                {
+                  "evidence_id": "qplib_site_license",
+                  "location": "https://qplib.zib.de/，History and updates（2021年8月30日）及页脚",
+                  "summary": "QPLIB 官方网站记载自2021年8月30日起采用 CC BY 4.0，页脚亦声明 QPLIB 采用该许可；网站同时记录后续实例信息更新。",
+                  "quote": "QPLIB is now licensed under CC-BY 4.0.",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "qplib_snapshot_list",
+                  "location": "check/testset/README.md，第33–34行；check/testset/MINLP_qplib.test，第1–3行",
+                  "summary": "固定快照另列453项 QPLIB 通用测试清单，实例路径指向快照外的压缩 LP 文件；尚不能确定它与论文所用 MINLPLib 内 QPLIB 子集的关系。",
+                  "quote": null,
+                  "source_version": null
+                }
+              ],
+              "obligations": [],
+              "pending_checks": [
+                "确定实际运行的 QPLIB 实例、格式和版本，核对其是否属于论文所用 MINLPLib 子集，并取得对应实例的授权记录。"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "coverage_status": "incomplete",
+  "checked_scope": [
+    "repo_scope_1",
+    "repo_scope_2",
+    "paper_scope_1"
+  ],
+  "pending_checks": [
+    "workflow_1 的外部 MINLPLib 和 QPLIB 实例未固定版本或完整清单；快照通用清单与论文实验规模也未对齐，需调用方补充数据快照和实例对应关系。",
+    "workflow_1 及 workflow_2 的构建或运行涉及 SoPlex、Ipopt 等外部依赖；当前输入没有这些必要材料的独立身份与检查要求，需调用方明确依赖版本、实际使用方式并更新输入或扩展检查范围。",
+    "需确认论文再分发的具体内容、是否含单独排除的第三方材料，以及是否经过修改。",
+    "需确认 ZIB Academic License 所要求的实际使用者机构资格及拟议修改的具体使用方式。"
+  ]
+}

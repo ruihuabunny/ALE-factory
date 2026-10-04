@@ -1,0 +1,389 @@
+{
+  "namespace": "[\"github:663455244\",\"1186233411ce4685375e270633cea7ca82e35c50\",\"quality-suitability-batch-vln79uhp-0004\",\"quality\",\"paper_1\"]",
+  "occurrences": [
+    {
+      "path": "analysis.source_reliability.source_traceability.paper_repo_alignment.evidence[0]",
+      "old_id": "source-paper-code",
+      "new_id": "ev_be178a8a6fea777bda76cdf4",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.source_reliability.source_traceability.paper_repo_alignment.evidence[1]",
+      "old_id": "source-repo-handler",
+      "new_id": "ev_aac4df0f4d1ad3eebf248319",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.source_reliability.source_traceability.dataset_coverage.evidence[0]",
+      "old_id": "synthetic-input",
+      "new_id": "ev_41204afe8dc2582ace4c0210",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.source_reliability.implementation_origin_check.evidence[0]",
+      "old_id": "origin-paper",
+      "new_id": "ev_478d79d30d50c33e0a441cdd",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.source_reliability.implementation_origin_check.evidence[1]",
+      "old_id": "origin-files",
+      "new_id": "ev_583f2c301eb1bc1668273eb5",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].experiment_method[0].specification_check.evidence[0]",
+      "old_id": "exp-input",
+      "new_id": "ev_32314e6c242febe79d0740a5",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].experiment_method[1].specification_check.evidence[0]",
+      "old_id": "exp-detection-test",
+      "new_id": "ev_17ef9a6c41fd30dbb3342294",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].experiment_method[1].specification_check.evidence[1]",
+      "old_id": "exp-detection-handler",
+      "new_id": "ev_6ad24b8a6e3a8550741a6ec6",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].experiment_method[2].specification_check.evidence[0]",
+      "old_id": "exp-separate-test",
+      "new_id": "ev_0f7bf9e12476c965327c3d94",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].experiment_method[2].specification_check.evidence[1]",
+      "old_id": "exp-separate-code",
+      "new_id": "ev_f078e47fb01a5df9bbf4dc2c",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].method_specification.evidence[0]",
+      "old_id": "method-paper",
+      "new_id": "ev_e1223a59338133c5307e7607",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].method_specification.evidence[1]",
+      "old_id": "method-code",
+      "new_id": "ev_98ae90e99669d933a8e8c3a9",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].paper_method_vs_implementation.evidence[0]",
+      "old_id": "paper-method-align",
+      "new_id": "ev_620553d2c602a91880effeb9",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].paper_method_vs_implementation.evidence[1]",
+      "old_id": "code-method-align",
+      "new_id": "ev_303e71769fd88ab780a94cb8",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].paper_method_vs_documentation.evidence[0]",
+      "old_id": "paper-formula-doc",
+      "new_id": "ev_5bba83799607393782f0b570",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].paper_method_vs_documentation.evidence[1]",
+      "old_id": "handler-formula-comment",
+      "new_id": "ev_8a2a2a70e9615456140f0632",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].documentation_vs_implementation.evidence[0]",
+      "old_id": "sepa-comment",
+      "new_id": "ev_62adddc20a96b7bf0577b123",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].documentation_vs_implementation.evidence[1]",
+      "old_id": "sepa-actual-expression",
+      "new_id": "ev_b83ae1ed9da9a1ca43939a57",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].method_rigor.evidence[0]",
+      "old_id": "rigor-theorem",
+      "new_id": "ev_189bc0dc43122cc6df37bb90",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].method_rigor.evidence[1]",
+      "old_id": "rigor-case",
+      "new_id": "ev_97dbc94b6f99eda2aca1fdd7",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].inconsistent_experiment_steps[0].left.evidence[0]",
+      "old_id": "inconsistency-comment",
+      "new_id": "ev_69299c00ca8ede76adbad7ee",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiments[0].inconsistent_experiment_steps[0].right.evidence[0]",
+      "old_id": "inconsistency-code",
+      "new_id": "ev_b6f2f9f7c9b8b0601aa1cfc3",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].evaluation_method[0].specification_check.evidence[0]",
+      "old_id": "eval-detection",
+      "new_id": "ev_094806f85f8a1fa7c8e23cd9",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].evaluation_method[0].evaluation_step_rigor.evidence[0]",
+      "old_id": "eval-detection-rigor",
+      "new_id": "ev_b1ae80334b2623d5cc1301d9",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].evaluation_method[1].specification_check.evidence[0]",
+      "old_id": "eval-cuts",
+      "new_id": "ev_5c29ec4e4acb104e55137141",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].evaluation_method[1].evaluation_step_rigor.evidence[0]",
+      "old_id": "eval-cut-theory",
+      "new_id": "ev_ad818ca2843e53a38de0076d",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].evaluation_method[1].evaluation_step_rigor.evidence[1]",
+      "old_id": "eval-cut-derivation",
+      "new_id": "ev_698c7402b333629b2a94a5fe",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].design_specification.evidence[0]",
+      "old_id": "design-test",
+      "new_id": "ev_1ebcb5885374673e2b7ead85",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].evaluation_consistency.evidence[0]",
+      "old_id": "eval-consistency",
+      "new_id": "ev_2909c4528a6fca0fffca72f5",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].design_rigor.evidence[0]",
+      "old_id": "design-rigor-test",
+      "new_id": "ev_c60a248dd27e3f0613a95e7f",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.evaluations[0].design_rigor.evidence[1]",
+      "old_id": "design-rigor-paper",
+      "new_id": "ev_a2177595699076ca72743c59",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.experiment_evaluation_alignments[0].assessment.evidence[0]",
+      "old_id": "exp-eval-link",
+      "new_id": "ev_5f8313db8aed89c7d14cf44d",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[0].paper_evidence[0]",
+      "old_id": "pc-exp-math-paper",
+      "new_id": "ev_c0ef9c51d1b6a910636fdbbd",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[0].code_evidence[0]",
+      "old_id": "pc-exp-math-code",
+      "new_id": "ev_7bb627db9ebb7b49e87abd45",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[0].assessment.evidence[0]",
+      "old_id": "pc-exp-math-assess",
+      "new_id": "ev_8ea43fb772f1c6196fe376b9",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[1].paper_evidence[0]",
+      "old_id": "pc-exp-algo-paper",
+      "new_id": "ev_8ab7cf2cc0319dbdc14a081c",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[1].code_evidence[0]",
+      "old_id": "pc-exp-algo-code",
+      "new_id": "ev_d281379395d91dfdef9f0bfc",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[1].assessment.evidence[0]",
+      "old_id": "pc-exp-algo-assess",
+      "new_id": "ev_b525f809da4d89443cffda54",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[2].paper_evidence[0]",
+      "old_id": "pc-exp-assumption-paper",
+      "new_id": "ev_06095638a9cceab190791d7c",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[2].code_evidence[0]",
+      "old_id": "pc-exp-assumption-code",
+      "new_id": "ev_83a5d04648cd2b9adadd477f",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[2].assessment.evidence[0]",
+      "old_id": "pc-exp-assumption-assess",
+      "new_id": "ev_1db3599e09aed6e07374c708",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[3].paper_evidence[0]",
+      "old_id": "pc-exp-setup-paper",
+      "new_id": "ev_097b9fd205d09aa5ebb89520",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[3].code_evidence[0]",
+      "old_id": "pc-exp-setup-code",
+      "new_id": "ev_60a08753031a86a695993996",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[3].assessment.evidence[0]",
+      "old_id": "pc-exp-setup-assess",
+      "new_id": "ev_adcd54ba39b062a3235d6eca",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[4].paper_evidence[0]",
+      "old_id": "pc-exp-output-paper",
+      "new_id": "ev_8287122935ba4850856dfec7",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[4].code_evidence[0]",
+      "old_id": "pc-exp-output-code",
+      "new_id": "ev_017fe78304c7e1e1905319d1",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[4].assessment.evidence[0]",
+      "old_id": "pc-exp-output-assess",
+      "new_id": "ev_215f310b715a88e4f807edfa",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[5].paper_evidence[0]",
+      "old_id": "pc-eval-metric-paper",
+      "new_id": "ev_72f15028131cd7f43f9a34cd",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[5].code_evidence[0]",
+      "old_id": "pc-eval-metric-code",
+      "new_id": "ev_e211abf1ff82230c3bcd803d",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[5].assessment.evidence[0]",
+      "old_id": "pc-eval-metric-assess",
+      "new_id": "ev_4ba1b31d80f512c8505e2a85",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[6].assessment.evidence[0]",
+      "old_id": "pc-eval-baseline-na",
+      "new_id": "ev_3f107d14860bf2399f9ac62d",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[7].paper_evidence[0]",
+      "old_id": "pc-eval-truth-paper",
+      "new_id": "ev_60aa715479105a42f828ca50",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[7].code_evidence[0]",
+      "old_id": "pc-eval-truth-code",
+      "new_id": "ev_485ffab2df48ebcde813045e",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[7].assessment.evidence[0]",
+      "old_id": "pc-eval-truth-assess",
+      "new_id": "ev_28b3245c98b8390a306669a5",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[8].paper_evidence[0]",
+      "old_id": "pc-eval-setup-paper",
+      "new_id": "ev_5ff84c56db69354442957600",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[8].code_evidence[0]",
+      "old_id": "pc-eval-setup-code",
+      "new_id": "ev_864e4956814e2e1a22cf5e47",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[8].assessment.evidence[0]",
+      "old_id": "pc-eval-setup-assess",
+      "new_id": "ev_f559b45a23a975145edc17d2",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[9].paper_evidence[0]",
+      "old_id": "pc-eval-output-paper",
+      "new_id": "ev_6d14ed90b4af2e6c501bd6be",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[9].code_evidence[0]",
+      "old_id": "pc-eval-output-code",
+      "new_id": "ev_c1b45bd1373bcfdd74472e3c",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[9].assessment.evidence[0]",
+      "old_id": "pc-eval-output-assess",
+      "new_id": "ev_189f619151bd95ce865e5651",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.checks[10].assessment.evidence[0]",
+      "old_id": "pc-eval-result-na",
+      "new_id": "ev_6601cf7a8e8ba146f755f11a",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.paper_code_alignment.coverage.evidence[0]",
+      "old_id": "pc-coverage",
+      "new_id": "ev_905b1002a257178228fcba7c",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.coverage.evidence[0]",
+      "old_id": "overall-paper",
+      "new_id": "ev_d872ca73b0181d4514338f49",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.coverage.evidence[1]",
+      "old_id": "overall-snapshot",
+      "new_id": "ev_270b317bb81d4c9acec29c6d",
+      "duplicate_of": null
+    }
+  ]
+}

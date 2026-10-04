@@ -1,0 +1,58 @@
+{
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/repo_discovery/candidates/0001/repo_manifest.json",
+  "manifest_sha256": "8ee4ea91ebca517c5bb5760e4d46e6bbdc4744a2f31c9c93264bd657d3079484",
+  "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/license_gate/license-gate-batch-exhzdixc/job-0001/decision.json",
+  "license_decision_sha256": "ad017e2687a1fda16feee97a3db5913934ebc53dafc23e3b623a91ee7adb225b",
+  "source_id": "github:69313892",
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0001/snapshot/osqp-osqp-1572ae0",
+  "scope": {
+    "scope_id": "quality-suitability-batch-vln79uhp-0001",
+    "workflow_id": "workflow_1",
+    "paper_ids": [
+      "paper_1"
+    ],
+    "dataset_ids": [
+      "data_1"
+    ],
+    "description": "用 C 示例选择预置 QP，观察 OSQP 的求解状态和打印信息；其中部分问题名称与论文使用的 Maros–Mészáros 测试集相联系。"
+  },
+  "source_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0001/snapshot/osqp-osqp-1572ae0",
+  "papers_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0001/papers",
+  "paper_materials": [
+    {
+      "manifest_sha256": "8ee4ea91ebca517c5bb5760e4d46e6bbdc4744a2f31c9c93264bd657d3079484",
+      "paper_id": "paper_1",
+      "status": "needs_resolution",
+      "requested_url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+      "resolved_url": null,
+      "requested_version": "2020 年期刊正式版本",
+      "resolved_version": null,
+      "local_path": null,
+      "sha256": null,
+      "retrieved_at": null,
+      "error": null,
+      "pending_checks": [
+        "论文的完整基准实现关系及版本对应仍需核验。",
+        "没有找到可用正文 PDF，可能存在循环链接。"
+      ],
+      "resolution_attempts": [
+        {
+          "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+          "resolved_url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+          "outcome": "page"
+        },
+        {
+          "url": "https://link.springer.com/content/pdf/10.1007/s12532-020-00179-2.pdf",
+          "resolved_url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+          "outcome": "page"
+        },
+        {
+          "url": "https://doi.org/10.1007/s12532-020-00179-2",
+          "resolved_url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+          "outcome": "page"
+        }
+      ]
+    }
+  ]
+}

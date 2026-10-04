@@ -1,0 +1,37 @@
+{
+  "id_namespace": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt/rounds/0001/worker/request.json",
+    "sha256": "3f75eb5f71c93f56ea7506a4c387c2fa4523ebec31930560584c2aa3fb05e53d"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt/rounds/0001/worker/output.json",
+    "sha256": "2e9a52b50fa5bb261fb66ba1e45b9827a14f740bf74b087fea7393c42d025c6d"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "workflow_2",
+    "plan_id": "plan-67ad9bebce2d40a3be4632fa6c635a55",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "基于固定 seq_1 保留检测夹具和割检查两项科学工作及其复用关系；新增任务脚手架修正、依赖核验和端到端评分步骤。固定案例的关断值及两条割有独立静态推导。原注释 fail、上游 review 和资源、评分、隔离及变体的不确定性保持开放；许可和全局决定映射交给 workflow。无草稿对象撤回。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt/rounds/0001/worker/validation.json",
+    "sha256": "1f914c1db42398d37c86e9f96a97851f9db6806411f1ebad051e847cd0d266b4"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001"
+}

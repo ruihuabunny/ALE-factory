@@ -1,0 +1,52 @@
+{
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/repo_discovery/candidates/0002/repo_manifest.json",
+  "manifest_sha256": "8d1231a05308d54695689de17fe42252c2bc2822560d9c592275e3de53196811",
+  "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/license_gate/license-gate-batch-exhzdixc/job-0002/decision.json",
+  "license_decision_sha256": "b3749a8dfcf71e6c37a9fe02cc76270c96896e066d0d07d8273d44799016e572",
+  "source_id": "github:663455244",
+  "commit_sha": "1186233411ce4685375e270633cea7ca82e35c50",
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0002/snapshot/KBestuzheva-SCIP-perspective-cuts-1186233",
+  "scope": {
+    "scope_id": "quality-suitability-batch-vln79uhp-0004",
+    "workflow_id": "workflow_2",
+    "paper_ids": [
+      "paper_1"
+    ],
+    "dataset_ids": [],
+    "description": "用人工构造的半连续变量及指示变量表达式，检查结构检测和生成割的系数。"
+  },
+  "source_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0002/snapshot/KBestuzheva-SCIP-perspective-cuts-1186233",
+  "papers_dir": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0002/papers",
+  "paper_materials": [
+    {
+      "manifest_sha256": "8d1231a05308d54695689de17fe42252c2bc2822560d9c592275e3de53196811",
+      "paper_id": "paper_1",
+      "status": "ready",
+      "requested_url": "https://link.springer.com/article/10.1007/s12532-023-00246-4",
+      "resolved_url": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf",
+      "requested_version": "出版社正式版本",
+      "resolved_version": null,
+      "local_path": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/repo_discovery-2785ev94/0002/papers/8d1231a05308d54695689de17fe42252c2bc2822560d9c592275e3de53196811/paper_1-9b062b54bfb814d875a507488f3fbe40d59bb456fbd75fc3cfbb7352ea3cf02c/e171bf9c4878b5f4b26777378b31a70ec3013b9815ff5e170185419f7c464ee4.pdf",
+      "sha256": "e171bf9c4878b5f4b26777378b31a70ec3013b9815ff5e170185419f7c464ee4",
+      "retrieved_at": "2026-09-28T11:19:06.357489+00:00",
+      "error": null,
+      "pending_checks": [
+        "取得论文实验的完整配置与结果材料，确认本快照覆盖范围。",
+        "普通来源 PDF 不能单凭 URL 或网页元数据核实正文身份及版本。",
+        "仅检查 PDF 文件头；完整可解析性与正文身份仍需后续核验。"
+      ],
+      "resolution_attempts": [
+        {
+          "url": "https://link.springer.com/article/10.1007/s12532-023-00246-4",
+          "resolved_url": "https://link.springer.com/article/10.1007/s12532-023-00246-4",
+          "outcome": "page"
+        },
+        {
+          "url": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf",
+          "resolved_url": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf",
+          "outcome": "pdf"
+        }
+      ]
+    }
+  ]
+}

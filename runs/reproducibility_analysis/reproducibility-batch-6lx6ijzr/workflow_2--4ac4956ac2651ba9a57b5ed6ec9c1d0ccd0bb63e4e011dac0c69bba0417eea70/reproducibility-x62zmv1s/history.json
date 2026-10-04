@@ -1,0 +1,23 @@
+[
+  {
+    "action": "plan_sequence",
+    "made_progress": false,
+    "round": 1,
+    "semantic_key": null,
+    "status": "rejected",
+    "worker_request_id": "plan-90374fa7c0f2442096e8acb52c1cfaaf:worker:0001"
+  },
+  {
+    "action": "plan_sequence",
+    "made_progress": false,
+    "round": 2,
+    "semantic_key": null,
+    "status": "rejected",
+    "worker_request_id": "plan-90374fa7c0f2442096e8acb52c1cfaaf:worker:0002"
+  },
+  {
+    "action": "plan_sequence",
+    "round": 3,
+    "status": "duplicate_task"
+  }
+]
