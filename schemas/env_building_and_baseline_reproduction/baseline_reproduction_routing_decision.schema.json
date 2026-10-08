@@ -1,0 +1,193 @@
+{
+  "$defs": {
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "MilestoneRef": {
+      "additionalProperties": false,
+      "description": "当前计划内的里程碑引用；与 SourceMilestoneRef 的命名空间分开。",
+      "properties": {
+        "sequence_id": {
+          "description": "当前最终 plan.sequences 中的 sequence_id。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "milestone_id": {
+          "description": "在指定最终 sequence 的 milestones 中解析的 milestone_id。",
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "milestone_id"
+      ],
+      "title": "MilestoneRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "一次有界路由建议；不代表执行事实、通过结论或新的权限。\n\nreproduce 推进固定计划，repair 围绕具体问题定向修订；入口不改变\n原 milestone.kind。首轮已有明确问题也可 repair，不强制先运行失败。\ncorrect_result 任务可以只修报告，不要求重新执行科学实验。\n\n四个 worker 各输出一个 BaselineReproductionAttemptResult。finalise\n请求汇总整个固定 stage 范围的最终结果；stop 将控制交回 stage。\n字段中的范围、工作项和指令都是下一步建议，不改写 history 或 context。",
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stage_input_id": {
+      "description": "原样回显整个 stage 的固定输入 ID；不是本次 router request_id 或下一轮 worker input_id。",
+      "minLength": 1,
+      "title": "Stage Input Id",
+      "type": "string"
+    },
+    "reproduction_id": {
+      "description": "原样回显本次 baseline stage 调用的稳定 ID，与 history、各 attempt 和最终结果一致。",
+      "minLength": 1,
+      "title": "Reproduction Id",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "原样回显本次 router 请求 ID，绑定全部冻结材料、授权、预算及控制事实；不充当下一轮 attempt_id。",
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "context_ref": {
+      "$ref": "#/$defs/DocumentRef",
+      "description": "原样回显固定 ReproductionContext 的文档引用及实际哈希；不由 router 重新生成。"
+    },
+    "history_context_ref": {
+      "$ref": "#/$defs/DocumentRef",
+      "description": "原样回显本次完整 BaselineReproductionHistoryContext 的固定引用；首次调用也绑定 latest=null 的真实初始 history。"
+    },
+    "action": {
+      "description": "只选 allowed_actions 中的一项：四种 worker、终局 finalise 或 stop；沿用 finalise 拼写。",
+      "enum": [
+        "reproduce_milestone",
+        "reproduce_sequence",
+        "repair_milestone",
+        "repair_sequence",
+        "finalise",
+        "stop"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "sequence_ids": {
+      "description": "当前 context 中已获授权的原 sequence ID，唯一。milestone 动作恰一个父序列；sequence 动作非空；finalise/stop 为 []。空集不表示全选。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Sequence Ids",
+      "type": "array"
+    },
+    "milestone_refs": {
+      "description": "仅 milestone 动作非空，按 (sequence_id, milestone_id) 唯一且均属于 sequence_ids 中唯一父序列；其他动作为 []。",
+      "items": {
+        "$ref": "#/$defs/MilestoneRef"
+      },
+      "title": "Milestone Refs",
+      "type": "array"
+    },
+    "work_ids": {
+      "description": "当前 history.repair_targets 中选定的唯一 work_id，须与调用范围相容；可为 []，finalise/stop 必须为 []。不接受旧 work_id 或 issue/criterion ID 替代。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Work Ids",
+      "type": "array"
+    },
+    "instructions": {
+      "description": "非 stop 必须非空：给 worker/finaliser 的具体任务、事实/诊断定位、授权范围、保留条件与必要重验；stop 为 []。不输出新的预算或放宽验收要求。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Instructions",
+      "type": "array"
+    },
+    "expected_progress": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "非 stop 必填可核对的预期变化；stop 为 null。不是已完成声明，不以新 ID、措辞变化或生成报告本身冒充实质进展。",
+      "title": "Expected Progress"
+    },
+    "reason": {
+      "description": "简述当前动作与范围的真实依据；停止时说明控制事实、缺口及未闭合事项，不输出长篇推理过程。",
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "stop_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "target_reached",
+            "budget_exhausted",
+            "no_progress",
+            "repeated_attempts",
+            "blocked",
+            "reconcile",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "仅 stop 必须填写当前事实支持的停止理由；其他动作 null。reconcile 交由 stage 先核对状态/账本；所有理由均不直接判定科学复现失败。",
+      "title": "Stop Reason"
+    }
+  },
+  "required": [
+    "stage_input_id",
+    "reproduction_id",
+    "request_id",
+    "context_ref",
+    "history_context_ref",
+    "action",
+    "sequence_ids",
+    "milestone_refs",
+    "work_ids",
+    "instructions",
+    "expected_progress",
+    "reason",
+    "stop_reason"
+  ],
+  "title": "BaselineReproductionRoutingDecision",
+  "type": "object"
+}

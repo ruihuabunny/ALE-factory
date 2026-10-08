@@ -35,6 +35,7 @@ from .env_inspection import EnvInspectionResult
 from .reproduction_attempt import BaselineReproductionAttemptResult
 from .reproduction_context import ReproductionContext
 from .reproduction_history_context import BaselineReproductionHistoryContext
+from .router import BaselineReproductionRoutingDecision
 
 
 _SCHEMA_SUBDIRECTORY = "env_building_and_baseline_reproduction"
@@ -48,6 +49,7 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "baseline_reproduction_attempt_result": BaselineReproductionAttemptResult,
     "baseline_reproduction_history_context": BaselineReproductionHistoryContext,
     "baseline_reproduction_result": BaselineReproductionResult,
+    "baseline_reproduction_routing_decision": BaselineReproductionRoutingDecision
 }
 
 
