@@ -2,7 +2,7 @@
   "$defs": {
     "BuiltEnvironment": {
       "additionalProperties": false,
-      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成一个实验环境；不同备选环境分别构建和记录。",
+      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n默认 Python venv 位于 workspace/repo/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 排除 /.venv/，并核验环境文件未被 Git 跟踪；\n忽略安装内容不意味着省略 manifest、锁文件、重建配方或诊断材料。",
       "properties": {
         "environment_id": {
           "description": "由 runtime 绑定的环境身份；其版本由 output_state_ref 固定。",
@@ -11,7 +11,7 @@
           "type": "string"
         },
         "environment_ref": {
-          "description": "实际环境位置或 runtime 可解析引用；本地相对路径按 workspace 根解析。",
+          "description": "实际实验环境位置或 runtime 可解析引用；本地相对路径按 workspace 根解析，默认 Python venv 为 repo/.venv，对应 <workspace_ref>/repo/.venv；不按 repo 根或 factory cwd 解析，不引用 factory 的控制环境。",
           "minLength": 1,
           "title": "Environment Ref",
           "type": "string"
@@ -42,7 +42,7 @@
         },
         "manifest_ref": {
           "$ref": "#/$defs/DocumentRef",
-          "description": "实际环境清单的固定文件及哈希，不是上游依赖声明文件。"
+          "description": "实际环境清单的固定文件及哈希，记录目标环境位置、基础解释器/管理器、实际依赖和启动配置；不是上游依赖声明文件，不能因 .venv 被忽略而省略。"
         },
         "rebuild_recipe_ref": {
           "anyOf": [
@@ -53,7 +53,7 @@
               "type": "null"
             }
           ],
-          "description": "整理出的实际构建步骤及所需输入；未保存时 null。存在该文件不表示已从干净状态重建验证。"
+          "description": "整理出的实际构建步骤及所需输入，明确目标 repo/cwd、独立环境创建位置和解释器入口；未保存时 null。不依赖 factory 环境或先前 shell 激活，也不假定 .venv 可跨路径直接搬运；存在该文件不表示已从干净状态重建验证。"
         }
       },
       "required": [
@@ -397,22 +397,22 @@
     },
     "EnvInspectionScope": {
       "additionalProperties": false,
-      "description": "调用方提供的固定检查范围；上游报告版本通过 input_id 绑定。\n\nsequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage\n候选 ID 混用。[] 表示尚未选定具体序列，只检查声明的 workflow 范围。",
+      "description": "一次单 repo 检查所服务的 workflow/sequence 范围。\n\nsequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage\n候选 ID 混用。只列出本 repo 所服务的选中序列，不代表该 workflow 的\n其他 repo 已被检查。[] 仅表示本 repo 的声明 workflow 范围。",
       "properties": {
         "source_id": {
-          "description": "沿用仓库 manifest 的来源 ID。",
+          "description": "当前单个 repo 的 RepoManifest 来源 ID；不是整个 workflow 的环境 ID。",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
         },
         "commit_sha": {
-          "description": "本次固定源码快照的 commit。",
+          "description": "该 repo 固定源码版本的 commit；不同 repo 分别绑定，不沿用主 repo 的 commit。",
           "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
           "title": "Commit Sha",
           "type": "string"
         },
         "snapshot_ref": {
-          "description": "调用方提供的快照位置或可解析引用。",
+          "description": "该 repo 对应的只读源码快照或可解析引用；相对文件路径以这个快照为基准。",
           "minLength": 1,
           "title": "Snapshot Ref",
           "type": "string"
@@ -424,7 +424,7 @@
           "type": "string"
         },
         "sequence_ids": {
-          "description": "显式选择的最终 plan 序列 ID；[] 不自动表示全选。",
+          "description": "本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -452,7 +452,7 @@
     },
     "EnvReadinessAssessment": {
       "additionalProperties": false,
-      "description": "交付状态对一个目标范围的环境就绪判断，不是 baseline 复现结论。\n\n判断针对 EnvBuildResult.output_state_ref。检查过期、必要条件未确认\n或证据不足时保留 unknown；已确认必要条件不满足时为 not_ready。\n缺少目标范围的检查不能通过缩小 reason 中的文字范围来获得 ready。",
+      "description": "当前 repo 的交付状态对一个目标范围的就绪判断。\n\n判断针对 EnvBuildResult.output_state_ref。检查过期、必要条件未确认\n或证据不足时保留 unknown；已确认必要条件不满足时为 not_ready。\n缺少目标范围的检查不能通过缩小 reason 中的文字范围来获得 ready。\nready 只证明该范围在当前 repo 的环境能力，不能代表其他 repo 或\n整个 workflow 已就绪；workflow 汇总还需全部必需 repo 的实际记录。",
       "properties": {
         "sequence_id": {
           "anyOf": [
@@ -504,7 +504,7 @@
     },
     "EnvRuntimeEntrypoint": {
       "additionalProperties": false,
-      "description": "已定位的运行入口，使后续执行明确使用实际构建的环境。\n\nargv_prefix 是实际参数数组，例如 ['/abs/env/bin/python']，或\n['conda', 'run', '--prefix', '/abs/env', 'python']。调用方在数组末尾\n附加脚本与参数；不对数组元素再次进行 shell 展开。需要的环境配置\n由 BuiltEnvironment.manifest_ref 记录，不假设先前 shell 激活仍有效。",
+      "description": "已定位的运行入口，使后续执行明确使用实际构建的环境。\n\nargv_prefix 是实际参数数组，例如 ['/abs/workspace/repo/.venv/bin/python']，或\n['conda', 'run', '--prefix', '/abs/env', 'python']。调用方在数组末尾\n附加脚本与参数；不对数组元素再次进行 shell 展开。需要的环境配置\n由 BuiltEnvironment.manifest_ref 记录，不假设先前 shell 激活仍有效。",
       "properties": {
         "name": {
           "description": "本环境内唯一的入口名称，如 python、Rscript、julia、solver。",
@@ -513,7 +513,7 @@
           "type": "string"
         },
         "argv_prefix": {
-          "description": "实际可解析的执行入口及必要前缀参数；不是拟安装的软件名称。",
+          "description": "实际绑定的实验环境执行入口及必要前缀参数；默认 WSL/Linux venv 使用 <workspace绝对路径>/repo/.venv/bin/python，不依赖 factory 的 Python/pip 或先前 shell 激活。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -523,7 +523,7 @@
           "type": "array"
         },
         "working_directory": {
-          "description": "该入口已检查的默认工作目录，相对于 workspace 根，例如 repo；实验可另行明确 cwd。",
+          "description": "该入口已检查的默认执行目录，相对于 workspace 根；repo 根为 repo，子目录如 repo/examples。与环境目录 repo/.venv 分开记录，不按 ALE-factory 启动目录解析；实验可另行明确 cwd。",
           "minLength": 1,
           "title": "Working Directory",
           "type": "string"
@@ -739,7 +739,7 @@
     },
     "scope": {
       "$ref": "#/$defs/EnvInspectionScope",
-      "description": "沿用所引用 inspection 的固定范围，不由构建 agent 扩大或缩小。"
+      "description": "沿用单 repo inspection 的固定来源版本与目标范围，不由构建 agent 扩大或缩小。"
     },
     "workspace": {
       "anyOf": [
@@ -750,7 +750,7 @@
           "type": "null"
         }
       ],
-      "description": "实际绑定的可写工作区；创建/绑定前失败才为 null。"
+      "description": "仅属于当前 repo 版本的独立可写工作区；source_* 匹配 scope；不同 repo 不共享 workspace_id/目录；创建/绑定前失败才为 null。"
     },
     "input_state_ref": {
       "anyOf": [
@@ -815,7 +815,7 @@
           "type": "null"
         }
       ],
-      "description": "结束状态中已采集的实际环境；未形成可引用记录时 null，不以目标依赖声明替代。"
+      "description": "当前 repo/workspace 结束状态中实际采集的独立环境；默认 repo/.venv。未形成可引用记录时 null，不借用其他 repo 的 environment/解释器。"
     },
     "checks": {
       "description": "已执行及明确未执行的检查记录；保留失败与未知，不只保存 pass。",
@@ -826,7 +826,7 @@
       "type": "array"
     },
     "readiness": {
-      "description": "本次目标范围的就绪判断；正常、失败和超时结果都保留已知结论与未知项。",
+      "description": "当前 repo 对其目标范围的就绪判断；不代表 workflow 全部 repo 已就绪；正常、失败和超时都保留已知结论与未知项。",
       "items": {
         "$ref": "#/$defs/EnvReadinessAssessment"
       },

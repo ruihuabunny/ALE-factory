@@ -18,13 +18,13 @@ import json
 
 from pydantic import BaseModel
 
-from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildResult
+from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import (
     BaselineReproductionHistoryContext, ReproductionAttemptRecord,
 )
 from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
-from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult
+from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from .common import ResultT, WorkerAction, json_value, validate_call_files, strict_json_loads, contract_data
@@ -38,6 +38,7 @@ from ...models.env_building_and_baseline_reproduction.reproduction_common import
     ReproductionArtifact, CriterionEvaluationResult, ReproductionRecordRef,
 )
 from .common import DocumentReader, ManifestIssue, ManifestValidationError, raise_issues
+from .repo_environment_semantics import validate_workflow_build_context
 
 
 def validate_reproduction_context_projection(
@@ -231,6 +232,63 @@ def make_build_output_check(
             output_check(result)
 
     return check
+
+
+def make_workflow_build_output_check(
+    inspection: WorkflowEnvInspectionResult | Mapping[str, Any], *,
+    inspection_ref: DocumentRef,
+    output_check: Callable[[WorkflowEnvBuildResult], None] | None = None,
+) -> Callable[[WorkflowEnvBuildResult], None]:
+    """Freeze the workflow's full repo selection and keep each inspection local.
+
+    Use with make_output_validator(WorkflowEnvBuildResult, ...). The fixed
+    workflow inspection must already have been byte-verified by the caller.
+    """
+    fixed = WorkflowEnvInspectionResult.model_validate(contract_data(WorkflowEnvInspectionResult, inspection))
+    reference = DocumentRef.model_validate(contract_data(DocumentRef, inspection_ref))
+    semantics.validate_result_semantics(fixed)
+
+    def check(result: WorkflowEnvBuildResult) -> None:
+        semantics.validate_result_semantics(result)
+        if result.inspection_ref != reference:
+            raise ValueError("Workflow build uses another fixed inspection document.")
+        validate_workflow_build_context(result, fixed)
+        if output_check is not None:
+            output_check(result)
+
+    return check
+
+
+def validate_workflow_environment_documents(
+    result: WorkflowEnvInspectionResult | WorkflowEnvBuildResult, *,
+    read_document: DocumentReader,
+) -> None:
+    """Verify workflow/atomic report bytes, copies and repo-local references.
+
+    This checks saved report documents, not a live installation or interpreter.
+    Existing manifest/state/material validation and runtime output checks remain
+    necessary before executing or reusing the recorded environments.
+    """
+    if isinstance(result, WorkflowEnvBuildResult):
+        candidate = WorkflowEnvBuildResult.model_validate(contract_data(WorkflowEnvBuildResult, result))
+        inspection = WorkflowEnvInspectionResult.model_validate(
+            strict_json_loads(read_verified(candidate.inspection_ref, read_document)))
+        semantics.validate_result_semantics(inspection)
+        semantics.validate_result_semantics(candidate)
+        validate_workflow_build_context(candidate, inspection)
+        for record in candidate.builds:
+            saved = EnvBuildResult.model_validate(strict_json_loads(read_verified(record.build_ref, read_document)))
+            if saved != record.result:
+                raise ValueError("Embedded repo build differs from its fixed build document.")
+    elif isinstance(result, WorkflowEnvInspectionResult):
+        inspection = WorkflowEnvInspectionResult.model_validate(contract_data(WorkflowEnvInspectionResult, result))
+        semantics.validate_result_semantics(inspection)
+    else:
+        raise TypeError("Expected a workflow environment inspection/build result.")
+    for record in inspection.inspections:
+        saved = EnvInspectionResult.model_validate(strict_json_loads(read_verified(record.inspection_ref, read_document)))
+        if saved != record.result:
+            raise ValueError("Embedded repo inspection differs from its fixed inspection document.")
 
 
 def make_reproduction_output_check(
@@ -596,6 +654,7 @@ __all__ = [
     "prepare_finalisation_call", "make_routing_output_check", "make_output_validator",
     "make_manifest_output_check",
     "make_build_output_check", "make_reproduction_output_check", "make_finalisation_output_check",
+    "make_workflow_build_output_check", "validate_workflow_environment_documents",
     "prepare_baseline_call", "validate_baseline_documents",
     "DocumentReader", "ManifestIssue", "ManifestValidationError", "read_verified",
     "validate_directory_manifest", "validate_workspace_state", "validate_manifest_references",

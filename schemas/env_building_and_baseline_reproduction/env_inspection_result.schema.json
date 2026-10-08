@@ -85,22 +85,22 @@
     },
     "EnvInspectionScope": {
       "additionalProperties": false,
-      "description": "调用方提供的固定检查范围；上游报告版本通过 input_id 绑定。\n\nsequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage\n候选 ID 混用。[] 表示尚未选定具体序列，只检查声明的 workflow 范围。",
+      "description": "一次单 repo 检查所服务的 workflow/sequence 范围。\n\nsequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage\n候选 ID 混用。只列出本 repo 所服务的选中序列，不代表该 workflow 的\n其他 repo 已被检查。[] 仅表示本 repo 的声明 workflow 范围。",
       "properties": {
         "source_id": {
-          "description": "沿用仓库 manifest 的来源 ID。",
+          "description": "当前单个 repo 的 RepoManifest 来源 ID；不是整个 workflow 的环境 ID。",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
         },
         "commit_sha": {
-          "description": "本次固定源码快照的 commit。",
+          "description": "该 repo 固定源码版本的 commit；不同 repo 分别绑定，不沿用主 repo 的 commit。",
           "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
           "title": "Commit Sha",
           "type": "string"
         },
         "snapshot_ref": {
-          "description": "调用方提供的快照位置或可解析引用。",
+          "description": "该 repo 对应的只读源码快照或可解析引用；相对文件路径以这个快照为基准。",
           "minLength": 1,
           "title": "Snapshot Ref",
           "type": "string"
@@ -112,7 +112,7 @@
           "type": "string"
         },
         "sequence_ids": {
-          "description": "显式选择的最终 plan 序列 ID；[] 不自动表示全选。",
+          "description": "本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -483,7 +483,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "一次固定输入下的静态环境检查结果。\n\n所有列表显式提供；[] 只说明本轮未记录条目，不证明仓库没有依赖、\n没有安装步骤或不存在问题。summary 说明结果及限制，不替代结构字段。\n即使 inspection_status=complete，也仍需实际依赖解析、构建和验证。",
+  "description": "一次固定输入下，对单个 repo 版本的静态环境检查结果。\n\n所有列表显式提供；[] 只说明本轮未记录条目，不证明仓库没有依赖、\n没有安装步骤或不存在问题。summary 说明结果及限制，不替代结构字段。\n即使 inspection_status=complete，也仍需实际依赖解析、构建和验证，\n并且不能据此宣称同一 workflow 的其他 repo 或整个 workflow 已就绪。",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -499,7 +499,7 @@
     },
     "scope": {
       "$ref": "#/$defs/EnvInspectionScope",
-      "description": "沿用本次调用的来源与检查范围。"
+      "description": "沿用本次单 repo 调用的来源版本与 workflow/sequence 范围。"
     },
     "inspection_status": {
       "description": "complete 为约定静态范围完成；partial 为部分完成；blocked 为无法开展实质检查。",
@@ -520,7 +520,7 @@
       "type": "array"
     },
     "requirements": {
-      "description": "有依据的相关需求和约束，不是解析后的安装结果。",
+      "description": "仅属于当前 repo 范围的需求和约束，不混入其他 repo 的安装需求，也不是解析后的安装结果。",
       "items": {
         "$ref": "#/$defs/EnvRequirement"
       },
@@ -528,7 +528,7 @@
       "type": "array"
     },
     "setup_instructions": {
-      "description": "按安装方案区分的原始构建说明。",
+      "description": "当前 repo 按安装方案区分的原始说明；recipe_id/source_ids 仅在本结果内解析。",
       "items": {
         "$ref": "#/$defs/EnvSetupInstruction"
       },

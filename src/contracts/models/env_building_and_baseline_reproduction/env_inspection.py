@@ -10,6 +10,13 @@ lockfile、Conda environment、Dockerfile、构建脚本、CI 和安装文档。
 文件名只是线索；ecosystem 保持开放，不把研究仓库限定为 Python。
 完整依赖文件保留在 snapshot，通过 sources 引用；无需展开整个 lockfile。
 
+环境检查以 repo 为单位：一份 EnvInspectionResult 只检查一个固定 repo
+版本。同一 workflow 可依赖多个 repo，分别调用检查 agent；不能把不同
+repo 的 requirements、recipe 或 source ID 拼成一个安装目录。
+WorkflowEnvInspectionResult 由 stage 汇总逐 repo 的固定结果，并保留每条
+sequence 所需的全部 repo。跨 repo 的版本差异不自动构成依赖冲突；如果
+它们必须在同一 Python 进程内导入，仍需单独说明真实的兼容性要求。
+
 语义约定（后续由独立 validation 模块检查，不在模型中写 validator）：
 - scope 与 input_id 必须匹配调用方冻结的输入，不能由 agent 改写来源。
 - 各目录 ID 分别唯一，source/requirement 引用必须可解析。
@@ -36,6 +43,7 @@ from ..quality_suitability_triage.common import (
     GitCommitSha,
     NonEmptyStr,
 )
+from ..reproducibility_analysis.common import DocumentRef
 
 
 EnvInspectionStatus = Literal["complete", "partial", "blocked"]
@@ -57,19 +65,30 @@ EnvIssueKind = Literal[
 ]
 
 
-class EnvInspectionScope(ContractModel):
-    """调用方提供的固定检查范围；上游报告版本通过 input_id 绑定。
+class EnvRepositoryRef(ContractModel):
+    """调用方冻结的一个 repo 版本；三元组共同限定其环境构建身份。
 
-    sequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage
-    候选 ID 混用。[] 表示尚未选定具体序列，只检查声明的 workflow 范围。
+    source_id 沿用 RepoManifest，不用 workflow_id、repo 名称或目录名替代。
+    同一 repo 的不同 commit/snapshot 是不同构建目标，不能共享可写环境。
+    只记录已经解析并获准使用的真实来源，不由检查 agent 发现后自行注册。
     """
 
-    source_id: NonEmptyStr = Field(description="沿用仓库 manifest 的来源 ID。")
-    commit_sha: GitCommitSha = Field(description="本次固定源码快照的 commit。")
-    snapshot_ref: NonEmptyStr = Field(description="调用方提供的快照位置或可解析引用。")
+    source_id: NonEmptyStr = Field(description="当前单个 repo 的 RepoManifest 来源 ID；不是整个 workflow 的环境 ID。")
+    commit_sha: GitCommitSha = Field(description="该 repo 固定源码版本的 commit；不同 repo 分别绑定，不沿用主 repo 的 commit。")
+    snapshot_ref: NonEmptyStr = Field(description="该 repo 对应的只读源码快照或可解析引用；相对文件路径以这个快照为基准。")
+
+
+class EnvInspectionScope(EnvRepositoryRef):
+    """一次单 repo 检查所服务的 workflow/sequence 范围。
+
+    sequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage
+    候选 ID 混用。只列出本 repo 所服务的选中序列，不代表该 workflow 的
+    其他 repo 已被检查。[] 仅表示本 repo 的声明 workflow 范围。
+    """
+
     workflow_id: NonEmptyStr = Field(description="沿用上游选定的 workflow_id；由 input_id 消歧。")
     sequence_ids: list[NonEmptyStr] = Field(
-        description="显式选择的最终 plan 序列 ID；[] 不自动表示全选。",
+        description="本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
     )
     inspection_scope: NonEmptyStr = Field(
         description="调用方声明的检查范围，如实验入口、子目录与相关构建用途。",
@@ -199,31 +218,74 @@ class EnvInspectionIssue(ContractModel):
 
 
 class EnvInspectionResult(ContractModel):
-    """一次固定输入下的静态环境检查结果。
+    """一次固定输入下，对单个 repo 版本的静态环境检查结果。
 
     所有列表显式提供；[] 只说明本轮未记录条目，不证明仓库没有依赖、
     没有安装步骤或不存在问题。summary 说明结果及限制，不替代结构字段。
-    即使 inspection_status=complete，也仍需实际依赖解析、构建和验证。
+    即使 inspection_status=complete，也仍需实际依赖解析、构建和验证，
+    并且不能据此宣称同一 workflow 的其他 repo 或整个 workflow 已就绪。
     """
 
     schema_version: Literal["0.1"] = "0.1"
     input_id: NonEmptyStr = Field(
         description="沿用调用方的固定输入 ID，绑定上游报告/计划版本及执行约束；不重新生成。",
     )
-    scope: EnvInspectionScope = Field(description="沿用本次调用的来源与检查范围。")
+    scope: EnvInspectionScope = Field(description="沿用本次单 repo 调用的来源版本与 workflow/sequence 范围。")
     inspection_status: EnvInspectionStatus = Field(
         description="complete 为约定静态范围完成；partial 为部分完成；blocked 为无法开展实质检查。",
     )
     sources: list[EnvSource] = Field(description="本次定位的环境文件及其实际读取范围。")
-    requirements: list[EnvRequirement] = Field(description="有依据的相关需求和约束，不是解析后的安装结果。")
-    setup_instructions: list[EnvSetupInstruction] = Field(description="按安装方案区分的原始构建说明。")
+    requirements: list[EnvRequirement] = Field(description="仅属于当前 repo 范围的需求和约束，不混入其他 repo 的安装需求，也不是解析后的安装结果。")
+    setup_instructions: list[EnvSetupInstruction] = Field(description="当前 repo 按安装方案区分的原始说明；recipe_id/source_ids 仅在本结果内解析。")
     issues: list[EnvInspectionIssue] = Field(description="未解决的缺口、冲突和检查限制；无已知问题时显式 []。")
     summary: NonEmptyStr = Field(description="概括检查发现及未覆盖范围，不宣称环境构建或复现成功。")
+
+
+class SequenceRepositoryBinding(ContractModel):
+    """调用方冻结的一个目标范围所必需的全部 repo 环境。
+
+    不由 agent 减少依赖以取得 ready。同一 repo 可服务多个 sequence，
+    在各绑定中引用相同来源三元组，stage 可复用其独立环境。
+    workflow 未选具体 sequence 时仅允许一条 sequence_id=null 的绑定。
+    """
+
+    sequence_id: NonEmptyStr | None = Field(description="最终 plan 的选中 sequence ID；仅 workflow 的 sequence_ids=[] 时为 null。")
+    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="该范围全部必需的 repo 版本；按三元组去重，不因检查/构建缺失而删除。")
+
+
+class RepositoryInspectionRecord(ContractModel):
+    """一份已保存的单 repo 检查结果及其原文档引用，由 stage 汇总。"""
+
+    inspection_ref: DocumentRef = Field(description="该单 repo EnvInspectionResult 的固定文件及实际字节哈希。")
+    result: EnvInspectionResult = Field(description="引用文档的完整结构内容；不能只保留成功结果或重新编排局部 ID。")
+
+
+class WorkflowEnvInspectionResult(ContractModel):
+    """workflow 的 repo 环境目录；由 stage 汇总，不由单 repo agent 输出。
+
+    repositories 与 sequence_repository_bindings 来自固定输入；inspections
+    仅保留实际得到的单 repo 结果，遗漏项仍留在固定目录中。相同 source_id
+    但不同 commit/snapshot 的目标分别记录。每个 repo 的局部 source、
+    requirement、recipe 和 issue ID 只在其自己的结果内解析。
+    complete 要求固定目录中的全部 repo 检查 complete；否则如实保留
+    partial/blocked 及缺口，不把没有冲突的多个独立环境强行合并。
+    """
+
+    schema_version: Literal["0.1"] = "0.1"
+    input_id: NonEmptyStr = Field(description="固定 workflow 环境输入的 ID；各单 repo 调用使用独立 input_id。")
+    workflow_id: NonEmptyStr = Field(description="固定 workflow ID；与 input_id 一起消歧。")
+    sequence_ids: list[NonEmptyStr] = Field(description="本次 workflow 选中的完整最终 plan 序列 ID；[] 表示 workflow 范围。")
+    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="固定的全部必需 repo 版本；检查缺失、失败或被阻塞时仍保留。")
+    sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="每个选中目标范围对应的完整 repo 环境需求，恰好覆盖 sequence_ids 或唯一 null 范围。")
+    inspections: list[RepositoryInspectionRecord] = Field(description="实际可用的逐 repo 固定检查记录；每个来源三元组至多一条，不混入历史重试。")
+    inspection_status: EnvInspectionStatus = Field(description="全部必需 repo complete 才为 complete；有可用但未完成范围为 partial，均未取得实质检查为 blocked。")
+    summary: NonEmptyStr = Field(description="说明逐 repo 覆盖、未取得记录的来源与原因，以及跨 repo 配合所需的后续确认。")
 
 
 __all__ = [
     "EnvInspectionStatus", "EnvSourceKind", "EnvRequirementKind",
     "EnvRequirementRole", "EnvRequirementBasis", "EnvIssueKind",
-    "EnvInspectionScope", "EnvSource", "EnvRequirement",
+    "EnvRepositoryRef", "EnvInspectionScope", "EnvSource", "EnvRequirement",
     "EnvSetupInstruction", "EnvInspectionIssue", "EnvInspectionResult",
+    "SequenceRepositoryBinding", "RepositoryInspectionRecord", "WorkflowEnvInspectionResult",
 ]

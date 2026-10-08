@@ -19,8 +19,8 @@ from pydantic import BaseModel
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import (
     BaselineReproductionResult, ReproductionAssessment,
 )
-from ...models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult
-from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult
+from ...models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
+from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import (
     BaselineReproductionAttemptResult, ReproductionAttemptAssessment,
 )
@@ -136,8 +136,8 @@ def validate_record_integrity(result: BaseModel) -> None:
             index(value.runtimes, "name", path + ".runtimes")
             for runtime in value.runtimes:
                 relative_path(runtime.working_directory, path + ".runtimes.working_directory", root=True)
-            # environment_ref and argv_prefix can be runtime/container references.
-            # They are resolved by runtime; do not force host paths or a venv name.
+            # Non-venv managers may use runtime/container references. The repo
+            # environment validator separately binds local venvs to repo/.venv.
 
 
 def _workspace_states(result: Any, *, final: bool = False) -> None:
@@ -173,7 +173,9 @@ def validate_inspection_result(result: EnvInspectionResult) -> None:
 
 
 def validate_build_result(result: EnvBuildResult) -> None:
+    from .repo_environment_semantics import validate_repo_environment
     _workspace_states(result)
+    validate_repo_environment(result)
     unique(result.scope.sequence_ids, "scope.sequence_ids")
     checks = index(result.checks, "check_id", "checks")
     index(result.changes, "change_id", "changes")
@@ -376,6 +378,12 @@ def validate_result_semantics(result: BaseModel) -> None:
         validate_inspection_result(result)
     elif isinstance(result, EnvBuildResult):
         validate_build_result(result)
+    elif isinstance(result, WorkflowEnvInspectionResult):
+        from .repo_environment_semantics import validate_workflow_inspection_result
+        validate_workflow_inspection_result(result)
+    elif isinstance(result, WorkflowEnvBuildResult):
+        from .repo_environment_semantics import validate_workflow_build_result
+        validate_workflow_build_result(result)
     elif isinstance(result, BaselineReproductionRoutingDecision):
         validate_routing_shape(result)
     elif isinstance(result, (BaselineReproductionAttemptResult, BaselineReproductionResult)):

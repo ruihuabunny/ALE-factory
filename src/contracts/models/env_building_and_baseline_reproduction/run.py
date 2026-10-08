@@ -30,8 +30,8 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from .baseline_reproduction import BaselineReproductionResult
-from .env_build import EnvBuildResult
-from .env_inspection import EnvInspectionResult
+from .env_build import EnvBuildResult, WorkflowEnvBuildResult
+from .env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
 from .reproduction_attempt import BaselineReproductionAttemptResult
 from .reproduction_context import ReproductionContext
 from .reproduction_history_context import BaselineReproductionHistoryContext
@@ -46,6 +46,8 @@ _SCHEMA_SUBDIRECTORY = "env_building_and_baseline_reproduction"
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "env_inspection_result": EnvInspectionResult,
     "env_build_result": EnvBuildResult,
+    "workflow_env_inspection_result": WorkflowEnvInspectionResult,
+    "workflow_env_build_result": WorkflowEnvBuildResult,
     "reproduction_context": ReproductionContext,
     "baseline_reproduction_attempt_result": BaselineReproductionAttemptResult,
     "baseline_reproduction_history_context": BaselineReproductionHistoryContext,
