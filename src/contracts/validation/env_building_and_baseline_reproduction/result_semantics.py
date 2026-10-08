@@ -1,0 +1,622 @@
+"""Pure semantic checks for baseline inputs and results.
+
+These checks establish internal consistency and necessary evidence conditions.
+They do not execute commands, infer truth from prose, enforce a sandbox, or
+certify the applicability of an old measurement to a changed environment.
+semantics.py exposes these rules; run.py composes them with fixed input bindings
+and optional runtime/material checks. No agent or runtime imports belong here.
+"""
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Mapping, Sequence
+from pathlib import PurePosixPath, PureWindowsPath
+from typing import Any
+
+from pydantic import BaseModel
+
+from ...models.env_building_and_baseline_reproduction.baseline_reproduction import (
+    BaselineReproductionResult, ReproductionAssessment,
+)
+from ...models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult
+from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult
+from ...models.env_building_and_baseline_reproduction.reproduction_attempt import (
+    BaselineReproductionAttemptResult, ReproductionAttemptAssessment,
+)
+from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
+from ...models.env_building_and_baseline_reproduction.reproduction_history_context import BaselineReproductionHistoryContext
+from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
+from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
+from ...models.quality_suitability_triage.common import CheckResult, EvidenceRef
+from ...models.workspace import WorkspaceStateRef
+
+
+def require(condition: Any, path: str, message: str) -> None:
+    if not condition:
+        raise ValueError(f"{path}: {message}")
+
+
+def index(items: Sequence[Any], key: str, path: str) -> dict[str, Any]:
+    result = {}
+    for item in items:
+        identifier = getattr(item, key)
+        require(identifier not in result, path, f"duplicate {key} {identifier!r}")
+        result[identifier] = item
+    return result
+
+
+def unique(items: Sequence[Any], path: str) -> None:
+    require(len(items) == len(set(items)), path, "duplicate references")
+
+
+def references(items: Sequence[str], catalog: Mapping[str, Any] | set[str], path: str) -> None:
+    unique(items, path)
+    missing = set(items) - set(catalog)
+    require(not missing, path, f"unknown references {sorted(missing)}")
+
+
+def relative_path(value: str, path: str, *, root: bool = False) -> None:
+    """Lexical validation only; runtime must check real paths and links."""
+    parts = value.replace("\\", "/").split("/")
+    require(bool(value) and "\x00" not in value and not PurePosixPath(value).is_absolute()
+            and not PureWindowsPath(value).drive and not value.startswith("\\")
+            and ".." not in parts, path, "must stay relative to the declared root")
+    require(root or value not in {".", "./"}, path, "must identify a file/path below the root")
+
+
+def pointer_tokens(pointer: str, path: str) -> list[str]:
+    require(pointer == "" or pointer.startswith("/"), path, "must be a JSON Pointer")
+    require(re.search(r"~(?![01])", pointer) is None, path, "invalid JSON Pointer escape")
+    return [] if pointer == "" else [part.replace("~1", "/").replace("~0", "~")
+                                  for part in pointer[1:].split("/")]
+
+
+def resolve_pointer(document: Any, pointer: str, path: str) -> Any:
+    value = document
+    for token in pointer_tokens(pointer, path):
+        if isinstance(value, list):
+            require(re.fullmatch(r"0|[1-9][0-9]*", token) is not None,
+                    path, "invalid array index")
+            require(int(token) < len(value), path, "array index is outside the document")
+            value = value[int(token)]
+        else:
+            require(isinstance(value, dict) and token in value, path, "pointer target does not exist")
+            value = value[token]
+    return value
+
+
+def _walk(value: Any, path: str = "output"):
+    if isinstance(value, BaseModel):
+        yield path, value
+        for name in type(value).model_fields:
+            yield from _walk(getattr(value, name), f"{path}.{name}")
+    elif isinstance(value, Mapping):
+        for key, child in value.items():
+            yield from _walk(child, f"{path}[{key!r}]")
+    elif isinstance(value, (list, tuple)):
+        for position, child in enumerate(value):
+            yield from _walk(child, f"{path}[{position}]")
+
+
+def validate_record_integrity(result: BaseModel) -> None:
+    """An identity cannot change meaning inside one result, even in nested records."""
+    evidence = {}
+    states = {}
+    for path, value in _walk(result):
+        if isinstance(value, EvidenceRef):
+            require(value.evidence_id not in evidence or evidence[value.evidence_id] == value,
+                    path, "one evidence_id has conflicting content")
+            evidence[value.evidence_id] = value
+        elif isinstance(value, WorkspaceStateRef):
+            key = (value.workspace_id, value.state_id)
+            require(key not in states or states[key] == value, path,
+                    "one workspace/state identity has conflicting manifests")
+            states[key] = value
+        elif isinstance(value, ReproductionRecordRef):
+            pointer_tokens(value.pointer, path + ".pointer")
+        elif isinstance(value, CheckResult):
+            if value.status in {"pass", "fail"}:
+                require(value.evidence, path + ".evidence", "pass/fail needs actual supporting evidence")
+        elif isinstance(value, (ReproductionAssessment, ReproductionAttemptAssessment)):
+            pending = (value.unmet_requirements if isinstance(value, ReproductionAssessment)
+                       else value.pending_checks)
+            if value.status == "pass":
+                require(value.evidence and not pending, path, "pass needs evidence and no unmet scope requirements")
+            if isinstance(value, ReproductionAssessment) and value.status == "unknown":
+                require(pending, path + ".unmet_requirements", "final unknown must retain the unmet requirements")
+        elif isinstance(value, BuiltEnvironment):
+            unique(value.managers, path + ".managers")
+            index(value.runtimes, "name", path + ".runtimes")
+            for runtime in value.runtimes:
+                relative_path(runtime.working_directory, path + ".runtimes.working_directory", root=True)
+            # environment_ref and argv_prefix can be runtime/container references.
+            # They are resolved by runtime; do not force host paths or a venv name.
+
+
+def _workspace_states(result: Any, *, final: bool = False) -> None:
+    workspace = result.workspace
+    keys = ("output_state_ref",) if final else ("input_state_ref", "output_state_ref")
+    for key in keys:
+        state = getattr(result, key)
+        if state is not None:
+            require(workspace is not None and state.workspace_id == workspace.workspace_id,
+                    key, "must belong to the bound workspace")
+    # Final input state and historical records may belong to an earlier workspace
+    # after a recorded migration. Never require all historical state IDs to match.
+
+
+def validate_inspection_result(result: EnvInspectionResult) -> None:
+    unique(result.scope.sequence_ids, "scope.sequence_ids")
+    sources = index(result.sources, "env_source_id", "sources")
+    requirements = index(result.requirements, "requirement_id", "requirements")
+    index(result.setup_instructions, "instruction_id", "setup_instructions")
+    index(result.issues, "issue_id", "issues")
+    for source in result.sources:
+        relative_path(source.path, f"sources[{source.env_source_id}].path")
+        # referenced_paths may retain an unresolved original spelling. An issue,
+        # rather than a fabricated safe path, records that unresolved declaration.
+    for item in [*result.requirements, *result.setup_instructions, *result.issues]:
+        references(item.source_ids, sources, type(item).__name__ + ".source_ids")
+    for item in result.issues:
+        references(item.requirement_ids, requirements, f"issues[{item.issue_id}].requirement_ids")
+    for item in result.setup_instructions:
+        if item.working_directory is not None:
+            relative_path(item.working_directory, "setup_instructions.working_directory", root=True)
+    # Repeated recipe_id is intentional: it groups distinct instructions.
+
+
+def validate_build_result(result: EnvBuildResult) -> None:
+    _workspace_states(result)
+    unique(result.scope.sequence_ids, "scope.sequence_ids")
+    checks = index(result.checks, "check_id", "checks")
+    index(result.changes, "change_id", "changes")
+    index(result.issues, "issue_id", "issues")
+    unique(result.selected_recipe_ids, "selected_recipe_ids")
+    expected = set(result.scope.sequence_ids) or {None}
+    actual = [item.sequence_id for item in result.readiness]
+    unique(actual, "readiness.sequence_id")
+    require(set(actual) == expected, "readiness", "must cover exactly the fixed target scopes")
+    if result.workspace is not None:
+        ws, scope = result.workspace, result.scope
+        require((ws.source_id, ws.source_commit_sha, ws.source_snapshot_ref) ==
+                (scope.source_id, scope.commit_sha, scope.snapshot_ref), "workspace", "source differs from scope")
+    for check in result.checks:
+        require(check.sequence_id is None or check.sequence_id in expected,
+                f"checks[{check.check_id}].sequence_id", "outside fixed scope")
+        unique(check.requirement_ids, f"checks[{check.check_id}].requirement_ids")
+        if check.checked_state_ref is not None:
+            require(result.workspace is not None and
+                    check.checked_state_ref.workspace_id == result.workspace.workspace_id,
+                    f"checks[{check.check_id}].checked_state_ref", "belongs to another workspace")
+    for item in result.readiness:
+        path = f"readiness[{item.sequence_id}]"
+        references(item.check_ids, checks, path + ".check_ids")
+        selected = [checks[key] for key in item.check_ids]
+        require(all(check.sequence_id in {None, item.sequence_id} for check in selected),
+                path, "uses a check for another sequence")
+        if item.status == "ready":
+            require(result.environment is not None and result.environment.runtimes
+                    and result.output_state_ref is not None and result.execution_log_ref is not None,
+                    path, "ready requires an actual environment, entrypoint, state and execution log")
+            required = [check for check in selected if check.required_for_readiness]
+            require(required, path, "ready cannot be supported only by optional or absent checks")
+            for check in required:
+                require(check.result.status in {"pass", "not_applicable"}, path,
+                        f"required check {check.check_id!r} has not passed or been exempted")
+                if check.result.status == "pass":
+                    require(check.checked_state_ref is not None, path,
+                            f"required check {check.check_id!r} has no checked state")
+            for recorded in result.checks:
+                if recorded.required_for_readiness and recorded.sequence_id in {None, item.sequence_id}:
+                    covered = [check for check in required if check.kind == recorded.kind
+                               and check.sequence_id == recorded.sequence_id]
+                    require(covered and set(recorded.requirement_ids) <=
+                            {key for check in covered for key in check.requirement_ids}, path,
+                            f"omitted required check coverage for {recorded.check_id!r}")
+            require(any(check.kind in {"runtime", "entrypoint"} and check.result.status == "pass"
+                        for check in required), path, "ready needs a passed runtime/entrypoint identity check")
+            # Do not demand inclusion of obsolete failed retries or equality with
+            # output_state_ref. Reuse applicability and N/A permission require
+            # fixed verification policy / runtime evidence, not prose inference.
+    for item in result.issues:
+        references(item.check_ids, checks, f"issues[{item.issue_id}].check_ids")
+        unique(item.inspection_issue_ids, f"issues[{item.issue_id}].inspection_issue_ids")
+        if item.status == "resolved":
+            require(item.next_stage is None, f"issues[{item.issue_id}].next_stage", "resolved cannot be deferred")
+            require(item.evidence or any(checks[key].result.status == "pass" for key in item.check_ids),
+                    f"issues[{item.issue_id}]", "resolved needs closure evidence")
+    for item in result.changes:
+        for path in item.affected_paths:
+            relative_path(path, f"changes[{item.change_id}].affected_paths")
+
+
+def validate_build_context(result: EnvBuildResult, inspection: EnvInspectionResult) -> None:
+    require(result.scope == inspection.scope, "scope", "differs from the fixed inspection")
+    references(result.selected_recipe_ids, {item.recipe_id for item in inspection.setup_instructions},
+               "selected_recipe_ids")
+    requirements = {item.requirement_id for item in inspection.requirements}
+    issues = {item.issue_id for item in inspection.issues}
+    covered = set()
+    for item in result.checks:
+        references(item.requirement_ids, requirements, f"checks[{item.check_id}].requirement_ids")
+    for item in result.issues:
+        references(item.inspection_issue_ids, issues, f"issues[{item.issue_id}].inspection_issue_ids")
+        covered.update(item.inspection_issue_ids)
+    require(covered == issues, "issues", "must retain a disposition for every inspection issue")
+
+
+def validate_routing_shape(result: BaselineReproductionRoutingDecision) -> None:
+    for field in ("sequence_ids", "work_ids"):
+        unique(getattr(result, field), field)
+    refs = [(ref.sequence_id, ref.milestone_id) for ref in result.milestone_refs]
+    unique(refs, "milestone_refs")
+    if result.action in {"stop", "finalise"}:
+        require(not result.sequence_ids and not refs and not result.work_ids,
+                "action", "stop/finalise cannot select worker objects")
+    elif result.action.endswith("_milestone"):
+        require(len(result.sequence_ids) == 1 and refs
+                and all(seq == result.sequence_ids[0] for seq, _ in refs),
+                "milestone_refs", "milestone action requires one parent and nonempty milestones")
+    else:
+        require(result.sequence_ids and not refs, "sequence_ids", "sequence action needs sequences and no milestone selection")
+    if result.action == "stop":
+        require(not result.instructions and result.expected_progress is None and result.stop_reason is not None,
+                "action", "stop requires no instructions/progress and an explicit stop_reason")
+    else:
+        require(result.instructions and result.expected_progress is not None and result.stop_reason is None,
+                "action", "non-stop requires instructions/progress and no stop_reason")
+
+
+def validate_execution_records(result: BaselineReproductionAttemptResult | BaselineReproductionResult) -> None:
+    final = isinstance(result, BaselineReproductionResult)
+    _workspace_states(result, final=final)
+    artifacts = index(result.artifacts, "instance_id", "artifacts")
+    executions = index(result.milestone_executions, "execution_id", "milestone_executions")
+    evaluations = index(result.criterion_evaluations, "evaluation_id", "criterion_evaluations")
+    index(result.sequences, "sequence_id", "sequences")
+    index(result.changes, "change_id", "changes")
+    index(result.issues, "issue_id", "issues")
+    index(result.checkers, "checker_artifact_instance_id", "checkers")
+    attempts = set()
+    for item in result.milestone_executions:
+        path = f"milestone_executions[{item.execution_id}]"
+        for field in ("input_artifact_instance_ids", "output_artifact_instance_ids"):
+            references(getattr(item, field), artifacts, path + "." + field)
+        references(item.evaluation_ids, evaluations, path + ".evaluation_ids")
+        if item.execution_status in {"not_run", "reused"}:
+            require(item.attempt_index is None, path + ".attempt_index", "not_run/reused is not a new execution")
+        if item.execution_status == "not_run":
+            require(not item.output_artifact_instance_ids, path, "not_run cannot claim generated output artifacts")
+        if item.execution_status == "reused":
+            require(item.reused_from, path + ".reused_from", "reuse needs an exact source record")
+        if not final and item.attempt_index is not None:
+            key = (item.milestone_ref.sequence_id, item.milestone_ref.milestone_id, item.attempt_index)
+            require(key not in attempts, path + ".attempt_index", "duplicate local milestone attempt index")
+            attempts.add(key)
+        # Final records can retain equal local attempt indexes from different calls.
+    for item in result.criterion_evaluations:
+        path = f"criterion_evaluations[{item.evaluation_id}]"
+        references(item.artifact_instance_ids, artifacts, path + ".artifact_instance_ids")
+        references(item.execution_ids, executions, path + ".execution_ids")
+        require((item.effective_spec_ref is None) == (item.specification_reason is None),
+                path, "an effective specification and its reason must be supplied together")
+    for item in result.sequences:
+        path = f"sequences[{item.sequence_id}]"
+        references(item.selected_execution_ids, executions, path + ".selected_execution_ids")
+        references(item.reference_artifact_instance_ids, artifacts, path + ".reference_artifact_instance_ids")
+        references(item.evaluation_ids, evaluations, path + ".evaluation_ids")
+        unique(item.reference_criteria_refs, path + ".reference_criteria_refs")
+        chosen = [executions[key] for key in item.selected_execution_ids]
+        require(all(execution.milestone_ref.sequence_id == item.sequence_id for execution in chosen),
+                path, "selected execution belongs to another sequence")
+        unique([execution.milestone_ref.milestone_id for execution in chosen], path + ".selected_execution_ids")
+        if item.reproduction.status == "pass":
+            require(item.reference_criteria_refs, path, "an empty reference scope cannot pass")
+            _criteria_pass(item.reference_criteria_refs, item.evaluation_ids, evaluations, path)
+    probe_ids = []
+    for item in result.checkers:
+        references([item.checker_artifact_instance_id], artifacts, "checkers.checker_artifact_instance_id")
+        unique(item.sequence_ids, "checkers.sequence_ids")
+        unique(item.criterion_ids, "checkers.criterion_ids")
+        probe_ids.extend(probe.probe_id for probe in item.checks)
+    unique(probe_ids, "checkers.checks.probe_id")
+    for item in result.changes:
+        if item.execution_id is not None:
+            references([item.execution_id], executions, f"changes[{item.change_id}].execution_id")
+        for path in item.affected_paths:
+            relative_path(path, f"changes[{item.change_id}].affected_paths")
+    for item in result.issues:
+        references(item.evaluation_ids, evaluations, f"issues[{item.issue_id}].evaluation_ids")
+        if item.status == "resolved":
+            require(item.evidence or any(evaluations[key].result.status == "pass" for key in item.evaluation_ids),
+                    f"issues[{item.issue_id}]", "resolved needs closure evidence")
+    if final:
+        validate_provenance(result)
+
+
+def _criteria_pass(required: Sequence[str], selected_ids: Sequence[str], evaluations: Mapping[str, Any], path: str) -> None:
+    selected = [evaluations[key] for key in selected_ids]
+    for identifier in required:
+        matches = [item for item in selected if item.criterion_id == identifier]
+        require(matches and all(item.result.status in {"pass", "not_applicable"} for item in matches),
+                path, f"criterion {identifier!r} is absent or has a selected non-passing evaluation")
+    # All selected versions matter. Never use an existential old pass to silently
+    # override a simultaneously selected fail. N/A admissibility remains policy.
+
+
+def validate_provenance(result: BaselineReproductionResult) -> None:
+    fields = ("artifacts", "milestone_executions", "criterion_evaluations", "sequences", "checkers", "changes", "issues")
+    expected = {f"/{field}/{i}" for field in fields for i in range(len(getattr(result, field)))}
+    if result.plan_completion is not None:
+        expected.add("/plan_completion")
+    seen = set()
+    document = result.model_dump(mode="json")
+    for item in result.provenance:
+        tokens = pointer_tokens(item.result_pointer, "provenance.result_pointer")
+        require(tokens and (tokens[0] in fields or tokens[0] == "plan_completion"),
+                "provenance.result_pointer", "must target an aggregated record")
+        resolve_pointer(document, item.result_pointer, "provenance.result_pointer")
+        require(item.result_pointer not in seen, "provenance", "merge sources for the same target pointer")
+        seen.add(item.result_pointer)
+    require(expected <= seen, "provenance", f"missing record mappings {sorted(expected - seen)}")
+    unique([(ref.ref, ref.sha256) for ref in result.source_attempt_refs], "source_attempt_refs")
+
+
+def validate_result_semantics(result: BaseModel) -> None:
+    """Default output gate; safe to use without storage or a running workspace."""
+    validate_record_integrity(result)
+    if isinstance(result, EnvInspectionResult):
+        validate_inspection_result(result)
+    elif isinstance(result, EnvBuildResult):
+        validate_build_result(result)
+    elif isinstance(result, BaselineReproductionRoutingDecision):
+        validate_routing_shape(result)
+    elif isinstance(result, (BaselineReproductionAttemptResult, BaselineReproductionResult)):
+        validate_execution_records(result)
+
+
+def validate_context(context: ReproductionContext) -> None:
+    """Check the executable definition closure; whole-plan lineage may be external."""
+    catalogs = {field: index(getattr(context, field), key, "context." + field) for field, key in (
+        ("sequences", "sequence_id"), ("targets", "target_id"), ("protocols", "protocol_id"),
+        ("artifacts", "artifact_id"), ("oracles", "oracle_id"), ("acceptance_criteria", "criterion_id"),
+        ("issues", "issue_id"), ("sequence_groups", "group_id"))}
+    criteria = catalogs["acceptance_criteria"]
+    artifacts = catalogs["artifacts"]
+    references(context.plan_completion_criteria_refs, criteria, "context.plan_completion_criteria_refs")
+    for sequence in context.sequences:
+        prefix = f"context.sequences[{sequence.sequence_id}]"
+        milestones = index(sequence.milestones, "milestone_id", prefix + ".milestones")
+        for name, catalog in (("target_refs", catalogs["targets"]), ("protocol_refs", catalogs["protocols"]),
+                              ("initial_input_refs", artifacts), ("final_output_refs", artifacts),
+                              ("completion_criteria_refs", criteria)):
+            references(getattr(sequence, name), catalog, prefix + "." + name)
+        for milestone in sequence.milestones:
+            path = prefix + f".milestones[{milestone.milestone_id}]"
+            for name, catalog in (("target_refs", catalogs["targets"]), ("protocol_refs", catalogs["protocols"]),
+                                  ("depends_on", milestones), ("precondition_refs", criteria),
+                                  ("expected_output_refs", artifacts), ("acceptance_criteria_refs", criteria)):
+                references(getattr(milestone, name), catalog, path + "." + name)
+            for item in milestone.inputs:
+                references([item.artifact_ref], artifacts, path + ".inputs.artifact_ref")
+                references(item.required_criteria_refs, criteria, path + ".inputs.required_criteria_refs")
+                if item.producer_milestone_id is not None:
+                    references([item.producer_milestone_id], milestones, path + ".inputs.producer_milestone_id")
+                    require(item.artifact_ref in milestones[item.producer_milestone_id].expected_output_refs,
+                            path + ".inputs", "producer does not declare this artifact")
+        # Kahn-style closure includes both explicit ordering and producer edges.
+        remaining = {key: set(item.depends_on) | {value.producer_milestone_id for value in item.inputs
+                     if value.producer_milestone_id is not None} for key, item in milestones.items()}
+        completed = set()
+        while remaining:
+            ready = {key for key, deps in remaining.items() if deps <= completed}
+            require(ready, prefix + ".milestones", "cyclic milestone dependencies")
+            completed.update(ready)
+            remaining = {key: deps for key, deps in remaining.items() if key not in ready}
+    for target in context.targets:
+        references(target.protocol_refs, catalogs["protocols"], "context.targets.protocol_refs")
+        references(target.acceptance_criteria_refs, criteria, "context.targets.acceptance_criteria_refs")
+    for protocol in context.protocols:
+        references(protocol.input_artifact_refs, artifacts, "context.protocols.input_artifact_refs")
+        references(protocol.pending_issue_refs, catalogs["issues"], "context.protocols.pending_issue_refs")
+    for criterion in context.acceptance_criteria:
+        references(criterion.target_artifact_refs, artifacts, "context.acceptance_criteria.target_artifact_refs")
+        references(criterion.oracle_refs, catalogs["oracles"], "context.acceptance_criteria.oracle_refs")
+        references(criterion.pending_issue_refs, catalogs["issues"], "context.acceptance_criteria.pending_issue_refs")
+        if criterion.expected.reference_artifact_ref is not None:
+            references([criterion.expected.reference_artifact_ref], artifacts, "context.acceptance_criteria.expected.reference_artifact_ref")
+    for oracle in context.oracles:
+        references(oracle.artifact_refs, artifacts, "context.oracles.artifact_refs")
+        references(oracle.pending_issue_refs, catalogs["issues"], "context.oracles.pending_issue_refs")
+    for issue in context.issues:
+        references(issue.closure_criteria_refs, criteria, "context.issues.closure_criteria_refs")
+        # affected/resolving/blocked refs are intentionally resolved in the full
+        # original plan, which may include unexpanded sequences and targets.
+    members = []
+    for group in context.sequence_groups:
+        unique(group.sequence_ids, "context.sequence_groups.sequence_ids")
+        members.extend(group.sequence_ids)
+    unique(members, "context.sequence_groups membership")
+    validate_record_integrity(context)
+
+
+def validate_result_context(
+    result: BaselineReproductionAttemptResult | BaselineReproductionResult,
+    context: ReproductionContext, *, sequence_ids: Sequence[str],
+    reference_criteria_refs: Mapping[str, Sequence[str]],
+) -> None:
+    """Keep original reference scope, whole sequences and plan all/any semantics."""
+    sequences = {item.sequence_id: item for item in context.sequences}
+    criteria = {item.criterion_id: item for item in context.acceptance_criteria}
+    plan_artifacts = {item.artifact_id for item in context.artifacts}
+    actual = {item.sequence_id: item for item in result.sequences}
+    require(set(actual) == set(sequence_ids), "sequences", "must cover exactly the fixed call selection")
+    require(set(reference_criteria_refs) >= set(sequence_ids), "reference_criteria_refs", "fixed mapping is incomplete")
+    executions = {item.execution_id: item for item in result.milestone_executions}
+    evaluations = {item.evaluation_id: item for item in result.criterion_evaluations}
+    artifacts = {item.instance_id: item for item in result.artifacts}
+    for item in result.artifacts:
+        if item.artifact_id is not None:
+            references([item.artifact_id], plan_artifacts, f"artifacts[{item.instance_id}].artifact_id")
+    for item in result.milestone_executions:
+        ref = item.milestone_ref
+        require(ref.sequence_id in sequence_ids and ref.milestone_id in
+                {m.milestone_id for m in sequences[ref.sequence_id].milestones},
+                f"milestone_executions[{item.execution_id}].milestone_ref", "outside selected original milestones")
+    for item in result.criterion_evaluations:
+        references([item.criterion_id], criteria, f"criterion_evaluations[{item.evaluation_id}].criterion_id")
+        original = criteria[item.criterion_id]
+        if item.result.status == "pass" and item.effective_spec_ref is None:
+            require(original.expected.determination != "pending",
+                    f"criterion_evaluations[{item.evaluation_id}]", "pending expected outcome cannot silently pass")
+            actual_artifacts = {artifacts[key].artifact_id for key in item.artifact_instance_ids}
+            needed = set(original.target_artifact_refs)
+            if original.expected.reference_artifact_ref is not None:
+                needed.add(original.expected.reference_artifact_ref)
+            require(needed <= actual_artifacts, f"criterion_evaluations[{item.evaluation_id}]",
+                    "passed evaluation lacks the specified target/reference artifact versions")
+    for checker in result.checkers:
+        references(checker.sequence_ids, set(sequence_ids), "checkers.sequence_ids")
+        references(checker.criterion_ids, criteria, "checkers.criterion_ids")
+    for identifier, summary in actual.items():
+        sequence = sequences[identifier]
+        path = f"sequences[{identifier}]"
+        require(summary.reference_criteria_refs == list(reference_criteria_refs[identifier]),
+                path + ".reference_criteria_refs", "changed the frozen reference scope")
+        selected = {executions[key].milestone_ref.milestone_id: executions[key]
+                    for key in summary.selected_execution_ids}
+        require(set(selected) == {item.milestone_id for item in sequence.milestones},
+                path + ".selected_execution_ids", "must retain executed/reused/not-run coverage for every original milestone")
+        if summary.completion.status == "pass":
+            require(selected and all(item.execution_status in {"completed", "reused"} for item in selected.values()),
+                    path + ".completion", "cannot complete an empty, failed or unexecuted sequence")
+            _criteria_pass(sequence.completion_criteria_refs, summary.evaluation_ids, evaluations, path + ".completion")
+            delivered = {artifacts[key].artifact_id for item in selected.values()
+                         for key in item.output_artifact_instance_ids}
+            require(set(sequence.final_output_refs) <= delivered, path + ".completion", "missing declared final outputs")
+            for milestone in sequence.milestones:
+                execution = selected[milestone.milestone_id]
+                needed = [*milestone.precondition_refs, *milestone.acceptance_criteria_refs]
+                for consumed in milestone.inputs:
+                    needed.extend(consumed.required_criteria_refs)
+                    versions = {key for key in execution.input_artifact_instance_ids
+                                if artifacts[key].artifact_id == consumed.artifact_ref}
+                    require(versions, path + ".completion", "missing required input artifact version")
+                    if consumed.producer_milestone_id is not None:
+                        require(versions <= set(selected[consumed.producer_milestone_id].output_artifact_instance_ids),
+                                path + ".completion", "consumer uses a different artifact version from selected producer")
+                _criteria_pass(needed, execution.evaluation_ids, evaluations, path + ".completion")
+    assessment = (result.plan_completion if isinstance(result, BaselineReproductionResult) else result.plan_progress)
+    if assessment is not None and assessment.status == "pass":
+        require(context.sequence_groups, "plan_completion", "whole-plan pass requires the original group obligations")
+        for group in context.sequence_groups:
+            passed = [key in actual and actual[key].completion.status == "pass" for key in group.sequence_ids]
+            require(all(passed) if group.completion_mode == "all" else any(passed), "plan_completion",
+                    f"original {group.completion_mode} group {group.group_id!r} is not satisfied")
+        selected_evaluations = list(dict.fromkeys(key for item in result.sequences for key in item.evaluation_ids))
+        _criteria_pass(context.plan_completion_criteria_refs, selected_evaluations, evaluations, "plan_completion")
+
+
+def validate_history(history: BaselineReproductionHistoryContext, context: ReproductionContext) -> None:
+    """Validate accounting and bindings without summing independent wall times."""
+    budget = history.budget
+    require(history.next_attempt_index == budget.attempts_started + 1,
+            "history.next_attempt_index", "must follow all started calls, including invalid ones")
+    require(budget.attempts_remaining == max(0, budget.attempt_limit - budget.attempts_started),
+            "history.budget.attempts_remaining", "incorrect remaining attempt count")
+    index(budget.resources, "metric", "history.budget.resources")
+    for counter in budget.resources:
+        require(counter.metric != "attempts", "history.budget.resources", "attempts has its own counter")
+        if counter.consumed is None:
+            require(counter.remaining is None, "history.budget.resources", "unknown consumption cannot produce remaining budget")
+        else:
+            require(counter.remaining is not None and math.isclose(counter.remaining, max(0, counter.limit - counter.consumed),
+                    rel_tol=1e-9, abs_tol=1e-9), "history.budget.resources", "incorrect remaining resource budget")
+    if budget.dispatch_status == "available":
+        require(budget.attempts_remaining > 0 and all(counter.remaining is not None and counter.remaining > 0
+                for counter in budget.resources), "history.budget.dispatch_status", "available contradicts remaining budget")
+    if history.loop.decision == "continue":
+        require(budget.dispatch_status == "available", "history.loop.decision", "continue requires confirmed available budget")
+        for count, limit in ((history.loop.consecutive_no_progress, history.loop.no_progress_limit),
+                             (history.loop.consecutive_repeated_attempts, history.loop.repeated_attempt_limit)):
+            require(limit is None or count < limit, "history.loop.decision", "continue contradicts a reached stop threshold")
+    require((history.latest is None) == (budget.attempts_started == 0),
+            "history.latest", "latest must retain the last started/ended call")
+    records = [*history.history, *([] if history.latest is None else [history.latest])]
+    record_map = index(records, "attempt_id", "history.records")
+    indices = [item.attempt_index for item in records]
+    require(indices == sorted(set(indices)), "history.history", "records must be unique and ordered, without latest repeated")
+    if history.latest is not None:
+        require(history.latest.attempt_index == budget.attempts_started, "history.latest", "does not identify the latest call")
+    for record in records:
+        require(record.stage_input_id == history.stage_input_id and record.reproduction_id == history.reproduction_id,
+                "history.records", "record belongs to another stage")
+        if record.contract_status == "valid":
+            require(record.result_ref is not None and record.validation_ref is not None,
+                    "history.records", "valid requires a saved result and validation record")
+    require(history.latest_result is None or history.latest is not None, "history.latest_result", "has no latest record")
+    inline = dict(history.history_results)
+    references(list(inline), {item.attempt_id for item in history.history}, "history.history_results")
+    if history.latest_result is not None:
+        inline[history.latest.attempt_id] = history.latest_result
+    for identifier, result in inline.items():
+        record = record_map[identifier]
+        require(record.result_ref is not None, "history.inline_result", "record has no saved result")
+        for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id"):
+            require(getattr(result, key) == getattr(record, key), "history.inline_result." + key, "identity differs from its record")
+        # A needs_revision candidate may disagree with observed terminal facts;
+        # preserve that candidate and its diagnostics for directed repair.
+        if record.contract_status == "valid":
+            for key in ("input_state_ref", "output_state_ref", "execution_status", "execution_log_ref"):
+                require(getattr(result, key) == getattr(record, key), "history.inline_result." + key,
+                        "validated result differs from runtime record")
+    bindings = index(history.artifact_bindings, "binding_id", "history.artifact_bindings")
+    index(history.repair_targets, "work_id", "history.repair_targets")
+    for binding in history.artifact_bindings:
+        for path in binding.workspace_paths:
+            relative_path(path, "history.artifact_bindings.workspace_paths")
+        if binding.availability == "present":
+            require(history.resume.state_ref is not None and binding.checked_state_ref == history.resume.state_ref
+                    and binding.workspace_paths and binding.evidence,
+                    "history.artifact_bindings", "present requires verified placement in the current resume state")
+        if binding.availability == "stored":
+            require(binding.evidence, "history.artifact_bindings", "stored requires material verification evidence")
+    criteria = {item.criterion_id for item in context.acceptance_criteria}
+    milestones = {(seq.sequence_id, item.milestone_id) for seq in context.sequences for item in seq.milestones}
+    for target in history.repair_targets:
+        references(target.artifact_binding_ids, bindings, "history.repair_targets.artifact_binding_ids")
+        references(target.recheck_criteria_refs, criteria, "history.repair_targets.recheck_criteria_refs")
+        refs = [(ref.sequence_id, ref.milestone_id) for ref in target.milestone_refs]
+        unique(refs, "history.repair_targets.milestone_refs")
+        require(set(refs) <= milestones, "history.repair_targets.milestone_refs", "outside the current context")
+
+
+def validate_routing_context(
+    result: BaselineReproductionRoutingDecision, context: ReproductionContext,
+    history: BaselineReproductionHistoryContext, sequence_ids: Sequence[str],
+) -> None:
+    validate_routing_shape(result)
+    references(result.sequence_ids, set(sequence_ids), "routing.sequence_ids")
+    milestones = {(seq.sequence_id, item.milestone_id) for seq in context.sequences for item in seq.milestones}
+    require({(ref.sequence_id, ref.milestone_id) for ref in result.milestone_refs} <= milestones,
+            "routing.milestone_refs", "unknown original milestone")
+    targets = {item.work_id: item for item in history.repair_targets}
+    references(result.work_ids, targets, "routing.work_ids")
+    for key in result.work_ids:
+        refs = targets[key].milestone_refs
+        require(all(ref.sequence_id in result.sequence_ids for ref in refs), "routing.work_ids", "work item exceeds selected sequences")
+        if result.action.endswith("_milestone"):
+            selected = {(ref.sequence_id, ref.milestone_id) for ref in result.milestone_refs}
+            require({(ref.sequence_id, ref.milestone_id) for ref in refs} <= selected,
+                    "routing.work_ids", "work item exceeds selected milestones")
+    if result.action not in {"stop", "finalise"}:
+        require(history.budget.dispatch_status == "available" and history.loop.decision == "continue",
+                "routing.action", "worker dispatch is not allowed by current budget/loop facts")
+    # Finaliser allowance is separate from exhausted worker attempts. The caller's
+    # allowed_actions must come from current finalisation authorization/budget.
+
+
+__all__ = ["validate_result_semantics", "validate_build_context", "validate_context",
+           "validate_result_context", "validate_history", "validate_routing_context",
+           "resolve_pointer", "pointer_tokens", "references", "require"]

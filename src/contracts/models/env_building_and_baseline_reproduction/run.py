@@ -36,7 +36,7 @@ from .reproduction_attempt import BaselineReproductionAttemptResult
 from .reproduction_context import ReproductionContext
 from .reproduction_history_context import BaselineReproductionHistoryContext
 from .router import BaselineReproductionRoutingDecision
-from ..workspace_manifest import DirectoryManifest, WorkspaceStateManifest
+from .workspace_manifest import DirectoryManifest, WorkspaceStateManifest
 
 
 _SCHEMA_SUBDIRECTORY = "env_building_and_baseline_reproduction"

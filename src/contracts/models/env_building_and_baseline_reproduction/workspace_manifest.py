@@ -35,13 +35,13 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StringConstraints
 
-from .quality_suitability_triage.common import (
+from ..quality_suitability_triage.common import (
     ContractModel,
     GitCommitSha,
     NonEmptyStr,
 )
-from .reproducibility_analysis.common import DocumentRef
-from .workspace import WorkspaceStateRef
+from ..reproducibility_analysis.common import DocumentRef
+from ..workspace import WorkspaceStateRef
 
 
 # 文件名和符号链接目标可以包含有意义的空白；不沿用基础模型的自动 strip。

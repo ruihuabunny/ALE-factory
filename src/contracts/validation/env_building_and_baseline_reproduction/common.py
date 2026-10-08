@@ -7,14 +7,32 @@ Filesystem isolation beyond these path checks remains a stage/runtime duty.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, TypeVar
 
 from pydantic import BaseModel
 
+from ...models.reproducibility_analysis.common import DocumentRef
+
 ResultT = TypeVar("ResultT", bound=BaseModel)
 WorkerAction = Literal["reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"]
+
+
+def strict_json_loads(raw: str | bytes | bytearray) -> Any:
+    """Reject ambiguous duplicate keys and non-finite JSON numbers."""
+    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError(f"Duplicate JSON object key: {key!r}")
+            result[key] = value
+        return result
+
+    result = json.loads(raw, object_pairs_hook=pairs)
+    json.dumps(result, allow_nan=False)  # Also rejects exponent overflow (1e400).
+    return result
 
 def json_value(value: Any) -> Any:
     """Copy mutable inputs into JSON values without editing the caller's models."""
@@ -113,3 +131,24 @@ def validate_call_files(
         raise ValueError(f"Schema differs from {output_model.__name__}; export the current contracts first.")
 
     return runtime, logs, access, source, instructions, schema
+
+
+DocumentReader = Callable[[DocumentRef], bytes]
+
+
+@dataclass(frozen=True)
+class ManifestIssue:
+    code: str
+    path: str
+    message: str
+
+
+class ManifestValidationError(ValueError):
+    def __init__(self, issues: Sequence[ManifestIssue]):
+        self.issues = tuple(issues)
+        super().__init__("; ".join(f"{i.code} at {i.path}: {i.message}" for i in self.issues))
+
+
+def raise_issues(issues: Sequence[ManifestIssue]) -> None:
+    if issues:
+        raise ManifestValidationError(issues)

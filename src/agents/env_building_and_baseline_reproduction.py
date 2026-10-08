@@ -29,10 +29,11 @@ All structural/semantic checks live in src/contracts/validation/
 env_building_and_baseline_reproduction. Agents call that package through its
 run.py integration entry and only assemble prompts and invoke runtime.
 
-The existing validation covers structure and fixed bindings. ``output_check`` may
-be a side-effect-free validator from src/contracts/validation; it raises on
-failure and must not rewrite the candidate. Without it, a returned model is a
-candidate, not a semantically approved result or a dispatch authorization.
+Default validation covers structure, fixed bindings, result references and
+context-dependent semantic rules through validation.run. ``output_check`` may
+add authorised material/runtime checks; it raises without rewriting the result.
+A returned model is still a candidate, not proof of execution isolation,
+scientific truth or live dispatch authorization.
 The runner's contract_validated flag likewise does not certify scientific truth.
 """
 
@@ -59,6 +60,7 @@ from ..contracts.validation.env_building_and_baseline_reproduction.run import (
     WorkerAction, json_value as _json_value, validate_call_files, make_output_validator,
     prepare_inspection_call, prepare_build_call, prepare_worker_call,
     prepare_routing_call, make_routing_output_check, prepare_finalisation_call,
+    make_build_output_check, make_reproduction_output_check, make_finalisation_output_check,
 )
 from ..runtime.codex_runner import CodexRunControl, run_codex
 
@@ -163,6 +165,8 @@ def _run_worker(
         action, stage_input, reproduction_context, env_build_result, history_context, request, routing)
     mode, level = action.split("_", 1)
     resume = history["resume"]
+    check = make_reproduction_output_check(context, sequence_ids=task["sequence_ids"],
+        reference_criteria_refs=fixed["reference_criteria_refs"], output_check=output_check)
     sections = _baseline_sections(fixed, context, build, history) + [("worker_request", task)]
     if decision is not None:
         sections.append(("stage_validated_routing", decision))
@@ -175,7 +179,7 @@ def _run_worker(
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
-        output_check=output_check,
+        output_check=check,
     )
 
 
@@ -228,6 +232,7 @@ def build_environment(
     With workspace=null, use a read-only CLI directory and report the real gap.
     """
     task, inspection, expected = prepare_build_call(inspection_result, request)
+    check = make_build_output_check(inspection, output_check=output_check)
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "env_build.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "env_build_result.schema.json",
@@ -238,7 +243,7 @@ def build_environment(
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
-        output_check=output_check,
+        output_check=check,
     )
 
 
@@ -400,7 +405,8 @@ def route_baseline_reproduction(
     """
     fixed, context, build, history, task, expected = prepare_routing_call(
         stage_input, reproduction_context, env_build_result, history_context, request)
-    check = make_routing_output_check(task["allowed_actions"], output_check)
+    check = make_routing_output_check(task["allowed_actions"], output_check,
+        context=context, history=history, sequence_ids=fixed["sequence_ids"])
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "router.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "baseline_reproduction_routing_decision.schema.json",
@@ -448,6 +454,9 @@ def finalise_baseline_reproduction(
     fixed, context, build, history, task, records, catalog, expected = prepare_finalisation_call(
         stage_input, reproduction_context, env_build_result, history_context,
         request, attempt_records, record_catalog)
+    check = make_finalisation_output_check(context, sequence_ids=fixed["sequence_ids"],
+        reference_criteria_refs=fixed["reference_criteria_refs"], attempt_records=records,
+        output_check=output_check)
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "baseline_reproduction_finalise.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "baseline_reproduction_result.schema.json",
@@ -460,7 +469,7 @@ def finalise_baseline_reproduction(
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
-        output_check=output_check,
+        output_check=check,
     )
 
 

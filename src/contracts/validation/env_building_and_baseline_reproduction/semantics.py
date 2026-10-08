@@ -4,13 +4,15 @@ Checks fixed identity/provenance, workspace-state bindings, selections, referenc
 criteria, routing handoff/allowed actions and the complete finalisation index.
 Input snapshots retain extra material and never mutate the caller's models.
 
-This refactor preserves the existing validation coverage. It does not add full
-artifact/DAG/acceptance-evidence validation, budget dispatch policy or execution
-verification. Those checks can be composed through validation.run/output_check.
-No imports from src.agents or src.runtime, no filesystem changes or model calls.
+Result and context rules are factored into result_semantics.py and exposed here.
+Manifest consistency rules also live here. Saved byte/pointer verification
+is composed by validation.run through an authorised reader. Scientific evidence applicability,
+live execution isolation, Git verification and restoration remain runtime duties.
+No imports from src.agents or src.runtime, filesystem changes or model calls.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -25,9 +27,16 @@ from ...models.env_building_and_baseline_reproduction.reproduction_history_conte
 from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from ...models.reproducibility_analysis.common import DocumentRef, MilestoneRef
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef
+from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
+from ...models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryManifest, WorkspaceStateManifest
 from .common import (
     WorkerAction, contract_data, match_bindings, nonempty_text,
-    require_keys, snapshot_payload, unique_ids,
+    require_keys, snapshot_payload, unique_ids, ManifestIssue,
+)
+from .result_semantics import (
+    validate_result_semantics, validate_build_context, validate_context,
+    validate_result_context, validate_history, validate_routing_context,
+    resolve_pointer, require,
 )
 
 _WORKER_ACTIONS = {"reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"}
@@ -62,6 +71,10 @@ def validate_baseline_inputs(
     context = contract_data(ReproductionContext, reproduction_context)
     build = contract_data(EnvBuildResult, env_build_result)
     history = contract_data(BaselineReproductionHistoryContext, history_context)
+    validate_context(ReproductionContext.model_validate(context))
+    validate_result_semantics(EnvBuildResult.model_validate(build))
+    validate_history(BaselineReproductionHistoryContext.model_validate(history),
+                     ReproductionContext.model_validate(context))
     match_bindings(history, {key: fixed[key] for key in (
         "stage_input_id", "reproduction_id", "context_ref", "env_build_ref")}, "history_context")
     match_bindings(build["scope"], {key: context["source"][key] for key in (
@@ -88,6 +101,9 @@ def validate_worker_request(
     routing: BaselineReproductionRoutingDecision | None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     task = snapshot_payload(request, "request")
+    require(action in _WORKER_ACTIONS, "request.action", "unknown worker action")
+    require(history["budget"]["dispatch_status"] == "available" and history["loop"]["decision"] == "continue",
+            "request.action", "worker dispatch is not allowed by current budget/loop facts")
     require_keys(task, "input_id", "attempt_id", "attempt_index", "action", "sequence_ids",
              "milestone_refs", "work_ids", "instructions", "id_namespace")
     for key in ("input_id", "attempt_id", "id_namespace"):
@@ -114,6 +130,13 @@ def validate_worker_request(
     work_ids = unique_ids(task["work_ids"], "request.work_ids")
     if not set(work_ids) <= {item["work_id"] for item in history["repair_targets"]}:
         raise ValueError("work_ids must refer to the current history.repair_targets.")
+    for target in history["repair_targets"]:
+        if target["work_id"] in work_ids:
+            selected_refs = {(ref["sequence_id"], ref["milestone_id"]) for ref in target["milestone_refs"]}
+            require(all(seq in sequences for seq, _ in selected_refs), "request.work_ids",
+                    "work item exceeds selected sequences")
+            if action.endswith("_milestone"):
+                require(selected_refs <= set(refs), "request.work_ids", "work item exceeds selected milestones")
     unique_ids(task["instructions"], "request.instructions", nonempty=True)
     decision = None if routing is None else contract_data(BaselineReproductionRoutingDecision, routing)
     if decision is not None:
@@ -148,6 +171,7 @@ def validate_build_request(
     for key in ("input_id", "build_id", "id_namespace"):
         nonempty_text(task[key], key)
     inspection = contract_data(EnvInspectionResult, inspection_result)
+    validate_result_semantics(EnvInspectionResult.model_validate(inspection))
     task["inspection_ref"] = contract_data(DocumentRef, task["inspection_ref"])
     task["workspace"], task["input_state_ref"] = validate_workspace_binding(
         task["workspace"], task["input_state_ref"], inspection["scope"])
@@ -169,7 +193,8 @@ def validate_routing_request(request: Mapping[str, Any]) -> dict[str, Any]:
 def validate_routing_decision(
     result: BaselineReproductionRoutingDecision, *, allowed_actions: Sequence[str],
 ) -> None:
-    """Enforce the existing allowed-action rule; full dispatch policy is separate."""
+    """Enforce action shape and allowance; live dispatch authority stays in stage."""
+    validate_result_semantics(result)
     if result.action not in allowed_actions:
         raise ValueError("Router selected an action outside allowed_actions.")
 
@@ -177,6 +202,27 @@ def validate_routing_decision(
 def validate_output_bindings(result: BaseModel, expected_bindings: Mapping[str, Any]) -> None:
     """Reject changed identity/terminal facts without repairing model output."""
     match_bindings(result.model_dump(mode="json"), expected_bindings, "output")
+
+
+
+
+def validate_finalised_sources(
+    result: BaselineReproductionResult, attempt_records: Sequence[ReproductionAttemptRecord],
+) -> None:
+    """Keep declared adopted attempts aligned with actual record source mappings."""
+    for record in attempt_records:
+        require(record.stage_input_id == result.input_id and record.reproduction_id == result.reproduction_id,
+                "source_attempt_refs", "complete index contains a record from another stage")
+    known = {(item.result_ref.ref, item.result_ref.sha256) for item in attempt_records if item.result_ref is not None}
+    declared = {(item.ref, item.sha256) for item in result.source_attempt_refs}
+    require(declared <= known, "source_attempt_refs", "attempt is absent from the complete index")
+    sources = [source for item in result.provenance for source in item.sources]
+    sources.extend(item.source_record_ref for item in result.artifacts if item.source_record_ref is not None)
+    sources.extend(source for item in result.milestone_executions for source in item.reused_from)
+    sources.extend(item.reused_from for item in result.criterion_evaluations if item.reused_from is not None)
+    sources.extend(source for item in result.issues for source in item.sources)
+    used = {(item.document_ref.ref, item.document_ref.sha256) for item in sources} & known
+    require(declared == used, "source_attempt_refs", "must match the attempts actually adopted through source records")
 
 
 def validate_finalisation_request(
@@ -214,3 +260,183 @@ def validate_finalisation_request(
         seen.add(record["attempt_id"])
     catalog = snapshot_payload(record_catalog, "record_catalog")
     return task, records, catalog
+
+
+
+def _under(path: str, parent: str) -> bool:
+    return path == parent or path.startswith(parent + "/")
+
+
+def _path(value: str, label: str, issues: list[ManifestIssue], *, root: bool = False) -> None:
+    if root and value == ".":
+        return
+    parts = value.split("/")
+    if (not value or value.startswith("/") or "\\" in value or "\x00" in value
+            or re.match(r"^[A-Za-z]:", value) or any(p in ("", ".", "..") for p in parts)):
+        issues.append(ManifestIssue("path.invalid", label, "Expected a canonical relative POSIX path."))
+    if any(p.casefold() == ".git" for p in parts):
+        issues.append(ManifestIssue("path.git_metadata", label, "Material/deletion paths cannot target .git metadata."))
+
+
+def _unique(paths: Sequence[str], label: str, issues: list[ManifestIssue]) -> None:
+    seen: set[str] = set()
+    for index, value in enumerate(paths):
+        _path(value, f"{label}/{index}", issues)
+        if value in seen:
+            issues.append(ManifestIssue("path.duplicate", f"{label}/{index}", value))
+        seen.add(value)
+
+
+def validate_directory_semantics(manifest: DirectoryManifest) -> list[ManifestIssue]:
+    issues: list[ManifestIssue] = []
+    _path(manifest.root_path, "/root_path", issues, root=True)
+    _unique([e.path for e in manifest.entries], "/entries", issues)
+    _unique(list(manifest.omitted_paths), "/omitted_paths", issues)
+    entries = {e.path: e for e in manifest.entries}
+    for index, entry in enumerate(manifest.entries):
+        label = f"/entries/{index}"
+        if entry.kind == "file":
+            if entry.content_ref is None or entry.symlink_target is not None:
+                issues.append(ManifestIssue("entry.file_fields", label, "A file requires content_ref and no symlink_target."))
+        elif entry.kind == "directory":
+            if entry.content_ref is not None or entry.symlink_target is not None:
+                issues.append(ManifestIssue("entry.directory_fields", label, "A directory has no content_ref or symlink_target."))
+        elif entry.content_ref is not None or entry.mode is not None or entry.symlink_target is None:
+            issues.append(ManifestIssue("entry.symlink_fields", label, "A symlink requires only its literal target, with no content_ref/mode."))
+        if entry.symlink_target is not None and "\x00" in entry.symlink_target:
+            issues.append(ManifestIssue("entry.symlink_nul", label, "A link target cannot contain NUL."))
+        if entry.kind != "symlink" and entry.mode is None and not manifest.capture_gaps:
+            issues.append(ManifestIssue("entry.mode_gap", label, "Uncaptured permissions require a capture gap."))
+        components = entry.path.split("/")
+        for length in range(1, len(components)):
+            ancestor = entries.get("/".join(components[:length]))
+            if ancestor is not None and ancestor.kind != "directory":
+                issues.append(ManifestIssue("entry.ancestor_conflict", label, ancestor.path))
+        for omitted in manifest.omitted_paths:
+            if _under(entry.path, omitted) or (entry.kind != "directory" and _under(omitted, entry.path)):
+                issues.append(ManifestIssue("entry.omission_conflict", label, omitted))
+    if manifest.omitted_paths and not manifest.capture_gaps:
+        issues.append(ManifestIssue("directory.omission_gap", "/capture_gaps", "Summarise the scope/impact of omitted material."))
+    return issues
+
+
+def validate_state_semantics(
+    manifest: WorkspaceStateManifest, *, workspace: WorkspaceRef,
+    state_ref: WorkspaceStateRef, files: DirectoryManifest | None = None,
+    required_extra_paths: Sequence[str] = (),
+) -> list[ManifestIssue]:
+    """Check one state; required_extra_paths is a runtime-supplied material requirement.
+
+    It is not inferred from model prose, ignored status or a successful exit code.
+    These paths must be directly saved file/symlink entries; tracked code is
+    represented by Git and must not be passed as an extra-material requirement.
+    """
+    issues: list[ManifestIssue] = []
+    if manifest.workspace_id != workspace.workspace_id or manifest.workspace_id != state_ref.workspace_id:
+        issues.append(ManifestIssue("state.workspace_mismatch", "/workspace_id", "Manifest, ref and registered workspace disagree."))
+    if manifest.state_id != state_ref.state_id:
+        issues.append(ManifestIssue("state.id_mismatch", "/state_id", "Manifest and ref disagree."))
+    if (manifest.files_manifest_ref is None) != (files is None):
+        issues.append(ManifestIssue("state.files_binding", "/files_manifest_ref", "Supply exactly the referenced directory manifest."))
+    if files is not None:
+        issues.extend(validate_directory_semantics(files))
+        if files.root_path != ".":
+            issues.append(ManifestIssue("state.files_root", "/files_manifest_ref", "State material paths must be workspace relative (root_path='.')."))
+        if files.capture_gaps and not manifest.capture_gaps:
+            issues.append(ManifestIssue("state.files_gap", "/capture_gaps", "Retain the referenced directory capture limitations."))
+    saved = {e.path: e for e in files.entries} if files is not None else {}
+    omissions = files.omitted_paths if files is not None else {}
+    _unique(required_extra_paths, "/required_extra_paths", issues)
+    for required in required_extra_paths:
+        if required not in saved or saved[required].kind == "directory":
+            issues.append(ManifestIssue("state.required_material", "/files_manifest_ref", f"Required material is not saved: {required}"))
+
+    git = manifest.git
+    current_extra: set[str] = set()
+    tracked_deleted: set[str] = set()
+    if git is None:
+        if not manifest.capture_gaps:
+            issues.append(ManifestIssue("git.missing_gap", "/git", "Missing Git capture needs an explicit gap."))
+    else:
+        _path(git.repo_path, "/git/repo_path", issues)
+        if git.tracked_changes in ("clean", "unknown") and git.diff_ref is not None:
+            issues.append(ManifestIssue("git.patch_status", "/git/diff_ref", "Only modified tracked content has an applicable patch."))
+        if (git.tracked_changes == "unknown" or (git.tracked_changes == "modified" and git.diff_ref is None)) and not manifest.capture_gaps:
+            issues.append(ManifestIssue("git.patch_gap", "/capture_gaps", "Missing/unknown tracked differences need an explicit gap."))
+        history = git.history
+        if history is None:
+            if not manifest.capture_gaps:
+                issues.append(ManifestIssue("git.history_gap", "/git/history", "Missing object history needs an explicit gap."))
+        elif history.kind == "repository":
+            if history.repository_ref is None or history.retained_ref is None or history.bundle_ref is not None:
+                issues.append(ManifestIssue("git.repository_fields", "/git/history", "Repository history requires repository_ref and retained_ref only."))
+            elif (not history.retained_ref.startswith("refs/") or history.retained_ref.endswith(("/", "."))
+                  or any(not p or p.endswith(".lock") for p in history.retained_ref.split("/"))
+                  or re.search(r"[\x00-\x20\x7f~^:?*\[\\]|\.\.|@\{", history.retained_ref)):
+                issues.append(ManifestIssue("git.retained_ref", "/git/history/retained_ref", "Expected a full fixed Git ref; runtime must also check its target/retention."))
+        elif history.bundle_ref is None or history.repository_ref is not None or history.retained_ref is not None:
+            issues.append(ManifestIssue("git.bundle_fields", "/git/history", "Bundle history requires only bundle_ref."))
+
+        inventory = git.file_inventory
+        if inventory is None:
+            if not manifest.capture_gaps:
+                issues.append(ManifestIssue("inventory.missing_gap", "/git/file_inventory", "Missing classification is not an empty inventory."))
+        else:
+            for field in ("untracked_paths", "ignored_paths", "deleted_tracked_paths"):
+                _unique(getattr(inventory, field), f"/git/file_inventory/{field}", issues)
+            if set(inventory.untracked_paths) & set(inventory.ignored_paths):
+                issues.append(ManifestIssue("inventory.class_overlap", "/git/file_inventory", "Nonignored untracked and ignored paths must be disjoint."))
+            if inventory.status == "complete":
+                if inventory.capture_gaps:
+                    issues.append(ManifestIssue("inventory.complete_gap", "/git/file_inventory", "A complete scan cannot have unresolved scan gaps."))
+            elif not inventory.capture_gaps or not manifest.capture_gaps:
+                issues.append(ManifestIssue("inventory.partial_gap", "/git/file_inventory", "Partial/unknown capture needs local and state gaps."))
+            if inventory.status == "unknown" and (inventory.untracked_paths or inventory.ignored_paths or inventory.deleted_tracked_paths or inventory.ignore_sources):
+                issues.append(ManifestIssue("inventory.unknown_data", "/git/file_inventory", "Use partial for any reliably captured classification."))
+            if inventory.status != "unknown" and inventory.evidence_ref is None:
+                issues.append(ManifestIssue("inventory.evidence", "/git/file_inventory/evidence_ref", "Observed classification requires runtime evidence."))
+            if inventory.deleted_tracked_paths and git.tracked_changes == "clean":
+                issues.append(ManifestIssue("inventory.deleted_clean", "/git/tracked_changes", "HEAD-relative tracked deletions imply modified content."))
+            seen_rules: set[tuple[str, str]] = set()
+            for index, source in enumerate(inventory.ignore_sources):
+                label = f"/git/file_inventory/ignore_sources/{index}"
+                key = (source.kind, source.location)
+                if key in seen_rules:
+                    issues.append(ManifestIssue("ignore.duplicate", label, "Duplicate rule source."))
+                seen_rules.add(key)
+                if source.kind == "gitignore":
+                    _path(source.location, label + "/location", issues)
+                    if source.location.split("/")[-1] != ".gitignore":
+                        issues.append(ManifestIssue("ignore.filename", label, "gitignore sources must identify a .gitignore file."))
+                    captured = saved.get(git.repo_path + "/" + source.location)
+                    if captured is not None and (captured.kind != "file" or captured.content_ref is None or captured.content_ref.sha256 != source.content_ref.sha256):
+                        issues.append(ManifestIssue("ignore.version", label, "Rule bytes disagree with the separately captured file version."))
+            current_extra = {git.repo_path + "/" + p for p in [*inventory.untracked_paths, *inventory.ignored_paths]}
+            tracked_deleted = {git.repo_path + "/" + p for p in inventory.deleted_tracked_paths}
+            for path in sorted(current_extra):
+                preserved = path in saved and saved[path].kind != "directory"
+                omitted = any(_under(path, parent) for parent in omissions)
+                if not preserved and not omitted:
+                    if files is not None or not manifest.capture_gaps:
+                        issues.append(ManifestIssue("inventory.unaccounted", "/files_manifest_ref", f"Save or explicitly explain omission: {path}"))
+
+    _unique([d.path for d in manifest.deleted_paths], "/deleted_paths", issues)
+    for index, deleted in enumerate(manifest.deleted_paths):
+        label = f"/deleted_paths/{index}"
+        previous = deleted.previous_state_ref
+        if (previous.workspace_id, previous.state_id) == (manifest.workspace_id, manifest.state_id):
+            issues.append(ManifestIssue("deletion.self_reference", label, "Deletion must refer to an earlier saved state."))
+        if previous.workspace_id != workspace.workspace_id and previous != workspace.parent_state_ref:
+            issues.append(ManifestIssue("deletion.unrelated_workspace", label, "Cross-workspace basis must be the registered creation parent state."))
+        if deleted.path in tracked_deleted:
+            issues.append(ManifestIssue("deletion.tracked_duplicate", label, "Tracked deletions belong to the Git patch/inventory."))
+        if any(_under(p, deleted.path) for p in current_extra):
+            issues.append(ManifestIssue("deletion.still_present", label, "Inventory still observes this path or its children."))
+        for entry in saved.values():
+            if _under(entry.path, deleted.path) or (entry.kind != "directory" and _under(deleted.path, entry.path)):
+                issues.append(ManifestIssue("deletion.saved_conflict", label, entry.path))
+        if any(_under(p, deleted.path) or _under(deleted.path, p) for p in omissions):
+            issues.append(ManifestIssue("deletion.omission_conflict", label, "Omission is not evidence of deletion."))
+        if any(other.path != deleted.path and _under(deleted.path, other.path) for other in manifest.deleted_paths):
+            issues.append(ManifestIssue("deletion.ancestor_duplicate", label, "Parent deletion already covers this path."))
+    return issues
