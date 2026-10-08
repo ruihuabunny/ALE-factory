@@ -1,8 +1,5 @@
 """Shared workspace identity and immutable state references.
 
-建议放置于 src/contracts/models/workspace.py，供 env-building、
-baseline-reproduction 及后续执行阶段共同引用。
-
 WorkspaceRef 标识持续使用的可写工作区；WorkspaceStateRef 标识该工作区
 某次已记录的固定状态。前者不会随安装、修复或实验执行而换 ID，后者在
 被跟踪内容变化后需要生成新的记录，旧状态及其 manifest 不可覆盖。

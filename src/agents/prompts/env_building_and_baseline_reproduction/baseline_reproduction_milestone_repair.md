@@ -35,6 +35,18 @@ repair 处理实际工作区、实现、配置、证据或结果表达，不重�
 
 遵守实际提供的执行约束，不自行设定 CPU/GPU、内存、样本规模或时间上限。保留原随机种子、重复、划分、统计量、单位、变量对齐和协议要求。小规模诊断不替代原范围验收；不能删样本、换指标、改种子挑最好结果或放宽阈值来获得 pass。
 
+## Git 变化与额外材料
+
+状态采集使用 runtime 提供的 `WorkspaceStateManifest` / `DirectoryManifest` 及实际记录接口。manifest 使用自己的 schema 版本；本轮 Attempt 输出 schema 及根级字段保持原样，不把采集字段自行添加到结果根。
+
+- `git status` 的机器可读结果可用于定位 staged/unstaged、untracked、ignored 等变化，但路径/状态清单不保存文件内容，clean 也不代表相对原始来源没有已提交改动。已跟踪净差异由固定 HEAD 和实际 patch 表达，历史对象由 runtime 保留。
+- 新脚本、配置、checker、bug report、日志和输出可能是 untracked 或 ignored。按任务用途保留必要的实际文件版本，通过额外目录 manifest 引用；不以 Git 未跟踪或 .gitignore 命中为由漏掉必要材料。未保存的已观察路径由 runtime 写明 `omitted_paths` 及原因，未知/失败采集保留 `capture_gaps`，不能把失败扫描写成空清单。
+- `file_inventory` 区分未被忽略的 untracked 与 ignored，并保留实际生效的各层 .gitignore、info/exclude、全局 excludes 或命令规则版本。文件分类由 runtime 的真实观察提供；已跟踪文件不会因为命中 .gitignore 就自动退出 Git。忽略规则的修改也属于实际变更，保留前后版本与影响，不用修改 ignore 规则掩盖改动。
+- tracked 删除由 HEAD-relative patch 与 `deleted_tracked_paths` 表达；不要把 git status 中任一 staged/unstaged D 标记直接当最终磁盘缺失。git rm --cached 后路径可能仍以 untracked/ignored 存在，应保留现存内容。
+- 额外材料的终态删除由 runtime 的 `deleted_paths` 关联先前已保存状态及实际操作/核验记录；目录清单缺项、被忽略、未采集或改变选择范围均不证明已删除。只记录本轮授权范围内发生的事实，不根据 manifest 自行执行清理、git clean、reset 或历史删除。
+- 执行命令、cwd、环境入口、退出码、stdout/stderr、bug 诊断、实际修复与复查结果仍写入既有日志、issues、changes 等记录并关联前后状态。原因推测与原始报错分开；state manifest 不反向引用包含自己 hash 的 Attempt/最终报告。
+- runtime 尚未提供采集/保存能力时保留真实缺口及允许的 null；不手写哈希、虚构 ignore 规则来源或把当前工作目录路径登记为不可变版本。复用/验收前核对所需材料；已说明的无关缓存排除不自动否定已有的科学证据。
+
 ## 状态接续、材料复用与多轮修订
 
 以 `history.resume` 的真实 workspace/state/environment 接续。初始 env ready 或历史 pass 不证明当前状态仍适用。运行前核对身份、当前状态及环境；由 runtime 处理未结束的旧写入进程和状态冲突，不允许两轮同时修改同一工作区。`resume.state_ref=null` 时先按授权核对/采集实际状态，不能用旧状态冒充；无法确认则不消费依赖该状态的旧通过结论。
