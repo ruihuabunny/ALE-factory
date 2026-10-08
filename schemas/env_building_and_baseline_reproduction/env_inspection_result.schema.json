@@ -1,0 +1,565 @@
+{
+  "$defs": {
+    "EnvInspectionIssue": {
+      "additionalProperties": false,
+      "description": "静态检查留下的未解决问题；不替代完整的上游 issue/handoff。\n\n版本声明只在适用范围重叠且确实不兼容时构成冲突；多个安装方案本身\n不等于冲突。没有文件或读取失败，不证明环境无法构建。",
+      "properties": {
+        "issue_id": {
+          "description": "本结果 issues 内唯一的标识。",
+          "minLength": 1,
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "kind": {
+          "description": "信息缺口、冲突或检查限制的类别。",
+          "enum": [
+            "missing_declaration",
+            "conflicting_declarations",
+            "unresolved_reference",
+            "dynamic_configuration",
+            "unreadable_source",
+            "incomplete_inspection",
+            "ambiguous_applicability",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "description": "具体缺少什么、哪些声明冲突或什么尚未确定。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "impact": {
+          "description": "影响哪个范围及后续什么判断；不自行给出 stage 准入决定。",
+          "minLength": 1,
+          "title": "Impact",
+          "type": "string"
+        },
+        "source_ids": {
+          "description": "涉及的已有 env_source_id；文件缺失等情况可为 []。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "requirement_ids": {
+          "description": "涉及的已有 requirement_id；未形成需求条目时可为 []。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Requirement Ids",
+          "type": "array"
+        },
+        "required_follow_up": {
+          "description": "下一步需要读取、澄清或在构建阶段执行什么，才能确认该事项。",
+          "minLength": 1,
+          "title": "Required Follow Up",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "已有材料证据；缺失项可为 []，但 description 须说明实际搜索范围或读取失败。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "issue_id",
+        "kind",
+        "description",
+        "impact",
+        "source_ids",
+        "requirement_ids",
+        "required_follow_up",
+        "evidence"
+      ],
+      "title": "EnvInspectionIssue",
+      "type": "object"
+    },
+    "EnvInspectionScope": {
+      "additionalProperties": false,
+      "description": "调用方提供的固定检查范围；上游报告版本通过 input_id 绑定。\n\nsequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage\n候选 ID 混用。[] 表示尚未选定具体序列，只检查声明的 workflow 范围。",
+      "properties": {
+        "source_id": {
+          "description": "沿用仓库 manifest 的来源 ID。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "commit_sha": {
+          "description": "本次固定源码快照的 commit。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "snapshot_ref": {
+          "description": "调用方提供的快照位置或可解析引用。",
+          "minLength": 1,
+          "title": "Snapshot Ref",
+          "type": "string"
+        },
+        "workflow_id": {
+          "description": "沿用上游选定的 workflow_id；由 input_id 消歧。",
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "sequence_ids": {
+          "description": "显式选择的最终 plan 序列 ID；[] 不自动表示全选。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Sequence Ids",
+          "type": "array"
+        },
+        "inspection_scope": {
+          "description": "调用方声明的检查范围，如实验入口、子目录与相关构建用途。",
+          "minLength": 1,
+          "title": "Inspection Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "commit_sha",
+        "snapshot_ref",
+        "workflow_id",
+        "sequence_ids",
+        "inspection_scope"
+      ],
+      "title": "EnvInspectionScope",
+      "type": "object"
+    },
+    "EnvRequirement": {
+      "additionalProperties": false,
+      "description": "一项有依据的环境需求或约束；不是已安装软件清单。\n\nspecification 保留声明自身的语法，例如版本范围、extras、markers、\nVCS revision 或本地路径，不强行转换成统一的 name/version 模型。\n不枚举所有传递依赖；从 lockfile 摘录的条目不能冒充直接依赖。",
+      "properties": {
+        "requirement_id": {
+          "description": "本结果 requirements 内唯一的标识。",
+          "minLength": 1,
+          "title": "Requirement Id",
+          "type": "string"
+        },
+        "kind": {
+          "description": "运行时、软件包、平台等需求类别。",
+          "enum": [
+            "runtime",
+            "package",
+            "system_package",
+            "build_tool",
+            "platform",
+            "hardware",
+            "environment_variable",
+            "external_service",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "role": {
+          "description": "requirement 表示需求；constraint 仅限制已选依赖，不单独要求安装。",
+          "enum": [
+            "requirement",
+            "constraint"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "ecosystem": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "解释该声明的工具或生态；无法确定或不适用时 null。",
+          "title": "Ecosystem"
+        },
+        "specification": {
+          "description": "declared 时保留相关原始声明或原文片段；inferred 时明确表达推断出的要求。保留版本、条件、路径和来源地址；不要用猜测的精确版本替代版本范围。",
+          "minLength": 1,
+          "title": "Specification",
+          "type": "string"
+        },
+        "basis": {
+          "description": "declared 为来源明确声明；inferred 为从材料推断，须给出推断依据。",
+          "enum": [
+            "declared",
+            "inferred"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "applicability": {
+          "description": "适用的构建/运行/测试用途、安装方案、依赖组、平台或可选条件；归属未知需明确说明并记录 issue，不能把全部 extras 默认选中。",
+          "minLength": 1,
+          "title": "Applicability",
+          "type": "string"
+        },
+        "source_ids": {
+          "description": "对应 sources 中的 env_source_id。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "evidence": {
+          "description": "可定位到所引用文件的证据；推断项须说明推断过程与限制。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "requirement_id",
+        "kind",
+        "role",
+        "ecosystem",
+        "specification",
+        "basis",
+        "applicability",
+        "source_ids",
+        "evidence"
+      ],
+      "title": "EnvRequirement",
+      "type": "object"
+    },
+    "EnvSetupInstruction": {
+      "additionalProperties": false,
+      "description": "仓库已有的安装或初始化说明；不是本阶段生成的执行计划。\n\n同一安装方案使用相同 recipe_id；备选方案使用不同 recipe_id，不能将\n不同方案的步骤直接拼接。只摘录已有说明；新增修复命令由构建阶段规划。",
+      "properties": {
+        "instruction_id": {
+          "description": "本结果 setup_instructions 内唯一的标识。",
+          "minLength": 1,
+          "title": "Instruction Id",
+          "type": "string"
+        },
+        "recipe_id": {
+          "description": "本结果内的安装方案分组键，如 readme-pip 或 readme-conda；不表示选定。",
+          "minLength": 1,
+          "title": "Recipe Id",
+          "type": "string"
+        },
+        "description": {
+          "description": "原说明要求完成的安装、编译或初始化操作。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "来源已有的命令文本；未给出具体命令时 null，不补造可执行命令。",
+          "title": "Command"
+        },
+        "working_directory": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "可从来源确定的工作目录，相对于 snapshot；根目录为 '.'，未知为 null。",
+          "title": "Working Directory"
+        },
+        "order": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "来源能确定的同一 recipe 内步骤次序，从 1 开始；无法确定时 null。",
+          "title": "Order"
+        },
+        "applicability": {
+          "description": "该方案/步骤适用的环境、组件及前置条件。",
+          "minLength": 1,
+          "title": "Applicability",
+          "type": "string"
+        },
+        "source_ids": {
+          "description": "提供该说明的 env_source_id。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "evidence": {
+          "description": "支持操作、命令及次序的原始材料位置。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "instruction_id",
+        "recipe_id",
+        "description",
+        "command",
+        "working_directory",
+        "order",
+        "applicability",
+        "source_ids",
+        "evidence"
+      ],
+      "title": "EnvSetupInstruction",
+      "type": "object"
+    },
+    "EnvSource": {
+      "additionalProperties": false,
+      "description": "已定位的环境相关文件，包括存在但无法完整读取的文件。\n\n同一路径通常登记一次；文件内不同位置由 EvidenceRef.location 定位。\n被引用但缺失的文件写入 issues，不伪造为已读取的 EnvSource。",
+      "properties": {
+        "env_source_id": {
+          "description": "本结果 sources 内唯一的文件标识。",
+          "minLength": 1,
+          "title": "Env Source Id",
+          "type": "string"
+        },
+        "path": {
+          "description": "固定 snapshot 内的文件相对路径。",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "kind": {
+          "description": "文件承担的主要角色，不仅按扩展名判断。",
+          "enum": [
+            "manifest",
+            "lockfile",
+            "constraints",
+            "environment_file",
+            "container_file",
+            "build_script",
+            "ci_config",
+            "documentation",
+            "source_code",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ecosystem": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "所属工具或生态，如 pip、conda、Julia、CMake；混合或未知时 null。",
+          "title": "Ecosystem"
+        },
+        "read_status": {
+          "description": "实际读取情况；read 不代表其中声明正确或可安装。",
+          "enum": [
+            "read",
+            "partially_read",
+            "unreadable"
+          ],
+          "title": "Read Status",
+          "type": "string"
+        },
+        "inspected_scope": {
+          "description": "实际读取的文件范围、章节或字段；未完整读取时说明限制。",
+          "minLength": 1,
+          "title": "Inspected Scope",
+          "type": "string"
+        },
+        "referenced_paths": {
+          "description": "文件中关联的本地依赖/约束/配置路径，能解析时按 snapshot 根表示；未能定位或缺失时同时记录 issue。外部依赖地址保留在原始声明中。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Referenced Paths",
+          "type": "array"
+        }
+      },
+      "required": [
+        "env_source_id",
+        "path",
+        "kind",
+        "ecosystem",
+        "read_status",
+        "inspected_scope",
+        "referenced_paths"
+      ],
+      "title": "EnvSource",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "properties": {
+        "evidence_id": {
+          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "证据内容及它支持的具体判断",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "basis": {
+          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "enum": [
+            "observed",
+            "declared",
+            "inferred"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "title": "Source Version"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "location",
+        "summary",
+        "basis"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "一次固定输入下的静态环境检查结果。\n\n所有列表显式提供；[] 只说明本轮未记录条目，不证明仓库没有依赖、\n没有安装步骤或不存在问题。summary 说明结果及限制，不替代结构字段。\n即使 inspection_status=complete，也仍需实际依赖解析、构建和验证。",
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "input_id": {
+      "description": "沿用调用方的固定输入 ID，绑定上游报告/计划版本及执行约束；不重新生成。",
+      "minLength": 1,
+      "title": "Input Id",
+      "type": "string"
+    },
+    "scope": {
+      "$ref": "#/$defs/EnvInspectionScope",
+      "description": "沿用本次调用的来源与检查范围。"
+    },
+    "inspection_status": {
+      "description": "complete 为约定静态范围完成；partial 为部分完成；blocked 为无法开展实质检查。",
+      "enum": [
+        "complete",
+        "partial",
+        "blocked"
+      ],
+      "title": "Inspection Status",
+      "type": "string"
+    },
+    "sources": {
+      "description": "本次定位的环境文件及其实际读取范围。",
+      "items": {
+        "$ref": "#/$defs/EnvSource"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "requirements": {
+      "description": "有依据的相关需求和约束，不是解析后的安装结果。",
+      "items": {
+        "$ref": "#/$defs/EnvRequirement"
+      },
+      "title": "Requirements",
+      "type": "array"
+    },
+    "setup_instructions": {
+      "description": "按安装方案区分的原始构建说明。",
+      "items": {
+        "$ref": "#/$defs/EnvSetupInstruction"
+      },
+      "title": "Setup Instructions",
+      "type": "array"
+    },
+    "issues": {
+      "description": "未解决的缺口、冲突和检查限制；无已知问题时显式 []。",
+      "items": {
+        "$ref": "#/$defs/EnvInspectionIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "summary": {
+      "description": "概括检查发现及未覆盖范围，不宣称环境构建或复现成功。",
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "input_id",
+    "scope",
+    "inspection_status",
+    "sources",
+    "requirements",
+    "setup_instructions",
+    "issues",
+    "summary"
+  ],
+  "title": "EnvInspectionResult",
+  "type": "object"
+}

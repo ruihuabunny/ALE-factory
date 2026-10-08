@@ -1,0 +1,127 @@
+"""One bounded baseline attempt, independent of the stage's final result.
+
+BaselineReproductionAttemptResult 是一次 agent 调用的中间产物。该调用
+内部仍可多次执行/修复 milestone；stage 可以在剩余预算和停止条件允许时
+启动后续 attempt。reproduction_id 在整个 stage 调用内不变，attempt_id、
+input_id 每轮更新，attempt_index 是 stage 内轮次。
+
+本模块只依赖共享执行类型、workspace 与 env contract，不导入最终的
+BaselineReproductionResult，也不导入 history/input。history 读取本类型，
+stage 最终汇总读取历史事实，不能把最终报告重新作为 repair 输入。
+
+中间 open 表示工作/证据尚待处理；unknown 是本轮验收未达到要求的分支，
+在该范围的验收上等价于 fail，并非一般意义的“缺少信息”。底层单项检查
+仍使用原 CheckResult 状态。下一轮是否重试由 stage 决定，不能仅因结果
+含 open/unknown 就无限重试。本文件不包含 next_stage/defer 处置。
+
+stage/validation 后续负责核验身份、范围、引用闭包、状态与材料连续性：
+- 所选每个 milestone 保留实际执行、复用或未执行记录；追加失败和重试，
+  不覆盖历史。各局部 ID 在本 attempt 内唯一，原 plan ID 保持不变。
+- artifacts 保存真实且不可变的文件/manifest 版本；下游消费实际版本。
+  旧检查只有在环境、规格、依赖和产物适用性确认后才能复用。
+- context、初始 env 来源和固定验收目标沿用 stage 输入。补全 pending
+  规格须固定完整版本和依据，不以修改已定阈值获得原条件通过。
+- 输出状态是本轮真实结束状态，可能包含未完成修复；上一轮报告格式有
+  问题不会撤销其实际文件修改。完整命令、失败、修复及资源记录保存为日志。
+- contract 校验通过、运行 completed 与科学验收通过分别判断。
+  sequence/issue 的汇总不使用 fail/failed，实际差异仍保留。
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import Field
+
+from ..quality_suitability_triage.common import ContractModel, EvidenceRef, NonEmptyStr
+from ..reproducibility_analysis.common import DocumentRef
+from ..workspace import WorkspaceRef, WorkspaceStateRef
+from .env_build import BuiltEnvironment
+from .reproduction_common import (
+    BaselineExecutionStatus,
+    CriterionEvaluationResult,
+    MilestoneExecutionResult,
+    ReproductionArtifact,
+    ReproductionChange,
+    ReproductionCheckerResult,
+    ReproductionRecordRef,
+)
+
+
+class ReproductionAttemptAssessment(ContractModel):
+    """本轮范围进展：open 可继续推进，unknown 表示本轮验收未通过。"""
+
+    status: Literal["pass", "open", "unknown", "not_applicable"] = Field(
+        description="pass 有充分通过证据；open 工作/检查/证据待补；unknown 本轮验收未达到要求，相当于 fail；not_applicable 须符合固定输入规则。",
+    )
+    scope: NonEmptyStr
+    reason: NonEmptyStr = Field(description="本轮实际完成情况、差异和依据；unknown 不能掩盖已观察到的具体不一致。")
+    evidence: list[EvidenceRef]
+    pending_checks: list[NonEmptyStr] = Field(description="stage 若继续下一轮，需要处理的工作和核验；这不是启动下一轮的指令。")
+
+
+class SequenceAttemptResult(ContractModel):
+    """本轮对一条选中序列的进展；保留原完整义务与指定参考范围。"""
+
+    sequence_id: NonEmptyStr
+    selected_execution_ids: list[NonEmptyStr] = Field(description="本轮逐 milestone 采用的记录，包含明确未执行项；不能任意拼接不相容状态。")
+    reference_artifact_instance_ids: list[NonEmptyStr] = Field(description="本轮 artifacts 中选用的参考版本；是否通过另由 reproduction 判断。")
+    reference_criteria_refs: list[NonEmptyStr] = Field(description="从固定输入原样带入，不按已通过项重新挑选；空集不能支持 pass。")
+    evaluation_ids: list[NonEmptyStr] = Field(description="本轮结论选用的评估版本，须匹配所用材料、环境与规格。")
+    reproduction: ReproductionAttemptAssessment
+    completion: ReproductionAttemptAssessment = Field(description="原整条 sequence 的完成进展，不因指定参考范围通过而自动通过。")
+
+
+class ReproductionAttemptIssue(ContractModel):
+    """本轮实际问题与修复情况；未闭合事项留给 stage 判断是否继续。"""
+
+    issue_id: NonEmptyStr
+    sources: list[ReproductionRecordRef] = Field(description="原 context/前轮/本轮诊断的固定来源；本轮新发现且无先前记录时 []。")
+    status: Literal["open", "unknown", "resolved", "out_of_scope"] = Field(
+        description="open 待处理/补证据；unknown 本轮修复或核验未满足关闭要求；resolved 已有关闭证据；out_of_scope 须有固定范围依据。",
+    )
+    description: NonEmptyStr
+    evaluation_ids: list[NonEmptyStr]
+    disposition: NonEmptyStr = Field(description="本轮实际处置与结果，不把下一步建议写成已完成。")
+    next_action: NonEmptyStr | None = Field(description="若继续本 stage，建议的下一步工作；resolved/out_of_scope 通常为 null，不指定下游 stage。")
+    evidence: list[EvidenceRef]
+
+
+class BaselineReproductionAttemptResult(ContractModel):
+    """一次 agent 调用的中间结果，不是 stage 最终交付。
+
+    input_id 绑定本轮请求，stage_input_id 绑定整个 stage 的固定输入。
+    每轮新建本对象；同一轮 milestone 重试通过 milestone_executions
+    追加记录。超时/异常仍尽量保存实际产物、状态及可解析的部分结果。
+    """
+
+    schema_version: Literal["0.1"] = "0.1"
+    stage_input_id: NonEmptyStr
+    reproduction_id: NonEmptyStr = Field(description="整个 stage 调用的稳定 ID，所有 attempt 与最终结果共同沿用。")
+    input_id: NonEmptyStr = Field(description="产生本 attempt 的固定 agent 请求 ID；不是 stage_input_id。")
+    attempt_id: NonEmptyStr = Field(description="stage 为本轮分配的唯一 ID；独立于 milestone execution_id。")
+    attempt_index: int = Field(ge=1, description="stage 内从 1 起的实际启动轮次；异常轮次也计数。")
+    context_ref: DocumentRef
+    env_build_ref: DocumentRef = Field(description="stage 初始环境结果；本轮当前环境由实际状态提供。")
+    workspace: WorkspaceRef | None
+    input_state_ref: WorkspaceStateRef | None
+    output_state_ref: WorkspaceStateRef | None
+    environment: BuiltEnvironment | None
+    execution_status: BaselineExecutionStatus = Field(description="本轮调用的实际结束方式，与各范围的验收状态分开。")
+    stop_reason: NonEmptyStr
+    execution_log_ref: DocumentRef | None
+    artifacts: list[ReproductionArtifact]
+    milestone_executions: list[MilestoneExecutionResult]
+    criterion_evaluations: list[CriterionEvaluationResult]
+    sequences: list[SequenceAttemptResult]
+    checkers: list[ReproductionCheckerResult]
+    changes: list[ReproductionChange]
+    issues: list[ReproductionAttemptIssue]
+    plan_progress: ReproductionAttemptAssessment | None = Field(description="若本轮评估原完整计划，遵守原 all/any 条件；未评估时 null。")
+    summary: NonEmptyStr
+
+
+__all__ = [
+    "ReproductionAttemptAssessment", "SequenceAttemptResult",
+    "ReproductionAttemptIssue", "BaselineReproductionAttemptResult",
+]
