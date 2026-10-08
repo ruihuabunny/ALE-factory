@@ -36,6 +36,7 @@ from .common import (
 from .result_semantics import (
     validate_result_semantics, validate_build_context, validate_context,
     validate_result_context, validate_history, validate_routing_context,
+    validate_attempt_context, validate_history_attempt, validate_attempt_history,
     resolve_pointer, require,
 )
 
@@ -73,8 +74,6 @@ def validate_baseline_inputs(
     history = contract_data(BaselineReproductionHistoryContext, history_context)
     validate_context(ReproductionContext.model_validate(context))
     validate_result_semantics(EnvBuildResult.model_validate(build))
-    validate_history(BaselineReproductionHistoryContext.model_validate(history),
-                     ReproductionContext.model_validate(context))
     match_bindings(history, {key: fixed[key] for key in (
         "stage_input_id", "reproduction_id", "context_ref", "env_build_ref")}, "history_context")
     match_bindings(build["scope"], {key: context["source"][key] for key in (
@@ -90,6 +89,8 @@ def validate_baseline_inputs(
     for seq, refs in criteria.items():
         if not set(unique_ids(refs, f"reference_criteria_refs[{seq}]")) <= known:
             raise ValueError("Reference criterion is absent from ReproductionContext.")
+    validate_history(BaselineReproductionHistoryContext.model_validate(history),
+                     ReproductionContext.model_validate(context), reference_criteria_refs=criteria)
     resume = history["resume"]
     validate_workspace_binding(resume["workspace"], resume["state_ref"], context["source"])
     return fixed, context, build, history
@@ -258,6 +259,11 @@ def validate_finalisation_request(
         if record["attempt_id"] in seen:
             raise ValueError("attempt_records contains a duplicate attempt_id.")
         seen.add(record["attempt_id"])
+    indexed = {record["attempt_id"]: record for record in records}
+    retained = [*history["history"], *([] if history["latest"] is None else [history["latest"]])]
+    for record in retained:
+        require(indexed.get(record["attempt_id"]) == record, "attempt_records",
+                "complete finalisation index disagrees with the retained history record")
     catalog = snapshot_payload(record_catalog, "record_catalog")
     return task, records, catalog
 

@@ -32,6 +32,10 @@ run.py integration entry and only assemble prompts and invoke runtime.
 Default validation covers structure, fixed bindings, result references and
 context-dependent semantic rules through validation.run. ``output_check`` may
 add authorised material/runtime checks; it raises without rewriting the result.
+Baseline calls may supply ``read_document`` for input byte/body verification.
+``attempt_request_pointers`` locates original requests in saved attempt inputs;
+without a reader, stored-document equality is not claimed. Storage access stays
+inside validation through this caller-provided reader, never inferred from refs.
 A returned model is still a candidate, not proof of execution isolation,
 scientific truth or live dispatch authorization.
 The runner's contract_validated flag likewise does not certify scientific truth.
@@ -57,7 +61,7 @@ from ..contracts.models.env_building_and_baseline_reproduction.reproduction_hist
 )
 from ..contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from ..contracts.validation.env_building_and_baseline_reproduction.run import (
-    WorkerAction, json_value as _json_value, validate_call_files, make_output_validator,
+    WorkerAction, DocumentReader, json_value as _json_value, validate_call_files, make_output_validator,
     prepare_inspection_call, prepare_build_call, prepare_worker_call,
     prepare_routing_call, make_routing_output_check, prepare_finalisation_call,
     make_build_output_check, make_reproduction_output_check, make_finalisation_output_check,
@@ -160,13 +164,16 @@ def _run_worker(
     run_control: CodexRunControl | None, profile: str | None, codex_bin: str,
     env: Mapping[str, str] | None,
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None,
+    read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> BaselineReproductionAttemptResult:
     fixed, context, build, history, task, decision, expected = prepare_worker_call(
-        action, stage_input, reproduction_context, env_build_result, history_context, request, routing)
+        action, stage_input, reproduction_context, env_build_result, history_context, request, routing,
+        read_document=read_document, attempt_request_pointers=attempt_request_pointers)
     mode, level = action.split("_", 1)
     resume = history["resume"]
     check = make_reproduction_output_check(context, sequence_ids=task["sequence_ids"],
-        reference_criteria_refs=fixed["reference_criteria_refs"], output_check=output_check)
+        reference_criteria_refs=fixed["reference_criteria_refs"], history=history, output_check=output_check)
     sections = _baseline_sections(fixed, context, build, history) + [("worker_request", task)]
     if decision is not None:
         sections.append(("stage_validated_routing", decision))
@@ -259,6 +266,8 @@ def reproduce_milestone(
     web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
+    read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> BaselineReproductionAttemptResult:
     """Execute a bounded set of milestones within one selected sequence.
 
@@ -277,7 +286,8 @@ def reproduce_milestone(
         timeout_s=timeout_s, prompt_path=prompt_path, schema_path=schema_path,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
-        output_check=output_check,
+        output_check=output_check, read_document=read_document,
+        attempt_request_pointers=attempt_request_pointers,
     )
 
 
@@ -293,6 +303,8 @@ def repair_milestone(
     web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
+    read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> BaselineReproductionAttemptResult:
     """Repair specific milestone defects or report diagnostics, then recheck.
 
@@ -311,7 +323,8 @@ def repair_milestone(
         timeout_s=timeout_s, prompt_path=prompt_path, schema_path=schema_path,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
-        output_check=output_check,
+        output_check=output_check, read_document=read_document,
+        attempt_request_pointers=attempt_request_pointers,
     )
 
 
@@ -327,6 +340,8 @@ def reproduce_sequence(
     web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
+    read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> BaselineReproductionAttemptResult:
     """Execute the selected complete sequence DAGs without replanning them.
 
@@ -345,7 +360,8 @@ def reproduce_sequence(
         timeout_s=timeout_s, prompt_path=prompt_path, schema_path=schema_path,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
-        output_check=output_check,
+        output_check=output_check, read_document=read_document,
+        attempt_request_pointers=attempt_request_pointers,
     )
 
 
@@ -361,6 +377,8 @@ def repair_sequence(
     web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
+    read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> BaselineReproductionAttemptResult:
     """Repair and recheck effects across selected sequences and their dependencies.
 
@@ -379,7 +397,8 @@ def repair_sequence(
         timeout_s=timeout_s, prompt_path=prompt_path, schema_path=schema_path,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
-        output_check=output_check,
+        output_check=output_check, read_document=read_document,
+        attempt_request_pointers=attempt_request_pointers,
     )
 
 
@@ -394,6 +413,8 @@ def route_baseline_reproduction(
     web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[BaselineReproductionRoutingDecision], None] | None = None,
+    read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> BaselineReproductionRoutingDecision:
     """Return one routing candidate; never dispatch a worker or finaliser.
 
@@ -404,7 +425,8 @@ def route_baseline_reproduction(
     check action/selection combinations and dispatch eligibility before execution.
     """
     fixed, context, build, history, task, expected = prepare_routing_call(
-        stage_input, reproduction_context, env_build_result, history_context, request)
+        stage_input, reproduction_context, env_build_result, history_context, request,
+        read_document=read_document, attempt_request_pointers=attempt_request_pointers)
     check = make_routing_output_check(task["allowed_actions"], output_check,
         context=context, history=history, sequence_ids=fixed["sequence_ids"])
     return _run_agent(
@@ -433,6 +455,8 @@ def finalise_baseline_reproduction(
     web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[BaselineReproductionResult], None] | None = None,
+    read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> BaselineReproductionResult:
     """Produce a final candidate from complete history and stage terminal facts.
 
@@ -453,7 +477,8 @@ def finalise_baseline_reproduction(
     """
     fixed, context, build, history, task, records, catalog, expected = prepare_finalisation_call(
         stage_input, reproduction_context, env_build_result, history_context,
-        request, attempt_records, record_catalog)
+        request, attempt_records, record_catalog, read_document=read_document,
+        attempt_request_pointers=attempt_request_pointers)
     check = make_finalisation_output_check(context, sequence_ids=fixed["sequence_ids"],
         reference_criteria_refs=fixed["reference_criteria_refs"], attempt_records=records,
         output_check=output_check)
@@ -479,3 +504,4 @@ __all__ = [
     "reproduce_sequence", "repair_sequence", "route_baseline_reproduction",
     "finalise_baseline_reproduction",
 ]
+

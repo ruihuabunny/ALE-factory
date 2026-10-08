@@ -25,10 +25,13 @@ from ...models.env_building_and_baseline_reproduction.reproduction_attempt impor
     BaselineReproductionAttemptResult, ReproductionAttemptAssessment,
 )
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
-from ...models.env_building_and_baseline_reproduction.reproduction_history_context import BaselineReproductionHistoryContext
+from ...models.env_building_and_baseline_reproduction.reproduction_history_context import (
+    BaselineReproductionHistoryContext, ReproductionAttemptRecord,
+)
 from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
 from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from ...models.quality_suitability_triage.common import CheckResult, EvidenceRef
+from ...models.reproducibility_analysis.common import DocumentRef
 from ...models.workspace import WorkspaceStateRef
 
 
@@ -518,7 +521,96 @@ def validate_result_context(
         _criteria_pass(context.plan_completion_criteria_refs, selected_evaluations, evaluations, "plan_completion")
 
 
-def validate_history(history: BaselineReproductionHistoryContext, context: ReproductionContext) -> None:
+def validate_attempt_context(
+    result: BaselineReproductionAttemptResult, context: ReproductionContext, *,
+    stage_input_id: str, reproduction_id: str, context_ref: DocumentRef,
+    env_build_ref: DocumentRef, sequence_ids: Sequence[str],
+    reference_criteria_refs: Mapping[str, Sequence[str]],
+) -> None:
+    """Reuse the result gates with the frozen stage identity and reference scope."""
+    unique(sequence_ids, "attempt.sequence_ids")
+    require(sequence_ids and set(sequence_ids) <= {item.sequence_id for item in context.sequences},
+            "attempt.sequence_ids", "must identify sequences in the fixed context")
+    for key, expected in (("stage_input_id", stage_input_id), ("reproduction_id", reproduction_id),
+                          ("context_ref", context_ref), ("env_build_ref", env_build_ref)):
+        require(getattr(result, key) == expected, "attempt." + key, "differs from the fixed stage binding")
+    if result.workspace is not None:
+        ws, source = result.workspace, context.source
+        require((ws.source_id, ws.source_commit_sha, ws.source_snapshot_ref) ==
+                (source.source_id, source.commit_sha, source.snapshot_ref),
+                "attempt.workspace", "source differs from the fixed context")
+    validate_result_semantics(result)
+    validate_result_context(result, context, sequence_ids=sequence_ids,
+                            reference_criteria_refs=reference_criteria_refs)
+
+
+def validate_history_attempt(
+    result: BaselineReproductionAttemptResult, record: ReproductionAttemptRecord,
+    history: BaselineReproductionHistoryContext, context: ReproductionContext, *,
+    reference_criteria_refs: Mapping[str, Sequence[str]] | None = None,
+    request: Mapping[str, Any] | None = None,
+) -> None:
+    """Recheck accepted history without rejecting a candidate retained for repair.
+
+    The record is runtime-owned. A needs_revision/unavailable candidate may have
+    wrong identity, references or result semantics; retain it unchanged. The
+    document gate separately proves that it is the original stored candidate.
+    Historical requests, when available, are that attempt's requests, never the
+    current worker selection. Without one, only the declared historical scope
+    and the fixed stage criterion mapping can be checked.
+    """
+    if record.contract_status != "valid":
+        return
+    require(record.result_ref is not None and record.validation_ref is not None,
+            "history.records", "valid requires a saved result and validation record")
+    for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id",
+                "input_state_ref", "output_state_ref", "execution_status", "execution_log_ref"):
+        require(getattr(result, key) == getattr(record, key), "history.inline_result." + key,
+                "validated result differs from its runtime record")
+    selected = [item.sequence_id for item in result.sequences]
+    if request is not None:
+        for key in ("input_id", "attempt_id", "attempt_index"):
+            require(request.get(key) == getattr(record, key), "history.request." + key,
+                    "original request differs from its runtime record")
+        selected = request.get("sequence_ids")
+        require(isinstance(selected, list) and all(isinstance(item, str) for item in selected),
+                "history.request.sequence_ids", "original request must provide sequence IDs")
+        unique(selected, "history.request.sequence_ids")
+    criteria = (reference_criteria_refs if reference_criteria_refs is not None else
+                {item.sequence_id: item.reference_criteria_refs for item in result.sequences})
+    validate_attempt_context(result, context, stage_input_id=history.stage_input_id,
+        reproduction_id=history.reproduction_id, context_ref=history.context_ref,
+        env_build_ref=history.env_build_ref, sequence_ids=selected, reference_criteria_refs=criteria)
+
+
+def validate_attempt_history(
+    result: BaselineReproductionAttemptResult, context: ReproductionContext,
+    history: BaselineReproductionHistoryContext, *, sequence_ids: Sequence[str],
+    reference_criteria_refs: Mapping[str, Sequence[str]],
+) -> None:
+    """Bind a new attempt to this round's actual resume, not the latest old state."""
+    validate_attempt_context(result, context, stage_input_id=history.stage_input_id,
+        reproduction_id=history.reproduction_id, context_ref=history.context_ref,
+        env_build_ref=history.env_build_ref, sequence_ids=sequence_ids,
+        reference_criteria_refs=reference_criteria_refs)
+    require(result.attempt_index == history.next_attempt_index, "attempt.attempt_index",
+            "does not match this history's next attempt")
+    records = [*history.history, *([] if history.latest is None else [history.latest])]
+    require(all(result.attempt_id != record.attempt_id and result.input_id != record.input_id
+                for record in records), "attempt.identity", "reuses a retained attempt/input identity")
+    require(result.workspace == history.resume.workspace, "attempt.workspace", "differs from actual resume")
+    if history.resume.state_ref is not None or history.resume.workspace is None:
+        require(result.input_state_ref == history.resume.state_ref, "attempt.input_state_ref",
+                "differs from actual resume")
+    # A missing initial capture may be obtained during this call. Repairs can
+    # change output state/environment; a recorded resume can also restore an
+    # older state. None of those must equal latest.output_state_ref.
+
+
+def validate_history(
+    history: BaselineReproductionHistoryContext, context: ReproductionContext, *,
+    reference_criteria_refs: Mapping[str, Sequence[str]] | None = None,
+) -> None:
     """Validate accounting and bindings without summing independent wall times."""
     budget = history.budget
     require(history.next_attempt_index == budget.attempts_started + 1,
@@ -563,14 +655,8 @@ def validate_history(history: BaselineReproductionHistoryContext, context: Repro
     for identifier, result in inline.items():
         record = record_map[identifier]
         require(record.result_ref is not None, "history.inline_result", "record has no saved result")
-        for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id"):
-            require(getattr(result, key) == getattr(record, key), "history.inline_result." + key, "identity differs from its record")
-        # A needs_revision candidate may disagree with observed terminal facts;
-        # preserve that candidate and its diagnostics for directed repair.
-        if record.contract_status == "valid":
-            for key in ("input_state_ref", "output_state_ref", "execution_status", "execution_log_ref"):
-                require(getattr(result, key) == getattr(record, key), "history.inline_result." + key,
-                        "validated result differs from runtime record")
+        validate_history_attempt(result, record, history, context,
+                                 reference_criteria_refs=reference_criteria_refs)
     bindings = index(history.artifact_bindings, "binding_id", "history.artifact_bindings")
     index(history.repair_targets, "work_id", "history.repair_targets")
     for binding in history.artifact_bindings:
@@ -619,4 +705,5 @@ def validate_routing_context(
 
 __all__ = ["validate_result_semantics", "validate_build_context", "validate_context",
            "validate_result_context", "validate_history", "validate_routing_context",
+           "validate_attempt_context", "validate_history_attempt", "validate_attempt_history",
            "resolve_pointer", "pointer_tokens", "references", "require"]

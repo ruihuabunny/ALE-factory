@@ -56,14 +56,41 @@ def prepare_build_call(
     return task, inspection, expected
 
 
+def prepare_baseline_call(
+    stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
+    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext, *,
+    read_document: DocumentReader | None = None,
+    history_context_ref: DocumentRef | Mapping[str, Any] | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Joint input gate; optional I/O verifies the frozen documents before a call.
+
+    request pointers locate each original worker request inside record.input_ref.
+    The caller knows its saved input envelope; no envelope shape is guessed here.
+    No reader means semantic checks only, not verified stored bytes.
+    """
+    payloads = semantics.validate_baseline_inputs(
+        stage_input, reproduction_context, env_build_result, history_context)
+    if read_document is not None:
+        validate_baseline_documents(*payloads, read_document=read_document,
+            history_context_ref=history_context_ref, attempt_request_pointers=attempt_request_pointers)
+    elif attempt_request_pointers is not None:
+        raise ValueError("Original request pointers require a document reader.")
+    return payloads
+
+
 def prepare_worker_call(
     action: WorkerAction, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
     env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], routing: BaselineReproductionRoutingDecision | None,
+    *, read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any],
            dict[str, Any], dict[str, Any] | None, dict[str, Any]]:
-    fixed, context, build, history = semantics.validate_baseline_inputs(
-        stage_input, reproduction_context, env_build_result, history_context)
+    fixed, context, build, history = prepare_baseline_call(
+        stage_input, reproduction_context, env_build_result, history_context,
+        read_document=read_document, history_context_ref=request.get("history_context_ref"),
+        attempt_request_pointers=attempt_request_pointers)
     task, decision = semantics.validate_worker_request(action, request, fixed, context, history, routing)
     resume = history["resume"]
     expected = {key: fixed[key] for key in (
@@ -79,10 +106,14 @@ def prepare_routing_call(
     stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
     env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any],
+    *, read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any],
            dict[str, Any], dict[str, Any]]:
-    fixed, context, build, history = semantics.validate_baseline_inputs(
-        stage_input, reproduction_context, env_build_result, history_context)
+    fixed, context, build, history = prepare_baseline_call(
+        stage_input, reproduction_context, env_build_result, history_context,
+        read_document=read_document, history_context_ref=request.get("history_context_ref"),
+        attempt_request_pointers=attempt_request_pointers)
     task = semantics.validate_routing_request(request)
     expected = {key: fixed[key] for key in ("stage_input_id", "reproduction_id", "context_ref")}
     expected.update({key: task[key] for key in ("request_id", "history_context_ref")})
@@ -122,12 +153,22 @@ def prepare_finalisation_call(
     env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], attempt_records: Sequence[ReproductionAttemptRecord],
     record_catalog: Mapping[str, Any],
+    *, read_document: DocumentReader | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any],
            dict[str, Any], list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
-    fixed, context, build, history = semantics.validate_baseline_inputs(
-        stage_input, reproduction_context, env_build_result, history_context)
+    fixed, context, build, history = prepare_baseline_call(
+        stage_input, reproduction_context, env_build_result, history_context,
+        read_document=read_document, history_context_ref=request.get("history_context_ref"),
+        attempt_request_pointers=attempt_request_pointers)
     task, records, catalog = semantics.validate_finalisation_request(
         request, attempt_records, record_catalog, fixed, context, history)
+    if read_document is not None:
+        saved = strict_json_loads(read_verified(DocumentRef.model_validate(task["attempt_index_ref"]), read_document))
+        semantics.require(isinstance(saved, list), "attempt_index_ref", "expected a complete attempt array")
+        saved_records = [contract_data(ReproductionAttemptRecord, item) for item in saved]
+        semantics.require(saved_records == records, "attempt_index_ref",
+                          "finalisation records differ from the stored complete index")
     expected = {"input_id": fixed["stage_input_id"],
                 **{key: fixed[key] for key in ("reproduction_id", "context_ref", "env_build_ref")},
                 **{key: task[key] for key in (
@@ -177,21 +218,32 @@ def make_build_output_check(
 def make_reproduction_output_check(
     context: ReproductionContext | Mapping[str, Any], *,
     sequence_ids: Sequence[str], reference_criteria_refs: Mapping[str, Sequence[str]],
+    history: BaselineReproductionHistoryContext | Mapping[str, Any] | None = None,
     output_check: Callable[[ResultT], None] | None = None,
 ) -> Callable[[ResultT], None]:
     """Freeze the call selection independently of mutable prompt dictionaries."""
     fixed = ReproductionContext.model_validate(contract_data(ReproductionContext, context))
     selected = tuple(sequence_ids)
     criteria = {key: tuple(value) for key, value in reference_criteria_refs.items()}
+    fixed_history = None if history is None else BaselineReproductionHistoryContext.model_validate(
+        contract_data(BaselineReproductionHistoryContext, history))
     semantics.validate_context(fixed)
     semantics.require(len(selected) == len(set(selected)) and set(selected) <=
                       {item.sequence_id for item in fixed.sequences}, "sequence_ids", "invalid fixed context selection")
     semantics.require(set(selected) <= set(criteria), "reference_criteria_refs", "fixed mapping is incomplete")
+    if fixed_history is not None:
+        semantics.validate_history(fixed_history, fixed, reference_criteria_refs=criteria)
 
     def check(result: ResultT) -> None:
         if not isinstance(result, (BaselineReproductionAttemptResult, BaselineReproductionResult)):
             raise TypeError("Reproduction checks require an AttemptResult or final Result.")
-        semantics.validate_result_context(result, fixed, sequence_ids=selected, reference_criteria_refs=criteria)
+        if fixed_history is not None:
+            if not isinstance(result, BaselineReproductionAttemptResult):
+                raise TypeError("A next-attempt history binding requires an AttemptResult.")
+            semantics.validate_attempt_history(result, fixed, fixed_history,
+                sequence_ids=selected, reference_criteria_refs=criteria)
+        else:
+            semantics.validate_result_context(result, fixed, sequence_ids=selected, reference_criteria_refs=criteria)
         if output_check is not None:
             output_check(result)
 
@@ -253,6 +305,100 @@ def read_verified(reference: DocumentRef, read_document: DocumentReader) -> byte
     if sha256(content).hexdigest() != reference.sha256:
         raise ManifestValidationError([ManifestIssue("document.hash", reference.ref, "Actual bytes disagree with the fixed SHA-256.")])
     return content
+
+
+def validate_baseline_documents(
+    stage_input: Mapping[str, Any], reproduction_context: ReproductionContext | Mapping[str, Any],
+    env_build_result: EnvBuildResult | Mapping[str, Any],
+    history_context: BaselineReproductionHistoryContext | Mapping[str, Any], *,
+    read_document: DocumentReader,
+    history_context_ref: DocumentRef | Mapping[str, Any] | None = None,
+    attempt_request_pointers: Mapping[str, str] | None = None,
+) -> None:
+    """Compare inline context/history with immutable stored bytes and source records.
+
+    This supplements the semantic input gate. It does not recursively replay old
+    history, execute experiments, validate live workspace contents or certify the
+    upstream report-to-context projection. Original request pointers are optional;
+    without one a historical result's original selection cannot be reconstructed.
+    """
+    context = ReproductionContext.model_validate(contract_data(ReproductionContext, reproduction_context))
+    build = EnvBuildResult.model_validate(contract_data(EnvBuildResult, env_build_result))
+    history = BaselineReproductionHistoryContext.model_validate(contract_data(BaselineReproductionHistoryContext, history_context))
+    cache: dict[tuple[str, str], Any] = {}
+
+    def document(reference: DocumentRef) -> Any:
+        key = (reference.ref, reference.sha256)
+        if key not in cache:
+            cache[key] = strict_json_loads(read_verified(reference, read_document))
+        return cache[key]
+
+    def same(reference: DocumentRef, expected: BaseModel, label: str) -> None:
+        actual = type(expected).model_validate(document(reference))
+        semantics.require(actual == expected, label, "inline body differs from the stored document")
+
+    same(DocumentRef.model_validate(stage_input["context_ref"]), context, "context_ref")
+    same(DocumentRef.model_validate(stage_input["env_build_ref"]), build, "env_build_ref")
+    semantics.require(document(history.stage_input_ref) == json_value(stage_input),
+                      "history.stage_input_ref", "stored stage input differs from the fixed input")
+    if history_context_ref is not None:
+        same(DocumentRef.model_validate(history_context_ref), history, "history_context_ref")
+    raw_index = document(history.history_index_ref)
+    semantics.require(isinstance(raw_index, list), "history.history_index_ref", "expected a complete attempt array")
+    records = [ReproductionAttemptRecord.model_validate(item) for item in raw_index]
+    semantics.require(len(records) == history.budget.attempts_started, "history.history_index_ref",
+                      "index must contain all started attempts")
+    indexed: dict[str, ReproductionAttemptRecord] = {}
+    for position, record in enumerate(records, start=1):
+        semantics.require(record.attempt_index == position and record.attempt_id not in indexed
+                          and record.stage_input_id == history.stage_input_id
+                          and record.reproduction_id == history.reproduction_id,
+                          "history.history_index_ref", "index identity/order differs from the stage")
+        indexed[record.attempt_id] = record
+    semantics.require(history.latest == (records[-1] if records else None), "history.latest",
+                      "latest differs from the complete stored index")
+    retained = [*history.history, *([] if history.latest is None else [history.latest])]
+    for record in retained:
+        semantics.require(indexed.get(record.attempt_id) == record, "history.records",
+                          "retained record differs from the complete stored index")
+    inline = dict(history.history_results)
+    if history.latest is not None and history.latest_result is not None:
+        inline[history.latest.attempt_id] = history.latest_result
+    pointers = {} if attempt_request_pointers is None else dict(attempt_request_pointers)
+    semantics.require(set(pointers) <= set(indexed), "attempt_request_pointers", "unknown attempt identity")
+    # Read retained attempts plus explicitly requested older inputs; no recursive
+    # traversal of their history contexts and no application of today's request.
+    selected_records = {item.attempt_id: item for item in retained}
+    selected_records.update({key: indexed[key] for key in pointers})
+    for record in selected_records.values():
+        request = None
+        if record.attempt_id in pointers:
+            request = semantics.resolve_pointer(document(record.input_ref), pointers[record.attempt_id],
+                                                "history.request.pointer")
+            semantics.require(isinstance(request, dict), "history.request", "expected the original worker request")
+            for key in ("input_id", "attempt_id", "attempt_index"):
+                semantics.require(request.get(key) == getattr(record, key), "history.request." + key,
+                                  "original request differs from its runtime record")
+        if record.result_ref is None:
+            semantics.require(record.attempt_id not in inline and record.contract_status != "valid",
+                              "history.records", "accepted/inline result has no saved result reference")
+            continue
+        saved = BaselineReproductionAttemptResult.model_validate(document(record.result_ref))
+        if record.attempt_id in inline:
+            semantics.require(inline[record.attempt_id] == saved, "history.inline_result",
+                              "inline body differs from the stored candidate")
+        semantics.validate_history_attempt(saved, record, history, context,
+            reference_criteria_refs=stage_input["reference_criteria_refs"], request=request)
+    result_refs = {(record.result_ref.ref, record.result_ref.sha256)
+                   for record in records if record.result_ref is not None}
+    for binding in history.artifact_bindings:
+        source = binding.source_record_ref
+        semantics.require((source.document_ref.ref, source.document_ref.sha256) in result_refs,
+                          "history.artifact_bindings", "artifact source is absent from the complete attempt index")
+        original = semantics.resolve_pointer(document(source.document_ref), source.pointer,
+                                             "history.artifact_bindings.pointer")
+        semantics.require(ReproductionArtifact.model_validate(original) == binding.artifact,
+                          "history.artifact_bindings", "artifact copy differs from its original source record")
 
 
 def _decode(content: bytes) -> object:
@@ -428,6 +574,7 @@ __all__ = [
     "prepare_finalisation_call", "make_routing_output_check", "make_output_validator",
     "make_manifest_output_check",
     "make_build_output_check", "make_reproduction_output_check", "make_finalisation_output_check",
+    "prepare_baseline_call", "validate_baseline_documents",
     "DocumentReader", "ManifestIssue", "ManifestValidationError", "read_verified",
     "validate_directory_manifest", "validate_workspace_state", "validate_manifest_references",
 ]
