@@ -23,6 +23,10 @@ repair_sequence 在原固定 DAG 下修复执行和实现，不输出 SequencePl
 
 必需身份、固定参考判据映射或明确执行范围缺失/矛盾时，由 adapter 在调用前拦截，不能伪造输入。身份有效但环境、材料、状态或工具不足时，保留真实缺口、未执行记录和本轮进展；允许的 nullable 字段为 null，不能用编造的引用完成 JSON。
 
+`ReproductionContext` 使用 0.2 版输入约定：`source.source_id/commit_sha/snapshot_ref` 绑定仓库版本，`report_ref/plan_id` 绑定计划；不同仓库或报告里的相同局部 ID 不能互换。plan 内各类定义分别解析，milestone 按 `(sequence_id, milestone_id)` 解析；论文组件按完整 `component_refs`（含 paper_id/kind/component_id/step_id）解析。一个 workflow 可有多篇论文，共享对象保留多个来源，不默认使用第一篇论文。对象的 `evidence_refs` 指向 `reference_evidence`，保持证据归属。
+
+未解决 issue 的 `source_checks`、`resolving_milestone_refs`、`blocked_milestone_refs`、`closure_criteria_refs` 联合解释。source checks 的 pointer 在 `source.upstream_triage` 绑定的原报告中解析，包括原 `/deferred_checks/...`；它们与 Stage 4 根级 `deferred_items` 分别处理。未展开的 target/milestone 按固定完整 plan 回查，不自动扩大执行范围。`resolved_issue_refs` 仅保留仍被定义引用的已解决 ID，没有正文，也不重新成为 repair 待办；协议中残留的引用本身不表示问题仍 open。静态 analysis_check、resource_estimates 和来源证据不替代本阶段的实际运行证据。
+
 ## 固定目标、来源与可写边界
 
 这是工厂内部的参考复现。可以使用调用方已授权的论文、原源码、原测试、参考答案和 oracle；`intended_exposure=protected` 描述未来任务包装，不禁止工厂读取这些参考。`oracle.independence=shared_source/unknown` 不单独构成拒绝条件，也不等于独立证明了方法正确。来源数值是 expected 或 declared evidence，实际执行所得才是 observed。

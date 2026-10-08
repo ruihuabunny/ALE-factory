@@ -34,7 +34,7 @@ from .common import (
     require_keys, snapshot_payload, unique_ids, ManifestIssue,
 )
 from .result_semantics import (
-    validate_result_semantics, validate_build_context, validate_context,
+    validate_result_semantics, validate_build_context, validate_context, validate_context_projection,
     validate_result_context, validate_history, validate_routing_context,
     validate_attempt_context, validate_history_attempt, validate_attempt_history,
     resolve_pointer, require,

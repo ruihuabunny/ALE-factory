@@ -30,6 +30,10 @@ contract 复用现有 `ContractModel`、`DocumentRef`、`MilestoneRef`，只定�
 
 必需身份、固定范围或允许动作缺失/矛盾，由 adapter 在调用前拦截。身份有效但材料不足时，可以输出有具体缺口的 stop，不能编造对象、剩余额度或一个正常执行请求。材料正文不足以判断时只使用明确事实，指出需要补齐什么；单独的摘要、路径或 pass 标签不等于已取得执行证据。
 
+`ReproductionContext` 使用 0.2 版输入约定：`source.source_id/commit_sha/snapshot_ref` 绑定仓库版本，`report_ref/plan_id` 绑定计划；不同仓库或报告里的相同局部 ID 不能互换。plan 内各类定义分别解析，milestone 按 `(sequence_id, milestone_id)` 解析；论文组件按完整 `component_refs`（含 paper_id/kind/component_id/step_id）解析。一个 workflow 可有多篇论文，共享对象保留多个来源，不默认使用第一篇论文。对象的 `evidence_refs` 指向 `reference_evidence`，保持证据归属。
+
+未解决 issue 的 `source_checks`、`resolving_milestone_refs`、`blocked_milestone_refs`、`closure_criteria_refs` 联合解释。source checks 的 pointer 在 `source.upstream_triage` 绑定的原报告中解析，包括原 `/deferred_checks/...`；它们与 Stage 4 根级 `deferred_items` 分别处理。未展开的 target/milestone 按固定完整 plan 回查，不自动扩大执行范围。`resolved_issue_refs` 仅保留仍被定义引用的已解决 ID，没有正文，也不重新成为 repair 待办；协议中残留的引用本身不表示问题仍 open。静态 analysis_check、resource_estimates 和来源证据不替代本阶段的实际运行证据。
+
 ## 四个 worker 的选择
 
 每次只选一个动作，选择能完整处理当前问题的最小合理范围；不机械地先 milestone 再 sequence，也不要求 reproduce 与 repair 交替出现。

@@ -31,12 +31,30 @@ from .common import ResultT, WorkerAction, json_value, validate_call_files, stri
 from . import semantics
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef
 from ...models.reproducibility_analysis.common import DocumentRef
+from ...models.reproducibility_analysis.report import ReproducibilityReport
 from ...models.reproducibility_analysis.acceptance import AcceptanceCriterion
 from ...models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryManifest, WorkspaceStateManifest
 from ...models.env_building_and_baseline_reproduction.reproduction_common import (
     ReproductionArtifact, CriterionEvaluationResult, ReproductionRecordRef,
 )
 from .common import DocumentReader, ManifestIssue, ManifestValidationError, raise_issues
+
+
+def validate_reproduction_context_projection(
+    context: ReproductionContext, *, report: ReproducibilityReport,
+    report_ref: DocumentRef, sequence_ids: Sequence[str],
+) -> None:
+    """Validate a detached projection against the caller's fixed source report.
+
+    The connector binds the actual report bytes before calling this entry point.
+    No source is read and no context is saved by this validator.
+    """
+    semantics.validate_context_projection(
+        ReproductionContext.model_validate(contract_data(ReproductionContext, context)),
+        ReproducibilityReport.model_validate(contract_data(ReproducibilityReport, report)),
+        report_ref=DocumentRef.model_validate(contract_data(DocumentRef, report_ref)),
+        sequence_ids=sequence_ids,
+    )
 
 
 def prepare_inspection_call(request: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -318,8 +336,8 @@ def validate_baseline_documents(
     """Compare inline context/history with immutable stored bytes and source records.
 
     This supplements the semantic input gate. It does not recursively replay old
-    history, execute experiments, validate live workspace contents or certify the
-    upstream report-to-context projection. Original request pointers are optional;
+    history, execute experiments, or validate live workspace contents. It verifies
+    projection fidelity against the immutable Stage 4 report. Original request pointers are optional;
     without one a historical result's original selection cannot be reconstructed.
     """
     context = ReproductionContext.model_validate(contract_data(ReproductionContext, reproduction_context))
@@ -339,6 +357,9 @@ def validate_baseline_documents(
 
     same(DocumentRef.model_validate(stage_input["context_ref"]), context, "context_ref")
     same(DocumentRef.model_validate(stage_input["env_build_ref"]), build, "env_build_ref")
+    source_report = ReproducibilityReport.model_validate(document(context.source.report_ref))
+    semantics.validate_context_projection(context, source_report,
+        report_ref=context.source.report_ref, sequence_ids=[item.sequence_id for item in context.sequences])
     semantics.require(document(history.stage_input_ref) == json_value(stage_input),
                       "history.stage_input_ref", "stored stage input differs from the fixed input")
     if history_context_ref is not None:
@@ -569,6 +590,7 @@ def validate_manifest_references(
         raise ValueError("Required state/material bindings are missing from the result.")
 
 __all__ = [
+    "validate_reproduction_context_projection",
     "WorkerAction", "json_value", "validate_call_files", "prepare_inspection_call",
     "prepare_build_call", "prepare_worker_call", "prepare_routing_call",
     "prepare_finalisation_call", "make_routing_output_check", "make_output_validator",
