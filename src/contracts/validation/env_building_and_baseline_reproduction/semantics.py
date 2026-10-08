@@ -18,12 +18,13 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from ...models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult
+from ...models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, EnvInspectionScope
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import (
     BaselineReproductionHistoryContext, ReproductionAttemptRecord,
 )
+from ...models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState
 from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from ...models.reproducibility_analysis.common import DocumentRef, MilestoneRef
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef
@@ -38,6 +39,11 @@ from .result_semantics import (
     validate_result_context, validate_history, validate_routing_context,
     validate_attempt_context, validate_history_attempt, validate_attempt_history,
     resolve_pointer, require,
+)
+
+from .repository_reproduction import (
+    normalize_environment, validate_environment_selection, validate_repository_history,
+    validate_reproduction_repositories, validate_attempt_repository_records, validate_terminal_repository_states,
 )
 
 _WORKER_ACTIONS = {"reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"}
@@ -60,7 +66,7 @@ def validate_workspace_binding(value: Any, state: Any, source: Mapping[str, Any]
 
 def validate_baseline_inputs(
     stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
     fixed = snapshot_payload(stage_input, "stage_input")
     require_keys(fixed, "stage_input_id", "reproduction_id", "context_ref", "env_build_ref",
@@ -70,15 +76,13 @@ def validate_baseline_inputs(
     for key in ("context_ref", "env_build_ref"):
         fixed[key] = contract_data(DocumentRef, fixed[key])
     context = contract_data(ReproductionContext, reproduction_context)
-    build = contract_data(EnvBuildResult, env_build_result)
+    build_model = normalize_environment(env_build_result)
+    build = build_model.model_dump(mode="json")
     history = contract_data(BaselineReproductionHistoryContext, history_context)
     validate_context(ReproductionContext.model_validate(context))
-    validate_result_semantics(EnvBuildResult.model_validate(build))
+    validate_result_semantics(build_model)
     match_bindings(history, {key: fixed[key] for key in (
         "stage_input_id", "reproduction_id", "context_ref", "env_build_ref")}, "history_context")
-    match_bindings(build["scope"], {key: context["source"][key] for key in (
-        "source_id", "commit_sha", "snapshot_ref")}, "env_build.scope")
-    match_bindings(build["scope"], {"workflow_id": context["source"]["scope"]["workflow_id"]}, "env_build.scope")
     selected = unique_ids(fixed["sequence_ids"], "stage_input.sequence_ids")
     if not set(selected) <= {item["sequence_id"] for item in context["sequences"]}:
         raise ValueError("stage_input.sequence_ids must refer to ReproductionContext.")
@@ -91,6 +95,8 @@ def validate_baseline_inputs(
             raise ValueError("Reference criterion is absent from ReproductionContext.")
     validate_history(BaselineReproductionHistoryContext.model_validate(history),
                      ReproductionContext.model_validate(context), reference_criteria_refs=criteria)
+    validate_repository_history(BaselineReproductionHistoryContext.model_validate(history),
+                                build_model, ReproductionContext.model_validate(context), sequence_ids=selected)
     resume = history["resume"]
     validate_workspace_binding(resume["workspace"], resume["state_ref"], context["source"])
     return fixed, context, build, history
@@ -230,6 +236,7 @@ def validate_finalisation_request(
     request: Mapping[str, Any], attempt_records: Sequence[ReproductionAttemptRecord],
     record_catalog: Mapping[str, Any], fixed: dict[str, Any],
     context: dict[str, Any], history: dict[str, Any],
+    *, env_build_result: EnvBuildResult | WorkflowEnvBuildResult | Mapping[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     """Bind terminal facts and require the complete ordered attempt index."""
     task = snapshot_payload(request, "request")
@@ -248,7 +255,25 @@ def validate_finalisation_request(
             task[key] = contract_data(model_type, task[key])
     if task["execution_status"] not in {"completed", "failed", "timed_out", "cancelled", "blocked"}:
         raise ValueError("Unknown stage execution_status.")
+    task["repository_states"] = [contract_data(RepositoryExecutionState, item)
+                                 for item in task.get("repository_states", [])]
+    if env_build_result is not None:
+        from types import SimpleNamespace
+        from .repository_reproduction import _fixed_rows, _anchor
+        terminal = SimpleNamespace(**task)
+        terminal.repository_states = [RepositoryExecutionState.model_validate(item) for item in task["repository_states"]]
+        for field, model in (("workspace", WorkspaceRef), ("input_state_ref", WorkspaceStateRef),
+                             ("output_state_ref", WorkspaceStateRef), ("environment", BuiltEnvironment)):
+            setattr(terminal, field, None if task[field] is None else model.model_validate(task[field]))
+        rows, _ = _fixed_rows(terminal.repository_states, normalize_environment(env_build_result),
+                             ReproductionContext.model_validate(context), final=True)
+        if rows:
+            _anchor(terminal, rows, ReproductionContext.model_validate(context))
     records = [contract_data(ReproductionAttemptRecord, item) for item in attempt_records]
+    if env_build_result is not None:
+        validate_terminal_repository_states(terminal.repository_states, normalize_environment(env_build_result),
+            ReproductionContext.model_validate(context),
+            attempt_records=[ReproductionAttemptRecord.model_validate(item) for item in records])
     if len(records) != history["budget"]["attempts_started"]:
         raise ValueError("attempt_records must include every started attempt, not trimmed history.")
     seen: set[str] = set()

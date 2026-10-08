@@ -12,7 +12,7 @@
 | --- | --- |
 | 固定 stage 输入 | `stage_input_id`、`reproduction_id`、`context_ref`、初始 `env_build_ref`、执行约束、选定范围与每条 sequence 固定的 `reference_criteria_refs` |
 | `ReproductionContext` | 选中序列的完整 DAG、targets/protocols/artifacts/oracles/acceptance_criteria、问题、原 all/any 组关系、pending checks 与 deferred items |
-| `EnvBuildResult` | 固定初始构建结果及其真实检查、未闭合问题；它不替代当前环境观察 |
+| `EnvBuildResult` / `WorkflowEnvBuildResult` | 固定初始逐 repo 构建结果、sequence→repo 绑定、真实检查与未闭合问题；不替代当前环境观察 |
 | `BaselineReproductionHistoryContext` | 最新 attempt 与本版诊断、可选旧结果、材料绑定、实际 `resume`、本轮 `repair_targets`、预算和循环决定；首次调用也可使用 latest 为 null 的初始 context |
 | 本次 worker 请求 | stage 分配的 `input_id`、`attempt_id`、`attempt_index`、明确的 sequence/milestone 选择、经 stage 校验的 router 指令、授权路径和工具、记录 ID 命名空间 |
 | runtime 记录接口 | 实际 cwd、环境入口、状态采集、不可变产物保存、hash/日志引用、剩余额度与终止事实的取得方式；不得假设一个未提供的工具存在 |
@@ -26,6 +26,18 @@
 `ReproductionContext` 使用 0.2 版输入约定：`source.source_id/commit_sha/snapshot_ref` 绑定仓库版本，`report_ref/plan_id` 绑定计划；不同仓库或报告里的相同局部 ID 不能互换。plan 内各类定义分别解析，milestone 按 `(sequence_id, milestone_id)` 解析；论文组件按完整 `component_refs`（含 paper_id/kind/component_id/step_id）解析。一个 workflow 可有多篇论文，共享对象保留多个来源，不默认使用第一篇论文。对象的 `evidence_refs` 指向 `reference_evidence`，保持证据归属。
 
 未解决 issue 的 `source_checks`、`resolving_milestone_refs`、`blocked_milestone_refs`、`closure_criteria_refs` 联合解释。source checks 的 pointer 在 `source.upstream_triage` 绑定的原报告中解析，包括原 `/deferred_checks/...`；它们与 Stage 4 根级 `deferred_items` 分别处理。未展开的 target/milestone 按固定完整 plan 回查，不自动扩大执行范围。`resolved_issue_refs` 仅保留仍被定义引用的已解决 ID，没有正文，也不重新成为 repair 待办；协议中残留的引用本身不表示问题仍 open。静态 analysis_check、resource_estimates 和来源证据不替代本阶段的实际运行证据。
+
+## 多 repo 环境、状态与执行边界
+
+初始环境输入可以是单 repo 的 `EnvBuildResult`，或 stage 汇总的 `WorkflowEnvBuildResult`。后者的 `repositories` 和 `sequence_repository_bindings` 冻结每条 sequence 必需的 repo 来源三元组；`builds` 中各 repo 的结果相互独立。不能只取第一份 build，不能把一个 repo 的 ready、检查或 Python 环境当成整个 workflow 的结论；缺失 repo 仍保留为明确缺口。
+
+workflow 调用按 `history.resume.repository_resumes` 逐 repo 接续，以 `(source_id, commit_sha, snapshot_ref)` 与 `workspace_id` 联合定位当前 workspace、state 和 environment。根级 `resume.workspace/state_ref/environment` 及输出的同名单值字段只投影 `ReproductionContext.source` 所指的 anchor repo，不是共享环境；anchor 缺失时保持 null，不能拿另一个 repo 顶替。单 repo 旧输入的 `repository_resumes=[]` 才按根级 resume 接续。
+
+`runtime_context.repository_runtime` 列出每个 repo 的实际 workspace 根及只读 snapshot。repo 位于 `<workspace_root>/repo`，默认 Python venv 位于其中的 `.venv`；派生的 `default_python_argv_prefix` 仅是位置约定，不证明入口存在或环境 ready。实际执行优先使用对应 resume.environment.runtimes 中已记录的入口及 cwd；每次调用显式指定，不依赖跨命令 shell 激活。两个 repo 可以使用不兼容的包版本；在各自进程/环境内执行，禁止合并依赖或使用 factory 的 Python/pip。`.venv` 保持 Git 忽略，但环境 manifest 与重建材料仍需保存。
+
+写权限只覆盖 `adapter_execution_context.writable_roots` 中本轮选中 sequence 的已绑定 workspace 根，不能扩大到共同父目录或未选 repo。所有 repo 的 snapshot、历史和固定产物均只读。缺失 workspace 的 repo 不因其他 repo 可写而变为可用；准备未完成的部分如实记录，不能自行创建未登记 workspace。跨 repo 消费产物时，明确生产 repo/workspace、固定状态、artifact instance/hash 和消费入口；相同文件名或相同局部 ID 不等于同一产物，不把两个独立 pass 拼成未经执行的连贯链。
+
+输出 `repository_states` 完整覆盖固定 repo 目录，分别记录 `repository/workspace/input_state_ref/output_state_ref/environment`；输入 workspace/state 沿用各 resume 的固定绑定，结束状态和环境只使用 runtime 的真实观察。未修改 repo 也保留自己的记录，不合并成单一状态。每个 artifact、execution、evaluation 的 `WorkspaceStateRef.workspace_id` 必须指向其实际 repo；`repository_states` 是整轮逐 repo 的前后状态向量；milestone execution 的单值输入/输出状态只代表其中明确标记的工作区，跨 repo 步骤的两个状态可以分属不同 repo，不能冒充所有 repo 的整体状态。中间逐 repo 命令、状态与产物保存由实际执行日志和记录接口覆盖，跨 repo 步骤通过这些记录和产物交接连接。`changes.workspace_id` 在多 repo 调用必须填写实际修改的工作区；路径按该工作区解析，patch、前后状态不得串到另一 repo。Git、环境与产物记录逐 repo 保存，不能仅为 anchor 采集一次状态。
 
 ## 固定目标、来源与可写边界
 
@@ -53,7 +65,7 @@
 
 ## 状态接续、材料复用与多轮修订
 
-以 `history.resume` 的真实 workspace/state/environment 接续。初始 env ready 或历史 pass 不证明当前状态仍适用。运行前核对身份、当前状态及环境；由 runtime 处理未结束的旧写入进程和状态冲突，不允许两轮同时修改同一工作区。`resume.state_ref=null` 时先按授权核对/采集实际状态，不能用旧状态冒充；无法确认则不消费依赖该状态的旧通过结论。
+单 repo 以 `history.resume` 的真实 workspace/state/environment 接续；workflow 逐项使用 `resume.repository_resumes`。初始 env ready 或历史 pass 不证明当前状态仍适用。运行前核对身份、当前状态及环境；由 runtime 处理未结束的旧写入进程和状态冲突，不允许两轮同时修改同一工作区。`resume.state_ref=null` 时先按授权核对/采集实际状态，不能用旧状态冒充；无法确认则不消费依赖该状态的旧通过结论。
 
 1. 最新修订对象来自 `latest/latest_result` 与属于同一轮的具体 diagnostics。`needs_revision` 的候选仍可用于定向修订，但其声明未经重新核对不得作为事实。`latest_result=null` 时按 raw output、日志与实际状态诊断，不虚构上一轮内容。
 2. 可选择性读取较早 `history/history_results`，复用适用的代码、产物或证据。历史摘要不能替代正文。旧诊断只解释旧版本，不合并成最新待办；原结果的状态和记录永不回写。
@@ -117,7 +129,7 @@
 
 使用 `schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json`。根级字段必须与现有 contract 对齐：
 
-`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`environment`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
+`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`environment`、`repository_states`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
 
 `schema_version="0.1"`；列表和 nullable 字段显式给出。所有 schema 要求的嵌套字段亦按实际 schema 填写。不要输出 PlanningResult、变更提案、最终 Result 或 schema 外的预算、history、路由字段。
 

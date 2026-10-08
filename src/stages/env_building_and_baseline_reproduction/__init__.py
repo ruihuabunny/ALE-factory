@@ -1,7 +1,13 @@
-"""Goal: build the source environment and reproduce its selected original baseline.
+"""Environment preparation and explicit handoffs to baseline reproduction."""
 
-Planned stage entry: src/stages/repo_env_building/build_repo_env.py.
-Planned substep: src/stages/repo_env_building/run_source_baseline.py.
-Output contracts: EnvironmentManifest and SourceBaselineResult in src/contracts/repo_env_building.py.
-This package contains a stage scaffold; execution is not implemented yet.
-"""
+from .connect_reproduction_context import connect_reproduction_context, project_reproduction_context
+from .connect_reproduction_history_context import connect_reproduction_history_context, initial_reproduction_resume
+from .connect_baseline_environment import (
+    BaselineEnvironmentHandoff, connect_baseline_environment, make_reproduction_runtime_context,
+)
+
+__all__ = [
+    "connect_reproduction_context", "project_reproduction_context",
+    "connect_reproduction_history_context", "initial_reproduction_resume",
+    "BaselineEnvironmentHandoff", "connect_baseline_environment", "make_reproduction_runtime_context",
+]

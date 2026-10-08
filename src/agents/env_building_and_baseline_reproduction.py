@@ -22,8 +22,12 @@ roles, ``workspace`` is the actual root resolved by stage for the WorkspaceRef,
 not its repo/ subdirectory. Put command cwd, environment entrypoints, recording
 interfaces, authorised output/cache locations and reference-resolution rules in
 runtime_context. This payload describes real facilities; it does not create them
-or grant permissions. Stage must establish filesystem isolation and serialize
-writers to each workspace. Validation path checks do not detect nested links/hardlinks.
+or grant permissions. For workflow calls, repository_runtime contains one row per bound repository:
+repository, workspace_id/workspace_root (both null when unavailable), and absolute
+snapshot_root. Current environment.runtimes supply real command entrypoints; the
+derived repository_path and default_python_argv_prefix are location conventions,
+not availability claims. Only the selected repositories receive writable access.
+Stage must establish filesystem isolation and serialize writers to each workspace. Validation path checks do not detect nested links/hardlinks.
 
 All structural/semantic checks live in src/contracts/validation/
 env_building_and_baseline_reproduction. Agents call that package through its
@@ -52,7 +56,7 @@ from typing import Any, Literal, TypeVar
 from pydantic import BaseModel
 
 from ..contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
-from ..contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult
+from ..contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
 from ..contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult
 from ..contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from ..contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
@@ -93,17 +97,23 @@ def _run_agent(
     web_search: WebSearch, run_control: CodexRunControl | None,
     profile: str | None, codex_bin: str, env: Mapping[str, str] | None,
     output_check: Callable[[ResultT], None] | None,
+    repository_bindings: Sequence[Mapping[str, Any]] = (),
+    selected_repositories: Sequence[Mapping[str, Any]] | None = None,
 ) -> ResultT:
     runtime, logs, access, source, instructions, schema = validate_call_files(
         runtime_context=runtime_context, workspace_binding=workspace_binding, writable=writable,
         workspace=workspace, run_dir=run_dir, project_root=_PROJECT_ROOT,
         prompt_path=prompt_path, schema_path=schema_path, output_model=output_model,
+        repository_bindings=repository_bindings, selected_repositories=selected_repositories,
     )
 
     bindings = _json_value(expected_bindings)
     inputs = [*sections, ("runtime_context", access), ("adapter_execution_context", {
         "runtime_workspace": str(runtime), "snapshot_root": str(source),
         "workspace_binding": workspace_binding,
+        "repository_bindings": repository_bindings,
+        "selected_repositories": selected_repositories,
+        "writable_roots": access.get("writable_roots", [str(runtime)] if writable else []),
         "sandbox": "workspace-write" if writable else "read-only",
         "codex_timeout_s": timeout_s,
         "note": "timeout 是本次 CLI 调用上限，不是新的实验预算；使用 stage/runtime 的真实预算。",
@@ -136,12 +146,14 @@ def _run_agent(
         parsed[:] = [candidate]
         return candidate
 
+    extra_roots = [Path(root) for root in access.get("writable_roots", []) if Path(root) != runtime]
+    extra_options = {"writable_roots": extra_roots} if extra_roots else {}
     result_path = run_codex(
         prompt=prompt, schema_path=schema, workspace=runtime, run_dir=logs,
         timeout_s=timeout_s, model=model, reasoning_effort=reasoning_effort,
         sandbox="workspace-write" if writable else "read-only", web_search=web_search,
         skip_git_repo_check=True, output_validator=capture_output, run_control=run_control,
-        profile=profile, codex_bin=codex_bin, env=env,
+        profile=profile, codex_bin=codex_bin, env=env, **extra_options,
     )
     # Real runner invokes capture_output before returning. A compatible custom runner
     # may only return a path. Do not invoke external semantic callbacks twice.
@@ -150,12 +162,25 @@ def _run_agent(
 
 def _baseline_sections(fixed: Any, context: Any, build: Any, history: Any) -> list[tuple[str, Any]]:
     return [("stage_input", fixed), ("ReproductionContext", context),
-            ("initial_EnvBuildResult", build), ("BaselineReproductionHistoryContext", history)]
+            ("initial_WorkflowEnvBuildResult" if "repositories" in build else "initial_EnvBuildResult", build), ("BaselineReproductionHistoryContext", history)]
+
+
+def _selected_repositories(build: Mapping[str, Any], sequence_ids: Sequence[str]) -> list[dict[str, Any]]:
+    """Project a validated workflow catalog to this call's selected sequences."""
+    if "scope" in build:
+        return [{key: build["scope"][key] for key in ("source_id", "commit_sha", "snapshot_ref")}]
+    selected: list[dict[str, Any]] = []
+    for binding in build.get("sequence_repository_bindings", []):
+        if binding["sequence_id"] in sequence_ids:
+            for repository in binding["repositories"]:
+                if repository not in selected:
+                    selected.append(repository)
+    return selected
 
 
 def _run_worker(
     *, action: WorkerAction, stage_input: Mapping[str, Any],
-    reproduction_context: ReproductionContext, env_build_result: EnvBuildResult,
+    reproduction_context: ReproductionContext, env_build_result: EnvBuildResult | WorkflowEnvBuildResult,
     history_context: BaselineReproductionHistoryContext, request: Mapping[str, Any],
     routing: BaselineReproductionRoutingDecision | None,
     runtime_context: Mapping[str, Any], workspace: str | Path, run_dir: str | Path,
@@ -172,8 +197,14 @@ def _run_worker(
         read_document=read_document, attempt_request_pointers=attempt_request_pointers)
     mode, level = action.split("_", 1)
     resume = history["resume"]
+    repository_bindings = resume.get("repository_resumes", [])
+    selected_repositories = _selected_repositories(build, task["sequence_ids"])
+    writable = (any(item["workspace"] is not None and item["repository"] in selected_repositories
+                    for item in repository_bindings) if repository_bindings
+                else resume["workspace"] is not None)
     check = make_reproduction_output_check(context, sequence_ids=task["sequence_ids"],
-        reference_criteria_refs=fixed["reference_criteria_refs"], history=history, output_check=output_check)
+        reference_criteria_refs=fixed["reference_criteria_refs"], history=history,
+        env_build_result=build, output_check=output_check)
     sections = _baseline_sections(fixed, context, build, history) + [("worker_request", task)]
     if decision is not None:
         sections.append(("stage_validated_routing", decision))
@@ -182,7 +213,8 @@ def _run_worker(
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "baseline_reproduction_attempt_result.schema.json",
         output_model=BaselineReproductionAttemptResult, sections=sections,
         expected_bindings=expected, runtime_context=runtime_context,
-        workspace_binding=resume["workspace"], writable=resume["workspace"] is not None,
+        workspace_binding=resume["workspace"], writable=writable,
+        repository_bindings=repository_bindings, selected_repositories=selected_repositories,
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
@@ -256,7 +288,7 @@ def build_environment(
 
 def reproduce_milestone(
     *, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], runtime_context: Mapping[str, Any],
     workspace: str | Path, run_dir: str | Path, timeout_s: float,
     routing: BaselineReproductionRoutingDecision | None = None,
@@ -293,7 +325,7 @@ def reproduce_milestone(
 
 def repair_milestone(
     *, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], runtime_context: Mapping[str, Any],
     workspace: str | Path, run_dir: str | Path, timeout_s: float,
     routing: BaselineReproductionRoutingDecision | None = None,
@@ -330,7 +362,7 @@ def repair_milestone(
 
 def reproduce_sequence(
     *, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], runtime_context: Mapping[str, Any],
     workspace: str | Path, run_dir: str | Path, timeout_s: float,
     routing: BaselineReproductionRoutingDecision | None = None,
@@ -367,7 +399,7 @@ def reproduce_sequence(
 
 def repair_sequence(
     *, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], runtime_context: Mapping[str, Any],
     workspace: str | Path, run_dir: str | Path, timeout_s: float,
     routing: BaselineReproductionRoutingDecision | None = None,
@@ -404,7 +436,7 @@ def repair_sequence(
 
 def route_baseline_reproduction(
     *, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], runtime_context: Mapping[str, Any],
     workspace: str | Path, run_dir: str | Path, timeout_s: float,
     prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
@@ -436,6 +468,7 @@ def route_baseline_reproduction(
         sections=_baseline_sections(fixed, context, build, history) + [("routing_request", task)],
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=history["resume"]["workspace"], writable=False,
+        repository_bindings=history["resume"].get("repository_resumes", []),
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
@@ -445,7 +478,7 @@ def route_baseline_reproduction(
 
 def finalise_baseline_reproduction(
     *, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     attempt_records: Sequence[ReproductionAttemptRecord],
     record_catalog: Mapping[str, Any], request: Mapping[str, Any],
     runtime_context: Mapping[str, Any], workspace: str | Path, run_dir: str | Path,
@@ -463,7 +496,9 @@ def finalise_baseline_reproduction(
     request requires attempt_index_ref, workspace, input_state_ref,
     output_state_ref, environment, execution_status, stop_reason,
     execution_log_ref, instructions. All terminal values must come from stage;
-    nullable values remain null. No budget/loop gate is inferred here: stage may
+    nullable values remain null. Workflow calls also require repository_states for
+    every frozen repository, with these singular fields projecting the anchor.
+    No budget/loop gate is inferred here: stage may
     finalise after worker budget exhaustion if a finaliser call is authorised.
 
     attempt_records is the complete ordered index, including unsuccessful calls;
@@ -481,7 +516,7 @@ def finalise_baseline_reproduction(
         attempt_request_pointers=attempt_request_pointers)
     check = make_finalisation_output_check(context, sequence_ids=fixed["sequence_ids"],
         reference_criteria_refs=fixed["reference_criteria_refs"], attempt_records=records,
-        output_check=output_check)
+        env_build_result=build, output_check=output_check)
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "baseline_reproduction_finalise.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "baseline_reproduction_result.schema.json",
@@ -491,6 +526,7 @@ def finalise_baseline_reproduction(
             ("finalisation_request_and_terminal_facts", task)],
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=task["workspace"], writable=False,
+        repository_bindings=task.get("repository_states", []),
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,

@@ -9,7 +9,12 @@ from unittest.mock import patch
 
 from src.agents import env_building_and_baseline_reproduction as agent
 from src.contracts.models.env_building_and_baseline_reproduction.run import CONTRACT_MODELS
+from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.models.reproducibility_analysis.report import ReproducibilityReport
 from src.contracts.validation.env_building_and_baseline_reproduction import run as validation
+from src.stages.env_building_and_baseline_reproduction.connect_reproduction_context import (
+    project_reproduction_context,
+)
 
 
 def model(name, value):
@@ -40,19 +45,33 @@ class BaselineJointValidationTests(unittest.TestCase):
         milestone = dict(milestone_id="m", objective="fixture", kind="reproduce",
             purpose="reference_preparation", target_refs=[], protocol_refs=[], depends_on=[],
             inputs=[], precondition_refs=[], operation="Original operation", expected_output_refs=[],
-            acceptance_criteria_refs=[], editable_targets=[])
-        self.context = dict(schema_version="0.1", source=dict(report_ref=self.save({}),
-            report_id="report", input_id="planning-input", plan_id="plan", source_id="source",
-            commit_sha="a" * 40, snapshot_ref=str(self.snapshot), report_status="completed",
-            stop_reason="fixture", scope=dict(scope_id="scope", workflow_id="workflow",
-                paper_ids=["paper"], dataset_ids=[], description="fixture")),
-            objective="fixture", planning_coverage="unknown", planning_pending_checks=["Not run"],
-            sequences=[dict(sequence_id=seq, objective="fixture", target_refs=[], protocol_refs=[],
-                initial_input_refs=[], milestones=[deepcopy(milestone)], final_output_refs=[],
-                completion_criteria_refs=[]) for seq in ("s", "t")], targets=[], protocols=[],
-            artifacts=[], oracles=[], acceptance_criteria=[], issues=[], sequence_groups=[dict(
-                group_id="group", target_refs=[], sequence_ids=["s", "t"], completion_mode="all",
-                reason="fixture")], plan_completion_criteria_refs=[], deferred_items=[], reference_evidence=[])
+            acceptance_criteria_refs=[], editable_targets=[], rationale="Fixture method step")
+        # Context 0.2 carries explicit source/evidence lineage, and the document
+        # gate verifies its projection against real saved Stage 4 report bytes.
+        # Derive this fixture from that source instead of a hand-written 0.1
+        # body whose report_ref pointed at an unrelated empty JSON object.
+        upstream_ref = self.save({"fixture": "upstream source"})
+        report = ReproducibilityReport.model_validate(dict(
+            report_id="report", created_at="2026-10-08T09:00:00Z",
+            input=dict(input_id="planning-input", upstream_triage=dict(
+                **upstream_ref, report_id="triage", decision="allow"), source_id="source",
+                commit_sha="a" * 40, snapshot_ref=str(self.snapshot),
+                scope=dict(scope_id="scope", workflow_id="workflow", paper_ids=["paper"],
+                    dataset_ids=[], description="fixture"), selected_source_sequence_ids=[],
+                execution_constraints={}, budget_profile=upstream_ref),
+            status="completed", stop_reason="fixture",
+            analysis=dict(input_id="planning-input", plan=dict(plan_id="plan", objective="fixture",
+                sequences=[dict(sequence_id=seq, objective="fixture", rationale="Fixture sequence",
+                    milestones=[deepcopy(milestone)]) for seq in ("s", "t")],
+                sequence_groups=[dict(group_id="group", target_refs=[], sequence_ids=["s", "t"],
+                    completion_mode="all", reason="fixture")]),
+                plan_changes=[], coverage=dict(status="unknown", scope="Fixture planning",
+                    reason="Not run", pending_checks=["Not run"]), summary="Synthetic fixture"),
+            context_ref=upstream_ref, materials_ref=upstream_ref, feedback_ref=upstream_ref,
+            pending_result_refs=[], deferred_items=[], open_issue_refs=[], error=None))
+        self.context = project_reproduction_context(report,
+            report_ref=DocumentRef.model_validate(self.save(report.model_dump(mode="json"))),
+            sequence_ids=["s", "t"]).model_dump(mode="json")
         self.fixed = dict(stage_input_id="stage-input", reproduction_id="reproduction",
             context_ref=self.save(self.context), env_build_ref=self.save(self.build),
             sequence_ids=["s", "t"], reference_criteria_refs={"s": [], "t": []})

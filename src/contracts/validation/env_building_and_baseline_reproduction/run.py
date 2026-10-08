@@ -39,11 +39,27 @@ from ...models.env_building_and_baseline_reproduction.reproduction_common import
 )
 from .common import DocumentReader, ManifestIssue, ManifestValidationError, raise_issues
 from .repo_environment_semantics import validate_workflow_build_context
+from .repository_reproduction import (normalize_environment, validate_environment_selection,
+    validate_repository_history, validate_reproduction_repositories, validate_attempt_repository_records)
 from .environment_preparation import (
     validate_environment_scope, validate_environment_workspace, validate_github_source,
     validate_workspace_fork, validate_collection_handoff, prepare_environment_verification,
     validate_environment_verification,
 )
+
+
+def validate_environment_catalog(
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult | Mapping[str, Any],
+    reproduction_context: ReproductionContext | Mapping[str, Any], *, sequence_ids: Sequence[str],
+) -> None:
+    """Check the saved environment catalog before stage/history handoff."""
+    build = normalize_environment(env_build_result)
+    context = ReproductionContext.model_validate(contract_data(ReproductionContext, reproduction_context))
+    semantics.validate_result_semantics(build)
+    semantics.validate_context(context)
+    semantics.require(set(sequence_ids) <= {item.sequence_id for item in context.sequences},
+                      "sequence_ids", "outside the fixed reproduction context")
+    validate_environment_selection(build, context, sequence_ids)
 
 
 def validate_reproduction_context_projection(
@@ -82,7 +98,7 @@ def prepare_build_call(
 
 def prepare_baseline_call(
     stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext, *,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext, *,
     read_document: DocumentReader | None = None,
     history_context_ref: DocumentRef | Mapping[str, Any] | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
@@ -105,7 +121,7 @@ def prepare_baseline_call(
 
 def prepare_worker_call(
     action: WorkerAction, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], routing: BaselineReproductionRoutingDecision | None,
     *, read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
@@ -128,7 +144,7 @@ def prepare_worker_call(
 
 def prepare_routing_call(
     stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any],
     *, read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
@@ -174,7 +190,7 @@ def make_routing_output_check(
 
 def prepare_finalisation_call(
     stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult, history_context: BaselineReproductionHistoryContext,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
     request: Mapping[str, Any], attempt_records: Sequence[ReproductionAttemptRecord],
     record_catalog: Mapping[str, Any],
     *, read_document: DocumentReader | None = None,
@@ -186,7 +202,7 @@ def prepare_finalisation_call(
         read_document=read_document, history_context_ref=request.get("history_context_ref"),
         attempt_request_pointers=attempt_request_pointers)
     task, records, catalog = semantics.validate_finalisation_request(
-        request, attempt_records, record_catalog, fixed, context, history)
+        request, attempt_records, record_catalog, fixed, context, history, env_build_result=build)
     if read_document is not None:
         saved = strict_json_loads(read_verified(DocumentRef.model_validate(task["attempt_index_ref"]), read_document))
         semantics.require(isinstance(saved, list), "attempt_index_ref", "expected a complete attempt array")
@@ -197,7 +213,7 @@ def prepare_finalisation_call(
                 **{key: fixed[key] for key in ("reproduction_id", "context_ref", "env_build_ref")},
                 **{key: task[key] for key in (
                     "attempt_index_ref", "workspace", "input_state_ref", "output_state_ref",
-                    "environment", "execution_status", "stop_reason", "execution_log_ref")}}
+                    "environment", "repository_states", "execution_status", "stop_reason", "execution_log_ref")}}
     return fixed, context, build, history, task, records, catalog, expected
 
 
@@ -300,10 +316,15 @@ def make_reproduction_output_check(
     context: ReproductionContext | Mapping[str, Any], *,
     sequence_ids: Sequence[str], reference_criteria_refs: Mapping[str, Sequence[str]],
     history: BaselineReproductionHistoryContext | Mapping[str, Any] | None = None,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult | Mapping[str, Any] | None = None,
+    attempt_records: Sequence[ReproductionAttemptRecord] = (),
     output_check: Callable[[ResultT], None] | None = None,
 ) -> Callable[[ResultT], None]:
     """Freeze the call selection independently of mutable prompt dictionaries."""
     fixed = ReproductionContext.model_validate(contract_data(ReproductionContext, context))
+    fixed_build = None if env_build_result is None else normalize_environment(env_build_result)
+    fixed_records = tuple(ReproductionAttemptRecord.model_validate(contract_data(ReproductionAttemptRecord, item))
+                          for item in attempt_records)
     selected = tuple(sequence_ids)
     criteria = {key: tuple(value) for key, value in reference_criteria_refs.items()}
     fixed_history = None if history is None else BaselineReproductionHistoryContext.model_validate(
@@ -314,6 +335,11 @@ def make_reproduction_output_check(
     semantics.require(set(selected) <= set(criteria), "reference_criteria_refs", "fixed mapping is incomplete")
     if fixed_history is not None:
         semantics.validate_history(fixed_history, fixed, reference_criteria_refs=criteria)
+    if fixed_build is not None:
+        semantics.validate_result_semantics(fixed_build)
+        validate_environment_selection(fixed_build, fixed, selected)
+        if fixed_history is not None:
+            validate_repository_history(fixed_history, fixed_build, fixed, sequence_ids=selected)
 
     def check(result: ResultT) -> None:
         if not isinstance(result, (BaselineReproductionAttemptResult, BaselineReproductionResult)):
@@ -325,6 +351,11 @@ def make_reproduction_output_check(
                 sequence_ids=selected, reference_criteria_refs=criteria)
         else:
             semantics.validate_result_context(result, fixed, sequence_ids=selected, reference_criteria_refs=criteria)
+        if fixed_build is not None:
+            validate_reproduction_repositories(result, fixed_build, fixed, sequence_ids=selected,
+                                              history=fixed_history, attempt_records=fixed_records)
+        elif result.repository_states:
+            raise ValueError("Explicit repository states require the fixed environment catalog.")
         if output_check is not None:
             output_check(result)
 
@@ -335,6 +366,7 @@ def make_finalisation_output_check(
     context: ReproductionContext | Mapping[str, Any], *,
     sequence_ids: Sequence[str], reference_criteria_refs: Mapping[str, Sequence[str]],
     attempt_records: Sequence[ReproductionAttemptRecord | Mapping[str, Any]],
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult | Mapping[str, Any] | None = None,
     output_check: Callable[[BaselineReproductionResult], None] | None = None,
 ) -> Callable[[BaselineReproductionResult], None]:
     records = tuple(ReproductionAttemptRecord.model_validate(contract_data(ReproductionAttemptRecord, item))
@@ -346,7 +378,8 @@ def make_finalisation_output_check(
             output_check(result)
 
     return make_reproduction_output_check(context, sequence_ids=sequence_ids,
-                                         reference_criteria_refs=reference_criteria_refs, output_check=sources)
+                                         reference_criteria_refs=reference_criteria_refs,
+                                         env_build_result=env_build_result, attempt_records=records, output_check=sources)
 
 
 def make_manifest_output_check(
@@ -390,7 +423,7 @@ def read_verified(reference: DocumentRef, read_document: DocumentReader) -> byte
 
 def validate_baseline_documents(
     stage_input: Mapping[str, Any], reproduction_context: ReproductionContext | Mapping[str, Any],
-    env_build_result: EnvBuildResult | Mapping[str, Any],
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult | Mapping[str, Any],
     history_context: BaselineReproductionHistoryContext | Mapping[str, Any], *,
     read_document: DocumentReader,
     history_context_ref: DocumentRef | Mapping[str, Any] | None = None,
@@ -404,7 +437,7 @@ def validate_baseline_documents(
     without one a historical result's original selection cannot be reconstructed.
     """
     context = ReproductionContext.model_validate(contract_data(ReproductionContext, reproduction_context))
-    build = EnvBuildResult.model_validate(contract_data(EnvBuildResult, env_build_result))
+    build = normalize_environment(env_build_result)
     history = BaselineReproductionHistoryContext.model_validate(contract_data(BaselineReproductionHistoryContext, history_context))
     cache: dict[tuple[str, str], Any] = {}
 
@@ -420,6 +453,8 @@ def validate_baseline_documents(
 
     same(DocumentRef.model_validate(stage_input["context_ref"]), context, "context_ref")
     same(DocumentRef.model_validate(stage_input["env_build_ref"]), build, "env_build_ref")
+    if isinstance(build, WorkflowEnvBuildResult):
+        validate_workflow_environment_documents(build, read_document=read_document)
     source_report = ReproducibilityReport.model_validate(document(context.source.report_ref))
     semantics.validate_context_projection(context, source_report,
         report_ref=context.source.report_ref, sequence_ids=[item.sequence_id for item in context.sequences])
@@ -430,6 +465,7 @@ def validate_baseline_documents(
     raw_index = document(history.history_index_ref)
     semantics.require(isinstance(raw_index, list), "history.history_index_ref", "expected a complete attempt array")
     records = [ReproductionAttemptRecord.model_validate(item) for item in raw_index]
+    validate_attempt_repository_records(records, build, context)
     semantics.require(len(records) == history.budget.attempts_started, "history.history_index_ref",
                       "index must contain all started attempts")
     indexed: dict[str, ReproductionAttemptRecord] = {}
@@ -473,6 +509,9 @@ def validate_baseline_documents(
                               "inline body differs from the stored candidate")
         semantics.validate_history_attempt(saved, record, history, context,
             reference_criteria_refs=stage_input["reference_criteria_refs"], request=request)
+        if record.contract_status == "valid":
+            validate_reproduction_repositories(saved, build, context,
+                sequence_ids=[item.sequence_id for item in saved.sequences], attempt_records=records)
     result_refs = {(record.result_ref.ref, record.result_ref.sha256)
                    for record in records if record.result_ref is not None}
     for binding in history.artifact_bindings:
@@ -656,7 +695,7 @@ __all__ = [
     "validate_environment_scope", "validate_environment_workspace", "validate_github_source",
     "validate_workspace_fork", "validate_collection_handoff", "prepare_environment_verification",
     "validate_environment_verification",
-    "validate_reproduction_context_projection",
+    "validate_environment_catalog", "validate_reproduction_context_projection",
     "WorkerAction", "json_value", "validate_call_files", "prepare_inspection_call",
     "prepare_build_call", "prepare_worker_call", "prepare_routing_call",
     "prepare_finalisation_call", "make_routing_output_check", "make_output_validator",

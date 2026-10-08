@@ -7,7 +7,9 @@ discovery/license/triage, download papers or execute an upstream draft plan.
 Collection is read-only: no agent calls, workspace creation, environment build,
 attempt history, config loading, runtime budget accounting or persistence.
 The returned fixed_parameters become a baseline stage_input only after stage
-has saved context and EnvBuildResult and bound their real DocumentRefs.
+has saved context and EnvBuildResult/WorkflowEnvBuildResult and bound their real
+DocumentRefs through connect_baseline_environment. A workflow reference keeps
+the complete repo catalog; an arbitrary atomic build is not its replacement.
 """
 from __future__ import annotations
 

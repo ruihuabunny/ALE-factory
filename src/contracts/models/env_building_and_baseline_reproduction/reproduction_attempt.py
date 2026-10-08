@@ -23,6 +23,9 @@ stage/validation 后续负责核验身份、范围、引用闭包、状态与材
   规格须固定完整版本和依据，不以修改已定阈值获得原条件通过。
 - 输出状态是本轮真实结束状态，可能包含未完成修复；上一轮报告格式有
   问题不会撤销其实际文件修改。完整命令、失败、修复及资源记录保存为日志。
+- 多 repo 输入在 repository_states 中保留全部固定 repo 的独立状态和环境；
+  根级 workspace/state/environment 仅为 context.source 对应 anchor repo 的
+  兼容投影，不代表共享环境。新增数组默认为 []，旧单 repo 0.1 文档仍可读取。
 - contract 校验通过、运行 completed 与科学验收通过分别判断。
   sequence/issue 的汇总不使用 fail/failed，实际差异仍保留。
 """
@@ -37,6 +40,7 @@ from ..quality_suitability_triage.common import ContractModel, EvidenceRef, NonE
 from ..reproducibility_analysis.common import DocumentRef
 from ..workspace import WorkspaceRef, WorkspaceStateRef
 from .env_build import BuiltEnvironment
+from .reproduction_repository import RepositoryExecutionState
 from .reproduction_common import (
     BaselineExecutionStatus,
     CriterionEvaluationResult,
@@ -107,6 +111,10 @@ class BaselineReproductionAttemptResult(ContractModel):
     input_state_ref: WorkspaceStateRef | None
     output_state_ref: WorkspaceStateRef | None
     environment: BuiltEnvironment | None
+    repository_states: list[RepositoryExecutionState] = Field(
+        default_factory=list,
+        description="逐 repo 的真实输入/结束状态与独立环境；workflow 输入须完整覆盖固定 repo，缺失准备仍保留 null 行。根级单数绑定是 anchor repo 的一致投影；[] 仅兼容旧单 repo 输入。",
+    )
     execution_status: BaselineExecutionStatus = Field(description="本轮调用的实际结束方式，与各范围的验收状态分开。")
     stop_reason: NonEmptyStr
     execution_log_ref: DocumentRef | None

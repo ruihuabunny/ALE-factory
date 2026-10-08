@@ -385,6 +385,9 @@ def build_workflow_env(
     may cover a subset; absent repos remain required and therefore unknown.
     Each prepared envelope binds that repo's own report, snapshot and targets.
     No package list, environment or local recipe/issue IDs are merged across repos.
+    Pass the returned env_build_result and env_build_ref to
+    connect_baseline_environment with the fixed reproduction context. Baseline
+    history and agents consume this full workflow result, not one chosen build.
     """
     requests = deepcopy(tuple(requests))
     project = absolute_path(project_root, "project_root")

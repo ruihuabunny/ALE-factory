@@ -279,6 +279,8 @@ def validate_routing_shape(result: BaselineReproductionRoutingDecision) -> None:
 def validate_execution_records(result: BaselineReproductionAttemptResult | BaselineReproductionResult) -> None:
     final = isinstance(result, BaselineReproductionResult)
     _workspace_states(result, final=final)
+    from .repository_reproduction import validate_repository_shape
+    validate_repository_shape(result)
     artifacts = index(result.artifacts, "instance_id", "artifacts")
     executions = index(result.milestone_executions, "execution_id", "milestone_executions")
     evaluations = index(result.criterion_evaluations, "evaluation_id", "criterion_evaluations")
@@ -720,7 +722,7 @@ def validate_history_attempt(
     require(record.result_ref is not None and record.validation_ref is not None,
             "history.records", "valid requires a saved result and validation record")
     for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id",
-                "input_state_ref", "output_state_ref", "execution_status", "execution_log_ref"):
+                "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref"):
         require(getattr(result, key) == getattr(record, key), "history.inline_result." + key,
                 "validated result differs from its runtime record")
     selected = [item.sequence_id for item in result.sequences]
@@ -819,9 +821,11 @@ def validate_history(
         for path in binding.workspace_paths:
             relative_path(path, "history.artifact_bindings.workspace_paths")
         if binding.availability == "present":
-            require(history.resume.state_ref is not None and binding.checked_state_ref == history.resume.state_ref
+            resume_states = ([row.state_ref for row in history.resume.repository_resumes]
+                             if history.resume.repository_resumes else [history.resume.state_ref])
+            require(binding.checked_state_ref is not None and binding.checked_state_ref in resume_states
                     and binding.workspace_paths and binding.evidence,
-                    "history.artifact_bindings", "present requires verified placement in the current resume state")
+                    "history.artifact_bindings", "present requires verified placement in its destination repo resume state")
         if binding.availability == "stored":
             require(binding.evidence, "history.artifact_bindings", "stored requires material verification evidence")
     criteria = {item.criterion_id for item in context.acceptance_criteria}

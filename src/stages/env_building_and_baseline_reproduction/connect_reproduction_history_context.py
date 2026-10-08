@@ -13,7 +13,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from src.contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult
+from src.contracts.models.env_building_and_baseline_reproduction.env_build import (
+    EnvBuildResult, WorkflowEnvBuildResult,
+)
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryResumeState
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import (
     BaselineReproductionAttemptResult,
 )
@@ -41,14 +44,51 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
 )
 
 
-def initial_reproduction_resume(env_build_result: EnvBuildResult) -> ReproductionResumeContext:
+def initial_reproduction_resume(
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult, *,
+    reproduction_context: ReproductionContext | None = None,
+) -> ReproductionResumeContext:
     """Describe an immediate, unchanged handoff from the initial environment build.
 
     This is not a live workspace check or a restore operation. Use only when
     runtime confirms the build's handoff still applies; otherwise provide a new
     observed resume explicitly. Missing states/environment remain missing and
-    outstanding checks/issues/readiness reasons remain visible.
+    outstanding checks/issues/readiness reasons remain visible. A workflow build
+    retains EVERY required repo, including missing builds as explicit null rows.
+    reproduction_context identifies the anchor whose legacy singular fields are
+    projected; it never selects one repo to stand in for the whole workflow.
     """
+    if isinstance(env_build_result, WorkflowEnvBuildResult):
+        if reproduction_context is None:
+            raise ValueError("A workflow handoff requires its reproduction_context to identify the anchor repo.")
+        build = WorkflowEnvBuildResult.model_validate(env_build_result.model_dump(mode="json"))
+        def key(repository):
+            return repository.source_id, repository.commit_sha, repository.snapshot_ref
+        by_repo = {key(record.result.scope): record.result for record in build.builds}
+        rows = []
+        for repository in build.repositories:
+            atomic = by_repo.get(key(repository))
+            if atomic is None:
+                rows.append(RepositoryResumeState(repository=repository, workspace=None,
+                    state_ref=None, environment=None, source_state_refs=[], preparation_log_ref=None,
+                    pending_checks=["The required repository has no retained environment build result."]))
+            else:
+                resume = initial_reproduction_resume(atomic)
+                rows.append(RepositoryResumeState(repository=repository,
+                    **{name: getattr(resume, name) for name in ("workspace", "state_ref", "environment",
+                        "source_state_refs", "preparation_log_ref", "pending_checks")}))
+        source = reproduction_context.source
+        anchors = [row for row in rows if key(row.repository) == key(source)]
+        if len(anchors) != 1:
+            raise ValueError("Workflow environment must contain exactly one fixed anchor repository.")
+        anchor = anchors[0]
+        pending = [f"{row.repository.source_id}: {message}" for row in rows for message in row.pending_checks]
+        pending.extend(item.reason for item in build.readiness if item.status != "ready")
+        return ReproductionResumeContext(
+            workspace=anchor.workspace, state_ref=anchor.state_ref, environment=anchor.environment,
+            source_state_refs=list(anchor.source_state_refs), preparation_log_ref=anchor.preparation_log_ref,
+            effective_spec_sources=[], pending_checks=list(dict.fromkeys(pending)), repository_resumes=rows,
+        )
     build = EnvBuildResult.model_validate(env_build_result.model_dump(mode="json"))
     pending = [message for check in build.checks for message in check.result.pending_checks]
     pending.extend(item.reason for item in build.readiness if item.status != "ready")
@@ -87,7 +127,7 @@ def connect_reproduction_history_context(
     stage_input: Mapping[str, Any],
     stage_input_ref: DocumentRef,
     reproduction_context: ReproductionContext,
-    env_build_result: EnvBuildResult,
+    env_build_result: EnvBuildResult | WorkflowEnvBuildResult,
     history_index_ref: DocumentRef,
     read_document: DocumentReader,
     resume: ReproductionResumeContext,
@@ -103,7 +143,10 @@ def connect_reproduction_history_context(
     """Connect the complete ended-attempt index to one new history context.
 
     The first call uses an already saved [] index and a caller-confirmed resume
-    from initial_reproduction_resume(build). Subsequent calls must likewise
+    from initial_reproduction_resume(build, reproduction_context=context).
+    A workflow resume carries independent repo states and environments, including
+    missing required repos; env_build_ref continues to bind the FULL workflow
+    result, not an arbitrarily selected atomic build. Subsequent calls must likewise
     supply the actual prepared resume, including any restore/merge evidence.
     No result's environment or state is silently treated as the current one.
 

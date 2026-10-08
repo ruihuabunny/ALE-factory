@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import time
 from contextlib import contextmanager
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import BoundedSemaphore, Event
@@ -181,6 +181,7 @@ def run_codex(
     skip_git_repo_check: bool = False,
     output_validator: Callable[[str], Any] | None = None,
     run_control: CodexRunControl | None = None,
+    writable_roots: Sequence[str | Path] = (),
 ) -> Path:
     """执行一次 Codex 任务；成功返回最终 JSON 的绝对路径，失败抛出异常。
 
@@ -191,6 +192,8 @@ def run_codex(
     参数/输入文件错误在启动前直接抛出 ValueError/OSError，不会调用模型。
     run_control 共享并发进程配额和取消信号；排队不计入 timeout_s。
     每次调用仍使用独立 attempt_dir、进程组及 stdout/stderr 文件。
+    writable_roots 只为 workspace-write 指定额外的独立工作目录，由调用方
+    绑定并校验业务归属；逐项转为 --add-dir，不扩大到这些目录的共同父目录。
     """
     if os.name != "posix":
         raise NotImplementedError("This runner targets Linux/WSL; run it inside WSL.")
@@ -204,11 +207,30 @@ def run_codex(
         raise ValueError("web_search must be disabled, cached, or live")
     if reasoning_effort not in {None, "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}:
         raise ValueError("Unsupported reasoning_effort")
+    if writable_roots and sandbox != "workspace-write":
+        raise ValueError("Additional writable roots require workspace-write sandbox.")
+    if isinstance(writable_roots, (str, bytes, Path)):
+        raise TypeError("writable_roots must be a sequence of directory paths.")
 
     workspace = Path(workspace).expanduser().resolve(strict=True)
     schema_path = Path(schema_path).expanduser().resolve(strict=True)
     if not workspace.is_dir():
         raise NotADirectoryError(workspace)
+    extra_roots: list[Path] = []
+    for value in writable_roots:
+        root = Path(value).expanduser()
+        if not root.is_absolute():
+            raise ValueError("Each writable root must be an absolute path.")
+        root = root.resolve(strict=True)
+        if not root.is_dir():
+            raise NotADirectoryError(root)
+        if any(root == other or root in other.parents or other in root.parents
+               for other in [workspace, *extra_roots]):
+            raise ValueError("Writable roots must be distinct and disjoint from the main workspace.")
+        extra_roots.append(root)
+    log_root = Path(run_dir).expanduser().resolve()
+    if any(root == log_root or root in log_root.parents or log_root in root.parents for root in extra_roots):
+        raise ValueError("Additional writable roots must be separate from runner logs.")
     schema = json.loads(
         schema_path.read_text(encoding="utf-8"),
         parse_constant=_reject_non_json_constant,
@@ -259,6 +281,8 @@ def run_codex(
         command.extend(["--profile", profile])
     if skip_git_repo_check:
         command.append("--skip-git-repo-check")
+    for root in extra_roots:
+        command.extend(["--add-dir", str(root)])
     command.append("-")
 
     metadata: dict[str, Any] = {
@@ -267,6 +291,7 @@ def run_codex(
         "status": "queued",
         "started_at": datetime.now(timezone.utc).isoformat(),
         "workspace": str(workspace),
+        "writable_roots": [str(root) for root in extra_roots],
         "schema_source": str(schema_path),
         "command": command,
         "requested_model": model,

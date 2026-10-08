@@ -128,6 +128,10 @@ class ReproductionChange(ContractModel):
     change_id: NonEmptyStr
     kind: Literal["implementation", "configuration", "dependency", "protocol", "acceptance_specification", "other"]
     execution_id: NonEmptyStr | None = Field(description="实施变更的本结果执行记录；调用级准备/评估调整可为 null，并由根级日志定位。")
+    workspace_id: NonEmptyStr | None = Field(
+        default=None,
+        description="本变更所属的独立 repo 工作区，限定 affected_paths 的根目录；多 repo 下必须明确，不从相同路径猜测。null 兼容旧单 repo 记录；跨 repo 修改分别记录。",
+    )
     description: NonEmptyStr
     affected_paths: list[NonEmptyStr] = Field(description="workspace 根下的相对路径；外部环境调整可为 [] 并说明。")
     patch_ref: DocumentRef | None = Field(description="实际差异或调整清单；无单独 patch 时 null，实际文件版本仍须保存。")

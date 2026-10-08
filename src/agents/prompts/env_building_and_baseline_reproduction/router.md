@@ -14,6 +14,14 @@
 
 contract 复用现有 `ContractModel`、`DocumentRef`、`MilestoneRef`，只定义字段、类型和基础约束。独立语义 validator 与 stage 负责身份一致性、引用/授权范围、选择唯一性、动作与字段的组合、预算及停止条件。结构可解析不代表可以分发；本 prompt 的规则也不替代程序校验。router 不导入或生成 `BaselineReproductionResult`，不重复输出整份 context/history，不新增 Attempt 组装职责。
 
+## 多 repo 路由依据
+
+workflow 环境使用完整 `WorkflowEnvBuildResult`：按 `sequence_repository_bindings` 找出所选 sequence 的全部必需 repo，再核对 `resume.repository_resumes` 各自的 workspace、state、environment 和准备缺口。初始 readiness 不替代当前状态；一个 repo ready 不能抵消另一个 repo 缺失或未检查。不同 repo 独立 `.venv` 的版本差异不自动判为冲突，但必须同进程使用的真实兼容性仍需单独核验。
+
+根级 resume 单值字段只投影 context 的 anchor repo。它为 null 不表示其他 repo 都不可用，也不允许把次级 repo 填入 anchor 字段；仅根据已绑定的实际状态和明确任务授权选择可执行的有界工作。跨 repo 的 artifact 复用要核对生产工作区、状态、哈希和消费依赖，不能仅凭同名路径或分别通过的历史结论认定整个 sequence 已贯通。每轮候选及索引中的 `repository_states` 是逐 repo 记录；不把它们折叠成共享环境。
+
+router 始终只读，不安装依赖、不切换或恢复工作区，不给 worker 增加未登记 repo 或公共父目录写权限；实际 runtime 只给选中 sequence 的固定 repo 工作区授权。
+
 ## 调用材料与请求绑定
 
 调用方追加以下真实材料。这是 prompt 拼接约定，不冒称已有新的 stage 输入模型。
@@ -22,6 +30,7 @@ contract 复用现有 `ContractModel`、`DocumentRef`、`MilestoneRef`，只定�
 | --- | --- |
 | 固定 stage 输入与 context | `stage_input_id`、`reproduction_id`、`context_ref` 及完整 `ReproductionContext`；固定参考判据映射、选定范围、授权路径、工具与执行约束 |
 | 本次路由请求 | `request_id`、固定 `history_context_ref`、`allowed_actions`；当前可分配的 sequence/milestone 目录及相应授权 |
+| `EnvBuildResult` / `WorkflowEnvBuildResult` | 固定初始环境；workflow 包含完整 repo 目录、`sequence_repository_bindings`、独立 builds 和逐范围 readiness |
 | `BaselineReproductionHistoryContext` | latest 与本版诊断、可选历史正文/引用、resume、artifact_bindings、repair_targets、预算和 loop 事实 |
 | stage 当前控制事实 | 是否停止 worker 循环及其原因、状态/预算是否需要 reconcile、已满足的目标、尚未闭合义务、完整账本计算的无进展/重复计数 |
 | finalisation 条件 | 当前是否进入 stage 收尾、是否已有可读完整索引与事实目录、finalise 所需调用预算是否明确可用；不能假定这次调用免费 |

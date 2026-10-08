@@ -13,7 +13,7 @@
 | 固定 stage 输入与 context | stage 输入 ID、`reproduction_id`、固定 `context_ref/env_build_ref`、原 context 正文、初始环境结果、每条已选 sequence 的完整参考判据映射与原全部义务 |
 | 完整 attempt 索引 | 已保存的 `ReproductionAttemptRecord` JSON 数组及 `attempt_index_ref`；覆盖全部已启动轮次，包括超时、取消、异常和无合法结果的轮次 |
 | 可采用的历史事实 | Attempt 正文/可读引用、对应 validator/runtime 诊断、原始返回与日志、产物/manifest/有效判据、环境和状态记录；标明已核对事实与尚未确认声明 |
-| stage 终止事实 | 原始输入状态、实际结束 workspace/state/environment、实际 `execution_status/stop_reason`、全阶段日志、终止与预算/循环控制记录 |
+| stage 终止事实 | 原始输入状态、各 repo 的原始输入状态及实际终止 `repository_states`、anchor 的 workspace/state/environment 投影、实际 `execution_status/stop_reason`、全阶段日志、终止与预算/循环控制记录 |
 | 确定性汇总目录 | stage 已按来源文档与原局部 ID 规范化的候选记录、旧到新 ID 映射、可解析来源 pointer；对缺失执行可提供源于固定计划与终止事实的 not_run/unknown 记录 |
 | 本次汇总指令 | 有界的证据协调事项、允许采用的材料范围；finalise 调用额度已由 stage 确认，不能自行增加工作预算 |
 
@@ -26,6 +26,16 @@ workspace 来源和创建血缘保持原值。修复 commit 不改 `source_commi
 `ReproductionContext` 使用 0.2 版输入约定：`source.source_id/commit_sha/snapshot_ref` 绑定仓库版本，`report_ref/plan_id` 绑定计划；不同仓库或报告里的相同局部 ID 不能互换。plan 内各类定义分别解析，milestone 按 `(sequence_id, milestone_id)` 解析；论文组件按完整 `component_refs`（含 paper_id/kind/component_id/step_id）解析。一个 workflow 可有多篇论文，共享对象保留多个来源，不默认使用第一篇论文。对象的 `evidence_refs` 指向 `reference_evidence`，保持证据归属。
 
 未解决 issue 的 `source_checks`、`resolving_milestone_refs`、`blocked_milestone_refs`、`closure_criteria_refs` 联合解释。source checks 的 pointer 在 `source.upstream_triage` 绑定的原报告中解析，包括原 `/deferred_checks/...`；它们与 Stage 4 根级 `deferred_items` 分别处理。未展开的 target/milestone 按固定完整 plan 回查，不自动扩大执行范围。`resolved_issue_refs` 仅保留仍被定义引用的已解决 ID，没有正文，也不重新成为 repair 待办；协议中残留的引用本身不表示问题仍 open。静态 analysis_check、resource_estimates 和来源证据不替代本阶段的实际运行证据。
+
+## 多 repo 终局绑定
+
+初始环境可以是 `EnvBuildResult` 或完整 `WorkflowEnvBuildResult`；后者的 `repositories/sequence_repository_bindings` 固定每条 sequence 必需的全部 repo。各 repo 的 workspace、环境及 `.venv` 独立，不把多个 build 合并成一个 environment，不从第一份 build 推断 workflow ready。
+
+workflow 的最终 `repository_states` 原样使用 `finalisation_request_and_terminal_facts.repository_states`，覆盖全部固定 repo，包含各自的 `repository/workspace/input_state_ref/output_state_ref/environment`。这些是 stage 采集的真实初态与终态，不改成某轮最佳状态，不从最新摘要推断缺失 repo 的状态。根级 workspace/input_state_ref/output_state_ref/environment 仅投影 `ReproductionContext.source` 的 anchor repo；anchor 未准备时保持 null，不能用其他 repo 填补。历史 resume 和 attempt/index 的逐 repo 记录用于核对来源，不改变终止绑定。
+
+按完整 repo 身份和 `WorkspaceStateRef.workspace_id` 核对执行、evaluation、artifact 与产物消费关系。跨 repo 数据交接需要固定生产状态、artifact instance/hash 与消费证据；各 repo 分别通过不证明同一 sequence 已连贯完成。汇总 `changes` 保留实际 `workspace_id`，路径和 patch 按该工作区解释，多 repo 中不能省略归属。逐 repo 的缺失、采集失败、过期检查或不可恢复材料均保留，不只检查 anchor 的 Git/环境状态。
+
+本调用只读；不运行另一 repo 来补证据，不创建新环境，也不恢复工作区。单 repo 旧记录允许 `repository_states=[]`；workflow 不用空列表隐藏必需 repo。
 
 ## 工作区材料覆盖与删除事实
 
@@ -123,7 +133,7 @@ DocumentRef 仅为 ref/sha256，绑定真实不可变文件字节；state manife
 
 ## 输出结构与复核
 
-根级字段为 `schema_version`、`input_id`、`reproduction_id`、`context_ref`、`env_build_ref`、`attempt_index_ref`、`source_attempt_refs`、`workspace`、`input_state_ref`、`output_state_ref`、`environment`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`provenance`、`plan_completion`、`summary`。
+根级字段为 `schema_version`、`input_id`、`reproduction_id`、`context_ref`、`env_build_ref`、`attempt_index_ref`、`source_attempt_refs`、`workspace`、`input_state_ref`、`output_state_ref`、`environment`、`repository_states`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`provenance`、`plan_completion`、`summary`。
 
 `schema_version="0.1"`。所有列表和 nullable 字段显式给出；不增加 attempt_id、history、routing、plan_progress、根级 stage_input_id 或 defer/handoff 字段。assessment 的 unmet_requirements 与底层 CheckResult 的 pending_checks 分别保留，不能混用。summary 简洁说明采用范围、完成与未满足情况、终止原因及证据限制，不替代逐项结果。
 
