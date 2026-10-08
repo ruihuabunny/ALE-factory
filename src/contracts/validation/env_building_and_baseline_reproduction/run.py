@@ -39,6 +39,11 @@ from ...models.env_building_and_baseline_reproduction.reproduction_common import
 )
 from .common import DocumentReader, ManifestIssue, ManifestValidationError, raise_issues
 from .repo_environment_semantics import validate_workflow_build_context
+from .environment_preparation import (
+    validate_environment_scope, validate_environment_workspace, validate_github_source,
+    validate_workspace_fork, validate_collection_handoff, prepare_environment_verification,
+    validate_environment_verification,
+)
 
 
 def validate_reproduction_context_projection(
@@ -648,6 +653,9 @@ def validate_manifest_references(
         raise ValueError("Required state/material bindings are missing from the result.")
 
 __all__ = [
+    "validate_environment_scope", "validate_environment_workspace", "validate_github_source",
+    "validate_workspace_fork", "validate_collection_handoff", "prepare_environment_verification",
+    "validate_environment_verification",
     "validate_reproduction_context_projection",
     "WorkerAction", "json_value", "validate_call_files", "prepare_inspection_call",
     "prepare_build_call", "prepare_worker_call", "prepare_routing_call",

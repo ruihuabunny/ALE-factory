@@ -18,12 +18,19 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import math
 from pathlib import Path
+import re
+import subprocess
 import time
 from typing import Any, Literal
 
 from src.agents import env_building_and_baseline_reproduction as agents
-from src.contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult
-from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult
+from src.contracts.models.env_building_and_baseline_reproduction.env_build import (
+    EnvBuildResult, RepositoryBuildRecord, WorkflowEnvBuildResult, WorkflowEnvReadinessAssessment,
+)
+from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import (
+    EnvInspectionResult, EnvRepositoryRef, RepositoryInspectionRecord,
+    SequenceRepositoryBinding, WorkflowEnvInspectionResult,
+)
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import snapshot_payload, strict_json_loads
@@ -32,10 +39,11 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
     prepare_build_call, prepare_inspection_call, prepare_environment_verification,
     read_verified, validate_environment_scope, validate_environment_verification,
     validate_environment_workspace, validate_reproduction_context_projection, validate_workspace_state,
+    make_workflow_build_output_check, validate_workflow_environment_documents,
 )
 from src.integrations import git
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
-from .collection import PROJECT_ROOT, PreparedBaselineReproductionInput, make_inspection_request
+from .baseline_collection import PROJECT_ROOT, PreparedBaselineReproductionInput, make_inspection_request
 from .create_workspace import CreatedWorkspace
 from .stage_records import absolute_path, local_reader, reject_escaping_links, require_separate, workspace_writer, write_json
 
@@ -75,9 +83,40 @@ class RepositoryEnvironmentRun:
     run_dir: Path
 
 
+@dataclass(frozen=True, kw_only=True)
+class RepositoryEnvironmentRequest:
+    prepared: PreparedBaselineReproductionInput
+    created: CreatedWorkspace
+    inspection_input_id: str
+    build_input_id: str
+    build_id: str
+    id_namespace: str
+    verification_requirements: Sequence[Mapping[str, Any]]
+    runtime_context: Mapping[str, Any]
+    inspection_runtime_context: Mapping[str, Any] | None = None
+    input_state_ref: WorkspaceStateRef | None = None
+
+
+@dataclass(frozen=True)
+class WorkflowEnvironmentRun:
+    status: Literal["completed", "failed", "timed_out", "cancelled", "blocked"]
+    inspection_result: WorkflowEnvInspectionResult
+    inspection_ref: DocumentRef
+    env_build_result: WorkflowEnvBuildResult
+    env_build_ref: DocumentRef
+    repository_runs: tuple[RepositoryEnvironmentRun, ...]
+    failures: tuple[dict[str, Any], ...]
+    record_ref: DocumentRef
+    run_dir: Path
+
+
 def _runtime_context(extra: Mapping[str, Any], *, snapshot: Path, root: Path, repo: Path, writable: bool) -> dict[str, Any]:
     context = snapshot_payload(extra, "runtime_context")
     fixed = dict(snapshot_root=str(snapshot), workspace_root=str(root), repository_path=str(repo))
+    if writable:
+        fixed.update(default_environment_ref="repo/.venv", environment_path=str(repo / ".venv"),
+                     default_python_argv_prefix=[str(repo / ".venv" / "bin" / "python")],
+                     command_working_directory=str(repo), gitignore_path=str(repo / ".gitignore"))
     for key, value in fixed.items():
         if key in context and context[key] != value:
             raise ValueError(f"runtime_context cannot change fixed {key}.")
@@ -90,6 +129,49 @@ def _runtime_context(extra: Mapping[str, Any], *, snapshot: Path, root: Path, re
         "and null references. Never manufacture them. Do not detach writers."
     )
     return context
+
+
+def _verify_live_repo_environment(result: EnvBuildResult, *, repo: Path, timeout_s: float) -> dict[str, Any]:
+    """Observe venv location, tracked files, ignore provenance and Python prefix.
+
+    Standard venv Python executable symlinks are allowed. sys.prefix, rather
+    than the executable's resolved inode, establishes the active venv.
+    """
+    target = repo / ".venv"
+    expects_venv = result.environment is not None and "venv" in {m.casefold() for m in result.environment.managers}
+    if target.is_symlink():
+        raise ValueError("The repo .venv cannot link to another environment.")
+    if not target.exists() and not expects_venv:
+        return {"venv_present": False, "verification": "No venv was recorded or found."}
+    if not target.is_dir():
+        raise ValueError("Recorded repo venv is not an available directory.")
+    if git.run_git(["ls-files", "-z", "--", ".venv"], cwd=repo).stdout:
+        raise ValueError("repo/.venv contains Git-tracked files.")
+    ignored = git.run_git(["check-ignore", "-v", "--no-index", "--", ".venv/__ale_ignore_probe__"],
+                          cwd=repo, check=False)
+    if ignored.returncode != 0 or not ignored.stdout.startswith(".gitignore:"):
+        raise ValueError("The repo root .gitignore must exclude /.venv/.")
+    observed = dict(venv_present=True, environment_path=str(target), tracked_venv_files=False,
+                    gitignore_match=ignored.stdout.strip(), python_prefixes=[])
+    if result.environment is not None:
+        for runtime in result.environment.runtimes:
+            executable = Path(runtime.argv_prefix[0])
+            python = (re.fullmatch(r"python(?:\d+(?:\.\d+)*)?(?:\.exe)?", runtime.name, re.I)
+                      or re.fullmatch(r"python(?:\d+(?:\.\d+)*)?(?:\.exe)?", executable.name, re.I))
+            if python:
+                if executable.parent not in {target / "bin", target / "Scripts"}:
+                    raise ValueError("Recorded Python must belong to this repo/.venv, not the factory or another repo.")
+                # Query the interpreter itself; optional entrypoint arguments
+                # must not replace this stage-owned probe with arbitrary code.
+                probe_argv = [str(executable), "-I", "-c", "import json,sys; print(json.dumps({'prefix':sys.prefix}))"]
+                probe = subprocess.run(probe_argv,
+                    cwd=repo, check=True, shell=False, capture_output=True, text=True, timeout=timeout_s)
+                prefix = Path(strict_json_loads(probe.stdout)["prefix"]).resolve()
+                if prefix != target.resolve():
+                    raise ValueError("Recorded Python starts a different repo/factory environment.")
+                observed["python_prefixes"].append(dict(argv_prefix=runtime.argv_prefix, probe_argv=probe_argv,
+                                                       returncode=probe.returncode, prefix=str(prefix)))
+    return observed
 
 
 def build_repo_env(
@@ -121,6 +203,9 @@ def build_repo_env(
     read-only/repeatable and may enforce live state, isolation and evidence coverage.
     An input_state_ref proves a saved record, not its match to live files; runtime
     must establish that match. No automatic cleanup, reset or retry follows failure.
+    Workspace/root remains the agent CLI sandbox root. Runtime explicitly binds
+    commands to repo/ and default Python to repo/.venv/bin/python. Result venvs
+    must be local, ignored by repo/.gitignore, untracked, and use that venv prefix.
     """
     prepared = deepcopy(prepared)
     created = deepcopy(created)
@@ -139,14 +224,14 @@ def build_repo_env(
     root = absolute_path(workspace.workspace_ref, "workspace_ref")
     repo = absolute_path(created.repository_path, "repository_path")
     snapshot = absolute_path(prepared.source_materials["source_access"]["local_path"], "snapshot location")
-    logs = absolute_path(run_dir, "run_dir")
     project = absolute_path(project_root, "project_root")
+    logs = absolute_path(run_dir, "run_dir", base=project)
     for left, right, label in ((root, snapshot, "Workspace/source"), (root, project, "Workspace/factory"),
                                (logs, root, "Records/workspace"), (logs, snapshot, "Records/source")):
         require_separate(left, right, label)
     if repo != root / "repo" or not repo.is_dir() or (root / "repo").is_symlink():
         raise ValueError("Created repository must be the real workspace repo/ directory.")
-    if Path(run_dir).expanduser().exists() or Path(run_dir).expanduser().is_symlink():
+    if logs.exists() or logs.is_symlink():
         raise FileExistsError(f"A new run_dir is required: {run_dir}")
     provenance_reader = local_reader(Path(created.workspace_ref.ref).parent, Path(created.creation_record_ref.ref).parent)
     saved_workspace = WorkspaceRef.model_validate(strict_json_loads(read_verified(created.workspace_ref, provenance_reader)))
@@ -158,6 +243,8 @@ def build_repo_env(
             or creation.get("fork_repository", {}).get("clone_url") != created.fork_url
             or creation.get("source_repository", {}).get("clone_url") != created.upstream_url):
         raise ValueError("CreatedWorkspace differs from saved creation records.")
+    if "scope" in creation and creation["scope"] != scope.model_dump(mode="json"):
+        raise ValueError("Creation record belongs to another repo inspection scope.")
     policy = prepare_environment_verification(verification_requirements, sequence_ids=scope.sequence_ids)
     inspection_access = _runtime_context(inspection_runtime_context or {}, snapshot=snapshot,
                                          root=snapshot, repo=snapshot, writable=False)
@@ -184,6 +271,8 @@ def build_repo_env(
         for remote, expected in (("origin", created.fork_url), ("upstream", created.upstream_url)):
             if git.run_git(["remote", "get-url", remote], cwd=repo).stdout.strip() != expected:
                 raise ValueError(f"Workspace {remote} differs from the saved fork/source binding.")
+        if initial_state is None and git.run_git(["rev-parse", "HEAD"], cwd=repo).stdout.strip() != scope.commit_sha:
+            raise ValueError("A changed workspace requires an explicitly recorded input_state_ref.")
         reject_escaping_links(repo)
         logs.mkdir(parents=True)
         started = time.monotonic()
@@ -238,6 +327,14 @@ def build_repo_env(
             )
             write_json(logs / "build_candidate.json", candidate)
             result = make_output_validator(EnvBuildResult, bindings, output_check=check)(candidate.model_dump_json())
+            if result.environment is not None:
+                read_verified(result.environment.manifest_ref, reader)
+                if result.environment.rebuild_recipe_ref is not None:
+                    read_verified(result.environment.rebuild_recipe_ref, reader)
+            if result.execution_log_ref is not None:
+                read_verified(result.execution_log_ref, reader)
+            live = _verify_live_repo_environment(result, repo=repo, timeout_s=min(build_options.timeout_s, 30))
+            write_json(logs / "live_environment_checks.json", live)
             result_ref = write_json(logs / "env_build_result.json", result)
             status = "completed"
         except BaseException as exc:
@@ -245,7 +342,7 @@ def build_repo_env(
                 status = "cancelled"
             elif isinstance(exc, CodexRunError) and exc.kind == "cancelled":
                 status = "cancelled"
-            elif isinstance(exc, TimeoutError) or isinstance(exc, CodexRunError) and exc.kind in {"timeout", "timed_out"}:
+            elif isinstance(exc, (TimeoutError, subprocess.TimeoutExpired)) or isinstance(exc, CodexRunError) and exc.kind in {"timeout", "timed_out"}:
                 status = "timed_out"
             elif status != "blocked":
                 status = "failed"
@@ -268,4 +365,160 @@ def build_repo_env(
             env_build_ref=result_ref, record_ref=record_ref, run_dir=logs)
 
 
-__all__ = ["EnvironmentAgentOptions", "RepositoryEnvironmentRun", "build_repo_env"]
+def _repo_key(value: EnvRepositoryRef) -> tuple[str, str, str]:
+    return value.source_id, value.commit_sha, value.snapshot_ref
+
+
+def build_workflow_env(
+    requests: Sequence[RepositoryEnvironmentRequest], *, run_dir: str | Path,
+    inspection_input_id: str, build_input_id: str, build_id: str, workflow_id: str,
+    sequence_ids: Sequence[str], repositories: Sequence[EnvRepositoryRef],
+    sequence_repository_bindings: Sequence[SequenceRepositoryBinding],
+    inspection_options: EnvironmentAgentOptions, build_options: EnvironmentAgentOptions,
+    read_document: DocumentReader | None = None, run_control: CodexRunControl | None = None,
+    project_root: str | Path = PROJECT_ROOT,
+) -> WorkflowEnvironmentRun:
+    """Run one inspection/build per available repo and save both workflow reports.
+
+    repositories and sequence_repository_bindings are the caller's COMPLETE
+    frozen selection, including repos whose workspace creation failed. Requests
+    may cover a subset; absent repos remain required and therefore unknown.
+    Each prepared envelope binds that repo's own report, snapshot and targets.
+    No package list, environment or local recipe/issue IDs are merged across repos.
+    """
+    requests = deepcopy(tuple(requests))
+    project = absolute_path(project_root, "project_root")
+    logs = absolute_path(run_dir, "run_dir", base=project)
+    if logs.exists() or logs.is_symlink():
+        raise FileExistsError(logs)
+    inspection_options.arguments("inspect_environment")
+    build_options.arguments("build_environment")
+    selection = WorkflowEnvInspectionResult(input_id=inspection_input_id, workflow_id=workflow_id,
+        sequence_ids=list(sequence_ids), repositories=[EnvRepositoryRef.model_validate(repo.model_dump(mode="json")) for repo in repositories],
+        sequence_repository_bindings=[SequenceRepositoryBinding.model_validate(row.model_dump(mode="json"))
+                                      for row in sequence_repository_bindings],
+        inspections=[], inspection_status="blocked", summary="Frozen complete repo selection; no inspections dispatched yet.")
+    expected = {name: getattr(selection, name) for name in
+                ("workflow_id", "sequence_ids", "repositories", "sequence_repository_bindings")}
+    make_output_validator(WorkflowEnvInspectionResult, expected)(selection.model_dump_json())
+    for label, value in (("build_input_id", build_input_id), ("build_id", build_id)):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{label} must be nonempty.")
+    catalog = {_repo_key(repo) for repo in selection.repositories}
+    seen_repos = set()
+    seen_workspaces = set()
+    identity_sets = {key: set() for key in ("inspection_input_id", "build_input_id", "build_id", "id_namespace")}
+    roots = []
+    snapshots = []
+    for item in requests:
+        scope = item.prepared.inspection_scope
+        key = _repo_key(scope)
+        assigned = {binding.sequence_id for binding in selection.sequence_repository_bindings
+                    if binding.sequence_id is not None and key in {_repo_key(repo) for repo in binding.repositories}}
+        if (key not in catalog or key in seen_repos or scope.workflow_id != workflow_id
+                or set(scope.sequence_ids) != assigned):
+            raise ValueError("Repo request differs from the complete workflow selection or assigned sequence scopes.")
+        seen_repos.add(key)
+        workspace = item.created.workspace
+        validate_environment_workspace(scope, workspace)
+        if workspace.workspace_id in seen_workspaces:
+            raise ValueError("Distinct repo versions cannot share a workspace_id.")
+        seen_workspaces.add(workspace.workspace_id)
+        for name, used in identity_sets.items():
+            value = getattr(item, name)
+            if not isinstance(value, str) or not value.strip() or value in used:
+                raise ValueError(f"Repo calls require independent {name} values.")
+            used.add(value)
+        root = absolute_path(workspace.workspace_ref, "workspace_ref")
+        require_separate(logs, root, "Workflow records/repo workspace")
+        require_separate(root, project, "Repo workspace/factory")
+        roots.append(root)
+        snapshot = absolute_path(item.prepared.source_materials["source_access"]["local_path"], "snapshot location")
+        require_separate(logs, snapshot, "Workflow records/source snapshot")
+        snapshots.append(snapshot)
+    for i, left in enumerate(roots):
+        for right in roots[i + 1:]:
+            require_separate(left, right, "Repo workspaces")
+        for snapshot in snapshots:
+            require_separate(left, snapshot, "Repo workspace/any original snapshot")
+    logs.mkdir(parents=True)
+    started = time.monotonic()
+    write_json(logs / "selection.json", selection)
+    runs = []
+    failures = []
+    interrupted = None
+    try:
+        for i, item in enumerate(requests, 1):
+            try:
+                run = build_repo_env(item.prepared, item.created, run_dir=logs / f"repo-{i:04d}",
+                    inspection_input_id=item.inspection_input_id, build_input_id=item.build_input_id,
+                    build_id=item.build_id, id_namespace=item.id_namespace,
+                    inspection_options=inspection_options, build_options=build_options,
+                    verification_requirements=item.verification_requirements, runtime_context=item.runtime_context,
+                    inspection_runtime_context=item.inspection_runtime_context, input_state_ref=item.input_state_ref,
+                    read_document=read_document, run_control=run_control, project_root=project)
+                runs.append(run)
+                if run.status == "cancelled":
+                    interrupted = "cancelled"
+                    break
+            except (KeyboardInterrupt, SystemExit):
+                interrupted = "cancelled"
+                raise
+            except Exception as exc:
+                failures.append(dict(scope=item.prepared.inspection_scope, error_type=type(exc).__name__, error=str(exc)))
+    finally:
+        def reader(reference: DocumentRef) -> bytes:
+            path = Path(reference.ref)
+            if path.is_absolute() and path.resolve().is_relative_to(logs):
+                return local_reader(logs)(reference)
+            if read_document is not None:
+                return read_document(reference)
+            raise ValueError("Workflow document is outside the authorized record root.")
+
+        records = [RepositoryInspectionRecord(inspection_ref=run.inspection_ref, result=run.inspection_result)
+                   for run in runs if run.inspection_result is not None and run.inspection_ref is not None]
+        complete = len(records) == len(selection.repositories) and all(row.result.inspection_status == "complete" for row in records)
+        inspection = selection.model_copy(update=dict(inspections=records,
+            inspection_status="complete" if complete else "partial" if any(row.result.inspection_status != "blocked" for row in records) else "blocked",
+            summary=f"Recorded {len(records)}/{len(selection.repositories)} required repo inspections; preserve missing/blocked coverage."))
+        inspection = make_output_validator(WorkflowEnvInspectionResult, expected)(inspection.model_dump_json())
+        validate_workflow_environment_documents(inspection, read_document=reader)
+        inspection_ref = write_json(logs / "workflow_env_inspection_result.json", inspection)
+        builds = [RepositoryBuildRecord(build_ref=run.env_build_ref, result=run.env_build_result)
+                  for run in runs if run.env_build_result is not None and run.env_build_ref is not None]
+        by_repo = {_repo_key(row.result.scope): row.result for row in builds}
+        readiness = []
+        for binding in selection.sequence_repository_bindings:
+            available = [by_repo[_repo_key(repo)] for repo in binding.repositories if _repo_key(repo) in by_repo]
+            missing = [repo for repo in binding.repositories if _repo_key(repo) not in by_repo]
+            statuses = [next(item.status for item in unit.readiness if item.sequence_id == binding.sequence_id) for unit in available]
+            state = "not_ready" if "not_ready" in statuses else "unknown" if missing or "unknown" in statuses else "ready"
+            readiness.append(WorkflowEnvReadinessAssessment(sequence_id=binding.sequence_id, status=state,
+                repository_build_ids=[unit.build_id for unit in available], missing_repositories=missing,
+                reason=f"Required repo coverage {len(available)}/{len(binding.repositories)}; all current repo judgments are retained."))
+        outcomes = [run.status for run in runs] + [row.result.execution_status for row in builds]
+        status = ("cancelled" if interrupted or "cancelled" in outcomes else "timed_out" if "timed_out" in outcomes
+                  else "failed" if failures or "failed" in outcomes else "blocked" if len(builds) < len(catalog) or "blocked" in outcomes else "completed")
+        index_ref = write_json(logs / "execution_index.json", dict(
+            status=status, repo_runs=[dict(record_ref=run.record_ref, status=run.status, workspace=run.workspace,
+                inspection_ref=run.inspection_ref, env_build_ref=run.env_build_ref) for run in runs],
+            failures=failures, elapsed_s=time.monotonic() - started,
+            finished_at=datetime.now(timezone.utc).isoformat(),
+            note="Workflow scheduling index; actual experiment command logs remain in the atomic results."))
+        build = WorkflowEnvBuildResult(input_id=build_input_id, build_id=build_id, inspection_ref=inspection_ref,
+            **expected, builds=builds, readiness=readiness, execution_status=status, execution_log_ref=index_ref,
+            summary=f"Recorded {len(builds)}/{len(catalog)} independent repo environments; no shared dependency installation or scientific reproduction verdict.")
+        check = make_workflow_build_output_check(inspection, inspection_ref=inspection_ref)
+        build = make_output_validator(WorkflowEnvBuildResult, {**expected, "input_id": build_input_id,
+            "build_id": build_id, "inspection_ref": inspection_ref}, output_check=check)(build.model_dump_json())
+        validate_workflow_environment_documents(build, read_document=reader)
+        build_ref = write_json(logs / "workflow_env_build_result.json", build)
+        record_ref = write_json(logs / "run.json", dict(status=status, inspection_ref=inspection_ref,
+            env_build_ref=build_ref, execution_index_ref=index_ref, elapsed_s=time.monotonic() - started,
+            finished_at=datetime.now(timezone.utc).isoformat()))
+    return WorkflowEnvironmentRun(status, inspection, inspection_ref, build, build_ref,
+                                  tuple(runs), tuple(failures), record_ref, logs)
+
+
+__all__ = ["EnvironmentAgentOptions", "RepositoryEnvironmentRun", "RepositoryEnvironmentRequest",
+           "WorkflowEnvironmentRun", "build_repo_env", "build_workflow_env"]

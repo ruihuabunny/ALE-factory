@@ -7,23 +7,26 @@ fork and work branch are execution locations, never a replacement provenance.
 from __future__ import annotations
 
 from copy import deepcopy
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import math
 from pathlib import Path
 import re
 import subprocess
+import time
 from typing import Any
 
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef
+from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     validate_environment_scope, validate_github_source, validate_workspace_fork,
     validate_reproduction_context_projection,
 )
 from src.integrations import git
 from src.integrations.github import GitHubClient
-from .collection import PROJECT_ROOT, PreparedBaselineReproductionInput
+from .baseline_collection import PROJECT_ROOT, PreparedBaselineReproductionInput
 from .stage_records import absolute_path, reject_escaping_links, require_separate, write_json
 
 
@@ -38,6 +41,56 @@ class CreatedWorkspace:
     workspace_ref: DocumentRef
     creation_record_ref: DocumentRef
 
+    @property
+    def environment_path(self) -> Path:
+        return self.repository_path / ".venv"
+
+
+@dataclass(frozen=True, kw_only=True)
+class WorkspaceCreationRequest:
+    """One already collected repo version; never combine dependency scopes."""
+    prepared: PreparedBaselineReproductionInput
+    owner: str
+    repo: str
+    workspace_id: str
+    branch: str
+    fork_organization: str | None = None
+    fork_name: str | None = None
+
+
+@dataclass(frozen=True)
+class WorkspaceCreationFailure:
+    scope: EnvInspectionScope
+    workspace_id: str
+    error_type: str
+    error: str
+    run_dir: Path
+
+
+@dataclass(frozen=True)
+class WorkspaceCreationRun:
+    created: tuple[CreatedWorkspace, ...]
+    failures: tuple[WorkspaceCreationFailure, ...]
+    record_ref: DocumentRef
+
+
+def _workspace_path(workspace_id: str, workspace_root: str | Path | None,
+                    workspaces_dir: str | Path | None, project: Path) -> Path:
+    if (not isinstance(workspace_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", workspace_id)
+            or workspace_id in {".", ".."}):
+        raise ValueError("workspace_id must be a single safe directory name.")
+    if workspace_root is not None and workspaces_dir is not None:
+        raise ValueError("Supply workspace_root or workspaces_dir, not both.")
+    if workspace_root is not None:
+        root = absolute_path(workspace_root, "workspace_root", base=project)
+    else:
+        container = (project.parent / "ALE-factory-workspaces" / "workspaces"
+                     if workspaces_dir is None else absolute_path(workspaces_dir, "workspaces_dir", base=project))
+        root = container / workspace_id
+    if root.name != workspace_id:
+        raise ValueError("The workspace root must be workspaces/<workspace_id>.")
+    return root
+
 
 def _repository_record(metadata: dict[str, Any]) -> dict[str, Any]:
     # Persist only provenance fields, not credentials or an entire client/session.
@@ -49,8 +102,9 @@ def _repository_record(metadata: dict[str, Any]) -> dict[str, Any]:
 
 def create_workspace(
     prepared: PreparedBaselineReproductionInput, *, github: GitHubClient,
-    owner: str, repo: str, workspace_id: str, workspace_root: str | Path,
+    owner: str, repo: str, workspace_id: str, workspace_root: str | Path | None = None,
     branch: str, run_dir: str | Path,
+    workspaces_dir: str | Path | None = None,
     fork_organization: str | None = None, fork_name: str | None = None,
     fork_wait_timeout_s: float = 180.0, clone_timeout_s: float = 600.0,
     project_root: str | Path = PROJECT_ROOT,
@@ -85,15 +139,15 @@ def create_workspace(
         prepared.reproduction_context, report=prepared.source_report,
         report_ref=prepared.reproduction_context.source.report_ref, sequence_ids=scope.sequence_ids,
     )
-    root = absolute_path(workspace_root, "workspace_root")
-    logs = absolute_path(run_dir, "run_dir")
     project = absolute_path(project_root, "project_root")
+    root = _workspace_path(workspace_id, workspace_root, workspaces_dir, project)
+    logs = absolute_path(run_dir, "run_dir", base=project)
     snapshot = absolute_path(prepared.source_materials["source_access"]["local_path"], "snapshot location")
     require_separate(root, project, "Workspace and development repository")
     require_separate(root, snapshot, "Workspace and original snapshot")
     require_separate(logs, root, "Records and workspace")
     require_separate(logs, snapshot, "Records and original snapshot")
-    for path in (Path(workspace_root).expanduser(), Path(run_dir).expanduser()):
+    for path in (root, logs):
         if path.exists() or path.is_symlink():
             raise FileExistsError(f"Refusing to reuse or overwrite {path}")
     workspace = WorkspaceRef(
@@ -104,7 +158,7 @@ def create_workspace(
     git.run_git(["check-ref-format", "--branch", branch], timeout_s=min(clone_timeout_s, 30))
     logs.mkdir(parents=True)
     request_ref = write_json(logs / "request.json", dict(
-        workspace=workspace, source_report_ref=prepared.reproduction_context.source.report_ref,
+        workspace=workspace, scope=scope, source_report_ref=prepared.reproduction_context.source.report_ref,
         owner=owner, repo=repo, branch=branch, fork_organization=fork_organization,
         fork_name=fork_name, fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s,
     ))
@@ -142,7 +196,8 @@ def create_workspace(
         record_ref = write_json(logs / "creation.json", dict(
             status="completed", request_ref=request_ref, workspace_ref=workspace_ref,
             source_repository=source_record, fork_repository=fork_record,
-            repository_path=str(cloned.repository_path), branch=cloned.branch,
+            repository_path=str(cloned.repository_path), environment_path=str(root / "repo" / ".venv"),
+            scope=scope, branch=cloned.branch,
             checked_out_commit=cloned.head_commit_sha,
             finished_at=datetime.now(timezone.utc).isoformat(),
             capture_gaps=["No WorkspaceStateManifest captured by workspace creation.",
@@ -165,4 +220,78 @@ def create_workspace(
         raise
 
 
-__all__ = ["CreatedWorkspace", "create_workspace"]
+def create_workspaces(
+    requests: Sequence[WorkspaceCreationRequest], *, github: GitHubClient,
+    run_dir: str | Path, workspaces_dir: str | Path | None = None,
+    fork_wait_timeout_s: float = 180.0, clone_timeout_s: float = 600.0,
+    project_root: str | Path = PROJECT_ROOT,
+) -> WorkspaceCreationRun:
+    """Fork/clone each fixed repo version into its own root, retaining failures.
+
+    All locations and scope bindings are checked before the first remote action.
+    The caller supplies one prepared envelope per required repo version; this
+    function does not discover or authorize additional repositories.
+    """
+    requests = tuple(deepcopy(tuple(requests)))
+    if not requests:
+        raise ValueError("At least one fixed repo creation request is required.")
+    project = absolute_path(project_root, "project_root")
+    logs = absolute_path(run_dir, "run_dir", base=project)
+    if logs.exists() or logs.is_symlink():
+        raise FileExistsError(logs)
+    keys = set()
+    ids = set()
+    roots = []
+    snapshots = []
+    workflow = requests[0].prepared.inspection_scope.workflow_id
+    for item in requests:
+        scope = item.prepared.inspection_scope
+        validate_environment_scope(scope, item.prepared.reproduction_context, item.prepared.fixed_parameters)
+        validate_reproduction_context_projection(item.prepared.reproduction_context, report=item.prepared.source_report,
+            report_ref=item.prepared.reproduction_context.source.report_ref, sequence_ids=scope.sequence_ids)
+        key = (scope.source_id, scope.commit_sha, scope.snapshot_ref)
+        if key in keys or item.workspace_id in ids or scope.workflow_id != workflow:
+            raise ValueError("Creation requests need one workflow and distinct repo versions/workspace IDs.")
+        keys.add(key)
+        ids.add(item.workspace_id)
+        root = _workspace_path(item.workspace_id, None, workspaces_dir, project)
+        if root.exists() or root.is_symlink():
+            raise FileExistsError(root)
+        require_separate(root, project, "Workspace/factory")
+        require_separate(logs, root, "Records/workspace")
+        roots.append(root)
+        snapshot = absolute_path(item.prepared.source_materials["source_access"]["local_path"], "snapshot location")
+        require_separate(logs, snapshot, "Records/snapshot")
+        snapshots.append(snapshot)
+        git.run_git(["check-ref-format", "--branch", item.branch], timeout_s=30)
+    for root in roots:
+        for snapshot in snapshots:
+            require_separate(root, snapshot, "Workspace/any original snapshot")
+    logs.mkdir(parents=True)
+    started = time.monotonic()
+    created = []
+    failures = []
+    try:
+        for item, root in zip(requests, roots):
+            call_dir = logs / item.workspace_id
+            try:
+                created.append(create_workspace(item.prepared, github=github, owner=item.owner, repo=item.repo,
+                    workspace_id=item.workspace_id, workspace_root=root, branch=item.branch, run_dir=call_dir,
+                    fork_organization=item.fork_organization, fork_name=item.fork_name,
+                    fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s, project_root=project))
+            except Exception as exc:
+                failures.append(WorkspaceCreationFailure(item.prepared.inspection_scope.model_copy(deep=True),
+                    item.workspace_id, type(exc).__name__, str(exc), call_dir))
+    finally:
+        record = write_json(logs / "run.json", dict(
+            workflow_id=workflow, requested=[dict(workspace_id=item.workspace_id, scope=item.prepared.inspection_scope)
+                                            for item in requests],
+            created=[dict(workspace=item.workspace, creation_record_ref=item.creation_record_ref) for item in created],
+            failures=[dict(scope=item.scope, workspace_id=item.workspace_id, error_type=item.error_type,
+                           error=item.error, run_dir=str(item.run_dir)) for item in failures],
+            elapsed_s=time.monotonic() - started, finished_at=datetime.now(timezone.utc).isoformat()))
+    return WorkspaceCreationRun(tuple(created), tuple(failures), record)
+
+
+__all__ = ["CreatedWorkspace", "WorkspaceCreationRequest", "WorkspaceCreationFailure",
+           "WorkspaceCreationRun", "create_workspace", "create_workspaces"]
