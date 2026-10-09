@@ -69,6 +69,14 @@ ALE-factory 从 `ALE-factory/ALE-factory` 启动；它与 `ALE-factory/ALE-facto
 - 执行命令、cwd、环境入口、退出码、stdout/stderr、bug 诊断、实际修复与复查结果仍写入既有日志、issues、changes 等记录并关联前后状态。原因推测与原始报错分开；state manifest 不反向引用包含自己 hash 的 EnvBuildResult/最终报告。
 - runtime 尚未提供采集/保存能力时保留真实缺口及允许的 null；不手写哈希、虚构 ignore 规则来源或把当前工作目录路径登记为不可变版本。复用/验收前核对所需材料；已说明的无关缓存排除不自动否定已有的科学证据。
 
+### 构建结束前的 Git 自检与采集交接
+
+本次 build 开始与返回前，均在当前 `scope.repo_id` 的登记 repo cwd 下核对 HEAD 和已有变化；结束时以 `git --no-optional-locks status --porcelain=v2 -z --untracked-files=all --ignored=matching` 查看分类概况，分别检查 staged、unstaged 与 HEAD-relative 净 diff（使用 `--no-optional-locks` 并关闭 external diff/textconv），并核对相关 ignore 规则、必要的新文件与删除。已有变化不全部归因于本次构建；折叠的 ignored 目录不表示完整逐文件 inventory。`.venv` 和论文目录仍按上文要求保持 Git 忽略，必要的论文、安装/重建材料及日志仍需真实保存。
+
+遵守实际 `runtime_context.stage_workspace_access` 的访问声明，仅因共享 workspace 内还有其他 repo，不扩大本轮访问。记录本地 remote 配置/缓存 refs 的相关变化，不自行 fetch/pull/push、提交、改远端或重置历史；缓存 refs 不证明远端服务器最新状态。将命令/cwd/退出信息、实际变更和需要保存的材料写入现有日志、changes 和待核验事项，不增加自检专用输出字段。
+
+沿用适用的现有 `.venv`，仅为授权的实际构建/修复需要调整环境；环境确实变化时保存新的实际环境清单与重建材料，不能用旧 manifest 或同一源码 HEAD 宣称当前环境已记录。结束自检后停止写入并回收相关进程，交 stage 统一采集；自检通过不等于整体状态已固定。`whole_workspace_capture_allowed=false` 时不从 repo access 内申请/升级锁或采集整体状态；仅引用 runtime 已实际提供的记录，尚未生成的状态/日志引用按 schema 保留 null 和真实缺口。失败或提前停止同样保留已发生修改；stage 在 writer 退出后采集的终态不能冒充较早检查发生时的状态。
+
 ## 选择配方与实施构建
 
 1. 读取相关静态发现和实际声明文件，确认其用途、条件与当前工作区差异。inspection_status=complete 不代表方案可安装；partial/blocked 也不自动禁止构建中获准的调查。原 inspection 保持不变，新发现和解决证据写入本次 issues、checks、changes 与日志。

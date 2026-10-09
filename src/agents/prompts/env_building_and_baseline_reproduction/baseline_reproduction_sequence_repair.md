@@ -67,6 +67,24 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用�
 - 执行命令、cwd、环境入口、退出码、stdout/stderr、bug 诊断、实际修复与复查结果仍写入既有日志、issues、changes 等记录并关联前后状态。原因推测与原始报错分开；state manifest 不反向引用包含自己 hash 的 Attempt/最终报告。
 - runtime 尚未提供采集/保存能力时保留真实缺口及允许的 null；不手写哈希、虚构 ignore 规则来源或把当前工作目录路径登记为不可变版本。复用/验收前核对所需材料；已说明的无关缓存排除不自动否定已有的科学证据。
 
+### 每轮 Git 自检与 stage 交接
+
+每次 reproduce/repair milestone 或 sequence 调用都要执行结束自检；无源码修改、有失败后的部分修改、提前停止或只修结果表达也适用。开始时记录授权 repo 的当前 HEAD 与已有变化，结束时再次核对，区分本轮实际修改、上轮遗留和原有改动。异常/取消时仅在剩余额度与工具仍可用的范围内保存观察；没做完就明确缺口，不冒称自检完成。
+
+只读取调用方实际授权的 repo；完整目录不授予全目录访问权。若提供 `runtime_context.stage_workspace_access`，遵守其 `read_repo_ids/write_repo_ids/whole_workspace_capture_allowed`。在各 repo 的明确 cwd 下完成以下只读核对，观察命令使用 `git --no-optional-locks ...` 避免刷新索引，命令失败须记录退出信息：
+
+1. 用 `git rev-parse HEAD` 核对当前提交，用 `git --no-optional-locks status --porcelain=v2 -z --untracked-files=all --ignored=matching` 查看 staged/unstaged、untracked 与 ignored 概况。自动解析必须保留 NUL 分隔；ignored 的折叠目录仅是自检概况，不声明 runtime inventory 已逐文件完整采集。
+2. 分别检查 `git --no-optional-locks diff --no-ext-diff --no-textconv --`、`git --no-optional-locks diff --cached --no-ext-diff --no-textconv --` 与 `git --no-optional-locks diff --no-ext-diff --no-textconv HEAD --`，核对未暂存、暂存及相对当前 HEAD 的净变化；按需先看 name-status 再查看相关内容。结束自检与开始观察比较，不能把累计 HEAD-relative diff 全归因于本轮。已提交的变化还要核对 HEAD/相关本地历史，不能仅看工作树 clean。
+3. 核对必要新文件、输出、checker、日志、论文材料及删除/重命名，检查相关 `.gitignore` 的变更。对可疑忽略路径使用 `git check-ignore -v --no-index -- <path>`，同时用 `git ls-files -- <path>` 确认是否仍被跟踪；匹配 ignore 不证明已从索引移除。必要时以 `git ls-files --others --exclude-standard -z` 或其 `--ignored` 形式补充分类，保留实际生效规则来源。
+4. 核对当前本地 remote 配置与 remote-tracking refs 是否有相关变化，记录实际已观察到的事实；本地缓存 refs 不证明远端服务器最新状态。不为自检自行 fetch/pull/push、提交、改远端或重置历史；需要远端最新信息时，交 stage 按明确授权执行并留痕。
+5. 将观察与本轮真实 `changes`、`affected_paths`、产物和日志对照。日志记录 repo_id、实际 cwd、命令、退出信息与必要结果；`changes` 只列实际实施的变更。明确指出必须保存的 untracked/ignored/共享材料及具体缺口，路径转为 workspace 相对路径；不新增 `git_self_check` 等输出字段，也不虚构 patch/manifest 引用。
+
+各 repo 的 `.venv` 默认沿用已建立环境，不因新一轮调用而重建或重新安装。若本轮实际安装/卸载依赖、重建环境或改变有关运行配置，记录该 repo 的环境变化与受影响检查，并请求已有环境记录流程保存新材料；旧环境清单未经适用性核对不能沿用。没有新清单时明确缺口，不把未变化的源码 HEAD 当作环境未变化的证据。
+
+自检完成后停止继续写入，按 runtime 要求等待或终止并回收仍会写入的进程，交 stage 统一采集。stage 在所有相关 writer 退出后取得/复用 workspace 独占访问，固定全体 repo 与共享材料，验证并发布新的状态引用；agent 不自行申请/升级锁，也不在 repo access 内发起整体采集。若发生后续写入，先前结束自检不能代表最终状态。
+
+agent 自检记录不能替代 stage 采集，也不自行生成 state_id/hash。只引用 runtime 当时实际提供的 checkpoint；调用返回后才生成的终态不能提前填写，允许字段保留 null，并在现有缺口/问题记录中说明。stage 后续绑定真实调用终态时保留原始 agent 返回，不把这份终态回填为较早 execution/evaluation/artifact 的中间状态；未采集的中间状态继续保留缺口。
+
 ## 状态接续、材料复用与多轮修订
 
 单 repo 和多 repo 均以 `history.resume.workspace/state_ref` 的整体状态接续，并逐项核对 `repository_resumes` 的 selector、实际环境与缺口。初始 env ready 或历史 pass 不证明当前材料仍适用。运行前由 stage/runtime 核对未结束的写入进程、repo 与共享目录的写入冲突，并为整体状态提供一致的采集边界；不凭共享 workspace_id 判定所有 repo 必须串行，也不自行并发修改同一 repo/环境。`resume.state_ref=null` 时按授权核对真实状态，不能用旧状态冒充；无法确认则不消费依赖该状态的旧通过结论。

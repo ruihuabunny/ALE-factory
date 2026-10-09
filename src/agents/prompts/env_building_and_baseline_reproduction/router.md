@@ -80,6 +80,8 @@ router 始终只读，不安装、执行、恢复或派发 worker，不给任务
 
 source snapshot、上游报告和历史文档只读；worker 使用已绑定的可写 workspace。工作区 fork/clone 和 Git 生命周期由 stage/runtime 管理，路由不要求 worker 自行 fork/push，不因新 commit 改写原来源 SHA。
 
+每个 worker 的结束交接遵循“agent 自检 + stage 统一采集”。router 读取 stage 已核对的 resume、真实状态及诊断，不把 worker 的“git clean / 自检完成”、本地 remote-tracking refs 或未变化的 HEAD 当作整体状态/远端状态/环境未变化的证明。若上一轮 writer 尚未退出、真实终态待采集或 stage 正在 reconcile，交 stage 完成控制流程；不能通过路由指令要求 worker 在 repo 锁内升级锁或伪造 checkpoint。worker 指令保留授权 repo 的结束自检和必要材料交接要求；router 自身不运行 Git 自检、采集或恢复状态，也不要求每轮重建 `.venv`。
+
 ## 可核验指令
 
 `sequence_ids/milestone_refs/work_ids` 在各自列表内不得重复；milestone 按 `(sequence_id, milestone_id)` 二元组去重。`sequence_ids/milestone_refs` 只引用本次可分配目录，不能选择未选中的 sequence、猜 ID 或以空列表表示全部。milestone ID 由所属 sequence 限定命名空间。
