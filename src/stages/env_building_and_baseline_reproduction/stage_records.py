@@ -322,6 +322,40 @@ def _file_lock(
             os.close(fd)
 
 
+@contextmanager
+def record_lock(
+    record_root: Path, *, create: bool = False, timeout_s: float = 0.0,
+) -> Iterator[int]:
+    """Serialize short metadata transactions under an absolute record directory.
+
+    The root's real parent must exist. With create=True, create only the root
+    itself and sync its parent. Yield a borrowed directory FD (file descriptor) for relative
+    mkdir/list operations; callers must not close it or retain it after exit.
+    All processes/threads must use this lock and keep the directory and lock
+    file in place. Never nest this lock or acquire workspace/repo access while
+    holding it. This is independent of workspace ownership and grants no
+    permission to read or modify a workspace. Existing records stay immutable.
+    """
+    if type(create) is not bool:
+        raise TypeError("create must be a boolean.")
+    root, deadline = _path(record_root, "record_root"), _deadline(timeout_s)
+    if root == root.parent:
+        raise ValueError("A filesystem root cannot be a record directory.")
+    with _directory(root.parent) as parent_fd:
+        if create:
+            try:
+                os.mkdir(root.name, mode=0o700, dir_fd=parent_fd)
+            except FileExistsError:
+                pass
+            os.fsync(parent_fd)
+        fd = os.open(root.name, _directory_flags(), dir_fd=parent_fd)
+        try:
+            with _file_lock(fd, ".records.lock", exclusive=True, deadline=deadline):
+                yield fd
+        finally:
+            os.close(fd)
+
+
 def _workspace_spec(workspace: WorkspaceRef) -> tuple[Path, str, dict[str, str]]:
     if not isinstance(workspace, WorkspaceRef):
         raise TypeError("workspace must be a WorkspaceRef.")
@@ -676,5 +710,5 @@ __all__ = [
     "absolute_path", "require_separate", "write_bytes", "write_json", "local_reader",
     "reject_escaping_links", "LockTimeoutError", "LockUsageError", "RecordPublicationError",
     "WorkspaceSession", "WorkspaceAccess", "workspace_session", "workspace_exclusive",
-    "repository_access", "workspace_writer",
+    "repository_access", "workspace_writer", "record_lock",
 ]

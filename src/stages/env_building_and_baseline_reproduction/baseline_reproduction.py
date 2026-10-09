@@ -1,4 +1,4 @@
-"""Goal: Reproduce the selected original experiment as a substep of stage 6.
+"""Goal: Reproduce the selected original experiment as a substep of stage 5.
 
 Planned inputs:
     RepoManifest, ReproductionPlan, an admitted LicenseDecision, and the built EnvironmentManifest.
@@ -15,7 +15,6 @@ Related modules:
     src/stages/repo_env_building/build_repo_env.py
     src/contracts/repo_env_building.py
     src/sandbox/runner.py
-    src/verification/checks.py
 
 This module is a documentation scaffold; its types and runtime behavior are not implemented yet.
 """
