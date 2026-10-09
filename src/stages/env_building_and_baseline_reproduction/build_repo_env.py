@@ -12,8 +12,8 @@ be ready. Partial changes and raw outputs survive failures for later diagnosis.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from contextlib import nullcontext
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import ExitStack, contextmanager, nullcontext
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -49,7 +49,11 @@ from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRu
 from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput, make_inspection_request,
     environment_fixed_parameters, repository_snapshot_roots)
 from .create_workspace import CreatedWorkspace, PAPER_DIRECTORY
-from .stage_records import absolute_path, local_reader, reject_escaping_links, require_separate, workspace_writer, write_json
+from .stage_records import (
+    WorkspaceAccess, WorkspaceSession, absolute_path, local_reader,
+    reject_escaping_links, repository_access, require_separate,
+    workspace_exclusive, workspace_session, write_json,
+)
 
 
 @dataclass(frozen=True)
@@ -114,8 +118,41 @@ class WorkflowEnvironmentRun:
     run_dir: Path
 
 
+@contextmanager
+def _environment_access(
+    workspace: WorkspaceRef, *, run_dir: Path, session: WorkspaceSession | None,
+    access: WorkspaceAccess | None, timeout_s: float, repo_id: str | None = None,
+) -> Iterator[WorkspaceAccess]:
+    """Borrow checked access or acquire it in ownership -> workspace -> repo order.
+
+    A standalone call retains exclusive access for its existing capture hooks.
+    A repo worker in a caller-owned session takes only its own repo write lock.
+    The workflow state chain (repo_id=None) always needs exclusive access.
+    """
+    if session is not None and access is not None:
+        raise ValueError("Supply session or access, not both.")
+    if access is not None and not isinstance(access, WorkspaceAccess):
+        raise TypeError("access must be a live WorkspaceAccess.")
+    if (isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float))
+            or not math.isfinite(timeout_s) or timeout_s < 0):
+        raise ValueError("lock_timeout_s must be finite and nonnegative.")
+    with ExitStack() as stack:
+        if access is None:
+            standalone = session is None
+            owner_session = session if session is not None else stack.enter_context(
+                workspace_session(workspace, run_id=str(run_dir), timeout_s=timeout_s))
+            access = stack.enter_context(
+                workspace_exclusive(owner_session, timeout_s=timeout_s)
+                if standalone or repo_id is None else
+                repository_access(owner_session, write_repo_ids=[repo_id], timeout_s=timeout_s))
+        access.require(workspace, write_repo_ids=() if repo_id is None else [repo_id],
+                       exclusive_workspace=repo_id is None)
+        yield access
+
+
 def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineReproductionInput,
-                     created: CreatedWorkspace, writable: bool) -> dict[str, Any]:
+                     created: CreatedWorkspace, writable: bool,
+                     access: WorkspaceAccess) -> dict[str, Any]:
     context = snapshot_payload(extra, "runtime_context")
     scope = prepared.inspection_scope
     snapshots = repository_snapshot_roots(prepared)
@@ -127,7 +164,11 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
                  workspace_root=str(root) if writable else None, snapshot_root=str(snapshots[item.repo_id]))
             for item in catalog]
     fixed = dict(snapshot_root=str(snapshots[scope.repo_id]), repository_runtime=rows,
-                 paper_directory=str(created.paper_directory), paper_materials=list(created.paper_materials))
+                 paper_directory=str(created.paper_directory), paper_materials=list(created.paper_materials),
+                 stage_workspace_access=dict(
+                     read_repo_ids=sorted(access.read_repo_ids) if writable else [scope.repo_id],
+                     write_repo_ids=[scope.repo_id] if writable else [],
+                     whole_workspace_capture_allowed=writable and access.exclusive_workspace))
     if writable:
         fixed.update(default_environment_ref=scope.repo_path + "/.venv", environment_path=str(repo / ".venv"),
                      default_python_argv_prefix=[str(repo / ".venv" / "bin" / "python")],
@@ -140,7 +181,16 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
         "Stage saves call inputs/results and raw Codex files outside the workspace. "
         "They are not command receipts or WorkspaceStateManifests. Use only actual "
         "capture interfaces supplied here; if absent, record missing state/log facts "
-        "and null references. Never manufacture them. Do not detach writers."
+        "and null references. Never manufacture them. Do not detach writers. "
+        "The declared repo scope is cooperative; the CLI sandbox still covers the "
+        "workspace root. Read live repos only within stage_workspace_access.read_repo_ids; "
+        "ordinary writes stay within stage_workspace_access.write_repo_ids. "
+        "Do not acquire or upgrade locks inside an agent call. "
+        "When whole_workspace_capture_allowed is false, do not capture/restore a "
+        "whole-workspace state. Exclusive capture permission does not grant "
+        "ordinary writes outside the selected repo. Leave "
+        "uncaptured state references null; the owning stage must capture after "
+        "repo access is released and all writers have finished."
     )
     return context
 
@@ -210,7 +260,8 @@ def build_repo_env(
     build_output_check: Callable[[EnvBuildResult], None] | None = None,
     run_control: CodexRunControl | None = None,
     project_root: str | Path = PROJECT_ROOT,
-    _workspace_locked: bool = False,
+    session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
+    lock_timeout_s: float = 0.0,
 ) -> RepositoryEnvironmentRun:
     """Inspect the discovery snapshot, then build in the fork-backed workspace.
 
@@ -229,6 +280,13 @@ def build_repo_env(
     Workspace/root remains the agent CLI sandbox root. Runtime explicitly binds
     commands to scope.repo_path and Python to that repo/.venv/bin/python. Result venvs
     must be local, ignored by repo/.gitignore, untracked, and use that venv prefix.
+
+    Supply either session or access. A caller-owned session permits independent
+    repo workers; a supplied access must cover this repo for writing. Neither is
+    reacquired/closed by this call. Join workers before closing the session.
+    Locks coordinate cooperative callers, not OS write permissions. A repo-only
+    access cannot authorise new whole-workspace captures; use exclusive access
+    for capture-capable calls. Standalone calls retain that exclusive behaviour.
     """
     prepared = deepcopy(prepared)
     created = deepcopy(created)
@@ -256,8 +314,7 @@ def build_repo_env(
                                (logs, root, "Records/workspace"), (logs, snapshot, "Records/source")):
         require_separate(left, right, label)
     expected_repository = EnvRepositoryRef.model_validate({name: getattr(scope, name) for name in EnvRepositoryRef.model_fields})
-    if (created.repository != expected_repository or repo != root / scope.repo_path
-            or not repo.is_dir() or (root / scope.repo_path).resolve() != root / scope.repo_path):
+    if created.repository != expected_repository or repo != root / scope.repo_path:
         raise ValueError("Created repository must match the fixed workspace repo binding/path.")
     for source in repository_snapshot_roots(prepared).values():
         require_separate(root, source, "Workspace/any snapshot")
@@ -283,12 +340,6 @@ def build_repo_env(
             or saved_papers != list(created.paper_materials)
             or creation.get("paper_directory") != str(created.paper_directory)):
         raise ValueError("CreatedWorkspace paper records differ from saved creation records.")
-    for paper in saved_papers:
-        if paper.get("status") == "ready":
-            reference = DocumentRef(ref=paper["local_path"], sha256=paper["sha256"])
-            read_verified(reference, local_reader(created.paper_directory))
-    inspection_access = _runtime_context(inspection_runtime_context or {}, prepared=prepared, created=created, writable=False)
-    build_access = _runtime_context(runtime_context, prepared=prepared, created=created, writable=True)
     initial_state = None if input_state_ref is None else RepositoryStateRef.model_validate(input_state_ref.model_dump(mode="json"))
     if initial_state is not None and initial_state.repo_id != scope.repo_id:
         raise ValueError("input_state_ref selects another repo.")
@@ -307,7 +358,18 @@ def build_repo_env(
     inspect_request = make_inspection_request(prepared, input_id=inspection_input_id, id_namespace=id_namespace + ":inspect")
     inspect_request, inspection_bindings = prepare_inspection_call(inspect_request)
 
-    with (nullcontext() if _workspace_locked else workspace_writer(root)):
+    with _environment_access(workspace, run_dir=logs, session=session, access=access,
+                             timeout_s=lock_timeout_s, repo_id=scope.repo_id) as held_access:
+        if not repo.is_dir() or (root / scope.repo_path).resolve() != root / scope.repo_path:
+            raise ValueError("Created repository must match the fixed workspace repo binding/path.")
+        for paper in saved_papers:
+            if paper.get("status") == "ready":
+                reference = DocumentRef(ref=paper["local_path"], sha256=paper["sha256"])
+                read_verified(reference, local_reader(created.paper_directory))
+        inspection_access = _runtime_context(inspection_runtime_context or {}, prepared=prepared,
+            created=created, writable=False, access=held_access)
+        build_access = _runtime_context(runtime_context, prepared=prepared,
+            created=created, writable=True, access=held_access)
         if initial_state is not None:
             validate_workspace_state(initial_state.workspace_state_ref, workspace=workspace, read_document=reader)
         for remote, expected in (("origin", created.fork_url), ("upstream", created.upstream_url)):
@@ -318,14 +380,14 @@ def build_repo_env(
         reject_escaping_links(repo)
         logs.mkdir(parents=True)
         started = time.monotonic()
-        context_ref = write_json(logs / "reproduction_context.json", prepared.reproduction_context)
+        context_ref = write_json(logs / "reproduction_context.json", prepared.reproduction_context, record_root=logs)
         write_json(logs / "input.json", dict(
             fixed_parameters=environment_fixed_parameters(prepared), context_ref=context_ref,
             workspace=workspace, creation_record_ref=created.creation_record_ref,
             input_state_ref=initial_state, verification_requirements=policy,
             inspection_settings={k: v for k, v in inspection_args.items() if k != "env"},
             build_settings={k: v for k, v in build_args.items() if k != "env"},
-        ))
+        ), record_root=logs)
         inspection = result = None
         inspection_ref = result_ref = None
         error = None
@@ -335,16 +397,16 @@ def build_repo_env(
             if not snapshot.is_dir():
                 status = "blocked"
                 raise FileNotFoundError(f"Discovery snapshot unavailable: {snapshot}")
-            write_json(logs / "inspection_input.json", dict(request=inspect_request, runtime_context=inspection_access))
+            write_json(logs / "inspection_input.json", dict(request=inspect_request, runtime_context=inspection_access), record_root=logs)
             candidate = agents.inspect_environment(
                 request=snapshot_payload(inspect_request, "inspection_request"),
                 runtime_context=inspection_access, workspace=snapshot, run_dir=logs / "inspection_agent",
                 run_control=run_control, output_check=inspection_output_check, **inspection_args,
             )
-            write_json(logs / "inspection_candidate.json", candidate)
+            write_json(logs / "inspection_candidate.json", candidate, record_root=logs)
             inspection = make_output_validator(EnvInspectionResult, inspection_bindings,
                 output_check=inspection_output_check)(candidate.model_dump_json())
-            inspection_ref = write_json(logs / "inspection_result.json", inspection)
+            inspection_ref = write_json(logs / "inspection_result.json", inspection, record_root=logs)
             step = "build_environment"
             request = dict(input_id=build_input_id, build_id=build_id, inspection_ref=inspection_ref,
                 workspace=workspace, input_state_ref=initial_state, id_namespace=id_namespace + ":build",
@@ -354,6 +416,11 @@ def build_repo_env(
             request, _, bindings = prepare_build_call(inspection, request)
 
             def check_build(candidate: EnvBuildResult) -> None:
+                # Existing immutable input records may be read under repo access.
+                # A newly claimed whole-workspace capture needs the global barrier.
+                if any(state is not None and state != initial_state
+                       for state in (candidate.input_state_ref, candidate.output_state_ref)):
+                    held_access.require(workspace, exclusive_workspace=True)
                 validate_environment_verification(candidate, policy)
                 if build_output_check is not None:
                     build_output_check(candidate)
@@ -361,13 +428,13 @@ def build_repo_env(
             material_check = make_manifest_output_check(read_document=reader,
                 workspaces={workspace.workspace_id: workspace}, output_check=check_build)
             check = make_build_output_check(inspection, output_check=material_check)
-            write_json(logs / "build_input.json", dict(request=request, runtime_context=build_access))
+            write_json(logs / "build_input.json", dict(request=request, runtime_context=build_access), record_root=logs)
             candidate = agents.build_environment(
                 inspection_result=inspection.model_copy(deep=True), request=snapshot_payload(request, "build_request"),
                 runtime_context=build_access, workspace=root, run_dir=logs / "build_agent",
                 run_control=run_control, output_check=material_check, **build_args,
             )
-            write_json(logs / "build_candidate.json", candidate)
+            write_json(logs / "build_candidate.json", candidate, record_root=logs)
             result = make_output_validator(EnvBuildResult, bindings, output_check=check)(candidate.model_dump_json())
             if result.environment is not None:
                 read_verified(result.environment.manifest_ref, reader)
@@ -376,8 +443,8 @@ def build_repo_env(
             if result.execution_log_ref is not None:
                 read_verified(result.execution_log_ref, reader)
             live = _verify_live_repo_environment(result, repo=repo, timeout_s=min(build_options.timeout_s, 30))
-            write_json(logs / "live_environment_checks.json", live)
-            result_ref = write_json(logs / "env_build_result.json", result)
+            write_json(logs / "live_environment_checks.json", live, record_root=logs)
+            result_ref = write_json(logs / "env_build_result.json", result, record_root=logs)
             status = "completed"
         except BaseException as exc:
             if isinstance(exc, (KeyboardInterrupt, SystemExit, CodexRunCancelled)):
@@ -401,7 +468,7 @@ def build_repo_env(
                 readiness=None if result is None else [item.model_dump(mode="json") for item in result.readiness],
                 note="Orchestration completion is not environment readiness or scientific reproduction. "
                      "Preserve partial changes after failure; reconcile live writers before retry.",
-            ))
+            ), record_root=logs)
         return RepositoryEnvironmentRun(status=status, workspace=workspace, context_ref=context_ref,
             inspection_result=inspection, inspection_ref=inspection_ref, env_build_result=result,
             env_build_ref=result_ref, record_ref=record_ref, run_dir=logs)
@@ -421,7 +488,9 @@ def build_workflow_env(
     project_root: str | Path = PROJECT_ROOT,
     workspace: WorkspaceRef | None = None,
     input_state_ref: WorkspaceStateRef | None = None,
-    capture_output_state: Callable[[WorkspaceRef], WorkspaceStateRef] | None = None,
+    capture_output_state: Callable[[WorkspaceRef, WorkspaceAccess], WorkspaceStateRef] | None = None,
+    session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
+    lock_timeout_s: float = 0.0,
 ) -> WorkflowEnvironmentRun:
     """Run one inspection/build per available repo and save both workflow reports.
 
@@ -429,11 +498,15 @@ def build_workflow_env(
     frozen selection, including repos whose workspace creation failed. Requests
     may cover a subset; absent repos remain required and therefore unknown.
     Each prepared envelope binds the fixed context and its own repo scope.
-    All requests share one workspace; the writer lock spans all agent calls.
+    All requests share one session; exclusive access spans the sequential state
+    chain. Children borrow that checked handle instead of reacquiring locks.
+    This wrapper does not parallelise whole-workspace state transitions.
     input_state_ref is a whole-workspace checkpoint, while per-repo requests use
     RepositoryStateRef. Successful recorded states flow into the next call.
-    capture_output_state, when supplied, must persist a real final checkpoint;
-    otherwise only the last successfully recorded state can be reused. Earlier
+    capture_output_state(workspace, access), when supplied, receives the live
+    exclusive handle and must persist a real final checkpoint without reacquiring
+    locks or leaving writers running. It must not upgrade from repo access.
+    Without that callback, only the last successfully recorded state can be reused. Earlier
     ready records need unchanged repo materials in that checkpoint to enter the
     current delivery. Unverified deliveries retain their raw reports and failure
     references, with the required repo recorded as missing in the final catalog.
@@ -475,8 +548,9 @@ def build_workflow_env(
                 source = Path(repository.snapshot_ref).resolve()
                 require_separate(shared_root, source, "Workspace/any snapshot")
                 require_separate(logs, source, "Workflow records/any snapshot")
-    elif input_state_ref is not None or capture_output_state is not None:
-        raise ValueError("State capture/reference requires the shared workflow workspace.")
+    elif (input_state_ref is not None or capture_output_state is not None
+          or session is not None or access is not None):
+        raise ValueError("State capture/reference or access requires the shared workflow workspace.")
     identity_sets = {key: set() for key in ("inspection_input_id", "build_input_id", "build_id", "id_namespace")}
     roots = []
     snapshots = []
@@ -508,9 +582,7 @@ def build_workflow_env(
     for left in roots:
         for snapshot in snapshots:
             require_separate(left, snapshot, "Repo workspace/any original snapshot")
-    logs.mkdir(parents=True)
     started = time.monotonic()
-    write_json(logs / "selection.json", selection)
     runs = []
     failures = []
     interrupted = None
@@ -527,8 +599,11 @@ def build_workflow_env(
             return read_document(reference)
         raise ValueError("Workflow document is outside the authorized record roots.")
 
-    lock = nullcontext() if shared_workspace is None else workspace_writer(Path(shared_workspace.workspace_ref))
-    with lock:
+    lock = nullcontext(None) if shared_workspace is None else _environment_access(
+        shared_workspace, run_dir=logs, session=session, access=access, timeout_s=lock_timeout_s)
+    with lock as held_access:
+        logs.mkdir(parents=True)
+        write_json(logs / "selection.json", selection, record_root=logs)
         if workflow_input is not None:
             validate_workspace_state(workflow_input, workspace=shared_workspace, read_document=reader)
         try:
@@ -548,7 +623,8 @@ def build_workflow_env(
                         inspection_options=inspection_options, build_options=build_options,
                         verification_requirements=item.verification_requirements, runtime_context=item.runtime_context,
                         inspection_runtime_context=item.inspection_runtime_context, input_state_ref=state,
-                        read_document=reader, run_control=run_control, project_root=project, _workspace_locked=True)
+                        read_document=reader, run_control=run_control, project_root=project, access=held_access,
+                        lock_timeout_s=lock_timeout_s)
                     runs.append(run)
                     if run.status == "completed" and run.env_build_result is not None and run.env_build_result.output_state_ref is not None:
                         current_state = run.env_build_result.output_state_ref.workspace_state_ref
@@ -564,7 +640,9 @@ def build_workflow_env(
             final_state = current_state
             if capture_output_state is not None and shared_workspace is not None:
                 try:
-                    final_state = WorkspaceStateRef.model_validate(capture_output_state(shared_workspace).model_dump(mode="json"))
+                    held_access.require(shared_workspace, exclusive_workspace=True)
+                    final_state = WorkspaceStateRef.model_validate(
+                        capture_output_state(shared_workspace, held_access).model_dump(mode="json"))
                     validate_workspace_state(final_state, workspace=shared_workspace, read_document=reader)
                 except Exception as exc:
                     final_state = None
@@ -578,7 +656,7 @@ def build_workflow_env(
                 summary=f"Recorded {len(records)}/{len(selection.repositories)} required repo inspections; preserve missing/blocked coverage."))
             inspection = make_output_validator(WorkflowEnvInspectionResult, expected)(inspection.model_dump_json())
             validate_workflow_environment_documents(inspection, read_document=reader)
-            inspection_ref = write_json(logs / "workflow_env_inspection_result.json", inspection)
+            inspection_ref = write_json(logs / "workflow_env_inspection_result.json", inspection, record_root=logs)
             builds = [RepositoryBuildRecord(build_ref=run.env_build_ref, result=run.env_build_result)
                       for run in runs if run.env_build_result is not None and run.env_build_ref is not None]
             # Original repo reports stay immutable. Only admit ready records to the
@@ -613,7 +691,7 @@ def build_workflow_env(
                     inspection_ref=run.inspection_ref, env_build_ref=run.env_build_ref) for run in runs],
                 failures=failures, elapsed_s=time.monotonic() - started,
                 finished_at=datetime.now(timezone.utc).isoformat(),
-                note="Workflow scheduling index; actual experiment command logs remain in the atomic results."))
+                note="Workflow scheduling index; actual experiment command logs remain in the atomic results."), record_root=logs)
             build = WorkflowEnvBuildResult(input_id=build_input_id, build_id=build_id, inspection_ref=inspection_ref,
                 **expected, workspace=shared_workspace, input_state_ref=workflow_input, output_state_ref=final_state,
                 builds=builds, readiness=readiness, execution_status=status, execution_log_ref=index_ref,
@@ -624,10 +702,10 @@ def build_workflow_env(
             validate_workflow_environment_documents(build, read_document=reader)
             if shared_workspace is not None:
                 make_manifest_output_check(read_document=reader, workspaces={shared_workspace.workspace_id: shared_workspace})(build)
-            build_ref = write_json(logs / "workflow_env_build_result.json", build)
+            build_ref = write_json(logs / "workflow_env_build_result.json", build, record_root=logs)
             record_ref = write_json(logs / "run.json", dict(status=status, inspection_ref=inspection_ref,
                 env_build_ref=build_ref, execution_index_ref=index_ref, elapsed_s=time.monotonic() - started,
-                finished_at=datetime.now(timezone.utc).isoformat()))
+                finished_at=datetime.now(timezone.utc).isoformat()), record_root=logs)
     return WorkflowEnvironmentRun(status, inspection, inspection_ref, build, build_ref,
                                   tuple(runs), tuple(failures), record_ref, logs)
 

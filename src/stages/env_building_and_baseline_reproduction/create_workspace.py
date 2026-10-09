@@ -6,7 +6,7 @@ push, reset, source-copy fallback or destructive cleanup runs here.
 """
 from __future__ import annotations
 
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from copy import deepcopy
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -35,7 +35,10 @@ from src.integrations.github import GitHubClient
 from src.integrations.papers import PaperClient
 from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput,
     environment_fixed_parameters, repository_snapshot_roots)
-from .stage_records import absolute_path, reject_escaping_links, require_separate, workspace_writer, write_json
+from .stage_records import (
+    WorkspaceAccess, WorkspaceSession, absolute_path, reject_escaping_links,
+    require_separate, workspace_exclusive, workspace_session, write_json,
+)
 
 PAPER_DIRECTORY = ".ale-papers"
 
@@ -198,8 +201,10 @@ def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Pat
 
 
 def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRef,
+                       access: WorkspaceAccess,
                        workspace_ref: DocumentRef, github: GitHubClient, paper_client: PaperClient,
                        logs: Path, fork_wait_timeout_s: float, clone_timeout_s: float) -> CreatedWorkspace:
+    access.require(workspace, exclusive_workspace=True)
     prepared, scope = item.prepared, item.prepared.inspection_scope
     root = Path(workspace.workspace_ref)
     repository = EnvRepositoryRef.model_validate({name: getattr(scope, name) for name in EnvRepositoryRef.model_fields})
@@ -208,14 +213,14 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
     request_ref = write_json(logs / "request.json", dict(workspace_ref=workspace_ref, scope=scope,
         source_report_ref=prepared.reproduction_context.source.report_ref, owner=item.owner, repo=item.repo,
         branch=item.branch, fork_organization=item.fork_organization, fork_name=item.fork_name,
-        fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s))
+        fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s), record_root=logs)
     step = "verify_source"
     source_record = fork_record = None
     try:
         source = github.get_repository(item.owner, item.repo)
         validate_github_source(scope, source)
         source_record = _repository_record(source)
-        write_json(logs / "source.json", source_record)
+        write_json(logs / "source.json", source_record, record_root=logs)
         if github.resolve_commit(item.owner, item.repo, ref=scope.commit_sha) != scope.commit_sha:
             raise ValueError("GitHub did not resolve the exact discovery commit.")
         step = "ensure_fork"
@@ -223,7 +228,7 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
             name=item.fork_name, wait_timeout_s=fork_wait_timeout_s)
         validate_workspace_fork(source, fork)
         fork_record = _repository_record(fork)
-        write_json(logs / "fork.json", fork_record)
+        write_json(logs / "fork.json", fork_record, record_root=logs)
         step = "clone_fork"
         cloned = git.clone_pinned_repository(fork_url=fork["clone_url"], upstream_url=source["clone_url"],
             source_commit_sha=scope.commit_sha, destination=destination, branch=item.branch, timeout_s=clone_timeout_s)
@@ -234,7 +239,7 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
             raise ValueError("New repo HEAD differs from the discovery snapshot commit.")
         step = "prepare_papers"
         papers = _prepare_papers(prepared, destination, paper_client)
-        papers_ref = write_json(logs / "paper_materials.json", list(papers))
+        papers_ref = write_json(logs / "paper_materials.json", list(papers), record_root=logs)
         record_ref = write_json(logs / "creation.json", dict(status="completed", request_ref=request_ref,
             workspace_ref=workspace_ref, repository=repository, scope=scope,
             source_repository=source_record, fork_repository=fork_record,
@@ -244,7 +249,7 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
             finished_at=datetime.now(timezone.utc).isoformat(),
             capture_gaps=["No WorkspaceStateManifest captured by workspace creation.",
                           "Submodules, LFS payloads and external data are not automatically prepared."]
-                + [f"Paper {row['paper_id']}: {row['status']}" for row in papers if row["status"] != "ready"]))
+                + [f"Paper {row['paper_id']}: {row['status']}" for row in papers if row["status"] != "ready"]), record_root=logs)
         return CreatedWorkspace(workspace=workspace, repository=repository, repository_path=destination,
             branch=cloned.branch, fork_url=cloned.fork_url, upstream_url=cloned.upstream_url,
             workspace_ref=workspace_ref, creation_record_ref=record_ref,
@@ -258,7 +263,7 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
                 if isinstance(exc, subprocess.CalledProcessError) else None),
             workspace_ref=workspace_ref, repository=repository,
             source_repository=source_record, fork_repository=fork_record,
-            finished_at=datetime.now(timezone.utc).isoformat()))
+            finished_at=datetime.now(timezone.utc).isoformat()), record_root=logs)
         raise
 
 
@@ -268,6 +273,8 @@ def create_workspaces(
     workspace_root: str | Path | None = None, paper_client: PaperClient | None = None,
     fork_wait_timeout_s: float = 180.0, clone_timeout_s: float = 600.0,
     project_root: str | Path = PROJECT_ROOT,
+    session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
+    lock_timeout_s: float = 0.0,
 ) -> WorkspaceCreationRun:
     """Prepare the complete repo catalog in ONE new workflow workspace.
 
@@ -276,10 +283,21 @@ def create_workspaces(
     Original commit SHA is preserved even if the fork default branch moved.
     Caller-owned GitHub/PaperClient instances stay open. Partial failures and
     paper preparation gaps are saved; failed repo registrations are retained.
+    Creation requires whole-workspace exclusive access, acquired before mkdir,
+    forks or clones. Supply either the owning run's session or an existing
+    exclusive access handle; borrowed handles are checked, never reacquired or
+    closed here. Without either, this call owns a temporary session.
     """
     requests = deepcopy(tuple(requests))
     if not requests:
         raise ValueError("At least one fixed repo creation request is required.")
+    if session is not None and access is not None:
+        raise ValueError("Supply session or access, not both.")
+    if access is not None and not isinstance(access, WorkspaceAccess):
+        raise TypeError("access must be a live WorkspaceAccess.")
+    if (isinstance(lock_timeout_s, bool) or not isinstance(lock_timeout_s, (int, float))
+            or not math.isfinite(lock_timeout_s) or lock_timeout_s < 0):
+        raise ValueError("lock_timeout_s must be finite and nonnegative.")
     for label, value in (("fork_wait_timeout_s", fork_wait_timeout_s), ("clone_timeout_s", clone_timeout_s)):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
             raise ValueError(f"{label} must be finite and positive.")
@@ -310,29 +328,40 @@ def create_workspaces(
             require_separate(logs, snapshot, "Records/any original snapshot")
     if seen != {repo.repo_id for repo in workspace.repositories}:
         raise ValueError("Creation requests must cover the complete fixed repo catalog.")
-    logs.mkdir(parents=True)
-    root.mkdir(parents=True)  # Reserve once, before any remote fork or clone.
-    workspace_ref = write_json(logs / "workspace.json", workspace)
-    started = time.monotonic()
-    created, failures = [], []
-    try:
-        with workspace_writer(root), (PaperClient() if paper_client is None else nullcontext(paper_client)) as client:
-            for i, item in enumerate(requests, 1):
-                call_dir = logs / f"repo-{i:04d}"
-                try:
-                    created.append(_create_repository(item, workspace=workspace, workspace_ref=workspace_ref,
-                        github=github, paper_client=client, logs=call_dir,
-                        fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s))
-                except Exception as exc:
-                    failures.append(WorkspaceCreationFailure(item.prepared.inspection_scope.model_copy(deep=True),
-                        item.workspace_id, type(exc).__name__, str(exc), call_dir))
-    finally:
-        record = write_json(logs / "run.json", dict(workspace=workspace, workspace_ref=workspace_ref,
-            requested=[dict(scope=item.prepared.inspection_scope) for item in requests],
-            created=[dict(repository=item.repository, creation_record_ref=item.creation_record_ref) for item in created],
-            failures=[dict(scope=item.scope, workspace_id=item.workspace_id, error_type=item.error_type,
-                error=item.error, run_dir=str(item.run_dir)) for item in failures],
-            elapsed_s=time.monotonic() - started, finished_at=datetime.now(timezone.utc).isoformat()))
+    # Ownership can be reserved before root exists. Only its container is made
+    # outside the lock; a competing run must not leave a workspace behind.
+    root.parent.mkdir(parents=True, exist_ok=True)
+    with ExitStack() as stack:
+        if access is None:
+            owner_session = session if session is not None else stack.enter_context(
+                workspace_session(workspace, run_id=str(logs), timeout_s=lock_timeout_s))
+            access = stack.enter_context(workspace_exclusive(owner_session, timeout_s=lock_timeout_s))
+        access.require(workspace, exclusive_workspace=True)
+        if root.exists() or root.is_symlink():
+            raise FileExistsError(f"Refusing to reuse or overwrite {root}")
+        logs.mkdir(parents=True)
+        root.mkdir()  # Reserve once while holding ownership AND exclusive access.
+        workspace_ref = write_json(logs / "workspace.json", workspace, record_root=logs)
+        started = time.monotonic()
+        created, failures = [], []
+        try:
+            with (PaperClient() if paper_client is None else nullcontext(paper_client)) as client:
+                for i, item in enumerate(requests, 1):
+                    call_dir = logs / f"repo-{i:04d}"
+                    try:
+                        created.append(_create_repository(item, workspace=workspace, access=access,
+                            workspace_ref=workspace_ref, github=github, paper_client=client, logs=call_dir,
+                            fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s))
+                    except Exception as exc:
+                        failures.append(WorkspaceCreationFailure(item.prepared.inspection_scope.model_copy(deep=True),
+                            item.workspace_id, type(exc).__name__, str(exc), call_dir))
+        finally:
+            record = write_json(logs / "run.json", dict(workspace=workspace, workspace_ref=workspace_ref,
+                requested=[dict(scope=item.prepared.inspection_scope) for item in requests],
+                created=[dict(repository=item.repository, creation_record_ref=item.creation_record_ref) for item in created],
+                failures=[dict(scope=item.scope, workspace_id=item.workspace_id, error_type=item.error_type,
+                    error=item.error, run_dir=str(item.run_dir)) for item in failures],
+                elapsed_s=time.monotonic() - started, finished_at=datetime.now(timezone.utc).isoformat()), record_root=logs)
     return WorkspaceCreationRun(tuple(created), tuple(failures), record, workspace, workspace_ref)
 
 
@@ -343,13 +372,16 @@ def create_workspace(
     fork_organization: str | None = None, fork_name: str | None = None,
     paper_client: PaperClient | None = None, fork_wait_timeout_s: float = 180.0,
     clone_timeout_s: float = 600.0, project_root: str | Path = PROJECT_ROOT,
+    session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
+    lock_timeout_s: float = 0.0,
 ) -> CreatedWorkspace:
     """Convenience entry for a one-repo catalog; use create_workspaces for multi-repo."""
     request = WorkspaceCreationRequest(prepared=prepared, owner=owner, repo=repo, workspace_id=workspace_id,
         branch=branch, fork_organization=fork_organization, fork_name=fork_name)
     result = create_workspaces([request], github=github, run_dir=run_dir, workspace_root=workspace_root,
         workspaces_dir=workspaces_dir, paper_client=paper_client, fork_wait_timeout_s=fork_wait_timeout_s,
-        clone_timeout_s=clone_timeout_s, project_root=project_root)
+        clone_timeout_s=clone_timeout_s, project_root=project_root,
+        session=session, access=access, lock_timeout_s=lock_timeout_s)
     if result.failures:
         failure = result.failures[0]
         raise RuntimeError(f"Workspace repo creation failed ({failure.error_type}): {failure.error}; records: {failure.run_dir}")
