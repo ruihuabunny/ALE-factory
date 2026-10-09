@@ -18,6 +18,10 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
+from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import (
+    EnvRepositoryRef,
+    SequenceRepositoryBinding,
+)
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import (
     ReproductionArtifactContext,
     ReproductionContext,
@@ -30,6 +34,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_co
 )
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.reproducibility_analysis.report import ReproducibilityReport
+from src.contracts.models.workspace import WorkflowRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import strict_json_loads
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     validate_reproduction_context_projection,
@@ -122,6 +127,9 @@ def project_reproduction_context(
     *,
     report_ref: DocumentRef,
     sequence_ids: Sequence[str],
+    workflow: WorkflowRef,
+    repositories: Sequence[EnvRepositoryRef],
+    sequence_repository_bindings: Sequence[SequenceRepositoryBinding],
 ) -> ReproductionContext:
     """Deterministically project an already bound report, preserving plan order.
 
@@ -134,7 +142,14 @@ def project_reproduction_context(
     Referenced resolved issues retain only their source-plan IDs, not bodies or
     their transitive definitions. Projection validation checks the report index.
 
-    The returned model is detached from report. It has no saved context_ref yet:
+    The caller supplies the fixed workflow, complete repository catalog and
+    bindings for exactly the selected final plan sequences. Preserve their
+    source versions, workspace-relative repo paths and paper associations;
+    never infer the catalog from the report's single source or trim dependencies.
+    The shared workspace and each repo's actual environment are bound by the
+    outer input/build result, not created or inferred by this projection.
+
+    The returned model is detached from all inputs. It has no saved context_ref yet:
     stage persistence must save its bytes before constructing the fixed input.
     """
     report = ReproducibilityReport.model_validate(report.model_dump(mode="json"))
@@ -210,6 +225,9 @@ def project_reproduction_context(
     }
     fixed = report.input
     context = ReproductionContext(
+        workflow=workflow,
+        repositories=list(repositories),
+        sequence_repository_bindings=list(sequence_repository_bindings),
         source=ReproductionContextSource(
             report_ref=report_ref,
             report_id=report.report_id,
@@ -246,6 +264,9 @@ def connect_reproduction_context(
     report_path: str | Path,
     *,
     sequence_ids: Sequence[str],
+    workflow: WorkflowRef,
+    repositories: Sequence[EnvRepositoryRef],
+    sequence_repository_bindings: Sequence[SequenceRepositoryBinding],
     expected_ref: DocumentRef | None = None,
 ) -> ReproductionContext:
     """Read one fixed local report and project its selected final sequences.
@@ -254,6 +275,7 @@ def connect_reproduction_context(
     With expected_ref, both the resolved path and exact byte hash must match;
     preserve the original reference spelling. No URLs are fetched or paths
     guessed. Read/parse/binding failures raise rather than creating empty input.
+    Workflow/repository bindings are supplied explicitly, as for the projector.
     """
     path = Path(report_path).expanduser().resolve(strict=True)
     expected = (None if expected_ref is None else
@@ -266,7 +288,11 @@ def connect_reproduction_context(
         raise ValueError("Report bytes do not match expected_ref.sha256.")
     report = ReproducibilityReport.model_validate(strict_json_loads(raw))
     reference = DocumentRef(ref=str(path), sha256=digest) if expected is None else expected
-    return project_reproduction_context(report, report_ref=reference, sequence_ids=sequence_ids)
+    return project_reproduction_context(
+        report, report_ref=reference, sequence_ids=sequence_ids,
+        workflow=workflow, repositories=repositories,
+        sequence_repository_bindings=sequence_repository_bindings,
+    )
 
 
 __all__ = ["connect_reproduction_context", "project_reproduction_context"]
