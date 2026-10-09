@@ -1,54 +1,71 @@
-"""Create a workspace deterministically: verify source -> ensure fork -> clone.
+"""Create one workflow workspace: verify each source -> fork -> pinned clone.
 
-No model call, source-copy fallback, environment installation, push, reset or
-cleanup. The source triple remains discovery's original identity; the writable
-fork and work branch are execution locations, never a replacement provenance.
+Each repo keeps its own Git history, .venv and ignored paper materials. Failed
+repos stay in the frozen workspace catalog. No agent, environment installation,
+push, reset, source-copy fallback or destructive cleanup runs here.
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
 from copy import deepcopy
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import file_digest
 import math
 from pathlib import Path
 import re
 import subprocess
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef
-from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope
+from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope, EnvRepositoryRef
+from src.contracts.models.repo_discovery.common import PaperIdentity
+from src.contracts.models.repo_discovery.repo_discovery_analysis import CandidatePaper
+from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import validate_workspace
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     validate_environment_scope, validate_github_source, validate_workspace_fork,
     validate_reproduction_context_projection,
 )
 from src.integrations import git
 from src.integrations.github import GitHubClient
-from .baseline_collection import PROJECT_ROOT, PreparedBaselineReproductionInput
-from .stage_records import absolute_path, reject_escaping_links, require_separate, write_json
+from src.integrations.papers import PaperClient
+from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput,
+    environment_fixed_parameters, repository_snapshot_roots)
+from .stage_records import absolute_path, reject_escaping_links, require_separate, workspace_writer, write_json
+
+PAPER_DIRECTORY = ".ale-papers"
 
 
 @dataclass(frozen=True)
 class CreatedWorkspace:
-    """Internal stage handoff; WorkspaceRef is still the public identity contract."""
+    """One prepared repo in the shared, complete workflow workspace."""
     workspace: WorkspaceRef
+    repository: EnvRepositoryRef
     repository_path: Path
     branch: str
     fork_url: str
     upstream_url: str
     workspace_ref: DocumentRef
     creation_record_ref: DocumentRef
+    paper_materials_ref: DocumentRef
+    paper_materials: tuple[dict[str, Any], ...]
 
     @property
     def environment_path(self) -> Path:
         return self.repository_path / ".venv"
 
+    @property
+    def paper_directory(self) -> Path:
+        return self.repository_path / PAPER_DIRECTORY
+
 
 @dataclass(frozen=True, kw_only=True)
 class WorkspaceCreationRequest:
-    """One already collected repo version; never combine dependency scopes."""
+    """One repo request; all requests must use the same workflow/workspace ID."""
     prepared: PreparedBaselineReproductionInput
     owner: str
     repo: str
@@ -72,6 +89,8 @@ class WorkspaceCreationRun:
     created: tuple[CreatedWorkspace, ...]
     failures: tuple[WorkspaceCreationFailure, ...]
     record_ref: DocumentRef
+    workspace: WorkspaceRef
+    workspace_ref: DocumentRef
 
 
 def _workspace_path(workspace_id: str, workspace_root: str | Path | None,
@@ -93,204 +112,248 @@ def _workspace_path(workspace_id: str, workspace_root: str | Path | None,
 
 
 def _repository_record(metadata: dict[str, Any]) -> dict[str, Any]:
-    # Persist only provenance fields, not credentials or an entire client/session.
     return {key: metadata.get(key) for key in ("id", "full_name", "clone_url", "fork")} | {
         "parent_id": (metadata.get("parent") or {}).get("id"),
         "network_root_id": (metadata.get("source") or metadata).get("id"),
     }
 
 
-def create_workspace(
-    prepared: PreparedBaselineReproductionInput, *, github: GitHubClient,
-    owner: str, repo: str, workspace_id: str, workspace_root: str | Path | None = None,
-    branch: str, run_dir: str | Path,
-    workspaces_dir: str | Path | None = None,
-    fork_organization: str | None = None, fork_name: str | None = None,
-    fork_wait_timeout_s: float = 180.0, clone_timeout_s: float = 600.0,
-    project_root: str | Path = PROJECT_ROOT,
-) -> CreatedWorkspace:
-    """Prepare one NEW independent root with a repo/ clone of a matching fork.
-
-    github is caller-owned and remains open. HTTPS Git authentication uses the
-    caller's Git credential setup; never insert the API token into clone URLs.
-    A pre-existing matching fork may be reused, but root/run_dir must be new.
-    A source already owned by the fork destination is an error, not permission
-    to skip the fork. Fork/clone failures retain diagnostics and partial files.
-
-    The exact commit from prepared.inspection_scope is resolved explicitly and
-    passed to clone_pinned_repository. No default-branch lookup supplies a new
-    source revision. Submodule/LFS/data preparation remains an explicit build
-    obligation; clone success is neither environment ready nor reproduction.
-    """
-    prepared = deepcopy(prepared)
-    for label, value in (("owner", owner), ("repo", repo),
-                         ("fork_organization", fork_organization), ("fork_name", fork_name)):
-        if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", value)
-                                  or value in {".", ".."} or value.startswith("-")):
+def _validate_request(item: WorkspaceCreationRequest) -> None:
+    for label in ("owner", "repo", "fork_organization", "fork_name"):
+        value = getattr(item, label)
+        if value is None and label.startswith("fork_"):
+            continue
+        if (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", value)
+                or value in {".", ".."} or value.startswith("-")):
             raise ValueError(f"Invalid GitHub {label}.")
-    if owner is None or repo is None:
-        raise ValueError("GitHub owner/repo are required.")
-    for label, value in (("fork_wait_timeout_s", fork_wait_timeout_s), ("clone_timeout_s", clone_timeout_s)):
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
-            raise ValueError(f"{label} must be finite and positive.")
-    scope = prepared.inspection_scope.model_copy(deep=True)
-    validate_environment_scope(scope, prepared.reproduction_context, prepared.fixed_parameters)
-    validate_reproduction_context_projection(
-        prepared.reproduction_context, report=prepared.source_report,
-        report_ref=prepared.reproduction_context.source.report_ref, sequence_ids=scope.sequence_ids,
-    )
-    project = absolute_path(project_root, "project_root")
-    root = _workspace_path(workspace_id, workspace_root, workspaces_dir, project)
-    logs = absolute_path(run_dir, "run_dir", base=project)
-    snapshot = absolute_path(prepared.source_materials["source_access"]["local_path"], "snapshot location")
-    require_separate(root, project, "Workspace and development repository")
-    require_separate(root, snapshot, "Workspace and original snapshot")
-    require_separate(logs, root, "Records and workspace")
-    require_separate(logs, snapshot, "Records and original snapshot")
-    for path in (root, logs):
-        if path.exists() or path.is_symlink():
-            raise FileExistsError(f"Refusing to reuse or overwrite {path}")
-    workspace = WorkspaceRef(
-        workspace_id=workspace_id, workspace_ref=str(root), source_id=scope.source_id,
-        source_commit_sha=scope.commit_sha, source_snapshot_ref=scope.snapshot_ref,
-        parent_state_ref=None,
-    )
-    git.run_git(["check-ref-format", "--branch", branch], timeout_s=min(clone_timeout_s, 30))
+    prepared = item.prepared
+    validate_environment_scope(prepared.inspection_scope, prepared.reproduction_context,
+                               environment_fixed_parameters(prepared))
+    validate_reproduction_context_projection(prepared.reproduction_context, report=prepared.source_report,
+        report_ref=prepared.reproduction_context.source.report_ref,
+        sequence_ids=[seq.sequence_id for seq in prepared.reproduction_context.sequences])
+    git.run_git(["check-ref-format", "--branch", item.branch], timeout_s=30)
+
+
+def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Path,
+                    client: PaperClient) -> tuple[dict[str, Any], ...]:
+    """Reuse hash-checked local PDFs, otherwise resolve/download indexed URLs.
+
+    Only existing paper IDs/URL/version hints are used; no paper search or
+    inferred repo-paper association. Byte changes never replace pinned evidence.
+    """
+    directory = repository / PAPER_DIRECTORY
+    if directory.exists() or directory.is_symlink():
+        raise FileExistsError(f"Reserved stage paper directory already exists: {directory}")
+    ignore = repository / ".gitignore"
+    previous = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
+    # Append last, so an upstream negation cannot un-ignore downloaded PDFs.
+    ignore.write_text(previous + ("\n" if previous and not previous.endswith("\n") else "")
+                      + f"\n# Local ALE reference papers\n/{PAPER_DIRECTORY}/\n", encoding="utf-8")
+    probe = git.run_git(["check-ignore", "-v", "--no-index", "--", f"{PAPER_DIRECTORY}/__ale_ignore_probe__"], cwd=repository)
+    if not probe.stdout.startswith(".gitignore:"):
+        raise ValueError("Paper materials must be ignored by the repo root .gitignore.")
+    directory.mkdir()
+    records = prepared.source_materials.get("upstream_source_materials", {}).get("paper_materials", [])
+    indexed = {}
+    for record in records:
+        if record["paper_id"] in indexed:
+            raise ValueError("Duplicate paper material identity in the fixed input.")
+        indexed[record["paper_id"]] = record
+    local_access = {row["paper_id"]: row for row in prepared.source_materials.get("paper_access", [])}
+    materials = []
+    for paper_id in prepared.inspection_scope.paper_ids:
+        record = indexed.get(paper_id)
+        if record is None:
+            materials.append(dict(paper_id=paper_id, status="missing_record", local_path=None,
+                sha256=None, error="No fixed upstream paper material record.", pending_checks=["Provide this paper's fixed source record."]))
+            continue
+        urls = list(dict.fromkeys(url for url in (record.get("requested_url"), record.get("resolved_url"))
+                                  if isinstance(url, str) and urlsplit(url).scheme in {"http", "https"}))
+        candidate = CandidatePaper(paper_id=paper_id,
+            paper_identity=PaperIdentity(url=urls[0] if urls else None, version=record.get("requested_version")),
+            pending_checks=list(record.get("pending_checks", [])))
+        access = local_access.get(paper_id, {})
+        local = None
+        expected_hash = record.get("sha256")
+        if expected_hash and access.get("local_path"):
+            path = Path(access["local_path"])
+            if path.is_absolute():
+                try:
+                    with path.open("rb") as stream:
+                        actual = file_digest(stream, "sha256").hexdigest()
+                    if actual == expected_hash:
+                        local = path
+                except OSError:
+                    pass  # The original indexed URL can recover an unavailable local copy.
+        material = client.prepare_paper(candidate, manifest_sha256=record["manifest_sha256"],
+            cache_root=directory, local_pdf=local, candidate_urls=urls)
+        saved = material.to_dict()
+        saved["expected_sha256"] = expected_hash
+        if material.status == "ready" and expected_hash and material.sha256 != expected_hash:
+            saved.update(status="hash_mismatch", error="Downloaded/copied bytes differ from the fixed upstream paper hash.")
+        saved["upstream_materials_ref"] = prepared.source_materials.get("upstream_materials_ref")
+        materials.append(saved)
+    return tuple(materials)
+
+
+def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRef,
+                       workspace_ref: DocumentRef, github: GitHubClient, paper_client: PaperClient,
+                       logs: Path, fork_wait_timeout_s: float, clone_timeout_s: float) -> CreatedWorkspace:
+    prepared, scope = item.prepared, item.prepared.inspection_scope
+    root = Path(workspace.workspace_ref)
+    repository = EnvRepositoryRef.model_validate({name: getattr(scope, name) for name in EnvRepositoryRef.model_fields})
+    destination = root / repository.repo_path
     logs.mkdir(parents=True)
-    request_ref = write_json(logs / "request.json", dict(
-        workspace=workspace, scope=scope, source_report_ref=prepared.reproduction_context.source.report_ref,
-        owner=owner, repo=repo, branch=branch, fork_organization=fork_organization,
-        fork_name=fork_name, fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s,
-    ))
-    step = "reserve_workspace"
+    request_ref = write_json(logs / "request.json", dict(workspace_ref=workspace_ref, scope=scope,
+        source_report_ref=prepared.reproduction_context.source.report_ref, owner=item.owner, repo=item.repo,
+        branch=item.branch, fork_organization=item.fork_organization, fork_name=item.fork_name,
+        fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s))
+    step = "verify_source"
     source_record = fork_record = None
     try:
-        root.mkdir(parents=True)  # Exclusive before creating a remote fork.
-        step = "verify_source"
-        source = github.get_repository(owner, repo)
+        source = github.get_repository(item.owner, item.repo)
         validate_github_source(scope, source)
         source_record = _repository_record(source)
         write_json(logs / "source.json", source_record)
-        actual_commit = github.resolve_commit(owner, repo, ref=scope.commit_sha)
-        if actual_commit != scope.commit_sha:
+        if github.resolve_commit(item.owner, item.repo, ref=scope.commit_sha) != scope.commit_sha:
             raise ValueError("GitHub did not resolve the exact discovery commit.")
         step = "ensure_fork"
-        fork = github.ensure_fork(owner, repo, organization=fork_organization,
-                                  name=fork_name, wait_timeout_s=fork_wait_timeout_s)
+        fork = github.ensure_fork(item.owner, item.repo, organization=item.fork_organization,
+            name=item.fork_name, wait_timeout_s=fork_wait_timeout_s)
         validate_workspace_fork(source, fork)
         fork_record = _repository_record(fork)
         write_json(logs / "fork.json", fork_record)
         step = "clone_fork"
-        cloned = git.clone_pinned_repository(
-            fork_url=fork["clone_url"], upstream_url=source["clone_url"],
-            source_commit_sha=scope.commit_sha, destination=root / "repo", branch=branch,
-            timeout_s=clone_timeout_s,
-        )
+        cloned = git.clone_pinned_repository(fork_url=fork["clone_url"], upstream_url=source["clone_url"],
+            source_commit_sha=scope.commit_sha, destination=destination, branch=item.branch, timeout_s=clone_timeout_s)
         step = "verify_checkout"
-        reject_escaping_links(cloned.repository_path)
-        # Bind observed checkout facts as well as the integration's return value.
-        if (cloned.repository_path != root / "repo" or cloned.head_commit_sha != scope.commit_sha
-                or git.run_git(["rev-parse", "HEAD"], cwd=root / "repo").stdout.strip() != scope.commit_sha):
-            raise ValueError("New workspace HEAD differs from the discovery snapshot commit.")
-        workspace_ref = write_json(logs / "workspace.json", workspace)
-        record_ref = write_json(logs / "creation.json", dict(
-            status="completed", request_ref=request_ref, workspace_ref=workspace_ref,
+        reject_escaping_links(destination)
+        if (cloned.repository_path != destination or cloned.head_commit_sha != scope.commit_sha
+                or git.run_git(["rev-parse", "HEAD"], cwd=destination).stdout.strip() != scope.commit_sha):
+            raise ValueError("New repo HEAD differs from the discovery snapshot commit.")
+        step = "prepare_papers"
+        papers = _prepare_papers(prepared, destination, paper_client)
+        papers_ref = write_json(logs / "paper_materials.json", list(papers))
+        record_ref = write_json(logs / "creation.json", dict(status="completed", request_ref=request_ref,
+            workspace_ref=workspace_ref, repository=repository, scope=scope,
             source_repository=source_record, fork_repository=fork_record,
-            repository_path=str(cloned.repository_path), environment_path=str(root / "repo" / ".venv"),
-            scope=scope, branch=cloned.branch,
-            checked_out_commit=cloned.head_commit_sha,
+            repository_path=str(destination), environment_path=str(destination / ".venv"),
+            paper_directory=str(destination / PAPER_DIRECTORY), paper_materials_ref=papers_ref,
+            branch=cloned.branch, checked_out_commit=cloned.head_commit_sha,
             finished_at=datetime.now(timezone.utc).isoformat(),
             capture_gaps=["No WorkspaceStateManifest captured by workspace creation.",
-                          "Submodules, LFS payloads and external data are not automatically prepared."],
-        ))
-        return CreatedWorkspace(workspace=workspace, repository_path=cloned.repository_path,
-                                branch=cloned.branch, fork_url=cloned.fork_url,
-                                upstream_url=cloned.upstream_url, workspace_ref=workspace_ref,
-                                creation_record_ref=record_ref)
+                          "Submodules, LFS payloads and external data are not automatically prepared."]
+                + [f"Paper {row['paper_id']}: {row['status']}" for row in papers if row["status"] != "ready"]))
+        return CreatedWorkspace(workspace=workspace, repository=repository, repository_path=destination,
+            branch=cloned.branch, fork_url=cloned.fork_url, upstream_url=cloned.upstream_url,
+            workspace_ref=workspace_ref, creation_record_ref=record_ref,
+            paper_materials_ref=papers_ref, paper_materials=papers)
     except BaseException as exc:
         write_json(logs / "failure.json", dict(
             status="cancelled" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed",
             step=step, error_type=type(exc).__name__, error=str(exc), request_ref=request_ref,
             command_failure=(dict(argv=exc.cmd, returncode=getattr(exc, "returncode", None),
-                                  stdout=getattr(exc, "stdout", None), stderr=getattr(exc, "stderr", None))
-                             if isinstance(exc, subprocess.CalledProcessError) else None),
-            workspace_root=str(root), source_repository=source_record, fork_repository=fork_record,
-            finished_at=datetime.now(timezone.utc).isoformat(),
-        ))
+                stdout=getattr(exc, "stdout", None), stderr=getattr(exc, "stderr", None))
+                if isinstance(exc, subprocess.CalledProcessError) else None),
+            workspace_ref=workspace_ref, repository=repository,
+            source_repository=source_record, fork_repository=fork_record,
+            finished_at=datetime.now(timezone.utc).isoformat()))
         raise
 
 
 def create_workspaces(
     requests: Sequence[WorkspaceCreationRequest], *, github: GitHubClient,
     run_dir: str | Path, workspaces_dir: str | Path | None = None,
+    workspace_root: str | Path | None = None, paper_client: PaperClient | None = None,
     fork_wait_timeout_s: float = 180.0, clone_timeout_s: float = 600.0,
     project_root: str | Path = PROJECT_ROOT,
 ) -> WorkspaceCreationRun:
-    """Fork/clone each fixed repo version into its own root, retaining failures.
+    """Prepare the complete repo catalog in ONE new workflow workspace.
 
-    All locations and scope bindings are checked before the first remote action.
-    The caller supplies one prepared envelope per required repo version; this
-    function does not discover or authorize additional repositories.
+    The plural entry point batches repos, not workspace roots. All requests
+    share workspace_id/workflow/catalog; each binds its own scope and fork.
+    Original commit SHA is preserved even if the fork default branch moved.
+    Caller-owned GitHub/PaperClient instances stay open. Partial failures and
+    paper preparation gaps are saved; failed repo registrations are retained.
     """
-    requests = tuple(deepcopy(tuple(requests)))
+    requests = deepcopy(tuple(requests))
     if not requests:
         raise ValueError("At least one fixed repo creation request is required.")
+    for label, value in (("fork_wait_timeout_s", fork_wait_timeout_s), ("clone_timeout_s", clone_timeout_s)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{label} must be finite and positive.")
     project = absolute_path(project_root, "project_root")
+    first = requests[0]
+    root = _workspace_path(first.workspace_id, workspace_root, workspaces_dir, project)
     logs = absolute_path(run_dir, "run_dir", base=project)
-    if logs.exists() or logs.is_symlink():
-        raise FileExistsError(logs)
-    keys = set()
-    ids = set()
-    roots = []
-    snapshots = []
-    workflow = requests[0].prepared.inspection_scope.workflow_id
+    for path in (root, logs):
+        if path.exists() or path.is_symlink():
+            raise FileExistsError(f"Refusing to reuse or overwrite {path}")
+    workspace = WorkspaceRef(workspace_id=first.workspace_id, workspace_ref=str(root),
+        workflow=first.prepared.reproduction_context.workflow,
+        repositories=[repo.model_dump(mode="json") for repo in first.prepared.reproduction_context.repositories],
+        parent_state_ref=None)
+    validate_workspace(workspace)
+    require_separate(root, project, "Workspace/factory")
+    require_separate(logs, root, "Records/workspace")
+    seen = set()
     for item in requests:
-        scope = item.prepared.inspection_scope
-        validate_environment_scope(scope, item.prepared.reproduction_context, item.prepared.fixed_parameters)
-        validate_reproduction_context_projection(item.prepared.reproduction_context, report=item.prepared.source_report,
-            report_ref=item.prepared.reproduction_context.source.report_ref, sequence_ids=scope.sequence_ids)
-        key = (scope.source_id, scope.commit_sha, scope.snapshot_ref)
-        if key in keys or item.workspace_id in ids or scope.workflow_id != workflow:
-            raise ValueError("Creation requests need one workflow and distinct repo versions/workspace IDs.")
-        keys.add(key)
-        ids.add(item.workspace_id)
-        root = _workspace_path(item.workspace_id, None, workspaces_dir, project)
-        if root.exists() or root.is_symlink():
-            raise FileExistsError(root)
-        require_separate(root, project, "Workspace/factory")
-        require_separate(logs, root, "Records/workspace")
-        roots.append(root)
-        snapshot = absolute_path(item.prepared.source_materials["source_access"]["local_path"], "snapshot location")
-        require_separate(logs, snapshot, "Records/snapshot")
-        snapshots.append(snapshot)
-        git.run_git(["check-ref-format", "--branch", item.branch], timeout_s=30)
-    for root in roots:
-        for snapshot in snapshots:
+        _validate_request(item)
+        if item.workspace_id != workspace.workspace_id or item.prepared.inspection_scope.repo_id in seen:
+            raise ValueError("Repo requests must use one workspace ID and distinct repo IDs.")
+        validate_workspace(workspace, workflow=item.prepared.reproduction_context.workflow,
+                           repositories=item.prepared.reproduction_context.repositories)
+        seen.add(item.prepared.inspection_scope.repo_id)
+        for snapshot in repository_snapshot_roots(item.prepared).values():
             require_separate(root, snapshot, "Workspace/any original snapshot")
+            require_separate(logs, snapshot, "Records/any original snapshot")
+    if seen != {repo.repo_id for repo in workspace.repositories}:
+        raise ValueError("Creation requests must cover the complete fixed repo catalog.")
     logs.mkdir(parents=True)
+    root.mkdir(parents=True)  # Reserve once, before any remote fork or clone.
+    workspace_ref = write_json(logs / "workspace.json", workspace)
     started = time.monotonic()
-    created = []
-    failures = []
+    created, failures = [], []
     try:
-        for item, root in zip(requests, roots):
-            call_dir = logs / item.workspace_id
-            try:
-                created.append(create_workspace(item.prepared, github=github, owner=item.owner, repo=item.repo,
-                    workspace_id=item.workspace_id, workspace_root=root, branch=item.branch, run_dir=call_dir,
-                    fork_organization=item.fork_organization, fork_name=item.fork_name,
-                    fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s, project_root=project))
-            except Exception as exc:
-                failures.append(WorkspaceCreationFailure(item.prepared.inspection_scope.model_copy(deep=True),
-                    item.workspace_id, type(exc).__name__, str(exc), call_dir))
+        with workspace_writer(root), (PaperClient() if paper_client is None else nullcontext(paper_client)) as client:
+            for i, item in enumerate(requests, 1):
+                call_dir = logs / f"repo-{i:04d}"
+                try:
+                    created.append(_create_repository(item, workspace=workspace, workspace_ref=workspace_ref,
+                        github=github, paper_client=client, logs=call_dir,
+                        fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s))
+                except Exception as exc:
+                    failures.append(WorkspaceCreationFailure(item.prepared.inspection_scope.model_copy(deep=True),
+                        item.workspace_id, type(exc).__name__, str(exc), call_dir))
     finally:
-        record = write_json(logs / "run.json", dict(
-            workflow_id=workflow, requested=[dict(workspace_id=item.workspace_id, scope=item.prepared.inspection_scope)
-                                            for item in requests],
-            created=[dict(workspace=item.workspace, creation_record_ref=item.creation_record_ref) for item in created],
+        record = write_json(logs / "run.json", dict(workspace=workspace, workspace_ref=workspace_ref,
+            requested=[dict(scope=item.prepared.inspection_scope) for item in requests],
+            created=[dict(repository=item.repository, creation_record_ref=item.creation_record_ref) for item in created],
             failures=[dict(scope=item.scope, workspace_id=item.workspace_id, error_type=item.error_type,
-                           error=item.error, run_dir=str(item.run_dir)) for item in failures],
+                error=item.error, run_dir=str(item.run_dir)) for item in failures],
             elapsed_s=time.monotonic() - started, finished_at=datetime.now(timezone.utc).isoformat()))
-    return WorkspaceCreationRun(tuple(created), tuple(failures), record)
+    return WorkspaceCreationRun(tuple(created), tuple(failures), record, workspace, workspace_ref)
+
+
+def create_workspace(
+    prepared: PreparedBaselineReproductionInput, *, github: GitHubClient,
+    owner: str, repo: str, workspace_id: str, branch: str, run_dir: str | Path,
+    workspace_root: str | Path | None = None, workspaces_dir: str | Path | None = None,
+    fork_organization: str | None = None, fork_name: str | None = None,
+    paper_client: PaperClient | None = None, fork_wait_timeout_s: float = 180.0,
+    clone_timeout_s: float = 600.0, project_root: str | Path = PROJECT_ROOT,
+) -> CreatedWorkspace:
+    """Convenience entry for a one-repo catalog; use create_workspaces for multi-repo."""
+    request = WorkspaceCreationRequest(prepared=prepared, owner=owner, repo=repo, workspace_id=workspace_id,
+        branch=branch, fork_organization=fork_organization, fork_name=fork_name)
+    result = create_workspaces([request], github=github, run_dir=run_dir, workspace_root=workspace_root,
+        workspaces_dir=workspaces_dir, paper_client=paper_client, fork_wait_timeout_s=fork_wait_timeout_s,
+        clone_timeout_s=clone_timeout_s, project_root=project_root)
+    if result.failures:
+        failure = result.failures[0]
+        raise RuntimeError(f"Workspace repo creation failed ({failure.error_type}): {failure.error}; records: {failure.run_dir}")
+    return result.created[0]
 
 
 __all__ = ["CreatedWorkspace", "WorkspaceCreationRequest", "WorkspaceCreationFailure",

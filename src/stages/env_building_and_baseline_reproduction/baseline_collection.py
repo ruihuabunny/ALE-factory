@@ -14,12 +14,15 @@ the complete repo catalog; an arbitrary atomic build is not its replacement.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope
+from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import (
+    EnvInspectionScope, EnvRepositoryRef, SequenceRepositoryBinding,
+)
+from src.contracts.models.workspace import WorkflowRef
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
@@ -45,6 +48,8 @@ class PreparedBaselineReproductionInput:
     envelope into a prompt. fixed_parameters omits context_ref/env_build_ref
     until stage persists them. IDs are caller-assigned and must be unique for
     their stage/run, never keyed solely by workflow_id or paper_id across repos.
+    fixed_parameters retains the full workflow selection; environment calls use
+    environment_fixed_parameters to narrow it to inspection_scope.sequence_ids.
     frozen prevents field assignment, not mutation of nested models/dicts.
     """
     source_report: ReproducibilityReport
@@ -67,7 +72,9 @@ def _file_hash(path: Path) -> str:
 def collect_baseline_reproduction_input(
     report_path: str | Path, *, stage_input_id: str, reproduction_id: str,
     sequence_ids: Sequence[str], reference_criteria_refs: Mapping[str, Sequence[str]],
-    inspection_scope: str, project_root: str | Path = PROJECT_ROOT,
+    inspection_scope: str, workflow: WorkflowRef, repositories: Sequence[EnvRepositoryRef],
+    sequence_repository_bindings: Sequence[SequenceRepositoryBinding],
+    repo_id: str | None = None, project_root: str | Path = PROJECT_ROOT,
     expected_report_ref: DocumentRef | None = None,
     read_document: DocumentReader | None = None,
     resolve_local_path: LocalPathResolver | None = None,
@@ -115,18 +122,29 @@ def collect_baseline_reproduction_input(
             raise ValueError("Report path/bytes differ from expected_report_ref.")
         reference = expected
     report = ReproducibilityReport.model_validate(strict_json_loads(raw))
-    context = project_reproduction_context(report, report_ref=reference, sequence_ids=sequence_ids)
+    context = project_reproduction_context(report, report_ref=reference, sequence_ids=sequence_ids,
+        workflow=workflow, repositories=repositories, sequence_repository_bindings=sequence_repository_bindings)
     reader = read_document if read_document is not None else lambda ref: path(ref.ref).read_bytes()
     materials = strict_json_loads(read_verified(report.materials_ref, reader))
     source = context.source
-    scope = EnvInspectionScope(source_id=source.source_id, commit_sha=source.commit_sha,
-        snapshot_ref=source.snapshot_ref, workflow_id=source.scope.workflow_id,
-        sequence_ids=[item.sequence_id for item in context.sequences], inspection_scope=inspection_scope)
+    if repo_id is None:
+        repo_id = next((repo.repo_id for repo in context.repositories
+            if (repo.source_id, repo.commit_sha, repo.snapshot_ref) ==
+               (source.source_id, source.commit_sha, source.snapshot_ref)), None)
+        if repo_id is None:
+            raise ValueError("Select repo_id explicitly when the report source is outside the execution catalog.")
+    repository = next((repo for repo in context.repositories if repo.repo_id == repo_id), None)
+    if repository is None:
+        raise ValueError(f"Unknown fixed repo_id: {repo_id!r}")
+    assigned = [binding.sequence_id for binding in context.sequence_repository_bindings
+                if binding.sequence_id is not None and any(repo.repo_id == repo_id for repo in binding.repositories)]
+    scope = EnvInspectionScope(**repository.model_dump(mode="json"), workflow=context.workflow,
+        sequence_ids=assigned, inspection_scope=inspection_scope)
     materials, criteria = validate_collection_handoff(report, context, materials,
         stage_input_id=stage_input_id, reproduction_id=reproduction_id,
         reference_criteria_refs=reference_criteria_refs, inspection_scope=scope)
-    source_path = path(source.snapshot_ref)
-    if path(materials["source_dir"]) != source_path:
+    source_path = path(repository.snapshot_ref)
+    if path(materials["source_dir"]) != path(source.snapshot_ref):
         raise ValueError("Terminal materials source_dir differs from the fixed source snapshot.")
     gaps: list[dict[str, Any]] = []
 
@@ -137,7 +155,7 @@ def collect_baseline_reproduction_input(
     source_available = source_path.is_dir()
     if not source_available:
         gap("unavailable_snapshot", f"Source snapshot is not an available directory at {source_path}.",
-            reference, "/input/snapshot_ref")
+            context.workflow.definition_ref, "")
     upstream_sources = materials["source_materials"]
     paper_records = upstream_sources.get("paper_materials", [])
     by_id = {item["paper_id"]: (i, item) for i, item in enumerate(paper_records)}
@@ -174,13 +192,17 @@ def collect_baseline_reproduction_input(
     fixed = {"stage_input_id": stage_input_id, "reproduction_id": reproduction_id,
              "source_report_ref": reference.model_dump(mode="json"),
              "upstream_materials_ref": report.materials_ref.model_dump(mode="json"),
-             "sequence_ids": scope.sequence_ids, "reference_criteria_refs": criteria,
+             "sequence_ids": [item.sequence_id for item in context.sequences], "reference_criteria_refs": criteria,
              "execution_constraints": report.input.execution_constraints.model_dump(mode="json"),
              "budget_profile": materials["budget_profile"], "budget_source": budget_source.model_dump(mode="json")}
     sources = {"upstream_materials_ref": report.materials_ref.model_dump(mode="json"),
                "upstream_source_materials": upstream_sources,
                "source_access": {"local_path": str(source_path),
                                  "status": "available_directory" if source_available else "unavailable"},
+               "repository_access": [dict(repository=repo.model_dump(mode="json"),
+                    local_path=str(path(repo.snapshot_ref)),
+                    status="available_directory" if path(repo.snapshot_ref).is_dir() else "unavailable")
+                    for repo in context.repositories],
                "paper_access": paper_access,
                "access_notes": [
                    "upstream_source_materials retains historical observations; source_access/paper_access describe this collection only.",
@@ -202,7 +224,7 @@ def make_inspection_request(
     """
     request = {"input_id": input_id, "id_namespace": id_namespace,
                "scope": prepared.inspection_scope,
-               "fixed_parameters": prepared.fixed_parameters,
+               "fixed_parameters": environment_fixed_parameters(prepared),
                "reproduction_context": prepared.reproduction_context,
                "source_materials": prepared.source_materials,
                "preparation_gaps": prepared.preparation_gaps}
@@ -210,4 +232,57 @@ def make_inspection_request(
     return task
 
 
-__all__ = ["PreparedBaselineReproductionInput", "collect_baseline_reproduction_input", "make_inspection_request"]
+def environment_fixed_parameters(prepared: PreparedBaselineReproductionInput) -> dict[str, Any]:
+    """Keep the full workflow selection in collection; narrow only a repo call."""
+    fixed = snapshot_payload(prepared.fixed_parameters, "fixed_parameters")
+    fixed["sequence_ids"] = list(prepared.inspection_scope.sequence_ids)
+    if "reference_criteria_refs" in fixed:
+        fixed["reference_criteria_refs"] = {key: value for key, value in fixed["reference_criteria_refs"].items()
+                                            if key in prepared.inspection_scope.sequence_ids}
+    return fixed
+
+
+def repository_snapshot_roots(prepared: PreparedBaselineReproductionInput) -> dict[str, Path]:
+    """Resolve the complete catalog from collection's explicit local mapping."""
+    rows = prepared.source_materials.get("repository_access", [])
+    mapped = {}
+    catalog = {repo.repo_id: repo for repo in prepared.reproduction_context.repositories}
+    for row in rows:
+        repo = EnvRepositoryRef.model_validate(row["repository"])
+        if repo.repo_id in mapped or catalog.get(repo.repo_id) != repo:
+            raise ValueError("Repository access mapping differs from the fixed catalog.")
+        mapped[repo.repo_id] = row["local_path"]
+    selected = prepared.inspection_scope.repo_id
+    current = prepared.source_materials["source_access"]["local_path"]
+    if selected in mapped and Path(mapped[selected]).resolve() != Path(current).resolve():
+        raise ValueError("source_access differs from this repo's fixed snapshot mapping.")
+    mapped[selected] = current
+    result = {}
+    for repo in catalog.values():
+        local = Path(mapped.get(repo.repo_id, repo.snapshot_ref)).expanduser()
+        if not local.is_absolute():
+            raise ValueError("Each source snapshot requires an explicit absolute local mapping.")
+        declared = Path(repo.snapshot_ref).expanduser()
+        if declared.is_absolute() and declared.resolve() != local.resolve():
+            raise ValueError("Local snapshot mapping differs from its absolute snapshot_ref.")
+        result[repo.repo_id] = local.resolve()
+    return result
+
+
+def select_repository_input(prepared: PreparedBaselineReproductionInput, repo_id: str) -> PreparedBaselineReproductionInput:
+    """Select one repo without reprojection or losing the workflow-wide catalog."""
+    repository = next((repo for repo in prepared.reproduction_context.repositories if repo.repo_id == repo_id), None)
+    if repository is None:
+        raise ValueError(f"Unknown fixed repo_id: {repo_id!r}")
+    assigned = [binding.sequence_id for binding in prepared.reproduction_context.sequence_repository_bindings
+                if binding.sequence_id is not None and any(repo.repo_id == repo_id for repo in binding.repositories)]
+    scope = EnvInspectionScope(**repository.model_dump(mode="json"), workflow=prepared.reproduction_context.workflow,
+        sequence_ids=assigned, inspection_scope=prepared.inspection_scope.inspection_scope)
+    sources = snapshot_payload(prepared.source_materials, "source_materials")
+    local = repository_snapshot_roots(prepared)[repo_id]
+    sources["source_access"] = dict(local_path=str(local), status="available_directory" if local.is_dir() else "unavailable")
+    return replace(prepared, inspection_scope=scope, source_dir=local if local.is_dir() else None, source_materials=sources)
+
+
+__all__ = ["PreparedBaselineReproductionInput", "collect_baseline_reproduction_input", "make_inspection_request",
+           "environment_fixed_parameters", "repository_snapshot_roots", "select_repository_input"]
