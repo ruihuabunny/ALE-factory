@@ -18,16 +18,22 @@ Baseline ``stage_input`` binding keys:
 Also provide the fixed execution constraints, permissions and material references.
 
 Every ``runtime_context`` supplies an absolute ``snapshot_root``. For executing
-roles, ``workspace`` is the actual root resolved by stage for the WorkspaceRef,
-not its repo/ subdirectory. Put command cwd, environment entrypoints, recording
-interfaces, authorised output/cache locations and reference-resolution rules in
+roles, ``workspace`` is the shared workflow root resolved by stage for the
+WorkspaceRef, not one of its repo_path subdirectories. Put command cwd,
+environment entrypoints, recording interfaces, authorised output/cache locations and reference-resolution rules in
 runtime_context. This payload describes real facilities; it does not create them
-or grant permissions. For workflow calls, repository_runtime contains one row per bound repository:
+or grant permissions. repository_runtime contains one row per bound repository:
 repository, workspace_id/workspace_root (both null when unavailable), and absolute
 snapshot_root. Current environment.runtimes supply real command entrypoints; the
 derived repository_path and default_python_argv_prefix are location conventions,
-not availability claims. Only the selected repositories receive writable access.
-Stage must establish filesystem isolation and serialize writers to each workspace. Validation path checks do not detect nested links/hardlinks.
+not availability claims. Inspection binds only its scope repo with null workspace
+fields; a bound build or baseline call retains the complete workspace catalog.
+Writes are authorised only for selected repositories and explicit stage-owned
+``shared_writable_paths`` (workspace-relative paths outside every repo).
+The runner's workspace-write sandbox covers the shared root; the prompt allowlist
+does not narrow that sandbox. Stage/runtime must enforce repo write isolation,
+coordinate concurrent writers and capture consistent whole-workspace states.
+Validation path checks do not detect nested links/hardlinks.
 
 All structural/semantic checks live in src/contracts/validation/
 env_building_and_baseline_reproduction. Agents call that package through its
@@ -37,6 +43,10 @@ Default validation covers structure, fixed bindings, result references and
 context-dependent semantic rules through validation.run. ``output_check`` may
 add authorised material/runtime checks; it raises without rewriting the result.
 Baseline calls may supply ``read_document`` for input byte/body verification.
+Workers/finalisation may also supply the registered ``workspaces`` mapping to
+enable validation's output material checks and inactive-repo continuity checks.
+This requires the reader as well; without the registry, reader-only calls retain
+input verification and may compose output checks through ``output_check``.
 ``attempt_request_pointers`` locates original requests in saved attempt inputs;
 without a reader, stored-document equality is not claimed. Storage access stays
 inside validation through this caller-provided reader, never inferred from refs.
@@ -64,6 +74,7 @@ from ..contracts.models.env_building_and_baseline_reproduction.reproduction_hist
     BaselineReproductionHistoryContext, ReproductionAttemptRecord,
 )
 from ..contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
+from ..contracts.models.workspace import WorkspaceRef, WorkspaceRepositoryRef
 from ..contracts.validation.env_building_and_baseline_reproduction.run import (
     WorkerAction, DocumentReader, json_value as _json_value, validate_call_files, make_output_validator,
     prepare_inspection_call, prepare_build_call, prepare_worker_call,
@@ -99,12 +110,14 @@ def _run_agent(
     output_check: Callable[[ResultT], None] | None,
     repository_bindings: Sequence[Mapping[str, Any]] = (),
     selected_repositories: Sequence[Mapping[str, Any]] | None = None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> ResultT:
     runtime, logs, access, source, instructions, schema = validate_call_files(
         runtime_context=runtime_context, workspace_binding=workspace_binding, writable=writable,
         workspace=workspace, run_dir=run_dir, project_root=_PROJECT_ROOT,
         prompt_path=prompt_path, schema_path=schema_path, output_model=output_model,
         repository_bindings=repository_bindings, selected_repositories=selected_repositories,
+        shared_writable_paths=shared_writable_paths,
     )
 
     bindings = _json_value(expected_bindings)
@@ -113,8 +126,9 @@ def _run_agent(
         "workspace_binding": workspace_binding,
         "repository_bindings": repository_bindings,
         "selected_repositories": selected_repositories,
-        "writable_roots": access.get("writable_roots", [str(runtime)] if writable else []),
+        "writable_roots": access.get("writable_roots", []),
         "sandbox": "workspace-write" if writable else "read-only",
+        "write_scope_note": "writable_roots 是本次允许写入的目录；CLI sandbox 覆盖共享 workspace，不能据此扩大写入范围。",
         "codex_timeout_s": timeout_s,
         "note": "timeout 是本次 CLI 调用上限，不是新的实验预算；使用 stage/runtime 的真实预算。",
     }), ("fixed_output_bindings", bindings)]
@@ -129,7 +143,8 @@ def _run_agent(
         "接口未提供时如实保留缺口；不假定存在记录工具。\n"
     )
     prompt += (
-        "写入仅在指定 workspace 及 runtime 明确授权位置；源码 snapshot、固定历史和来源只读。"
+        "仅在 adapter_execution_context.writable_roots 允许的目录内写入；"
+        "共享 workspace 根及未选 repo 不因此获得写入授权。源码 snapshot、固定历史和来源只读。"
         "不 fork/push、不改写远端或历史；真实记录和预算仍由 stage/runtime 管理。\n"
         if writable else
         "本次为只读调用，不安装依赖、不执行目标代码、不修改或恢复工作区。"
@@ -146,14 +161,15 @@ def _run_agent(
         parsed[:] = [candidate]
         return candidate
 
-    extra_roots = [Path(root) for root in access.get("writable_roots", []) if Path(root) != runtime]
-    extra_options = {"writable_roots": extra_roots} if extra_roots else {}
+    # The validated repo/shared paths are descendants of the one runtime root.
+    # Runner writable_roots adds independent CLI --add-dir roots; it cannot
+    # restrict workspace-write and rejects roots overlapping the main workspace.
     result_path = run_codex(
         prompt=prompt, schema_path=schema, workspace=runtime, run_dir=logs,
         timeout_s=timeout_s, model=model, reasoning_effort=reasoning_effort,
         sandbox="workspace-write" if writable else "read-only", web_search=web_search,
         skip_git_repo_check=True, output_validator=capture_output, run_control=run_control,
-        profile=profile, codex_bin=codex_bin, env=env, **extra_options,
+        profile=profile, codex_bin=codex_bin, env=env,
     )
     # Real runner invokes capture_output before returning. A compatible custom runner
     # may only return a path. Do not invoke external semantic callbacks twice.
@@ -165,17 +181,16 @@ def _baseline_sections(fixed: Any, context: Any, build: Any, history: Any) -> li
             ("initial_WorkflowEnvBuildResult" if "repositories" in build else "initial_EnvBuildResult", build), ("BaselineReproductionHistoryContext", history)]
 
 
-def _selected_repositories(build: Mapping[str, Any], sequence_ids: Sequence[str]) -> list[dict[str, Any]]:
-    """Project a validated workflow catalog to this call's selected sequences."""
-    if "scope" in build:
-        return [{key: build["scope"][key] for key in ("source_id", "commit_sha", "snapshot_ref")}]
-    selected: list[dict[str, Any]] = []
-    for binding in build.get("sequence_repository_bindings", []):
-        if binding["sequence_id"] in sequence_ids:
-            for repository in binding["repositories"]:
-                if repository not in selected:
-                    selected.append(repository)
-    return selected
+def _scope_repository(scope: Mapping[str, Any]) -> dict[str, Any]:
+    """Project an already validated inspection scope to its full repo binding."""
+    return {name: scope[name] for name in WorkspaceRepositoryRef.model_fields}
+
+
+def _selected_repositories(context: Mapping[str, Any], sequence_ids: Sequence[str]) -> list[dict[str, Any]]:
+    """Select full frozen repo identities in catalog order, including helper repos."""
+    selected_ids = {repo["repo_id"] for binding in context["sequence_repository_bindings"]
+                    if binding["sequence_id"] in sequence_ids for repo in binding["repositories"]}
+    return [repo for repo in context["repositories"] if repo["repo_id"] in selected_ids]
 
 
 def _run_worker(
@@ -191,20 +206,21 @@ def _run_worker(
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None,
     read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> BaselineReproductionAttemptResult:
     fixed, context, build, history, task, decision, expected = prepare_worker_call(
         action, stage_input, reproduction_context, env_build_result, history_context, request, routing,
         read_document=read_document, attempt_request_pointers=attempt_request_pointers)
     mode, level = action.split("_", 1)
     resume = history["resume"]
-    repository_bindings = resume.get("repository_resumes", [])
-    selected_repositories = _selected_repositories(build, task["sequence_ids"])
-    writable = (any(item["workspace"] is not None and item["repository"] in selected_repositories
-                    for item in repository_bindings) if repository_bindings
-                else resume["workspace"] is not None)
+    repository_bindings = [{"repository": repo} for repo in context["repositories"]]
+    selected_repositories = _selected_repositories(context, task["sequence_ids"])
+    writable = resume["workspace"] is not None
     check = make_reproduction_output_check(context, sequence_ids=task["sequence_ids"],
         reference_criteria_refs=fixed["reference_criteria_refs"], history=history,
-        env_build_result=build, output_check=output_check)
+        env_build_result=build, output_check=output_check,
+        read_document=read_document if workspaces is not None else None, workspaces=workspaces)
     sections = _baseline_sections(fixed, context, build, history) + [("worker_request", task)]
     if decision is not None:
         sections.append(("stage_validated_routing", decision))
@@ -215,6 +231,7 @@ def _run_worker(
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=resume["workspace"], writable=writable,
         repository_bindings=repository_bindings, selected_repositories=selected_repositories,
+        shared_writable_paths=shared_writable_paths,
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
@@ -236,15 +253,20 @@ def inspect_environment(
 
     Include source identity/materials, workflow/sequence definitions, known issues,
     inspection budget and tool limits in request. scope is EnvInspectionScope (or
-    its JSON object). workspace is only a read-only CLI working directory.
+    its JSON object), including workflow, repo_id, repo_path and paper_ids.
+    workspace is only a read-only CLI working directory. repository_runtime
+    contains this scope repo with null workspace_id/workspace_root and its
+    fixed snapshot_root; inspection does not allocate a workspace.
     """
     task, expected = prepare_inspection_call(request)
+    repository = _scope_repository(task["scope"])
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "env_inspection.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "env_inspection_result.schema.json",
         output_model=EnvInspectionResult, sections=[("inspection_request", task)],
         expected_bindings=expected,
         runtime_context=runtime_context, workspace_binding=None, writable=False,
+        repository_bindings=[{"repository": repository}], selected_repositories=[repository],
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
@@ -261,16 +283,22 @@ def build_environment(
     web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[EnvBuildResult], None] | None = None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> EnvBuildResult:
     """Build in an existing workspace; this does not create a baseline Attempt.
 
     request requires input_id, build_id, inspection_ref, workspace (WorkspaceRef
-    or null), input_state_ref (WorkspaceStateRef or null), id_namespace. Include
+    or null), input_state_ref (RepositoryStateRef or null), id_namespace. Include
     fixed targets, verification_requirements, budget, permissions and optional
     prior builds. Build input_id need not equal inspection_result.input_id.
-    With workspace=null, use a read-only CLI directory and report the real gap.
+    Bind the complete shared workspace catalog in repository_runtime; only the
+    inspection scope repo is selected for writes. With workspace=null, bind
+    only that repo with null runtime workspace fields, use a read-only CLI
+    directory and report the real gap. shared_writable_paths is stage-owned.
     """
     task, inspection, expected = prepare_build_call(inspection_result, request)
+    repository = _scope_repository(inspection["scope"])
+    repositories = task["workspace"]["repositories"] if task["workspace"] is not None else [repository]
     check = make_build_output_check(inspection, output_check=output_check)
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "env_build.md",
@@ -279,6 +307,8 @@ def build_environment(
         sections=[("build_request", task), ("EnvInspectionResult", inspection)],
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=task["workspace"], writable=task["workspace"] is not None,
+        repository_bindings=[{"repository": repo} for repo in repositories],
+        selected_repositories=[repository], shared_writable_paths=shared_writable_paths,
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
@@ -300,6 +330,8 @@ def reproduce_milestone(
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
     read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> BaselineReproductionAttemptResult:
     """Execute a bounded set of milestones within one selected sequence.
 
@@ -320,6 +352,7 @@ def reproduce_milestone(
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
         output_check=output_check, read_document=read_document,
         attempt_request_pointers=attempt_request_pointers,
+        workspaces=workspaces, shared_writable_paths=shared_writable_paths,
     )
 
 
@@ -337,6 +370,8 @@ def repair_milestone(
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
     read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> BaselineReproductionAttemptResult:
     """Repair specific milestone defects or report diagnostics, then recheck.
 
@@ -357,6 +392,7 @@ def repair_milestone(
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
         output_check=output_check, read_document=read_document,
         attempt_request_pointers=attempt_request_pointers,
+        workspaces=workspaces, shared_writable_paths=shared_writable_paths,
     )
 
 
@@ -374,6 +410,8 @@ def reproduce_sequence(
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
     read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> BaselineReproductionAttemptResult:
     """Execute the selected complete sequence DAGs without replanning them.
 
@@ -394,6 +432,7 @@ def reproduce_sequence(
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
         output_check=output_check, read_document=read_document,
         attempt_request_pointers=attempt_request_pointers,
+        workspaces=workspaces, shared_writable_paths=shared_writable_paths,
     )
 
 
@@ -411,6 +450,8 @@ def repair_sequence(
     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
     read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> BaselineReproductionAttemptResult:
     """Repair and recheck effects across selected sequences and their dependencies.
 
@@ -431,6 +472,7 @@ def repair_sequence(
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
         output_check=output_check, read_document=read_document,
         attempt_request_pointers=attempt_request_pointers,
+        workspaces=workspaces, shared_writable_paths=shared_writable_paths,
     )
 
 
@@ -468,7 +510,7 @@ def route_baseline_reproduction(
         sections=_baseline_sections(fixed, context, build, history) + [("routing_request", task)],
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=history["resume"]["workspace"], writable=False,
-        repository_bindings=history["resume"].get("repository_resumes", []),
+        repository_bindings=[{"repository": repo} for repo in context["repositories"]],
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
@@ -490,14 +532,18 @@ def finalise_baseline_reproduction(
     output_check: Callable[[BaselineReproductionResult], None] | None = None,
     read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
 ) -> BaselineReproductionResult:
     """Produce a final candidate from complete history and stage terminal facts.
 
     request requires attempt_index_ref, workspace, input_state_ref,
-    output_state_ref, environment, execution_status, stop_reason,
+    output_state_ref, repository_states, execution_status, stop_reason,
     execution_log_ref, instructions. All terminal values must come from stage;
-    nullable values remain null. Workflow calls also require repository_states for
-    every frozen repository, with these singular fields projecting the anchor.
+    nullable values remain null. workspace and the root state refs describe the
+    whole workflow workspace. repository_states covers every frozen repo with
+    repository/input_state_ref/output_state_ref/environment/capture_gaps;
+    there is no root environment or per-repo workspace field. The per-repo
+    selectors bind the stage's initial and actual terminal whole-workspace states.
     No budget/loop gate is inferred here: stage may
     finalise after worker budget exhaustion if a finaliser call is authorised.
 
@@ -516,7 +562,8 @@ def finalise_baseline_reproduction(
         attempt_request_pointers=attempt_request_pointers)
     check = make_finalisation_output_check(context, sequence_ids=fixed["sequence_ids"],
         reference_criteria_refs=fixed["reference_criteria_refs"], attempt_records=records,
-        env_build_result=build, output_check=output_check)
+        env_build_result=build, output_check=output_check,
+        read_document=read_document if workspaces is not None else None, workspaces=workspaces)
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "baseline_reproduction_finalise.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "baseline_reproduction_result.schema.json",
@@ -526,7 +573,7 @@ def finalise_baseline_reproduction(
             ("finalisation_request_and_terminal_facts", task)],
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=task["workspace"], writable=False,
-        repository_bindings=task.get("repository_states", []),
+        repository_bindings=[{"repository": repo} for repo in context["repositories"]],
         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,

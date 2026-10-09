@@ -1,204 +1,416 @@
-"""Bound repo roots reach Codex without granting their common parent write access."""
+"""Offline 0.3 adapter tests. Real validation, synthetic outputs, no model calls.
+
+Run: python -m unittest discover -s tests -p test_baseline_multi_repo_agent.py -v
+The subprocess test uses a local CLI stub, never Codex or external services.
+"""
 from copy import deepcopy
 import json
-from pathlib import Path
+import re
 import sys
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from pydantic import BaseModel
-
 from src.agents import env_building_and_baseline_reproduction as agent
-from src.contracts.validation.env_building_and_baseline_reproduction.common import validate_call_files
+from src.contracts.models.env_building_and_baseline_reproduction.run import CONTRACT_MODELS
 from src.runtime.codex_runner import run_codex
+from workflow_workspace_fixtures import WorkflowFixture, model, evidence
 
 
-class Marker(BaseModel):
-    ok: bool
+def section(prompt, name):
+    return json.loads(prompt.split(f"### {name}\n\n```json\n", 1)[1].split("\n```", 1)[0])
 
 
-class MultiRepoAgentFilesTests(unittest.TestCase):
+class MultiRepoAgentTests(unittest.TestCase):
     def setUp(self):
-        tmp = TemporaryDirectory(prefix="baseline-multi-files-")
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        self.factory = self.root / "factory"
-        self.factory.mkdir()
-        self.prompt = self.factory / "prompt.md"
-        self.prompt.write_text("Return the fixed marker.")
-        self.schema = self.factory / "schema.json"
-        self.schema.write_text(json.dumps(Marker.model_json_schema(mode="validation")))
-        self.bindings, self.rows = [], []
-        for index in range(2):
-            workspace = self.root / "workspaces" / str(index)
-            (workspace / "repo").mkdir(parents=True)
-            snapshot = self.root / "snapshots" / str(index)
-            snapshot.mkdir(parents=True)
-            repository = dict(source_id=f"source-{index}", commit_sha=str(index) * 40,
-                              snapshot_ref=str(snapshot))
-            binding = dict(workspace_id=f"workspace-{index}", workspace_ref=str(workspace),
-                source_id=repository["source_id"], source_commit_sha=repository["commit_sha"],
-                source_snapshot_ref=repository["snapshot_ref"], parent_state_ref=None)
-            self.bindings.append(dict(repository=repository, workspace=binding))
-            self.rows.append(dict(repository=repository, workspace_id=binding["workspace_id"],
-                                  workspace_root=str(workspace), snapshot_root=str(snapshot)))
-        self.access = dict(snapshot_root=self.rows[0]["snapshot_root"], repository_runtime=self.rows)
-        self.workspace = Path(self.rows[0]["workspace_root"])
-        self.second = Path(self.rows[1]["workspace_root"])
+        self.f = WorkflowFixture(self)
+        self.readonly = self.f.root / "readonly"
+        self.readonly.mkdir()
 
-    def check(self, **changes):
-        kwargs = dict(runtime_context=self.access, workspace_binding=self.bindings[0]["workspace"],
-            writable=True, workspace=self.workspace, run_dir=self.root / "logs",
-            project_root=self.factory, prompt_path=self.prompt, schema_path=self.schema,
-            output_model=Marker, repository_bindings=self.bindings,
-            selected_repositories=[item["repository"] for item in self.bindings])
-        kwargs.update(changes)
-        return validate_call_files(**kwargs)
+    def invoke(self, fn, output, **kwargs):
+        calls = []
+        def fake_run(**call):
+            calls.append(call)
+            call["output_validator"](json.dumps(output))
+            return self.f.root / "not-created.json"  # No second read/check after callback.
+        with patch.object(agent, "run_codex", side_effect=fake_run) as run:
+            result = fn(**kwargs)
+            run.assert_called_once()
+        return result, calls[0]
 
-    def test_exact_roots_and_per_repo_entrypoints(self):
-        access = self.check()[2]
-        self.assertEqual(access["writable_roots"], [str(self.workspace), str(self.second)])
-        self.assertEqual(access["repository_runtime"][1]["default_python_argv_prefix"],
-                         [str(self.second / "repo/.venv/bin/python")])
-        self.assertNotIn("writable_roots", self.access)
-        self.assertNotIn("default_python_argv_prefix", self.rows[1])
+    def common(self):
+        return dict(runtime_context=self.f.runtime(), workspace=self.f.workspace,
+                    run_dir=self.f.root / "logs", timeout_s=7)
 
-    def test_only_selected_repository_gets_write_access(self):
-        access = self.check(workspace=self.second,
-            selected_repositories=[self.bindings[1]["repository"]])[2]
-        self.assertEqual(access["writable_roots"], [str(self.second)])
-        with self.assertRaisesRegex(ValueError, "selected bound"):
-            self.check(selected_repositories=[self.bindings[1]["repository"]])
+    def baseline(self):
+        fixed, context, build, history = self.f.inputs()
+        return dict(stage_input=fixed, reproduction_context=context,
+                    env_build_result=build, history_context=history, **self.common())
 
-    def test_read_only_never_grants_extra_write_roots(self):
-        self.assertEqual(self.check(writable=False)[2]["writable_roots"], [])
+    def worker(self, action="reproduce_sequence", seq="s", **updates):
+        request = self.f.request(seq)
+        request["action"] = action
+        if action.endswith("milestone"):
+            request["milestone_refs"] = [dict(sequence_id=seq, milestone_id="m")]
+        options = dict(**self.baseline(), request=request)
+        options.update(updates)
+        return options
 
-    def remove_secondary_workspace(self):
-        (self.second / "repo").rmdir()
-        self.second.rmdir()
+    def unbound_runtime(self, repos):
+        return dict(snapshot_root=repos[0]["snapshot_ref"], repository_runtime=[dict(
+            repository=deepcopy(repo), workspace_id=None, workspace_root=None,
+            snapshot_root=repo["snapshot_ref"]) for repo in repos])
 
-    def test_readonly_call_keeps_saved_bindings_when_secondary_workspace_is_missing(self):
-        self.remove_secondary_workspace()
-        neutral = self.root / "readonly-runtime"
-        neutral.mkdir()
-        access = self.check(writable=False, workspace=neutral)[2]
+    def build_call(self, index=1):
+        unit = deepcopy(self.f.build["builds"][index]["result"])
+        request = {key: deepcopy(unit[key]) for key in
+                   ("input_id", "build_id", "inspection_ref", "workspace", "input_state_ref")}
+        request["id_namespace"] = "build-call"
+        options = dict(inspection_result=model("env_inspection_result", self.f.inspection["inspections"][index]["result"]),
+                       request=request, **self.common())
+        return unit, options
+
+    def final_call(self, records):
+        terminal = self.f.attempt()
+        terminal["input_state_ref"] = deepcopy(self.f.initial)
+        for row in terminal["repository_states"]:
+            row["input_state_ref"] = self.f.selector(row["repository"], self.f.initial)
+        request = {key: deepcopy(terminal[key]) for key in ("workspace", "input_state_ref", "output_state_ref",
+                   "repository_states", "execution_status", "stop_reason", "execution_log_ref")}
+        request.update(attempt_index_ref=self.f.history["history_index_ref"], instructions=["Summarise actual gaps"])
+        final = {key: deepcopy(value) for key, value in terminal.items()
+                 if key not in {"stage_input_id", "attempt_id", "attempt_index", "plan_progress"}}
+        final.update(input_id=self.f.fixed["stage_input_id"], attempt_index_ref=request["attempt_index_ref"],
+                     source_attempt_refs=[], milestone_executions=[], sequences=[], provenance=[], plan_completion=None)
+        for index, seq in enumerate(self.f.fixed["sequence_ids"]):
+            attempt = self.f.attempt(seq)
+            execution = attempt["milestone_executions"][0]
+            execution["execution_id"] = "final-" + seq
+            summary = attempt["sequences"][0]
+            summary["selected_execution_ids"] = [execution["execution_id"]]
+            for field in ("reproduction", "completion"):
+                summary[field]["unmet_requirements"] = summary[field].pop("pending_checks")
+            final["milestone_executions"].append(execution)
+            final["sequences"].append(summary)
+            for field in ("milestone_executions", "sequences"):
+                final["provenance"].append(dict(result_pointer=f"/{field}/{index}",
+                    sources=[dict(document_ref=self.f.fixed["context_ref"], pointer=f"/sequences/{index}")],
+                    transformation="Explicit not-run coverage from the fixed plan and terminal gaps"))
+        return final, dict(**self.baseline(), request=request, attempt_records=records, record_catalog={})
+
+    def test_inspection_binds_full_scope_and_only_its_readonly_snapshot(self):
+        raw = deepcopy(self.f.inspection["inspections"][1]["result"])
+        request = dict(input_id=raw["input_id"], scope=raw["scope"], id_namespace="inspect")
+        options = dict(request=request, runtime_context=self.unbound_runtime([self.f.repos[1]]),
+                       workspace=self.readonly, run_dir=self.f.root / "logs", timeout_s=7)
+        result, call = self.invoke(agent.inspect_environment, raw, **options)
+        self.assertEqual(result.scope.repo_id, "b")
+        self.assertEqual(result.scope.workflow.paper_ids, ["p1", "p2"])
+        access = section(call["prompt"], "adapter_execution_context")
+        self.assertEqual(access["repository_bindings"], [{"repository": self.f.repos[1]}])
+        self.assertIsNone(access["workspace_binding"])
         self.assertEqual(access["writable_roots"], [])
-        self.assertEqual(access["repository_runtime"][1]["workspace_root"], str(self.second))
-        self.assertFalse(access["repository_runtime"][1]["workspace_available"])
+        self.assertEqual(call["sandbox"], "read-only")
+        self.assertEqual(call["reasoning_effort"], "high")
+        options["runtime_context"] = self.unbound_runtime([self.f.repos[0]])
+        with patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
+            agent.inspect_environment(**options)
+        run.assert_not_called()
 
-    def test_selected_anchor_can_run_when_unselected_secondary_workspace_is_missing(self):
-        self.remove_secondary_workspace()
-        access = self.check(selected_repositories=[self.bindings[0]["repository"]])[2]
-        self.assertEqual(access["writable_roots"], [str(self.workspace)])
-        self.assertFalse(access["repository_runtime"][1]["workspace_available"])
+    def test_build_keeps_complete_workspace_and_selects_only_scope_repo(self):
+        raw, options = self.build_call()
+        result, call = self.invoke(agent.build_environment, raw, **options)
+        access = section(call["prompt"], "adapter_execution_context")
+        self.assertEqual(access["workspace_binding"], self.f.ws)
+        self.assertEqual(access["repository_bindings"], [{"repository": repo} for repo in self.f.repos])
+        self.assertEqual(access["selected_repositories"], [self.f.repos[1]])
+        self.assertEqual(access["writable_roots"], [str(self.f.workspace / "repos/b")])
+        self.assertEqual(result.input_state_ref.repo_id, "b")
+        self.assertEqual(result.environment.environment_ref, "repos/b/.venv")
+        self.assertEqual(call["reasoning_effort"], "xhigh")
+        self.assertNotIn("writable_roots", call)
 
-    def test_selected_missing_workspace_cannot_receive_write_access(self):
-        self.remove_secondary_workspace()
-        with self.assertRaises(NotADirectoryError):
-            self.check()
+    def test_build_without_workspace_is_readonly_and_preserves_the_gap(self):
+        raw, options = self.build_call()
+        raw.update(workspace=None, input_state_ref=None, output_state_ref=None, environment=None)
+        options["request"].update(workspace=None, input_state_ref=None)
+        options.update(workspace=self.readonly, runtime_context=self.unbound_runtime([self.f.repos[1]]))
+        result, call = self.invoke(agent.build_environment, raw, **options)
+        self.assertIsNone(result.workspace)
+        self.assertIsNone(result.environment)
+        self.assertEqual(call["sandbox"], "read-only")
+        self.assertEqual(section(call["prompt"], "adapter_execution_context")["writable_roots"], [])
 
-    def test_missing_anchor_still_allows_selected_secondary(self):
-        self.bindings[0]["workspace"] = None
-        self.rows[0].update(workspace_id=None, workspace_root=None)
-        access = self.check(workspace=self.second)[2]
-        self.assertEqual(access["writable_roots"], [str(self.second)])
+    def test_build_rejects_whole_state_in_place_of_repo_selector(self):
+        _, options = self.build_call()
+        options["request"]["input_state_ref"] = self.f.initial
+        with patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
+            agent.build_environment(**options)
+        run.assert_not_called()
 
-    def test_rejects_common_parent_and_forged_runtime_workspace(self):
-        with self.assertRaisesRegex(ValueError, "selected bound"):
-            self.check(workspace=self.workspace.parent)
-        for replacement in [str(self.factory), str(self.workspace)]:
-            access = deepcopy(self.access)
-            access["repository_runtime"][1]["workspace_root"] = replacement
-            with self.assertRaisesRegex(ValueError, "WorkspaceRef"):
-                self.check(runtime_context=access)
+    def test_all_four_workers_keep_full_repo_and_paper_bindings(self):
+        for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
+            with self.subTest(action=action):
+                options = self.worker(action)
+                before = deepcopy(options["runtime_context"])
+                result, call = self.invoke(getattr(agent, action), self.f.attempt(), **options)
+                access = section(call["prompt"], "adapter_execution_context")
+                self.assertEqual(access["selected_repositories"], self.f.repos)
+                self.assertEqual(access["repository_bindings"], [{"repository": repo} for repo in self.f.repos])
+                self.assertEqual([r.environment.repo_id for r in result.repository_states], ["a", "b", "helper"])
+                self.assertEqual(result.repository_states[0].repository.paper_ids, ["p1", "p2"])
+                self.assertEqual(result.repository_states[2].repository.paper_ids, [])
+                self.assertEqual(call["workspace"], self.f.workspace)
+                self.assertEqual(call["reasoning_effort"], "xhigh" if action.endswith("milestone") else "max")
+                self.assertEqual(call["model"], "gpt-6-sol")
+                self.assertEqual(options["runtime_context"], before)
+                self.assertNotIn("environment", result.model_dump())
+                self.assertTrue(all("workspace" not in row.model_dump() for row in result.repository_states))
 
-    def test_rejects_unbound_repository_and_runtime_write_authorization(self):
-        access = deepcopy(self.access)
-        access["repository_runtime"][1]["repository"]["source_id"] = "unbound"
-        with self.assertRaisesRegex(ValueError, "unbound"):
-            self.check(runtime_context=access)
-        with self.assertRaisesRegex(ValueError, "derived"):
-            self.check(runtime_context={**self.access, "writable_roots": [str(self.root)]})
+    def test_selected_sequences_deduplicate_shared_repo_without_losing_catalog(self):
+        raw = self.f.attempt()
+        other = self.f.attempt("t")
+        other["milestone_executions"][0]["execution_id"] = "execution-t"
+        other["sequences"][0]["selected_execution_ids"] = ["execution-t"]
+        raw["milestone_executions"] += other["milestone_executions"]
+        raw["sequences"] += other["sequences"]
+        options = self.worker()
+        options["request"]["sequence_ids"] = ["t", "s"]
+        _, call = self.invoke(agent.reproduce_sequence, raw, **options)
+        self.assertEqual(section(call["prompt"], "adapter_execution_context")["selected_repositories"], self.f.repos)
 
-    def test_all_snapshots_protected_even_unselected_repository(self):
-        snapshot = self.second / "source-copy"
-        snapshot.mkdir()
-        self.bindings[1]["repository"]["snapshot_ref"] = str(snapshot)
-        self.rows[1]["snapshot_root"] = str(snapshot)
-        with self.assertRaisesRegex(ValueError, "all snapshots"):
-            self.check(selected_repositories=[self.bindings[0]["repository"]])
+    def test_subset_selection_and_explicit_shared_write_paths_reach_prompt(self):
+        _, call = self.invoke(agent.reproduce_sequence, self.f.attempt("t"),
+            **self.worker(seq="t", shared_writable_paths=("shared/outputs",)))
+        access = section(call["prompt"], "adapter_execution_context")
+        self.assertEqual(access["selected_repositories"], [self.f.repos[0]])
+        self.assertEqual(access["writable_roots"], [str(self.f.workspace / path) for path in ("repos/a", "shared/outputs")])
+        rows = section(call["prompt"], "runtime_context")["repository_runtime"]
+        self.assertEqual({row["workspace_root"] for row in rows}, {str(self.f.workspace)})
+        self.assertEqual([row["default_python_argv_prefix"] for row in rows],
+                         [[str(self.f.workspace / repo["repo_path"] / ".venv/bin/python")] for repo in self.f.repos])
+        self.assertNotIn("writable_roots", call)
 
-    def test_stage_may_relocate_snapshot_while_both_locations_stay_protected(self):
-        mapped = self.root / "mapped-secondary-snapshot"
-        mapped.mkdir()
-        self.rows[1]["snapshot_root"] = str(mapped)
-        self.assertEqual(self.check()[2]["repository_runtime"][1]["snapshot_root"], str(mapped))
-        # A mapping outside the workspace cannot hide the original protected path.
-        self.bindings[1]["repository"]["snapshot_ref"] = str(self.second / "original-snapshot")
-        with self.assertRaisesRegex(ValueError, "all snapshots"):
-            self.check(writable=False)
+    def test_shared_write_argument_cannot_select_other_repo_or_parent(self):
+        for paths in (("repos/b",), ("repos",), ("../outside",)):
+            with self.subTest(paths=paths), patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
+                agent.reproduce_sequence(**self.worker(seq="t", shared_writable_paths=paths))
+            run.assert_not_called()
 
-    def test_readonly_also_rejects_malformed_secondary_workspace_binding(self):
-        self.rows[1]["workspace_root"] = str(self.workspace)
-        with self.assertRaisesRegex(ValueError, "WorkspaceRef"):
-            self.check(writable=False)
+    def test_missing_runtime_repo_and_prose_write_grants_are_rejected_before_call(self):
+        for mutate in (lambda r: r["repository_runtime"].pop(),
+                       lambda r: r.update(writable_roots=[str(self.f.workspace)]),
+                       lambda r: r["repository_runtime"][1].update(workspace_root=str(self.readonly))):
+            runtime = self.f.runtime()
+            mutate(runtime)
+            with self.subTest(mutate=mutate), patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
+                agent.reproduce_sequence(**self.worker(runtime_context=runtime))
+            run.assert_not_called()
 
-    def test_rejects_repository_symlink_escape(self):
-        repo = self.second / "repo"
-        repo.rmdir()
-        repo.symlink_to(self.factory, target_is_directory=True)
-        with self.assertRaisesRegex(ValueError, "symlinks"):
-            self.check()
+    def test_missing_repo_directory_stays_visible_without_granting_it_writes(self):
+        (self.f.workspace / "repos/b").rmdir()
+        self.f.build["builds"][1]["result"]["environment"] = None
+        self.f.history["resume"]["repository_resumes"][1].update(
+            environment=None, pending_checks=["Repo unavailable"])
+        raw = self.f.attempt("t")
+        raw["repository_states"][1].update(environment=None, capture_gaps=["Repo unavailable"])
+        result, call = self.invoke(agent.reproduce_sequence, raw, **self.worker(seq="t"))
+        rows = section(call["prompt"], "runtime_context")["repository_runtime"]
+        self.assertFalse(rows[1]["repository_available"])
+        self.assertEqual(len(result.repository_states), 3)
+        self.assertEqual(result.repository_states[1].capture_gaps, ["Repo unavailable"])
+        self.assertEqual(section(call["prompt"], "adapter_execution_context")["writable_roots"], [str(self.f.workspace / "repos/a")])
 
-    def test_agent_passes_only_extra_bound_root_to_runner(self):
-        def fake_run(**kwargs):
-            self.assertEqual(kwargs["workspace"], self.workspace)
-            self.assertEqual(kwargs["writable_roots"], [self.second])
-            self.assertEqual(kwargs["sandbox"], "workspace-write")
-            self.assertIn('"repository_bindings"', kwargs["prompt"])
-            kwargs["output_validator"]('{"ok":true}')
-            return self.root / "unused.json"
-        with patch.object(agent, "_PROJECT_ROOT", self.factory), patch.object(agent, "run_codex", fake_run):
-            result = agent._run_agent(prompt_path=self.prompt, schema_path=self.schema,
-                output_model=Marker, sections=[], expected_bindings={}, runtime_context=self.access,
-                workspace_binding=self.bindings[0]["workspace"], writable=True,
-                repository_bindings=self.bindings,
-                selected_repositories=[item["repository"] for item in self.bindings],
-                workspace=self.workspace, run_dir=self.root / "logs", timeout_s=1,
-                model=None, reasoning_effort=None, web_search="disabled", run_control=None,
-                profile=None, codex_bin="unused", env=None, output_check=None)
-        self.assertTrue(result.ok)
+    def test_single_repo_atomic_build_uses_same_full_identity_and_state_shape(self):
+        self.f = WorkflowFixture(self, count=1)
+        unit = self.f.build["builds"][0]["result"]
+        self.f.fixed["env_build_ref"] = self.f.save(unit)
+        self.f.history["env_build_ref"] = self.f.fixed["env_build_ref"]
+        self.f.history["stage_input_ref"] = self.f.save(self.f.fixed)
+        options = self.worker(env_build_result=model("env_build_result", unit), read_document=self.f.reader)
+        result, call = self.invoke(agent.reproduce_sequence, self.f.attempt(), **options)
+        self.assertEqual(section(call["prompt"], "adapter_execution_context")["selected_repositories"], self.f.repos)
+        self.assertEqual(section(call["prompt"], "initial_EnvBuildResult")["scope"]["repo_id"], "a")
+        self.assertEqual(len(result.repository_states), 1)
 
-    def test_runner_emits_repeated_add_dir_and_retains_workspace_write(self):
-        cli = self.root / "offline-codex"
-        cli.write_text(f"#!{sys.executable}\n" + '''import json, sys
-from pathlib import Path
-Path(sys.argv[sys.argv.index('--output-last-message') + 1]).write_text(json.dumps({'argv': sys.argv}))
-print(json.dumps({'type': 'turn.completed'}))
-''')
+    def test_worker_resumes_actual_whole_state_after_multiple_attempts(self):
+        self.f.retain(self.f.attempt(after=self.f.state("first", git_changes={"a": dict(head_commit_sha="d" * 40)})))
+        self.f.retain(self.f.attempt(after=self.f.state("second", git_changes={"b": dict(head_commit_sha="e" * 40)})))
+        result, call = self.invoke(agent.reproduce_sequence, self.f.attempt(), **self.worker(read_document=self.f.reader))
+        self.assertEqual(result.attempt_index, 3)
+        self.assertEqual(result.input_state_ref.state_id, "second")
+        history = section(call["prompt"], "BaselineReproductionHistoryContext")
+        self.assertEqual([item["attempt_index"] for item in history["history"]], [1])
+        self.assertEqual(history["latest"]["attempt_index"], 2)
+        self.assertEqual({row["state_ref"]["workspace_state_ref"]["state_id"] for row in history["resume"]["repository_resumes"]}, {"second"})
+
+    def test_unavailable_workspace_returns_readonly_blocked_candidate_with_full_gaps(self):
+        raw = self.f.attempt("t")
+        raw.update(workspace=None, input_state_ref=None, output_state_ref=None)
+        for row in raw["repository_states"]:
+            row.update(input_state_ref=None, output_state_ref=None, environment=None, capture_gaps=["Workspace unavailable"])
+        self.f.build.update(workspace=None, input_state_ref=None, output_state_ref=None)
+        for record in self.f.build["builds"]:
+            record["result"].update(workspace=None, input_state_ref=None, output_state_ref=None, environment=None)
+            record["build_ref"] = self.f.save(record["result"])
+        self.f.fixed["env_build_ref"] = self.f.save(self.f.build)
+        self.f.history.update(env_build_ref=self.f.fixed["env_build_ref"], stage_input_ref=self.f.save(self.f.fixed))
+        raw["env_build_ref"] = self.f.fixed["env_build_ref"]
+        self.f.history["resume"].update(workspace=None, state_ref=None, source_state_refs=[], pending_checks=["Workspace unavailable"])
+        for row in self.f.history["resume"]["repository_resumes"]:
+            row.update(state_ref=None, source_state_refs=[], environment=None, pending_checks=["Workspace unavailable"])
+        result, call = self.invoke(agent.reproduce_sequence, raw, **self.worker(seq="t", workspace=self.readonly,
+            runtime_context=self.unbound_runtime(self.f.repos), read_document=self.f.reader, workspaces={}))
+        self.assertEqual(call["sandbox"], "read-only")
+        self.assertIsNone(result.workspace)
+        self.assertTrue(all(row.capture_gaps for row in result.repository_states))
+        self.assertEqual(section(call["prompt"], "adapter_execution_context")["writable_roots"], [])
+
+    def test_material_checks_allow_new_checkpoint_but_reject_unselected_repo_change(self):
+        workspaces = {"ws": model("workspace_ref", self.f.ws)}
+        good = self.f.state("after-a", git_changes={"a": dict(head_commit_sha="d" * 40)})
+        calls = []
+        self.invoke(agent.reproduce_sequence, self.f.attempt("t", after=good),
+            **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
+        self.assertEqual(len(calls), 1)
+        bad = self.f.state("after-b", git_changes={"b": dict(head_commit_sha="e" * 40)})
+        with self.assertRaisesRegex(ValueError, r"repository_continuity\[b\]"):
+            self.invoke(agent.reproduce_sequence, self.f.attempt("t", after=bad),
+                **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
+        self.assertEqual(len(calls), 1)
+
+    def test_registry_requires_reader_and_input_hash_failure_prevents_dispatch(self):
+        with patch.object(agent, "run_codex") as run, self.assertRaisesRegex(ValueError, "both read_document"):
+            agent.reproduce_sequence(**self.worker(workspaces={"ws": model("workspace_ref", self.f.ws)}))
+        run.assert_not_called()
+        self.f.documents[self.f.fixed["context_ref"]["ref"]] = b"{}"
+        with patch.object(agent, "run_codex") as run, self.assertRaisesRegex(ValueError, "document.hash"):
+            agent.reproduce_sequence(**self.worker(read_document=self.f.reader))
+        run.assert_not_called()
+
+    def test_cross_repo_artifact_binding_keeps_origin_and_destination(self):
+        raw = self.f.attempt()
+        artifact = dict(instance_id="artifact", artifact_id=None, content_kind="file", content_ref=self.f.save(b"output"),
+            repository_ids=["a"], captured_state_ref=raw["output_state_ref"], source_record_ref=None, description="Origin a")
+        raw["artifacts"] = [artifact]
+        record = self.f.retain(raw)
+        destination = self.f.state("destination", extras={"repos/b/input": b"output"})
+        self.f.history["resume"] = self.f.resume(destination)
+        self.f.history["resume"]["preparation_log_ref"] = self.f.save({"operation": "copy a to b"})
+        self.f.history["artifact_bindings"] = [dict(binding_id="binding", source_record_ref=dict(document_ref=record["result_ref"], pointer="/artifacts/0"),
+            artifact=deepcopy(artifact), repository_ids=["b"], availability="present", workspace_paths=["repos/b/input"],
+            checked_state_ref=destination, evidence=[evidence("placed")], usage_note="Verify applicability separately")]
+        _, call = self.invoke(agent.reproduce_sequence, self.f.attempt(), **self.worker(read_document=self.f.reader))
+        binding = section(call["prompt"], "BaselineReproductionHistoryContext")["artifact_bindings"][0]
+        self.assertEqual(binding["artifact"]["repository_ids"], ["a"])
+        self.assertEqual(binding["repository_ids"], ["b"])
+        self.assertEqual(binding["workspace_paths"], ["repos/b/input"])
+
+    def test_router_remains_readonly_with_complete_catalog(self):
+        ref = self.f.save(self.f.history)
+        request = dict(request_id="route", history_context_ref=ref, allowed_actions=["stop"])
+        raw = dict(schema_version="0.3", stage_input_id="stage-input", reproduction_id="reproduction", request_id="route",
+            context_ref=self.f.fixed["context_ref"], history_context_ref=ref, action="stop", sequence_ids=[], milestone_refs=[],
+            work_ids=[], instructions=[], expected_progress=None, reason="Input gaps", stop_reason="blocked")
+        result, call = self.invoke(agent.route_baseline_reproduction, raw, **self.baseline(), request=request, read_document=self.f.reader)
+        self.assertEqual(result.action, "stop")
+        self.assertEqual(call["sandbox"], "read-only")
+        self.assertEqual(call["reasoning_effort"], "high")
+        access = section(call["prompt"], "adapter_execution_context")
+        self.assertEqual(access["writable_roots"], [])
+        self.assertEqual(len(access["repository_bindings"]), 3)
+
+    def test_finaliser_preserves_stage_initial_and_terminal_states_after_multiple_rounds(self):
+        records = [self.f.retain(self.f.attempt(after=self.f.state("first")))]
+        records.append(self.f.retain(self.f.attempt(after=self.f.state("terminal"))))
+        raw, options = self.final_call(records)
+        result, call = self.invoke(agent.finalise_baseline_reproduction, raw, **options,
+            read_document=self.f.reader, workspaces={"ws": model("workspace_ref", self.f.ws)})
+        self.assertEqual(result.input_state_ref.state_id, "initial")
+        self.assertEqual(result.output_state_ref.state_id, "terminal")
+        self.assertEqual({row.input_state_ref.workspace_state_ref.state_id for row in result.repository_states}, {"initial"})
+        self.assertEqual(len(section(call["prompt"], "complete_attempt_index")), 2)
+        self.assertEqual(call["sandbox"], "read-only")
+        self.assertEqual(call["reasoning_effort"], "xhigh")
+        self.assertNotIn("environment", section(call["prompt"], "fixed_output_bindings"))
+
+    def test_finaliser_can_report_all_not_run_with_empty_complete_index(self):
+        raw, options = self.final_call([])
+        result, _ = self.invoke(agent.finalise_baseline_reproduction, raw, **options, read_document=self.f.reader)
+        self.assertEqual(result.source_attempt_refs, [])
+        self.assertEqual([seq.completion.status for seq in result.sequences], ["unknown", "unknown"])
+
+    def test_finaliser_rejects_last_attempt_input_as_stage_initial_before_call(self):
+        records = [self.f.retain(self.f.attempt(after=self.f.state("terminal")))]
+        _, options = self.final_call(records)
+        options["request"]["input_state_ref"] = self.f.history["resume"]["state_ref"]
+        with patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
+            agent.finalise_baseline_reproduction(**options)
+        run.assert_not_called()
+
+    def test_legacy_root_environment_and_wrong_repo_selector_outputs_are_rejected(self):
+        for mutate in (lambda r: r.update(environment=None),
+                       lambda r: r["repository_states"][1]["output_state_ref"].update(repo_id="a")):
+            raw = self.f.attempt()
+            mutate(raw)
+            with self.subTest(mutate=mutate), self.assertRaises(ValueError):
+                self.invoke(agent.reproduce_sequence, raw, **self.worker())
+
+    def test_path_only_runner_fallback_validates_once_and_preserves_options(self):
+        output = self.f.root / "candidate.json"
+        output.write_text(json.dumps(self.f.attempt()))
+        checked = []
+        with patch.object(agent, "run_codex", return_value=output) as run:
+            result = agent.reproduce_sequence(**self.worker(model=None, reasoning_effort="high", web_search="cached",
+                profile="fixture", codex_bin="offline-cli", env={"FIXTURE": "1"}, output_check=checked.append))
+        self.assertEqual(checked, [result])
+        call = run.call_args.kwargs
+        self.assertEqual({key: call[key] for key in ("model", "reasoning_effort", "web_search", "profile", "codex_bin", "env", "timeout_s")},
+                         dict(model=None, reasoning_effort="high", web_search="cached", profile="fixture", codex_bin="offline-cli", env={"FIXTURE": "1"}, timeout_s=7))
+
+    def test_real_runner_accepts_shared_workspace_without_overlapping_add_dirs(self):
+        output = self.f.root / "candidate.json"
+        output.write_text(json.dumps(self.f.attempt("t")))
+        argv_record = self.f.root / "cli.json"
+        cli = self.f.root / "offline-codex"
+        cli.write_text(f"#!{sys.executable}\n" + "import json, sys\nfrom pathlib import Path\n"
+            + f"Path({str(argv_record)!r}).write_text(json.dumps({{'argv':sys.argv,'cwd':str(Path.cwd())}}))\n"
+            + f"Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(Path({str(output)!r}).read_text())\n"
+            + "sys.stdin.read()\nprint(json.dumps({'type':'turn.completed'}))\n")
         cli.chmod(0o755)
-        third = self.root / "third"
-        third.mkdir()
-        result = run_codex("offline", self.schema, self.workspace, self.root / "logs", 3,
-            sandbox="workspace-write", writable_roots=[self.second, third], codex_bin=str(cli))
-        argv = json.loads(result.read_text())["argv"]
-        self.assertEqual([argv[index + 1] for index, value in enumerate(argv) if value == "--add-dir"],
-                         [str(self.second), str(third)])
-        self.assertEqual(argv[argv.index("--sandbox") + 1], "workspace-write")
-        self.assertNotIn(str(self.root), argv)
-        metadata = json.loads((result.parent / "run.json").read_text())
-        self.assertEqual(metadata["writable_roots"], [str(self.second), str(third)])
-
-    def test_runner_rejects_extra_write_roots_for_readonly_calls(self):
-        with self.assertRaisesRegex(ValueError, "workspace-write"):
-            run_codex("offline", self.schema, self.workspace, self.root / "logs", 1,
-                writable_roots=[self.second], codex_bin="unused")
-
-    def test_runner_rejects_ancestor_as_extra_write_root(self):
+        checked = []
+        result = agent.reproduce_sequence(**self.worker(seq="t", codex_bin=str(cli), output_check=checked.append))
+        recorded = json.loads(argv_record.read_text())
+        self.assertEqual(recorded["cwd"], str(self.f.workspace))
+        self.assertNotIn("--add-dir", recorded["argv"])
+        self.assertEqual(recorded["argv"][recorded["argv"].index("--sandbox") + 1], "workspace-write")
+        self.assertEqual(checked, [result])
         with self.assertRaisesRegex(ValueError, "disjoint"):
-            run_codex("offline", self.schema, self.workspace, self.root / "logs", 1,
-                sandbox="workspace-write", writable_roots=[self.workspace.parent], codex_bin="unused")
+            run_codex("unused", agent._SCHEMA_DIR / "baseline_reproduction_attempt_result.schema.json",
+                self.f.workspace, self.f.root / "other-logs", 1, sandbox="workspace-write",
+                writable_roots=[self.f.workspace / "repos/a"], codex_bin=str(cli))
+
+
+class PromptContractTests(unittest.TestCase):
+    def test_output_field_lists_and_versions_match_current_contracts(self):
+        mapping = {"env_inspection.md": "env_inspection_result", "env_build.md": "env_build_result",
+                   "router.md": "baseline_reproduction_routing_decision", "baseline_reproduction_finalise.md": "baseline_reproduction_result"}
+        mapping.update({f"baseline_reproduction_{level}_{mode}.md": "baseline_reproduction_attempt_result"
+                        for level in ("milestone", "sequence") for mode in ("reproduce", "repair")})
+        for filename, name in mapping.items():
+            with self.subTest(filename=filename):
+                prompt = (agent._PROMPT_DIR / filename).read_text()
+                schema = json.loads((agent._SCHEMA_DIR / (name + ".schema.json")).read_text())
+                self.assertEqual(schema, CONTRACT_MODELS[name].model_json_schema(mode="validation"))
+                if filename == "router.md":
+                    table = prompt.split("## 输出字段与动作组合", 1)[1].split("| action |", 1)[0]
+                    fields = re.findall(r"^\| `([a-z_]+)` \|", table, re.M)
+                    self.assertIn(f'`"{schema["properties"]["schema_version"]["const"]}"`', prompt)
+                else:
+                    field_line = next(line for line in prompt.splitlines() if "`schema_version`、" in line)
+                    fields = re.findall(r"`([a-z_]+)`", field_line)
+                    self.assertIn(f'schema_version="{schema["properties"]["schema_version"]["const"]}"', prompt)
+                self.assertEqual(set(fields), set(CONTRACT_MODELS[name].model_fields))
+                self.assertEqual(len(fields), len(set(fields)))
 
 
 if __name__ == "__main__":

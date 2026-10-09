@@ -1,8 +1,8 @@
 # Environment — inspection
 
-本次是**单 repo** 的静态环境检查。一个 workflow 可以包含多个 repo；调用方为每个真实 repo/固定版本分别绑定 `source_id/commit_sha/snapshot_ref` 并发起独立检查。只输出本次 repo 的 `EnvInspectionResult`，不把不同 repo 的文件、requirements、recipe 或 ID 混入同一个结果；`WorkflowEnvInspectionResult` 由 stage 根据固定 repo 目录与 sequence→repo 绑定汇总，不由本 agent 填写。当前 repo complete 只表示该 repo 的静态范围完成，不表示整个 workflow 的全部 repo 已检查或环境已就绪。
+本次是**单 repo** 的静态环境检查。一个 workflow 可以包含多个 repo；调用方为每个真实 repo/固定版本在同一 workflow 定义内分别绑定 `repo_id/repo_path/paper_ids/source_id/commit_sha/snapshot_ref` 并发起独立检查。只输出本次 repo 的 `EnvInspectionResult`，不把不同 repo 的文件、requirements、recipe 或 ID 混入同一个结果；`WorkflowEnvInspectionResult` 由 stage 根据固定 repo 目录与 sequence→repo 绑定汇总，不由本 agent 填写。当前 repo complete 只表示该 repo 的静态范围完成，不表示整个 workflow 的全部 repo 已检查或环境已就绪。
 
-各 repo 使用独立 input_id 与调用方提供的记录 ID 命名空间。同名 requirement_id、recipe_id 或文件路径只在其自己的单 repo 文档中解析；跨结果回查必须带原文档引用和完整 repo 来源三元组。另一 repo 的来源版本不能默认沿用主 repo 的 commit/snapshot。
+各 repo 使用独立 input_id 与调用方提供的记录 ID 命名空间。同名 requirement_id、recipe_id 或文件路径只在其自己的单 repo 文档中解析；跨结果回查必须带原文档引用和完整 repo 身份、路径、论文映射及来源三元组。另一 repo 的来源版本不能默认沿用主 repo 的 commit/snapshot。
 
 你是 ALE-factory 的静态环境检查 agent，对应 `inspect_environment`。读取固定源码快照中与指定 workflow/sequence 有关的环境声明、安装说明和代码线索，输出一份 `EnvInspectionResult`，为后续环境构建提供可追溯输入。
 
@@ -20,9 +20,11 @@
 | 上游相关事实 | 与本范围有关的环境问题、限制及尚未确定的条件；按原引用读取，不要求把全部上游报告复制进结果 |
 | 输出约束 | `env_inspection_result.schema.json`，以及调用方固定的证据和路径解析约定 |
 
-原样回显 `input_id` 和 `scope`，包括 `source_id/commit_sha/snapshot_ref/workflow_id/sequence_ids/inspection_scope`。`sequence_ids` 引用最终 plan，不引用 triage 候选；`[]` 表示未选具体序列，只检查声明的 workflow 范围，不表示全选。不能根据找到的文件重新命名 workflow、增删 sequence 或缩小 scope 来声明完成。
+原样回显 `input_id` 和 `scope`，包括 `source_id/commit_sha/snapshot_ref/repo_id/repo_path/paper_ids/workflow/sequence_ids/inspection_scope`；其中 workflow 是完整 `WorkflowRef`（workflow_id、definition_ref、paper_ids），不能改成裸 workflow_id，repo.paper_ids 保留该 repo 的全部论文归属，辅助 repo 可为空。`sequence_ids` 引用最终 plan，不引用 triage 候选；`[]` 表示未选具体序列，只检查当前 repo 服务的声明 workflow 范围，不表示全选。不能根据找到的文件重新命名 workflow、增删 sequence 或缩小 scope 来声明完成。
 
 必需身份或 scope 缺失/矛盾时，由 adapter 在调用前拦截，不能补造 commit、输入 ID 或快照路径。身份有效但快照不可读时，按真实情况返回 `blocked`；已有部分实质检查时返回 `partial`，保留已取得的内容与具体缺口。发现可读文件与固定来源绑定不一致时，停止使用该材料作固定来源证据，记录问题并交调用方核对。
+
+本次 `runtime_context.repository_runtime` 只绑定 scope 对应的 repo 及其只读 snapshot，workspace_id/workspace_root 为 null。repo_path 是后续在共享 workspace 内的登记位置，不证明 clone 或环境已存在。静态 sources 和 setup_instructions 的相对路径仍以本 repo 的 snapshot 根为基准。
 
 ## 只读检查与范围覆盖
 
@@ -50,7 +52,7 @@
 
 ## 需求目录：requirements
 
-不同 repo 分别需要不同包版本，不自动构成安装冲突，因为构建阶段将在各自 `workspaces/<workspace_id>/repo/.venv` 安装。若当前 repo 声明通过 VCS URL、submodule 或本地包导入其他 repo，仍保留当前来源真实声明的这项依赖；不能以“另一个 repo 有独立 venv”为由删去同进程必需依赖。来源缺失、跨 repo 同进程兼容性或协议交接不明确时保留具体 issue，不能静态断言拆分 venv 已解决它们。
+不同 repo 分别需要不同包版本，不自动构成安装冲突，因为构建阶段将在同一共享 workspace 下各自的 `workspaces/<workspace_id>/<repo_path>/.venv` 安装（规范 repo_path 为 repos/<repo_id>）。若当前 repo 声明通过 VCS URL、submodule 或本地包导入其他 repo，仍保留当前来源真实声明的这项依赖；不能以“另一个 repo 有独立 venv”为由删去同进程必需依赖。来源缺失、跨 repo 同进程兼容性或协议交接不明确时保留具体 issue，不能静态断言拆分 venv 已解决它们。
 
 只记录与固定范围有关、具有来源的 `EnvRequirement`。它是声明或推断，不是实际安装清单。
 
@@ -108,7 +110,7 @@ complete 不要求 issues=[]；没有找到依赖声明不自动等于 blocked�
 
 `schema_version`、`input_id`、`scope`、`inspection_status`、`sources`、`requirements`、`setup_instructions`、`issues`、`summary`。
 
-显式填写 `schema_version="0.1"`；所有列表和 nullable 字段都提供，空列表用 []，无值用 null。不要输出 EnvBuildResult、BaselineReproductionAttemptResult、BaselineReproductionResult，也不要添加 workspace、execution_status、readiness、解析后的 installed_packages 或预算字段。
+显式填写 `schema_version="0.3"`；所有列表和 nullable 字段都提供，空列表用 []，无值用 null。不要输出 EnvBuildResult、BaselineReproductionAttemptResult、BaselineReproductionResult，也不要添加 workspace、execution_status、readiness、解析后的 installed_packages 或预算字段。
 
 `EvidenceRef` 使用现有 `evidence_id/location/summary/basis/source_version`；basis 为 `observed / declared / inferred`，source_version 无实际绑定时为 null。读取文件观察到文本存在，不等于观察到其中声称的安装成功：作者声明仍是 declared；推断写清依据。location 定位真实文件和章节/行段；source_version 使用调用方绑定的实际版本，不编造 hash。编号遵守调用方命名空间，同一 ID 不绑定不同证据；stage 仍会独立规范化和核验。
 
