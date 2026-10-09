@@ -16,6 +16,7 @@ from typing import Any
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import (
     EnvBuildResult, WorkflowEnvBuildResult,
 )
+from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvRepositoryRef
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryResumeState
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import (
     BaselineReproductionAttemptResult,
@@ -33,6 +34,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_hi
     ReproductionResumeContext,
 )
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import validate_result_semantics
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
     json_value,
     strict_json_loads,
@@ -41,6 +43,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
     DocumentReader,
     prepare_baseline_call,
     read_verified,
+    validate_environment_catalog,
 )
 
 
@@ -55,60 +58,86 @@ def initial_reproduction_resume(
     observed resume explicitly. Missing states/environment remain missing and
     outstanding checks/issues/readiness reasons remain visible. A workflow build
     retains EVERY required repo, including missing builds as explicit null rows.
-    reproduction_context identifies the anchor whose legacy singular fields are
-    projected; it never selects one repo to stand in for the whole workflow.
+    The root workspace/state describe the complete workflow checkpoint. Each
+    repo retains its own environment and state selector; no anchor repo supplies
+    workflow-wide execution state. Earlier repo checkpoints remain preparation
+    sources, with an explicit gap until runtime verifies their current state.
+    A standalone atomic build is supported only for a single-repo workspace.
     """
-    if isinstance(env_build_result, WorkflowEnvBuildResult):
-        if reproduction_context is None:
-            raise ValueError("A workflow handoff requires its reproduction_context to identify the anchor repo.")
-        build = WorkflowEnvBuildResult.model_validate(env_build_result.model_dump(mode="json"))
-        def key(repository):
-            return repository.source_id, repository.commit_sha, repository.snapshot_ref
-        by_repo = {key(record.result.scope): record.result for record in build.builds}
-        rows = []
-        for repository in build.repositories:
-            atomic = by_repo.get(key(repository))
-            if atomic is None:
-                rows.append(RepositoryResumeState(repository=repository, workspace=None,
-                    state_ref=None, environment=None, source_state_refs=[], preparation_log_ref=None,
-                    pending_checks=["The required repository has no retained environment build result."]))
-            else:
-                resume = initial_reproduction_resume(atomic)
-                rows.append(RepositoryResumeState(repository=repository,
-                    **{name: getattr(resume, name) for name in ("workspace", "state_ref", "environment",
-                        "source_state_refs", "preparation_log_ref", "pending_checks")}))
-        source = reproduction_context.source
-        anchors = [row for row in rows if key(row.repository) == key(source)]
-        if len(anchors) != 1:
-            raise ValueError("Workflow environment must contain exactly one fixed anchor repository.")
-        anchor = anchors[0]
-        pending = [f"{row.repository.source_id}: {message}" for row in rows for message in row.pending_checks]
-        pending.extend(item.reason for item in build.readiness if item.status != "ready")
-        return ReproductionResumeContext(
-            workspace=anchor.workspace, state_ref=anchor.state_ref, environment=anchor.environment,
-            source_state_refs=list(anchor.source_state_refs), preparation_log_ref=anchor.preparation_log_ref,
-            effective_spec_sources=[], pending_checks=list(dict.fromkeys(pending)), repository_resumes=rows,
-        )
-    build = EnvBuildResult.model_validate(env_build_result.model_dump(mode="json"))
-    pending = [message for check in build.checks for message in check.result.pending_checks]
+    result_type = WorkflowEnvBuildResult if isinstance(env_build_result, WorkflowEnvBuildResult) else EnvBuildResult
+    build = result_type.model_validate(env_build_result.model_dump(mode="json"))
+    if reproduction_context is not None:
+        context = ReproductionContext.model_validate(reproduction_context.model_dump(mode="json"))
+        validate_environment_catalog(build, context,
+                                     sequence_ids=[item.sequence_id for item in context.sequences])
+    else:
+        validate_result_semantics(build)
+    if isinstance(build, WorkflowEnvBuildResult):
+        repositories = build.repositories
+        by_repo = {record.result.scope.repo_id: record.result for record in build.builds}
+        state = build.output_state_ref
+    else:
+        if build.workspace is not None and len(build.workspace.repositories) != 1:
+            raise ValueError("A multi-repo handoff requires the complete WorkflowEnvBuildResult.")
+        repositories = [EnvRepositoryRef.model_validate({
+            name: getattr(build.scope, name) for name in EnvRepositoryRef.model_fields})]
+        by_repo = {build.scope.repo_id: build}
+        state = None if build.output_state_ref is None else build.output_state_ref.workspace_state_ref
+
+    sources = [] if state is None else [state]
+    rows = []
+    for repository in repositories:
+        atomic = by_repo.get(repository.repo_id)
+        if atomic is None:
+            rows.append(RepositoryResumeState(repository=repository,
+                state_ref=None, environment=None, source_state_refs=[], preparation_log_ref=None,
+                pending_checks=["The required repository has no retained environment build result."]))
+            continue
+        pending = [message for check in atomic.checks for message in check.result.pending_checks]
+        pending.extend(f"{check.check_id}: {check.result.reason}"
+                       for check in atomic.checks if check.result.status != "pass")
+        pending.extend(item.reason for item in atomic.readiness if item.status != "ready")
+        pending.extend(f"{item.issue_id}: {item.description} {item.disposition}"
+                       for item in atomic.issues if item.status != "resolved")
+        if atomic.execution_status != "completed":
+            pending.append(f"The repository environment build ended with {atomic.execution_status}.")
+        if atomic.workspace is None:
+            pending.append("The repository environment build did not bind a workspace.")
+        if atomic.environment is None:
+            pending.append("The repository environment build did not capture an environment.")
+        current = atomic.output_state_ref
+        repo_sources = [] if current is None else [current]
+        if current is None:
+            pending.append("The repository environment build did not capture an output state.")
+        else:
+            if current.workspace_state_ref not in sources:
+                sources.append(current.workspace_state_ref)
+            if current.workspace_state_ref != state:
+                current = None
+                pending.append("The repository output state does not match the final workflow checkpoint; "
+                               "runtime must verify its state and environment before reuse.")
+        rows.append(RepositoryResumeState(repository=repository, state_ref=current,
+            environment=atomic.environment, source_state_refs=repo_sources,
+            preparation_log_ref=None, pending_checks=list(dict.fromkeys(pending))))
+
+    pending = [f"{row.repository.repo_id}: {message}" for row in rows for message in row.pending_checks]
     pending.extend(item.reason for item in build.readiness if item.status != "ready")
-    pending.extend(f"{item.issue_id}: {item.description} {item.disposition}"
-                   for item in build.issues if item.status != "resolved")
+    if build.execution_status != "completed":
+        pending.append(f"The environment build ended with {build.execution_status}.")
     if build.workspace is None:
         pending.append("The environment build did not bind a workspace.")
-    if build.output_state_ref is None:
+    if state is None:
         pending.append("The environment build did not capture an output workspace state.")
-    if build.environment is None:
-        pending.append("The environment build did not capture an environment.")
-    return ReproductionResumeContext(
+    resume = ReproductionResumeContext(
         workspace=build.workspace,
-        state_ref=build.output_state_ref,
-        environment=build.environment,
-        source_state_refs=[] if build.output_state_ref is None else [build.output_state_ref],
+        state_ref=state,
+        source_state_refs=sources,
         preparation_log_ref=None,
         effective_spec_sources=[],
         pending_checks=list(dict.fromkeys(pending)),
+        repository_resumes=rows,
     )
+    return ReproductionResumeContext.model_validate(resume.model_dump(mode="json"))
 
 
 def _selection(values: Sequence[str], allowed: set[str], label: str) -> set[str]:

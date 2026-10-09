@@ -76,8 +76,16 @@ def make_reproduction_runtime_context(
     snapshot_roots maps exact source triples to local snapshots. Unmapped refs
     must be absolute paths. Writable roots are chosen only from validated repo
     bindings for this worker's selected sequences, never a shared parent.
-    Missing workspace rows remain null; a path never implies readiness.
+    All repo rows use resume.workspace, the one shared workflow root. A repo
+    with no build/environment still retains its catalog entry and planned path;
+    only an unbound shared workspace produces null workspace fields. Actual
+    environments and entrypoints remain in resume.repository_resumes, and a
+    path never implies readiness.
     """
+    context = ReproductionContext.model_validate(reproduction_context.model_dump(mode="json"))
+    resume = ReproductionResumeContext.model_validate(resume.model_dump(mode="json"))
+    validate_environment_catalog(env_build_result, context,
+                                 sequence_ids=[item.sequence_id for item in context.sequences])
     access = snapshot_payload(extra or {}, "runtime_context")
     if "writable_roots" in access:
         raise ValueError("Writable roots are derived from validated repo bindings by the agent adapter.")
@@ -89,30 +97,24 @@ def make_reproduction_runtime_context(
             raise ValueError("Each repo snapshot needs an explicit absolute local location.")
         return str(path.resolve())
 
-    anchor_snapshot = location(reproduction_context.source)
+    anchor_snapshot = location(context.source)
     if "snapshot_root" in access and access["snapshot_root"] != anchor_snapshot:
         raise ValueError("runtime_context.snapshot_root differs from the anchor snapshot location.")
     access["snapshot_root"] = anchor_snapshot
-    if isinstance(env_build_result, WorkflowEnvBuildResult) or resume.repository_resumes:
-        rows = []
-        for item in resume.repository_resumes:
-            workspace = item.workspace
-            root = None
-            if workspace is not None:
-                path = Path(workspace.workspace_ref).expanduser()
-                if not path.is_absolute():
-                    raise ValueError("Multi-repo workspaces must have explicit absolute roots.")
-                root = str(path.resolve())
-            rows.append(dict(repository=item.repository.model_dump(mode="json"),
-                workspace_id=None if workspace is None else workspace.workspace_id,
-                workspace_root=root, snapshot_root=location(item.repository)))
-        if not rows:
-            raise ValueError("Workflow runtime requires explicit repository_resumes, including missing repos.")
-        if "repository_runtime" in access and access["repository_runtime"] != rows:
-            raise ValueError("runtime_context.repository_runtime differs from the repo handoff.")
-        access["repository_runtime"] = rows
-    elif "repository_runtime" in access:
-        raise ValueError("Legacy single-repo handoff cannot supply unrelated repository_runtime rows.")
+    workspace = resume.workspace
+    root = None
+    if workspace is not None:
+        path = Path(workspace.workspace_ref).expanduser()
+        if not path.is_absolute():
+            raise ValueError("Workflow workspaces must have explicit absolute roots.")
+        root = str(path.resolve())
+    rows = [dict(repository=item.repository.model_dump(mode="json"),
+                 workspace_id=None if workspace is None else workspace.workspace_id,
+                 workspace_root=root, snapshot_root=location(item.repository))
+            for item in resume.repository_resumes]
+    if "repository_runtime" in access and access["repository_runtime"] != rows:
+        raise ValueError("runtime_context.repository_runtime differs from the repo handoff.")
+    access["repository_runtime"] = rows
     return access
 
 
