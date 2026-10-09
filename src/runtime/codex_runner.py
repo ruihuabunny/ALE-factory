@@ -34,13 +34,26 @@ class CodexRunControl:
         self._slots = BoundedSemaphore(max_concurrent)
         self._cancelled = Event()
         self._parent: CodexRunControl | None = None
+        self._before_start: Callable[[], None] | None = None
 
-    def child(self) -> CodexRunControl:
+    def child(self, *, before_start: Callable[[], None] | None = None) -> CodexRunControl:
+        """Optionally check a shared allocation after queueing, before launch.
+
+        Admission checks are inherited by descendants and never run while a
+        process is already executing. They must not acquire another run slot.
+        """
         child = CodexRunControl.__new__(CodexRunControl)
         child._slots = self._slots
         child._cancelled = Event()
         child._parent = self
+        child._before_start = before_start
         return child
+
+    def _check_admission(self) -> None:
+        if self._parent is not None:
+            self._parent._check_admission()
+        if self._before_start is not None:
+            self._before_start()
 
     def cancel(self) -> None:
         self._cancelled.set()
@@ -59,6 +72,7 @@ class CodexRunControl:
                 break
         try:
             self.raise_if_cancelled()
+            self._check_admission()
             yield
         finally:
             self._slots.release()
@@ -341,6 +355,11 @@ def run_codex(
             except BaseException:
                 _stop_process_group(process)
                 raise
+
+            # A successful CLI exit can still leave ordinary tool children in
+            # its process group. End them before releasing the concurrency slot
+            # or letting the stage capture/hand off the writable workspace.
+            _stop_process_group(process)
 
         control.raise_if_cancelled()
         if process.returncode != 0:

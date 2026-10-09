@@ -23,7 +23,7 @@ Pydantic APIs follow requirement.lock. No dependency or agent schema is added.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -53,13 +53,16 @@ from src.contracts.validation.env_building_and_baseline_reproduction.common impo
     DocumentReader, json_value, snapshot_payload, strict_json_loads,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.finalisation import (
-    FACT_KEYS, record_source_key, validate_finalisation_catalog,
+    FACT_KEYS, record_source_key,
+)
+from src.contracts.validation.env_building_and_baseline_reproduction.baseline_results import (
+    make_baseline_final_output_check, make_baseline_final_result_validator,
+    validate_finalisation_handoff, validate_recorded_baseline_attempt,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.repository_reproduction import normalize_environment
-from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import resolve_pointer, validate_attempt_context
+from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import resolve_pointer
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
-    make_finalisation_output_check, make_output_validator, make_reproduction_output_check,
-    prepare_finalisation_call, read_verified, validate_saved_attempt_result,
+    prepare_finalisation_call, read_verified,
 )
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
 from .registry import (
@@ -146,10 +149,6 @@ def _load_finalisation_inputs(
     context = ReproductionContext.model_validate(_document(fixed["context_ref"], reader))
     build = normalize_environment(_document(fixed["env_build_ref"], reader))
     history = BaselineReproductionHistoryContext.model_validate(_document(history_ref, reader))
-    if history.history_index_ref != history_index or history.budget.constraints_ref != DocumentRef.model_validate(registration["constraints_ref"]):
-        raise ValueError("Terminal history differs from the registry's complete index or fixed budget allocation.")
-    if history.loop.decision != "stop":
-        raise ValueError("Finalisation requires an ended loop; reconcile/continue is not a terminal handoff.")
     request = snapshot_payload(_document(terminal_ref, reader), "terminal facts")
     for key, value in {"attempt_index_ref": json_value(history_index), "history_context_ref": json_value(history_ref)}.items():
         if key in request and request[key] != value:
@@ -168,8 +167,9 @@ def _load_finalisation_inputs(
     prepare_finalisation_call(fixed, context, build, history, request, records, {},
         read_document=reader, attempt_request_pointers=pointers)
     owner = None if registration["workspace"] is None else WorkspaceRef.model_validate(registration["workspace"])
-    if build.workspace != owner or request["workspace"] != json_value(owner):
-        raise ValueError("Finalisation changed the registered workflow workspace.")
+    validate_finalisation_handoff(history, history_index_ref=history_index,
+        constraints_ref=DocumentRef.model_validate(registration["constraints_ref"]), workspace=owner,
+        env_build_result=build, request=request)
     return _Inputs(fixed, context, build, history, tuple(records), snapshot, request, pointers,
                    {} if owner is None else {owner.workspace_id: owner})
 
@@ -273,13 +273,9 @@ def _build_record_catalog(inputs: _Inputs, terminal_ref: DocumentRef, reader: Do
             continue
         try:
             request = resolve_pointer(_document(record.input_ref, reader), inputs.pointers[record.attempt_id], "worker request")
-            validate_saved_attempt_result(candidate, record, workspace=inputs.build.workspace, read_document=reader)
-            validate_attempt_context(candidate, inputs.context, stage_input_id=inputs.fixed["stage_input_id"],
-                reproduction_id=inputs.fixed["reproduction_id"], context_ref=context_ref, env_build_ref=build_ref,
-                sequence_ids=request["sequence_ids"], reference_criteria_refs=inputs.fixed["reference_criteria_refs"])
-            make_reproduction_output_check(inputs.context, sequence_ids=request["sequence_ids"],
-                reference_criteria_refs=inputs.fixed["reference_criteria_refs"], env_build_result=inputs.build,
-                read_document=reader, workspaces=inputs.workspaces)(candidate)
+            validate_recorded_baseline_attempt(candidate, record, stage_input=inputs.fixed,
+                reproduction_context=inputs.context, env_build_result=inputs.build, request=request,
+                read_document=reader, workspaces=inputs.workspaces)
         except (ValueError, OSError) as exc:
             catalog["unverified_attempts"].append(dict(record=json_value(record), diagnostic=_diagnostic(exc)))
             _add_issue(catalog, record_source, "Stored report cannot currently be verified: " + str(exc))
@@ -493,17 +489,10 @@ is acquired here. A revision conflict is never automatically retried.
                 require_separate(directory, source, "Finalisation/source snapshot")
         catalog = _build_record_catalog(inputs, terminal_ref, reader)
         catalog_ref = write_json(directory / "record_catalog.json", catalog, record_root=directory)
-        prepared = prepare_finalisation_call(inputs.fixed, inputs.context, inputs.build, inputs.history,
-            inputs.request, inputs.records, catalog, read_document=reader, attempt_request_pointers=inputs.pointers)
-        expected = prepared[-1]
-
-        def catalog_check(candidate: BaselineReproductionResult) -> None:
-            validate_finalisation_catalog(candidate, record_catalog=catalog, read_document=reader)
-
-        check = make_finalisation_output_check(inputs.context, sequence_ids=inputs.fixed["sequence_ids"],
-            reference_criteria_refs=inputs.fixed["reference_criteria_refs"], attempt_records=inputs.records,
-            env_build_result=inputs.build, read_document=reader, workspaces=inputs.workspaces, output_check=catalog_check)
-        validate = make_output_validator(BaselineReproductionResult, expected, output_check=check)
+        validate = make_baseline_final_result_validator(inputs.fixed, reproduction_context=inputs.context,
+            env_build_result=inputs.build, history=inputs.history, request=inputs.request,
+            attempt_records=inputs.records, record_catalog=catalog, read_document=reader,
+            workspaces=inputs.workspaces, attempt_request_pointers=inputs.pointers)
         control = run_control if run_control is not None else CodexRunControl(1)
         previous: dict[str, Any] | None = None
         for number in range(1, max_finalise_calls + 1):
@@ -549,7 +538,7 @@ is acquired here. A revision conflict is never automatically retried.
                     reasoning_effort=reasoning_effort or agents.DEFAULT_AGENT_REASONING_EFFORT["finalise"],
                     run_control=child, profile=profile, codex_bin=codex_bin, env=env,
                     read_document=reader, workspaces=inputs.workspaces,
-                    attempt_request_pointers=inputs.pointers, output_check=catalog_check)
+                    attempt_request_pointers=inputs.pointers, output_check=make_baseline_final_output_check(validate))
                 child.raise_if_cancelled()
                 if time.monotonic() >= deadline:
                     raise TimeoutError("Finaliser exceeded its allocated remaining time.")

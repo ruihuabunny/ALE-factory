@@ -24,11 +24,11 @@ def evidence(name):
 
 
 class WorkflowFixture:
-    def __init__(self, test, count=3):
+    def __init__(self, test, count=3, workspace_name="workspace"):
         temporary = TemporaryDirectory(prefix="workflow-validation-")
         test.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.workspace = self.root / "workspace"
+        self.workspace = self.root / workspace_name
         self.workspace.mkdir()
         self.documents = {}
         self.repos: list[dict[str, Any]] = [dict(repo_id=name, repo_path="repos/" + name, paper_ids=papers,

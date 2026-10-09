@@ -1,20 +1,1085 @@
-"""Goal: Reproduce the selected original experiment as a substep of stage 5.
+"""One workflow: serial preparation, bounded attempts and finalisation.
 
-Planned inputs:
-    RepoManifest, ReproductionPlan, an admitted LicenseDecision, and the built EnvironmentManifest.
-Planned outputs:
-    SourceBaselineResult or StageFailure with commands, scientific observations, and execution evidence.
+Configuration loading/resolution lives in src.config.config_loader; semantic
+result gates live in contracts.validation.env_building_and_baseline_reproduction.
+This entry only orchestrates supplied inputs, calls, locks, budgets and records.
+Collection and batch scheduling belong to callers. The owning
+WorkspaceSession spans this run; worker access declares complete repo read/write
+sets, and whole-workspace captures follow release of worker access. These are
+cooperative scheduling locks, not operating-system read isolation.
 
-Responsibilities:
-    Run the bounded original experiment after installation and smoke checks.
-    Check its declared metrics and scientific acceptance criteria; installation alone is insufficient.
-    Record the exact source, target, data, environment, and resource use for compatible downstream reuse.
-    Store baseline evidence internally and block dependent task mining when required reproduction fails.
+One worker dispatch is one Attempt, including invalid/cancelled calls. Router
+and finaliser calls have independent limits and share the original time budget.
+Raw responses survive rejection. Only the existing endpoint binder may assemble
+a candidate; only independently validated final results are published.
 
-Related modules:
-    src/stages/repo_env_building/build_repo_env.py
-    src/contracts/repo_env_building.py
-    src/sandbox/runner.py
-
-This module is a documentation scaffold; its types and runtime behavior are not implemented yet.
+All new records use fresh paths below PROJECT_ROOT/runs. Mutable workspace
+DocumentRefs are archived by (original ref, hash); materials_ref records their
+copies. Use baseline_document_reader to consume these saved results. No config
+file, source snapshot, remote branch or existing workspace is modified on import.
 """
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from threading import Timer
+import time
+from typing import Any, Literal, TypeVar, cast
+
+from pydantic import BaseModel
+
+from src.agents import env_building_and_baseline_reproduction as agents
+from src.config.baseline_options import (
+    BaselineAgentOptions as BaselineAgentOptions, BaselineCallArguments,
+    BaselineRunOptions as BaselineRunOptions, WORKER_ACTIONS as WORKER_ACTIONS,
+)
+from src.config.config_loader import baseline_runtime_snapshot, resolve_baseline_runtime
+from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
+from src.contracts.models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import BaselineExecutionStatus, ReproductionRecordRef
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import (
+    BaselineReproductionHistoryContext, ReproductionAttemptDiagnostic, ReproductionAttemptRecord,
+    ReproductionBudgetCounter, ReproductionBudgetSnapshot, ReproductionLoopState,
+    ReproductionRepairTarget, ReproductionResumeContext,
+)
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState, RepositoryResumeState
+from src.contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
+from src.contracts.models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryManifest
+from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
+from src.contracts.validation.env_building_and_baseline_reproduction.common import (
+    DocumentReader, WorkerAction, json_value, snapshot_payload, strict_json_loads,
+)
+from src.contracts.validation.env_building_and_baseline_reproduction.repo_environment_semantics import validate_repository_environment
+from src.contracts.validation.env_building_and_baseline_reproduction.baseline_results import (
+    make_baseline_attempt_validator, make_baseline_routing_validator,
+)
+from src.contracts.validation.env_building_and_baseline_reproduction.run import (
+    prepare_routing_call, prepare_worker_call, read_verified, validate_directory_manifest,
+    validate_repository_material_continuity, validate_workspace_state,
+)
+from src.integrations.github import GitHubClient
+from src.integrations.papers import PaperClient
+from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
+from . import artifacts, attempt_history, registry, workspace_state
+from .baseline_collection import PROJECT_ROOT, PreparedBaselineReproductionInput, repository_snapshot_roots, select_repository_input
+from .build_repo_env import RepositoryEnvironmentRequest, WorkflowEnvironmentRun, build_workflow_env
+from .connect_baseline_environment import connect_baseline_environment, make_reproduction_runtime_context
+from .create_workspace import WorkspaceCreationRequest, WorkspaceCreationRun, create_workspaces
+from .finalise import BaselineFinalisationRun, finalise_baseline
+from .stage_records import (
+    WorkspaceAccess, WorkspaceSession, local_reader, record_lock,
+    repository_access, require_separate, workspace_exclusive, workspace_session, write_bytes, write_json,
+)
+
+RUNS_ROOT = PROJECT_ROOT / "runs"
+T = TypeVar("T")
+
+
+@dataclass(frozen=True)
+class BaselineReproductionRun:
+    """Runtime outcome; a saved report does not itself mean scientific pass."""
+    status: BaselineExecutionStatus
+    stop_reason: str
+    result: BaselineReproductionResult | None
+    result_ref: DocumentRef | None
+    stage_input_ref: DocumentRef | None
+    registry_ref: DocumentRef | None
+    materials_ref: DocumentRef
+    record_ref: DocumentRef
+    run_dir: Path
+
+
+@dataclass(frozen=True)
+class _Call:
+    result: Any
+    error: BaseException | None
+    raw_output: bytes | None
+    record_ref: DocumentRef
+    error_ref: DocumentRef | None
+    status: BaselineExecutionStatus
+
+
+class _ModelBudgetUnavailable(RuntimeError):
+    """No model call is admitted; scientific completion remains undecided."""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _reference(path: Path) -> DocumentRef:
+    raw = local_reader(path.parent)(DocumentRef(ref=str(path), sha256="0" * 64))
+    return DocumentRef(ref=str(path), sha256=sha256(raw).hexdigest())
+
+
+def _diagnostic(error: BaseException) -> dict[str, Any]:
+    chain, seen = [], set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        row: dict[str, Any] = dict(type=type(current).__name__, message=str(current))
+        if isinstance(current, CodexRunError):
+            row.update(kind=current.kind, attempt_dir=str(current.attempt_dir))
+        issues = getattr(current, "issues", None)
+        if issues is not None:
+            row["issues"] = [dict(code=item.code, path=item.path, message=item.message) for item in issues]
+        chain.append(row)
+        current = current.__cause__ or current.__context__
+    return dict(chain=chain)
+
+
+def baseline_document_reader(
+    run_dir: Path, *, materials_ref: DocumentRef, read_document: DocumentReader,
+) -> DocumentReader:
+    """Resolve original workspace identities through verified saved copies.
+
+    Both original path and hash are retained; an original candidate is never
+    rewritten. Caller authorises this directory and external fixed input reader.
+    """
+    root = Path(run_dir)
+    own = local_reader(root)
+    catalog = strict_json_loads(read_verified(materials_ref, own))
+    if not isinstance(catalog, dict) or catalog.get("kind") != "baseline_material_copies":
+        raise ValueError("Invalid baseline material-copy catalog.")
+    aliases: dict[tuple[str, str], DocumentRef] = {}
+    for row in catalog["copies"]:
+        source, stored = DocumentRef.model_validate(row["source"]), DocumentRef.model_validate(row["stored"])
+        if source.sha256 != stored.sha256 or not Path(stored.ref).is_relative_to(root):
+            raise ValueError("Material copy differs from original hash or run directory.")
+        key = (source.ref, source.sha256)
+        if key in aliases and aliases[key] != stored:
+            raise ValueError("Conflicting material copy binding.")
+        aliases[key] = stored
+
+    def reader(reference: DocumentRef) -> bytes:
+        copied = aliases.get((reference.ref, reference.sha256))
+        if copied is not None:
+            return read_verified(copied, own)
+        if Path(reference.ref).is_absolute() and Path(reference.ref).is_relative_to(root):
+            return own(reference)
+        return read_document(reference)
+
+    return reader
+
+
+class _BaselineRun:
+    def __init__(self, prepared: PreparedBaselineReproductionInput, *, run_dir: Path,
+                 options: BaselineRunOptions, runtime_context: Mapping[str, Any],
+                 read_document: DocumentReader, run_control: CodexRunControl | None) -> None:
+        self.prepared, self.context = deepcopy(prepared), deepcopy(prepared.reproduction_context)
+        self.directory, self.options = Path(run_dir), deepcopy(options)
+        self.extra, self.external_reader = snapshot_payload(runtime_context, "runtime_context"), read_document
+        self.control = (run_control if run_control is not None else CodexRunControl(1)).child(
+            before_start=self.check_model_budget)
+        self.started = time.monotonic()
+        self.deadline = self.started + options.total_timeout_s
+        self.worker_deadline = self.deadline - options.finalise_reserve_s
+        self.workspace: WorkspaceRef | None = None
+        self.session: WorkspaceSession | None = None
+        self.head: DocumentRef | None = None
+        self.fixed_ref: DocumentRef | None = None
+        self.fixed: dict[str, Any] = {}
+        self.build: WorkflowEnvBuildResult | None = None
+        self.resume: ReproductionResumeContext | None = None
+        self.environment_run: WorkflowEnvironmentRun | None = None
+        self.creation: WorkspaceCreationRun | None = None
+        self.context_ref: DocumentRef | None = None
+        self.constraints_ref: DocumentRef | None = None
+        self.materials_ref: DocumentRef | None = None
+        self.copies: dict[tuple[str, str], DocumentRef] = {}
+        self.states: dict[tuple[str, str], WorkspaceStateRef] = {}
+        self.events: list[DocumentRef] = []
+        self.records: list[ReproductionAttemptRecord] = []
+        self.request_pointers: dict[str, str] = {}
+        self.routers = self.no_progress = self.repeated = self.counter = 0
+        self.capture_count = 0
+        self.last_request_key: str | None = None
+        self.progress: set[str] = set()
+        self.target_reached = False
+        self.stop_reason = "Stage has not started."
+        self.status: BaselineExecutionStatus = "blocked"
+        self.last_router_error: DocumentRef | None = None
+        self.finalisation: BaselineFinalisationRun | None = None
+
+    def read(self, reference: DocumentRef) -> bytes:
+        copied = self.copies.get((reference.ref, reference.sha256))
+        if copied is not None:
+            return read_verified(copied, local_reader(self.directory))
+        path = Path(reference.ref)
+        roots = [self.directory]
+        if self.workspace is not None:
+            roots.append(Path(self.workspace.workspace_ref))
+        if path.is_absolute() and any(path.is_relative_to(root) for root in roots):
+            return local_reader(*roots)(reference)
+        return self.external_reader(reference)
+
+    def save(self, name: str, value: Any) -> DocumentRef:
+        return write_json(self.directory / name, value, record_root=self.directory)
+
+    def event(self, kind: str, value: Any) -> DocumentRef:
+        self.counter += 1
+        reference = self.save(f"events/{self.counter:05d}-{kind}.json", value)
+        self.events.append(reference)
+        return reference
+
+    def error(self, kind: str, error: BaseException) -> DocumentRef:
+        return self.event(kind, _diagnostic(error))
+
+    def lock_timeout(self, *, terminal: bool = False) -> float:
+        deadline = self.deadline if terminal else self.worker_deadline
+        return min(self.options.lock_timeout_s, max(0.0, deadline - time.monotonic()))
+
+    def archive(self, value: Any) -> None:
+        """Preserve workspace bytes before another worker can replace them."""
+        if isinstance(value, BaseModel):
+            value = value.model_dump(mode="json")
+        if isinstance(value, dict):
+            if {"ref", "sha256"} <= value.keys():
+                reference = DocumentRef.model_validate({key: value[key] for key in ("ref", "sha256")})
+                path = Path(reference.ref)
+                if (self.workspace is not None and path.is_absolute()
+                        and path.is_relative_to(Path(self.workspace.workspace_ref))):
+                    key = (reference.ref, reference.sha256)
+                    if key not in self.copies:
+                        raw = read_verified(reference, self.read)
+                        destination = self.directory / "materials" / reference.sha256
+                        if destination.exists():
+                            stored = DocumentRef(ref=str(destination), sha256=reference.sha256)
+                            read_verified(stored, local_reader(self.directory))
+                        else:
+                            stored = write_bytes(destination, raw, record_root=self.directory)
+                        self.copies[key] = stored
+                        try:
+                            parsed = DirectoryManifest.model_validate(strict_json_loads(raw))
+                        except ValueError:
+                            pass
+                        else:
+                            self.archive(parsed)
+            for item in value.values():
+                self.archive(item)
+        elif isinstance(value, (list, tuple)):
+            for item in value:
+                self.archive(item)
+
+    def save_materials(self) -> DocumentRef:
+        self.materials_ref = self.event("materials", dict(kind="baseline_material_copies",
+            copies=[dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
+                    for (ref, digest), stored in sorted(self.copies.items())]))
+        return self.materials_ref
+
+    def capture(self, access: WorkspaceAccess, environments: Mapping[str, BuiltEnvironment | None],
+                previous: WorkspaceStateRef | None) -> WorkspaceStateRef:
+        assert self.workspace is not None
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("No stage allocation remains for a new workspace capture.")
+        # A failed collector can leave its reserved directory behind.
+        self.capture_count += 1
+        number = self.capture_count
+        state = workspace_state.capture_workspace_state(self.workspace, access,
+            state_id=f"{self.prepared.fixed_parameters['reproduction_id']}:state:{number}",
+            state_dir=self.directory / "states" / f"{number:05d}",
+            environment_manifest_refs={key: None if env is None else env.manifest_ref for key, env in environments.items()},
+            read_document=self.read, previous_state_ref=previous,
+            required_extra_paths=self.options.required_extra_paths,
+            timeout_s=min(self.options.capture_timeout_s, remaining))
+        self.states[(state.workspace_id, state.state_id)] = state
+        if self.head is not None:
+            self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
+                expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
+        return state
+
+    def usage(self) -> tuple[int | None, list[dict[str, Any]]]:
+        total: int | None = 0
+        receipts = []
+        for path in sorted(self.directory.rglob("codex-*/run.json")):
+            reference = _reference(path)
+            row = strict_json_loads(read_verified(reference, local_reader(self.directory)))
+            receipts.append(dict(reference=reference, metadata=row))
+            if row.get("process_started_at") is None:
+                continue
+            usage = row.get("usage")
+            if not isinstance(usage, dict) or any(type(usage.get(key)) is not int or usage[key] < 0
+                    for key in ("input_tokens", "output_tokens")):
+                total = None
+            elif total is not None:
+                total += usage["input_tokens"] + usage["output_tokens"]
+        return total, receipts
+
+    def check_model_budget(self) -> None:
+        # The runtime calls this after waiting for the shared Codex semaphore,
+        # including environment/finaliser descendants and their retry calls.
+        if self.options.max_total_tokens is not None:
+            tokens, _ = self.usage()
+            if tokens is None or tokens >= self.options.max_total_tokens:
+                raise _ModelBudgetUnavailable("Token allocation is exhausted or its usage is unconfirmed.")
+
+    def budget_and_loop(self, *, stop: bool = False) -> tuple[ReproductionBudgetSnapshot, ReproductionLoopState]:
+        assert self.constraints_ref is not None
+        consumed = max(0.0, time.monotonic() - self.started)
+        tokens, receipts = self.usage()
+        resources = [ReproductionBudgetCounter(metric="wall_time_s", unit="seconds",
+            limit=self.options.total_timeout_s, consumed=consumed,
+            remaining=max(0.0, self.options.total_timeout_s - consumed))]
+        if self.options.max_total_tokens is not None:
+            resources.append(ReproductionBudgetCounter(metric="total_tokens", unit="tokens",
+                limit=self.options.max_total_tokens, consumed=tokens,
+                remaining=None if tokens is None else max(0, self.options.max_total_tokens - tokens)))
+        remaining = max(0, self.options.attempt_limit - len(self.records))
+        exhausted = (remaining == 0 or time.monotonic() >= self.worker_deadline
+                     or any(row.remaining == 0 for row in resources))
+        unconfirmed = any(row.remaining is None for row in resources)
+        dispatch: Literal["available", "exhausted", "unconfirmed"] = (
+            "exhausted" if exhausted else "unconfirmed" if unconfirmed else "available")
+        reason = ("Worker allocation exhausted or finalisation reserve reached." if exhausted else
+                  "Configured token consumption could not be confirmed." if unconfirmed else "Worker allocation is available.")
+        cancellation = False
+        try:
+            self.control.raise_if_cancelled()
+        except CodexRunCancelled:
+            cancellation = True
+        limit_reason = ("No-progress limit reached." if self.options.no_progress_limit is not None
+                        and self.no_progress >= self.options.no_progress_limit else
+                        "Repeated-attempt limit reached." if self.options.repeated_attempt_limit is not None
+                        and self.repeated >= self.options.repeated_attempt_limit else None)
+        if not stop:
+            if cancellation:
+                self.status, self.stop_reason, stop = "cancelled", "Caller cancelled the workflow.", True
+            elif dispatch != "available":
+                self.status = "timed_out" if time.monotonic() >= self.worker_deadline else "blocked" if unconfirmed else "completed"
+                self.stop_reason, stop = reason, True
+            elif self.target_reached:
+                self.status, self.stop_reason, stop = "completed", "Validated selected targets reached; final applicability still requires finalisation.", True
+            elif limit_reason is not None:
+                self.status, self.stop_reason, stop = "completed", limit_reason, True
+            elif self.routers >= self.options.router_call_limit:
+                self.status, self.stop_reason, stop = "blocked", "Router call limit reached.", True
+        ledger = self.event("budget", dict(snapshot_at=_now(), attempts_started=len(self.records),
+            router_calls=self.routers, resources=resources, runtime_receipts=receipts,
+            stage_elapsed_s=consumed, worker_deadline_reached=time.monotonic() >= self.worker_deadline))
+        decision = self.event("control", dict(decision="stop" if stop else "continue",
+            reason=self.stop_reason if stop else reason, no_progress=self.no_progress,
+            repeated_attempts=self.repeated, progress_keys=sorted(self.progress),
+            previous_request_key=self.last_request_key, ledger_ref=ledger,
+            complete_attempt_ids=[record.attempt_id for record in self.records]))
+        return (ReproductionBudgetSnapshot(constraints_ref=self.constraints_ref, ledger_ref=ledger,
+            snapshot_at=datetime.now(timezone.utc), attempt_limit=self.options.attempt_limit, attempts_started=len(self.records),
+            attempts_remaining=remaining, resources=resources, dispatch_status=dispatch, reason=reason),
+            ReproductionLoopState(consecutive_no_progress=self.no_progress, no_progress_limit=self.options.no_progress_limit,
+                consecutive_repeated_attempts=self.repeated, repeated_attempt_limit=self.options.repeated_attempt_limit,
+                decision="stop" if stop else "continue", reason=self.stop_reason if stop else reason, decision_ref=decision))
+
+    def history(self, *, stop: bool = False) -> tuple[BaselineReproductionHistoryContext, DocumentRef]:
+        assert self.head is not None and self.resume is not None
+        budget, loop = self.budget_and_loop(stop=stop)
+        targets = []
+        if self.records:
+            latest = self.records[-1]
+            for number, diagnostic in enumerate(latest.diagnostics):
+                targets.append(ReproductionRepairTarget(work_id=f"{latest.attempt_id}:diagnostic:{number}",
+                    action="correct_result" if diagnostic.category in {"structure", "semantics"} else "inspect",
+                    status="open", sources=[diagnostic.source_ref], milestone_refs=[], artifact_binding_ids=[],
+                    requested_work=diagnostic.message, recheck_criteria_refs=[],
+                    completion_requirement="Resolve the saved diagnostic and rerun the unchanged validation/acceptance requirements."))
+        result = attempt_history.prepare_attempt_history(self.head, resume=self.resume, budget=budget,
+            loop=loop, repair_targets=targets, read_document=self.read,
+            summary="Continue from the observed checkpoint and complete ledger; rejected candidates are diagnostic material only.")
+        return result, self.event("history", result)
+
+    def invoke(self, role: str, call_dir: Path, options: BaselineAgentOptions,
+               call: Callable[[BaselineCallArguments, CodexRunControl], T]) -> _Call:
+        call_dir.mkdir()
+        started = time.monotonic()
+        result: T | None = None
+        error: BaseException | None = None
+        error_ref = None
+        status: BaselineExecutionStatus = "failed"
+        remaining = self.worker_deadline - started
+        child = self.control.child()
+        timer: Timer | None = None
+        try:
+            child.raise_if_cancelled()
+            if remaining <= 0:
+                raise TimeoutError("Worker/router allocation exhausted before dispatch.")
+            timer = Timer(remaining, child.cancel)
+            timer.daemon = True
+            timer.start()
+            result = call(options.arguments(role, remaining), child)
+            child.raise_if_cancelled()
+            if time.monotonic() >= self.worker_deadline:
+                raise TimeoutError("Call exceeded the shared worker/router deadline.")
+            status = "completed"
+        except BaseException as exc:
+            error = exc
+            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+                self.control.cancel()
+            status = ("timed_out" if time.monotonic() >= self.worker_deadline or isinstance(exc, TimeoutError)
+                      or isinstance(exc, CodexRunError) and exc.kind == "timeout" else
+                      "cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)) else "failed")
+            error_ref = self.error(role + "-error", exc)
+        finally:
+            if timer is not None:
+                timer.cancel()
+        raw: bytes | None = None
+        output_paths = sorted(call_dir.glob("codex-*/result.json"))
+        if len(output_paths) > 1:
+            raise ValueError("One adapter invocation unexpectedly created multiple runtime outputs.")
+        if output_paths:
+            raw = local_reader(call_dir)(_reference(output_paths[0]))
+            origin = "runner_bytes"
+        elif isinstance(result, BaseModel):
+            raw, origin = result.model_dump_json().encode(), "adapter_model_serialization"
+        else:
+            origin = "unavailable"
+        record = self.event(role + "-call", dict(role=role, status=status,
+            elapsed_s=time.monotonic() - started, call_dir=str(call_dir), raw_origin=origin,
+            error_ref=error_ref, finished_at=_now()))
+        return _Call(result, error, raw, record, error_ref, status)
+
+    def observe_environment(self, repository: Any, environment: BuiltEnvironment | None) -> BuiltEnvironment | None:
+        """Check ownership, immutable manifests and actual Python prefix.
+
+        This probe does not promote readiness or prove package completeness. The
+        scientific/build checks remain responsible for that stronger judgment.
+        """
+        if environment is None:
+            return None
+        assert self.workspace is not None
+        validate_repository_environment(self.workspace, repository, environment)
+        read_verified(environment.manifest_ref, self.read)
+        if environment.rebuild_recipe_ref is not None:
+            read_verified(environment.rebuild_recipe_ref, self.read)
+        if "venv" in {manager.casefold() for manager in environment.managers}:
+            prefix = Path(self.workspace.workspace_ref) / repository.repo_path / ".venv"
+            if prefix.is_symlink() or not prefix.is_dir():
+                raise ValueError(f"{repository.repo_id}: recorded repo venv is unavailable or linked.")
+            remaining = self.deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("No time remains to observe the repository environment.")
+            probe = subprocess.run([str(prefix / "bin" / "python"), "-I", "-B", "-c", "import sys; print(sys.prefix)"],
+                cwd=prefix.parent, capture_output=True, text=True, check=True, timeout=min(30.0, remaining))
+            if Path(probe.stdout.strip()).resolve() != prefix.resolve():
+                raise ValueError(f"{repository.repo_id}: Python prefix differs from its own repo venv.")
+            self.event("environment-probe", dict(repo_id=repository.repo_id, prefix=str(prefix),
+                returncode=probe.returncode, stdout=probe.stdout, manifest_ref=environment.manifest_ref,
+                note="Ownership/prefix observation only; no package-completeness or scientific verdict."))
+        self.archive(environment)
+        return environment.model_copy(deep=True)
+
+    def runtime_context(self, resume: ReproductionResumeContext, *, access: WorkspaceAccess | None = None,
+                        write_repo_ids: Sequence[str] = ()) -> dict[str, Any]:
+        assert self.build is not None
+        roots = repository_snapshot_roots(self.prepared)
+        mapped = {(repo.source_id, repo.commit_sha, repo.snapshot_ref): roots[repo.repo_id]
+                  for repo in self.context.repositories}
+        extra = deepcopy(self.extra)
+        facts = dict(read_repo_ids=[repo.repo_id for repo in self.context.repositories] if access is None else sorted(access.read_repo_ids),
+            write_repo_ids=list(write_repo_ids), whole_workspace_capture_allowed=False)
+        if "stage_workspace_access" in extra and extra["stage_workspace_access"] != facts:
+            raise ValueError("runtime_context cannot override actual stage workspace access.")
+        extra["stage_workspace_access"] = facts
+        extra["material_copies"] = [dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
+                                   for (ref, digest), stored in sorted(self.copies.items())]
+        extra["stage_recording_boundary"] = (
+            "Record actual commands and self-check Git changes/ignored/deleted files. "
+            "Do not acquire locks, spawn detached writers or invent capture tools. "
+            "Stage captures the whole workspace only after this call and its writers end. "
+            "Leave unavailable root/per-repo output_state_ref null; stage may bind only those endpoints. "
+            "Preserve real inner execution/check states and capture gaps. Save material versions without "
+            "overwriting historical files. material_copies maps an original document+hash to retained bytes. "
+            "Repo locks are cooperative; the CLI sandbox itself still covers the shared workspace."
+        )
+        return make_reproduction_runtime_context(self.build, resume, reproduction_context=self.context,
+            snapshot_roots=mapped, extra=extra)
+
+    def route(self, history: BaselineReproductionHistoryContext, history_ref: DocumentRef) -> BaselineReproductionRoutingDecision | None:
+        build, workspace, session = self.build, self.workspace, self.session
+        assert build is not None and workspace is not None and session is not None
+        self.routers += 1
+        request = dict(request_id=f"{self.fixed['reproduction_id']}:route:{self.routers}", history_context_ref=history_ref,
+            allowed_actions=[*WORKER_ACTIONS, "finalise", "stop"], stage_control=history.loop,
+            finalisation_conditions={"partial_results_allowed": True, "unchanged_acceptance_required": True},
+            authorizations={"repo_catalog": self.context.repositories, "shared_writable_paths": []},
+            previous_routing_error_ref=self.last_router_error)
+        prepared = prepare_routing_call(self.fixed, self.context, build, history, request,
+            read_document=self.read, attempt_request_pointers=self.request_pointers)
+        request = prepared[-2]
+        expected = prepared[-1]
+        input_ref = self.event("routing-input", dict(request=request, history_context_ref=history_ref,
+            stage_input_ref=self.fixed_ref, registry_ref=self.head))
+        call_dir = self.directory / "calls" / f"route-{self.routers:04d}"
+        with repository_access(session, read_repo_ids=[repo.repo_id for repo in self.context.repositories],
+                               timeout_s=self.lock_timeout()) as access:
+            runtime = self.runtime_context(history.resume, access=access)
+            call = self.invoke("route", call_dir, self.options.router, lambda settings, control:
+                agents.route_baseline_reproduction(stage_input=self.fixed, reproduction_context=self.context,
+                    env_build_result=build, history_context=history, request=request,
+                    runtime_context=runtime, workspace=Path(workspace.workspace_ref), run_dir=call_dir,
+                    run_control=control, read_document=self.read, attempt_request_pointers=self.request_pointers, **settings))
+        if call.raw_output is not None:
+            write_bytes(call_dir / "raw_output.json", call.raw_output, record_root=self.directory)
+        if call.error is not None:
+            self.last_router_error = call.error_ref
+            if call.status in {"timed_out", "cancelled"}:
+                self.status, self.stop_reason = call.status, "Router ended before a valid routing decision."
+            return None
+        try:
+            if call.raw_output is None:
+                raise ValueError("Router produced no output.")
+            validate = make_baseline_routing_validator(expected, allowed_actions=request["allowed_actions"],
+                reproduction_context=self.context, history=history, sequence_ids=self.fixed["sequence_ids"])
+            decision = validate(call.raw_output.decode("utf-8"))
+            self.event("routing-result", dict(input_ref=input_ref, result=decision, call_ref=call.record_ref))
+            self.last_router_error = None
+            return decision
+        except (ValueError, UnicodeError) as exc:
+            self.last_router_error = self.error("routing-validation", exc)
+            return None
+
+    def preserve_artifacts(self, candidate: BaselineReproductionAttemptResult, source: DocumentRef,
+                           access: WorkspaceAccess, state: WorkspaceStateRef | None, directory: Path) -> None:
+        """Capture declared workspace files; keep their original result refs intact."""
+        assert self.workspace is not None and self.head is not None
+        directory.mkdir()
+        root = Path(self.workspace.workspace_ref)
+        for number, artifact in enumerate(candidate.artifacts):
+            original = ReproductionRecordRef(document_ref=source, pointer=f"/artifacts/{number}")
+            is_directory = False
+            if artifact.content_kind == "manifest":
+                raw = read_verified(artifact.content_ref, self.read)
+                try:
+                    DirectoryManifest.model_validate(strict_json_loads(raw))
+                except ValueError:
+                    pass  # Generic environment/other manifests are not directories.
+                else:
+                    validate_directory_manifest(artifact.content_ref, read_document=self.read)
+                    is_directory = True
+            path = Path(artifact.content_ref.ref)
+            if (artifact.source_record_ref is None and artifact.content_kind == "file"
+                    and path.is_absolute() and path.is_relative_to(root)):
+                captured = artifacts.capture_file_artifact(self.workspace, access,
+                    workspace_path=path.relative_to(root).as_posix(), artifact_dir=directory / f"{number:04d}",
+                    instance_id=f"{candidate.attempt_id}:capture:{number}", artifact_id=artifact.artifact_id,
+                    repository_ids=artifact.repository_ids, description="Stage copy of declared artifact bytes.",
+                    read_document=self.read, captured_state_ref=state)
+                if captured.content_ref.sha256 != artifact.content_ref.sha256:
+                    raise ValueError("Captured artifact differs from the declared content hash.")
+                capture_ref = _reference(directory / f"{number:04d}" / "capture.json")
+                self.head = registry.register_artifact(self.directory / "registry",
+                    source_record_ref=ReproductionRecordRef(document_ref=capture_ref, pointer="/artifact"),
+                    is_directory_manifest=False, capture_ref=capture_ref,
+                    expected_registry_ref=self.head, read_document=self.read)
+            self.head = registry.register_artifact(self.directory / "registry", source_record_ref=original,
+                is_directory_manifest=is_directory, expected_registry_ref=self.head, read_document=self.read)
+
+    def worker(self, decision: BaselineReproductionRoutingDecision,
+               history: BaselineReproductionHistoryContext, history_ref: DocumentRef) -> None:
+        workspace, session, build = self.workspace, self.session, self.build
+        assert workspace is not None and session is not None and build is not None and self.head is not None
+        action = cast(WorkerAction, decision.action)
+        index = len(self.records) + 1
+        attempt_id = f"{self.fixed['reproduction_id']}:attempt:{index}"
+        request = dict(input_id=attempt_id + ":input", attempt_id=attempt_id, attempt_index=index,
+            id_namespace=attempt_id, action=action, sequence_ids=decision.sequence_ids,
+            milestone_refs=decision.milestone_refs, work_ids=decision.work_ids, instructions=decision.instructions,
+            routing_request_id=decision.request_id, history_context_ref=history_ref,
+            execution_constraints=self.fixed.get("execution_constraints", {}))
+        prepared = prepare_worker_call(action, self.fixed, self.context, build, history, request, decision,
+            read_document=self.read, attempt_request_pointers=self.request_pointers)
+        task, expected = prepared[4], prepared[-1]
+        selected = sorted({repo.repo_id for binding in self.context.sequence_repository_bindings
+                           if binding.sequence_id in decision.sequence_ids for repo in binding.repositories})
+        readers = [repo.repo_id for repo in self.context.repositories if repo.repo_id not in selected]
+        directory = self.directory / "attempts" / f"{index:04d}"
+        directory.mkdir()
+        input_ref = write_json(directory / "input.json", dict(worker_request=task, routing=decision,
+            history_context_ref=history_ref, stage_input_ref=self.fixed_ref, registry_ref=self.head,
+            access=dict(read_repo_ids=readers, write_repo_ids=selected)), record_root=self.directory)
+        # Routing consumes budget too. Do not launch on its older budget snapshot.
+        self.control.raise_if_cancelled()
+        if time.monotonic() >= self.worker_deadline:
+            raise TimeoutError("Worker allocation expired after routing and before reservation.")
+        try:
+            self.check_model_budget()
+        except _ModelBudgetUnavailable as exc:
+            self.status, self.stop_reason = "blocked", str(exc)
+            return
+        self.head = registry.register_attempt_start(self.directory / "registry", input_ref=input_ref,
+            request_pointer="/worker_request", expected_registry_ref=self.head, read_document=self.read)
+        self.request_pointers[attempt_id] = "/worker_request"
+        call_dir = directory / "agent"
+        method = getattr(agents, action)
+        call: _Call
+        try:
+            with repository_access(session, read_repo_ids=readers, write_repo_ids=selected,
+                                   timeout_s=self.lock_timeout()) as access:
+                runtime = self.runtime_context(history.resume, access=access, write_repo_ids=selected)
+                call = self.invoke(action, call_dir, self.options.workers[action], lambda settings, control:
+                    method(stage_input=self.fixed, reproduction_context=self.context, env_build_result=build,
+                        history_context=history, request=task, routing=decision, runtime_context=runtime,
+                        workspace=Path(workspace.workspace_ref), run_dir=call_dir, run_control=control,
+                        read_document=self.read, attempt_request_pointers={key: value for key, value in self.request_pointers.items()
+                            if key != attempt_id}, workspaces={workspace.workspace_id: workspace}, **settings))
+        except BaseException as exc:
+            # A reservation must also end when lock admission fails before invoke.
+            error_ref = self.error("worker-admission", exc)
+            status: BaselineExecutionStatus = "cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)) else "failed"
+            call = _Call(None, exc, None, error_ref, error_ref, status)
+        saved = attempt_history.save_attempt_output(output_dir=directory / "output", raw_output=call.raw_output)
+        candidate = (None if saved.candidate_result_ref is None else
+                     BaselineReproductionAttemptResult.model_validate_json(read_verified(saved.candidate_result_ref, self.read)))
+        diagnostics: list[ReproductionAttemptDiagnostic] = []
+
+        def problem(category: Literal["semantics", "execution", "workspace", "other"], error: BaseException) -> None:
+            reference = self.error("attempt-" + category, error)
+            diagnostics.append(ReproductionAttemptDiagnostic(category=category,
+                source_ref=ReproductionRecordRef(document_ref=reference, pointer=""), message=str(error) or type(error).__name__))
+
+        if call.error is not None and call.error_ref is not None:
+            diagnostics.append(ReproductionAttemptDiagnostic(category="semantics" if isinstance(call.error, CodexRunError)
+                and call.error.kind == "invalid_output" else "execution",
+                source_ref=ReproductionRecordRef(document_ref=call.error_ref, pointer=""),
+                message=json.dumps(_diagnostic(call.error), ensure_ascii=False)))
+        preliminary = False
+        if candidate is not None:
+            try:
+                validate = make_baseline_attempt_validator(expected, reproduction_context=self.context,
+                    sequence_ids=task["sequence_ids"], reference_criteria_refs=self.fixed["reference_criteria_refs"],
+                    history=history, env_build_result=build, supplied_states=self.states)
+                validate(candidate.model_dump_json())
+                preliminary = True
+            except (ValueError, OSError) as exc:
+                problem("semantics", exc)
+        previous = {row.repository.repo_id: row for row in history.resume.repository_resumes}
+        proposed = {} if candidate is None or not preliminary else {row.repository.repo_id: row for row in candidate.repository_states}
+        environments: dict[str, BuiltEnvironment | None] = {}
+        observed_gaps: dict[str, list[str]] = {}
+        state = None
+        capture_ok = False
+        # This is a new acquisition, never an upgrade while holding repo locks.
+        with workspace_exclusive(session, timeout_s=self.lock_timeout(terminal=True)) as access:
+            for repo in self.context.repositories:
+                row = proposed.get(repo.repo_id)
+                env = previous[repo.repo_id].environment if row is None else row.environment
+                try:
+                    environments[repo.repo_id] = self.observe_environment(repo, env)
+                    observed_gaps[repo.repo_id] = [] if env is not None else ["Current repository environment is unavailable."]
+                except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                    environments[repo.repo_id] = None
+                    observed_gaps[repo.repo_id] = [str(exc)]
+                    problem("workspace", exc)
+            if candidate is not None:
+                try:
+                    self.archive(candidate)
+                except (ValueError, OSError) as exc:
+                    problem("semantics", exc)
+            try:
+                state = self.capture(access, environments, history.resume.state_ref)
+                capture_ok = True
+            except (ValueError, OSError, TimeoutError) as exc:
+                problem("workspace", exc)
+            if candidate is not None and state is not None:
+                try:
+                    saved = attempt_history.bind_attempt_output_state(saved, workspace=workspace,
+                        output_state_ref=state, output_dir=directory / "assembled", read_document=self.read)
+                    assert saved.candidate_result_ref is not None
+                    candidate = BaselineReproductionAttemptResult.model_validate_json(read_verified(saved.candidate_result_ref, self.read))
+                except (ValueError, OSError) as exc:
+                    problem("semantics", exc)
+            if candidate is not None and saved.candidate_result_ref is not None and preliminary:
+                try:
+                    self.preserve_artifacts(candidate, saved.candidate_result_ref, access, state, directory / "artifacts")
+                except (ValueError, OSError) as exc:
+                    problem("semantics", exc)
+            if readers and history.resume.state_ref is not None and state is not None:
+                try:
+                    validate_repository_material_continuity(history.resume.state_ref, state,
+                        repository_ids=readers, workspace=self.workspace, read_document=self.read)
+                except (ValueError, OSError) as exc:
+                    capture_ok = False
+                    problem("workspace", exc)
+        self.save_materials()
+        rows = []
+        for repo in self.context.repositories:
+            gaps = list(observed_gaps[repo.repo_id])
+            if history.resume.state_ref is None:
+                gaps.append("No actual input checkpoint was available.")
+            if state is None:
+                gaps.append("Actual terminal workspace capture was unavailable.")
+            rows.append(RepositoryExecutionState(repository=repo,
+                input_state_ref=previous[repo.repo_id].state_ref,
+                output_state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo.repo_id),
+                environment=environments[repo.repo_id], capture_gaps=gaps))
+        execution_status = call.status
+        command_log = None
+        accepted = False
+        if candidate is not None and not diagnostics and call.error is None:
+            try:
+                # The adapter's clean return proves normal CLI completion; the
+                # validated report describes whether the requested work ran or was
+                # blocked. An outer timeout/cancellation always takes precedence.
+                execution_status = candidate.execution_status
+                command_log = candidate.execution_log_ref
+                validate = make_baseline_attempt_validator(expected, reproduction_context=self.context,
+                    sequence_ids=task["sequence_ids"], reference_criteria_refs=self.fixed["reference_criteria_refs"],
+                    history=history, env_build_result=build, supplied_states=self.states,
+                    observed_repository_states=rows, read_document=self.read, workspaces={workspace.workspace_id: workspace})
+                candidate = validate(candidate.model_dump_json())
+                rows = [row.model_copy(deep=True) for row in candidate.repository_states]
+                accepted = True
+            except (ValueError, OSError) as exc:
+                problem("semantics", exc)
+                execution_status, command_log = call.status, None
+        validation_ref = self.event("attempt-validation", dict(status="valid" if accepted else "needs_revision",
+            raw_output_ref=saved.raw_output_ref, result_ref=saved.candidate_result_ref, binding_ref=saved.binding_ref,
+            diagnostics=diagnostics, parse_diagnostics=saved.parse_diagnostics, runtime_ref=call.record_ref))
+        assert self.head is not None
+        record = attempt_history.build_attempt_record(self.head, saved_output=saved,
+            contract_status="valid" if accepted else "needs_revision" if diagnostics or saved.parse_diagnostics
+                or saved.candidate_result_ref is not None else "unavailable",
+            validation_ref=validation_ref, diagnostics=diagnostics, execution_status=execution_status,
+            input_state_ref=history.resume.state_ref, output_state_ref=state, repository_states=rows,
+            execution_log_ref=command_log, summary=f"Worker {action} ended; saved all available candidate bytes, captures and diagnostics.",
+            read_document=self.read)
+        self.head = registry.register_attempt_end(self.directory / "registry", record=record,
+            expected_registry_ref=self.head, read_document=self.read)
+        self.records.append(record)
+        self.resume = ReproductionResumeContext(workspace=self.workspace, state_ref=state,
+            source_state_refs=[] if state is None else [state], preparation_log_ref=None,
+            effective_spec_sources=history.resume.effective_spec_sources,
+            pending_checks=[] if capture_ok else ["Workspace capture or read-only repo continuity must be reconciled."],
+            repository_resumes=[RepositoryResumeState(repository=row.repository, state_ref=row.output_state_ref,
+                environment=row.environment, source_state_refs=[] if row.output_state_ref is None else [row.output_state_ref],
+                preparation_log_ref=None, pending_checks=row.capture_gaps) for row in rows])
+        self.update_progress(decision, candidate if accepted else None)
+        if not capture_ok:
+            self.status, self.stop_reason = "blocked", "Actual workspace state requires reconciliation; no further worker is dispatched."
+        elif call.status == "cancelled":
+            self.control.cancel()
+            self.status, self.stop_reason = "cancelled", "Worker was cancelled."
+
+    def update_progress(self, decision: BaselineReproductionRoutingDecision,
+                        candidate: BaselineReproductionAttemptResult | None) -> None:
+        # IDs, timestamps, free-form summaries and state IDs cannot reset counters.
+        request_key = json.dumps(json_value(dict(action=decision.action,
+            sequences=sorted(decision.sequence_ids), milestones=sorted(
+                [(ref.sequence_id, ref.milestone_id) for ref in decision.milestone_refs]),
+            established_progress=sorted(self.progress))), sort_keys=True)
+        self.repeated = self.repeated + 1 if request_key == self.last_request_key else 1
+        self.last_request_key = request_key
+        observations: list[Any] = []
+        if candidate is not None:
+            hashes = {row.instance_id: row.content_ref.sha256 for row in candidate.artifacts}
+            for evaluation in candidate.criterion_evaluations:
+                if evaluation.result.status in {"pass", "fail"}:
+                    observations.append(dict(criterion=evaluation.criterion_id, result=evaluation.result.status,
+                        scalar=None if evaluation.observation is None else evaluation.observation.scalar_value,
+                        material=sorted(hashes[key] for key in evaluation.artifact_instance_ids),
+                        specification=None if evaluation.effective_spec_ref is None else evaluation.effective_spec_ref.sha256))
+            for execution in candidate.milestone_executions:
+                if execution.execution_status == "completed":
+                    observations.append(dict(milestone=execution.milestone_ref,
+                        outputs=sorted(hashes[key] for key in execution.output_artifact_instance_ids)))
+            selected = {row.sequence_id: row for row in candidate.sequences}
+            self.target_reached = (set(selected) == set(self.fixed["sequence_ids"])
+                and all(row.reproduction.status == "pass" and row.completion.status == "pass" for row in selected.values())
+                and not any(issue.status in {"open", "unknown"} for issue in candidate.issues))
+        keys = {json.dumps(json_value(row), sort_keys=True, allow_nan=False) for row in observations}
+        self.no_progress = 0 if keys - self.progress else self.no_progress + 1
+        self.progress.update(keys)
+
+    def prepare(self, requests: Sequence[WorkspaceCreationRequest], *, github: GitHubClient,
+                verification_requirements: Mapping[str, Sequence[Mapping[str, Any]]],
+                paper_client: PaperClient | None) -> None:
+        assert self.workspace is not None and self.session is not None
+        self.context_ref = self.save("context.json", self.context)
+        self.constraints_ref = self.save("constraints.json", dict(
+            allocation=baseline_runtime_snapshot(self.options),
+            execution_constraints=self.prepared.fixed_parameters.get("execution_constraints", {}),
+            inherited_budget_profile=self.prepared.fixed_parameters.get("budget_profile"),
+            inherited_budget_source=self.prepared.fixed_parameters.get("budget_source"),
+            progress_policy="New validated criterion observations or completed milestone/output versions; IDs and prose do not count.",
+            scheduling="Serial creation, environments and baseline attempts; fixed repo read/write sets; exclusive captures."))
+        self.save("preparation.json", dict(fixed_parameters=self.prepared.fixed_parameters,
+            context_ref=self.context_ref, source_materials=self.prepared.source_materials,
+            preparation_gaps=self.prepared.preparation_gaps, constraints_ref=self.constraints_ref))
+        self.save_materials()
+        self.control.raise_if_cancelled()
+        remaining = self.worker_deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Preparation allocation exhausted before workspace creation.")
+        self.creation = create_workspaces(requests, github=github, run_dir=self.directory / "creation",
+            workspace_root=Path(self.workspace.workspace_ref), paper_client=paper_client,
+            fork_wait_timeout_s=min(self.options.fork_wait_timeout_s, remaining),
+            clone_timeout_s=min(self.options.clone_timeout_s, remaining), session=self.session,
+            lock_timeout_s=self.lock_timeout(), deadline=self.worker_deadline, run_control=self.control)
+        if self.creation.workspace != self.workspace:
+            raise ValueError("Creation changed the frozen workspace registration.")
+        self.events.append(self.creation.record_ref)
+        initial = None
+        try:
+            with workspace_exclusive(self.session, timeout_s=self.lock_timeout()) as access:
+                initial = self.capture(access, {repo.repo_id: None for repo in self.context.repositories}, None)
+        except (ValueError, OSError, TimeoutError) as exc:
+            self.error("initial-capture", exc)
+        environment_dir = self.directory / "environment"
+        identifier = self.prepared.fixed_parameters["reproduction_id"]
+        repo_requests = [RepositoryEnvironmentRequest(prepared=select_repository_input(self.prepared, item.repository.repo_id),
+            created=item, inspection_input_id=f"{identifier}:inspect:{number}",
+            build_input_id=f"{identifier}:build-input:{number}", build_id=f"{identifier}:build:{number}",
+            id_namespace=f"{identifier}:environment:{number}",
+            verification_requirements=verification_requirements[item.repository.repo_id], runtime_context=self.extra)
+            for number, item in enumerate(self.creation.created, 1)]
+        observed: dict[str, BuiltEnvironment | None] = {repo.repo_id: None for repo in self.context.repositories}
+        observation_errors: dict[str, list[str]] = {repo.repo_id: [] for repo in self.context.repositories}
+
+        def capture_environment(workspace: WorkspaceRef, access: WorkspaceAccess) -> WorkspaceStateRef:
+            if workspace != self.workspace:
+                raise ValueError("Environment capture changed the fixed workspace.")
+            for number, request in enumerate(repo_requests, 1):
+                path = environment_dir / f"repo-{number:04d}" / "env_build_result.json"
+                if not path.exists():
+                    continue
+                unit = EnvBuildResult.model_validate_json(read_verified(_reference(path), self.read))
+                if unit.scope.repo_id != request.created.repository.repo_id or unit.workspace != self.workspace:
+                    raise ValueError("Saved environment result differs from its dispatched repo.")
+                try:
+                    observed[unit.scope.repo_id] = self.observe_environment(request.created.repository, unit.environment)
+                    self.archive(unit)
+                except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                    observation_errors[unit.scope.repo_id].append(str(exc))
+                    self.error("environment-observation", exc)
+            return self.capture(access, observed, initial)
+
+        # One shared deadline covers Codex queue time and both environment calls.
+        # The existing wrapper owns serial per-repo ordering and final capture.
+        child = self.control.child()
+        remaining = self.worker_deadline - time.monotonic()
+        timer = Timer(max(0.0, remaining), child.cancel)
+        timer.daemon = True
+        timer.start()
+        try:
+            self.environment_run = build_workflow_env(repo_requests, run_dir=environment_dir,
+                inspection_input_id=identifier + ":workflow-inspection", build_input_id=identifier + ":workflow-build-input",
+                build_id=identifier + ":workflow-build", workflow=self.context.workflow,
+                sequence_ids=self.prepared.fixed_parameters["sequence_ids"], repositories=self.context.repositories,
+                sequence_repository_bindings=self.context.sequence_repository_bindings,
+                inspection_options=self.options.inspection, build_options=self.options.build,
+                read_document=self.read, run_control=child, workspace=self.workspace,
+                input_state_ref=initial, capture_output_state=capture_environment, session=self.session,
+                lock_timeout_s=self.lock_timeout())
+        finally:
+            timer.cancel()
+        self.events.append(self.environment_run.record_ref)
+        self.build = self.environment_run.env_build_result
+        self.archive(self.build)
+        self.save_materials()
+        handoff = connect_baseline_environment(self.prepared, context_ref=self.context_ref,
+            env_build_result=self.build, env_build_ref=self.environment_run.env_build_ref, read_document=self.read)
+        self.fixed = handoff.stage_input
+        self.fixed_ref = self.save("stage_input.json", self.fixed)
+        self.head = registry.initialize_registry(self.directory / "registry", stage_input_ref=self.fixed_ref,
+            workspace=self.workspace, constraints_ref=self.constraints_ref, read_document=self.read)
+        for state in list(self.states.values()):
+            self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
+                expected_registry_ref=self.head, read_document=self.read)
+        state = self.build.output_state_ref
+        if state is not None:
+            validate_workspace_state(state, workspace=self.workspace, read_document=self.read)
+            self.states[(state.workspace_id, state.state_id)] = state
+        preparation_ref = self.event("environment-handoff", dict(environment_ref=self.environment_run.env_build_ref,
+            state_ref=state, observed_environments=observed, observation_errors=observation_errors,
+            note="The workflow collector captured a common endpoint after all serial builds; readiness remains unchanged."))
+        old = {row.repository.repo_id: row for row in handoff.resume.repository_resumes}
+        rows = []
+        for repo in self.context.repositories:
+            pending = [*old[repo.repo_id].pending_checks, *observation_errors[repo.repo_id]]
+            environment = observed[repo.repo_id]
+            if environment is None:
+                pending.append("Current repository environment is unavailable or was not observed.")
+            if state is None:
+                pending.append("Current workflow checkpoint is unavailable.")
+            rows.append(RepositoryResumeState(repository=repo,
+                state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo.repo_id),
+                environment=environment, source_state_refs=old[repo.repo_id].source_state_refs,
+                preparation_log_ref=preparation_ref, pending_checks=list(dict.fromkeys(pending))))
+        self.resume = ReproductionResumeContext(workspace=self.workspace, state_ref=state,
+            source_state_refs=handoff.resume.source_state_refs, preparation_log_ref=preparation_ref,
+            effective_spec_sources=[], pending_checks=handoff.resume.pending_checks, repository_resumes=rows)
+        self.status = "completed"
+        if state is None or not self.creation.created:
+            self.status, self.stop_reason = "blocked", "Workspace preparation did not yield an observable executable workflow; finalise the retained gaps."
+
+    def loop(self) -> None:
+        while self.status == "completed":
+            history, history_ref = self.history()
+            if history.loop.decision != "continue":
+                return
+            decision = self.route(history, history_ref)
+            if decision is None:
+                continue
+            if decision.action in {"stop", "finalise"}:
+                self.status = ("cancelled" if decision.stop_reason == "cancelled" else
+                               "blocked" if decision.stop_reason in {"blocked", "reconcile"} else "completed")
+                self.stop_reason = f"Router selected {decision.action}: {decision.reason}"
+                return
+            self.worker(decision, history, history_ref)
+
+    def finish(self) -> None:
+        if self.head is None or self.build is None or self.resume is None:
+            return  # No valid fixed handoff exists; the caller still receives run.json.
+        # Never close over an outstanding dispatch or use pre-worker history.
+        index_ref, records = registry.read_attempt_history(self.head, read_document=self.read)
+        self.records = records
+        history, history_ref = self.history(stop=True)
+        initial = records[0].input_state_ref if records else self.build.output_state_ref
+        initial_rows = {row.repository.repo_id: row.input_state_ref for row in records[0].repository_states} if records else {}
+        terminal = dict(workspace=self.resume.workspace, input_state_ref=initial, output_state_ref=self.resume.state_ref,
+            repository_states=[RepositoryExecutionState(repository=row.repository,
+                input_state_ref=initial_rows.get(row.repository.repo_id) if records else
+                    None if initial is None else RepositoryStateRef(workspace_state_ref=initial, repo_id=row.repository.repo_id),
+                output_state_ref=row.state_ref, environment=row.environment,
+                capture_gaps=row.pending_checks) for row in self.resume.repository_resumes],
+            execution_status=self.status, stop_reason=self.stop_reason,
+            execution_log_ref=self.event("execution-index", dict(events=list(self.events),
+                attempt_index_ref=index_ref, materials_ref=self.materials_ref)))
+        terminal_ref = self.event("terminal", terminal)
+        calls = self.options.max_finalise_calls
+        tokens, _ = self.usage()
+        if self.status == "cancelled" or (self.options.max_total_tokens is not None
+                and (tokens is None or tokens >= self.options.max_total_tokens)):
+            calls = 0
+        assert self.workspace is not None
+        settings = self.options.finalise
+        assert self.session is not None
+        with repository_access(self.session, read_repo_ids=[repo.repo_id for repo in self.context.repositories],
+                               timeout_s=min(self.options.lock_timeout_s, max(0.0, self.deadline - time.monotonic()))):
+            self.finalisation = finalise_baseline(registry_dir=self.directory / "registry", expected_registry_ref=self.head,
+                history_context_ref=history_ref, terminal_ref=terminal_ref, run_dir=self.directory / "finalise",
+                read_document=self.read, runtime_workspace=Path(self.workspace.workspace_ref),
+                runtime_context=self.runtime_context(history.resume), max_finalise_calls=calls,
+                timeout_s=settings.timeout_s, remaining_time_s=max(0.0, self.deadline - time.monotonic()),
+                model=settings.model, reasoning_effort=settings.reasoning_effort, run_control=self.control,
+                profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env)
+        self.head = self.finalisation.registry_ref
+        self.events.append(self.finalisation.record_ref)
+        if self.finalisation.result is None:
+            self.status, self.stop_reason = "failed", "No final result passed finalisation; retain the finalisation diagnostics."
+
+
+def run_baseline_reproduction(
+    prepared: PreparedBaselineReproductionInput, *, workspace_requests: Sequence[WorkspaceCreationRequest],
+    github: GitHubClient, run_dir: Path, options: BaselineRunOptions,
+    verification_requirements: Mapping[str, Sequence[Mapping[str, Any]]],
+    runtime_context: Mapping[str, Any], read_document: DocumentReader,
+    workspaces_dir: Path | None = None, paper_client: PaperClient | None = None,
+    run_control: CodexRunControl | None = None,
+) -> BaselineReproductionRun:
+    """Execute one fresh, fixed workflow; return its saved report or failure record.
+
+    workspace_requests covers the full repo catalog, each using the same workflow
+    and workspace ID. verification_requirements is keyed by repo_id and follows
+    build_repo_env's existing policy format. Missing repos/results remain visible.
+    read_document authorises fixed upstream material; local reads additionally
+    cover this run and its workspace. Caller-owned clients remain open.
+
+    The workspace and run directory must be new. This function does not reset,
+    automatically resume or rerun an existing registry. A storage/registration
+    failure can leave a pending reservation for explicit reconciliation; it never
+    invents an ended attempt or publishes an incomplete final index.
+    """
+    options = resolve_baseline_runtime(options)
+    requests = deepcopy(tuple(workspace_requests))
+    if not requests:
+        raise ValueError("workspace_requests must cover the complete repo catalog.")
+    directory = Path(run_dir)
+    if (not directory.is_absolute() or directory.anchor != "/" or ".." in directory.parts
+            or directory == RUNS_ROOT or not directory.is_relative_to(RUNS_ROOT)):
+        raise ValueError(f"run_dir must be a new absolute child of {RUNS_ROOT}.")
+    catalog = {repo.repo_id for repo in prepared.reproduction_context.repositories}
+    if set(verification_requirements) != catalog:
+        raise ValueError("verification_requirements must cover every fixed repo_id.")
+    if len(requests) != len(catalog) or {item.prepared.inspection_scope.repo_id for item in requests} != catalog:
+        raise ValueError("workspace_requests must cover each fixed repo exactly once.")
+    workspace_id = requests[0].workspace_id
+    if (not isinstance(workspace_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", workspace_id)
+            or workspace_id in {".", ".."}):
+        raise ValueError("workspace_id must be a safe directory name.")
+    for item in requests:
+        if (item.workspace_id != workspace_id or item.prepared.reproduction_context != prepared.reproduction_context
+                or item.prepared.fixed_parameters != prepared.fixed_parameters):
+            raise ValueError("Workspace request changes the prepared fixed workflow/input binding.")
+    container = (PROJECT_ROOT.parent / "ALE-factory-workspaces" / "workspaces"
+                 if workspaces_dir is None else Path(workspaces_dir))
+    if not container.is_absolute() or ".." in container.parts:
+        raise ValueError("workspaces_dir must be an explicit absolute path without '..'.")
+    root = container / workspace_id
+    workspace = WorkspaceRef.model_validate(dict(workspace_id=workspace_id, workspace_ref=str(root),
+        workflow=prepared.reproduction_context.workflow,
+        repositories=[repo.model_dump(mode="json") for repo in prepared.reproduction_context.repositories],
+        parent_state_ref=None))
+    require_separate(root, PROJECT_ROOT, "Workspace/factory")
+    require_separate(root, directory, "Workspace/run records")
+    for source in repository_snapshot_roots(prepared).values():
+        require_separate(root, source, "Workspace/source snapshot")
+        require_separate(directory, source, "Records/source snapshot")
+    if directory.exists() or directory.is_symlink() or root.exists() or root.is_symlink():
+        raise FileExistsError("Both run_dir and workflow workspace must be new; no implicit resume/reset.")
+    # Reserve records with the same no-follow, no-overwrite writer as other stages.
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    with record_lock(directory.parent) as fd:
+        os.mkdir(directory.name, 0o700, dir_fd=fd)
+        os.fsync(fd)
+    with record_lock(directory) as fd:
+        for name in ("events", "states", "materials", "calls", "attempts"):
+            os.mkdir(name, 0o700, dir_fd=fd)
+        os.fsync(fd)
+    run = _BaselineRun(prepared, run_dir=directory, options=options,
+        runtime_context=runtime_context, read_document=read_document, run_control=run_control)
+    run.workspace = workspace
+    container.mkdir(parents=True, exist_ok=True)
+    with workspace_session(workspace, run_id=str(directory), timeout_s=run.lock_timeout(terminal=True)) as session:
+        run.session = session
+        try:
+            run.prepare(requests, github=github, verification_requirements=verification_requirements, paper_client=paper_client)
+            run.loop()
+        except BaseException as exc:
+            run.error("stage-error", exc)
+            if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)):
+                run.control.cancel()
+                run.status = "cancelled"
+            elif isinstance(exc, TimeoutError):
+                run.status = "timed_out"
+            else:
+                run.status = "failed"
+            run.stop_reason = f"Stage ended with {type(exc).__name__}: {exc}"
+        try:
+            run.finish()
+        except (Exception, KeyboardInterrupt) as exc:
+            run.error("finalisation-error", exc)
+            run.status = "cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt)) else "failed"
+            run.stop_reason = f"Finalisation could not publish a result: {exc}"
+        materials_ref = run.save_materials()
+        final = run.finalisation
+        result = None if final is None else final.result
+        result_ref = None if final is None else final.result_ref
+        record_ref = run.save("run.json", dict(status=run.status, stop_reason=run.stop_reason,
+            stage_input_ref=run.fixed_ref, registry_ref=run.head, result_ref=result_ref,
+            materials_ref=materials_ref, finalisation_ref=None if final is None else final.record_ref,
+            events=run.events, elapsed_s=time.monotonic() - run.started, finished_at=_now()))
+    return BaselineReproductionRun(run.status, run.stop_reason, result, result_ref,
+        run.fixed_ref, run.head, materials_ref, record_ref, directory)
+
+
+__all__ = ["BaselineAgentOptions", "BaselineRunOptions", "BaselineReproductionRun",
+           "baseline_document_reader", "run_baseline_reproduction"]

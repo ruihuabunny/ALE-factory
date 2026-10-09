@@ -7,6 +7,7 @@ This module does not prepare materials, dispatch agents or construct validators.
 
 from collections.abc import Mapping
 from copy import deepcopy
+from dataclasses import fields
 import json
 import math
 from pathlib import Path
@@ -20,6 +21,10 @@ from ..contracts.models.license_gate.common import LicenseGatePolicy
 from ..contracts.models.quality_suitability_triage.triage import TriagePolicy
 from ..contracts.models.quality_suitability_triage.suitability_policy import ExecutionConstraints
 from ..contracts.validation.reproducibility_analysis.common import validate_identifier
+from .baseline_options import (
+    BaselineAgentOptions, BaselineRunOptions, EnvironmentAgentOptions, WORKER_ACTIONS,
+)
+from ..agents.env_building_and_baseline_reproduction import ReasoningEffort as BaselineReasoningEffort
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -283,3 +288,146 @@ def load_reproducibility_analysis_config(
     if resolved.get("budget_path") is not None:
         resolved["budget_path"] = _reproducibility_path(resolved["budget_path"], root)
     return resolved
+
+
+def _baseline_agent_config(value: Any, *, environment: bool, label: str) -> Any:
+    model = EnvironmentAgentOptions if environment else BaselineAgentOptions
+    if isinstance(value, model):
+        return deepcopy(value)
+    if not isinstance(value, Mapping):
+        raise TypeError(f"{label} must be a role options mapping or {model.__name__}.")
+    if unknown := set(value) - {field.name for field in fields(model)}:
+        raise ValueError(f"Unknown {label} options: {sorted(unknown, key=str)}")
+    return model(**deepcopy(dict(value)))
+
+
+def _validate_baseline_options(options: BaselineRunOptions) -> None:
+    for name in ("total_timeout_s", "capture_timeout_s", "fork_wait_timeout_s", "clone_timeout_s",
+                 "finalise_reserve_s", "lock_timeout_s"):
+        value = getattr(options, name)
+        allow_zero = name in {"finalise_reserve_s", "lock_timeout_s"}
+        if (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+                or value < 0 or (not allow_zero and value == 0)):
+            raise ValueError(f"Invalid {name}: expected a finite {'nonnegative' if allow_zero else 'positive'} number.")
+    if options.finalise_reserve_s >= options.total_timeout_s:
+        raise ValueError("The finalisation reserve must be smaller than the total allocation.")
+    for name in ("attempt_limit", "router_call_limit", "max_finalise_calls", "no_progress_limit",
+                 "repeated_attempt_limit", "max_total_tokens"):
+        value = getattr(options, name)
+        if value is None and name in {"no_progress_limit", "repeated_attempt_limit", "max_total_tokens"}:
+            continue
+        if type(value) is not int or value < (0 if name == "max_finalise_calls" else 1):
+            raise ValueError(f"Invalid {name}.")
+    if not isinstance(options.workers, Mapping) or set(options.workers) != set(WORKER_ACTIONS):
+        raise ValueError("workers must explicitly configure all four baseline actions.")
+    roles = dict(inspection=options.inspection, build=options.build, router=options.router,
+                 finalise=options.finalise, **options.workers)
+    for name, agent in roles.items():
+        model = EnvironmentAgentOptions if name in {"inspection", "build"} else BaselineAgentOptions
+        if not isinstance(agent, model):
+            raise TypeError(f"{name} must use {model.__name__}.")
+        if (isinstance(agent.timeout_s, bool) or not isinstance(agent.timeout_s, (int, float))
+                or not math.isfinite(agent.timeout_s) or agent.timeout_s <= 0):
+            raise ValueError(f"{name}.timeout_s must be finite and positive.")
+        if agent.reasoning_effort not in (None, *get_args(BaselineReasoningEffort)):
+            raise ValueError(f"Invalid {name}.reasoning_effort.")
+        if agent.web_search not in {"disabled", "cached", "live"}:
+            raise ValueError(f"Invalid {name}.web_search.")
+        for field in ("model", "profile", "codex_bin"):
+            value = getattr(agent, field)
+            if value is None and field != "codex_bin":
+                continue
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name}.{field} must be nonempty text.")
+        if agent.env is not None and (not isinstance(agent.env, Mapping)
+                or any(not isinstance(key, str) or not isinstance(value, str) for key, value in agent.env.items())):
+            raise ValueError(f"{name}.env must map strings to strings.")
+    if options.finalise.web_search != "disabled":
+        raise ValueError("Finalisation uses the existing read-only, no-search stage wrapper.")
+    if not isinstance(options.required_extra_paths, (list, tuple)) or any(
+            not isinstance(value, str) or not value or Path(value).is_absolute() or ".." in Path(value).parts
+            for value in options.required_extra_paths):
+        raise ValueError("required_extra_paths must contain nonempty workspace-relative paths without '..'.")
+
+
+def resolve_baseline_runtime(config: BaselineRunOptions | Mapping[str, Any]) -> BaselineRunOptions:
+    """Resolve one workflow allocation without filesystem or stage side effects.
+
+    All required budgets and all four worker roles remain explicit. Unknown keys
+    fail early; configured None values are retained. No inherited scientific
+    execution constraint is converted into a new runtime allocation here.
+    """
+    if isinstance(config, BaselineRunOptions):
+        options = deepcopy(config)
+    else:
+        if not isinstance(config, Mapping):
+            raise TypeError("baseline runtime must be a mapping or BaselineRunOptions.")
+        raw = deepcopy(dict(config))
+        if unknown := set(raw) - {field.name for field in fields(BaselineRunOptions)}:
+            raise ValueError(f"Unknown baseline runtime keys: {sorted(unknown, key=str)}")
+        for role in ("inspection", "build", "router", "finalise"):
+            raw[role] = _baseline_agent_config(raw.get(role), environment=role in {"inspection", "build"}, label=role)
+        workers = raw.get("workers")
+        if not isinstance(workers, Mapping) or set(workers) != set(WORKER_ACTIONS):
+            raise ValueError("workers must explicitly configure all four baseline actions.")
+        raw["workers"] = {role: _baseline_agent_config(value, environment=False, label=f"workers.{role}")
+                          for role, value in workers.items()}
+        if "required_extra_paths" in raw:
+            paths = raw["required_extra_paths"]
+            if not isinstance(paths, (list, tuple)):
+                raise ValueError("required_extra_paths must be a list/tuple of workspace-relative paths.")
+            raw["required_extra_paths"] = tuple(paths)
+        options = BaselineRunOptions(**raw)
+    _validate_baseline_options(options)
+    return options
+
+
+def load_baseline_reproduction_config(
+    config_path: str | Path, *, runtime_overrides: Mapping[str, Any] | None = None,
+    project_root: str | Path = _PROJECT_ROOT,
+) -> BaselineRunOptions:
+    """Read {runtime: ...} JSON/YAML; merge only explicitly supplied overrides.
+
+    Relative config paths use project_root, matching existing loaders. Overrides
+    merge per role (and per worker action) without deleting other role settings;
+    explicit None is meaningful. Callers still supply prepared inputs, repo
+    requests, authorised document readers, clients and fresh run paths to stage.
+    """
+    root = Path(project_root).expanduser().resolve()
+    config = read_config_mapping(_reproducibility_path(config_path, root))
+    if set(config) != {"runtime"} or not isinstance(config["runtime"], Mapping):
+        raise ValueError("Baseline configuration must contain only a runtime mapping.")
+    if runtime_overrides is not None and not isinstance(runtime_overrides, Mapping):
+        raise TypeError("runtime_overrides must be a mapping.")
+    runtime = deepcopy(dict(config["runtime"]))
+    for key, value in (runtime_overrides or {}).items():
+        if key in {"inspection", "build", "router", "finalise", "workers"} and isinstance(value, Mapping):
+            original = runtime.get(key, {})
+            if not isinstance(original, Mapping):
+                raise TypeError(f"runtime.{key} must be a mapping before applying role overrides.")
+            merged = {**deepcopy(dict(original)), **deepcopy(dict(value))}
+            if key == "workers":
+                for role, settings in value.items():
+                    prior = original.get(role, {})
+                    if not isinstance(settings, Mapping) or not isinstance(prior, Mapping):
+                        raise TypeError("Worker role overrides must be mappings.")
+                    merged[role] = {**deepcopy(dict(prior)), **deepcopy(dict(settings))}
+            runtime[key] = merged
+        else:
+            runtime[key] = deepcopy(value)
+    return resolve_baseline_runtime(runtime)
+
+
+def baseline_runtime_snapshot(options: BaselineRunOptions) -> dict[str, Any]:
+    """JSON-ready resolved options for audit records; omit environment secrets."""
+    def settings(value: BaselineAgentOptions | EnvironmentAgentOptions, role: str) -> dict[str, Any]:
+        arguments = value.arguments(role, value.timeout_s) if isinstance(value, BaselineAgentOptions) else value.arguments(role)
+        return {key: item for key, item in arguments.items() if key != "env"}
+    values = {field.name: getattr(options, field.name) for field in fields(BaselineRunOptions)
+              if field.name not in {"inspection", "build", "router", "workers", "finalise"}}
+    values["required_extra_paths"] = list(options.required_extra_paths)
+    values["agents"] = dict(inspection=settings(options.inspection, "inspect_environment"),
+        build=settings(options.build, "build_environment"), router=settings(options.router, "route"),
+        workers={role: settings(value, role) for role, value in options.workers.items()},
+        finalise=settings(options.finalise, "finalise"))
+    return values

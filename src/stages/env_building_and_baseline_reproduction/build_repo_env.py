@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager, nullcontext
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import math
 from pathlib import Path
@@ -25,6 +25,7 @@ import time
 from typing import Any, Literal, cast
 
 from src.agents import env_building_and_baseline_reproduction as agents
+from src.config.baseline_options import EnvironmentAgentOptions as EnvironmentAgentOptions
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import (
     EnvBuildResult, RepositoryBuildRecord, WorkflowEnvBuildResult, WorkflowEnvReadinessAssessment,
 )
@@ -54,27 +55,6 @@ from .stage_records import (
     reject_escaping_links, repository_access, require_separate,
     workspace_exclusive, workspace_session, write_json,
 )
-
-
-@dataclass(frozen=True)
-class EnvironmentAgentOptions:
-    """Already-resolved call settings; stage does not load config."""
-    timeout_s: float
-    model: str | None = "gpt-6-sol"
-    reasoning_effort: agents.ReasoningEffort | None = None  # Use role default.
-    web_search: agents.WebSearch = "disabled"
-    profile: str | None = None
-    codex_bin: str = "codex"
-    env: Mapping[str, str] | None = field(default=None, repr=False)
-
-    def arguments(self, role: str) -> dict[str, Any]:
-        if (isinstance(self.timeout_s, bool) or not isinstance(self.timeout_s, (int, float))
-                or not math.isfinite(self.timeout_s) or self.timeout_s <= 0):
-            raise ValueError("Agent timeout_s must be finite and positive.")
-        return dict(timeout_s=self.timeout_s, model=self.model,
-                    reasoning_effort=self.reasoning_effort or agents.DEFAULT_AGENT_REASONING_EFFORT[role],
-                    web_search=self.web_search, profile=self.profile, codex_bin=self.codex_bin,
-                    env=None if self.env is None else dict(self.env))
 
 
 @dataclass(frozen=True)
