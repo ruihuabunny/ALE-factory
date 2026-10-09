@@ -720,6 +720,63 @@ def validate_attempt_context(
                             reference_criteria_refs=reference_criteria_refs)
 
 
+def validate_attempt_output_state_binding(
+    original: BaselineReproductionAttemptResult,
+    assembled: BaselineReproductionAttemptResult,
+) -> None:
+    """Allow stage to fill only the call's terminal checkpoint and repo selectors.
+
+    The raw agent output predates post-call capture. Null output references may
+    therefore be filled from one actual whole-workspace checkpoint. Existing
+    non-null declarations must agree; identity, input state, environments, gaps,
+    observations and every nested execution/evaluation/artifact stay unchanged.
+    This is a transformation check, not acceptance or proof of saved state bytes.
+    Invalid scientific candidates can still be retained for repair.
+    """
+    before = original.model_dump(mode="json")
+    after = assembled.model_dump(mode="json")
+    if before == after:
+        return
+    workspace, state = assembled.workspace, assembled.output_state_ref
+    if workspace is None or state is None:
+        raise ValueError("attempt.output_state_binding: binding requires a workspace and an actual terminal checkpoint")
+    catalog = validate_workspace(workspace)
+    validate_state_owner(state, workspace, "attempt.output_state_ref")
+    require(original.output_state_ref is None or original.output_state_ref == assembled.output_state_ref,
+            "attempt.output_state_ref", "cannot replace an existing agent checkpoint declaration")
+    old_rows, new_rows = original.repository_states, assembled.repository_states
+    require(len(old_rows) == len(new_rows), "attempt.repository_states", "binding cannot change the repo catalog")
+    ids = [row.repository.repo_id for row in new_rows]
+    unique(ids, "attempt.repository_states.repo_id")
+    require(set(ids) == set(catalog), "attempt.repository_states", "binding must retain every registered repo")
+    before["output_state_ref"] = after["output_state_ref"]
+    for number, (old, new) in enumerate(zip(old_rows, new_rows)):
+        label = f"attempt.repository_states[{number}].output_state_ref"
+        require(repository_data(new.repository) == repository_data(catalog[new.repository.repo_id]),
+                label, "repository differs from the registered workspace")
+        require(old.output_state_ref is None or old.output_state_ref == new.output_state_ref,
+                label, "cannot replace an existing agent repo checkpoint declaration")
+        validate_repo_state(new.output_state_ref, workspace, new.repository.repo_id, label,
+                            checkpoint=state, match_checkpoint=True)
+        require(new.output_state_ref is not None, label, "terminal binding must cover every repo selector")
+        before["repository_states"][number]["output_state_ref"] = after["repository_states"][number]["output_state_ref"]
+    require(before == after, "attempt.output_state_binding",
+            "stage may fill only root/repo output_state_ref; all other agent content must remain unchanged")
+
+
+def validate_attempt_runtime_binding(
+    result: BaselineReproductionAttemptResult, record: ReproductionAttemptRecord,
+    *, workspace: WorkspaceRef | None,
+) -> None:
+    """Strictly bind an assembled result to stage facts, never the raw candidate."""
+    for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id",
+                "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref"):
+        require(getattr(result, key) == getattr(record, key), "attempt.runtime_binding." + key,
+                "assembled result differs from its runtime record")
+    require(result.workspace == workspace, "attempt.runtime_binding.workspace",
+            "assembled result differs from the registered workspace")
+
+
 def validate_history_attempt(
     result: BaselineReproductionAttemptResult, record: ReproductionAttemptRecord,
     history: BaselineReproductionHistoryContext, context: ReproductionContext, *,
@@ -730,7 +787,8 @@ def validate_history_attempt(
 
     The record is runtime-owned. A needs_revision/unavailable candidate may have
     wrong identity, references or result semantics; retain it unchanged. The
-    document gate separately proves that it is the original stored candidate.
+    document gate separately verifies the stored candidate and any stage-only
+    terminal binding against its immutable raw output.
     Historical requests, when available, are that attempt's requests, never the
     current worker selection. Without one, only the declared historical scope
     and the fixed stage criterion mapping can be checked.
@@ -739,10 +797,7 @@ def validate_history_attempt(
         return
     require(record.result_ref is not None and record.validation_ref is not None,
             "history.records", "valid requires a saved result and validation record")
-    for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id",
-                "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref"):
-        require(getattr(result, key) == getattr(record, key), "history.inline_result." + key,
-                "validated result differs from its runtime record")
+    validate_attempt_runtime_binding(result, record, workspace=history.resume.workspace)
     selected = [item.sequence_id for item in result.sequences]
     if request is not None:
         for key in ("input_id", "attempt_id", "attempt_index"):

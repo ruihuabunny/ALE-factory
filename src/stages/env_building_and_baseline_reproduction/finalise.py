@@ -59,9 +59,8 @@ from src.contracts.validation.env_building_and_baseline_reproduction.repository_
 from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import resolve_pointer, validate_attempt_context
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     make_finalisation_output_check, make_output_validator, make_reproduction_output_check,
-    prepare_finalisation_call, read_verified,
+    prepare_finalisation_call, read_verified, validate_saved_attempt_result,
 )
-from src.contracts.validation.env_building_and_baseline_reproduction.semantics import validate_output_bindings
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
 from .registry import (
     RegistryConflictError, RegistryPendingAttemptError, load_registry, read_attempt_history,
@@ -274,9 +273,7 @@ def _build_record_catalog(inputs: _Inputs, terminal_ref: DocumentRef, reader: Do
             continue
         try:
             request = resolve_pointer(_document(record.input_ref, reader), inputs.pointers[record.attempt_id], "worker request")
-            validate_output_bindings(candidate, json_value({key: getattr(record, key) for key in (
-                "stage_input_id", "reproduction_id", "attempt_id", "input_id", "attempt_index",
-                "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref")}))
+            validate_saved_attempt_result(candidate, record, workspace=inputs.build.workspace, read_document=reader)
             validate_attempt_context(candidate, inputs.context, stage_input_id=inputs.fixed["stage_input_id"],
                 reproduction_id=inputs.fixed["reproduction_id"], context_ref=context_ref, env_build_ref=build_ref,
                 sequence_ids=request["sequence_ids"], reference_criteria_refs=inputs.fixed["reference_criteria_refs"])

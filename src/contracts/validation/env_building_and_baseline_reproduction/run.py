@@ -39,7 +39,7 @@ from .result_semantics import (
     require, resolve_pointer, validate_attempt_history, validate_build_context,
     validate_context, validate_context_projection, validate_history,
     validate_history_attempt, validate_result_context, validate_result_semantics,
-    validate_routing_context,
+    validate_routing_context, validate_attempt_output_state_binding, validate_attempt_runtime_binding,
 )
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
 from ...models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState, RepositoryResumeState
@@ -63,6 +63,31 @@ from .environment_preparation import (
     validate_workspace_fork, validate_collection_handoff, prepare_environment_verification,
     validate_environment_verification,
 )
+
+
+def validate_saved_attempt_result(
+    result: BaselineReproductionAttemptResult, record: ReproductionAttemptRecord,
+    *, workspace: WorkspaceRef | None, read_document: DocumentReader,
+) -> None:
+    """Verify an accepted assembled result, its raw provenance and stage facts.
+
+    The original and assembled files may differ only in post-call output-state
+    bindings. This never repairs a candidate, changes acceptance or saves files.
+    Rejected candidates are retained by callers without applying this gate.
+    Older records without raw bytes remain readable; a saved raw reference is
+    always verified, including when it names the result document itself.
+    Context/scientific and manifest checks remain required at the caller.
+    """
+    require(record.result_ref is not None and record.validation_ref is not None,
+            "attempt.record", "accepted output needs saved result and validation references")
+    validate_attempt_runtime_binding(result, record, workspace=workspace)
+    result_ref = cast(DocumentRef, record.result_ref)
+    stored = BaselineReproductionAttemptResult.model_validate(strict_json_loads(read_verified(result_ref, read_document)))
+    require(stored == result, "attempt.result_ref", "result differs from its saved bytes")
+    if record.raw_output_ref is not None and record.raw_output_ref != result_ref:
+        original = BaselineReproductionAttemptResult.model_validate(
+            strict_json_loads(read_verified(record.raw_output_ref, read_document)))
+        validate_attempt_output_state_binding(original, result)
 
 
 def validate_environment_catalog(
@@ -558,6 +583,8 @@ def validate_baseline_documents(
         validate_history_attempt(saved, record, history, context,
             reference_criteria_refs=stage_input["reference_criteria_refs"], request=request)
         if record.contract_status == "valid":
+            validate_saved_attempt_result(saved, record, workspace=history.resume.workspace,
+                                          read_document=read_document)
             validate_reproduction_repositories(saved, build, context,
                 sequence_ids=[item.sequence_id for item in saved.sequences], attempt_records=records)
     result_refs = {(record.result_ref.ref, record.result_ref.sha256)
@@ -832,7 +859,7 @@ __all__ = [
     "validate_environment_scope", "validate_environment_workspace", "validate_github_source",
     "validate_workspace_fork", "validate_collection_handoff", "prepare_environment_verification",
     "validate_environment_verification",
-    "validate_environment_catalog", "validate_reproduction_context_projection",
+    "validate_environment_catalog", "validate_reproduction_context_projection", "validate_saved_attempt_result",
     "WorkerAction", "json_value", "validate_call_files", "prepare_inspection_call",
     "prepare_build_call", "prepare_worker_call", "prepare_routing_call",
     "prepare_finalisation_call", "make_routing_output_check", "make_output_validator",

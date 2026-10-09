@@ -32,7 +32,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_hi
 )
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
-from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
+from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
     DocumentReader, contract_data, json_value, strict_json_loads,
 )
@@ -40,17 +40,16 @@ from src.contracts.validation.env_building_and_baseline_reproduction.repository_
     normalize_environment, validate_attempt_repository_records,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import (
-    resolve_pointer, validate_attempt_context,
+    resolve_pointer, validate_attempt_context, validate_attempt_output_state_binding,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
-    read_verified, validate_manifest_references,
+    read_verified, validate_manifest_references, validate_saved_attempt_result, validate_workspace_state,
 )
-from src.contracts.validation.env_building_and_baseline_reproduction.semantics import validate_output_bindings
 from .connect_reproduction_history_context import connect_reproduction_history_context
 from .registry import (
     RegistryIntegrityError, RegistryPendingAttemptError, read_attempt_history, read_registry,
 )
-from .stage_records import record_lock, write_bytes
+from .stage_records import record_lock, write_bytes, write_json
 
 
 RUNS_ROOT = Path(__file__).resolve().parents[3] / "runs"
@@ -60,14 +59,17 @@ RUNS_ROOT = Path(__file__).resolve().parents[3] / "runs"
 class SavedAttemptOutput:
     """Saved references, not an acceptance decision or an agent contract.
 
-    candidate_result_ref is the same original document as raw_output_ref when
-    structural parsing succeeds. Parsing errors point to saved detailed reports.
-    Callers must not mutate the referenced models after construction.
+    Initially candidate_result_ref names raw_output_ref when parsing succeeds.
+    bind_attempt_output_state may publish a separate candidate, with an immutable
+    binding receipt; raw bytes remain unchanged. Neither operation accepts the
+    candidate. Parsing errors point to saved detailed reports. Callers must not
+    mutate the referenced models after construction.
     """
 
     raw_output_ref: DocumentRef | None
     candidate_result_ref: DocumentRef | None
     parse_diagnostics: tuple[ReproductionAttemptDiagnostic, ...]
+    binding_ref: DocumentRef | None = None
 
 
 def _reference(value: DocumentRef | dict[str, Any]) -> DocumentRef:
@@ -95,6 +97,18 @@ def _inputs(snapshot: dict[str, Any], reader: DocumentReader):
     return registration, fixed, context, build, workspace
 
 
+def _new_output_directory(output_dir: Path) -> Path:
+    directory = Path(output_dir)
+    if (not directory.is_absolute() or directory.anchor != "/" or ".." in directory.parts
+            or "\0" in str(directory) or directory == RUNS_ROOT
+            or not directory.is_relative_to(RUNS_ROOT)):
+        raise ValueError(f"output_dir must be an absolute child of {RUNS_ROOT} without '..'.")
+    with record_lock(directory.parent) as parent_fd:
+        os.mkdir(directory.name, mode=0o700, dir_fd=parent_fd)
+        os.fsync(parent_fd)
+    return directory
+
+
 def save_attempt_output(
     *,
     output_dir: Path,
@@ -114,14 +128,7 @@ def save_attempt_output(
     """
     if raw_output is not None and not isinstance(raw_output, bytes):
         raise TypeError("raw_output must be immutable bytes or None.")
-    directory = Path(output_dir)
-    if (not directory.is_absolute() or directory.anchor != "/" or ".." in directory.parts
-            or "\0" in str(directory) or directory == RUNS_ROOT
-            or not directory.is_relative_to(RUNS_ROOT)):
-        raise ValueError(f"output_dir must be an absolute child of {RUNS_ROOT} without '..'.")
-    with record_lock(directory.parent) as parent_fd:
-        os.mkdir(directory.name, mode=0o700, dir_fd=parent_fd)
-        os.fsync(parent_fd)
+    directory = _new_output_directory(output_dir)
     if raw_output is None:
         return SavedAttemptOutput(None, None, ())
     reference = write_bytes(directory / "raw_output.json", raw_output, record_root=directory)
@@ -158,11 +165,9 @@ def _saved_candidate(saved: SavedAttemptOutput, reader: DocumentReader):
     if any(item.category != "structure" for item in diagnostics):
         raise ValueError("parse_diagnostics must contain structural diagnostics only.")
     if raw_ref is None:
-        if candidate_ref is not None or diagnostics:
+        if candidate_ref is not None or diagnostics or saved.binding_ref is not None:
             raise ValueError("Missing raw output cannot have a candidate or parsing diagnostics.")
         return raw_ref, candidate_ref, diagnostics, None
-    if candidate_ref is not None and candidate_ref != raw_ref:
-        raise ValueError("Candidate must reference the exact original output document.")
     raw = read_verified(raw_ref, reader)  # Read errors are not parse failures.
     try:
         candidate = BaselineReproductionAttemptResult.model_validate(strict_json_loads(raw))
@@ -173,7 +178,60 @@ def _saved_candidate(saved: SavedAttemptOutput, reader: DocumentReader):
     else:
         if candidate_ref is None or diagnostics:
             raise ValueError("Parseable output must retain its candidate, without parsing-error diagnostics.")
+        if candidate_ref != raw_ref:
+            assembled = BaselineReproductionAttemptResult.model_validate(
+                strict_json_loads(read_verified(candidate_ref, reader)))
+            validate_attempt_output_state_binding(candidate, assembled)
+            candidate = assembled
+    if saved.binding_ref is not None:
+        if candidate is None or candidate_ref is None:
+            raise ValueError("A terminal binding receipt requires a parseable candidate.")
+        expected = json_value(dict(schema_version="1", kind="attempt_output_state_binding",
+            raw_output_ref=raw_ref, result_ref=candidate_ref, output_state_ref=candidate.output_state_ref))
+        if _document(saved.binding_ref, reader) != expected:
+            raise ValueError("Terminal binding receipt differs from the saved raw/candidate/state references.")
     return raw_ref, candidate_ref, diagnostics, candidate
+
+
+def bind_attempt_output_state(
+    saved_output: SavedAttemptOutput, *, workspace: WorkspaceRef,
+    output_state_ref: WorkspaceStateRef, output_dir: Path,
+    read_document: DocumentReader,
+) -> SavedAttemptOutput:
+    """Bind an already captured call endpoint; preserve the raw agent document.
+
+    Call only after writers have stopped and stage has published the actual
+    terminal checkpoint. This does not capture state or infer process completion.
+    Only root/per-repo output_state_ref may be filled. Existing declarations,
+    environments, capture gaps and all nested scientific records are preserved;
+    a conflicting non-null declaration raises and leaves the raw file intact.
+
+    output_dir is NEW under runs with an existing parent. The binding receipt can
+    be referenced by the caller's validation report. The returned candidate still
+    needs the complete context/material/runtime checks before contract_status can
+    be valid. Keep using the original saved_output if assembly is rejected.
+    """
+    raw_ref, _, diagnostics, candidate = _saved_candidate(saved_output, read_document)
+    if candidate is None or raw_ref is None:
+        raise ValueError("Terminal state binding requires a parseable saved agent candidate.")
+    owner = WorkspaceRef.model_validate(contract_data(WorkspaceRef, workspace))
+    state = WorkspaceStateRef.model_validate(contract_data(WorkspaceStateRef, output_state_ref))
+    if candidate.workspace != owner:
+        raise ValueError("Candidate workspace differs from the stage's registered workspace.")
+    validate_workspace_state(state, workspace=owner, read_document=read_document)
+    body = candidate.model_dump(mode="json")
+    body["output_state_ref"] = state.model_dump(mode="json")
+    for row, original in zip(body["repository_states"], candidate.repository_states):
+        row["output_state_ref"] = RepositoryStateRef(
+            workspace_state_ref=state, repo_id=original.repository.repo_id).model_dump(mode="json")
+    assembled = BaselineReproductionAttemptResult.model_validate(body)
+    validate_attempt_output_state_binding(candidate, assembled)
+    directory = _new_output_directory(output_dir)
+    result_ref = write_json(directory / "assembled_result.json", assembled, record_root=directory)
+    binding_ref = write_json(directory / "state_binding.json", dict(schema_version="1",
+        kind="attempt_output_state_binding", raw_output_ref=raw_ref, result_ref=result_ref,
+        output_state_ref=state), record_root=directory)
+    return SavedAttemptOutput(raw_ref, result_ref, tuple(diagnostics), binding_ref)
 
 
 def build_attempt_record(
@@ -194,9 +252,11 @@ def build_attempt_record(
     """Build a detached ended record for the one pending worker reservation.
 
     Identities come from registry/request bytes. Actual states, all fixed repos,
-    environments and capture gaps come from the caller. Rejected candidates and
-    their incorrect declarations remain unchanged. Semantic validators stay in
-    contracts.validation; only accepted candidates receive those checks here.
+    environments and capture gaps come from the caller. Bind a post-call terminal
+    capture with bind_attempt_output_state before accepting a raw null endpoint.
+    Rejected candidates and their incorrect declarations remain unchanged.
+    Validators stay in contracts.validation; only accepted candidates receive
+    those checks here.
 
     Supply actual configured validation status/report and saved diagnostics,
     including the concrete cause of CodexRunError, not just 'invalid_output'.
@@ -226,11 +286,7 @@ def build_attempt_record(
     if record.contract_status == "valid":
         if candidate is None or record.validation_ref is None:
             raise ValueError("A valid record requires a parseable candidate and a saved validation report.")
-        bindings = {key: getattr(record, key) for key in (
-            "stage_input_id", "reproduction_id", "attempt_id", "input_id", "attempt_index",
-            "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref",
-        )}
-        validate_output_bindings(candidate, json_value(dict(bindings, workspace=workspace)))
+        validate_saved_attempt_result(candidate, record, workspace=workspace, read_document=read_document)
         validate_attempt_context(candidate, context, stage_input_id=record.stage_input_id,
             reproduction_id=record.reproduction_id, context_ref=_reference(fixed["context_ref"]),
             env_build_ref=_reference(fixed["env_build_ref"]), sequence_ids=request["sequence_ids"],
@@ -297,4 +353,5 @@ def prepare_attempt_history(
     )
 
 
-__all__ = ["SavedAttemptOutput", "save_attempt_output", "build_attempt_record", "prepare_attempt_history"]
+__all__ = ["SavedAttemptOutput", "save_attempt_output", "bind_attempt_output_state",
+           "build_attempt_record", "prepare_attempt_history"]
