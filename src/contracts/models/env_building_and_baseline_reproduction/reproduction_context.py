@@ -58,12 +58,16 @@ Artifact.intended_exposure 描述最终任务的可见性意图，不限制工�
 9. context 的 sequence/plan completion 条件保持上游含义，不自动降级。
    baseline 的局部复现成功、checker 自检、最终任务隔离分别记录在后续
    结果 contract；只有完成所有适用义务才能给相应整体完成结论。
-10. EnvBuildResult、WorkspaceRef/StateRef 和执行预算由外层输入提供。
+10. workflow、repositories 和 sequence_repository_bindings 由调用方从固定
+    workflow 定义冻结，明确所有 repo 来源、工作区内路径及多论文关系。
+    它们不是 agent 推断的依赖，也不能把 source 的单个来源三元组当作完整目录。
+    EnvBuildResult、WorkspaceRef/StateRef 和执行预算由外层输入提供。
     环境步骤的复用需要真实状态、产物和检查证据绑定，不在本 context
     中改写为 pass。source.snapshot_ref 是只读来源，不是执行写入目标。
 
-schema_version=0.2 要求上述来源与证据关联显式存在。旧 0.1 context 必须
-从固定报告重新投影，不能补空数组后声称已恢复多论文关联。
+schema_version=0.3 要求 workflow、完整 repo 目录及 sequence 绑定显式存在，
+并保留 0.2 的多论文来源与证据关联。旧版本必须按固定报告和调用方提供的
+完整 workflow 定义迁移，不能补空数组或凭单个来源推断其他 repo。
 
 以下新定义只要求字段及基本类型；上述引用闭包、值保真、来源一致性、
 依赖完整性和完成范围由后续独立 validation/stage 实现。
@@ -103,10 +107,17 @@ from ..reproducibility_analysis.milestone import MilestoneInput
 from ..reproducibility_analysis.protocol import ProtocolAssumption, ProtocolParameter
 from ..reproducibility_analysis.sequence import SequenceGroup
 from ..reproducibility_analysis.target import ClaimRef
+from ..workspace import WorkflowRef
+from .env_inspection import EnvRepositoryRef, SequenceRepositoryBinding
 
 
 class ReproductionContextSource(ContractModel):
-    """由 stage 从固定报告提取的身份和原始范围，不由模型重新推断。"""
+    """固定上游报告及计划的来源，不表示 workflow 只有一个执行 repo。
+
+    source_id/commit_sha/snapshot_ref 保留报告的原始 provenance；实际全部
+    执行 repo 由 ReproductionContext.repositories 绑定，不能强制每个 repo
+    都匹配此三元组。跨独立报告的计划合并不由此 contract 隐式完成。
+    """
 
     report_ref: DocumentRef = Field(description="完整 ReproducibilityReport 的可解析位置与实际字节 SHA-256。")
     report_id: NonEmptyStr
@@ -114,7 +125,7 @@ class ReproductionContextSource(ContractModel):
     triage_context_ref: DocumentRef = Field(description="原 report.context_ref；按需取得上游论文/组件/数据集定义，不把局部 ID 当全局身份。")
     input_id: NonEmptyStr = Field(description="上游 report.input.input_id；不是新 baseline 调用的 input_id。")
     plan_id: NonEmptyStr = Field(description="上游 report.analysis.plan.plan_id；与 report_ref 共同绑定该计划版本。")
-    source_id: NonEmptyStr = Field(description="原稳定仓库 source_id（如 github:<repository ID>），与 commit/snapshot 和上游报告共同限定 workflow/paper/dataset 的命名空间。")
+    source_id: NonEmptyStr = Field(description="上游报告原始来源的稳定 source_id，保留 provenance；不是 workspace 身份，也不替代完整 repositories 目录。")
     commit_sha: GitCommitSha
     snapshot_ref: NonEmptyStr = Field(description="固定原源码快照的只读来源；baseline 在外层指定的 workspace 执行。")
     scope: TriageScope = Field(description="原 report.input.scope，保留 workflow、全部论文/数据集及范围说明。")
@@ -272,7 +283,10 @@ class ReproductionContext(ContractModel):
     verifier 完成哪些自检与参考复现结论相互区分，不自动修改原完成条件。
     """
 
-    schema_version: Literal["0.2"] = "0.2"
+    schema_version: Literal["0.3"] = "0.3"
+    workflow: WorkflowRef = Field(description="本次执行唯一绑定的固定 workflow 定义及全部论文范围；与 workspace、inspection、build 沿用同一绑定。")
+    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="该 workflow 完整的固定 repo 目录，含各自源码版本、repo_path 和多论文绑定；辅助 repo 可无论文归属。")
+    sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="完整覆盖所选 sequence 的 repo 绑定，可一条 sequence 使用多个 repo，也可多个 sequence 共享 repo；不从 source 的单个三元组推断。")
     source: ReproductionContextSource
     objective: NonEmptyStr = Field(description="原 plan.objective；当前实际执行范围由 sequences 明确。")
     planning_coverage: CheckStatus = Field(description="原 analysis.coverage.status；静态规划覆盖，不是执行就绪或复现结论。")
@@ -297,3 +311,4 @@ __all__ = [
     "ReproductionMilestoneContext", "ReproductionSequenceContext",
     "ReproductionIssueContext", "ReproductionContext",
 ]
+

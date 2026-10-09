@@ -13,7 +13,7 @@ changes 承接。执行记录关联 input/output_state_ref；本 manifest 不反
 后续 validator/runtime 应核验：
 1. (workspace_id, state_id) 与 WorkspaceStateRef 一致；manifest_sha256 由
    外层引用绑定本文件的最终字节，本文件不包含自己的哈希或自己的 StateRef。
-2. workspace_id 解析到已登记 WorkspaceRef；source_* 和创建时 parent_state_ref
+2. workspace_id 解析到已登记 WorkspaceRef；workflow、完整 repo 目录和创建时 parent_state_ref
    沿用该登记，不因新 HEAD 或连续执行而改写，也不以 fork 替代原始来源。
 3. 采集期间暂停该 workspace 的写入者；材料固定后再发布 manifest 与状态引用。
    captured_at 来自 runtime；仅记录时间或 Git HEAD 不证明已完成一致采集。
@@ -23,7 +23,7 @@ changes 承接。执行记录关联 input/output_state_ref；本 manifest 不反
    仅目录根 root_path='.' 表示 workspace 根。验证重名、祖先冲突、链接越界
    和实际文件类型；路径字符串与 content hash 本身不建立文件系统隔离。
 6. null / [] 不自动表示完整、可恢复或环境 ready；应保留已知采集缺口。
-   同一 HEAD 可以对应不同环境/产物状态，不能用 HEAD 代替 state_id。
+   同一 HEAD 可以对应不同环境/产物状态，不能用任一 repo 的 HEAD 代替整体 state_id。
 
 这是一份已捕获材料的记录，不是进程、容器或整台机器的快照。schema 通过
 只说明结构可解析；恢复及实验复现是否成功仍需真实执行和独立核验。
@@ -80,7 +80,7 @@ class DirectoryManifest(ContractModel):
 
     root_path 相对于对应 workspace 根，entries.path 相对于 root_path。
     用作 WorkspaceStateManifest.files_manifest_ref 时 root_path 必须为 '.'，
-    因而 entries.path 直接表示 workspace 相对路径，如 repo/check_result.py
+    因而 entries.path 直接表示 workspace 相对路径，如 repos/repo_a/check_result.py
     或 outputs/metrics.json。用作目录产物时可设 root_path='outputs'。
 
     entries 精确描述已捕获集合；不承诺列出该目录全部文件。未列出的路径
@@ -113,7 +113,7 @@ class GitHistoryRef(ContractModel):
     带外部前置对象依赖的增量 bundle，避免增加依赖链 contract。
 
     不保证包含所有分支/reflog、索引或工作区文件。submodule 的独立对象库、
-    LFS 实体和外部数据不因主仓库历史存在而自动可用；需另存材料或记录缺口。
+    LFS 实体和外部数据不因当前 repo 历史存在而自动可用；需另存材料或记录缺口。
     历史引用由 runtime 登记并核验，agent 不生成虚构的仓库、ref 或 bundle。
     """
 
@@ -124,7 +124,7 @@ class GitHistoryRef(ContractModel):
 
 
 class GitIgnoreSource(ContractModel):
-    """采集文件分类时实际生效的一份忽略规则及其原始字节。
+    """采集当前 repo 文件分类时实际生效的一份忽略规则及其原始字节。
 
     gitignore 的 location 是 repo 相对路径（含各层 .gitignore）；其他类型
     保存实际配置来源/命令参数位置。content_ref 固定实际规则字节，保留顺序、
@@ -140,7 +140,7 @@ class GitIgnoreSource(ContractModel):
 
 
 class GitFileInventory(ContractModel):
-    """runtime 在同一次状态采集中取得的主仓库文件分类清单。
+    """runtime 在同一次状态采集中取得的当前 repo 文件分类清单。
 
     所有 paths 使用 repo 相对路径，逐文件记录，不用折叠目录冒充完整枚举。
     untracked_paths 专指未被忽略的未跟踪文件；ignored_paths 为被忽略的
@@ -159,7 +159,7 @@ class GitFileInventory(ContractModel):
     可与这两类路径重叠：Git patch 删除 tracked 版本，额外材料恢复现存版本。
     它不表示对应磁盘路径必定不存在，也不代替额外文件的 WorkspacePathDeletion。
 
-    complete 指该主仓库范围的分类与规则来源已完整采集，capture_gaps=[]；
+    complete 指当前 repo 范围的分类与规则来源已完整采集，capture_gaps=[]；
     partial/unknown 必须有缺口，unknown 的路径及规则列表为空。已取得的分类
     使用 evidence_ref 保留原始机器输出、命令/cwd/退出信息；扫描工具的执行
     记录不得反向嵌入当前 state hash。完整分类不等于所有内容已备份。
@@ -175,9 +175,9 @@ class GitFileInventory(ContractModel):
 
 
 class GitStateManifest(ContractModel):
-    """主仓库在采集时的 HEAD、已跟踪内容差异及真实历史引用。
+    """当前 repo 在采集时的 HEAD、已跟踪内容差异及真实历史引用。
 
-    head_commit_sha 是当前 HEAD；原始 source_commit_sha 仍在 WorkspaceRef。
+    head_commit_sha 是当前 HEAD；原始 commit_sha 仍在 WorkspaceRef.repositories 的对应 repo 登记。
     diff_ref 以该 HEAD 为基准保存已跟踪文件最终工作区内容的可应用 patch，
     包含新增到索引的文件、修改、删除、类型/执行位变化及二进制改动；须关闭
     external diff/textconv，不能把人读摘要当恢复 patch。它不保存暂存区与
@@ -191,14 +191,14 @@ class GitStateManifest(ContractModel):
 
     未跟踪/被忽略的新代码与必要输出通过 files_manifest_ref 保存，不能仅
     凭 clean 宣称整个 workspace 无变化。该附加清单不得静默覆盖 HEAD+patch
-    已定义的主仓库内容；交集与内容一致性由 validator 核验。
+    已定义的当前 repo 内容；交集与内容一致性由 validator 核验。
     Git filters、submodule、LFS 或其他机制影响恢复时，需额外材料或明确缺口。
     """
 
-    repo_path: ManifestPath = Field(description="主 Git 仓库相对于 workspace 根的路径，如 repo；不等同于 WorkspaceRef.workspace_ref。")
+    repo_path: ManifestPath = Field(description="当前 Git 仓库相对于 workspace 根的路径，如 repos/repo_a；必须匹配所属 repo_id 的登记路径，不等同于 workspace 根。")
     head_commit_sha: GitCommitSha = Field(description="runtime 实际观察的当前完整 HEAD SHA；不改写原始来源 SHA。")
     history: GitHistoryRef | None = Field(description="已保留的 Git 对象和历史；未形成真实引用时 null，并在状态 capture_gaps 说明。")
-    tracked_changes: Literal["clean", "modified", "unknown"] = Field(description="主仓库已跟踪工作区内容相对于所记录 HEAD 的采集状态，不包含未跟踪文件/环境。")
+    tracked_changes: Literal["clean", "modified", "unknown"] = Field(description="当前 repo 已跟踪工作区内容相对于所记录 HEAD 的采集状态，不包含未跟踪文件/环境。")
     diff_ref: DocumentRef | None = Field(description="以 head_commit_sha 为基准的固定可应用 patch 及字节哈希；null 的含义由 tracked_changes 与 capture_gaps 限定。")
     file_inventory: GitFileInventory | None = Field(description="实际 untracked/ignored/删除项及 ignore 规则清单；未采集时 null，在状态 capture_gaps 说明。")
 
@@ -219,41 +219,48 @@ class WorkspacePathDeletion(ContractModel):
     evidence_ref: DocumentRef
 
 
-class WorkspaceStateManifest(ContractModel):
-    """绑定一次已采集 workspace 状态的最小材料索引。
+class RepositoryStateManifest(ContractModel):
+    """整体 workspace 状态中的一个登记 repo；即使准备失败也保留条目。
 
-    被 WorkspaceStateRef.manifest_ref / manifest_sha256 引用；state_id 由
-    runtime 分配，新状态使用新 ID，旧 manifest 不覆盖。workspace_id 解析
-    到稳定 WorkspaceRef，跨轮执行继续使用同一 workspace 身份。
-
-    git=null 表示 Git 状态尚未采集成功；files_manifest_ref=null 表示没有
-    附加已保存清单；environment_manifest_ref=null 表示未保存环境清单。
-    未知/失败的采集和影响任务恢复的未保存材料必须进入 capture_gaps。
-    不要求把整个虚拟环境复制进产物；环境 manifest 可引用实际依赖清单、
-    运行入口和重建配方，并明确未采集部分。重建成功仍由执行记录证明。
-
-    environment_manifest_ref 指向原始环境材料清单，不能指向反向包含本状态
-    的 EnvBuildResult / attempt result。文件清单同样不能包含本 manifest
-    或反向包含本状态 hash 的报告。原始 stdout/stderr 等无回指材料可保存。
-    命令、bug report 和修复前后对应关系由现有执行/诊断记录引用本状态。
-
-    capture_gaps=[] 仅表示在已声明范围内无已知采集缺口；不代表全盘备份、
-    完整可恢复、环境 ready 或实验通过。恢复前仍核验所有实际材料和依赖。
+    repo_id 在同一 WorkspaceStateManifest.repositories 中唯一，按外层
+    workspace_id 对应 WorkspaceRef 的完整目录解析来源版本和 repo_path。
+    git.repo_path 必须匹配该登记，history、patch、ignore 规则不能串 repo。
+    环境 manifest 属于当前 repo 的 .venv/运行环境，不是共享安装环境。
+    额外文件统一进入外层 files_manifest_ref，以完整 workspace 相对路径消歧。
     """
 
-    schema_version: Literal["0.2"] = "0.2"
-    workspace_id: NonEmptyStr = Field(description="实际登记 WorkspaceRef.workspace_id，与外层 WorkspaceStateRef 一致。")
-    state_id: NonEmptyStr = Field(description="本工作区内唯一且不可覆盖的状态 ID，与外层 WorkspaceStateRef 一致。")
-    captured_at: AwareDatetime = Field(description="runtime 实际采集状态的带时区时间；不由 agent 估计。")
-    git: GitStateManifest | None = Field(description="实际主仓库代码状态；无法可靠采集时 null 并保留缺口。")
-    files_manifest_ref: DocumentRef | None = Field(description="额外保存文件的固定 DirectoryManifest，其 root_path='.'；未形成清单时 null。")
-    environment_manifest_ref: DocumentRef | None = Field(description="实际环境材料清单及字节哈希；未保存时 null，不代表环境不存在或已经 ready。")
-    deleted_paths: list[WorkspacePathDeletion] = Field(description="额外文件/目录的已证实终态删除；与 tracked diff 删除分开，未确认不登记，实际无此类记录时 []。")
-    capture_gaps: list[NonEmptyStr] = Field(description="状态采集范围中的已知缺失、排除与恢复限制，包括引用的目录/环境清单中影响恢复的缺口。")
+    repo_id: NonEmptyStr
+    git: GitStateManifest | None = Field(description="该 repo 实际 Git 状态；未 clone 或采集失败时 null，并明确 capture_gaps。")
+    environment_manifest_ref: DocumentRef | None = Field(description="该 repo 实际保存的环境材料清单及哈希；未取得时 null，不代表 ready；不反向引用包含本状态的结果。")
+    capture_gaps: list[NonEmptyStr] = Field(description="该 repo 的 Git、环境或必要材料采集缺口；缺失 repo 仍保留条目和原因。")
+
+
+class WorkspaceStateManifest(ContractModel):
+    """一次整体 workflow workspace 采集，包含全部 repo 和共享材料。
+
+    repositories 必须恰好覆盖 WorkspaceRef.repositories，不因 clone/采集
+    失败遗漏 repo。各 repo 的 HEAD、历史、patch、ignore、环境分别保存；
+    共享文件和各 repo 额外文件由同一 files_manifest_ref 以 workspace 相对
+    路径绑定。未改变 repo 的材料可复用，但整体修改产生新的 state_id。
+
+    runtime 必须在一致采集边界暂停或协调全部相关写入者；不能把不同时间
+    的局部观察直接拼成同一时刻完整状态。局部或失败采集如实保留缺口。
+    manifest 不含自身 hash，也不引用反向含本状态 hash 的结果/报告。
+    capture_gaps=[] 不证明全盘备份、可恢复、环境 ready 或科学验收通过。
+    """
+
+    schema_version: Literal["0.3"] = "0.3"
+    workspace_id: NonEmptyStr = Field(description="实际登记的共享 workflow workspace ID，与外层引用一致。")
+    state_id: NonEmptyStr = Field(description="整个 workspace 的本次固定状态 ID，旧 manifest 不覆盖。")
+    captured_at: AwareDatetime = Field(description="runtime 完成本次一致采集的带时区时间；不由 agent 估计。")
+    repositories: list[RepositoryStateManifest] = Field(min_length=1, description="所有登记 repo 的状态条目；repo_id 唯一并完整覆盖目录，未取得材料也保留缺口条目。")
+    files_manifest_ref: DocumentRef | None = Field(description="已保存的 repo 额外文件及共享材料的固定 DirectoryManifest，root_path='.'，路径相对于整个 workspace；未取得时 null。")
+    deleted_paths: list[WorkspacePathDeletion] = Field(description="额外材料的已证实删除，使用完整 workspace 相对路径；各 repo 的 tracked 删除由其 Git patch 表达，旧材料不覆盖。")
+    capture_gaps: list[NonEmptyStr] = Field(description="整体采集边界、共享材料及各 repo 中影响恢复的已知缺口；不把未采集 repo 当 clean。")
 
 
 __all__ = [
     "ManifestPath", "PermissionBits", "DirectoryEntry", "DirectoryManifest",
     "GitHistoryRef", "GitIgnoreSource", "GitFileInventory", "GitStateManifest",
-    "WorkspacePathDeletion", "WorkspaceStateManifest",
+    "WorkspacePathDeletion", "RepositoryStateManifest", "WorkspaceStateManifest",
 ]

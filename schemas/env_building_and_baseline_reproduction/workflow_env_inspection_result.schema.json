@@ -112,8 +112,8 @@
       "description": "一次固定输入下，对单个 repo 版本的静态环境检查结果。\n\n所有列表显式提供；[] 只说明本轮未记录条目，不证明仓库没有依赖、\n没有安装步骤或不存在问题。summary 说明结果及限制，不替代结构字段。\n即使 inspection_status=complete，也仍需实际依赖解析、构建和验证，\n并且不能据此宣称同一 workflow 的其他 repo 或整个 workflow 已就绪。",
       "properties": {
         "schema_version": {
-          "const": "0.1",
-          "default": "0.1",
+          "const": "0.3",
+          "default": "0.3",
           "title": "Schema Version",
           "type": "string"
         },
@@ -194,28 +194,47 @@
       "description": "一次单 repo 检查所服务的 workflow/sequence 范围。\n\nsequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage\n候选 ID 混用。只列出本 repo 所服务的选中序列，不代表该 workflow 的\n其他 repo 已被检查。[] 仅表示本 repo 的声明 workflow 范围。",
       "properties": {
         "source_id": {
-          "description": "当前单个 repo 的 RepoManifest 来源 ID；不是整个 workflow 的环境 ID。",
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
         },
         "commit_sha": {
-          "description": "该 repo 固定源码版本的 commit；不同 repo 分别绑定，不沿用主 repo 的 commit。",
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
           "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
           "title": "Commit Sha",
           "type": "string"
         },
         "snapshot_ref": {
-          "description": "该 repo 对应的只读源码快照或可解析引用；相对文件路径以这个快照为基准。",
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
           "minLength": 1,
           "title": "Snapshot Ref",
           "type": "string"
         },
-        "workflow_id": {
-          "description": "沿用上游选定的 workflow_id；由 input_id 消歧。",
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
           "minLength": 1,
-          "title": "Workflow Id",
+          "title": "Repo Id",
           "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        },
+        "workflow": {
+          "$ref": "#/$defs/WorkflowRef",
+          "description": "所属固定 workflow 及完整论文范围；与当前 repo 的 paper_ids 和上层目录联合校验。"
         },
         "sequence_ids": {
           "description": "本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
@@ -237,7 +256,10 @@
         "source_id",
         "commit_sha",
         "snapshot_ref",
-        "workflow_id",
+        "repo_id",
+        "repo_path",
+        "paper_ids",
+        "workflow",
         "sequence_ids",
         "inspection_scope"
       ],
@@ -246,31 +268,55 @@
     },
     "EnvRepositoryRef": {
       "additionalProperties": false,
-      "description": "调用方冻结的一个 repo 版本；三元组共同限定其环境构建身份。\n\nsource_id 沿用 RepoManifest，不用 workflow_id、repo 名称或目录名替代。\n同一 repo 的不同 commit/snapshot 是不同构建目标，不能共享可写环境。\n只记录已经解析并获准使用的真实来源，不由检查 agent 发现后自行注册。",
+      "description": "workflow 内冻结的 repo 绑定，复用共享来源/路径/多论文映射。\n\n检查仍面向该 repo 的只读 snapshot；repo_path 只是后续在同一 workflow\nworkspace 内的计划位置，不能据此声称 clone 或环境构建已成功。",
       "properties": {
         "source_id": {
-          "description": "当前单个 repo 的 RepoManifest 来源 ID；不是整个 workflow 的环境 ID。",
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
         },
         "commit_sha": {
-          "description": "该 repo 固定源码版本的 commit；不同 repo 分别绑定，不沿用主 repo 的 commit。",
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
           "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
           "title": "Commit Sha",
           "type": "string"
         },
         "snapshot_ref": {
-          "description": "该 repo 对应的只读源码快照或可解析引用；相对文件路径以这个快照为基准。",
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
           "minLength": 1,
           "title": "Snapshot Ref",
           "type": "string"
+        },
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
         }
       },
       "required": [
         "source_id",
         "commit_sha",
-        "snapshot_ref"
+        "snapshot_ref",
+        "repo_id",
+        "repo_path",
+        "paper_ids"
       ],
       "title": "EnvRepositoryRef",
       "type": "object"
@@ -640,7 +686,7 @@
     },
     "SequenceRepositoryBinding": {
       "additionalProperties": false,
-      "description": "调用方冻结的一个目标范围所必需的全部 repo 环境。\n\n不由 agent 减少依赖以取得 ready。同一 repo 可服务多个 sequence，\n在各绑定中引用相同来源三元组，stage 可复用其独立环境。\nworkflow 未选具体 sequence 时仅允许一条 sequence_id=null 的绑定。",
+      "description": "调用方冻结的一个目标范围所必需的全部 repo 环境。\n\n不由 agent 减少依赖以取得 ready。同一 repo 可服务多个 sequence，\n在各绑定中沿用同一 repo_id 及完整目录条目，stage 可复用其独立环境。\nworkflow 未选具体 sequence 时仅允许一条 sequence_id=null 的绑定。",
       "properties": {
         "sequence_id": {
           "anyOf": [
@@ -656,7 +702,7 @@
           "title": "Sequence Id"
         },
         "repositories": {
-          "description": "该范围全部必需的 repo 版本；按三元组去重，不因检查/构建缺失而删除。",
+          "description": "该范围全部必需的 repo 目录条目；repo_id 唯一且逐字段匹配完整目录，不因检查/构建缺失而删除。",
           "items": {
             "$ref": "#/$defs/EnvRepositoryRef"
           },
@@ -671,14 +717,46 @@
       ],
       "title": "SequenceRepositoryBinding",
       "type": "object"
+    },
+    "WorkflowRef": {
+      "additionalProperties": false,
+      "description": "固定 workflow 定义及论文范围；局部 ID 在 definition_ref 内解析。",
+      "properties": {
+        "workflow_id": {
+          "description": "固定定义中的 workflow ID；不能凭不同报告中同名 workflow_1 合并工作区。",
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "definition_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "包含该 workflow 定义及完整论文范围的固定输入/报告/清单及实际哈希；不指向运行中改写的结果。"
+        },
+        "paper_ids": {
+          "description": "该 workflow 的全部论文 ID，在 definition_ref 命名空间内唯一；支持多篇，[] 表示未绑定论文。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "definition_ref",
+        "paper_ids"
+      ],
+      "title": "WorkflowRef",
+      "type": "object"
     }
   },
   "additionalProperties": false,
-  "description": "workflow 的 repo 环境目录；由 stage 汇总，不由单 repo agent 输出。\n\nrepositories 与 sequence_repository_bindings 来自固定输入；inspections\n仅保留实际得到的单 repo 结果，遗漏项仍留在固定目录中。相同 source_id\n但不同 commit/snapshot 的目标分别记录。每个 repo 的局部 source、\nrequirement、recipe 和 issue ID 只在其自己的结果内解析。\ncomplete 要求固定目录中的全部 repo 检查 complete；否则如实保留\npartial/blocked 及缺口，不把没有冲突的多个独立环境强行合并。",
+  "description": "workflow 的 repo 环境目录；由 stage 汇总，不由单 repo agent 输出。\n\nrepositories 与 sequence_repository_bindings 来自固定输入；inspections\n仅保留实际得到的单 repo 结果，遗漏项仍留在固定目录中。相同 source_id\n但不同 commit/snapshot 的目标分别分配 repo_id 和目录。每个 repo 的局部 source、\nrequirement、recipe 和 issue ID 只在其自己的结果内解析。\ncomplete 要求固定目录中的全部 repo 检查 complete；否则如实保留\npartial/blocked 及缺口，不把没有冲突的多个独立环境强行合并。",
   "properties": {
     "schema_version": {
-      "const": "0.1",
-      "default": "0.1",
+      "const": "0.3",
+      "default": "0.3",
       "title": "Schema Version",
       "type": "string"
     },
@@ -688,11 +766,9 @@
       "title": "Input Id",
       "type": "string"
     },
-    "workflow_id": {
-      "description": "固定 workflow ID；与 input_id 一起消歧。",
-      "minLength": 1,
-      "title": "Workflow Id",
-      "type": "string"
+    "workflow": {
+      "$ref": "#/$defs/WorkflowRef",
+      "description": "固定 workflow 定义及全部论文范围；本报告覆盖其明确选中的 sequence/repo。"
     },
     "sequence_ids": {
       "description": "本次 workflow 选中的完整最终 plan 序列 ID；[] 表示 workflow 范围。",
@@ -704,7 +780,7 @@
       "type": "array"
     },
     "repositories": {
-      "description": "固定的全部必需 repo 版本；检查缺失、失败或被阻塞时仍保留。",
+      "description": "同一 workflow workspace 内全部必需 repo 的固定身份、来源、路径和论文映射；失败或缺失也保留条目。",
       "items": {
         "$ref": "#/$defs/EnvRepositoryRef"
       },
@@ -722,7 +798,7 @@
       "type": "array"
     },
     "inspections": {
-      "description": "实际可用的逐 repo 固定检查记录；每个来源三元组至多一条，不混入历史重试。",
+      "description": "实际可用的逐 repo 固定检查记录；每个 repo_id 至多一条，完整来源/路径/论文绑定匹配目录，不混入历史重试。",
       "items": {
         "$ref": "#/$defs/RepositoryInspectionRecord"
       },
@@ -748,7 +824,7 @@
   },
   "required": [
     "input_id",
-    "workflow_id",
+    "workflow",
     "sequence_ids",
     "repositories",
     "sequence_repository_bindings",

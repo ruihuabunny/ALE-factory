@@ -1,5 +1,29 @@
 {
   "$defs": {
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
     "EnvInspectionIssue": {
       "additionalProperties": false,
       "description": "静态检查留下的未解决问题；不替代完整的上游 issue/handoff。\n\n版本声明只在适用范围重叠且确实不兼容时构成冲突；多个安装方案本身\n不等于冲突。没有文件或读取失败，不证明环境无法构建。",
@@ -88,28 +112,47 @@
       "description": "一次单 repo 检查所服务的 workflow/sequence 范围。\n\nsequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage\n候选 ID 混用。只列出本 repo 所服务的选中序列，不代表该 workflow 的\n其他 repo 已被检查。[] 仅表示本 repo 的声明 workflow 范围。",
       "properties": {
         "source_id": {
-          "description": "当前单个 repo 的 RepoManifest 来源 ID；不是整个 workflow 的环境 ID。",
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
         },
         "commit_sha": {
-          "description": "该 repo 固定源码版本的 commit；不同 repo 分别绑定，不沿用主 repo 的 commit。",
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
           "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
           "title": "Commit Sha",
           "type": "string"
         },
         "snapshot_ref": {
-          "description": "该 repo 对应的只读源码快照或可解析引用；相对文件路径以这个快照为基准。",
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
           "minLength": 1,
           "title": "Snapshot Ref",
           "type": "string"
         },
-        "workflow_id": {
-          "description": "沿用上游选定的 workflow_id；由 input_id 消歧。",
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
           "minLength": 1,
-          "title": "Workflow Id",
+          "title": "Repo Id",
           "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        },
+        "workflow": {
+          "$ref": "#/$defs/WorkflowRef",
+          "description": "所属固定 workflow 及完整论文范围；与当前 repo 的 paper_ids 和上层目录联合校验。"
         },
         "sequence_ids": {
           "description": "本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
@@ -131,7 +174,10 @@
         "source_id",
         "commit_sha",
         "snapshot_ref",
-        "workflow_id",
+        "repo_id",
+        "repo_path",
+        "paper_ids",
+        "workflow",
         "sequence_ids",
         "inspection_scope"
       ],
@@ -480,14 +526,46 @@
       ],
       "title": "EvidenceRef",
       "type": "object"
+    },
+    "WorkflowRef": {
+      "additionalProperties": false,
+      "description": "固定 workflow 定义及论文范围；局部 ID 在 definition_ref 内解析。",
+      "properties": {
+        "workflow_id": {
+          "description": "固定定义中的 workflow ID；不能凭不同报告中同名 workflow_1 合并工作区。",
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "definition_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "包含该 workflow 定义及完整论文范围的固定输入/报告/清单及实际哈希；不指向运行中改写的结果。"
+        },
+        "paper_ids": {
+          "description": "该 workflow 的全部论文 ID，在 definition_ref 命名空间内唯一；支持多篇，[] 表示未绑定论文。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "definition_ref",
+        "paper_ids"
+      ],
+      "title": "WorkflowRef",
+      "type": "object"
     }
   },
   "additionalProperties": false,
   "description": "一次固定输入下，对单个 repo 版本的静态环境检查结果。\n\n所有列表显式提供；[] 只说明本轮未记录条目，不证明仓库没有依赖、\n没有安装步骤或不存在问题。summary 说明结果及限制，不替代结构字段。\n即使 inspection_status=complete，也仍需实际依赖解析、构建和验证，\n并且不能据此宣称同一 workflow 的其他 repo 或整个 workflow 已就绪。",
   "properties": {
     "schema_version": {
-      "const": "0.1",
-      "default": "0.1",
+      "const": "0.3",
+      "default": "0.3",
       "title": "Schema Version",
       "type": "string"
     },

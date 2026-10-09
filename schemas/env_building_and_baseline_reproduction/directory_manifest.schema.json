@@ -94,7 +94,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "选定目录材料的固定清单，可供状态和 ReproductionArtifact 共同使用。\n\nroot_path 相对于对应 workspace 根，entries.path 相对于 root_path。\n用作 WorkspaceStateManifest.files_manifest_ref 时 root_path 必须为 '.'，\n因而 entries.path 直接表示 workspace 相对路径，如 repo/check_result.py\n或 outputs/metrics.json。用作目录产物时可设 root_path='outputs'。\n\nentries 精确描述已捕获集合；不承诺列出该目录全部文件。未列出的路径\n不表示不存在或需要删除。这不是相对于上一状态的目录增量：每次列出\n本版本实际保留的全部选中条目，未改变的内容可复用相同 DocumentRef。\n恢复器不能把此清单当作删除其他工作区文件的指令。\n\ncapture_gaps 描述已知缺失、主动排除及其影响；如仅保存输出文件而未\n备份依赖缓存，应明确范围。内容 hash 只证明字节绑定，不证明科学验收。",
+  "description": "选定目录材料的固定清单，可供状态和 ReproductionArtifact 共同使用。\n\nroot_path 相对于对应 workspace 根，entries.path 相对于 root_path。\n用作 WorkspaceStateManifest.files_manifest_ref 时 root_path 必须为 '.'，\n因而 entries.path 直接表示 workspace 相对路径，如 repos/repo_a/check_result.py\n或 outputs/metrics.json。用作目录产物时可设 root_path='outputs'。\n\nentries 精确描述已捕获集合；不承诺列出该目录全部文件。未列出的路径\n不表示不存在或需要删除。这不是相对于上一状态的目录增量：每次列出\n本版本实际保留的全部选中条目，未改变的内容可复用相同 DocumentRef。\n恢复器不能把此清单当作删除其他工作区文件的指令。\n\ncapture_gaps 描述已知缺失、主动排除及其影响；如仅保存输出文件而未\n备份依赖缓存，应明确范围。内容 hash 只证明字节绑定，不证明科学验收。",
   "properties": {
     "schema_version": {
       "const": "0.2",

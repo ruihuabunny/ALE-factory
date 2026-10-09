@@ -8,8 +8,8 @@
 无子命令时导出注册表中的全部 JSON Schema。--output-dir 指定所有阶段
 共用的 schema 根目录，本模块会在其中创建本阶段子目录。
 
-只注册当前已定义且独立交换的顶层模型。workspace、产物、检查、预算及
-其他子模型随父模型进入 $defs。后续阶段输入/每轮请求 contract 定稿后，
+注册当前已定义且独立交换的顶层模型，以及 registry/state 交换所需的
+workflow、workspace 与 repo 状态引用。产物、检查、预算等子模型随父模型进入 $defs。后续阶段输入/每轮请求 contract 定稿后，
 再显式加入注册表；不通过忽略 ImportError 来静默跳过缺失模型。
 
 validate_json 只使用 Pydantic 的字段、类型、默认值和基础约束，返回
@@ -29,6 +29,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
+from ..workspace import WorkflowRef, WorkspaceRef, RepositoryStateRef
 from .baseline_reproduction import BaselineReproductionResult
 from .env_build import EnvBuildResult, WorkflowEnvBuildResult
 from .env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
@@ -44,6 +45,9 @@ _SCHEMA_SUBDIRECTORY = "env_building_and_baseline_reproduction"
 # 注册名称同时用于 validate 的 model 参数和导出文件名。
 # 新增顶层 contract 时在此显式注册；不要复制各模型的字段定义。
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
+    "workflow_ref": WorkflowRef,
+    "workspace_ref": WorkspaceRef,
+    "repository_state_ref": RepositoryStateRef,
     "env_inspection_result": EnvInspectionResult,
     "env_build_result": EnvBuildResult,
     "workflow_env_inspection_result": WorkflowEnvInspectionResult,
@@ -155,3 +159,4 @@ __all__ = ["CONTRACT_MODELS", "export_schemas", "validate_json", "main"]
 
 if __name__ == "__main__":
     main()
+
