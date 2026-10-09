@@ -35,7 +35,9 @@ from ...models.reproducibility_analysis.common import (
     ComponentRef, DocumentRef, SourceCheckRef, SourceMilestoneRef, SourceSequenceRef,
 )
 from ...models.reproducibility_analysis.report import ReproducibilityReport
-from ...models.workspace import WorkspaceStateRef
+from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
+from .workspace_semantics import (validate_workspace, validate_state_owner, validate_repo_state,
+    validate_repository_catalog, repository_data, path_repository)
 
 
 def require(condition: Any, path: str, message: str) -> None:
@@ -109,11 +111,21 @@ def validate_record_integrity(result: BaseModel) -> None:
     """An identity cannot change meaning inside one result, even in nested records."""
     evidence = {}
     states = {}
+    workspaces = {}
+    scopes = [path for path, value in _walk(result) if path != "output"
+              and isinstance(value, (EnvInspectionResult, EnvBuildResult))]
     for path, value in _walk(result):
         if isinstance(value, EvidenceRef):
-            require(value.evidence_id not in evidence or evidence[value.evidence_id] == value,
+            scope = max((prefix for prefix in scopes if path.startswith(prefix + ".")), key=len, default="output")
+            evidence_key = (scope, value.evidence_id)
+            require(evidence_key not in evidence or evidence[evidence_key] == value,
                     path, "one evidence_id has conflicting content")
-            evidence[value.evidence_id] = value
+            evidence[evidence_key] = value
+        elif isinstance(value, WorkspaceRef):
+            validate_workspace(value)
+            require(value.workspace_id not in workspaces or workspaces[value.workspace_id] == value,
+                    path, "one workspace identity has conflicting workflow/repo bindings")
+            workspaces[value.workspace_id] = value
         elif isinstance(value, WorkspaceStateRef):
             key = (value.workspace_id, value.state_id)
             require(key not in states or states[key] == value, path,
@@ -137,22 +149,23 @@ def validate_record_integrity(result: BaseModel) -> None:
             for runtime in value.runtimes:
                 relative_path(runtime.working_directory, path + ".runtimes.working_directory", root=True)
             # Non-venv managers may use runtime/container references. The repo
-            # environment validator separately binds local venvs to repo/.venv.
+            # environment validator separately binds local venvs to <repo_path>/.venv.
 
 
 def _workspace_states(result: Any, *, final: bool = False) -> None:
     workspace = result.workspace
-    keys = ("output_state_ref",) if final else ("input_state_ref", "output_state_ref")
-    for key in keys:
+    if workspace is not None:
+        validate_workspace(workspace)
+    for key in ("input_state_ref", "output_state_ref"):
         state = getattr(result, key)
-        if state is not None:
-            require(workspace is not None and state.workspace_id == workspace.workspace_id,
-                    key, "must belong to the bound workspace")
-    # Final input state and historical records may belong to an earlier workspace
-    # after a recorded migration. Never require all historical state IDs to match.
+        if isinstance(result, EnvBuildResult):
+            validate_repo_state(state, workspace, result.scope.repo_id, key)
+        else:
+            validate_state_owner(state, workspace, key)
 
 
 def validate_inspection_result(result: EnvInspectionResult) -> None:
+    validate_repository_catalog(result.scope.workflow, [result.scope])
     unique(result.scope.sequence_ids, "scope.sequence_ids")
     sources = index(result.sources, "env_source_id", "sources")
     requirements = index(result.requirements, "requirement_id", "requirements")
@@ -176,6 +189,7 @@ def validate_build_result(result: EnvBuildResult) -> None:
     from .repo_environment_semantics import validate_repo_environment
     _workspace_states(result)
     validate_repo_environment(result)
+    validate_repository_catalog(result.scope.workflow, [result.scope])
     unique(result.scope.sequence_ids, "scope.sequence_ids")
     checks = index(result.checks, "check_id", "checks")
     index(result.changes, "change_id", "changes")
@@ -186,17 +200,16 @@ def validate_build_result(result: EnvBuildResult) -> None:
     unique(actual, "readiness.sequence_id")
     require(set(actual) == expected, "readiness", "must cover exactly the fixed target scopes")
     if result.workspace is not None:
-        ws, scope = result.workspace, result.scope
-        require((ws.source_id, ws.source_commit_sha, ws.source_snapshot_ref) ==
-                (scope.source_id, scope.commit_sha, scope.snapshot_ref), "workspace", "source differs from scope")
+        catalog = validate_workspace(result.workspace, workflow=result.scope.workflow)
+        require(result.scope.repo_id in catalog and
+                repository_data(catalog[result.scope.repo_id]) == repository_data(result.scope),
+                "workspace.repositories", "scope differs from its registered repo entry")
     for check in result.checks:
         require(check.sequence_id is None or check.sequence_id in expected,
                 f"checks[{check.check_id}].sequence_id", "outside fixed scope")
         unique(check.requirement_ids, f"checks[{check.check_id}].requirement_ids")
-        if check.checked_state_ref is not None:
-            require(result.workspace is not None and
-                    check.checked_state_ref.workspace_id == result.workspace.workspace_id,
-                    f"checks[{check.check_id}].checked_state_ref", "belongs to another workspace")
+        validate_repo_state(check.checked_state_ref, result.workspace, result.scope.repo_id,
+                            f"checks[{check.check_id}].checked_state_ref")
     for item in result.readiness:
         path = f"readiness[{item.sequence_id}]"
         references(item.check_ids, checks, path + ".check_ids")
@@ -236,7 +249,8 @@ def validate_build_result(result: EnvBuildResult) -> None:
                     f"issues[{item.issue_id}]", "resolved needs closure evidence")
     for item in result.changes:
         for path in item.affected_paths:
-            relative_path(path, f"changes[{item.change_id}].affected_paths")
+            require(path_repository(path, {result.scope.repo_id: result.scope}, "changes.affected_paths") == result.scope.repo_id,
+                    "changes.affected_paths", "single-repo build may only change paths inside its declared repo")
 
 
 def validate_build_context(result: EnvBuildResult, inspection: EnvInspectionResult) -> None:
@@ -394,6 +408,11 @@ def validate_result_semantics(result: BaseModel) -> None:
 
 def validate_context(context: ReproductionContext) -> None:
     """Check the executable definition closure; whole-plan lineage may be external."""
+    from .repository_reproduction import context_catalog
+    context_catalog(context)
+    require(context.workflow.workflow_id == context.source.scope.workflow_id
+            and set(context.workflow.paper_ids) == set(context.source.scope.paper_ids),
+            "context.workflow", "workflow and paper scope differ from the fixed report namespace")
     catalogs = {field: index(getattr(context, field), key, "context." + field) for field, key in (
         ("sequences", "sequence_id"), ("targets", "target_id"), ("protocols", "protocol_id"),
         ("artifacts", "artifact_id"), ("oracles", "oracle_id"), ("acceptance_criteria", "criterion_id"),
@@ -608,6 +627,8 @@ def validate_result_context(
     reference_criteria_refs: Mapping[str, Sequence[str]],
 ) -> None:
     """Keep original reference scope, whole sequences and plan all/any semantics."""
+    from .repository_reproduction import validate_repository_shape
+    validate_repository_shape(result, context=context)
     sequences = {item.sequence_id: item for item in context.sequences}
     criteria = {item.criterion_id: item for item in context.acceptance_criteria}
     plan_artifacts = {item.artifact_id for item in context.artifacts}
@@ -693,10 +714,7 @@ def validate_attempt_context(
                           ("context_ref", context_ref), ("env_build_ref", env_build_ref)):
         require(getattr(result, key) == expected, "attempt." + key, "differs from the fixed stage binding")
     if result.workspace is not None:
-        ws, source = result.workspace, context.source
-        require((ws.source_id, ws.source_commit_sha, ws.source_snapshot_ref) ==
-                (source.source_id, source.commit_sha, source.snapshot_ref),
-                "attempt.workspace", "source differs from the fixed context")
+        validate_workspace(result.workspace, workflow=context.workflow, repositories=context.repositories)
     validate_result_semantics(result)
     validate_result_context(result, context, sequence_ids=sequence_ids,
                             reference_criteria_refs=reference_criteria_refs)
@@ -770,6 +788,8 @@ def validate_history(
     reference_criteria_refs: Mapping[str, Sequence[str]] | None = None,
 ) -> None:
     """Validate accounting and bindings without summing independent wall times."""
+    from .repository_reproduction import validate_resume_shape, validate_attempt_repository_records
+    validate_resume_shape(history, context)
     budget = history.budget
     require(history.next_attempt_index == budget.attempts_started + 1,
             "history.next_attempt_index", "must follow all started calls, including invalid ones")
@@ -794,7 +814,16 @@ def validate_history(
     require((history.latest is None) == (budget.attempts_started == 0),
             "history.latest", "latest must retain the last started/ended call")
     records = [*history.history, *([] if history.latest is None else [history.latest])]
+    validate_attempt_repository_records(records, None, context, workspace=history.resume.workspace)
     record_map = index(records, "attempt_id", "history.records")
+    unique([record.input_id for record in records], "history.records.input_id")
+    state_bindings = {}
+    for path, value in _walk([history.resume, *records], "history.runtime"):
+        if isinstance(value, WorkspaceStateRef):
+            key = (value.workspace_id, value.state_id)
+            require(key not in state_bindings or state_bindings[key] == value, path,
+                    "one runtime state identity has conflicting manifests")
+            state_bindings[key] = value
     indices = [item.attempt_index for item in records]
     require(indices == sorted(set(indices)), "history.history", "records must be unique and ordered, without latest repeated")
     if history.latest is not None:
@@ -821,11 +850,9 @@ def validate_history(
         for path in binding.workspace_paths:
             relative_path(path, "history.artifact_bindings.workspace_paths")
         if binding.availability == "present":
-            resume_states = ([row.state_ref for row in history.resume.repository_resumes]
-                             if history.resume.repository_resumes else [history.resume.state_ref])
-            require(binding.checked_state_ref is not None and binding.checked_state_ref in resume_states
+            require(binding.checked_state_ref is not None and binding.checked_state_ref == history.resume.state_ref
                     and binding.workspace_paths and binding.evidence,
-                    "history.artifact_bindings", "present requires verified placement in its destination repo resume state")
+                    "history.artifact_bindings", "present requires verified placement in the current whole workspace state")
         if binding.availability == "stored":
             require(binding.evidence, "history.artifact_bindings", "stored requires material verification evidence")
     criteria = {item.criterion_id for item in context.acceptance_criteria}
@@ -867,3 +894,4 @@ __all__ = ["validate_result_semantics", "validate_build_context", "validate_cont
            "validate_result_context", "validate_history", "validate_routing_context",
            "validate_attempt_context", "validate_history_attempt", "validate_attempt_history",
            "resolve_pointer", "pointer_tokens", "references", "require"]
+

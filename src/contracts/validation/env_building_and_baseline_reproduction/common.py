@@ -101,104 +101,125 @@ def _repository_runtime_files(
     selected: Sequence[Mapping[str, Any]] | None, *, runtime: Path, logs: Path,
     source: Path, project_root: Path, writable: bool,
     workspace_binding: Mapping[str, Any] | None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> None:
-    """Bind declared runtime paths to the already validated repository catalog.
+    """Resolve one shared root and derive only explicitly selected repo writes.
 
-    No runtime text grants write access: the selected fixed repository bindings
-    supply its upper bound. Stage still owns process isolation and nested-file
-    link/hardlink checks; resolving roots alone is not a filesystem sandbox.
+    Binding rows contain repository identities, not independent workspaces.
+    shared_writable_paths is a separate stage-owned allowance; runtime prose
+    cannot enlarge it. These checks do not replace an execution sandbox.
     """
-    def key(repository: Mapping[str, Any]) -> tuple[str, str, str]:
-        return tuple(repository[field] for field in ("source_id", "commit_sha", "snapshot_ref"))
+    from ...models.workspace import WorkspaceRef, WorkspaceRepositoryRef
+    from .workspace_semantics import validate_workspace, validate_repository_catalog, repository_data, canonical_path, under
 
-    catalog = {key(item["repository"]): item for item in bindings}
-    if len(catalog) != len(bindings):
-        raise ValueError("Repository call bindings must be unique.")
-    selected_keys = set(catalog) if selected is None else {key(item) for item in selected}
-    if not selected_keys <= catalog.keys():
-        raise ValueError("Selected repositories must belong to the fixed call bindings.")
+    ws = None if workspace_binding is None else WorkspaceRef.model_validate(workspace_binding)
+    catalog = {} if ws is None else validate_workspace(ws)
+    bound = {}
+    for item in bindings:
+        require_keys(item, "repository")
+        repo = WorkspaceRepositoryRef.model_validate(item["repository"])
+        if repo.repo_id in bound:
+            raise ValueError("Repository call bindings must have unique repo_id values.")
+        if ws is not None and (repo.repo_id not in catalog or repository_data(repo) != repository_data(catalog[repo.repo_id])):
+            raise ValueError("Repository call binding differs from the shared workspace catalog.")
+        if "workspace" in item and item["workspace"] != workspace_binding:
+            raise ValueError("Repository call bindings cannot allocate separate workspaces.")
+        bound[repo.repo_id] = repo
+    validate_repository_catalog(None if ws is None else ws.workflow, list(bound.values()))
+    if ws is not None and set(bound) != set(catalog):
+        raise ValueError("Repository call bindings must retain the complete shared-workspace catalog.")
+    if writable and selected is None:
+        raise ValueError("Writable calls require an explicit fixed selected_repositories list.")
+    chosen = list(bound.values()) if selected is None else [WorkspaceRepositoryRef.model_validate(item) for item in selected]
+    selected_ids = unique_ids([repo.repo_id for repo in chosen], "selected_repositories", nonempty=writable)
+    for repo in chosen:
+        if repo.repo_id not in bound or repository_data(repo) != repository_data(bound[repo.repo_id]):
+            raise ValueError("Selected repository differs from the fixed catalog entry.")
     rows = access.get("repository_runtime")
-    if not isinstance(rows, list) or len(rows) != len(catalog):
-        raise ValueError("repository_runtime must cover every bound repository exactly once.")
+    if not isinstance(rows, list) or len(rows) != len(bound):
+        raise ValueError("repository_runtime must cover every fixed repo exactly once.")
     sources = [source]
-    roots: dict[tuple[str, str, str], Path] = {}
-    seen: set[tuple[str, str, str]] = set()
-    workspace_ids: set[str] = set()
+    roots: dict[str, Path] = {}
+    shared_root: Path | None = None
+    seen = set()
     for row in rows:
         if not isinstance(row, Mapping):
             raise ValueError("repository_runtime entries must be objects.")
         require_keys(row, "repository", "workspace_id", "workspace_root", "snapshot_root")
-        identity = key(row["repository"])
-        if identity not in catalog or identity in seen:
-            raise ValueError("repository_runtime contains an unbound or duplicate repository.")
-        seen.add(identity)
+        repo = WorkspaceRepositoryRef.model_validate(row["repository"])
+        if repo.repo_id not in bound or repo.repo_id in seen or repository_data(repo) != repository_data(bound[repo.repo_id]):
+            raise ValueError("repository_runtime contains a duplicate or changed repo binding.")
+        seen.add(repo.repo_id)
+        if "repo_id" in row and row["repo_id"] != repo.repo_id:
+            raise ValueError("repository_runtime.repo_id differs from its fixed repository.")
         snapshot = Path(nonempty_text(row["snapshot_root"], "repository snapshot_root")).expanduser()
         if not snapshot.is_absolute():
             raise ValueError("Each repository snapshot_root must be absolute.")
         snapshot = snapshot.resolve()
-        declared_snapshot = Path(identity[2]).expanduser()
-        # Stage may explicitly resolve a stored snapshot reference to a relocated
-        # local copy. Neither the declared absolute location nor the mapped copy
-        # may become writable; relocation changes access, not source identity.
-        if declared_snapshot.is_absolute():
-            sources.append(declared_snapshot.resolve())
+        declared = Path(repo.snapshot_ref).expanduser()
+        if declared.is_absolute():
+            if declared.resolve() != snapshot:
+                raise ValueError("snapshot_root differs from its fixed repository snapshot_ref.")
+            sources.append(declared.resolve())
         sources.append(snapshot)
         row["snapshot_root"] = str(snapshot)
-        binding = catalog[identity]["workspace"]
-        if binding is None:
+        row["repo_id"] = repo.repo_id
+        if ws is None:
             if row["workspace_id"] is not None or row["workspace_root"] is not None:
-                raise ValueError("A missing bound workspace requires null runtime workspace fields.")
+                raise ValueError("An unbound workspace requires null runtime workspace fields.")
             if row.get("repository_path") is not None or row.get("default_python_argv_prefix") is not None:
-                raise ValueError("An unavailable repository cannot declare a runtime entrypoint.")
-            row["workspace_available"] = False
+                raise ValueError("An unbound workspace cannot declare a repo runtime entrypoint.")
+            row.update(workspace_available=False, repository_available=False)
             continue
-        workspace_id = binding["workspace_id"]
-        if row["workspace_id"] != workspace_id or workspace_id in workspace_ids:
-            raise ValueError("repository_runtime workspace_id differs from its unique fixed binding.")
-        workspace_ids.add(workspace_id)
-        root = Path(nonempty_text(row["workspace_root"], "repository workspace_root")).expanduser()
+        if row["workspace_id"] != ws.workspace_id:
+            raise ValueError("All repos must share the fixed workflow workspace_id.")
+        root = Path(nonempty_text(row["workspace_root"], "workspace_root")).expanduser()
         if not root.is_absolute():
-            raise ValueError("Each repository workspace_root must be absolute.")
-        # Saved workspace bindings remain useful to read-only finalisation and
-        # to calls selecting other repositories after a directory is unmounted.
-        # Canonical paths still enforce all identity and overlap checks below.
+            raise ValueError("The shared workspace_root must be absolute.")
         root = root.resolve()
-        available = root.is_dir()
-        if writable and identity in selected_keys and not available:
-            raise NotADirectoryError(root)
-        reference = Path(binding["workspace_ref"]).expanduser()
+        if shared_root is not None and shared_root != root:
+            raise ValueError("All repo runtime rows must use one shared workspace_root.")
+        shared_root = root
+        reference = Path(ws.workspace_ref).expanduser()
         if reference.is_absolute() and reference.resolve() != root:
-            raise ValueError("repository workspace_root differs from its fixed WorkspaceRef.")
-        repo = root / "repo"
-        if repo.resolve() != repo or (repo / ".venv").resolve() != repo / ".venv":
-            raise ValueError("Repository or venv directory must not escape its bound workspace via symlinks.")
-        expected_repo = str(repo)
-        expected_python = [str(repo / ".venv" / "bin" / "python")]
+            raise ValueError("workspace_root differs from its fixed WorkspaceRef.")
+        if writable and not root.is_dir():
+            raise NotADirectoryError(root)
+        canonical_path(repo.repo_path, "repository.repo_path")
+        directory = root / repo.repo_path
+        if directory.resolve() != directory or (directory / ".venv").resolve() != directory / ".venv":
+            raise ValueError("Repo/venv paths cannot be symlinked into another repo or source.")
+        if directory.exists() and not directory.is_dir():
+            raise NotADirectoryError(directory)
+        expected_repo = str(directory)
+        expected_python = [str(directory / ".venv" / "bin" / "python")]
         if row.get("repository_path", expected_repo) != expected_repo:
-            raise ValueError("repository_path must be the bound workspace's repo directory.")
+            raise ValueError("repository_path differs from the registered repo_path.")
         if row.get("default_python_argv_prefix", expected_python) != expected_python:
-            raise ValueError("Default Python entrypoint must belong to the repository's own venv.")
+            raise ValueError("Default Python must belong to this repo's .venv.")
         row.update(workspace_root=str(root), repository_path=expected_repo,
-                   default_python_argv_prefix=expected_python, workspace_available=available)
-        roots[identity] = root
-    for index, root in enumerate(roots.values()):
-        if any(_overlaps(root, item) for item in [project_root, logs, *sources]):
-            raise ValueError("Repository workspaces must be separate from factory, logs and all snapshots.")
-        if any(_overlaps(root, other) for other in list(roots.values())[:index]):
-            raise ValueError("Different repository workspace roots must be disjoint.")
+                   default_python_argv_prefix=expected_python, workspace_available=root.is_dir(),
+                   repository_available=directory.is_dir())
+        roots[repo.repo_id] = directory
+    if shared_root is not None and any(_overlaps(shared_root, item) for item in [project_root, logs, *sources]):
+        raise ValueError("Shared workspace must be separate from factory, logs and every snapshot.")
     if any(_overlaps(logs, item) for item in sources):
-        raise ValueError("run_dir must be separate from every repository snapshot.")
-    active = [root for identity, root in roots.items() if identity in selected_keys]
-    if writable:
-        if runtime not in active:
-            raise ValueError("Writable runtime cwd must be a selected bound repository workspace root.")
-        if workspace_binding is not None:
-            anchor = next((roots[identity] for identity in roots
-                if identity in selected_keys and catalog[identity]["workspace"]["workspace_id"]
-                == workspace_binding["workspace_id"]), None)
-            if anchor is not None and runtime != anchor:
-                raise ValueError("Use the selected anchor repository as the CLI workspace.")
-    access["writable_roots"] = [str(root) for root in active] if writable else []
+        raise ValueError("run_dir must be separate from every source snapshot.")
+    active = [roots[key] for key in selected_ids if key in roots]
+    shared = []
+    for path in unique_ids(list(shared_writable_paths), "shared_writable_paths"):
+        canonical_path(path, "shared_writable_paths")
+        if ws is None or shared_root is None:
+            raise ValueError("Shared write allowances require the bound workflow workspace.")
+        if any(under(path.casefold(), repo.repo_path.casefold()) or under(repo.repo_path.casefold(), path.casefold()) for repo in bound.values()):
+            raise ValueError("Shared write allowances must not overlap or contain any repo root.")
+        target = shared_root / path
+        if target.resolve() != target:
+            raise ValueError("Shared write paths must not follow symlinks.")
+        shared.append(target)
+    if writable and (ws is None or shared_root is None or runtime != shared_root):
+        raise ValueError("Writable runtime cwd must be the one bound shared workspace root.")
+    access["writable_roots"] = [str(path) for path in [*active, *shared]] if writable else []
 
 
 def validate_call_files(
@@ -208,6 +229,7 @@ def validate_call_files(
     output_model: type[ResultT],
     repository_bindings: Sequence[Mapping[str, Any]] = (),
     selected_repositories: Sequence[Mapping[str, Any]] | None = None,
+    shared_writable_paths: Sequence[str] = (),
 ) -> tuple[Path, Path, dict[str, Any], Path, str, Path]:
     """Resolve/check one call's files; do not create directories or run tools."""
     runtime = Path(workspace).expanduser().resolve(strict=True)
@@ -215,7 +237,7 @@ def validate_call_files(
     if not runtime.is_dir():
         raise NotADirectoryError(runtime)
     access = snapshot_payload(runtime_context, "runtime_context")
-    if "writable_roots" in access:
+    if "writable_roots" in access or "shared_writable_paths" in access:
         raise ValueError("Writable roots are derived from fixed bindings, not runtime_context text.")
     require_keys(access, "snapshot_root")
     source = Path(nonempty_text(access["snapshot_root"], "snapshot_root")).expanduser()
@@ -227,17 +249,11 @@ def validate_call_files(
     if repository_bindings:
         _repository_runtime_files(access, repository_bindings, selected_repositories,
             runtime=runtime, logs=logs, source=source, project_root=project_root.resolve(),
-            writable=writable, workspace_binding=workspace_binding)
+            writable=writable, workspace_binding=workspace_binding, shared_writable_paths=shared_writable_paths)
     elif access.get("repository_runtime"):
         raise ValueError("repository_runtime requires validated repository call bindings.")
-    elif writable:
-        if workspace_binding is None:
-            raise ValueError("A writable call requires a stage-bound WorkspaceRef.")
-        if _overlaps(runtime, source) or _overlaps(runtime, project_root):
-            raise ValueError("Writable workspace must be separate from source and ALE-factory.")
-        ref_path = Path(workspace_binding["workspace_ref"]).expanduser()
-        if ref_path.is_absolute() and ref_path.resolve() != runtime:
-            raise ValueError("workspace does not match the absolute WorkspaceRef.workspace_ref.")
+    elif writable or workspace_binding is not None or shared_writable_paths:
+        raise ValueError("Bound workspace calls require explicit complete repository_bindings and runtime rows.")
     instructions = Path(prompt_path).expanduser().resolve(strict=True).read_text(encoding="utf-8")
     if not instructions.strip():
         raise ValueError("The selected prompt is empty.")

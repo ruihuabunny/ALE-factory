@@ -15,30 +15,32 @@ from ...models.env_building_and_baseline_reproduction.reproduction_context impor
 from ...models.reproducibility_analysis.report import ReproducibilityReport
 from ...models.workspace import WorkspaceRef
 from .common import nonempty_text, snapshot_payload, unique_ids
-from .result_semantics import require, validate_context_projection
+from .result_semantics import require, validate_context_projection, validate_context
+from .workspace_semantics import validate_workspace, repository_data
+from .repository_reproduction import context_catalog
 
 
 def validate_environment_scope(scope: EnvInspectionScope, context: ReproductionContext,
                                fixed: Mapping[str, Any]) -> None:
-    source = context.source
-    require((scope.source_id, scope.commit_sha, scope.snapshot_ref) ==
-            (source.source_id, source.commit_sha, source.snapshot_ref),
-            "inspection_scope", "differs from the fixed repo source")
-    require(scope.workflow_id == source.scope.workflow_id, "inspection_scope.workflow_id", "differs from context")
+    validate_context(context)
+    catalog, bindings = context_catalog(context)
+    require(scope.workflow == context.workflow, "inspection_scope.workflow", "differs from the fixed workflow")
+    require(scope.repo_id in catalog and repository_data(scope) == repository_data(catalog[scope.repo_id]),
+            "inspection_scope", "differs from the explicit fixed repo catalog entry")
     selected = unique_ids(list(fixed["sequence_ids"]), "fixed.sequence_ids")
     unique_ids(scope.sequence_ids, "inspection_scope.sequence_ids")
-    require(scope.sequence_ids == selected, "inspection_scope.sequence_ids", "differs from fixed selection")
-    require(set(selected) == {item.sequence_id for item in context.sequences},
-            "fixed.sequence_ids", "differs from the projected context selection")
+    require(scope.sequence_ids == selected, "inspection_scope.sequence_ids", "differs from fixed repo selection")
+    expected = {seq for seq, repos in bindings.items() if scope.repo_id in repos}
+    require(set(selected) == expected, "inspection_scope.sequence_ids", "must cover this repo's assigned context sequences")
     if "source_report_ref" in fixed:
-        require(fixed["source_report_ref"] == source.report_ref.model_dump(mode="json"),
+        require(fixed["source_report_ref"] == context.source.report_ref.model_dump(mode="json"),
                 "source_report_ref", "differs from the fixed context")
 
 
 def validate_environment_workspace(scope: EnvInspectionScope, workspace: WorkspaceRef) -> None:
-    require((workspace.source_id, workspace.source_commit_sha, workspace.source_snapshot_ref) ==
-            (scope.source_id, scope.commit_sha, scope.snapshot_ref),
-            "workspace", "belongs to another repo version")
+    catalog = validate_workspace(workspace, workflow=scope.workflow)
+    require(scope.repo_id in catalog and repository_data(catalog[scope.repo_id]) == repository_data(scope),
+            "workspace.repositories", "repo source/path/paper binding differs from the fixed scope")
 
 
 def validate_github_source(scope: EnvInspectionScope, metadata: Mapping[str, Any]) -> None:
@@ -74,7 +76,7 @@ def validate_collection_handoff(
     for label, value in (("stage_input_id", stage_input_id), ("reproduction_id", reproduction_id)):
         nonempty_text(value, label)
     validate_context_projection(context, report, report_ref=context.source.report_ref,
-                                sequence_ids=inspection_scope.sequence_ids)
+                                sequence_ids=[item.sequence_id for item in context.sequences])
     validate_environment_scope(inspection_scope, context, {"sequence_ids": inspection_scope.sequence_ids})
     saved = snapshot_payload(materials, "terminal_materials")
     require(saved.get("reproducibility_input") == report.input.model_dump(mode="json"),
@@ -86,7 +88,7 @@ def validate_collection_handoff(
     require(report.analysis is not None and saved.get("base_plan") == report.analysis.plan.model_dump(mode="json"),
             "terminal_materials.base_plan", "differs from the retained accepted plan")
     require(isinstance(saved.get("base_plan_ref"), dict), "terminal_materials.base_plan_ref", "missing retained plan reference")
-    require(isinstance(reference_criteria_refs, Mapping) and set(reference_criteria_refs) == set(inspection_scope.sequence_ids),
+    require(isinstance(reference_criteria_refs, Mapping) and set(reference_criteria_refs) == {item.sequence_id for item in context.sequences},
             "reference_criteria_refs", "must explicitly cover every selected sequence")
     known = {item.criterion_id for item in context.acceptance_criteria}
     criteria = {}

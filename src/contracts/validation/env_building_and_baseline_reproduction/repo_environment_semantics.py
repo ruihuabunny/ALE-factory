@@ -21,92 +21,79 @@ from .result_semantics import (
     validate_inspection_result,
 )
 
-RepositoryKey = tuple[str, str, str]
+from .workspace_semantics import (
+    repository_key, repository_data, validate_selection, validate_workspace,
+    validate_repository_catalog, validate_state_owner, canonical_path, under,
+    absolute_path as _absolute_path, path_key as _path_key,
+)
+
+RepositoryKey = str
 
 
-def repository_key(value: EnvRepositoryRef) -> RepositoryKey:
-    return value.source_id, value.commit_sha, value.snapshot_ref
-
-
-def _absolute_path(value: str) -> PurePosixPath | PureWindowsPath | None:
-    windows = PureWindowsPath(value)
-    if windows.is_absolute():
-        return windows
-    posix = PurePosixPath(value)
-    return posix if posix.is_absolute() else None
-
-
-def _path_key(value: PurePosixPath | PureWindowsPath) -> str:
-    text = str(value)
-    return text.casefold() if isinstance(value, PureWindowsPath) else text
+def validate_repository_environment(workspace: Any, repository: Any, environment: Any) -> None:
+    """Bind identity and local environment paths to one repo in a shared root."""
+    if environment is None:
+        return
+    require(workspace is not None, "environment", "needs its owning workflow workspace")
+    require(environment.workspace_id == workspace.workspace_id and environment.repo_id == repository.repo_id,
+            "environment", "environment workspace/repo identity differs from its owner")
+    root = _absolute_path(workspace.workspace_ref)
+    repo_path = canonical_path(repository.repo_path, "repository.repo_path")
+    expected_repo = None if root is None else root / repo_path
+    expected = None if expected_repo is None else expected_repo / ".venv"
+    venv = "venv" in {manager.casefold() for manager in environment.managers}
+    reference = environment.environment_ref
+    actual = _absolute_path(reference)
+    is_reference = actual is None and bool(re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", reference))
+    if actual is not None:
+        require(".." not in actual.parts and "." not in reference.replace(chr(92), "/").split("/"),
+                "environment.environment_ref", "local environment must not contain dot components")
+        require(expected_repo is not None and actual.is_relative_to(expected_repo),
+                "environment.environment_ref", "local environment must belong to its repo")
+        if venv:
+            require(_path_key(actual) == _path_key(expected), "environment.environment_ref",
+                    "venv must be the registered repo's .venv")
+    elif is_reference:
+        require(not venv, "environment.environment_ref", "a venv needs its explicit local repo path")
+    else:
+        canonical_path(reference, "environment.environment_ref")
+        require(under(reference, repo_path), "environment.environment_ref", "environment belongs to another repo")
+        if venv:
+            require(reference == repo_path + "/.venv", "environment.environment_ref", "venv must be <repo_path>/.venv")
+    for runtime in environment.runtimes:
+        cwd = canonical_path(runtime.working_directory, "environment.runtimes.working_directory")
+        require(under(cwd, repo_path) and ".venv" not in cwd.split("/"),
+                "environment.runtimes.working_directory", "cwd must be inside the owning repo, outside .venv")
+        if not venv:
+            continue  # Native/conda/container entrypoints still require runtime identity observations.
+        first = runtime.argv_prefix[0]
+        executable = _absolute_path(first)
+        basename = PureWindowsPath(first).name if chr(92) in first else PurePosixPath(first).name
+        python = bool(re.fullmatch(r"python(?:\d+(?:\.\d+)*)?(?:\.exe)?", basename, re.I)
+                      or re.fullmatch(r"python(?:\d+(?:\.\d+)*)?(?:\.exe)?", runtime.name, re.I))
+        if python or ".venv" in first.replace(chr(92), "/").split("/"):
+            require(executable is not None and expected is not None
+                    and ".." not in executable.parts and executable.is_relative_to(expected),
+                    "environment.runtimes.argv_prefix", "entrypoint must use this repo's explicit absolute venv")
+            if python:
+                require(executable.parent in (expected / "bin", expected / "Scripts"),
+                        "environment.runtimes.argv_prefix", "Python must use the venv bin/Scripts entrypoint")
 
 
 def validate_repo_environment(result: EnvBuildResult) -> None:
-    """Bind a recorded venv to this repo's workspace, not another repo/factory."""
-    environment = result.environment
-    if environment is None:
-        return
-    require(result.workspace is not None, "environment", "needs its owning repo workspace")
-    if "venv" not in {manager.casefold() for manager in environment.managers}:
-        return  # Explicit conda/container/other environments use runtime checks.
-    root = _absolute_path(result.workspace.workspace_ref)
-    if root is not None:
-        require(".." not in root.parts, "workspace.workspace_ref", "local workspace path must be normalized")
-    expected = None if root is None else root / "repo" / ".venv"
-    actual = _absolute_path(environment.environment_ref)
-    if actual is None:
-        require(PurePosixPath(environment.environment_ref).parts == ("repo", ".venv"),
-                "environment.environment_ref", "venv must be repo/.venv relative to its own workspace")
-    else:
-        require(expected is not None and _path_key(actual) == _path_key(expected),
-                "environment.environment_ref", "venv belongs to another workspace or is outside repo/.venv")
-    for runtime in environment.runtimes:
-        first = runtime.argv_prefix[0]
-        executable = _absolute_path(first)
-        basename = PureWindowsPath(first).name if "\\" in first else PurePosixPath(first).name
-        python = bool(re.fullmatch(r"python(?:\d+(?:\.\d+)*)?(?:\.exe)?", basename, re.I)
-                      or re.fullmatch(r"python(?:\d+(?:\.\d+)*)?(?:\.exe)?", runtime.name, re.I))
-        if python:
-            require(executable is not None, "environment.runtimes.argv_prefix",
-                    "venv Python entrypoint must be explicit and absolute, not inherited from PATH")
-        if expected is not None and executable is not None:
-            # Other globally installed tools may legitimately support the repo,
-            # but an entrypoint claiming to be Python or inside any .venv must
-            # belong to this repo's actual recorded environment.
-            if python or ".venv" in executable.parts:
-                require(".." not in executable.parts and executable.is_relative_to(expected), "environment.runtimes.argv_prefix",
-                        "entrypoint uses another repo's venv or the factory interpreter")
-                if python:
-                    require(executable.parent == expected / "bin" or executable.parent == expected / "Scripts",
-                            "environment.runtimes.argv_prefix", "Python must use the venv bin/Scripts entrypoint")
-        if python:
-            cwd = PurePosixPath(runtime.working_directory)
-            require(cwd.parts and cwd.parts[0] == "repo" and ".venv" not in cwd.parts,
-                    "environment.runtimes.working_directory", "Python cwd must identify this repo or a repo subdirectory")
+    validate_repository_environment(result.workspace, result.scope, result.environment)
 
 
-def _selection(result: Any) -> tuple[dict[RepositoryKey, EnvRepositoryRef], dict[str | None, set[RepositoryKey]]]:
-    unique(result.sequence_ids, "sequence_ids")
-    keys = [repository_key(repo) for repo in result.repositories]
-    unique(keys, "repositories")
-    catalog = dict(zip(keys, result.repositories))
-    targets = set(result.sequence_ids) or {None}
-    binding_ids = [binding.sequence_id for binding in result.sequence_repository_bindings]
-    unique(binding_ids, "sequence_repository_bindings.sequence_id")
-    require(set(binding_ids) == targets, "sequence_repository_bindings", "must cover exactly the fixed target scopes")
-    bindings = {}
-    for binding in result.sequence_repository_bindings:
-        members = [repository_key(repo) for repo in binding.repositories]
-        unique(members, "sequence_repository_bindings.repositories")
-        require(set(members) <= set(catalog), "sequence_repository_bindings.repositories", "references an unselected repo version")
-        bindings[binding.sequence_id] = set(members)
-    require(set().union(*bindings.values()) == set(catalog), "repositories", "must match the complete repo requirements of selected targets")
-    return catalog, bindings
+def _selection(result: Any) -> tuple[dict, dict]:
+    return validate_selection(result.workflow, result.repositories, result.sequence_ids, result.sequence_repository_bindings)
 
 
-def _check_scope(scope: Any, result: Any, bindings: dict[str | None, set[RepositoryKey]]) -> None:
+def _check_scope(scope: Any, result: Any, bindings: dict) -> None:
     key = repository_key(scope)
-    require(scope.workflow_id == result.workflow_id, "scope.workflow_id", "repo result belongs to another workflow")
+    require(scope.workflow == result.workflow, "scope.workflow", "repo result belongs to another workflow definition")
+    catalog = {repo.repo_id: repo for repo in result.repositories}
+    require(key in catalog and repository_data(scope) == repository_data(catalog[key]),
+            "scope", "source/path/paper binding differs from the fixed repo catalog")
     expected = {sequence for sequence, repos in bindings.items() if sequence is not None and key in repos}
     unique(scope.sequence_ids, "scope.sequence_ids")
     require(set(scope.sequence_ids) == expected, "scope.sequence_ids", "repo result does not cover exactly its assigned target scopes")
@@ -138,18 +125,13 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
     unique([(record.build_ref.ref, record.build_ref.sha256) for record in result.builds], "builds.build_ref")
     require(set(keys) <= set(catalog), "builds", "contains an unselected repo/version")
     by_repo = dict(zip(keys, units))
-    workspaces = [unit.workspace for unit in units if unit.workspace is not None]
-    unique([workspace.workspace_id for workspace in workspaces], "builds.workspace_id")
-    unique([workspace.workspace_ref for workspace in workspaces], "builds.workspace_ref")
-    paths = [_absolute_path(workspace.workspace_ref) for workspace in workspaces]
-    for position, left in enumerate(paths):
-        if left is None:
-            continue
-        require(".." not in left.parts, "builds.workspace_ref", "local workspace path must be normalized")
-        for right in paths[position + 1:]:
-            if right is not None and type(left) is type(right):
-                require(not left.is_relative_to(right) and not right.is_relative_to(left),
-                        "builds.workspace_ref", "repo workspaces must be distinct and non-overlapping")
+    if result.workspace is not None:
+        validate_workspace(result.workspace, workflow=result.workflow, repositories=result.repositories)
+    validate_state_owner(result.input_state_ref, result.workspace, "input_state_ref")
+    validate_state_owner(result.output_state_ref, result.workspace, "output_state_ref")
+    for unit in units:
+        require(unit.workspace is None or unit.workspace == result.workspace, "builds.workspace",
+                "all repo builds must belong to the one fixed workflow workspace")
     environments = [unit.environment for unit in units if unit.environment is not None]
     unique([environment.environment_id for environment in environments], "builds.environment_id")
     resolved_environments = []
@@ -178,6 +160,9 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
         missing = needed - available
         missing_keys = [repository_key(repo) for repo in assessment.missing_repositories]
         unique(missing_keys, "readiness.missing_repositories")
+        for repo in assessment.missing_repositories:
+            require(repo.repo_id in catalog and repository_data(repo) == repository_data(catalog[repo.repo_id]),
+                    "readiness.missing_repositories", "missing repo binding differs from the fixed catalog")
         require(set(missing_keys) == missing, "readiness.missing_repositories", "must preserve all and only required repos without build records")
         build_ids = assessment.repository_build_ids
         unique(build_ids, "readiness.repository_build_ids")
@@ -185,13 +170,16 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
         statuses = [next(item.status for item in by_repo[key].readiness if item.sequence_id == assessment.sequence_id)
                     for key in available]
         status = "not_ready" if "not_ready" in statuses else "unknown" if missing or "unknown" in statuses else "ready"
+        if assessment.status == "ready":
+            require(result.workspace is not None and result.output_state_ref is not None,
+                    "readiness", "workflow ready requires a final whole-workspace checkpoint")
         require(assessment.status == status, "readiness.status", "must account for every required repo's current environment")
 
 
 def validate_workflow_build_context(result: WorkflowEnvBuildResult, inspection: WorkflowEnvInspectionResult) -> None:
     validate_workflow_inspection_result(inspection)
     validate_workflow_build_result(result)
-    for field in ("workflow_id", "sequence_ids", "repositories", "sequence_repository_bindings"):
+    for field in ("workflow", "sequence_ids", "repositories", "sequence_repository_bindings"):
         require(getattr(result, field) == getattr(inspection, field), field, "differs from the fixed workflow inspection")
     inspected = {repository_key(record.result.scope): record for record in inspection.inspections}
     for record in result.builds:

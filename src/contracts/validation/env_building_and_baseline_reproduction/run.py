@@ -2,7 +2,9 @@
 
 Prepare detached input payloads and fixed output bindings, compose semantic
 checks, and expose output_validator callbacks for the existing Codex runner.
-Rules live in semantics.py; structural/file utilities live in common.py.
+Request rules live in semantics.py, result/context rules in result_semantics.py;
+structural/file utilities live in common.py. Import rules from their defining
+modules directly rather than routing calls through incidental re-exports.
 make_manifest_output_check composes this stage's workspace manifest checks
 through the existing output_check argument when runtime provides
 actual persisted materials and an authorised reader.
@@ -28,8 +30,23 @@ from ...models.env_building_and_baseline_reproduction.env_inspection import EnvI
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from .common import ResultT, WorkerAction, json_value, validate_call_files, strict_json_loads, contract_data
-from . import semantics
-from ...models.workspace import WorkspaceRef, WorkspaceStateRef
+from .semantics import (
+    validate_baseline_inputs, validate_build_request, validate_finalisation_request,
+    validate_finalised_sources, validate_inspection_request, validate_output_bindings,
+    validate_routing_decision, validate_routing_request, validate_worker_request,
+)
+from .result_semantics import (
+    require, resolve_pointer, validate_attempt_history, validate_build_context,
+    validate_context, validate_context_projection, validate_history,
+    validate_history_attempt, validate_result_context, validate_result_semantics,
+    validate_routing_context,
+)
+from ...models.workspace import WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
+from ...models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState, RepositoryResumeState
+from .workspace_semantics import validate_workspace_registry, path_repository, validate_workspace
+from .workspace_state_semantics import (
+    repo_material_signature, validate_directory_semantics, validate_state_semantics,
+)
 from ...models.reproducibility_analysis.common import DocumentRef
 from ...models.reproducibility_analysis.report import ReproducibilityReport
 from ...models.reproducibility_analysis.acceptance import AcceptanceCriterion
@@ -55,9 +72,9 @@ def validate_environment_catalog(
     """Check the saved environment catalog before stage/history handoff."""
     build = normalize_environment(env_build_result)
     context = ReproductionContext.model_validate(contract_data(ReproductionContext, reproduction_context))
-    semantics.validate_result_semantics(build)
-    semantics.validate_context(context)
-    semantics.require(set(sequence_ids) <= {item.sequence_id for item in context.sequences},
+    validate_result_semantics(build)
+    validate_context(context)
+    require(set(sequence_ids) <= {item.sequence_id for item in context.sequences},
                       "sequence_ids", "outside the fixed reproduction context")
     validate_environment_selection(build, context, sequence_ids)
 
@@ -71,7 +88,7 @@ def validate_reproduction_context_projection(
     The connector binds the actual report bytes before calling this entry point.
     No source is read and no context is saved by this validator.
     """
-    semantics.validate_context_projection(
+    validate_context_projection(
         ReproductionContext.model_validate(contract_data(ReproductionContext, context)),
         ReproducibilityReport.model_validate(contract_data(ReproducibilityReport, report)),
         report_ref=DocumentRef.model_validate(contract_data(DocumentRef, report_ref)),
@@ -80,14 +97,14 @@ def validate_reproduction_context_projection(
 
 
 def prepare_inspection_call(request: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
-    task = semantics.validate_inspection_request(request)
+    task = validate_inspection_request(request)
     return task, {key: task[key] for key in ("input_id", "scope")}
 
 
 def prepare_build_call(
     inspection_result: EnvInspectionResult, request: Mapping[str, Any],
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-    task, inspection = semantics.validate_build_request(inspection_result, request)
+    task, inspection = validate_build_request(inspection_result, request)
     expected = {key: task[key] for key in (
         "input_id", "build_id", "inspection_ref", "workspace")}
     if task["input_state_ref"] is not None or task["workspace"] is None:
@@ -109,7 +126,7 @@ def prepare_baseline_call(
     The caller knows its saved input envelope; no envelope shape is guessed here.
     No reader means semantic checks only, not verified stored bytes.
     """
-    payloads = semantics.validate_baseline_inputs(
+    payloads = validate_baseline_inputs(
         stage_input, reproduction_context, env_build_result, history_context)
     if read_document is not None:
         validate_baseline_documents(*payloads, read_document=read_document,
@@ -131,7 +148,7 @@ def prepare_worker_call(
         stage_input, reproduction_context, env_build_result, history_context,
         read_document=read_document, history_context_ref=request.get("history_context_ref"),
         attempt_request_pointers=attempt_request_pointers)
-    task, decision = semantics.validate_worker_request(action, request, fixed, context, history, routing)
+    task, decision = validate_worker_request(action, request, fixed, context, history, routing)
     resume = history["resume"]
     expected = {key: fixed[key] for key in (
         "stage_input_id", "reproduction_id", "context_ref", "env_build_ref")}
@@ -154,7 +171,7 @@ def prepare_routing_call(
         stage_input, reproduction_context, env_build_result, history_context,
         read_document=read_document, history_context_ref=request.get("history_context_ref"),
         attempt_request_pointers=attempt_request_pointers)
-    task = semantics.validate_routing_request(request)
+    task = validate_routing_request(request)
     expected = {key: fixed[key] for key in ("stage_input_id", "reproduction_id", "context_ref")}
     expected.update({key: task[key] for key in ("request_id", "history_context_ref")})
     return fixed, context, build, history, task, expected
@@ -175,13 +192,13 @@ def make_routing_output_check(
     fixed_history = None if history is None else BaselineReproductionHistoryContext.model_validate(contract_data(BaselineReproductionHistoryContext, history))
     selected = None if sequence_ids is None else tuple(sequence_ids)
     if fixed_context is not None:
-        semantics.validate_context(fixed_context)
-        semantics.validate_history(fixed_history, fixed_context)
+        validate_context(fixed_context)
+        validate_history(fixed_history, fixed_context)
 
     def check(result: BaselineReproductionRoutingDecision) -> None:
-        semantics.validate_routing_decision(result, allowed_actions=allowed)
+        validate_routing_decision(result, allowed_actions=allowed)
         if fixed_context is not None:
-            semantics.validate_routing_context(result, fixed_context, fixed_history, selected)
+            validate_routing_context(result, fixed_context, fixed_history, selected)
         if output_check is not None:
             output_check(result)
 
@@ -201,19 +218,19 @@ def prepare_finalisation_call(
         stage_input, reproduction_context, env_build_result, history_context,
         read_document=read_document, history_context_ref=request.get("history_context_ref"),
         attempt_request_pointers=attempt_request_pointers)
-    task, records, catalog = semantics.validate_finalisation_request(
+    task, records, catalog = validate_finalisation_request(
         request, attempt_records, record_catalog, fixed, context, history, env_build_result=build)
     if read_document is not None:
         saved = strict_json_loads(read_verified(DocumentRef.model_validate(task["attempt_index_ref"]), read_document))
-        semantics.require(isinstance(saved, list), "attempt_index_ref", "expected a complete attempt array")
+        require(isinstance(saved, list), "attempt_index_ref", "expected a complete attempt array")
         saved_records = [contract_data(ReproductionAttemptRecord, item) for item in saved]
-        semantics.require(saved_records == records, "attempt_index_ref",
+        require(saved_records == records, "attempt_index_ref",
                           "finalisation records differ from the stored complete index")
     expected = {"input_id": fixed["stage_input_id"],
                 **{key: fixed[key] for key in ("reproduction_id", "context_ref", "env_build_ref")},
                 **{key: task[key] for key in (
                     "attempt_index_ref", "workspace", "input_state_ref", "output_state_ref",
-                    "environment", "repository_states", "execution_status", "stop_reason", "execution_log_ref")}}
+                    "repository_states", "execution_status", "stop_reason", "execution_log_ref")}}
     return fixed, context, build, history, task, records, catalog, expected
 
 
@@ -231,8 +248,8 @@ def make_output_validator(
     def validate(raw: str) -> ResultT:
         strict_json_loads(raw)
         candidate = output_model.model_validate_json(raw)
-        semantics.validate_output_bindings(candidate, bindings)
-        semantics.validate_result_semantics(candidate)
+        validate_output_bindings(candidate, bindings)
+        validate_result_semantics(candidate)
         if output_check is not None:
             output_check(candidate)
         return candidate
@@ -245,10 +262,10 @@ def make_build_output_check(
     output_check: Callable[[EnvBuildResult], None] | None = None,
 ) -> Callable[[EnvBuildResult], None]:
     fixed = EnvInspectionResult.model_validate(contract_data(EnvInspectionResult, inspection))
-    semantics.validate_result_semantics(fixed)
+    validate_result_semantics(fixed)
 
     def check(result: EnvBuildResult) -> None:
-        semantics.validate_build_context(result, fixed)
+        validate_build_context(result, fixed)
         if output_check is not None:
             output_check(result)
 
@@ -267,10 +284,10 @@ def make_workflow_build_output_check(
     """
     fixed = WorkflowEnvInspectionResult.model_validate(contract_data(WorkflowEnvInspectionResult, inspection))
     reference = DocumentRef.model_validate(contract_data(DocumentRef, inspection_ref))
-    semantics.validate_result_semantics(fixed)
+    validate_result_semantics(fixed)
 
     def check(result: WorkflowEnvBuildResult) -> None:
-        semantics.validate_result_semantics(result)
+        validate_result_semantics(result)
         if result.inspection_ref != reference:
             raise ValueError("Workflow build uses another fixed inspection document.")
         validate_workflow_build_context(result, fixed)
@@ -294,8 +311,8 @@ def validate_workflow_environment_documents(
         candidate = WorkflowEnvBuildResult.model_validate(contract_data(WorkflowEnvBuildResult, result))
         inspection = WorkflowEnvInspectionResult.model_validate(
             strict_json_loads(read_verified(candidate.inspection_ref, read_document)))
-        semantics.validate_result_semantics(inspection)
-        semantics.validate_result_semantics(candidate)
+        validate_result_semantics(inspection)
+        validate_result_semantics(candidate)
         validate_workflow_build_context(candidate, inspection)
         for record in candidate.builds:
             saved = EnvBuildResult.model_validate(strict_json_loads(read_verified(record.build_ref, read_document)))
@@ -303,7 +320,7 @@ def validate_workflow_environment_documents(
                 raise ValueError("Embedded repo build differs from its fixed build document.")
     elif isinstance(result, WorkflowEnvInspectionResult):
         inspection = WorkflowEnvInspectionResult.model_validate(contract_data(WorkflowEnvInspectionResult, result))
-        semantics.validate_result_semantics(inspection)
+        validate_result_semantics(inspection)
     else:
         raise TypeError("Expected a workflow environment inspection/build result.")
     for record in inspection.inspections:
@@ -318,9 +335,19 @@ def make_reproduction_output_check(
     history: BaselineReproductionHistoryContext | Mapping[str, Any] | None = None,
     env_build_result: EnvBuildResult | WorkflowEnvBuildResult | Mapping[str, Any] | None = None,
     attempt_records: Sequence[ReproductionAttemptRecord] = (),
+    read_document: DocumentReader | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
     output_check: Callable[[ResultT], None] | None = None,
 ) -> Callable[[ResultT], None]:
-    """Freeze the call selection independently of mutable prompt dictionaries."""
+    """Freeze selection; with reader+registry also verify material continuity.
+
+    Without both, checks establish declarations/relationships, not saved bytes
+    or unchanged material. Stage must supply capture observations before reuse.
+    """
+    if (read_document is None) != (workspaces is None):
+        raise ValueError("Material checks require both read_document and registered workspaces.")
+    registered = None if workspaces is None else {key: WorkspaceRef.model_validate(contract_data(WorkspaceRef, value))
+                                                for key, value in workspaces.items()}
     fixed = ReproductionContext.model_validate(contract_data(ReproductionContext, context))
     fixed_build = None if env_build_result is None else normalize_environment(env_build_result)
     fixed_records = tuple(ReproductionAttemptRecord.model_validate(contract_data(ReproductionAttemptRecord, item))
@@ -329,14 +356,14 @@ def make_reproduction_output_check(
     criteria = {key: tuple(value) for key, value in reference_criteria_refs.items()}
     fixed_history = None if history is None else BaselineReproductionHistoryContext.model_validate(
         contract_data(BaselineReproductionHistoryContext, history))
-    semantics.validate_context(fixed)
-    semantics.require(len(selected) == len(set(selected)) and set(selected) <=
+    validate_context(fixed)
+    require(len(selected) == len(set(selected)) and set(selected) <=
                       {item.sequence_id for item in fixed.sequences}, "sequence_ids", "invalid fixed context selection")
-    semantics.require(set(selected) <= set(criteria), "reference_criteria_refs", "fixed mapping is incomplete")
+    require(set(selected) <= set(criteria), "reference_criteria_refs", "fixed mapping is incomplete")
     if fixed_history is not None:
-        semantics.validate_history(fixed_history, fixed, reference_criteria_refs=criteria)
+        validate_history(fixed_history, fixed, reference_criteria_refs=criteria)
     if fixed_build is not None:
-        semantics.validate_result_semantics(fixed_build)
+        validate_result_semantics(fixed_build)
         validate_environment_selection(fixed_build, fixed, selected)
         if fixed_history is not None:
             validate_repository_history(fixed_history, fixed_build, fixed, sequence_ids=selected)
@@ -344,18 +371,31 @@ def make_reproduction_output_check(
     def check(result: ResultT) -> None:
         if not isinstance(result, (BaselineReproductionAttemptResult, BaselineReproductionResult)):
             raise TypeError("Reproduction checks require an AttemptResult or final Result.")
+        validate_result_semantics(result)
         if fixed_history is not None:
             if not isinstance(result, BaselineReproductionAttemptResult):
                 raise TypeError("A next-attempt history binding requires an AttemptResult.")
-            semantics.validate_attempt_history(result, fixed, fixed_history,
+            validate_attempt_history(result, fixed, fixed_history,
                 sequence_ids=selected, reference_criteria_refs=criteria)
         else:
-            semantics.validate_result_context(result, fixed, sequence_ids=selected, reference_criteria_refs=criteria)
+            validate_result_context(result, fixed, sequence_ids=selected, reference_criteria_refs=criteria)
         if fixed_build is not None:
             validate_reproduction_repositories(result, fixed_build, fixed, sequence_ids=selected,
                                               history=fixed_history, attempt_records=fixed_records)
         elif result.repository_states:
             raise ValueError("Explicit repository states require the fixed environment catalog.")
+        if read_document is not None:
+            validate_manifest_references(result, read_document=read_document, workspaces=registered)
+            if fixed_history is not None:
+                selected_repos = {repo.repo_id for binding in fixed.sequence_repository_bindings
+                                  if binding.sequence_id in selected for repo in binding.repositories}
+                inactive = {repo.repo_id for repo in fixed.repositories} - selected_repos
+                # A blocked call may have no workspace/capture at all. _rows
+                # requires explicit gaps in that case; do not turn unavailable
+                # observations into either claimed equality or invalid history.
+                if inactive and result.input_state_ref is not None and result.output_state_ref is not None:
+                    validate_repository_material_continuity(result.input_state_ref, result.output_state_ref,
+                        repository_ids=sorted(inactive), workspace=result.workspace, read_document=read_document)
         if output_check is not None:
             output_check(result)
 
@@ -367,19 +407,22 @@ def make_finalisation_output_check(
     sequence_ids: Sequence[str], reference_criteria_refs: Mapping[str, Sequence[str]],
     attempt_records: Sequence[ReproductionAttemptRecord | Mapping[str, Any]],
     env_build_result: EnvBuildResult | WorkflowEnvBuildResult | Mapping[str, Any] | None = None,
+    read_document: DocumentReader | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
     output_check: Callable[[BaselineReproductionResult], None] | None = None,
 ) -> Callable[[BaselineReproductionResult], None]:
     records = tuple(ReproductionAttemptRecord.model_validate(contract_data(ReproductionAttemptRecord, item))
                     for item in attempt_records)
 
     def sources(result: BaselineReproductionResult) -> None:
-        semantics.validate_finalised_sources(result, records)
+        validate_finalised_sources(result, records)
         if output_check is not None:
             output_check(result)
 
     return make_reproduction_output_check(context, sequence_ids=sequence_ids,
                                          reference_criteria_refs=reference_criteria_refs,
-                                         env_build_result=env_build_result, attempt_records=records, output_check=sources)
+                                         env_build_result=env_build_result, attempt_records=records,
+                                         read_document=read_document, workspaces=workspaces, output_check=sources)
 
 
 def make_manifest_output_check(
@@ -449,43 +492,46 @@ def validate_baseline_documents(
 
     def same(reference: DocumentRef, expected: BaseModel, label: str) -> None:
         actual = type(expected).model_validate(document(reference))
-        semantics.require(actual == expected, label, "inline body differs from the stored document")
+        require(actual == expected, label, "inline body differs from the stored document")
 
     same(DocumentRef.model_validate(stage_input["context_ref"]), context, "context_ref")
+    # The definition may be a workflow input, report or other immutable document;
+    # verify its bytes without inventing a universal definition schema.
+    read_verified(context.workflow.definition_ref, read_document)
     same(DocumentRef.model_validate(stage_input["env_build_ref"]), build, "env_build_ref")
     if isinstance(build, WorkflowEnvBuildResult):
         validate_workflow_environment_documents(build, read_document=read_document)
     source_report = ReproducibilityReport.model_validate(document(context.source.report_ref))
-    semantics.validate_context_projection(context, source_report,
+    validate_context_projection(context, source_report,
         report_ref=context.source.report_ref, sequence_ids=[item.sequence_id for item in context.sequences])
-    semantics.require(document(history.stage_input_ref) == json_value(stage_input),
+    require(document(history.stage_input_ref) == json_value(stage_input),
                       "history.stage_input_ref", "stored stage input differs from the fixed input")
     if history_context_ref is not None:
         same(DocumentRef.model_validate(history_context_ref), history, "history_context_ref")
     raw_index = document(history.history_index_ref)
-    semantics.require(isinstance(raw_index, list), "history.history_index_ref", "expected a complete attempt array")
+    require(isinstance(raw_index, list), "history.history_index_ref", "expected a complete attempt array")
     records = [ReproductionAttemptRecord.model_validate(item) for item in raw_index]
-    validate_attempt_repository_records(records, build, context)
-    semantics.require(len(records) == history.budget.attempts_started, "history.history_index_ref",
+    validate_attempt_repository_records(records, build, context, workspace=history.resume.workspace)
+    require(len(records) == history.budget.attempts_started, "history.history_index_ref",
                       "index must contain all started attempts")
     indexed: dict[str, ReproductionAttemptRecord] = {}
     for position, record in enumerate(records, start=1):
-        semantics.require(record.attempt_index == position and record.attempt_id not in indexed
+        require(record.attempt_index == position and record.attempt_id not in indexed
                           and record.stage_input_id == history.stage_input_id
                           and record.reproduction_id == history.reproduction_id,
                           "history.history_index_ref", "index identity/order differs from the stage")
         indexed[record.attempt_id] = record
-    semantics.require(history.latest == (records[-1] if records else None), "history.latest",
+    require(history.latest == (records[-1] if records else None), "history.latest",
                       "latest differs from the complete stored index")
     retained = [*history.history, *([] if history.latest is None else [history.latest])]
     for record in retained:
-        semantics.require(indexed.get(record.attempt_id) == record, "history.records",
+        require(indexed.get(record.attempt_id) == record, "history.records",
                           "retained record differs from the complete stored index")
     inline = dict(history.history_results)
     if history.latest is not None and history.latest_result is not None:
         inline[history.latest.attempt_id] = history.latest_result
     pointers = {} if attempt_request_pointers is None else dict(attempt_request_pointers)
-    semantics.require(set(pointers) <= set(indexed), "attempt_request_pointers", "unknown attempt identity")
+    require(set(pointers) <= set(indexed), "attempt_request_pointers", "unknown attempt identity")
     # Read retained attempts plus explicitly requested older inputs; no recursive
     # traversal of their history contexts and no application of today's request.
     selected_records = {item.attempt_id: item for item in retained}
@@ -493,21 +539,21 @@ def validate_baseline_documents(
     for record in selected_records.values():
         request = None
         if record.attempt_id in pointers:
-            request = semantics.resolve_pointer(document(record.input_ref), pointers[record.attempt_id],
+            request = resolve_pointer(document(record.input_ref), pointers[record.attempt_id],
                                                 "history.request.pointer")
-            semantics.require(isinstance(request, dict), "history.request", "expected the original worker request")
+            require(isinstance(request, dict), "history.request", "expected the original worker request")
             for key in ("input_id", "attempt_id", "attempt_index"):
-                semantics.require(request.get(key) == getattr(record, key), "history.request." + key,
+                require(request.get(key) == getattr(record, key), "history.request." + key,
                                   "original request differs from its runtime record")
         if record.result_ref is None:
-            semantics.require(record.attempt_id not in inline and record.contract_status != "valid",
+            require(record.attempt_id not in inline and record.contract_status != "valid",
                               "history.records", "accepted/inline result has no saved result reference")
             continue
         saved = BaselineReproductionAttemptResult.model_validate(document(record.result_ref))
         if record.attempt_id in inline:
-            semantics.require(inline[record.attempt_id] == saved, "history.inline_result",
+            require(inline[record.attempt_id] == saved, "history.inline_result",
                               "inline body differs from the stored candidate")
-        semantics.validate_history_attempt(saved, record, history, context,
+        validate_history_attempt(saved, record, history, context,
             reference_criteria_refs=stage_input["reference_criteria_refs"], request=request)
         if record.contract_status == "valid":
             validate_reproduction_repositories(saved, build, context,
@@ -516,11 +562,11 @@ def validate_baseline_documents(
                    for record in records if record.result_ref is not None}
     for binding in history.artifact_bindings:
         source = binding.source_record_ref
-        semantics.require((source.document_ref.ref, source.document_ref.sha256) in result_refs,
+        require((source.document_ref.ref, source.document_ref.sha256) in result_refs,
                           "history.artifact_bindings", "artifact source is absent from the complete attempt index")
-        original = semantics.resolve_pointer(document(source.document_ref), source.pointer,
+        original = resolve_pointer(document(source.document_ref), source.pointer,
                                              "history.artifact_bindings.pointer")
-        semantics.require(ReproductionArtifact.model_validate(original) == binding.artifact,
+        require(ReproductionArtifact.model_validate(original) == binding.artifact,
                           "history.artifact_bindings", "artifact copy differs from its original source record")
 
 
@@ -541,7 +587,7 @@ def validate_directory_manifest(
     reference: DocumentRef, *, read_document: DocumentReader,
 ) -> DirectoryManifest:
     manifest = DirectoryManifest.model_validate(_decode(read_verified(reference, read_document)))
-    raise_issues(semantics.validate_directory_semantics(manifest))
+    raise_issues(validate_directory_semantics(manifest))
     for entry in manifest.entries:
         if entry.content_ref is not None:
             read_verified(entry.content_ref, read_document)
@@ -559,19 +605,22 @@ def validate_workspace_state(
     and unbounded history walks. A prior version 0.1 can provide old identity /
     entry evidence, but is never upgraded into an observed 0.2 inventory.
     """
+    validate_workspace(workspace)
     reference = DocumentRef(ref=state_ref.manifest_ref, sha256=state_ref.manifest_sha256)
     data = read_verified(reference, read_document)
     manifest = WorkspaceStateManifest.model_validate(_decode(data))
     files = None if manifest.files_manifest_ref is None else validate_directory_manifest(
         manifest.files_manifest_ref, read_document=read_document)
-    raise_issues(semantics.validate_state_semantics(manifest, workspace=workspace, state_ref=state_ref,
+    raise_issues(validate_state_semantics(manifest, workspace=workspace, state_ref=state_ref,
                                          files=files, required_extra_paths=required_extra_paths))
-    if manifest.environment_manifest_ref is not None:
-        read_verified(manifest.environment_manifest_ref, read_document)
-    git = manifest.git
-    if git is not None:
+    for position, repo in enumerate(manifest.repositories):
+        if repo.environment_manifest_ref is not None:
+            read_verified(repo.environment_manifest_ref, read_document)
+        git = repo.git
+        if git is None:
+            continue
         if git.diff_ref is not None and not read_verified(git.diff_ref, read_document).strip():
-            raise ManifestValidationError([ManifestIssue("git.empty_patch", "/git/diff_ref", "A modified capture cannot use an empty patch.")])
+            raise ManifestValidationError([ManifestIssue("git.empty_patch", f"/repositories/{position}/git/diff_ref", "A modified capture cannot use an empty patch.")])
         if git.history is not None and git.history.bundle_ref is not None:
             read_verified(git.history.bundle_ref, read_document)
         if git.file_inventory is not None:
@@ -587,14 +636,14 @@ def validate_workspace_state(
         label = f"/deleted_paths/{index}"
         if not isinstance(old, dict) or old.get("workspace_id") != previous.workspace_id or old.get("state_id") != previous.state_id:
             raise ManifestValidationError([ManifestIssue("deletion.basis_identity", label, "Prior manifest does not match its state reference.")])
-        if old.get("schema_version") not in ("0.1", "0.2") or old.get("files_manifest_ref") is None:
+        if old.get("schema_version") not in ("0.1", "0.2", "0.3") or old.get("files_manifest_ref") is None:
             raise ManifestValidationError([ManifestIssue("deletion.basis_material", label, "Prior state has no supported saved extra-file manifest.")])
         directory_ref = DocumentRef.model_validate(old["files_manifest_ref"])
         old_directory = _decode(read_verified(directory_ref, read_document))
         if isinstance(old_directory, dict) and old_directory.get("schema_version") == "0.1":
             old_directory = {**old_directory, "schema_version": "0.2", "omitted_paths": {}}
         directory = DirectoryManifest.model_validate(old_directory)
-        raise_issues(semantics.validate_directory_semantics(directory))
+        raise_issues(validate_directory_semantics(directory))
         if directory.root_path != ".":
             raise ManifestValidationError([ManifestIssue("deletion.basis_root", label, "Prior extra-file paths must be workspace relative.")])
         matches = [entry for entry in directory.entries if entry.path == deleted.path or entry.path.startswith(deleted.path + "/")]
@@ -605,6 +654,33 @@ def validate_workspace_state(
                 read_verified(entry.content_ref, read_document)
         read_verified(deleted.evidence_ref, read_document)
     return manifest
+
+
+def validate_repository_material_continuity(
+    before: WorkspaceStateRef | None, after: WorkspaceStateRef | None, *,
+    repository_ids: Sequence[str], workspace: WorkspaceRef | None, read_document: DocumentReader,
+) -> None:
+    """Compare saved repo contents across whole snapshots, retaining capture gaps.
+
+    A different whole state_id is allowed. Missing captures cannot prove retained
+    contents. This checks represented materials, not unobserved live processes.
+    """
+    require(before is not None and after is not None and workspace is not None,
+                      "repository_continuity", "requires actual before/after captures and the registered workspace")
+    catalog = validate_workspace(workspace)
+    require(len(repository_ids) == len(set(repository_ids)) and set(repository_ids) <= set(catalog),
+                      "repository_continuity", "unknown or duplicate repository IDs")
+    captures = []
+    for reference in (before, after):
+        manifest = validate_workspace_state(reference, workspace=workspace, read_document=read_document)
+        directory = None if manifest.files_manifest_ref is None else validate_directory_manifest(
+            manifest.files_manifest_ref, read_document=read_document)
+        captures.append((manifest, directory))
+    for repo_id in repository_ids:
+        signatures = [repo_material_signature(manifest, directory, repo_id, catalog[repo_id].repo_path)
+                      for manifest, directory in captures]
+        require(signatures[0] == signatures[1], f"repository_continuity[{repo_id}]",
+                          "recorded Git/environment/extra materials changed across the workspace checkpoints")
 
 
 def validate_manifest_references(
@@ -622,10 +698,14 @@ def validate_manifest_references(
     generic environment/other manifests are not silently reinterpreted as that
     schema. Missing material raises; no file is saved, restored or deleted.
     """
+    workspaces = {key: WorkspaceRef.model_validate(contract_data(WorkspaceRef, value)) for key, value in workspaces.items()}
+    validate_workspace_registry(workspaces)
     requirements = {} if required_extra_paths is None else required_extra_paths
     expected_directories = set(directory_artifact_ids)
     seen_directories: set[str] = set()
     states: dict[tuple[str, str], WorkspaceStateRef] = {}
+    manifests: dict[tuple[str, str], WorkspaceStateManifest] = {}
+    known_refs: dict[tuple[str, str], WorkspaceStateRef] = {}
     documents: dict[tuple[str, str], bytes] = {}
 
     def verified(reference: DocumentRef) -> bytes:
@@ -634,6 +714,26 @@ def validate_manifest_references(
             documents[key] = read_verified(reference, read_document)
         return documents[key]
 
+    def remember(reference: WorkspaceStateRef) -> None:
+        key = (reference.workspace_id, reference.state_id)
+        if key in known_refs and known_refs[key] != reference:
+            raise ValueError(f"One state identity points to different manifests: {key}")
+        known_refs[key] = reference
+
+    def capture(reference: RepositoryStateRef):
+        walk(reference)
+        whole = reference.workspace_state_ref
+        return next(repo for repo in manifests[(whole.workspace_id, whole.state_id)].repositories
+                    if repo.repo_id == reference.repo_id)
+
+    def bind_environment(reference: RepositoryStateRef | None, environment: Any) -> None:
+        if reference is not None and environment is not None:
+            repo = capture(reference)
+            require(environment.repo_id == reference.repo_id
+                and environment.workspace_id == reference.workspace_state_ref.workspace_id
+                and repo.environment_manifest_ref == environment.manifest_ref,
+                "environment.manifest_ref", "environment differs from the captured repo state")
+
     def walk(value: Any) -> None:
         if isinstance(value, WorkspaceRef):
             registered = workspaces.get(value.workspace_id)
@@ -641,6 +741,7 @@ def validate_manifest_references(
                 raise ValueError(f"Unregistered or changed workspace binding: {value.workspace_id}")
             return
         if isinstance(value, WorkspaceStateRef):
+            remember(value)
             key = (value.workspace_id, value.state_id)
             if key in states:
                 if states[key] != value:
@@ -650,28 +751,61 @@ def validate_manifest_references(
             if workspace is None:
                 raise ValueError(f"No registered workspace for referenced state: {key}")
             states[key] = value
-            validate_workspace_state(value, workspace=workspace, read_document=verified,
+            manifest = validate_workspace_state(value, workspace=workspace, read_document=verified,
                                      required_extra_paths=requirements.get(key, ()))
+            manifests[key] = manifest
+            for deleted in manifest.deleted_paths:
+                remember(deleted.previous_state_ref)
+            return
+        if isinstance(value, RepositoryStateRef):
+            walk(value.workspace_state_ref)
+            whole = value.workspace_state_ref
+            manifest = manifests[(whole.workspace_id, whole.state_id)]
+            if value.repo_id not in {repo.repo_id for repo in manifest.repositories}:
+                raise ValueError("RepositoryStateRef selects an unregistered/missing repo entry.")
             return
         if isinstance(value, DocumentRef):
             verified(value)
             return
         if isinstance(value, ReproductionRecordRef):
             document = strict_json_loads(verified(value.document_ref))
-            semantics.resolve_pointer(document, value.pointer, "record_ref.pointer")
+            resolve_pointer(document, value.pointer, "record_ref.pointer")
             return
         if isinstance(value, CriterionEvaluationResult) and value.effective_spec_ref is not None:
             specification = AcceptanceCriterion.model_validate(strict_json_loads(verified(value.effective_spec_ref)))
-            semantics.require(specification.criterion_id == value.criterion_id, "effective_spec_ref",
+            require(specification.criterion_id == value.criterion_id, "effective_spec_ref",
                     "saved specification changes the original criterion identity")
             if value.result.status == "pass":
-                semantics.require(specification.expected.determination != "pending", "effective_spec_ref",
+                require(specification.expected.determination != "pending", "effective_spec_ref",
                         "a still-pending effective specification cannot pass")
+        if isinstance(value, EnvBuildResult):
+            bind_environment(value.output_state_ref, value.environment)
+        elif isinstance(value, RepositoryExecutionState):
+            bind_environment(value.output_state_ref, value.environment)
+        elif isinstance(value, RepositoryResumeState):
+            bind_environment(value.state_ref, value.environment)
+        if isinstance(value, WorkflowEnvBuildResult) and value.output_state_ref is not None:
+            ready_ids = {repo_id for assessment in value.readiness if assessment.status == "ready"
+                for binding in value.sequence_repository_bindings if binding.sequence_id == assessment.sequence_id
+                for repo_id in [repo.repo_id for repo in binding.repositories]}
+            for record in value.builds:
+                unit = record.result
+                if unit.scope.repo_id in ready_ids and unit.output_state_ref is not None:
+                    validate_repository_material_continuity(unit.output_state_ref.workspace_state_ref,
+                        value.output_state_ref, repository_ids=[unit.scope.repo_id], workspace=value.workspace,
+                        read_document=verified)
         if isinstance(value, ReproductionArtifact):
             if value.instance_id in expected_directories:
                 if value.content_kind != "manifest":
                     raise ValueError(f"Expected a directory manifest artifact: {value.instance_id}")
-                validate_directory_manifest(value.content_ref, read_document=verified)
+                directory = validate_directory_manifest(value.content_ref, read_document=verified)
+                if value.captured_state_ref is not None:
+                    walk(value.captured_state_ref)
+                    workspace = workspaces[value.captured_state_ref.workspace_id]
+                    catalog = {repo.repo_id: repo for repo in workspace.repositories}
+                    prefix = "" if directory.root_path == "." else directory.root_path + "/"
+                    owners = {path_repository(prefix + entry.path, catalog, "artifact.entries") for entry in directory.entries} - {None}
+                    require(owners <= set(value.repository_ids), "artifact.repository_ids", "directory entries use undeclared repos")
                 seen_directories.add(value.instance_id)
             else:
                 verified(value.content_ref)
@@ -705,4 +839,5 @@ __all__ = [
     "prepare_baseline_call", "validate_baseline_documents",
     "DocumentReader", "ManifestIssue", "ManifestValidationError", "read_verified",
     "validate_directory_manifest", "validate_workspace_state", "validate_manifest_references",
+    "validate_repository_material_continuity",
 ]
