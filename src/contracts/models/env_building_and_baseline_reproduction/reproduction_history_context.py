@@ -27,18 +27,19 @@ history_results 为空，resume 接续 EnvBuildResult 或 WorkflowEnvBuildResult
    history_results 只内联其中选定正文，键为 attempt_id。不把历史
    成功自动移植到当前状态；原结果、原诊断和 source ID 不因后来修复改写。
    未内联材料必须实际可读；摘要不代替源码、测量、patch 或生效规格。
-5. resume 描述准备完毕后实际交给下一轮的 workspace/state/environment。
-   通常接续上一轮的结束状态；也可以显式恢复旧状态、派生工作区或合并
-   适用修改。任何实际准备操作记录在 preparation_log_ref，并计入预算。
+5. resume 描述准备完毕后实际交给下一轮的共享 workspace、整体状态和逐 repo 环境。
+   通常接续上一轮的结束状态；也可以在同一 workspace 显式恢复旧状态或
+   合并适用修改。派生副本属于新的执行实例，来源进入创建血缘与准备记录。
+   任何实际准备操作记录在 preparation_log_ref，并计入预算。
    不能仅更换 state_ref 就声称恢复成功；必须核验 manifest 及实际材料。
    同一工作区不允许上一轮遗留写入进程与下一轮并发修改。
 6. 每轮每个 repo 只有一个实际 resume 状态。source_state_refs 保存准备来源，
    不能把多轮各自通过的状态虚构为共同存在的工作区。缺失状态可以用
    null 如实交接，下一轮先定位/恢复并记录，不能据此采用旧通过结论。
    WorkspaceRef.parent_state_ref 始终表示创建血缘，不改成上一轮状态。
-   多 repo 使用 repository_resumes 完整列出固定 repo；根级单数绑定只是
-   context.source 的 anchor repo 投影。数组默认 [] 兼容旧单 repo 0.1 文档，
-   但不允许在 workflow 输入中用默认值省略其他 repo 的状态。
+   repository_resumes 完整列出固定 repo，根级 state_ref 表示它们共同所处
+   的整体 workspace 状态。各 repo 状态引用选取该整体状态中的对应条目；
+   不保留独立 repo workspace、anchor 投影或默认空数组兼容。
 7. artifact_bindings 用来源文档及 pointer 限定原 instance_id 的命名空间。
    两轮都叫 artifact_1 不代表同一文件；同一路径的新旧字节也不能混用。
    present/stored 只说明材料可用性，不表示其科学验收通过。manifest 的
@@ -93,7 +94,6 @@ from .reproduction_common import (
     ReproductionRecordRef,
 )
 from .reproduction_attempt import BaselineReproductionAttemptResult
-from .env_build import BuiltEnvironment
 from .reproduction_repository import RepositoryExecutionState, RepositoryResumeState
 
 
@@ -176,11 +176,11 @@ class ReproductionAttemptRecord(ContractModel):
     )
     diagnostics: list[ReproductionAttemptDiagnostic] = Field(description="该轮实际返回的校验及运行诊断；原完整记录仍由引用保存。")
     execution_status: BaselineExecutionStatus = Field(description="该轮实际结束方式；failed 仅指运行错误。")
-    input_state_ref: WorkspaceStateRef | None
-    output_state_ref: WorkspaceStateRef | None
+    input_state_ref: WorkspaceStateRef | None = Field(description="runtime 记录的本轮整个 workflow workspace 输入状态。")
+    output_state_ref: WorkspaceStateRef | None = Field(description="runtime 记录的本轮整个 workflow workspace 结束状态；无合法 agent 输出也尽量采集。")
     repository_states: list[RepositoryExecutionState] = Field(
-        default_factory=list,
-        description="runtime 记录的全部固定 repo 输入/结束状态和环境；无合法 agent 输出时也保留，不能直接采信未校验声明。根级状态仅投影 anchor repo；[] 兼容旧单 repo。",
+        min_length=1,
+        description="runtime 记录的全部固定 repo 状态条目、独立环境与缺口，共属同一 workspace；无合法 agent 输出也保留，不直接采信未校验声明。",
     )
     execution_log_ref: DocumentRef | None
     summary: NonEmptyStr = Field(description="该轮实际工作、采用的修改、已知结果及限制的摘要；不替代原材料和诊断。")
@@ -192,20 +192,20 @@ class ReproductionResumeContext(ContractModel):
     state_ref 绑定真实记录，不承诺完整 VM/进程可恢复。直接接续时
     source_state_refs 通常含上一轮结束状态或初始 env_build 结束状态；
     恢复/组合历史材料后应记录新的实际状态和准备过程。
-    repository_resumes 提供完整逐 repo 事实；根级单数绑定和准备事实投影
-    anchor repo，effective_spec_sources 仍是本轮全局生效的规格来源。
+    repository_resumes 提供完整逐 repo 事实；根级 workspace/state_ref
+    绑定唯一共用工作区及其整体状态，根级准备日志覆盖跨 repo 与共享材料操作。
+    effective_spec_sources 仍是本轮全局生效的规格来源。
     """
 
-    workspace: WorkspaceRef | None = Field(description="当前实际绑定的工作区；尚未绑定时 null，并保留恢复/准备待办。")
-    state_ref: WorkspaceStateRef | None = Field(description="本次交接前实际记录的状态；状态缺失时 null，不能拿历史状态冒充当前状态。")
-    environment: BuiltEnvironment | None = Field(description="当前状态实际观察到的环境；不得因初始环境 ready 就假定修改后仍适用。")
+    workspace: WorkspaceRef | None = Field(description="当前 workflow 唯一共用的工作区；尚未绑定时 null，并保留全部 repo 的恢复/准备待办。")
+    state_ref: WorkspaceStateRef | None = Field(description="本次交接前整个 workspace 的实际状态；各 repo 从中定位自己的条目。状态缺失时 null，不能拿历史状态冒充当前状态。")
     source_state_refs: list[WorkspaceStateRef] = Field(description="当前状态准备所采用的已记录来源；多个来源须有实际组合记录，不表示多个状态同时生效。")
     preparation_log_ref: DocumentRef | None = Field(description="轮间恢复、复制、合并、环境调整和核验的真实操作记录；没有单独准备操作时 null。")
     effective_spec_sources: list[ReproductionRecordRef] = Field(description="当前采用的补全/适配规格所对应的原 CriterionEvaluationResult；沿用未改变的 context 规格无需列出。引用不得只作为未读的提示。")
     pending_checks: list[NonEmptyStr] = Field(description="当前状态、材料或环境仍待确认的事项；存在状态引用不等于工作区已经完整验证。")
     repository_resumes: list[RepositoryResumeState] = Field(
-        default_factory=list,
-        description="全部固定 repo 的实际交接状态、独立环境及未完成准备；多 repo 必须完整列出，根级单数绑定投影 anchor repo。[] 仅兼容旧单 repo 输入，不代表其他 repo ready。",
+        min_length=1,
+        description="完整固定 repo 目录中的各 repo 实际交接状态、独立环境与待办；全部位于根级同一 workspace。缺失准备保留 null 与 pending_checks，不省略失败 repo。",
     )
 
 
@@ -218,8 +218,9 @@ class ReproductionArtifactBinding(ContractModel):
     availability: Literal["present", "stored", "unavailable", "unverified"] = Field(
         description="present 为当前工作区内容已核对；stored 为固定存储材料已核对但未声明已放入工作区；unavailable 为目前无法取得；unverified 为尚未核对。",
     )
-    workspace_paths: list[NonEmptyStr] = Field(description="当前工作区中实际使用/放置材料的相对路径，目录 manifest 可覆盖多条路径；未确认放置时 []。")
-    checked_state_ref: WorkspaceStateRef | None = Field(description="核对工作区内材料时的真实状态；present 须匹配 workspace_id 对应 repo 的当前 resume 状态（旧单 repo 使用 resume.state_ref），外部存储检查可为 null。")
+    repository_ids: list[NonEmptyStr] = Field(description="材料在当前 workspace 的目标 repo_id，可跨多个 repo；共享目录或仅外部存储为 []。这是目标绑定，原来源 repo 仍由 artifact 保留，不按 workspace_id 猜测。")
+    workspace_paths: list[NonEmptyStr] = Field(description="相对于整个 workspace 根的实际使用/放置路径，如 repos/repo_a/data/result.json；跨 repo 目录 manifest 可覆盖多条路径，未确认放置时 []。")
+    checked_state_ref: WorkspaceStateRef | None = Field(description="核对材料时的整个 workspace 状态；present 须匹配 resume.state_ref，repository_ids 必须属于其固定目录且覆盖 repo 内目标路径；仅外部存储检查可为 null。")
     evidence: list[EvidenceRef] = Field(description="材料存在性、字节/manifest 条目核对或不可取得原因的证据；材料可读不等于科学结果通过。")
     usage_note: NonEmptyStr = Field(description="提供这个版本的用途、局限和仍需重验的前提；agent 可以选择不用它。")
 
@@ -251,7 +252,7 @@ class BaselineReproductionHistoryContext(ContractModel):
     耗尽预算；目标已达到或满足停止条件时结束循环，形成 stage 最终结果。
     """
 
-    schema_version: Literal["0.1"] = "0.1"
+    schema_version: Literal["0.3"] = "0.3"
     reproduction_id: NonEmptyStr = Field(description="本次 stage 调用的稳定 ID；各轮及最终结果共同沿用，不等于任一轮 attempt_id。")
     stage_input_id: NonEmptyStr
     stage_input_ref: DocumentRef = Field(description="本次 stage 的固定完整输入；本轮请求可附加本 history，但不改写 stage 原始输入。")
@@ -277,3 +278,4 @@ __all__ = [
     "ReproductionResumeContext", "ReproductionArtifactBinding",
     "ReproductionRepairTarget", "BaselineReproductionHistoryContext",
 ]
+

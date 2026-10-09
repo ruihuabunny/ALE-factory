@@ -37,10 +37,11 @@ from typing import Literal
 
 from pydantic import Field
 
+from ..workspace import WorkflowRef, WorkspaceRepositoryRef
+
 from ..quality_suitability_triage.common import (
     ContractModel,
     EvidenceRef,
-    GitCommitSha,
     NonEmptyStr,
 )
 from ..reproducibility_analysis.common import DocumentRef
@@ -65,17 +66,12 @@ EnvIssueKind = Literal[
 ]
 
 
-class EnvRepositoryRef(ContractModel):
-    """调用方冻结的一个 repo 版本；三元组共同限定其环境构建身份。
+class EnvRepositoryRef(WorkspaceRepositoryRef):
+    """workflow 内冻结的 repo 绑定，复用共享来源/路径/多论文映射。
 
-    source_id 沿用 RepoManifest，不用 workflow_id、repo 名称或目录名替代。
-    同一 repo 的不同 commit/snapshot 是不同构建目标，不能共享可写环境。
-    只记录已经解析并获准使用的真实来源，不由检查 agent 发现后自行注册。
+    检查仍面向该 repo 的只读 snapshot；repo_path 只是后续在同一 workflow
+    workspace 内的计划位置，不能据此声称 clone 或环境构建已成功。
     """
-
-    source_id: NonEmptyStr = Field(description="当前单个 repo 的 RepoManifest 来源 ID；不是整个 workflow 的环境 ID。")
-    commit_sha: GitCommitSha = Field(description="该 repo 固定源码版本的 commit；不同 repo 分别绑定，不沿用主 repo 的 commit。")
-    snapshot_ref: NonEmptyStr = Field(description="该 repo 对应的只读源码快照或可解析引用；相对文件路径以这个快照为基准。")
 
 
 class EnvInspectionScope(EnvRepositoryRef):
@@ -86,7 +82,7 @@ class EnvInspectionScope(EnvRepositoryRef):
     其他 repo 已被检查。[] 仅表示本 repo 的声明 workflow 范围。
     """
 
-    workflow_id: NonEmptyStr = Field(description="沿用上游选定的 workflow_id；由 input_id 消歧。")
+    workflow: WorkflowRef = Field(description="所属固定 workflow 及完整论文范围；与当前 repo 的 paper_ids 和上层目录联合校验。")
     sequence_ids: list[NonEmptyStr] = Field(
         description="本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
     )
@@ -226,7 +222,7 @@ class EnvInspectionResult(ContractModel):
     并且不能据此宣称同一 workflow 的其他 repo 或整个 workflow 已就绪。
     """
 
-    schema_version: Literal["0.1"] = "0.1"
+    schema_version: Literal["0.3"] = "0.3"
     input_id: NonEmptyStr = Field(
         description="沿用调用方的固定输入 ID，绑定上游报告/计划版本及执行约束；不重新生成。",
     )
@@ -245,12 +241,12 @@ class SequenceRepositoryBinding(ContractModel):
     """调用方冻结的一个目标范围所必需的全部 repo 环境。
 
     不由 agent 减少依赖以取得 ready。同一 repo 可服务多个 sequence，
-    在各绑定中引用相同来源三元组，stage 可复用其独立环境。
+    在各绑定中沿用同一 repo_id 及完整目录条目，stage 可复用其独立环境。
     workflow 未选具体 sequence 时仅允许一条 sequence_id=null 的绑定。
     """
 
     sequence_id: NonEmptyStr | None = Field(description="最终 plan 的选中 sequence ID；仅 workflow 的 sequence_ids=[] 时为 null。")
-    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="该范围全部必需的 repo 版本；按三元组去重，不因检查/构建缺失而删除。")
+    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="该范围全部必需的 repo 目录条目；repo_id 唯一且逐字段匹配完整目录，不因检查/构建缺失而删除。")
 
 
 class RepositoryInspectionRecord(ContractModel):
@@ -265,19 +261,19 @@ class WorkflowEnvInspectionResult(ContractModel):
 
     repositories 与 sequence_repository_bindings 来自固定输入；inspections
     仅保留实际得到的单 repo 结果，遗漏项仍留在固定目录中。相同 source_id
-    但不同 commit/snapshot 的目标分别记录。每个 repo 的局部 source、
+    但不同 commit/snapshot 的目标分别分配 repo_id 和目录。每个 repo 的局部 source、
     requirement、recipe 和 issue ID 只在其自己的结果内解析。
     complete 要求固定目录中的全部 repo 检查 complete；否则如实保留
     partial/blocked 及缺口，不把没有冲突的多个独立环境强行合并。
     """
 
-    schema_version: Literal["0.1"] = "0.1"
+    schema_version: Literal["0.3"] = "0.3"
     input_id: NonEmptyStr = Field(description="固定 workflow 环境输入的 ID；各单 repo 调用使用独立 input_id。")
-    workflow_id: NonEmptyStr = Field(description="固定 workflow ID；与 input_id 一起消歧。")
+    workflow: WorkflowRef = Field(description="固定 workflow 定义及全部论文范围；本报告覆盖其明确选中的 sequence/repo。")
     sequence_ids: list[NonEmptyStr] = Field(description="本次 workflow 选中的完整最终 plan 序列 ID；[] 表示 workflow 范围。")
-    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="固定的全部必需 repo 版本；检查缺失、失败或被阻塞时仍保留。")
+    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="同一 workflow workspace 内全部必需 repo 的固定身份、来源、路径和论文映射；失败或缺失也保留条目。")
     sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="每个选中目标范围对应的完整 repo 环境需求，恰好覆盖 sequence_ids 或唯一 null 范围。")
-    inspections: list[RepositoryInspectionRecord] = Field(description="实际可用的逐 repo 固定检查记录；每个来源三元组至多一条，不混入历史重试。")
+    inspections: list[RepositoryInspectionRecord] = Field(description="实际可用的逐 repo 固定检查记录；每个 repo_id 至多一条，完整来源/路径/论文绑定匹配目录，不混入历史重试。")
     inspection_status: EnvInspectionStatus = Field(description="全部必需 repo complete 才为 complete；有可用但未完成范围为 partial，均未取得实质检查为 blocked。")
     summary: NonEmptyStr = Field(description="说明逐 repo 覆盖、未取得记录的来源与原因，以及跨 repo 配合所需的后续确认。")
 

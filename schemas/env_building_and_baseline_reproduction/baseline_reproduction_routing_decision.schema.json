@@ -50,11 +50,11 @@
     }
   },
   "additionalProperties": false,
-  "description": "一次有界路由建议；不代表执行事实、通过结论或新的权限。\n\nreproduce 推进固定计划，repair 围绕具体问题定向修订；入口不改变\n原 milestone.kind。首轮已有明确问题也可 repair，不强制先运行失败。\ncorrect_result 任务可以只修报告，不要求重新执行科学实验。\n\n四个 worker 各输出一个 BaselineReproductionAttemptResult。finalise\n请求汇总整个固定 stage 范围的最终结果；stop 将控制交回 stage。\n字段中的范围、工作项和指令都是下一步建议，不改写 history 或 context。",
+  "description": "一次有界路由建议；不代表执行事实、通过结论或新的权限。\n\nreproduce 推进固定计划，repair 围绕具体问题定向修订；入口不改变\n原 milestone.kind。sequence 涉及的 repo 从固定 context 绑定解析，\n全部在同一 workflow workspace 内执行；router 不另建 repo 工作区。\n首轮已有明确问题也可 repair，不强制先运行失败。\ncorrect_result 任务可以只修报告，不要求重新执行科学实验。\n\n四个 worker 各输出一个 BaselineReproductionAttemptResult。finalise\n请求汇总整个固定 stage 范围的最终结果；stop 将控制交回 stage。\n字段中的范围、工作项和指令都是下一步建议，不改写 history 或 context。",
   "properties": {
     "schema_version": {
-      "const": "0.1",
-      "default": "0.1",
+      "const": "0.3",
+      "default": "0.3",
       "title": "Schema Version",
       "type": "string"
     },

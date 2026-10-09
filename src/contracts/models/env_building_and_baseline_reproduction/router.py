@@ -59,7 +59,6 @@ from typing import Literal
 from pydantic import Field
 
 from ..quality_suitability_triage.common import (
-    SCHEMA_VERSION,
     ContractModel,
     NonEmptyStr,
 )
@@ -90,7 +89,9 @@ class BaselineReproductionRoutingDecision(ContractModel):
     """一次有界路由建议；不代表执行事实、通过结论或新的权限。
 
     reproduce 推进固定计划，repair 围绕具体问题定向修订；入口不改变
-    原 milestone.kind。首轮已有明确问题也可 repair，不强制先运行失败。
+    原 milestone.kind。sequence 涉及的 repo 从固定 context 绑定解析，
+    全部在同一 workflow workspace 内执行；router 不另建 repo 工作区。
+    首轮已有明确问题也可 repair，不强制先运行失败。
     correct_result 任务可以只修报告，不要求重新执行科学实验。
 
     四个 worker 各输出一个 BaselineReproductionAttemptResult。finalise
@@ -98,7 +99,7 @@ class BaselineReproductionRoutingDecision(ContractModel):
     字段中的范围、工作项和指令都是下一步建议，不改写 history 或 context。
     """
 
-    schema_version: SCHEMA_VERSION = "0.1"
+    schema_version: Literal["0.3"] = "0.3"
     stage_input_id: NonEmptyStr = Field(
         description="原样回显整个 stage 的固定输入 ID；不是本次 router request_id 或下一轮 worker input_id。",
     )
@@ -145,3 +146,4 @@ __all__ = [
     "BaselineReproductionStopReason",
     "BaselineReproductionRoutingDecision",
 ]
+

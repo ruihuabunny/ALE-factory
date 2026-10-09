@@ -9,8 +9,10 @@ contract 中重复整条轨迹。失败、超时、取消及准备阻塞同样�
 有证据的解释，不能猜测执行结果。本模型不安装依赖、不执行检查，不生成
 最终 stage report。跨字段规则由独立 validation 和 stage 核验：
 - inspection_ref 绑定一份固定 EnvInspectionResult；scope 沿用其范围，
-  workspace 的 source_* 必须与 scope 一致；input_id 绑定本次构建输入。
-- 工作区状态引用均属于 workspace；创建血缘 parent_state_ref 不改写。
+  workspace.workflow 与 scope.workflow 一致，scope.repo_id 定位的完整
+  repo 登记须与 scope 来源/路径/论文绑定一致；input_id 绑定本次构建输入。
+- 单 repo 构建用 RepositoryStateRef 定位整体 workspace 状态内的 repo 条目；
+  workflow 汇总使用整体 WorkspaceStateRef，创建血缘 parent_state_ref 不改写。
 - completed 只表示调用正常结束，不等于环境 ready；缺失项不能自动补 pass。
 - ready 必须有 environment、output_state_ref 和可核验执行记录，且该范围
   的必需检查已充分覆盖并通过。not_applicable 仅在输入规则允许时豁免。
@@ -26,8 +28,9 @@ contract 中重复整条轨迹。失败、超时、取消及准备阻塞同样�
 DocumentRef、CheckResult、EvidenceRef 复用现有类型。状态 manifest 的
 范围与恢复材料沿用 WorkspaceStateRef 约定；本文件只增加构建结果语义。
 
-同一 workflow 的多个 repo 分别绑定独立 workspace_id；各自 clone 到
-workspaces/<workspace_id>/repo，venv 位于该 repo/.venv。依赖、recipe、
+同一 workflow 的全部 repo 共享一个 workspace_id；分别 clone 到
+workspaces/<workspace_id>/<repo_path>，规范 repo_path 为 repos/<repo_id>，
+每个 repo 的 venv 为其目录内的 .venv。依赖、recipe、
 checks、readiness 和变更不跨 repo 合并。WorkflowEnvBuildResult 由 stage
 汇总各 repo 当前选定的结果，并逐 sequence 检查全部必需 repo 的就绪状态。
 多个 repo 的包版本可以不同；独立进程使用各自入口并通过显式产物/接口交接。
@@ -46,7 +49,7 @@ from ..quality_suitability_triage.common import (
     NonEmptyStr,
 )
 from ..reproducibility_analysis.common import DocumentRef
-from ..workspace import WorkspaceRef, WorkspaceStateRef
+from ..workspace import WorkflowRef, WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
 from .env_inspection import EnvInspectionScope, EnvRepositoryRef, SequenceRepositoryBinding
 
 
@@ -65,7 +68,7 @@ EnvBuildChangeKind = Literal[
 class EnvRuntimeEntrypoint(ContractModel):
     """已定位的运行入口，使后续执行明确使用实际构建的环境。
 
-    argv_prefix 是实际参数数组，例如 ['/abs/workspace/repo/.venv/bin/python']，或
+    argv_prefix 是实际参数数组，例如 ['/abs/workspace/repos/repo_a/.venv/bin/python']，或
     ['conda', 'run', '--prefix', '/abs/env', 'python']。调用方在数组末尾
     附加脚本与参数；不对数组元素再次进行 shell 展开。需要的环境配置
     由 BuiltEnvironment.manifest_ref 记录，不假设先前 shell 激活仍有效。
@@ -73,10 +76,10 @@ class EnvRuntimeEntrypoint(ContractModel):
 
     name: NonEmptyStr = Field(description="本环境内唯一的入口名称，如 python、Rscript、julia、solver。")
     argv_prefix: list[NonEmptyStr] = Field(
-        min_length=1, description="实际绑定的实验环境执行入口及必要前缀参数；默认 WSL/Linux venv 使用 <workspace绝对路径>/repo/.venv/bin/python，不依赖 factory 的 Python/pip 或先前 shell 激活。",
+        min_length=1, description="实际绑定的实验环境执行入口及必要前缀参数；默认 WSL/Linux venv 使用 <workspace绝对路径>/<repo_path>/.venv/bin/python，不依赖 factory 的 Python/pip 或先前 shell 激活。",
     )
     working_directory: NonEmptyStr = Field(
-        description="该入口已检查的默认执行目录，相对于 workspace 根；repo 根为 repo，子目录如 repo/examples。与环境目录 repo/.venv 分开记录，不按 ALE-factory 启动目录解析；实验可另行明确 cwd。",
+        description="该入口已检查的默认执行目录，相对于共享 workspace 根；使用登记的 repo_path 或其子目录，如 repos/repo_a/examples。与该 repo 的 .venv 目录分开记录，不按 ALE-factory 启动目录解析；实验可另行明确 cwd。",
     )
     version: NonEmptyStr | None = Field(description="实际查询到的版本；未查询或无法取得时 null。")
     evidence: list[EvidenceRef] = Field(min_length=1, description="入口定位和版本观察的实际证据。")
@@ -90,13 +93,15 @@ class BuiltEnvironment(ContractModel):
     多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的
     环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。
 
-    默认 Python venv 位于 workspace/repo/.venv，与 factory 控制环境分离。
+    每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。
     repo 根的 .gitignore 排除 /.venv/，并核验环境文件未被 Git 跟踪；
     忽略安装内容不意味着省略 manifest、锁文件、重建配方或诊断材料。
     """
 
-    environment_id: NonEmptyStr = Field(description="由 runtime 绑定的环境身份；其版本由 output_state_ref 固定。")
-    environment_ref: NonEmptyStr = Field(description="实际实验环境位置或 runtime 可解析引用；本地相对路径按 workspace 根解析，默认 Python venv 为 repo/.venv，对应 <workspace_ref>/repo/.venv；不按 repo 根或 factory cwd 解析，不引用 factory 的控制环境。")
+    environment_id: NonEmptyStr = Field(description="runtime 绑定的独立 repo 环境身份；其版本由该 repo 的状态记录固定。")
+    workspace_id: NonEmptyStr = Field(description="所属共享 workflow workspace ID；多个 repo 环境可相同。")
+    repo_id: NonEmptyStr = Field(description="该环境唯一所属的登记 repo_id；不能用 workspace_id 区分 repo。")
+    environment_ref: NonEmptyStr = Field(description="实际实验环境位置或 runtime 可解析引用；本地相对路径按 workspace 根解析，Python venv 为 <repo_path>/.venv，对应 <workspace_ref>/<repo_path>/.venv；不按 repo 根或 factory cwd 解析，不引用 factory 的控制环境。")
     managers: list[NonEmptyStr] = Field(
         min_length=1, description="实际涉及的环境/包管理方式，如 venv、pip、conda、system。",
     )
@@ -119,14 +124,14 @@ class EnvBuildCheck(ContractModel):
     check_id: NonEmptyStr = Field(description="本结果 checks 内唯一的检查 ID。")
     kind: EnvBuildCheckKind = Field(description="检查的环境能力或行为类别。")
     sequence_id: NonEmptyStr | None = Field(
-        description="针对的 scope.sequence_ids 成员；null 表示 workflow 公共检查，适用于本次全部选中序列。",
+        description="针对的 scope.sequence_ids 成员；null 表示当前 repo 的公共检查，适用于该 repo 本次全部选中序列，不代表其他 repo 已检查。",
     )
     requirement_ids: list[NonEmptyStr] = Field(
         description="对应固定 inspection 中的 requirement_id；检查整体能力时可为 []。",
     )
     required_for_readiness: bool = Field(description="是否为该适用范围的必要检查；取值依据来自构建输入。")
-    checked_state_ref: WorkspaceStateRef | None = Field(
-        description="实际被检查的固定状态；未执行或状态未能记录时 null，不可作为 ready 的已验证依据。",
+    checked_state_ref: RepositoryStateRef | None = Field(
+        description="实际检查时整体 workspace 状态中的当前 repo 条目；repo_id 匹配 scope。未执行或未记录时 null，不可作为 ready 的已验证依据。",
     )
     result: CheckResult = Field(description="实际结论、范围、证据及待查事项；日志证据需定位本轮执行。")
 
@@ -142,7 +147,7 @@ class EnvReadinessAssessment(ContractModel):
     """
 
     sequence_id: NonEmptyStr | None = Field(
-        description="具体目标序列；仅 scope.sequence_ids=[] 时用 null 表示 workflow 级环境就绪。",
+        description="具体目标序列；仅 scope.sequence_ids=[] 时用 null 表示当前 repo 对 workflow 范围的环境就绪，不代替整体判断。",
     )
     status: EnvReadinessStatus = Field(description="该明确范围的 ready、not_ready 或 unknown。")
     check_ids: list[NonEmptyStr] = Field(description="支持判断的本结果 check_id，包含该范围相关公共检查；ready 不能仅凭空列表成立。")
@@ -160,7 +165,7 @@ class EnvBuildChange(ContractModel):
     kind: EnvBuildChangeKind = Field(description="实际修改的类别。")
     description: NonEmptyStr = Field(description="改了什么、为什么改以及适用范围。")
     affected_paths: list[NonEmptyStr] = Field(
-        description="受影响的 workspace 相对路径；外部环境调整无本地文件时可为 [] 并在 description 说明。",
+        description="相对于整个 workspace 根且位于 scope.repo_path 内的受影响路径；本记录仅归属 scope.repo_id，不借单 repo 构建修改其他 repo；外部调整可为 [] 并说明。",
     )
     patch_ref: DocumentRef | None = Field(
         description="实际修改的固定 diff/patch；无 patch 时 null，源码/配置变化仍须在状态材料中可恢复。",
@@ -202,14 +207,14 @@ class EnvBuildResult(ContractModel):
     和验证都在 workspace 中进行，不能把 scope.snapshot_ref 当作写入目标。
     """
 
-    schema_version: Literal["0.1"] = "0.1"
+    schema_version: Literal["0.3"] = "0.3"
     input_id: NonEmptyStr = Field(description="本次固定构建输入的 ID；与 inspection.input_id 的关联由 input 明确记录。")
     build_id: NonEmptyStr = Field(description="stage/runtime 分配的本次构建调用 ID；外层重试使用新 ID。")
     inspection_ref: DocumentRef = Field(description="本次采用的 EnvInspectionResult 文件及实际字节哈希。")
     scope: EnvInspectionScope = Field(description="沿用单 repo inspection 的固定来源版本与目标范围，不由构建 agent 扩大或缩小。")
-    workspace: WorkspaceRef | None = Field(description="仅属于当前 repo 版本的独立可写工作区；source_* 匹配 scope；不同 repo 不共享 workspace_id/目录；创建/绑定前失败才为 null。")
-    input_state_ref: WorkspaceStateRef | None = Field(description="本次修改前的工作区状态；不是创建时的 parent_state_ref。")
-    output_state_ref: WorkspaceStateRef | None = Field(description="本次结束后实际保存的工作区状态，包括失败后的状态；不是原始 snapshot。")
+    workspace: WorkspaceRef | None = Field(description="当前 repo 所属的共享 workflow workspace；scope.repo_id 必须匹配其完整 repo 登记，其他 repo 构建可使用同一 workspace；尚未绑定才为 null。")
+    input_state_ref: RepositoryStateRef | None = Field(description="本次修改前整体 workspace 状态中的当前 repo 条目；不是创建时的 parent_state_ref。")
+    output_state_ref: RepositoryStateRef | None = Field(description="本次结束时整体 workspace 状态中的当前 repo 条目，包含失败后的状态；不得把局部采集冒充完整 workspace。")
     execution_status: EnvBuildExecutionStatus = Field(
         description="completed 为正常结束；failed 为执行错误；timed_out/cancelled/blocked 保留实际终止原因，与 readiness 分开。",
     )
@@ -219,7 +224,7 @@ class EnvBuildResult(ContractModel):
     selected_recipe_ids: list[NonEmptyStr] = Field(
         description="采用的 inspection.setup_instructions.recipe_id；无现成方案时 []，实际构建方法仍需记录。",
     )
-    environment: BuiltEnvironment | None = Field(description="当前 repo/workspace 结束状态中实际采集的独立环境；默认 repo/.venv。未形成可引用记录时 null，不借用其他 repo 的 environment/解释器。")
+    environment: BuiltEnvironment | None = Field(description="共享 workspace 内当前 repo 的独立环境；位置为 <repo_path>/.venv。未形成可引用记录时 null，不借用其他 repo 的 environment/解释器。")
     checks: list[EnvBuildCheck] = Field(description="已执行及明确未执行的检查记录；保留失败与未知，不只保存 pass。")
     readiness: list[EnvReadinessAssessment] = Field(description="当前 repo 对其目标范围的就绪判断；不代表 workflow 全部 repo 已就绪；正常、失败和超时都保留已知结论与未知项。")
     changes: list[EnvBuildChange] = Field(description="本次实际配方调整和修复；没有相关改动时显式 []。")
@@ -252,17 +257,21 @@ class WorkflowEnvReadinessAssessment(ContractModel):
 class WorkflowEnvBuildResult(ContractModel):
     """workflow 的 repo 环境汇总；由 stage 组装，不由单 repo agent 输出。
 
-    每个来源三元组至多保留一个当前交付结果；历史重试在原构建记录中
+    每个固定 repo_id 至多保留一个当前交付结果；历史重试在原构建记录中
     保存。同一 repo 可服务多个 sequence；不同 repo/版本各自拥有独立
-    workspace、状态与 venv。此对象不产生一个 workflow 共用的 environment，
+    repo 路径、Git 状态与 venv，并共享同一个 workflow workspace。
+    此对象不产生共用的 environment，
     不推断跨 repo 的同进程兼容性或科学复现成功。
     """
 
-    schema_version: Literal["0.1"] = "0.1"
+    schema_version: Literal["0.3"] = "0.3"
     input_id: NonEmptyStr = Field(description="本次固定 workflow 环境构建输入 ID；各单 repo 调用有独立 input_id/build_id。")
     build_id: NonEmptyStr = Field(description="stage 分配的 workflow 汇总调用 ID；不替换单 repo 的 build_id。")
     inspection_ref: DocumentRef = Field(description="固定 WorkflowEnvInspectionResult 的原文档及实际字节哈希。")
-    workflow_id: NonEmptyStr = Field(description="沿用 workflow 检查目录的固定 workflow ID。")
+    workflow: WorkflowRef = Field(description="沿用 workflow 检查目录的固定定义和论文范围。")
+    workspace: WorkspaceRef | None = Field(description="本次构建涉及的唯一共享 workflow workspace；其 repo 目录与固定 repositories 一致；尚未建立时 null。")
+    input_state_ref: WorkspaceStateRef | None = Field(description="本次 workflow 构建开始前的整体 workspace 状态。")
+    output_state_ref: WorkspaceStateRef | None = Field(description="本次 workflow 构建结束时的整体 workspace 状态，包含全部 repo 及已知缺口；各单 repo 的较早检查须核对适用性。")
     sequence_ids: list[NonEmptyStr] = Field(description="完整选中 sequence ID，沿用固定 workflow 检查目录。")
     repositories: list[EnvRepositoryRef] = Field(min_length=1, description="固定的全部必需 repo 版本；缺少构建结果时也保留。")
     sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="完整 sequence→repo 需求绑定，沿用 workflow 检查目录，不为取得 ready 删除依赖。")
@@ -280,4 +289,5 @@ __all__ = [
     "EnvBuildIssue", "EnvBuildResult",
     "RepositoryBuildRecord", "WorkflowEnvReadinessAssessment", "WorkflowEnvBuildResult",
 ]
+
 

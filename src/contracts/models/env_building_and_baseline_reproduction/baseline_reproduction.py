@@ -24,9 +24,9 @@ reproduction_id 标识整个 stage 调用，input_id 绑定固定 stage 输入�
   不能把不同工作区状态中的各自成功当作已经连贯运行的成功序列。
 - artifacts 保存实际不可变版本，包括保留的部分产物；所选参考版本由
   sequence 明确指出。结束时的 output_state_ref 不自动等于参考版本。
-- repository_states 保留所有固定 repo 的最终状态和独立环境；根级单数
-  workspace/state/environment 仅投影 context.source 的 anchor repo。
-  新增数组默认为 [] 以读取旧单 repo 0.1 文档；多 repo 完整性另由联合校验保证。
+- 根级 workspace 及 input/output_state_ref 表示整个 workflow 工作区及
+  stage 初始/结束整体状态。repository_states 完整保留各 repo 的对应条目、
+  独立环境及采集缺口，不再使用 anchor repo 或根级共享环境。
 - 跨 attempt 的局部 execution/evaluation/artifact/issue/change ID 若冲突，
   stage 确定性规范化到最终结果命名空间，并同步改写内部引用。原计划对象
   ID 不变；provenance 精确定位原轮次记录，不把规范化解释为重新执行。
@@ -52,7 +52,6 @@ from pydantic import Field
 from ..quality_suitability_triage.common import ContractModel, EvidenceRef, NonEmptyStr
 from ..reproducibility_analysis.common import DocumentRef
 from ..workspace import WorkspaceRef, WorkspaceStateRef
-from .env_build import BuiltEnvironment
 from .reproduction_repository import RepositoryExecutionState
 from .reproduction_common import (
     BaselineExecutionStatus,
@@ -120,20 +119,19 @@ class ReproductionResultProvenance(ContractModel):
 class BaselineReproductionResult(ContractModel):
     """整个 stage 的最终产物；内部多轮尝试结束后由 stage 汇总并验证。"""
 
-    schema_version: Literal["0.1"] = "0.1"
+    schema_version: Literal["0.3"] = "0.3"
     input_id: NonEmptyStr = Field(description="固定 BaselineReproductionInput 的 stage 输入 ID，不是某一轮请求 ID。")
     reproduction_id: NonEmptyStr = Field(description="本次 stage 调用的稳定 ID，与各 attempt 的 reproduction_id 一致。")
     context_ref: DocumentRef
     env_build_ref: DocumentRef
     attempt_index_ref: DocumentRef = Field(description="完整 attempt 索引快照，包含所有已启动轮次、无合法结果的轮次及其日志/校验引用；启动前结束时为空索引。")
     source_attempt_refs: list[DocumentRef] = Field(description="本最终结果实际采用的固定 AttemptResult 文档；引用本身不表示原报告已通过校验。")
-    workspace: WorkspaceRef | None
-    input_state_ref: WorkspaceStateRef | None = Field(description="本次 stage 最初绑定的输入状态。")
-    output_state_ref: WorkspaceStateRef | None = Field(description="本次 stage 结束时实际记录的状态，保留未完成修复后的状态。")
-    environment: BuiltEnvironment | None
+    workspace: WorkspaceRef | None = Field(description="本 workflow 唯一共用的工作区；未能创建时 null，缺口保留在各 repo 记录中。")
+    input_state_ref: WorkspaceStateRef | None = Field(description="本次 stage 最初绑定的整个 workspace 状态。")
+    output_state_ref: WorkspaceStateRef | None = Field(description="本次 stage 结束时整个 workspace 的实际状态，包含各 repo、共享材料及未完成修复。")
     repository_states: list[RepositoryExecutionState] = Field(
-        default_factory=list,
-        description="每个固定 repo 的 stage 初始及最终实际状态和独立环境；缺失项以 null 保留，不挑选成功 repo。根级单数绑定投影 anchor repo；[] 仅兼容旧单 repo 输入。",
+        min_length=1,
+        description="每个固定 repo 的 stage 初始及最终状态条目、独立环境及采集缺口；完整覆盖共用 workspace 的固定目录，不挑选成功 repo，不把旧参考状态写成实际结束状态。",
     )
     execution_status: BaselineExecutionStatus = Field(description="stage 的实际结束方式，failed 仅指运行错误；验收结果单独记录。")
     stop_reason: NonEmptyStr = Field(description="目标达到、预算耗尽、停止条件、运行异常或取消等实际终止原因。")
@@ -159,3 +157,4 @@ __all__ = [
     "ReproductionChange", "ReproductionIssueResult", "ReproductionResultProvenance",
     "BaselineReproductionResult",
 ]
+
