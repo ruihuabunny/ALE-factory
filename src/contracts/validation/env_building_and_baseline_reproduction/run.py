@@ -14,7 +14,7 @@ budgets or save stage results. Stage may reuse these entry points independently.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 from hashlib import sha256
 import json
 
@@ -193,12 +193,14 @@ def make_routing_output_check(
     selected = None if sequence_ids is None else tuple(sequence_ids)
     if fixed_context is not None:
         validate_context(fixed_context)
-        validate_history(fixed_history, fixed_context)
+        validate_history(cast(BaselineReproductionHistoryContext, fixed_history), fixed_context)
 
     def check(result: BaselineReproductionRoutingDecision) -> None:
         validate_routing_decision(result, allowed_actions=allowed)
         if fixed_context is not None:
-            validate_routing_context(result, fixed_context, fixed_history, selected)
+            validate_routing_context(result, fixed_context,
+                                     cast(BaselineReproductionHistoryContext, fixed_history),
+                                     cast(tuple[str, ...], selected))
         if output_check is not None:
             output_check(result)
 
@@ -385,7 +387,7 @@ def make_reproduction_output_check(
         elif result.repository_states:
             raise ValueError("Explicit repository states require the fixed environment catalog.")
         if read_document is not None:
-            validate_manifest_references(result, read_document=read_document, workspaces=registered)
+            validate_manifest_references(result, read_document=read_document, workspaces=cast(dict[str, WorkspaceRef], registered))
             if fixed_history is not None:
                 selected_repos = {repo.repo_id for binding in fixed.sequence_repository_bindings
                                   if binding.sequence_id in selected for repo in binding.repositories}
@@ -667,11 +669,12 @@ def validate_repository_material_continuity(
     """
     require(before is not None and after is not None and workspace is not None,
                       "repository_continuity", "requires actual before/after captures and the registered workspace")
+    workspace = cast(WorkspaceRef, workspace)
     catalog = validate_workspace(workspace)
     require(len(repository_ids) == len(set(repository_ids)) and set(repository_ids) <= set(catalog),
                       "repository_continuity", "unknown or duplicate repository IDs")
     captures = []
-    for reference in (before, after):
+    for reference in (cast(WorkspaceStateRef, before), cast(WorkspaceStateRef, after)):
         manifest = validate_workspace_state(reference, workspace=workspace, read_document=read_document)
         directory = None if manifest.files_manifest_ref is None else validate_directory_manifest(
             manifest.files_manifest_ref, read_document=read_document)

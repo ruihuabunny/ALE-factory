@@ -1,92 +1,35 @@
 """Offline regressions for baseline context/history/attempt joint validation."""
+from typing import Any
 from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from src.agents import env_building_and_baseline_reproduction as agent
 from src.contracts.models.env_building_and_baseline_reproduction.run import CONTRACT_MODELS
-from src.contracts.models.reproducibility_analysis.common import DocumentRef
-from src.contracts.models.reproducibility_analysis.report import ReproducibilityReport
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import ReproductionAttemptRecord
 from src.contracts.validation.env_building_and_baseline_reproduction import run as validation
-from src.stages.env_building_and_baseline_reproduction.connect_reproduction_context import (
-    project_reproduction_context,
-)
+from workflow_workspace_fixtures import WorkflowFixture
 
 
-def model(name, value):
+def model(name, value) -> Any:
     return CONTRACT_MODELS[name].model_validate(value)
 
 
 class BaselineJointValidationTests(unittest.TestCase):
     def setUp(self):
-        temporary = TemporaryDirectory(prefix="baseline-joint-")
-        self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
-        self.snapshot = self.root / "snapshot"
-        self.workspace = self.root / "workspace"
-        self.snapshot.mkdir()
-        self.workspace.mkdir()
-        self.documents = {}
-        self.ws = dict(workspace_id="workspace", workspace_ref=str(self.workspace),
-            source_id="source", source_commit_sha="a" * 40,
-            source_snapshot_ref=str(self.snapshot), parent_state_ref=None)
-        scope = dict(source_id="source", commit_sha="a" * 40, snapshot_ref=str(self.snapshot),
-                     workflow_id="workflow", sequence_ids=["s", "t"], inspection_scope="fixture")
-        self.build = dict(schema_version="0.1", input_id="build-input", build_id="build",
-            inspection_ref=self.save({}), scope=scope, workspace=self.ws,
-            input_state_ref=None, output_state_ref=None, execution_status="blocked",
-            execution_log_ref=None, selected_recipe_ids=[], environment=None, checks=[],
-            readiness=[dict(sequence_id=seq, status="unknown", check_ids=[], reason="Not run")
-                       for seq in ("s", "t")], changes=[], issues=[], summary="Synthetic fixture")
-        milestone = dict(milestone_id="m", objective="fixture", kind="reproduce",
-            purpose="reference_preparation", target_refs=[], protocol_refs=[], depends_on=[],
-            inputs=[], precondition_refs=[], operation="Original operation", expected_output_refs=[],
-            acceptance_criteria_refs=[], editable_targets=[], rationale="Fixture method step")
-        # Context 0.2 carries explicit source/evidence lineage, and the document
-        # gate verifies its projection against real saved Stage 4 report bytes.
-        # Derive this fixture from that source instead of a hand-written 0.1
-        # body whose report_ref pointed at an unrelated empty JSON object.
-        upstream_ref = self.save({"fixture": "upstream source"})
-        report = ReproducibilityReport.model_validate(dict(
-            report_id="report", created_at="2026-10-08T09:00:00Z",
-            input=dict(input_id="planning-input", upstream_triage=dict(
-                **upstream_ref, report_id="triage", decision="allow"), source_id="source",
-                commit_sha="a" * 40, snapshot_ref=str(self.snapshot),
-                scope=dict(scope_id="scope", workflow_id="workflow", paper_ids=["paper"],
-                    dataset_ids=[], description="fixture"), selected_source_sequence_ids=[],
-                execution_constraints={}, budget_profile=upstream_ref),
-            status="completed", stop_reason="fixture",
-            analysis=dict(input_id="planning-input", plan=dict(plan_id="plan", objective="fixture",
-                sequences=[dict(sequence_id=seq, objective="fixture", rationale="Fixture sequence",
-                    milestones=[deepcopy(milestone)]) for seq in ("s", "t")],
-                sequence_groups=[dict(group_id="group", target_refs=[], sequence_ids=["s", "t"],
-                    completion_mode="all", reason="fixture")]),
-                plan_changes=[], coverage=dict(status="unknown", scope="Fixture planning",
-                    reason="Not run", pending_checks=["Not run"]), summary="Synthetic fixture"),
-            context_ref=upstream_ref, materials_ref=upstream_ref, feedback_ref=upstream_ref,
-            pending_result_refs=[], deferred_items=[], open_issue_refs=[], error=None))
-        self.context = project_reproduction_context(report,
-            report_ref=DocumentRef.model_validate(self.save(report.model_dump(mode="json"))),
-            sequence_ids=["s", "t"]).model_dump(mode="json")
-        self.fixed = dict(stage_input_id="stage-input", reproduction_id="reproduction",
-            context_ref=self.save(self.context), env_build_ref=self.save(self.build),
-            sequence_ids=["s", "t"], reference_criteria_refs={"s": [], "t": []})
-        self.history = dict(schema_version="0.1", reproduction_id="reproduction",
-            stage_input_id="stage-input", stage_input_ref=self.save(self.fixed), next_attempt_index=1,
-            context_ref=self.fixed["context_ref"], env_build_ref=self.fixed["env_build_ref"],
-            history_index_ref=self.save([]), latest=None, latest_result=None, history=[], history_results={},
-            resume=dict(workspace=self.ws, state_ref=None, environment=None, source_state_refs=[],
-                preparation_log_ref=None, effective_spec_sources=[], pending_checks=["State not captured"]),
-            artifact_bindings=[], repair_targets=[], budget=dict(constraints_ref=self.save({}),
-                ledger_ref=self.save({}), snapshot_at="2026-10-08T09:00:00Z", attempt_limit=4,
-                attempts_started=0, attempts_remaining=4, resources=[], dispatch_status="available",
-                reason="fixture"), loop=dict(consecutive_no_progress=0, no_progress_limit=3,
-                consecutive_repeated_attempts=0, repeated_attempt_limit=3, decision="continue",
-                reason="fixture", decision_ref=self.save({})), summary="Synthetic fixture")
+        self.fixture = WorkflowFixture(self, count=1)
+        self.root = self.fixture.root
+        self.snapshot = Path(self.fixture.repos[0]["snapshot_ref"])
+        self.workspace = self.fixture.workspace
+        self.documents = self.fixture.documents
+        self.ws = self.fixture.ws
+        self.build = self.fixture.build
+        self.context = self.fixture.context
+        self.fixed = self.fixture.fixed
+        self.history = self.fixture.history
 
     def save(self, value):
         raw = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False).encode()
@@ -97,37 +40,24 @@ class BaselineJointValidationTests(unittest.TestCase):
     def reader(self, reference):
         return self.documents[reference.ref]
 
-    def request(self, seq="s", index=1, action="reproduce_sequence"):
+    def request(self, seq="s", index=1, action="reproduce_sequence") -> dict[str, Any]:
         return dict(input_id=f"input-{index}", attempt_id=f"attempt-{index}", attempt_index=index,
             action=action, sequence_ids=[seq], milestone_refs=(
                 [dict(sequence_id=seq, milestone_id="m")] if action.endswith("milestone") else []),
             work_ids=[], instructions=["Synthetic fixture"], id_namespace=f"round-{index}")
 
-    def attempt(self, seq="s", index=1):
-        assessment = dict(status="unknown", scope="fixture", reason="Not run", evidence=[], pending_checks=["Not run"])
-        execution = dict(execution_id="execution", milestone_ref=dict(sequence_id=seq, milestone_id="m"),
-            attempt_index=None, execution_status="not_run", input_state_ref=None, output_state_ref=None,
-            input_artifact_instance_ids=[], output_artifact_instance_ids=[], evaluation_ids=[],
-            execution_log_ref=None, reused_from=[], summary="Not run")
-        return dict(schema_version="0.1", stage_input_id="stage-input", reproduction_id="reproduction",
-            input_id=f"input-{index}", attempt_id=f"attempt-{index}", attempt_index=index,
-            context_ref=self.fixed["context_ref"], env_build_ref=self.fixed["env_build_ref"],
-            workspace=deepcopy(self.ws), input_state_ref=None, output_state_ref=None, environment=None,
-            execution_status="blocked", stop_reason="Not run", execution_log_ref=None, artifacts=[],
-            milestone_executions=[execution], criterion_evaluations=[], sequences=[dict(sequence_id=seq,
-                selected_execution_ids=["execution"], reference_artifact_instance_ids=[],
-                reference_criteria_refs=[], evaluation_ids=[], reproduction=deepcopy(assessment),
-                completion=deepcopy(assessment))], checkers=[], changes=[], issues=[], plan_progress=None,
-            summary="Synthetic fixture")
+    def attempt(self, seq="s", index=1) -> dict[str, Any]:
+        return self.fixture.attempt(seq, index)
 
-    def retain(self, result=None, *, status="valid", request=None, inline=True):
+    def retain(self, result=None, *, status="valid", request=None, inline=True) -> dict[str, Any]:
         result = deepcopy(self.attempt() if result is None else result)
         request = self.request() if request is None else request
-        record = dict(attempt_index=request["attempt_index"], reproduction_id="reproduction",
+        record: dict[str, Any] = dict(attempt_index=request["attempt_index"], reproduction_id="reproduction",
             stage_input_id="stage-input", attempt_id=request["attempt_id"], input_id=request["input_id"],
             input_ref=self.save({"worker_request": request}), result_ref=self.save(result), raw_output_ref=None,
             validation_ref=self.save({"status": status}), contract_status=status, diagnostics=[],
-            execution_status="blocked", input_state_ref=None, output_state_ref=result["output_state_ref"],
+            execution_status="blocked", input_state_ref=result["input_state_ref"], output_state_ref=result["output_state_ref"],
+            repository_states=deepcopy(result["repository_states"]),
             execution_log_ref=None, summary="Synthetic runtime record")
         if status == "needs_revision":
             record["diagnostics"] = [dict(category="semantics", source_ref=dict(
@@ -139,7 +69,7 @@ class BaselineJointValidationTests(unittest.TestCase):
 
     def inputs(self):
         return (self.fixed, model("reproduction_context", self.context),
-                model("env_build_result", self.build), model("baseline_reproduction_history_context", self.history))
+                model("workflow_env_build_result", self.build), model("baseline_reproduction_history_context", self.history))
 
     def gate(self, *, documents=False, **kwargs):
         return validation.prepare_baseline_call(*self.inputs(),
@@ -147,7 +77,8 @@ class BaselineJointValidationTests(unittest.TestCase):
 
     def output_check(self, seq="s"):
         return validation.make_reproduction_output_check(self.inputs()[1], sequence_ids=[seq],
-            reference_criteria_refs=self.fixed["reference_criteria_refs"], history=self.inputs()[3])
+            reference_criteria_refs=self.fixed["reference_criteria_refs"], history=self.inputs()[3],
+            env_build_result=self.inputs()[2])
 
     def test_initial_context_and_history(self):
         self.gate(documents=True)
@@ -231,13 +162,14 @@ class BaselineJointValidationTests(unittest.TestCase):
     def test_artifact_binding_must_equal_source_record(self):
         result = self.attempt()
         artifact = dict(instance_id="artifact", artifact_id=None, content_kind="file",
-            content_ref=self.save(b"original bytes"), captured_state_ref=None,
+            content_ref=self.save(b"original bytes"), captured_state_ref=None, repository_ids=[],
             source_record_ref=None, description="Original artifact")
         result["artifacts"] = [artifact]
         record = self.retain(result)
-        self.history["artifact_bindings"] = [dict(binding_id="binding", source_record_ref=dict(
+        binding: dict[str, Any] = dict(binding_id="binding", source_record_ref=dict(
             document_ref=record["result_ref"], pointer="/artifacts/0"), artifact=deepcopy(artifact),
-            availability="unverified", workspace_paths=[], checked_state_ref=None, evidence=[], usage_note="Inspect")]
+            availability="unverified", repository_ids=[], workspace_paths=[], checked_state_ref=None, evidence=[], usage_note="Inspect")
+        self.history["artifact_bindings"] = [binding]
         self.gate(documents=True)
         self.history["artifact_bindings"][0]["artifact"]["content_ref"] = self.save(b"replacement bytes")
         with self.assertRaisesRegex(ValueError, "artifact copy differs"):
@@ -260,20 +192,17 @@ class BaselineJointValidationTests(unittest.TestCase):
             self.output_check()(model("baseline_reproduction_attempt_result", result))
 
     def test_recorded_restore_may_differ_from_latest_output(self):
-        def state(identifier):
-            reference = self.save({"state": identifier})
-            return dict(workspace_id="workspace", state_id=identifier,
-                        manifest_ref=reference["ref"], manifest_sha256=reference["sha256"])
-        old, restored = state("old"), state("restored")
-        previous = self.attempt()
-        previous["output_state_ref"] = old
+        old, restored = self.fixture.state("old"), self.fixture.state("restored")
+        previous = self.fixture.attempt(after=old)
         self.retain(previous)
-        self.history["resume"].update(state_ref=restored, source_state_refs=[old],
+        self.history["resume"] = self.fixture.resume(restored)
+        self.history["resume"].update(source_state_refs=[old],
             preparation_log_ref=self.save({"operation": "restore"}), pending_checks=[])
+        self.history["resume"]["repository_resumes"][0]["source_state_refs"] = [self.fixture.selector(self.fixture.repos[0], old)]
         current = self.attempt(index=2)
-        current["input_state_ref"] = restored
         self.output_check()(model("baseline_reproduction_attempt_result", current))
         current["input_state_ref"] = old
+        current["repository_states"][0]["input_state_ref"] = self.fixture.selector(self.fixture.repos[0], old)
         with self.assertRaisesRegex(ValueError, "actual resume"):
             self.output_check()(model("baseline_reproduction_attempt_result", current))
 
@@ -287,7 +216,7 @@ class BaselineJointValidationTests(unittest.TestCase):
             self.gate(attempt_request_pointers={})
 
     def test_workers_forward_reader_and_call_external_check_once(self):
-        baseline = dict(zip(("stage_input", "reproduction_context", "env_build_result", "history_context"), self.inputs()))
+        baseline: dict[str, Any] = dict(zip(("stage_input", "reproduction_context", "env_build_result", "history_context"), self.inputs()))
         calls, callbacks = [], []
         def run(**kwargs):
             calls.append(kwargs)
@@ -296,7 +225,7 @@ class BaselineJointValidationTests(unittest.TestCase):
         with patch.object(agent, "run_codex", side_effect=run):
             for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
                 result = getattr(agent, action)(**baseline, request=self.request(action=action),
-                    runtime_context={"snapshot_root": str(self.snapshot)}, workspace=self.workspace,
+                    runtime_context=self.fixture.runtime(), workspace=self.workspace,
                     run_dir=self.root / (action + "-logs"), timeout_s=1, read_document=self.reader,
                     output_check=callbacks.append)
                 self.assertEqual(result.attempt_id, "attempt-1")
@@ -305,11 +234,11 @@ class BaselineJointValidationTests(unittest.TestCase):
 
     def test_reader_rejects_before_worker_runtime(self):
         self.context["objective"] = "Changed fixed context"
-        baseline = dict(zip(("stage_input", "reproduction_context", "env_build_result", "history_context"), self.inputs()))
+        baseline: dict[str, Any] = dict(zip(("stage_input", "reproduction_context", "env_build_result", "history_context"), self.inputs()))
         with patch.object(agent, "run_codex") as run:
             with self.assertRaisesRegex(ValueError, "inline body differs"):
                 agent.reproduce_sequence(**baseline, request=self.request(),
-                    runtime_context={"snapshot_root": str(self.snapshot)}, workspace=self.workspace,
+                    runtime_context=self.fixture.runtime(), workspace=self.workspace,
                     run_dir=self.root / "logs", timeout_s=1, read_document=self.reader)
             run.assert_not_called()
 
@@ -325,13 +254,13 @@ class BaselineJointValidationTests(unittest.TestCase):
             self.gate(documents=True, attempt_request_pointers={"attempt-1": "/worker_request"})
 
     def test_finalisation_index_is_bound_to_history_and_saved_document(self):
-        record = self.retain()
+        record = ReproductionAttemptRecord.model_validate(self.retain())
         request = dict(attempt_index_ref=self.history["history_index_ref"], workspace=self.ws,
-            input_state_ref=None, output_state_ref=None, environment=None, execution_status="blocked",
+            input_state_ref=self.fixture.initial, output_state_ref=self.fixture.initial,
+            repository_states=self.attempt()["repository_states"], execution_status="blocked",
             stop_reason="fixture", execution_log_ref=None, instructions=["Summarise fixture"])
         validation.prepare_finalisation_call(*self.inputs(), request, [record], {}, read_document=self.reader)
-        changed = deepcopy(record)
-        changed["summary"] = "Rewritten runtime history"
+        changed = record.model_copy(update={"summary": "Rewritten runtime history"})
         with self.assertRaisesRegex(ValueError, "retained history record"):
             validation.prepare_finalisation_call(*self.inputs(), request, [changed], {})
         request["attempt_index_ref"] = self.save([])
@@ -341,12 +270,12 @@ class BaselineJointValidationTests(unittest.TestCase):
     def test_router_checks_saved_history_before_runtime(self):
         history_ref = self.save(self.history)
         self.history["summary"] = "Changed inline history"
-        baseline = dict(zip(("stage_input", "reproduction_context", "env_build_result", "history_context"), self.inputs()))
+        baseline: dict[str, Any] = dict(zip(("stage_input", "reproduction_context", "env_build_result", "history_context"), self.inputs()))
         with patch.object(agent, "run_codex") as run:
             with self.assertRaisesRegex(ValueError, "history_context_ref"):
                 agent.route_baseline_reproduction(**baseline, request=dict(request_id="route",
                     history_context_ref=history_ref, allowed_actions=["stop"]),
-                    runtime_context={"snapshot_root": str(self.snapshot)}, workspace=self.workspace,
+                    runtime_context=self.fixture.runtime(), workspace=self.workspace,
                     run_dir=self.root / "route-logs", timeout_s=1, read_document=self.reader)
             run.assert_not_called()
 

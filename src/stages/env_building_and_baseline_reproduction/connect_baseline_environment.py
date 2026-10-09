@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
@@ -92,7 +92,7 @@ def make_reproduction_runtime_context(
 
     def location(repository) -> str:
         key = (repository.source_id, repository.commit_sha, repository.snapshot_ref)
-        path = Path((snapshot_roots or {}).get(key, repository.snapshot_ref)).expanduser()
+        path = Path(cast(str | Path, (snapshot_roots or {}).get(key, repository.snapshot_ref))).expanduser()
         if not path.is_absolute():
             raise ValueError("Each repo snapshot needs an explicit absolute local location.")
         return str(path.resolve())

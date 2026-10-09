@@ -100,7 +100,7 @@ def _write_json(path: Path, data: Any) -> None:
 def _error(exc: Exception) -> dict[str, str]:
     error = {"kind": getattr(exc, "kind", type(exc).__name__), "message": str(exc)}
     if getattr(exc, "attempt_dir", None) is not None:
-        error["attempt_dir"] = str(exc.attempt_dir)
+        error["attempt_dir"] = str(getattr(exc, "attempt_dir"))
     return error
 
 

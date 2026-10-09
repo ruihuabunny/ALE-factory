@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal, TypeVar, cast
 
 from pydantic import BaseModel
 
@@ -145,6 +145,7 @@ def _repository_runtime_files(
     for row in rows:
         if not isinstance(row, Mapping):
             raise ValueError("repository_runtime entries must be objects.")
+        row = cast(dict[str, Any], row)  # snapshot_payload produces mutable JSON objects.
         require_keys(row, "repository", "workspace_id", "workspace_root", "snapshot_root")
         repo = WorkspaceRepositoryRef.model_validate(row["repository"])
         if repo.repo_id not in bound or repo.repo_id in seen or repository_data(repo) != repository_data(bound[repo.repo_id]):

@@ -22,7 +22,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from src.agents import env_building_and_baseline_reproduction as agents
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import (
@@ -163,7 +163,7 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
                  workspace_id=created.workspace.workspace_id if writable else None,
                  workspace_root=str(root) if writable else None, snapshot_root=str(snapshots[item.repo_id]))
             for item in catalog]
-    fixed = dict(snapshot_root=str(snapshots[scope.repo_id]), repository_runtime=rows,
+    fixed: dict[str, Any] = dict(snapshot_root=str(snapshots[scope.repo_id]), repository_runtime=rows,
                  paper_directory=str(created.paper_directory), paper_materials=list(created.paper_materials),
                  stage_workspace_access=dict(
                      read_repo_ids=sorted(access.read_repo_ids) if writable else [scope.repo_id],
@@ -223,7 +223,7 @@ def _verify_live_repo_environment(result: EnvBuildResult, *, repo: Path, timeout
     if (ignored.returncode != 0 or not ignored.stdout.startswith(".gitignore:")
             or ignored.stdout.split("\t", 1)[0].rsplit(":", 1)[-1].startswith("!")):
         raise ValueError("The repo root .gitignore must exclude /.venv/.")
-    observed = dict(venv_present=True, environment_path=str(target), tracked_venv_files=False,
+    observed: dict[str, Any] = dict(venv_present=True, environment_path=str(target), tracked_venv_files=False,
                     gitignore_match=ignored.stdout.strip(), python_prefixes=[])
     if result.environment is not None:
         for runtime in result.environment.runtimes:
@@ -605,7 +605,7 @@ def build_workflow_env(
         logs.mkdir(parents=True)
         write_json(logs / "selection.json", selection, record_root=logs)
         if workflow_input is not None:
-            validate_workspace_state(workflow_input, workspace=shared_workspace, read_document=reader)
+            validate_workspace_state(workflow_input, workspace=cast(WorkspaceRef, shared_workspace), read_document=reader)
         try:
             for i, item in enumerate(requests, 1):
                 try:
@@ -640,6 +640,7 @@ def build_workflow_env(
             final_state = current_state
             if capture_output_state is not None and shared_workspace is not None:
                 try:
+                    held_access = cast(WorkspaceAccess, held_access)
                     held_access.require(shared_workspace, exclusive_workspace=True)
                     final_state = WorkspaceStateRef.model_validate(
                         capture_output_state(shared_workspace, held_access).model_dump(mode="json"))
@@ -665,7 +666,7 @@ def build_workflow_env(
             for row in builds:
                 if any(item.status == "ready" for item in row.result.readiness):
                     try:
-                        validate_repository_material_continuity(row.result.output_state_ref.workspace_state_ref,
+                        validate_repository_material_continuity(cast(RepositoryStateRef, row.result.output_state_ref).workspace_state_ref,
                             final_state, repository_ids=[row.result.scope.repo_id], workspace=shared_workspace, read_document=reader)
                     except Exception as exc:
                         failures.append(dict(scope=row.result.scope, step="verify_final_delivery", build_ref=row.build_ref,

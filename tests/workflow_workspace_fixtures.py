@@ -2,6 +2,7 @@
 
 No stage connector, agent, network or subprocess is used to construct fixtures.
 """
+from typing import Any
 from copy import deepcopy
 from hashlib import sha256
 import json
@@ -14,7 +15,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_co
 from src.contracts.validation.env_building_and_baseline_reproduction import run as validation
 
 
-def model(name, value):
+def model(name, value) -> Any:
     return CONTRACT_MODELS[name].model_validate(value)
 
 
@@ -30,20 +31,20 @@ class WorkflowFixture:
         self.workspace = self.root / "workspace"
         self.workspace.mkdir()
         self.documents = {}
-        self.repos = [dict(repo_id=name, repo_path="repos/" + name, paper_ids=papers,
+        self.repos: list[dict[str, Any]] = [dict(repo_id=name, repo_path="repos/" + name, paper_ids=papers,
             source_id="source-" + name, commit_sha=char * 40, snapshot_ref=str(self.root / ("snapshot-" + name)))
             for name, char, papers in [("a", "a", ["p1", "p2"]), ("b", "b", ["p2"]), ("helper", "c", [])]][:count]
         for repo in self.repos:
             Path(repo["snapshot_ref"]).mkdir()
             (self.workspace / repo["repo_path"]).mkdir(parents=True)
-        self.bindings = [dict(sequence_id="s", repositories=deepcopy(self.repos)),
+        self.bindings: list[dict[str, Any]] = [dict(sequence_id="s", repositories=deepcopy(self.repos)),
                          dict(sequence_id="t", repositories=[deepcopy(self.repos[0])])]
-        self.workflow = dict(workflow_id="workflow", paper_ids=["p1", "p2"],
+        self.workflow: dict[str, Any] = dict(workflow_id="workflow", paper_ids=["p1", "p2"],
             definition_ref=self.save(dict(workflow_id="workflow", paper_ids=["p1", "p2"],
                 repositories=self.repos, sequence_repository_bindings=self.bindings)))
-        self.ws = dict(workspace_id="ws", workspace_ref=str(self.workspace), workflow=self.workflow,
+        self.ws: dict[str, Any] = dict(workspace_id="ws", workspace_ref=str(self.workspace), workflow=self.workflow,
                        repositories=deepcopy(self.repos), parent_state_ref=None)
-        self.environments = {repo["repo_id"]: dict(environment_id="env-" + repo["repo_id"], workspace_id="ws",
+        self.environments: dict[str, dict[str, Any]] = {repo["repo_id"]: dict(environment_id="env-" + repo["repo_id"], workspace_id="ws",
             repo_id=repo["repo_id"], environment_ref=repo["repo_path"] + "/.venv", managers=["venv", "pip"],
             platform="Synthetic Linux fixture", runtimes=[dict(name="python", version="3.12", evidence=[evidence("runtime-" + repo["repo_id"])],
                 working_directory=repo["repo_path"], argv_prefix=[str(self.workspace / repo["repo_path"] / ".venv/bin/python")])],
@@ -64,6 +65,7 @@ class WorkflowFixture:
                 sequence_groups=[dict(group_id="all", target_refs=[], sequence_ids=["s", "t"], completion_mode="all", reason="fixture")]),
                 plan_changes=[], coverage=dict(status="unknown", scope="fixture", reason="Not run", pending_checks=["Not run"]), summary="fixture"),
             context_ref=upstream, materials_ref=upstream, feedback_ref=upstream, pending_result_refs=[], deferred_items=[], open_issue_refs=[], error=None))
+        assert self.report.analysis is not None
         report_ref = self.save(self.report.model_dump(mode="json"))
         def project(original, output):
             value = {name: ([item.evidence_id for item in original.evidence] if name == "evidence_refs"
@@ -72,7 +74,7 @@ class WorkflowFixture:
                 value["milestones"] = [project(item, ReproductionMilestoneContext) for item in original.milestones]
             return output.model_validate(value).model_dump(mode="json")
         source = self.report.input
-        self.context = dict(schema_version="0.3", workflow=deepcopy(self.workflow), repositories=deepcopy(self.repos),
+        self.context: dict[str, Any] = dict(schema_version="0.3", workflow=deepcopy(self.workflow), repositories=deepcopy(self.repos),
             sequence_repository_bindings=deepcopy(self.bindings), source=dict(report_ref=report_ref, report_id="report",
                 upstream_triage=source.upstream_triage.model_dump(mode="json"), triage_context_ref=upstream,
                 input_id=source.input_id, plan_id="plan", source_id=source.source_id, commit_sha=source.commit_sha,
@@ -99,15 +101,15 @@ class WorkflowFixture:
             builds.append(dict(build_ref=self.save(unit), result=unit))
         common = dict(schema_version="0.3", workflow=deepcopy(self.workflow), sequence_ids=["s", "t"],
                       repositories=deepcopy(self.repos), sequence_repository_bindings=deepcopy(self.bindings))
-        self.inspection = dict(**common, input_id="inspect-workflow", inspections=inspections, inspection_status="blocked", summary="fixture")
-        self.build = dict(**deepcopy(common), input_id="build-workflow-input", build_id="build-workflow", inspection_ref=self.save(self.inspection),
+        self.inspection: dict[str, Any] = dict(**common, input_id="inspect-workflow", inspections=inspections, inspection_status="blocked", summary="fixture")
+        self.build: dict[str, Any] = dict(**deepcopy(common), input_id="build-workflow-input", build_id="build-workflow", inspection_ref=self.save(self.inspection),
             workspace=deepcopy(self.ws), input_state_ref=deepcopy(self.initial), output_state_ref=deepcopy(self.initial), builds=builds,
             readiness=[dict(sequence_id=item["sequence_id"], status="unknown", repository_build_ids=["build-" + repo["repo_id"]
                         for repo in item["repositories"]], missing_repositories=[], reason="Not run") for item in self.bindings],
             execution_status="blocked", execution_log_ref=None, summary="fixture")
-        self.fixed = dict(stage_input_id="stage-input", reproduction_id="reproduction", context_ref=self.save(self.context),
+        self.fixed: dict[str, Any] = dict(stage_input_id="stage-input", reproduction_id="reproduction", context_ref=self.save(self.context),
             env_build_ref=self.save(self.build), sequence_ids=["s", "t"], reference_criteria_refs={"s": [], "t": []})
-        self.history = dict(schema_version="0.3", reproduction_id="reproduction", stage_input_id="stage-input",
+        self.history: dict[str, Any] = dict(schema_version="0.3", reproduction_id="reproduction", stage_input_id="stage-input",
             stage_input_ref=self.save(self.fixed), next_attempt_index=1, context_ref=self.fixed["context_ref"],
             env_build_ref=self.fixed["env_build_ref"], history_index_ref=self.save([]), latest=None, latest_result=None,
             history=[], history_results={}, resume=self.resume(self.initial), artifact_bindings=[], repair_targets=[],
@@ -152,13 +154,13 @@ class WorkflowFixture:
     def selector(repo, state):
         return dict(repo_id=repo["repo_id"], workspace_state_ref=deepcopy(state))
 
-    def resume(self, state):
+    def resume(self, state) -> dict[str, Any]:
         return dict(workspace=deepcopy(self.ws), state_ref=deepcopy(state), source_state_refs=[deepcopy(state)],
             preparation_log_ref=None, effective_spec_sources=[], pending_checks=[], repository_resumes=[dict(repository=deepcopy(repo),
                 state_ref=self.selector(repo, state), environment=deepcopy(self.environments[repo["repo_id"]]),
                 source_state_refs=[self.selector(repo, state)], preparation_log_ref=None, pending_checks=[]) for repo in self.repos])
 
-    def attempt(self, seq="s", index=None, after=None):
+    def attempt(self, seq="s", index=None, after=None) -> dict[str, Any]:
         index = self.history["next_attempt_index"] if index is None else index
         before = self.history["resume"]["state_ref"]
         after = before if after is None else after
@@ -192,12 +194,12 @@ class WorkflowFixture:
             workspaces={"ws": model("workspace_ref", self.ws)} if materials else None)
         check(model("baseline_reproduction_attempt_result", result))
 
-    def request(self, seq="s", index=None):
+    def request(self, seq="s", index=None) -> dict[str, Any]:
         index = self.history["next_attempt_index"] if index is None else index
         return dict(input_id=f"input-{index}", attempt_id=f"attempt-{index}", attempt_index=index, action="reproduce_sequence",
             sequence_ids=[seq], milestone_refs=[], work_ids=[], instructions=["fixture"], id_namespace=f"round-{index}")
 
-    def retain(self, result=None, *, status="valid", runtime_result=None):
+    def retain(self, result=None, *, status="valid", runtime_result=None) -> dict[str, Any]:
         result = deepcopy(self.attempt() if result is None else result)
         actual = result if runtime_result is None else runtime_result
         index = self.history["next_attempt_index"]
@@ -215,6 +217,6 @@ class WorkflowFixture:
         self.history["budget"].update(attempts_started=index, attempts_remaining=max(0, 4 - index))
         return record
 
-    def runtime(self):
+    def runtime(self) -> dict[str, Any]:
         return dict(snapshot_root=self.repos[0]["snapshot_ref"], repository_runtime=[dict(repository=deepcopy(repo),
             workspace_id="ws", workspace_root=str(self.workspace), snapshot_root=repo["snapshot_ref"]) for repo in self.repos])

@@ -34,7 +34,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import stat
-from typing import Literal
+from typing import Any, Literal
 
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import (
     ReproductionArtifact, ReproductionRecordRef,
@@ -194,7 +194,7 @@ class _Capture:
             self.state = WorkspaceStateRef.model_validate_json(captured_state_ref.model_dump_json())
             self.access.require(self.workspace, exclusive_workspace=True)
             validate_workspace_state(self.state, workspace=self.workspace, read_document=read_document)
-        self.metadata = dict(instance_id=instance_id, artifact_id=artifact_id,
+        self.metadata: dict[str, Any] = dict(instance_id=instance_id, artifact_id=artifact_id,
                              repository_ids=self.repository_ids, captured_state_ref=self.state,
                              source_record_ref=None)
         self.description, self.started_at = description, _now()

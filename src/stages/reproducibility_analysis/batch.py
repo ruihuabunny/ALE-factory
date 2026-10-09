@@ -63,7 +63,7 @@ import sys
 from tempfile import mkdtemp, NamedTemporaryFile
 from time import monotonic
 import traceback
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from src.config.config_loader import (
     REPRODUCIBILITY_REASONING_EFFORTS, REPRODUCIBILITY_RUNTIME_DEFAULTS,
@@ -358,7 +358,7 @@ def _load_validators(spec: str) -> StageValidators:
         raise TypeError("validators_factory must refer to a zero-argument callable.")
     validators = factory()
     validate_stage_validators(validators)
-    return validators
+    return cast(StageValidators, validators)
 
 
 def _prepare_config_inputs(config: Mapping[str, Any]) -> list[PreparedReproducibilityInput]:

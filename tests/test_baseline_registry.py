@@ -125,6 +125,7 @@ class RegistryTests(unittest.TestCase):
             budget=ReproductionBudgetSnapshot.model_validate(self.f.history["budget"]),
             loop=ReproductionLoopState.model_validate(self.f.history["loop"]),
             attempt_request_pointers={"attempt-1": "/worker_request"})
+        assert connected.latest is not None
         self.assertEqual(connected.latest.attempt_id, "attempt-1")
         self.assertEqual(r.read_attempt_history(self.initial, read_document=self.f.reader)[1], [])
 

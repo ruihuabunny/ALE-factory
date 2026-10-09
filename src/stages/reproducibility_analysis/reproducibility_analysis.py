@@ -48,7 +48,7 @@ from src.contracts.models.reproducibility_analysis.agent_context import (
 )
 from src.contracts.models.reproducibility_analysis.common import DocumentRef, SourceSequenceRef
 from src.contracts.models.reproducibility_analysis.planning_result import (
-    MilestonePlanningResult, PlanningObjectRef, SequencePlanningResult,
+    MilestonePlanningResult, PlanningObjectKind, PlanningObjectRef, SequencePlanningResult,
 )
 from src.contracts.models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
 from src.contracts.models.reproducibility_analysis.handoff import (
@@ -66,7 +66,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ACTIONS: tuple[RoutingAction, ...] = (
     "plan_milestone", "repair_milestone", "plan_sequence", "repair_sequence", "finalize", "stop",
 )
-_SHARED = {
+_SHARED: dict[str, tuple[PlanningObjectKind, str]] = {
     "targets": ("target", "target_id"), "protocols": ("protocol", "protocol_id"),
     "artifacts": ("artifact", "artifact_id"), "oracles": ("oracle", "oracle_id"),
     "acceptance_criteria": ("criterion", "criterion_id"),
@@ -163,7 +163,7 @@ class _Run:
         self.analysis: ReproducibilityAnalysis | None = None
         self.analysis_complete = False
         self.base_key: str | None = None
-        self.bindings = {
+        self.bindings: dict[str, tuple[SourceSequenceRef, ...]] = {
             f"{self.plan_id}:source:{i}": (SourceSequenceRef(
                 report_id=self.context.upstream_triage.report_id, sequence_id=sequence.sequence_id),)
             for i, sequence in enumerate(self.context.sequences, start=1)
@@ -275,6 +275,7 @@ class _Run:
         common = {"triage_context": self.context, "materials": self.materials, "routing": routing}
         selected = [self.available[key] for key in decision.selected_result_request_ids]
         request = None
+        kwargs: dict[str, Any]
         if decision.action == "finalize":
             sequences = tuple(item for item in selected if isinstance(item, SequencePlanningResult))
             milestones = tuple(item for item in selected if isinstance(item, MilestonePlanningResult))
@@ -282,7 +283,7 @@ class _Run:
                 plan_id=self.plan_id, id_namespace=namespace, integration_instructions=tuple(decision.instructions))
         else:
             _, level = decision.action.split("_", 1)
-            req = dict(request_id=worker_id, id_namespace=namespace,
+            req: dict[str, Any] = dict(request_id=worker_id, id_namespace=namespace,
                 writable_objects=tuple(decision.writable_objects), instructions=tuple(decision.instructions))
             sources = {item.sequence_id: item for item in self.context.sequences}
             bases = {item.sequence_id: item for item in self.materials.base_plan.sequences} if self.materials.base_plan else {}
@@ -615,9 +616,9 @@ def run_reproducibility_analysis(
         control.cancel()
         try:
             cancelled = isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit))
-            exc.reproducibility_stage_result = run.finish(
+            setattr(exc, "reproducibility_stage_result", run.finish(
                 "cancelled" if cancelled else "failed", "cancelled" if cancelled else "runtime_error",
-                error=StageError(type=type(exc).__name__, message=str(exc)))
+                error=StageError(type=type(exc).__name__, message=str(exc))))
         except Exception as log_error:
             exc.add_note(f"Could not save stage failure: {log_error}")
         exc.add_note(f"Reproducibility run artifacts: {run_dir}")

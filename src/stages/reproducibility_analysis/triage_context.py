@@ -23,7 +23,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 import json
 import re
-from typing import Any, Iterator, TypeVar
+from typing import Any, Iterator, Literal, TypeVar
 
 from pydantic import BaseModel
 
@@ -41,7 +41,7 @@ _VERIFICATION = "/suitability_analysis/task_verification"
 _POLICY = "/triage_input/policy/suitability"
 _EXECUTION_CATEGORIES = {"execution", "materials", "resources", "license"}
 _Model = TypeVar("_Model", bound=BaseModel)
-_ComponentKey = tuple[str, str, str, str | None]
+_ComponentKey = tuple[str, Literal["experiment", "evaluation"], str, str | None]
 
 
 def _canonical(value: Any) -> str:
@@ -74,7 +74,7 @@ def _component(key: _ComponentKey) -> ComponentRef:
     return ComponentRef(paper_id=key[0], component_kind=key[1], component_id=key[2], step_id=key[3])
 
 
-def _category(path: str | None) -> str:
+def _category(path: str | None) -> ctx.ConcernCategory:
     """只根据声明的规则路径分类，不从 reason 文本推断根因。"""
     path = path or ""
     if path == "on_incomplete" or path.endswith(("coverage", "scope_alignment")) or ".min_" in path:
@@ -150,7 +150,7 @@ class _Builder:
                     self.keep_checks.add(p)
 
     def at(self, pointer: str) -> Any:
-        value = self.raw
+        value: Any = self.raw
         for part in pointer.split("/")[1:]:
             part = part.replace("~1", "/").replace("~0", "~")
             value = value[int(part)] if isinstance(value, list) else value[part]
@@ -175,7 +175,9 @@ class _Builder:
             result[item[field]].append(_pointer(pointer, i))
         return dict(result)
 
-    def gap(self, kind: str, pointers: list[str], description: str) -> None:
+    def gap(self, kind: Literal["missing_verification", "unmatched_verification", "ambiguous_join",
+                               "missing_component", "unresolved_reference", "other"],
+            pointers: list[str], description: str) -> None:
         gap = ctx.PreparationGap(kind=kind, source_refs=[_source(p) for p in dict.fromkeys(pointers)],
                                  description=description)
         key = gap.model_dump_json()
@@ -194,7 +196,9 @@ class _Builder:
             if paper_id in paper_ids:
                 raise ValueError(f"Duplicate paper_id in quality analyses: {paper_id!r}")
             paper_ids.add(paper_id)
-            for kind, field in (("experiment", "experiments"), ("evaluation", "evaluations")):
+            component_fields: tuple[tuple[Literal["experiment", "evaluation"], str], ...] = (
+                ("experiment", "experiments"), ("evaluation", "evaluations"))
+            for kind, field in component_fields:
                 for j, item in enumerate(binding["analysis"][field]):
                     key = paper_id, kind, item[kind + "_id"]
                     if key in self.component_paths:
@@ -241,7 +245,7 @@ class _Builder:
                 return _Address(parent, paper_id, components=(key,), object_ids=ids)
             if branch[0] == "experiment_evaluation_alignments":
                 item = self.at(parent)
-                keys = ((paper_id, "experiment", item["experiment_id"], None),
+                keys: tuple[_ComponentKey, ...] = ((paper_id, "experiment", item["experiment_id"], None),
                         (paper_id, "evaluation", item["evaluation_id"], None))
                 return _Address(parent, paper_id, components=keys,
                                 object_ids=(item["experiment_id"], item["evaluation_id"]))
@@ -270,7 +274,7 @@ class _Builder:
                 return _Address(parent, sequence_id=sid, milestone_ids=mids, components=components, object_ids=ids)
         return _Address(parent, object_ids=(self.input.scope.scope_id,))
 
-    def applicability(self, address: _Address) -> tuple[str, str]:
+    def applicability(self, address: _Address) -> tuple[Literal["in_scope", "out_of_scope", "undetermined"], str]:
         if address.sequence_id is not None:
             if address.sequence_id not in self.known_sequences:
                 return "undetermined", "The source sequence ID has no construction candidate."
@@ -381,7 +385,9 @@ class _Builder:
                 implementation_origin=self.at(reliability + "/implementation_origin"), datasets=datasets,
                 check_refs=self.direct_checks(reliability) + self.direct_checks(trace)
                            + self.direct_checks(a + "/paper_code_alignment") + self.direct_checks(a)))
-            for kind, field in (("experiment", "experiments"), ("evaluation", "evaluations")):
+            component_fields: tuple[tuple[Literal["experiment", "evaluation"], str], ...] = (
+                ("experiment", "experiments"), ("evaluation", "evaluations"))
+            for kind, field in component_fields:
                 for j in range(len(self.at(a + "/" + field))):
                     components.append(self.component_context(pid, kind, f"{a}/{field}/{j}", a))
         for pid in self.input.scope.paper_ids:
@@ -390,7 +396,7 @@ class _Builder:
                          f"No quality analysis is available for selected paper_id={pid!r}.")
         return papers, components
 
-    def component_context(self, pid: str, kind: str, p: str, analysis: str) -> ctx.ComponentContext:
+    def component_context(self, pid: str, kind: Literal["experiment", "evaluation"], p: str, analysis: str) -> ctx.ComponentContext:
         item = self.at(p)
         cid = item[kind + "_id"]
         experiment_refs = [_component((pid, "experiment", eid, None))
@@ -442,7 +448,7 @@ class _Builder:
                          experiment_refs=experiment_refs, steps=steps, paper_code_alignment=alignments,
                          inconsistencies=inconsistencies, check_refs=checks, concern_refs=[])
 
-    def one_join(self, pointers: list[str], parent: str, missing_kind: str, label: str) -> str | None:
+    def one_join(self, pointers: list[str], parent: str, missing_kind: Literal["missing_verification", "other"], label: str) -> str | None:
         if len(pointers) == 1:
             return pointers[0]
         self.gap("ambiguous_join" if pointers else missing_kind, pointers or [parent],

@@ -174,7 +174,8 @@ class RevisionHistory:
         entries = []
         for entry in history:
             row = dict(entry)
-            record = self.records.get(row.get("worker_request_id"))
+            worker_request_id = row.get("worker_request_id")
+            record = self.records.get(worker_request_id) if worker_request_id is not None else None
             if record is not None:
                 compatible = [r for r in self.records.values() if _compatible(r.scope, record.scope)]
                 row["revision"] = {

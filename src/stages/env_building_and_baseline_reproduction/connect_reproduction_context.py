@@ -14,7 +14,7 @@ from collections import deque
 from collections.abc import Iterator, Sequence
 from hashlib import sha256
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
@@ -102,7 +102,7 @@ def _project(model: type[ModelT], source: BaseModel, **overrides: object) -> Mod
     removed = data.keys() - model.model_fields.keys() - {"evidence"}
     if removed != _OMITTED_FIELDS[model]:
         raise ValueError(f"Unreviewed projection fields for {model.__name__}: {sorted(removed)!r}")
-    data["evidence_refs"] = list(dict.fromkeys(item.evidence_id for item in source.evidence))
+    data["evidence_refs"] = list(dict.fromkeys(item.evidence_id for item in getattr(source, "evidence")))
     data.update(overrides)
     return model.model_validate({name: data[name] for name in model.model_fields})
 
@@ -216,10 +216,10 @@ def project_reproduction_context(
     # reach validate_context unchanged instead of being silently overwritten.
     reference_evidence = []
     for source in evidence_sources:
-        for evidence in source.evidence:
+        for evidence in getattr(source, "evidence"):
             if evidence not in reference_evidence:
                 reference_evidence.append(evidence)
-    definitions = {
+    definitions: dict[str, Any] = {
         name: [included[name][key] for key in catalog if key in included[name]]
         for name, catalog in catalogs.items()
     }

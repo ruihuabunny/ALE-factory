@@ -24,7 +24,7 @@ from itertools import chain
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from types import TracebackType
-from typing import Any, BinaryIO, Iterable, Literal, Self
+from typing import Any, IO, Iterable, Literal, Self
 from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 
 import httpx
@@ -292,8 +292,9 @@ class _PaperPage(HTMLParser):
             if name and content:
                 self.meta.setdefault(name, []).append(content.strip())
         elif tag == "link" and (data.get("type") or "").lower() == "application/pdf":
-            if data.get("href"):
-                self.links.append(data["href"])
+            href = data.get("href")
+            if href:
+                self.links.append(href)
         elif tag == "a":
             label = " ".join(data.get(key) or "" for key in ("title", "aria-label", "class", "id"))
             self._anchor = (data.get("href") or "", [label])
@@ -401,7 +402,7 @@ class PaperClient:
             return None
 
     def _fingerprint(
-        self, chunks: Iterable[bytes], sink: BinaryIO | None = None,
+        self, chunks: Iterable[bytes], sink: IO[bytes] | None = None,
     ) -> tuple[str, int]:
         """对下载、本地复制、缓存核验使用同样的大小/文件头/哈希检查。"""
         digest = hashlib.sha256()
@@ -429,7 +430,7 @@ class PaperClient:
                 dir=destination.parent, prefix=".paper-", suffix=".part", delete=False,
             ) as handle:
                 temporary = Path(handle.name)
-                fingerprint = self._fingerprint(chunks, handle)
+                fingerprint = self._fingerprint(chunks, handle.file)
             # 关闭句柄后再替换，也能在 Windows 上使用。
             temporary.replace(destination)
             return fingerprint
@@ -727,7 +728,7 @@ class PaperClient:
                     source = next(item for item in sources if item.url == downloaded.requested_url)
                     if source.arxiv is not None:
                         final_ref = _parse_arxiv(resolved_url)
-                        if final_ref != source.arxiv:
+                        if final_ref is None or final_ref != source.arxiv:
                             raise PDFContentError("Final URL does not confirm the requested arXiv paper and version")
                         resolved_version = final_ref.version
                     else:

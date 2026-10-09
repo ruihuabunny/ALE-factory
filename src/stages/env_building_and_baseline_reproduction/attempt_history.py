@@ -1,0 +1,300 @@
+"""Save worker candidates and prepare immutable, stage-owned attempt history.
+
+A parseable candidate survives semantic rejection, with its original bytes and
+diagnostics. Runtime identities/states come from the dispatch reservation and
+observed workspace, never from a rejected candidate. Only contract_status marks
+configured validation acceptance; execution and scientific outcomes are separate.
+
+The caller registers starts/ends with registry.py, saves validation/runtime
+reports, and supplies actual resume/budget/loop facts. This module neither calls
+agents nor meters budgets, restores workspaces, captures artifacts, or finalises
+results. Router/finaliser calls are not worker attempts. All output documents
+stay below PROJECT_ROOT/runs; completed history arrays belong to registry.py.
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import ValidationError
+
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import BaselineExecutionStatus, ReproductionRecordRef
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import (
+    BaselineReproductionHistoryContext, ReproductionArtifactBinding, ReproductionAttemptDiagnostic,
+    ReproductionAttemptRecord, ReproductionBudgetSnapshot, ReproductionLoopState,
+    ReproductionRepairTarget, ReproductionResumeContext,
+)
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState
+from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
+from src.contracts.validation.env_building_and_baseline_reproduction.common import (
+    DocumentReader, contract_data, json_value, strict_json_loads,
+)
+from src.contracts.validation.env_building_and_baseline_reproduction.repository_reproduction import (
+    normalize_environment, validate_attempt_repository_records,
+)
+from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import (
+    resolve_pointer, validate_attempt_context,
+)
+from src.contracts.validation.env_building_and_baseline_reproduction.run import (
+    read_verified, validate_manifest_references,
+)
+from src.contracts.validation.env_building_and_baseline_reproduction.semantics import validate_output_bindings
+from .connect_reproduction_history_context import connect_reproduction_history_context
+from .registry import (
+    RegistryIntegrityError, RegistryPendingAttemptError, read_attempt_history, read_registry,
+)
+from .stage_records import record_lock, write_bytes
+
+
+RUNS_ROOT = Path(__file__).resolve().parents[3] / "runs"
+
+
+@dataclass(frozen=True)
+class SavedAttemptOutput:
+    """Saved references, not an acceptance decision or an agent contract.
+
+    candidate_result_ref is the same original document as raw_output_ref when
+    structural parsing succeeds. Parsing errors point to saved detailed reports.
+    Callers must not mutate the referenced models after construction.
+    """
+
+    raw_output_ref: DocumentRef | None
+    candidate_result_ref: DocumentRef | None
+    parse_diagnostics: tuple[ReproductionAttemptDiagnostic, ...]
+
+
+def _reference(value: DocumentRef | dict[str, Any]) -> DocumentRef:
+    return DocumentRef.model_validate(contract_data(DocumentRef, value))
+
+
+def _document(value: DocumentRef | dict[str, Any], reader: DocumentReader) -> Any:
+    return strict_json_loads(read_verified(_reference(value), reader))
+
+
+def _inputs(snapshot: dict[str, Any], reader: DocumentReader):
+    """Load fixed inputs through public readers, keeping the registry binding."""
+    registration = _document(snapshot["registration_ref"], reader)
+    fixed = _document(registration["stage_input_ref"], reader)
+    if not isinstance(fixed, dict) or any(
+        fixed.get(key) != registration[key] for key in ("stage_input_id", "reproduction_id")
+    ):
+        raise RegistryIntegrityError("Fixed stage input differs from the registry binding.")
+    context = ReproductionContext.model_validate(_document(fixed["context_ref"], reader))
+    build = normalize_environment(_document(fixed["env_build_ref"], reader))
+    workspace = (None if registration["workspace"] is None
+                 else WorkspaceRef.model_validate(registration["workspace"]))
+    if build.workspace != workspace:
+        raise RegistryIntegrityError("Initial environment differs from the registered workspace.")
+    return registration, fixed, context, build, workspace
+
+
+def save_attempt_output(
+    *,
+    output_dir: Path,
+    raw_output: bytes | None,
+) -> SavedAttemptOutput:
+    """Publish original bytes first, then check structural parseability only.
+
+    output_dir must be a NEW absolute directory under runs, outside the mutable
+    workspace, with an existing real parent. Reserve it without overwrite using
+    stage_records' public directory lock. Do not call while holding record_lock.
+    IO/publication errors propagate and leave already-published bytes intact.
+
+    Parseable output keeps a candidate reference even when semantics are wrong.
+    Malformed output retains raw bytes plus structural details. None means no
+    output existed; the caller supplies its actual runtime diagnostic. Empty
+    bytes are malformed output, not None. No candidate is rewritten/normalised.
+    """
+    if raw_output is not None and not isinstance(raw_output, bytes):
+        raise TypeError("raw_output must be immutable bytes or None.")
+    directory = Path(output_dir)
+    if (not directory.is_absolute() or directory.anchor != "/" or ".." in directory.parts
+            or "\0" in str(directory) or directory == RUNS_ROOT
+            or not directory.is_relative_to(RUNS_ROOT)):
+        raise ValueError(f"output_dir must be an absolute child of {RUNS_ROOT} without '..'.")
+    with record_lock(directory.parent) as parent_fd:
+        os.mkdir(directory.name, mode=0o700, dir_fd=parent_fd)
+        os.fsync(parent_fd)
+    if raw_output is None:
+        return SavedAttemptOutput(None, None, ())
+    reference = write_bytes(directory / "raw_output.json", raw_output, record_root=directory)
+    try:
+        BaselineReproductionAttemptResult.model_validate(strict_json_loads(raw_output))
+    except ValueError as exc:
+        # Surrogate-bearing invalid input must not break diagnostic publication.
+        message = str(exc).encode("utf-8", errors="backslashreplace").decode("utf-8")
+        details: dict[str, Any] = {}
+        if isinstance(exc, ValidationError):
+            details["errors"] = exc.errors(include_url=False, include_context=False, include_input=False)
+        elif isinstance(exc, json.JSONDecodeError):
+            details.update(line=exc.lineno, column=exc.colno, position=exc.pos)
+        elif isinstance(exc, UnicodeDecodeError):
+            details.update(encoding=exc.encoding, start=exc.start, end=exc.end, reason=exc.reason)
+        report = dict(kind="attempt_output_structure", raw_output_ref=json_value(reference),
+                      error_type=type(exc).__name__, message=message, details=details)
+        report_bytes = (json.dumps(report, ensure_ascii=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+        diagnostic_ref = write_bytes(directory / "structure_diagnostics.json", report_bytes, record_root=directory)
+        diagnostic = ReproductionAttemptDiagnostic(category="structure",
+            source_ref=ReproductionRecordRef(document_ref=diagnostic_ref, pointer=""), message=message)
+        return SavedAttemptOutput(reference, None, (diagnostic,))
+    return SavedAttemptOutput(reference, reference.model_copy(deep=True), ())
+
+
+def _saved_candidate(saved: SavedAttemptOutput, reader: DocumentReader):
+    """Check the return container without silently dropping an existing body."""
+    if not isinstance(saved, SavedAttemptOutput):
+        raise TypeError("saved_output must be SavedAttemptOutput.")
+    raw_ref = None if saved.raw_output_ref is None else _reference(saved.raw_output_ref)
+    candidate_ref = None if saved.candidate_result_ref is None else _reference(saved.candidate_result_ref)
+    diagnostics = [ReproductionAttemptDiagnostic.model_validate(contract_data(ReproductionAttemptDiagnostic, item))
+                   for item in saved.parse_diagnostics]
+    if any(item.category != "structure" for item in diagnostics):
+        raise ValueError("parse_diagnostics must contain structural diagnostics only.")
+    if raw_ref is None:
+        if candidate_ref is not None or diagnostics:
+            raise ValueError("Missing raw output cannot have a candidate or parsing diagnostics.")
+        return raw_ref, candidate_ref, diagnostics, None
+    if candidate_ref is not None and candidate_ref != raw_ref:
+        raise ValueError("Candidate must reference the exact original output document.")
+    raw = read_verified(raw_ref, reader)  # Read errors are not parse failures.
+    try:
+        candidate = BaselineReproductionAttemptResult.model_validate(strict_json_loads(raw))
+    except ValueError as exc:
+        if candidate_ref is not None or not diagnostics:
+            raise ValueError("Malformed output requires a null candidate and saved parsing diagnostics.") from exc
+        candidate = None
+    else:
+        if candidate_ref is None or diagnostics:
+            raise ValueError("Parseable output must retain its candidate, without parsing-error diagnostics.")
+    return raw_ref, candidate_ref, diagnostics, candidate
+
+
+def build_attempt_record(
+    registry_ref: DocumentRef,
+    *,
+    saved_output: SavedAttemptOutput,
+    contract_status: Literal["valid", "needs_revision", "unavailable"],
+    validation_ref: DocumentRef | None,
+    diagnostics: Sequence[ReproductionAttemptDiagnostic],
+    execution_status: BaselineExecutionStatus,
+    input_state_ref: WorkspaceStateRef | None,
+    output_state_ref: WorkspaceStateRef | None,
+    repository_states: Sequence[RepositoryExecutionState],
+    execution_log_ref: DocumentRef | None,
+    summary: str,
+    read_document: DocumentReader,
+) -> ReproductionAttemptRecord:
+    """Build a detached ended record for the one pending worker reservation.
+
+    Identities come from registry/request bytes. Actual states, all fixed repos,
+    environments and capture gaps come from the caller. Rejected candidates and
+    their incorrect declarations remain unchanged. Semantic validators stay in
+    contracts.validation; only accepted candidates receive those checks here.
+
+    Supply actual configured validation status/report and saved diagnostics,
+    including the concrete cause of CodexRunError, not just 'invalid_output'.
+    Missing materials use nulls/gaps; nonexistent non-null refs are errors.
+    No record is registered here: publish with register_attempt_end using the
+    same expected_registry_ref, or reconcile a concurrent registry change.
+    """
+    snapshot = read_registry(registry_ref, read_document=read_document)
+    if len(snapshot["starts"]) != len(snapshot["attempt_record_refs"]) + 1:
+        raise RegistryPendingAttemptError("Building an ended record requires exactly one pending worker reservation.")
+    registration, fixed, context, build, workspace = _inputs(snapshot, read_document)
+    start = _document(snapshot["starts"][-1], read_document)
+    request = resolve_pointer(_document(start["input_ref"], read_document), start["request_pointer"], "request_pointer")
+    if not isinstance(request, dict) or any(request.get(key) != start[key]
+            for key in ("attempt_id", "input_id", "attempt_index", "action")):
+        raise RegistryIntegrityError("Original worker request differs from its dispatch reservation.")
+    raw_ref, candidate_ref, parse_diagnostics, candidate = _saved_candidate(saved_output, read_document)
+    record = ReproductionAttemptRecord.model_validate(json_value(dict(
+        stage_input_id=registration["stage_input_id"], reproduction_id=registration["reproduction_id"],
+        attempt_id=start["attempt_id"], input_id=start["input_id"], attempt_index=start["attempt_index"],
+        input_ref=start["input_ref"], result_ref=candidate_ref, raw_output_ref=raw_ref,
+        validation_ref=validation_ref, contract_status=contract_status,
+        diagnostics=[*parse_diagnostics, *diagnostics], execution_status=execution_status,
+        input_state_ref=input_state_ref, output_state_ref=output_state_ref,
+        repository_states=list(repository_states), execution_log_ref=execution_log_ref, summary=summary,
+    )))
+    if record.contract_status == "valid":
+        if candidate is None or record.validation_ref is None:
+            raise ValueError("A valid record requires a parseable candidate and a saved validation report.")
+        bindings = {key: getattr(record, key) for key in (
+            "stage_input_id", "reproduction_id", "attempt_id", "input_id", "attempt_index",
+            "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref",
+        )}
+        validate_output_bindings(candidate, json_value(dict(bindings, workspace=workspace)))
+        validate_attempt_context(candidate, context, stage_input_id=record.stage_input_id,
+            reproduction_id=record.reproduction_id, context_ref=_reference(fixed["context_ref"]),
+            env_build_ref=_reference(fixed["env_build_ref"]), sequence_ids=request["sequence_ids"],
+            reference_criteria_refs=fixed["reference_criteria_refs"])
+    validate_attempt_repository_records([record], build, context, workspace=workspace)
+    # Walk runtime-owned facts and document references, never the rejected body.
+    validate_manifest_references(record, read_document=read_document,
+        workspaces={} if workspace is None else {workspace.workspace_id: workspace})
+    return record
+
+
+def prepare_attempt_history(
+    registry_ref: DocumentRef,
+    *,
+    resume: ReproductionResumeContext,
+    budget: ReproductionBudgetSnapshot,
+    loop: ReproductionLoopState,
+    read_document: DocumentReader,
+    history_attempt_ids: Sequence[str] | None = None,
+    inline_history_attempt_ids: Sequence[str] = (),
+    artifact_bindings: Sequence[ReproductionArtifactBinding] = (),
+    repair_targets: Sequence[ReproductionRepairTarget] = (),
+    summary: str | None = None,
+) -> BaselineReproductionHistoryContext:
+    """Connect one complete immutable registry revision to the next input.
+
+    Pending dispatches must first be reconciled into ended records. Fixed inputs
+    and original request pointers are read from registration, never guessed.
+    The authorized reader must cover the registry, stage inputs, original Stage 4
+    report, candidates/diagnostics, and actual resume/budget/loop source documents.
+
+    None selects all older records; () selects none. Latest remains mandatory,
+    including rejected/absent results. Older bodies are inlined only on request.
+    Selection does not change the complete ledger or attempt numbering.
+
+    Caller supplies verified actual resume and runtime budget/loop facts. This
+    function neither resumes old files nor grants dispatch approval. Stop or
+    exhausted contexts may be used for finalisation. Save the returned context
+    immutably; recheck workspace/budget/registry freshness before dispatch.
+    """
+    history_ref, _ = read_attempt_history(registry_ref, read_document=read_document)
+    snapshot = read_registry(registry_ref, read_document=read_document)
+    registration, fixed, context, build, workspace = _inputs(snapshot, read_document)
+    resume = ReproductionResumeContext.model_validate(contract_data(ReproductionResumeContext, resume))
+    budget = ReproductionBudgetSnapshot.model_validate(contract_data(ReproductionBudgetSnapshot, budget))
+    loop = ReproductionLoopState.model_validate(contract_data(ReproductionLoopState, loop))
+    if budget.constraints_ref != _reference(registration["constraints_ref"]):
+        raise ValueError("Budget constraints differ from the fixed registry allocation.")
+    owners = {} if workspace is None else {workspace.workspace_id: workspace}
+    for actual in (resume, budget, loop):
+        validate_manifest_references(actual, read_document=read_document, workspaces=owners)
+    pointers = {}
+    for reference in snapshot["starts"]:
+        start = _document(reference, read_document)
+        pointers[start["attempt_id"]] = start["request_pointer"]
+    return connect_reproduction_history_context(
+        stage_input=fixed, stage_input_ref=_reference(registration["stage_input_ref"]),
+        reproduction_context=context, env_build_result=build,
+        history_index_ref=history_ref, read_document=read_document,
+        resume=resume, budget=budget, loop=loop,
+        history_attempt_ids=history_attempt_ids, inline_history_attempt_ids=inline_history_attempt_ids,
+        artifact_bindings=artifact_bindings, repair_targets=repair_targets,
+        attempt_request_pointers=pointers, summary=summary,
+    )
+
+
+__all__ = ["SavedAttemptOutput", "save_attempt_output", "build_attempt_record", "prepare_attempt_history"]

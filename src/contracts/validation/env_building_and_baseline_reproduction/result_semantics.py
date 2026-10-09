@@ -12,7 +12,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import PurePosixPath, PureWindowsPath
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel
 
@@ -34,7 +34,7 @@ from ...models.quality_suitability_triage.common import CheckResult, EvidenceRef
 from ...models.reproducibility_analysis.common import (
     ComponentRef, DocumentRef, SourceCheckRef, SourceMilestoneRef, SourceSequenceRef,
 )
-from ...models.reproducibility_analysis.report import ReproducibilityReport
+from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
 from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
 from .workspace_semantics import (validate_workspace, validate_state_owner, validate_repo_state,
     validate_repository_catalog, repository_data, path_repository)
@@ -493,10 +493,10 @@ def validate_context(context: ReproductionContext) -> None:
                 if value.paper_id is not None:
                     require(value.paper_id in paper_ids, path + ".paper_id", "paper is outside the fixed workflow scope")
         if isinstance(value, BaseModel) and "evidence_refs" in type(value).model_fields:
-            references(value.evidence_refs, evidence, path + ".evidence_refs")
+            references(getattr(value, "evidence_refs"), evidence, path + ".evidence_refs")
         if isinstance(value, BaseModel) and "pending_issue_refs" in type(value).model_fields:
             # Includes protocol assumptions, not just top-level definitions.
-            references(value.pending_issue_refs, issue_ids, path + ".pending_issue_refs")
+            references(getattr(value, "pending_issue_refs"), issue_ids, path + ".pending_issue_refs")
 
 
 def validate_context_projection(
@@ -513,7 +513,7 @@ def validate_context_projection(
     """
     validate_context(context)
     require(report.analysis is not None, "projection.report", "no accepted analysis.plan")
-    analysis = report.analysis
+    analysis = cast(ReproducibilityAnalysis, report.analysis)
     require(analysis.input_id == report.input.input_id, "projection.report", "analysis belongs to another input")
     plan = analysis.plan
     source = context.source
@@ -560,12 +560,12 @@ def validate_context_projection(
         for name in type(projected).model_fields:
             if name == "milestones":
                 continue  # Checked below with sequence-local milestone identities.
-            expected = (list(dict.fromkeys(item.evidence_id for item in original.evidence))
+            expected = (list(dict.fromkeys(item.evidence_id for item in getattr(original, "evidence")))
                         if name == "evidence_refs" else getattr(original, name))
             require(getattr(projected, name) == expected, path + "." + name,
                     "differs from the original object; paper/source/criterion bindings must be preserved")
         if "evidence_refs" in type(projected).model_fields:
-            for item in original.evidence:
+            for item in getattr(original, "evidence"):
                 require(item.evidence_id not in source_evidence or source_evidence[item.evidence_id] == item,
                         path + ".evidence_refs", "source evidence ID has conflicting content")
                 source_evidence[item.evidence_id] = item
@@ -600,7 +600,7 @@ def validate_context_projection(
     require(open_ids <= {item.issue_id for item in context.issues},
             "projection.issues", "dropped a reported open issue")
     referenced_issues = {key for _, value in _walk(context) if "pending_issue_refs" in type(value).model_fields
-                         for key in value.pending_issue_refs}
+                         for key in getattr(value, "pending_issue_refs")}
     expected_resolved = [key for key, item in plan_issues.items()
                          if key in referenced_issues and item.disposition == "resolved_by_analysis"]
     require(context.resolved_issue_refs == expected_resolved, "projection.resolved_issue_refs",
@@ -751,6 +751,7 @@ def validate_history_attempt(
         selected = request.get("sequence_ids")
         require(isinstance(selected, list) and all(isinstance(item, str) for item in selected),
                 "history.request.sequence_ids", "original request must provide sequence IDs")
+        selected = cast(list[str], selected)
         unique(selected, "history.request.sequence_ids")
     criteria = (reference_criteria_refs if reference_criteria_refs is not None else
                 {item.sequence_id: item.reference_criteria_refs for item in result.sequences})
@@ -838,7 +839,7 @@ def validate_history(
     inline = dict(history.history_results)
     references(list(inline), {item.attempt_id for item in history.history}, "history.history_results")
     if history.latest_result is not None:
-        inline[history.latest.attempt_id] = history.latest_result
+        inline[cast(ReproductionAttemptRecord, history.latest).attempt_id] = history.latest_result
     for identifier, result in inline.items():
         record = record_map[identifier]
         require(record.result_ref is not None, "history.inline_result", "record has no saved result")

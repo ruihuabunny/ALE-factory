@@ -34,6 +34,7 @@ import stat
 import subprocess
 import tempfile
 import time
+from typing import Literal
 
 from src.contracts.models.env_building_and_baseline_reproduction.workspace_manifest import (
     DirectoryEntry, DirectoryManifest, GitFileInventory, GitHistoryRef,
@@ -358,7 +359,7 @@ def _capture_repository_state(
     rules: list[GitIgnoreSource] = []
     rule_probes: list[dict] = []
 
-    def save_rule(kind: str, location: str, path: Path) -> None:
+    def save_rule(kind: Literal["gitignore", "info_exclude", "global_excludes", "command_line"], location: str, path: Path) -> None:
         try:
             raw = _read_regular(path, deadline)
         except _ObservationError as exc:
@@ -388,7 +389,8 @@ def _capture_repository_state(
             save_rule("gitignore", name, repo / name)
         except _ObservationError as exc:
             inventory_gaps.append(f"Cannot determine effective rule {name}: {exc}")
-    external_rules = [("info_exclude", repo / ".git" / "info" / "exclude")]
+    external_rules: list[tuple[Literal["info_exclude", "global_excludes"], Path]] = [
+        ("info_exclude", repo / ".git" / "info" / "exclude")]
     try:
         configured = _git(repo, ["config", "--path", "--get", "core.excludesFile"],
                           state_dir=state_dir, deadline=deadline, records=records, allowed=(0, 1))

@@ -18,7 +18,7 @@ from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, cast
 
 from ...models.reproducibility_analysis.agent_context import (
     LocalResult, MilestonePlanningRequest, RoutingFeedback, SequencePlanningRequest,
@@ -35,7 +35,7 @@ from .router import validate_routing_decision, validate_routing_handoff, validat
 from .revision_context import validate_revision_context
 
 
-def validate_stage_validators(validators: StageValidators) -> None:
+def validate_stage_validators(validators: object) -> None:
     if not isinstance(validators, StageValidators) or not callable(validators.local) or not callable(validators.analysis):
         raise TypeError("Provide explicit local and global semantic validators.")
 
@@ -73,7 +73,7 @@ def _validate_output_binding(
         if request.id_namespace != context.id_namespace:
             raise ValueError("ValidationContext changed the assigned worker namespace.")
         mode, level = context.routing.decision.action.split("_", 1)
-        validate_planning_request(request, mode, context.triage_context, context.materials)
+        validate_planning_request(request, cast(Literal["plan", "repair"], mode), context.triage_context, context.materials)
         values.update(request_id=request.request_id, mode=mode, base_plan_ref=context.materials.base_plan_ref)
         fields = ("sequence_id", "source_milestone_refs", "base_milestone_ids") if level == "milestone" else (
             "source_sequence_refs", "base_sequence_ids")
@@ -133,7 +133,8 @@ def validate_worker_call(
         raise ValueError("Worker namespace differs from its validation context.")
     mode, level = action.split("_", 1)
     payload, _, results = prepare_local_call(
-        level, mode, context.triage_context, context.materials, request,
+        cast(Literal["milestone", "sequence"], level), cast(Literal["plan", "repair"], mode),
+        context.triage_context, context.materials, request,
         arguments.get("sequence"), arguments.get("current_milestone"),
         arguments.get("milestone_results", ()))
     validate_routing_handoff(context.routing, action=action, context=context.triage_context,
@@ -225,8 +226,8 @@ def validate_run_output(
     if binding_issues:
         outcome = ValidationOutcome(accepted=False, issues=binding_issues)
     else:
-        validator = validators.analysis if global_call else validators.local
-        outcome = validator(candidate, snapshot)
+        outcome = (validators.analysis(cast(ReproducibilityAnalysis, candidate), snapshot) if global_call
+                   else validators.local(cast(LocalResult, candidate), snapshot))
     validate_validation_outcome(outcome, global_call=global_call,
         feedback=context.routing.request.feedback, available_results=context.routing.request.available_results)
     return outcome

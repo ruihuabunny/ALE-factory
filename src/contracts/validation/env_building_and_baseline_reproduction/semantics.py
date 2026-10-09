@@ -14,7 +14,7 @@ No imports from src.agents or src.runtime, filesystem changes or model calls.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel
 
@@ -57,12 +57,12 @@ def validate_workspace_binding(value: Any, state: Any, fixed: Mapping[str, Any])
             catalog = validate_workspace(ws, workflow=scope.workflow)
             require(scope.repo_id in catalog and repository_data(catalog[scope.repo_id]) == repository_data(scope),
                     "workspace.repositories", "build scope differs from its fixed repo entry")
-        validate_repo_state(observed, ws, scope.repo_id, "state")
+        validate_repo_state(cast(RepositoryStateRef | None, observed), ws, scope.repo_id, "state")
     else:
         context = ReproductionContext.model_validate(fixed)
         if ws is not None:
             validate_workspace(ws, workflow=context.workflow, repositories=context.repositories)
-        validate_state_owner(observed, ws, "state")
+        validate_state_owner(cast(WorkspaceStateRef | None, observed), ws, "state")
     return (None if ws is None else ws.model_dump(mode="json"),
             None if observed is None else observed.model_dump(mode="json"))
 

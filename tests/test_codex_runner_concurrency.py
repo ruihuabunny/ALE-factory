@@ -51,7 +51,7 @@ class RunnerConcurrencyTests(unittest.TestCase):
                 self.fail("Timed out waiting for subprocess synchronization")
             time.sleep(0.01)
 
-    def launch(self, label, control=None, timeout=4, child=False):
+    def launch(self, label, control=None, timeout: float=4, child=False):
         marker = self.root / label
         return run_codex(
             prompt=json.dumps(dict(label=label, marker=str(marker), child=child)),
@@ -109,7 +109,7 @@ class RunnerConcurrencyTests(unittest.TestCase):
             try:
                 # An orphaned zombie has exited; init may reap it asynchronously.
                 return Path(f"/proc/{pid}/stat").read_text().split()[2] == "Z"
-            except FileNotFoundError:
+            except (FileNotFoundError, ProcessLookupError):
                 return True
         self.wait_for(stopped)
 

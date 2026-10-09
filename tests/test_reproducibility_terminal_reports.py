@@ -4,6 +4,7 @@ Only agent adapters are replaced. The completed-path test injects an explicit
 validation outcome to isolate orchestration from scientific-plan validation.
 """
 
+from typing import Any
 from dataclasses import replace
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -56,7 +57,7 @@ class TerminalReportTests(unittest.TestCase):
         request, materials = kwargs["request"], kwargs["materials"]
         action = self.actions[min(self.routes, len(self.actions) - 1)]
         self.routes += 1
-        return ReproductionRoutingDecision(
+        return ReproductionRoutingDecision.model_validate(dict(
             input_id=materials.reproducibility_input.input_id, request_id=request.request_id,
             base_plan_ref=materials.base_plan_ref, action=action, sequence_id=None,
             source_milestone_refs=[], base_milestone_ids=[], source_sequence_refs=[], base_sequence_ids=[],
@@ -64,29 +65,29 @@ class TerminalReportTests(unittest.TestCase):
             instructions=[] if action == "stop" else ["Retain the fixed scope and outstanding gaps."],
             reason="Synthetic lifecycle dispatch", expected_progress=None if action == "stop" else "A planning candidate",
             stop_reason="blocked" if action == "stop" else None,
-        )
+        ))
 
     def local(self, **kwargs):
         self.worker_calls += 1
         request = kwargs["request"]
-        return SequencePlanningResult(
+        return SequencePlanningResult.model_validate(dict(
             input_id=self.prepared.reproducibility_input.input_id, request_id=request.request_id,
             mode="plan", base_plan_ref=kwargs["materials"].base_plan_ref,
             definitions={name: [] for name in ("targets", "protocols", "artifacts", "oracles",
                 "acceptance_criteria", "issue_resolutions")},
             change_proposals=[], followups=[], coverage=fixtures.unknown(), summary="Unintegrated candidate",
             source_sequence_refs=[], base_sequence_ids=[], sequences=[], retired_base_sequence_ids=[],
-        )
+        ))
 
     def finalize(self, **kwargs):
         self.finalizer_calls += 1
-        return ReproducibilityAnalysis(input_id=self.prepared.reproducibility_input.input_id,
+        return ReproducibilityAnalysis.model_validate(dict(input_id=self.prepared.reproducibility_input.input_id,
             plan=dict(plan_id=kwargs["plan_id"], objective="Incomplete bounded reproduction",
                 issue_resolutions=[dict(issue_id=kwargs["id_namespace"] + ":runtime-check",
                     category="evidence_gap", finding="Runtime remains unmeasured", action="handoff",
                     handling_reason="Requires execution", owner_stage="repo_env_building",
                     required_evidence=["Measured source baseline log"], disposition="open")]),
-            plan_changes=[], coverage=fixtures.unknown(), summary="Preserve unresolved execution work")
+            plan_changes=[], coverage=fixtures.unknown(), summary="Preserve unresolved execution work"))
 
     def agents(self, **overrides):
         return {"route": self.route, "plan_milestone": self.local, "repair_milestone": self.local,
@@ -163,7 +164,7 @@ class TerminalReportTests(unittest.TestCase):
 
     def test_partial_analysis_keeps_newer_candidate_and_open_execution_issue(self):
         report = self.saved(self.run_stage(["finalize", "plan_sequence", "stop"]))
-        self.assertIsNotNone(report.analysis)
+        assert report.analysis is not None
         self.assertEqual(report.analysis.coverage.status, "unknown")
         self.assertEqual(len(report.pending_result_refs), 1)
         self.assertEqual(len(report.open_issue_refs), 1)
@@ -173,7 +174,7 @@ class TerminalReportTests(unittest.TestCase):
 
     def test_stale_candidate_keeps_original_base_and_requires_replanning(self):
         report = self.saved(self.run_stage(["plan_sequence", "finalize", "stop"]))
-        self.assertIsNotNone(report.analysis)
+        assert report.analysis is not None
         self.assertEqual([item.status for item in report.pending_result_refs], ["stale"])
         self.assertIsNone(report.pending_result_refs[0].base_plan_ref)
 
@@ -185,7 +186,8 @@ class TerminalReportTests(unittest.TestCase):
                 with self.assertRaises(type(error)) as caught:
                     self.run_stage(["stop"], agents={"route": failed})
                 self.assertIs(caught.exception, error)
-                report = self.saved(error.reproducibility_stage_result)
+                report = self.saved(getattr(error, "reproducibility_stage_result"))
+                assert report.error is not None
                 self.assertEqual(report.error.type, type(error).__name__)
                 self.assertEqual(report.status, "cancelled" if isinstance(error, CodexRunCancelled) else "failed")
 
@@ -225,7 +227,7 @@ class TerminalReportTests(unittest.TestCase):
     def test_report_validation_rejects_forged_completion_or_lost_work(self):
         report = self.run_stage(["plan_sequence"], max_rounds=1).report
         feedback = [RoutingFeedback(**item) for item in json.loads(Path(report.feedback_ref.ref).read_bytes())]
-        kwargs = dict(fixed_input=report.input, last_analysis=report.analysis, planning_complete=False,
+        kwargs: dict[str, Any] = dict(fixed_input=report.input, last_analysis=report.analysis, planning_complete=False,
                       feedback=feedback, pending_results=report.pending_result_refs)
         bad_reports = [
             report.model_copy(update={"status": "completed", "stop_reason": "completed"}),

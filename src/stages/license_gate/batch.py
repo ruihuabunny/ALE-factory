@@ -137,6 +137,7 @@ def run_license_gate_batch(
     provider_lock = Lock()
 
     def verify(info, policy):
+        assert verification_provider is not None
         with provider_lock:
             control.raise_if_cancelled()
             return verification_provider(info, policy)

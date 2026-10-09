@@ -39,7 +39,7 @@ import json
 import os
 from pathlib import Path
 import re
-from typing import Any
+from typing import Any, cast
 
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
@@ -622,7 +622,7 @@ def register_attempt_end(
             raise RegistryConflictError("No saved request for this validated result.")
         start = _document(snapshot["starts"][actual.attempt_index - 1], reader)
         request = resolve_pointer(_document(actual.input_ref, reader), start["request_pointer"], "request_pointer")
-        validate_attempt_context(candidate, context, stage_input_id=actual.stage_input_id,
+        validate_attempt_context(cast(BaselineReproductionAttemptResult, candidate), context, stage_input_id=actual.stage_input_id,
             reproduction_id=actual.reproduction_id, context_ref=DocumentRef.model_validate(fixed["context_ref"]),
             env_build_ref=DocumentRef.model_validate(fixed["env_build_ref"]), sequence_ids=request["sequence_ids"],
             reference_criteria_refs=fixed["reference_criteria_refs"])

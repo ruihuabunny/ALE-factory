@@ -174,7 +174,7 @@ def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Pat
         urls = list(dict.fromkeys(url for url in (record.get("requested_url"), record.get("resolved_url"))
                                   if isinstance(url, str) and urlsplit(url).scheme in {"http", "https"}))
         candidate = CandidatePaper(paper_id=paper_id,
-            paper_identity=PaperIdentity(url=urls[0] if urls else None, version=record.get("requested_version")),
+            paper_identity=PaperIdentity.model_validate(dict(url=urls[0] if urls else None, version=record.get("requested_version"))),
             pending_checks=list(record.get("pending_checks", [])))
         access = local_access.get(paper_id, {})
         local = None
@@ -308,10 +308,10 @@ def create_workspaces(
     for path in (root, logs):
         if path.exists() or path.is_symlink():
             raise FileExistsError(f"Refusing to reuse or overwrite {path}")
-    workspace = WorkspaceRef(workspace_id=first.workspace_id, workspace_ref=str(root),
+    workspace = WorkspaceRef.model_validate(dict(workspace_id=first.workspace_id, workspace_ref=str(root),
         workflow=first.prepared.reproduction_context.workflow,
         repositories=[repo.model_dump(mode="json") for repo in first.prepared.reproduction_context.repositories],
-        parent_state_ref=None)
+        parent_state_ref=None))
     validate_workspace(workspace)
     require_separate(root, project, "Workspace/factory")
     require_separate(logs, root, "Records/workspace")

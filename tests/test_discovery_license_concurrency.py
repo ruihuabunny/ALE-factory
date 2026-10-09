@@ -1,4 +1,5 @@
 """Offline concurrency: real orchestration/contracts, synthetic agent work."""
+from typing import Any
 from concurrent.futures import ThreadPoolExecutor
 import importlib
 import json
@@ -21,10 +22,10 @@ discovery = importlib.import_module('src.stages.repo_discovery.discover')
 
 
 def analysis():
-    return RepoDiscoveryAnalysis(schema_version='0.2', repo_probe={},
+    return RepoDiscoveryAnalysis.model_validate(dict(schema_version='0.2', repo_probe={},
         candidate_workflows=[WorkflowAnalysis(workflow_info=WorkflowCandidate(
             workflow_id='w1', name='workflow', summary='Synthetic workflow'))],
-        paper_hints=[], dataset_hints=[], scan_scope=['README.md'], pending_checks=[])
+        paper_hints=[], dataset_hints=[], scan_scope=['README.md'], pending_checks=[]))
 
 
 class FakeGitHub:
@@ -81,10 +82,10 @@ def license_inputs(tmp_path):
     for i in range(3):
         workspace = tmp_path/f'snapshot-{i}'
         workspace.mkdir()
-        manifest = RepoManifest(repo_identity=RepoIdentity(source_id=f'github:{i}',
-            repo_url=f'https://github.com/example/repo{i}',owner='example',name=f'repo{i}'),
+        manifest = RepoManifest.model_validate(dict(repo_identity=RepoIdentity.model_validate(dict(source_id=f'github:{i}',
+            repo_url=f'https://github.com/example/repo{i}',owner='example',name=f'repo{i}')),
             commit_sha='a'*40,snapshot_ref=str(workspace),analysis=analysis(),
-            discovery_config=DiscoverySpec(venues=['Example']))
+            discovery_config=DiscoverySpec(venues=['Example'])))
         path=tmp_path/f'manifest-{i}.json'
         path.write_text(manifest.model_dump_json())
         jobs.append(batch.LicenseGateJob(path))
@@ -206,6 +207,7 @@ def test_parent_cancel_stops_active_and_queued_jobs(tmp_path,stage):
         else:
             context=patch.object(single,'analyze_license',side_effect=agent)
             context.start()
+            assert config is not None and jobs is not None
             future=pool.submit(batch.run_license_gate_batch,config,jobs,run_control=control)
         try:
             assert started.wait(3)
@@ -234,7 +236,8 @@ def test_license_empty_and_invalid_jobs_remain_isolated(tmp_path):
 
 def test_parallel_parameters_reject_invalid_values_before_side_effects(tmp_path):
     config,jobs=license_inputs(tmp_path)
-    for bad in (0,-1,True,1.5):
+    invalid_values: tuple[Any, ...] = (0,-1,True,1.5)
+    for bad in invalid_values:
         with pytest.raises(ValueError):
             batch.run_license_gate_batch(config,jobs,max_job_workers=bad)
         with pytest.raises(ValueError):

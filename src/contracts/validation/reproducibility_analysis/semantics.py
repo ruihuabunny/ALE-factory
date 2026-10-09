@@ -25,17 +25,19 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 import math
 import re
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel
 
-from ...models.reproducibility_analysis.agent_context import LocalResult, RoutingFeedback
+from ...models.reproducibility_analysis.agent_context import (
+    LocalResult, MilestonePlanningRequest, RoutingFeedback, SequencePlanningRequest,
+)
 from ...models.reproducibility_analysis.handoff import PendingPlanningResult
 from ...models.reproducibility_analysis.plan import ReproductionPlan
 from ...models.reproducibility_analysis.planning_result import (
@@ -312,8 +314,8 @@ class _Checks:
             if isinstance(value, BaseModel):
                 data = value.model_dump(mode="json")
                 if {"paper_id", "component_kind", "component_id", "step_id"} == set(data):
-                    component = self.components.get((value.paper_id, value.component_kind, value.component_id))
-                    if component is None or (value.step_id is not None and value.step_id not in {s.step_id for s in component.steps}):
+                    component = self.components.get((data["paper_id"], data["component_kind"], data["component_id"]))
+                    if component is None or (data["step_id"] is not None and data["step_id"] not in {s.step_id for s in component.steps}):
                         self.audit.add("component_scope", path, "Component/step must resolve in the fixed context.")
                 for field_name in type(value).model_fields:
                     walk(getattr(value, field_name), path + "." + field_name)
@@ -396,9 +398,10 @@ class _Checks:
         for record in self.context.materials.budget_profile.get("limits", []):
             if not isinstance(record, Mapping):
                 raise ValueError("Prepared budget requires validated resource limit mappings.")
+            record = cast(Mapping[str, Any], record)
             key = (record.get("phase"), record.get("resource"))
             maximum = record.get("maximum")
-            if (key in limits or record.get("unit") != _UNITS.get(key[1]) or isinstance(maximum, bool)
+            if (key in limits or record.get("unit") != (_UNITS.get(key[1]) if key[1] is not None else None) or isinstance(maximum, bool)
                     or not isinstance(maximum, (int, float)) or not math.isfinite(maximum) or maximum < 0):
                 raise ValueError("Prepared budget contains duplicate/invalid resource limits.")
             limits[key] = maximum
@@ -451,7 +454,7 @@ class _Checks:
                 needed.update(oracle.artifact_refs)
         return needed
 
-    def sequences(self, *, deferred_objects: set[Key] = frozenset(), returned: set[Key] | None = None) -> None:
+    def sequences(self, *, deferred_objects: Set[Key] = frozenset(), returned: set[Key] | None = None) -> None:
         a, v = self.audit, self.view
         for sequence in v.plan.sequences:
             sid, path = sequence.sequence_id, v.path("sequence", sequence.sequence_id)
@@ -798,7 +801,7 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
     original = _View(base, audit)
     selected = {key: obj for r in _selected(context) for key, obj in _objects_from_result(r).items()}
     inherited = validate_revision_context(context)
-    writable = {_object_key(ref) for ref in context.worker_request.writable_objects}
+    writable = {_object_key(ref) for ref in cast(MilestonePlanningRequest | SequencePlanningRequest, context.worker_request).writable_objects}
     updates: dict[str, Any] = {}
     for kind, (collection, attr) in _CATALOGS.items():
         if not hasattr(result.definitions, collection):
@@ -919,18 +922,18 @@ def _local_change_scope(result: LocalResult, context: ValidationContext, audit: 
     """before_refs cannot smuggle an unassigned upstream object into a local edit."""
     source_sequences, source_milestones = set(), set()
     if isinstance(result, MilestonePlanningResult):
-        source_milestones.update(_source_key(r) for r in context.worker_request.source_milestone_refs)
+        source_milestones.update(_source_key(r) for r in cast(MilestonePlanningRequest, context.worker_request).source_milestone_refs)
         if context.materials.base_plan is not None:
             for sequence in context.materials.base_plan.sequences:
                 if sequence.sequence_id == result.sequence_id:
                     source_milestones.update(_source_key(r) for m in sequence.milestones
-                                             if m.milestone_id in context.worker_request.base_milestone_ids
+                                             if m.milestone_id in cast(MilestonePlanningRequest, context.worker_request).base_milestone_ids
                                              for r in m.source_milestone_refs)
     else:
-        source_sequences.update(_source_key(r) for r in context.worker_request.source_sequence_refs)
+        source_sequences.update(_source_key(r) for r in cast(SequencePlanningRequest, context.worker_request).source_sequence_refs)
         if context.materials.base_plan is not None:
             source_sequences.update(_source_key(r) for s in context.materials.base_plan.sequences
-                                    if s.sequence_id in context.worker_request.base_sequence_ids for r in s.source_sequence_refs)
+                                    if s.sequence_id in cast(SequencePlanningRequest, context.worker_request).base_sequence_ids for r in s.source_sequence_refs)
     roots, component_keys = set(), set()
     report_id = context.triage_report.report_id
     for sequence in context.triage_context.sequences:

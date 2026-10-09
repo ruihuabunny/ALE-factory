@@ -104,7 +104,7 @@ def _rows(value: Any, *, catalog: Mapping[str, Any] | None = None,
             require(env.environment_id not in environments, prefix + ".environment", "another repo already owns this environment_id")
             environments.add(env.environment_id)
             path = absolute_path(env.environment_ref)
-            root = absolute_path(workspace.workspace_ref)
+            root = absolute_path(getattr(workspace, "workspace_ref"))
             if path is None and root is not None and ":" not in env.environment_ref:
                 path = root / env.environment_ref
             reference = path_key(path) if path is not None else env.environment_ref
