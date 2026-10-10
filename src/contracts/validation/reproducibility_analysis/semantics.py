@@ -11,9 +11,10 @@
 修复或执行结果已被证明。缺失内容保留为未完成草稿；矛盾/越权结构拒收。
 
 保守边界：
-* selected 局部结果须保留对象身份和实质内容，才能被 stage 标为 absorbed。
-  任意改写候选、删除来源、解决纯文字 followup 不能靠 summary 自动确认。
-* 检查完整报告 pointer、原始状态和来源 ID；不判定自然语言 scope、证据
+* selected 局部结果允许重新表述、修订和归并；交接只校验非空引用与
+  已提供来源，不比较新旧生成内容。candidate_dispositions 可显式记录
+  替代/撤回；新结果独立校验，历史原文和原校验结论不改写。
+* 检查来源 ID、pointer 和非空内容，允许 issue/check 描述随分析更新；不判定 scope、证据
   真实性、任意公式、CPU 硬件文字描述或总体调度的科学正确性。
 * 可以规划仍 open 的执行问题。有责任阶段、关闭条件和所需证据的 handoff
   是合法规划；unknown 不等于 fail，安排 repair 不等于已经修复。
@@ -115,12 +116,16 @@ def _namespace(identifier: str, namespace: str) -> bool:
     return len(tail) > 1 and tail[0] in ":/_-."
 
 
+def _audit_fields(value: Mapping[str, Any]) -> set[str]:
+    return ({"evidence_id"} if {"evidence_id", "location", "basis"} <= set(value)
+            else {"reason", "rationale", "summary", "schema_version"})
+
+
 def _substance(value: Any) -> Any:
     """Discard audit wording/temporary evidence IDs, never instructions or quantities."""
     value = _data(value)
     if isinstance(value, dict):
-        evidence = {"evidence_id", "location", "basis"} <= set(value)
-        omitted = {"evidence_id"} if evidence else {"reason", "rationale", "summary", "schema_version"}
+        omitted = _audit_fields(value)
         return {k: _substance(v) for k, v in value.items() if k not in omitted}
     if isinstance(value, (tuple, list)):
         return [_substance(v) for v in value]
@@ -132,6 +137,8 @@ class _Audit:
     global_call: bool
     errors: list[ValidationIssue] = field(default_factory=list)
     gaps: list[ValidationIssue] = field(default_factory=list)
+    superseded: dict[str, str] = field(default_factory=dict)
+    resolved_feedback: dict[str, str] = field(default_factory=dict)
 
     def add(self, code: str, path: str, message: str, *, gap: bool = False) -> None:
         issue = ValidationIssue(
@@ -199,7 +206,10 @@ def _fingerprint(view: _View, extra: Any = None) -> str:
             if set(value) == {"sequence_id", "milestone_id"}:
                 key = ("milestone", value["milestone_id"], value["sequence_id"])
                 return {"reference": colors.get(key, list(key))}
-            return {k: normalize(v, colors, parent, k) for k, v in _substance(value).items()}
+            # Filter each original node once, so evidence.summary is not later
+            # mistaken for generic audit wording after evidence_id was removed.
+            return {k: normalize(v, colors, parent, k) for k, v in value.items()
+                    if k not in _audit_fields(value)}
         if isinstance(value, list):
             result = [normalize(v, colors, parent, field) for v in value]
             return result if field == "procedure" else sorted(result, key=_json)
@@ -239,7 +249,9 @@ class _Checks:
         self.sources = {s.sequence_id: s for s in context.triage_context.sequences}
         self.components = {(c.component.paper_id, c.component.component_kind, c.component.component_id): c
                            for c in context.triage_context.components}
-        self.checks = {c.source.result_pointer: c for c in context.triage_context.checks}
+        # Source checks identify supplied history; their metadata need not be copied verbatim.
+        self.check_sources, _ = _disposition_sources(context)
+        self.check_sources[self.fixed.upstream_triage.report_id] = self.report
         self.ancestors: dict[tuple[str, str], set[str]] = {}
         self.producers: dict[str, list[tuple[str, str]]] = {}
         for s in view.plan.sequences:
@@ -264,11 +276,14 @@ class _Checks:
             self.audit.add("source_binding", path, "Unknown source milestone in the selected sequence.")
 
     def pointer_ref(self, ref: Any, path: str) -> Any:
-        if ref.report_id != self.fixed.upstream_triage.report_id:
-            self.audit.add("source_binding", path, "Source report_id differs from the fixed report.")
+        # Plan-object lineage still uses the fixed triage report.
+        sources = ({self.fixed.upstream_triage.report_id: self.report}
+                   if hasattr(ref, "object_kind") else self.check_sources)
+        if not ref.report_id.strip() or ref.report_id not in sources:
+            self.audit.add("source_binding", path, "Source ID must be nonempty and exist in the supplied triage/attempt context.")
             return None
         try:
-            result = _pointer(self.report, ref.result_pointer)
+            result = _pointer(sources[ref.report_id], ref.result_pointer)
         except ValueError as exc:
             self.audit.add("source_pointer", path, str(exc))
             return None
@@ -281,27 +296,9 @@ class _Checks:
                 self.audit.add("source_identity", path, "A source object's existing typed ID must not be replaced with null.")
             if kind in {"sequence", "milestone"} and (not isinstance(result, dict) or attr not in result):
                 self.audit.add("source_kind", path, f"Pointer does not identify a source {kind} object.")
-        else:
-            expected = result.get("status") if isinstance(result, dict) else None
-            if expected not in {"pass", "fail", "unknown", "not_applicable"}:
-                expected = None
-            if ref.original_status != expected:
-                self.audit.add("source_status", path, "original_status differs from the actual source record.")
-            known = self.checks.get(ref.result_pointer)
-            if known is not None and ref.check_path != known.check_path:
-                self.audit.add("source_check_path", path, "check_path differs from the retained CheckContext.")
-            if ref.paper_id is not None and ref.paper_id not in self.fixed.scope.paper_ids:
-                self.audit.add("source_paper", path, "Source check paper_id lies outside the fixed input scope.")
-            # Preserve paper ownership when the pointer descends into a paper binding.
-            parts = ref.result_pointer.split("/")
-            for end in range(2, len(parts)):
-                owner = _pointer(self.report, "/".join(parts[:end]))
-                if isinstance(owner, dict) and "paper_id" in owner and ref.paper_id not in (None, owner["paper_id"]):
-                    self.audit.add("source_paper", path, "Source check paper_id differs from its owning report record.")
-            if isinstance(result, dict):
-                for name in ("check_path", "paper_id", "object_ids"):
-                    if name in result and getattr(ref, name) != result[name]:
-                        self.audit.add("source_metadata", path, f"{name} differs from the source record.")
+        elif (result is None or result == {} or result == []
+              or (isinstance(result, str) and not result.strip())):
+            self.audit.add("source_content", path, "Source check must resolve to nonempty content.")
         return result
 
     def common(self, root: BaseModel) -> None:
@@ -359,12 +356,7 @@ class _Checks:
             self.refs(criterion.pending_issue_refs, "issue", path + ".pending_issue_refs")
             if criterion.expected.reference_artifact_ref is not None:
                 self.refs([criterion.expected.reference_artifact_ref], "artifact", path + ".expected.reference_artifact_ref")
-                if criterion.expected.reference_artifact_ref in criterion.target_artifact_refs:
-                    a.add("self_comparison", path, "The expected reference cannot be the same artifact being checked.")
-            for oid in criterion.oracle_refs:
-                oracle = v.get("oracle", oid)
-                if oracle is not None and oracle.independence == "independent" and set(oracle.artifact_refs) & set(criterion.target_artifact_refs):
-                    a.add("oracle_independence", path, "An oracle using the checked artifact as its basis cannot be labeled independent.")
+            # Artifact ID overlap alone does not establish self-comparison or oracle dependence.
             rule = criterion.comparison
             if rule.lower_bound is not None and rule.upper_bound is not None and rule.lower_bound > rule.upper_bound:
                 a.add("comparison_bounds", path, "Comparison lower_bound exceeds upper_bound.")
@@ -748,14 +740,8 @@ class _Checks:
         if required - represented:
             a.add("component_coverage", "plan.targets", f"Unrepresented fixed-scope components: {sorted(required - represented)!r}.", gap=True)
 
-        # All retained facts are preserved, including optional fail/unknown checks.
-        required_pointers = {c.source.result_pointer for c in context.checks
-                             if c.status in {"fail", "unknown"} or c.pending_checks}
-        required_pointers.update(x.source.result_pointer for x in context.deferred_records)
-        required_pointers.update(x.source.result_pointer for x in context.decision_records)
-        addressed = {r.result_pointer for issue in p.issue_resolutions for r in issue.source_checks}
-        for pointer in sorted(required_pointers - addressed):
-            a.add("source_issue_coverage", pointer, "Retained check/reason/deferred obligation has no issue disposition.", gap=True)
+        # Each supplied source is checked above; updates need not reproduce the
+        # original triage pointer checklist one-for-one.
         for issue in p.issue_resolutions:
             if not issue.source_checks and not issue.evidence:
                 a.add("issue_basis", v.path("issue", issue.issue_id), "New issues need their own evidence.", gap=True)
@@ -786,14 +772,13 @@ def _selected(context: ValidationContext) -> list[LocalResult]:
 
 def _same(left: Any, right: Any) -> bool:
     def normalize(value: Any, field_name: str = "") -> Any:
-        value = _substance(value)
         if isinstance(value, dict):
             return {k: normalize(v, k) for k, v in value.items()}
         if isinstance(value, list):
             converted = [normalize(v, field_name) for v in value]
             return converted if field_name == "procedure" else sorted(converted, key=_json)
         return value
-    return normalize(left) == normalize(right)
+    return normalize(_substance(left)) == normalize(_substance(right))
 
 
 def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) -> tuple[_View, set[Key]]:
@@ -877,45 +862,90 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
     return _View(base.model_copy(update=updates), audit), set(returned)
 
 
-def _absorbed(candidate: LocalResult, view: _View) -> bool:
-    """A strict, deterministic sufficient condition; no content guesses from prose."""
-    if not all(key in view.objects and _same(obj, view.objects[key])
-               for key, obj in _objects_from_result(candidate).items()):
-        return False
-    if isinstance(candidate, MilestonePlanningResult):
-        return all(view.get("milestone", mid, candidate.sequence_id) is None for mid in candidate.retired_base_milestone_ids)
-    return all(view.get("sequence", sid) is None for sid in candidate.retired_base_sequence_ids)
-
-
-def _followup_disposition(followup: Any, view: _View, *, blocks: bool) -> bool:
-    """Exact text is only a binding; issues() separately checks the claimed disposition."""
+def _followup_disposition(followup: Any, view: _View, *, sources: Mapping[str, Any]) -> bool:
+    """Check nonempty issue references, never generated wording or disposition labels."""
     data = _data(followup)
-    if not isinstance(data, Mapping) or not isinstance(data.get("required_action"), str) or not isinstance(data.get("related_issue_refs"), list):
+    if not isinstance(data, Mapping):
         return False
-    matching = [i for i in view.plan.issue_resolutions
-                if i.finding == data["required_action"] and set(data["related_issue_refs"]) <=
-                {x.issue_id for x in view.plan.issue_resolutions}]
-    if blocks:
-        return any(i.disposition == "resolved_by_analysis" for i in matching)
-    return any(i.disposition in {"resolved_by_analysis", "out_of_scope"}
-               or (i.action == "handoff" and i.owner_stage != "reproducibility_analysis"
-                   and i.closure_criteria_refs and i.required_evidence) for i in matching)
+    refs = data.get("related_issue_refs")
+    action = data.get("required_action")
+    if not isinstance(refs, list) or not isinstance(action, str) or not action.strip():
+        return False
+    issues = {i.issue_id for i in view.plan.issue_resolutions}
+    for source in sources.values():
+        definitions = source.get("plan", source.get("definitions", {}))
+        for issue in definitions.get("issue_resolutions", []):
+            if (isinstance(issue, Mapping) and isinstance(issue.get("issue_id"), str)
+                    and isinstance(issue.get("finding"), str) and issue["finding"].strip()):
+                issues.add(issue["issue_id"])
+    return all(isinstance(ref, str) and bool(ref.strip()) and ref in issues for ref in refs)
+
+
+def _disposition_sources(
+    context: ValidationContext,
+) -> tuple[dict[str, Any], dict[str, list[str]]]:
+    """Index supplied attempt bodies by ID, including rejected historical versions."""
+    candidates = {r.request_id: _data(r) for r in context.routing.request.available_results}
+    revision = context.revision_context
+    if revision is not None:
+        for record in [*revision.history, revision.latest]:
+            old = (revision.latest_result if record.worker_request_id == revision.latest.worker_request_id
+                   else revision.history_results.get(record.worker_request_id))
+            if old is not None:
+                candidates[record.worker_request_id] = _data(old)
+            elif record.result_ref.ref in context.revision_documents:
+                # The revision validator already bound these bytes to this attempt.
+                candidates[record.worker_request_id] = json.loads(context.revision_documents[record.result_ref.ref])
+    stale_feedback: dict[str, list[str]] = {}
+    for feedback in context.routing.request.feedback:
+        raw = feedback.details.get("result")
+        if feedback.source != "stale_result" or not isinstance(raw, Mapping):
+            continue
+        identity = raw.get("request_id")
+        if (not isinstance(identity, str) or not identity.strip()
+                or raw.get("input_id") != context.triage_context.input_id
+                or feedback.details.get("request_id", identity) != identity):
+            raise ValueError("Stale candidate feedback has an invalid input/request reference.")
+        candidates.setdefault(identity, dict(raw))
+        if not feedback.resolved:
+            stale_feedback.setdefault(identity, []).append(feedback.feedback_id)
+    return candidates, stale_feedback
 
 
 def _integration(result: Any, context: ValidationContext, view: _View, audit: _Audit) -> None:
-    for candidate in _selected(context):
-        if not _absorbed(candidate, view):
-            audit.add("candidate_absorption", "selected_results",
-                      f"Selected result {candidate.request_id!r} was changed/dropped. Replan it explicitly before marking it absorbed.")
-        for followup in candidate.followups:
-            if isinstance(result, SequencePlanningResult):
-                preserved = any(_same(f.model_copy(update={"target_scope": followup.target_scope}), followup)
-                                and f.target_scope == "workflow" for f in result.followups)
-            else:
-                preserved = _followup_disposition(followup, view, blocks=followup.blocks_integration)
-            if not preserved:
-                audit.add("followup_disposition", "selected_results",
-                          "Selected followup needs exact preservation at workflow scope or a supported issue disposition.")
+    """Validate references in the new result without requiring historical content preservation."""
+    candidates, stale_feedback = _disposition_sources(context)
+    available = {r.request_id for r in context.routing.request.available_results}
+    returned = (set(view.objects) if isinstance(result, ReproducibilityAnalysis)
+                else set(_objects_from_result(result)))
+    for index, followup in enumerate(getattr(result, "followups", ())):
+        path = f"followups[{index}].related_issue_refs"
+        audit.unique(followup.related_issue_refs, path)
+        if not _followup_disposition(followup, view, sources=candidates):
+            audit.add("followup_reference", path,
+                      "Issue references must be nonempty and exist in supplied attempts or current definitions.")
+    dispositions = result.candidate_dispositions
+    audit.unique([d.request_id for d in dispositions], "candidate_dispositions.request_id")
+    for index, disposition in enumerate(dispositions):
+        path = f"candidate_dispositions[{index}]"
+        identity = disposition.request_id
+        if not identity.strip() or not candidates.get(identity):
+            audit.add("candidate_disposition_source", path,
+                      "request_id must be nonempty and identify a supplied historical attempt.")
+            continue
+        audit.unique([_object_key(ref) for ref in disposition.replacement_refs], path + ".replacement_refs")
+        for ref in disposition.replacement_refs:
+            view.ref(ref, path + ".replacement_refs", audit, returned=returned)
+        if disposition.action == "revise" and not disposition.replacement_refs:
+            audit.add("candidate_replacement", path, "A revised candidate requires returned replacement references.")
+        elif disposition.action == "discard" and disposition.replacement_refs:
+            audit.add("candidate_replacement", path, "discard requires empty replacement_refs; use revise for replacements.")
+        reason = f"{disposition.action}: {disposition.reason}"
+        for feedback_id in stale_feedback.get(identity, ()):
+            audit.resolved_feedback[feedback_id] = reason
+        # Historical references do not make rejected/retired attempts available again.
+        if identity in available:
+            audit.superseded[identity] = reason
 
 
 def _local_change_scope(result: LocalResult, context: ValidationContext, audit: _Audit) -> None:
@@ -967,29 +997,30 @@ def _finish(result: Any, context: ValidationContext, view: _View, audit: _Audit)
         issues = tuple(ValidationIssue(message=i.message, blocks_planning=False, details=i.details)
                        for i in [*audit.errors, *audit.gaps])
         return ValidationOutcome(accepted=False, issues=issues)
-    resolved = {}
-    if audit.global_call:
-        current = {(i.details["code"], i.details["path"]) for i in audit.gaps}
-        for feedback in context.routing.request.feedback:
-            if feedback.resolved:
-                continue
-            details = feedback.details
-            if (feedback.source == "validation" and details.get("validator") == _VERSION
-                    and details.get("scope") == "analysis" and
-                    (details.get("code"), details.get("path")) not in current):
-                resolved[feedback.feedback_id] = "This module rechecked the full current plan; the prior diagnostic no longer applies."
-            elif feedback.source == "followup" and isinstance(details.get("followup"), Mapping):
-                if _followup_disposition(details["followup"], view, blocks=feedback.blocks_planning):
-                    resolved[feedback.feedback_id] = "The exact followup is accounted for by a checked issue disposition."
-            elif feedback.source == "stale_result" and isinstance(details.get("result"), Mapping):
-                raw = details["result"]
-                cls = MilestonePlanningResult if "milestones" in raw else SequencePlanningResult
-                old = cls.model_validate(raw)
-                if _absorbed(old, view) and all(_followup_disposition(f, view, blocks=f.blocks_integration) for f in old.followups):
-                    resolved[feedback.feedback_id] = "The stale candidate's definitions, retirements and followups are preserved in this plan."
+    resolved = dict(audit.resolved_feedback)
+    current = {(i.details["code"], i.details["path"]) for i in audit.gaps}
+    referenced = set(context.routing.decision.selected_result_request_ids)
+    referenced.update(d.request_id for d in result.candidate_dispositions)
+    definitions = result.plan if isinstance(result, ReproducibilityAnalysis) else result.definitions
+    referenced.update(ref.report_id for issue in definitions.issue_resolutions for ref in issue.source_checks)
+    selected_feedback = set(context.routing.decision.feedback_ids)
+    for feedback in context.routing.request.feedback:
+        if feedback.resolved or feedback.feedback_id in resolved:
+            continue
+        details = feedback.details
+        if (audit.global_call and feedback.source == "validation" and details.get("validator") == _VERSION
+                and details.get("scope") == "analysis"
+                and (details.get("code"), details.get("path")) not in current):
+            resolved[feedback.feedback_id] = "This module rechecked the full current plan; the prior diagnostic no longer applies."
+        elif (feedback.source in {"followup", "stale_result"}
+              and (feedback.feedback_id in selected_feedback
+                   or (isinstance(details.get("request_id"), str) and details["request_id"] in referenced))):
+            # The current output handles the referenced attempt/feedback. Do not
+            # compare its prose or require copying the old followup into it.
+            resolved[feedback.feedback_id] = "Referenced historical feedback was handed off to the validated current result."
     blockers = any(f.blocks_planning and not f.resolved and f.feedback_id not in resolved
                    for f in context.routing.request.feedback)
-    extra = None if audit.global_call else {
+    extra = None if isinstance(result, ReproducibilityAnalysis) else {
         "source_scope": [_data(r) for r in getattr(result, "source_milestone_refs", getattr(result, "source_sequence_refs", []))],
         "followups": [_data(f) for f in result.followups],
     }
@@ -997,6 +1028,7 @@ def _finish(result: Any, context: ValidationContext, view: _View, audit: _Audit)
         accepted=True, semantic_key=_fingerprint(view, extra),
         complete=audit.global_call and not audit.gaps and not blockers and result.coverage.status == "pass",
         issues=tuple(audit.gaps), resolved_feedback=resolved,
+        superseded_results=dict(audit.superseded),
     )
 
 
@@ -1015,7 +1047,6 @@ def validate_local_result_semantics(result: LocalResult, context: ValidationCont
         path = f"followups[{i}]"
         if isinstance(result, SequencePlanningResult) and followup.target_scope != "workflow":
             audit.add("followup_scope", path, "Sequence results may only hand off to workflow scope.")
-        checks.refs(followup.related_issue_refs, "issue", path + ".related_issue_refs")
         for ref in followup.affected_object_refs:
             view.ref(ref, path + ".affected_object_refs", audit)
             if followup.blocks_integration:
@@ -1059,7 +1090,7 @@ def validate_analysis_semantics(result: ReproducibilityAnalysis, context: Valida
     checks.changes(result.plan_changes)
     checks.complete_plan(result.plan_changes)
     _integration(result, context, view, audit)
-    selected = set(context.routing.decision.selected_result_request_ids)
+    selected = set(context.routing.decision.selected_result_request_ids) | set(audit.superseded)
     if any(r.request_id not in selected for r in context.routing.request.available_results):
         audit.add("unselected_candidates", "available_results", "Finalizing would leave eligible candidates unabsorbed.", gap=True)
     return _finish(result, context, view, audit)

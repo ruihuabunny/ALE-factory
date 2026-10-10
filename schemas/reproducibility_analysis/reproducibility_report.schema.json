@@ -22,7 +22,7 @@
           "type": "string"
         },
         "target_artifact_refs": {
-          "description": "引用 plan.artifacts 中被检查的对象；[] 表示未绑定具体产物，不表示验收已完整。",
+          "description": "引用当前 plan.artifacts 中被检查的产物；每个 ID 必须非空且可解析，允许与 expected.reference_artifact_ref 或 oracle.artifact_refs 重合。[] 表示未绑定具体产物，不表示验收已完整。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -295,6 +295,104 @@
         "content_spec"
       ],
       "title": "ArtifactSpec",
+      "type": "object"
+    },
+    "CandidateDisposition": {
+      "additionalProperties": false,
+      "description": "Explain a revision or withdrawal of a supplied, identifiable candidate.\n\nThe validator binds request_id to the current selected inputs, an eligible\nlocal revision, or an explicitly supplied stale-result feedback record.\nHistorical source documents and validation outcomes remain unchanged.\nUnresolved followups must still be preserved or separately accounted for.",
+      "properties": {
+        "request_id": {
+          "description": "Original local candidate request_id, never an evidence ID.",
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "action": {
+          "description": "revise replaces the candidate with checked current definitions; discard withdraws its proposal.",
+          "enum": [
+            "revise",
+            "discard"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "replacement_refs": {
+          "description": "revise requires actual replacement objects returned in this output; discard requires [].",
+          "items": {
+            "$ref": "#/$defs/CandidateReplacementRef"
+          },
+          "title": "Replacement Refs",
+          "type": "array"
+        },
+        "reason": {
+          "description": "What was corrected or withdrawn, why, and the effect on the current plan.",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Evidence supporting this disposition; may correct or replace the prior candidate's evidence.",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request_id",
+        "action",
+        "reason",
+        "evidence"
+      ],
+      "title": "CandidateDisposition",
+      "type": "object"
+    },
+    "CandidateReplacementRef": {
+      "additionalProperties": false,
+      "description": "A replacement actually defined in this output, including issue definitions.",
+      "properties": {
+        "object_kind": {
+          "enum": [
+            "target",
+            "protocol",
+            "artifact",
+            "oracle",
+            "criterion",
+            "issue",
+            "sequence",
+            "milestone",
+            "sequence_group"
+          ],
+          "title": "Object Kind",
+          "type": "string"
+        },
+        "object_id": {
+          "minLength": 1,
+          "title": "Object Id",
+          "type": "string"
+        },
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required only for a milestone's actual parent sequence.",
+          "title": "Sequence Id"
+        }
+      },
+      "required": [
+        "object_kind",
+        "object_id"
+      ],
+      "title": "CandidateReplacementRef",
       "type": "object"
     },
     "CheckResult": {
@@ -866,7 +964,7 @@
             }
           ],
           "default": null,
-          "description": "引用 plan.artifacts 的参考产物；null 表示未绑定。若引用计划产物，需待其生成与验收。",
+          "description": "非 null 时引用当前 plan.artifacts 中存在的非空 artifact_id；允许与 target_artifact_refs 重合，也允许沿用历史 attempt 保留到当前计划的产物。具体比较内容与版本由 description、comparison 和 verification_method 说明，不凭 ID 相同判定比较无效。null 表示未绑定；计划产物仍需生成与验收。",
           "title": "Reference Artifact Ref"
         },
         "derivation": {
@@ -1531,7 +1629,7 @@
         },
         "independence": {
           "default": "unknown",
-          "description": "相对于被核验实现和命题的独立性；unknown 表示尚未确认，不默认独立。",
+          "description": "相对于被核验实现和命题的独立性，由 independence_reason 说明依据；不凭 artifact ID 重合推断独立性。unknown 表示尚未确认。",
           "enum": [
             "independent",
             "shared_source",
@@ -1871,6 +1969,14 @@
             "$ref": "#/$defs/PlanChange"
           },
           "title": "Plan Changes",
+          "type": "array"
+        },
+        "candidate_dispositions": {
+          "description": "本轮候选的修订/撤回及依据；引用已选局部结果或明确提供的 stale-result feedback。与相对固定上游的 plan_changes 分开，不改写历史。",
+          "items": {
+            "$ref": "#/$defs/CandidateDisposition"
+          },
+          "title": "Candidate Dispositions",
           "type": "array"
         },
         "coverage": {

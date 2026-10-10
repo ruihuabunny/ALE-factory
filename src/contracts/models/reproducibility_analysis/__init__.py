@@ -2,6 +2,7 @@
 
 from .acceptance import AcceptanceCriterion, ComparisonRule, ExpectedOutcome, OracleSpec
 from .artifact import ArtifactSource, ArtifactSpec
+from .candidate_disposition import CandidateDisposition, CandidateReplacementRef
 from .changes import PlanChange, PlanChangeOperation, PlanObjectKind, PlanObjectRef, SourcePlanObjectRef
 from .common import (
     DocumentRef, MilestoneRef, SourceCheckRef, SourceMilestoneRef, SourceSequenceRef,
@@ -26,6 +27,7 @@ from .revision_context import (
 __all__ = [
     "AcceptanceCriterion", "ComparisonRule", "ExpectedOutcome", "OracleSpec",
     "ArtifactSource", "ArtifactSpec", "DocumentRef", "MilestoneRef",
+    "CandidateDisposition", "CandidateReplacementRef",
     "PlanChange", "PlanChangeOperation", "PlanObjectKind", "PlanObjectRef", "SourcePlanObjectRef",
     "SourceCheckRef", "SourceMilestoneRef", "SourceSequenceRef",
     "ReproducibilityInput", "TriageReportRef", "IssueResolutionPlan",

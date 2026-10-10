@@ -5,7 +5,7 @@ serve programmatic stage/batch callers without reading a configuration file.
 This module does not prepare materials, dispatch agents or construct validators.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import fields
 import json
@@ -111,6 +111,86 @@ def read_config_mapping(config_path: str | Path) -> dict[str, Any]:
     if not isinstance(raw_config, dict) or not raw_config:
         raise ValueError(f"Expected a non-empty configuration mapping: {path}")
     return raw_config
+
+
+def load_integration_config(
+    config_path: str | Path, *, required_stages: Sequence[str],
+    project_root: str | Path = _PROJECT_ROOT,
+) -> dict[str, Any]:
+    """Load the integration entry points and manual-check options, without IO jobs.
+
+    Stage policies/runtime remain in their own YAML files. All relative paths
+    use project_root, including paths inside a config stored outside the repo.
+    Extra stage entries are allowed for later integration runners; this loader
+    neither imports nor executes them. Each caller names its required stages.
+    Stage file existence/content is checked only when the caller selects it,
+    so an explicit CLI config path can replace an unavailable default file.
+    """
+    root = Path(project_root).expanduser().resolve()
+    source = _reproducibility_path(config_path, root)
+    raw = read_config_mapping(source)
+    if unknown := set(raw) - {"schema_version", "stages", "manual_check", "reuse"}:
+        raise ValueError(f"Unknown integration configuration keys: {sorted(unknown, key=str)}")
+    if raw.get("schema_version") != "0.1":
+        raise ValueError("Integration configuration requires schema_version: '0.1'.")
+    if isinstance(required_stages, (str, bytes)) or not isinstance(required_stages, Sequence):
+        raise TypeError("required_stages must be a sequence of stage names.")
+    if any(not isinstance(name, str) or not name.strip() for name in required_stages):
+        raise ValueError("required_stages must contain nonempty strings.")
+
+    def local(value: Any, label: str) -> Path:
+        if not isinstance(value, str) or not value.strip() or value != value.strip():
+            raise ValueError(f"{label} must be a nonempty, trimmed path string.")
+        return _reproducibility_path(value, root)
+
+    declarations = raw.get("stages")
+    if not isinstance(declarations, dict) or not declarations:
+        raise ValueError("Integration configuration requires a nonempty stages mapping.")
+    if missing := set(required_stages) - set(declarations):
+        raise ValueError(f"Missing integration stages: {sorted(missing)}")
+    stages = {}
+    for name, declaration in declarations.items():
+        if not isinstance(name, str) or not name or name != name.strip():
+            raise ValueError("Stage names must be nonempty, trimmed strings.")
+        if not isinstance(declaration, dict) or set(declaration) != {"config"}:
+            raise ValueError(f"stages.{name} must contain exactly one config path.")
+        stages[name] = {"config": local(declaration["config"], f"stages.{name}.config")}
+
+    defaults: dict[str, Any] = dict(
+        output_root="runs/integration", max_candidates=None,
+        max_job_workers=None, max_codex_processes=None,
+        workspaces_dir="../ALE-factory-workspaces/workspaces", fork_organization=None,
+        source_repo_only=False, baseline_bindings=None,
+    )
+    options = raw.get("manual_check", {})
+    if not isinstance(options, dict) or set(options) - set(defaults):
+        raise ValueError(f"manual_check accepts only: {sorted(defaults)}")
+    options = {**defaults, **deepcopy(options)}
+    for name in ("max_candidates", "max_job_workers", "max_codex_processes"):
+        value = options[name]
+        if value is not None and (type(value) is not int or value < 1):
+            raise ValueError(f"manual_check.{name} must be a positive integer or null.")
+    for name in ("output_root", "workspaces_dir"):
+        options[name] = local(options[name], "manual_check." + name)
+    if options["baseline_bindings"] is not None:
+        options["baseline_bindings"] = local(options["baseline_bindings"], "manual_check.baseline_bindings")
+    if type(options["source_repo_only"]) is not bool:
+        raise ValueError("manual_check.source_repo_only must be a boolean.")
+    if options["source_repo_only"] and options["baseline_bindings"] is not None:
+        raise ValueError("Choose source_repo_only or baseline_bindings, not both.")
+    organization = options["fork_organization"]
+    if organization is not None and (not isinstance(organization, str)
+            or not organization.strip() or organization != organization.strip()):
+        raise ValueError("manual_check.fork_organization must be nonempty text or null.")
+
+    reuse_names = ("first_three_check", "discovery_run", "license_batch", "triage_batch", "analysis_batch")
+    reuse = raw.get("reuse", {})
+    if not isinstance(reuse, dict) or set(reuse) - set(reuse_names):
+        raise ValueError(f"reuse accepts only: {list(reuse_names)}")
+    reuse = {name: None if reuse.get(name) is None else local(reuse[name], "reuse." + name)
+             for name in reuse_names}
+    return dict(schema_version="0.1", config_path=source, stages=stages,
+                manual_check=options, reuse=reuse)
 
 
 def load_quality_suitability_triage_config(
@@ -221,6 +301,7 @@ def load_reproducibility_analysis_config(
     *,
     runtime_overrides: Mapping[str, Any] | None = None,
     validators_factory: str | None = None,
+    require_inputs: bool = True,
     project_root: str | Path = _PROJECT_ROOT,
 ) -> dict[str, Any]:
     """Read JSON/YAML, merge explicit overrides and resolve input declarations.
@@ -233,6 +314,11 @@ def load_reproducibility_analysis_config(
     overrides merge by role, preserving other YAML entries. None is a meaningful
     explicit override and is never discarded here. validators_factory is only
     checked as a reference; batch owns importing and constructing the factory.
+
+    Integration callers supply their own collected inputs. With require_inputs
+    false, the independent-run inputs declaration is ignored completely and the
+    returned inputs is empty; runtime, budget and factory are still resolved.
+    The standalone batch keeps the default strict nonempty-input behaviour.
     """
     root = Path(project_root).expanduser().resolve()
     config = read_config_mapping(_reproducibility_path(config_path, root))
@@ -260,8 +346,10 @@ def load_reproducibility_analysis_config(
     ):
         raise ValueError("validators_factory must be 'module:factory'.")
 
-    raw_inputs = config.get("inputs")
-    if not isinstance(raw_inputs, list) or not raw_inputs:
+    if type(require_inputs) is not bool:
+        raise TypeError("require_inputs must be a boolean.")
+    raw_inputs = config.get("inputs") if require_inputs else []
+    if not isinstance(raw_inputs, list) or (require_inputs and not raw_inputs):
         raise ValueError("Configuration requires a non-empty inputs list.")
     allowed = {"triage_report_path", "input_id", "selected_source_sequence_ids", "budget_path",
                "paper_materials_path", "execution_constraints", "analysis_instructions"}

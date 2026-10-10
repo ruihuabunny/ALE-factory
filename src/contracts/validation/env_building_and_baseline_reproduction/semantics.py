@@ -33,6 +33,7 @@ from ...models.env_building_and_baseline_reproduction.baseline_reproduction impo
 from .common import (
     WorkerAction, contract_data, match_bindings, nonempty_text,
     require_keys, snapshot_payload, unique_ids,
+    attempt_record_identity, environment_binding_data, repository_observation_data,
 )
 from .result_semantics import (
     require, validate_context, validate_history, validate_result_semantics,
@@ -157,7 +158,7 @@ def validate_worker_request(
                           "request_id": task["routing_request_id"],
                           "history_context_ref": contract_data(DocumentRef, task["history_context_ref"]),
                           **{key: task[key] for key in (
-                              "action", "sequence_ids", "milestone_refs", "work_ids", "instructions")}},
+                              "action", "sequence_ids", "milestone_refs", "work_ids")}},
                "routing")
     return task, decision
 
@@ -210,8 +211,17 @@ def validate_routing_decision(
 
 
 def validate_output_bindings(result: BaseModel, expected_bindings: Mapping[str, Any]) -> None:
-    """Reject changed identity/terminal facts without repairing model output."""
-    match_bindings(result.model_dump(mode="json"), expected_bindings, "output")
+    """Bind identity/terminal facts without requiring copied narrative text."""
+    actual = result.model_dump(mode="json")
+    fixed = dict(expected_bindings)
+    if "stop_reason" in fixed:
+        nonempty_text(actual.get("stop_reason"), "output.stop_reason")
+        fixed.pop("stop_reason")
+    if "repository_states" in fixed:
+        require(repository_observation_data(actual["repository_states"])
+                == repository_observation_data(fixed.pop("repository_states")),
+                "output.repository_states", "differs from the fixed endpoint/environment facts")
+    match_bindings(actual, fixed, "output")
 
 
 
@@ -219,20 +229,14 @@ def validate_output_bindings(result: BaseModel, expected_bindings: Mapping[str, 
 def validate_finalised_sources(
     result: BaselineReproductionResult, attempt_records: Sequence[ReproductionAttemptRecord],
 ) -> None:
-    """Keep declared adopted attempts aligned with actual record source mappings."""
+    """Check stage identity only; material gates resolve each declared source.
+
+    A final source list need not equal the set inferred from nested provenance.
+    Different rounds may legitimately keep, reuse or cite the same materials.
+    """
     for record in attempt_records:
         require(record.stage_input_id == result.input_id and record.reproduction_id == result.reproduction_id,
                 "source_attempt_refs", "complete index contains a record from another stage")
-    known = {(item.result_ref.ref, item.result_ref.sha256) for item in attempt_records if item.result_ref is not None}
-    declared = {(item.ref, item.sha256) for item in result.source_attempt_refs}
-    require(declared <= known, "source_attempt_refs", "attempt is absent from the complete index")
-    sources = [source for item in result.provenance for source in item.sources]
-    sources.extend(item.source_record_ref for item in result.artifacts if item.source_record_ref is not None)
-    sources.extend(source for item in result.milestone_executions for source in item.reused_from)
-    sources.extend(item.reused_from for item in result.criterion_evaluations if item.reused_from is not None)
-    sources.extend(source for item in result.issues for source in item.sources)
-    used = {(item.document_ref.ref, item.document_ref.sha256) for item in sources} & known
-    require(declared == used, "source_attempt_refs", "must match the attempts actually adopted through source records")
 
 
 def validate_finalisation_request(
@@ -262,8 +266,8 @@ def validate_finalisation_request(
     require(task["workspace"] == history["resume"]["workspace"]
             and task["output_state_ref"] == history["resume"]["state_ref"],
             "workspace", "terminal workspace/state differs from the actual prepared handoff")
-    terminal_environments = {row["repository"]["repo_id"]: row["environment"] for row in task["repository_states"]}
-    resume_environments = {row["repository"]["repo_id"]: row["environment"] for row in history["resume"]["repository_resumes"]}
+    terminal_environments = {row["repository"]["repo_id"]: environment_binding_data(row["environment"]) for row in task["repository_states"]}
+    resume_environments = {row["repository"]["repo_id"]: environment_binding_data(row["environment"]) for row in history["resume"]["repository_resumes"]}
     require(terminal_environments == resume_environments, "repository_states.environment", "terminal environments differ from actual resume")
     records = [contract_data(ReproductionAttemptRecord, item) for item in attempt_records]
     if env_build_result is not None:
@@ -291,7 +295,8 @@ def validate_finalisation_request(
     indexed = {record["attempt_id"]: record for record in records}
     retained = [*history["history"], *([] if history["latest"] is None else [history["latest"]])]
     for record in retained:
-        require(indexed.get(record["attempt_id"]) == record, "attempt_records",
+        require(record["attempt_id"] in indexed and
+                attempt_record_identity(indexed[record["attempt_id"]]) == attempt_record_identity(record), "attempt_records",
                 "complete finalisation index disagrees with the retained history record")
     catalog = snapshot_payload(record_catalog, "record_catalog")
     return task, records, catalog

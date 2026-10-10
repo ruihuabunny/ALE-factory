@@ -20,7 +20,7 @@ gap 是否阻断调用及 plan/repair 路由仍由 collection/validation/stage �
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import re
 from typing import Any, Iterator, Literal, TypeVar
@@ -338,22 +338,32 @@ class _Builder:
                        and (sequence_id is None or self.addresses[cp].sequence_id == sequence_id)
                        and (not is_deferred or self.at(cp)["status"] == "unknown")]
             uncertain = False
+            shared_address: _Address | None = None
             if is_deferred and record["scope_id"] != self.input.scope.scope_id:
                 matches = []
                 uncertain = True
                 self.gap("unresolved_reference", [p], "Deferred record scope_id differs from the fixed input scope.")
             if len(matches) > 1:
-                self.gap("ambiguous_join", [p, *matches], "Record matches multiple checks; no unique link is asserted.")
-                matches = []
-                uncertain = True
+                # DecisionReason identifies a rule/object, not one assertion.
+                # Several paper-code checks can legitimately share that address.
+                # Preserve the whole bounded group; do not choose a cause by
+                # status or free-form reason text. Different component kinds,
+                # steps or sequence namespaces must still remain ambiguous.
+                addresses = {replace(self.addresses[cp], owner="") for cp in matches}
+                if not is_deferred and len(addresses) == 1:
+                    shared_address = replace(next(iter(addresses)), owner=p)
+                else:
+                    self.gap("ambiguous_join", [p, *matches], "Record matches multiple checks; no unique link is asserted.")
+                    matches = []
+                    uncertain = True
             elif not matches and is_deferred:
                 self.gap("unresolved_reference", [p], "No unique original check matches this record's rule and object identity.")
                 uncertain = True
             self.keep_checks.update(matches)
             refs = [self.identifier("check", cp) for cp in matches]
             key = self.identifier("deferred" if is_deferred else "decision", p)
-            address = self.addresses[matches[0]] if matches else _Address(
-                p.rsplit("/", 1)[0], record["paper_id"], sequence_id, object_ids=tuple(record["object_ids"]))
+            address = shared_address or (self.addresses[matches[0]] if matches else _Address(
+                p.rsplit("/", 1)[0], record["paper_id"], sequence_id, object_ids=tuple(record["object_ids"])))
             self.record_addresses[key] = address, path, uncertain
             if is_deferred:
                 deferred.append(ctx.DeferredRecordContext(record_id=key, source=_source(p),

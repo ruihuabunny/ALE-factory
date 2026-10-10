@@ -177,7 +177,14 @@ class _Run:
         }
         for i, gap in enumerate(self.context.preparation_gaps):
             self.add_feedback("preparation", gap.description, True,
-                              {"pointer": f"/preparation_gaps/{i}", "gap": _json(gap)})
+                              {"pointer": f"/preparation_gaps/{i}", "gap": _json(gap),
+                               "required_action": (
+                                   "Assess the source gap's effect on the fixed scope. Use available evidence "
+                                   "for bounded planning and retain unresolved obligations in the plan. "
+                                   "This feedback blocks declaring planning complete, not every planning call. "
+                                   "If required information cannot be obtained by an allowed planning call, "
+                                   "identify the missing material or external action before stopping."
+                               )})
 
     def add_feedback(self, source, message, blocks, details):
         key = f"feedback-{len(self.feedback) + 1:04d}"
@@ -328,6 +335,13 @@ class _Run:
             resolved |= not item.resolved
             self.feedback[key] = replace(item, resolved=True,
                 details={**item.details, "resolution": reason, "resolved_by": worker_id})
+            if item.source == "stale_result":
+                old_id = item.details.get("request_id")
+                entry = self.catalog.get(old_id) if isinstance(old_id, str) else None
+                if entry is not None and entry["status"] == "stale":
+                    revised = any(d.request_id == old_id for d in result.candidate_dispositions)
+                    entry.update(status="superseded" if revised else "absorbed",
+                                 reason=reason, resolved_by=worker_id)
         progressed = progress_key not in self.seen_progress or resolved
         self.seen_progress.add(progress_key)
         if not isinstance(result, ReproducibilityAnalysis) and not progressed:
@@ -335,9 +349,11 @@ class _Run:
             return False
         for key, reason in outcome.superseded_results.items():
             self.retire(key, "superseded", reason)
+            self.catalog[key]["resolved_by"] = worker_id
         for key in decision.selected_result_request_ids:
             if key in self.available:
                 self.retire(key, "absorbed", f"Validated integration by {worker_id}.")
+                self.catalog[key]["resolved_by"] = worker_id
         if isinstance(result, ReproducibilityAnalysis):
             self.catalog[worker_id].update(status="draft")
             # Unselected old-base results cannot be relabelled with the new hash.

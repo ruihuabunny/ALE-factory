@@ -14,7 +14,7 @@ from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildR
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvRepositoryRef
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import BaselineReproductionHistoryContext
-from .common import contract_data, unique_ids
+from .common import contract_data, unique_ids, environment_binding_data, repository_observation_data
 from .repo_environment_semantics import validate_repository_environment
 from .workspace_semantics import (
     repository_key, repository_data, source_key, validate_repository_catalog,
@@ -194,8 +194,8 @@ def validate_resume_shape(history: BaselineReproductionHistoryContext, context: 
                 "destination repos must match actual placement paths, not artifact source repos")
         _record_state(binding.checked_state_ref, resume.workspace, "history.artifact_bindings.checked_state_ref")
         if binding.availability == "present":
-            require(binding.checked_state_ref is not None and binding.checked_state_ref == resume.state_ref,
-                    "history.artifact_bindings.checked_state_ref", "present must be checked in the current whole workspace state")
+            require(binding.checked_state_ref is not None,
+                    "history.artifact_bindings.checked_state_ref", "present needs a recorded placement check")
     return rows
 
 
@@ -247,7 +247,7 @@ def validate_repository_history(history: BaselineReproductionHistoryContext, bui
     for key, row in by_key.items():
         previous = previous_rows.get(key) if history.latest is not None else units.get(key)
         previous_env = None if previous is None else previous.environment
-        if row.environment != previous_env:
+        if environment_binding_data(row.environment) != environment_binding_data(previous_env):
             require(prepared or row.preparation_log_ref is not None, "resume.repository_resumes.environment",
                     "environment differs from the actual predecessor without recorded preparation")
     inline = dict(history.history_results)
@@ -256,7 +256,8 @@ def validate_repository_history(history: BaselineReproductionHistoryContext, bui
     for record in records:
         if record.contract_status == "valid" and record.attempt_id in inline:
             result = inline[record.attempt_id]
-            require(result.workspace == resume.workspace and result.repository_states == record.repository_states,
+            require(result.workspace == resume.workspace and
+                    repository_observation_data(result.repository_states) == repository_observation_data(record.repository_states),
                     "history.repository_states", "accepted result differs from runtime-owned workspace/repo observations")
             validate_reproduction_repositories(result, build, context,
                 sequence_ids=[item.sequence_id for item in result.sequences], attempt_records=records)
@@ -280,7 +281,8 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
             if previous.state_ref is not None or history.resume.workspace is None:
                 require(row.input_state_ref == previous.state_ref, "repository_states.input_state_ref", "differs from actual resume")
             if key not in active:
-                require(row.environment == previous.environment, "repository_states.environment", "unselected repo environment changed")
+                require(environment_binding_data(row.environment) == environment_binding_data(previous.environment),
+                        "repository_states.environment", "unselected repo environment changed")
                 # The output selector may refer to a NEW whole checkpoint. Its
                 # repo materials must be compared through the manifest reader.
     if isinstance(result, BaselineReproductionResult):

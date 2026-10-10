@@ -25,4 +25,4 @@ runtime:
   analysis_model: gpt-6-sol
   search_reasoning_effort: medium
   analysis_reasoning_effort: high
-  max_candidates: 4
+  max_candidates: 3

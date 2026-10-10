@@ -42,7 +42,18 @@
 6. `validation_status` 保留该版本当时的 `accepted/rejected`，`blocks_planning=false` 不代表错误已解决。不能从 `coverage=pass`、错误变少或内容被采用推导历史候选通过。新输出仍须经过完整校验；上游 fail/reject、未来执行问题和旧校验记录都不因本轮修订而自动关闭。
 7. `revision_context` 是调用输入，不把它或 `latest/history/history_results/validation_status/revision_of_request_id` 添加到输出 JSON。所有变更提案仍表示固定上游到本次完整结果的净变化，不拼接历史提案当作执行日志。
 
-本次仍返回完整 `ReproducibilityAnalysis`；保留本轮 `input_id` 和 `plan.plan_id`，不把历史 worker ID 写入根级，也不把拒收的历史 plan 宣称为已通过全局校验的草稿。调用方明确选中的已接受局部结果仍须按原归并规则处理。
+本次仍返回完整 `ReproducibilityAnalysis`；保留本轮 `input_id` 和 `plan.plan_id`，不把历史 worker ID 写入根级，也不把拒收的历史 plan 宣称为已通过全局校验的草稿。调用方明确选中的局部结果须原样吸收，或通过本轮 `candidate_dispositions` 明确修订/撤回并重新校验。
+
+## 候选修订与撤回 `candidate_dispositions`
+
+旧候选是待评估材料；通过局部校验不证明其证据正确。允许纠正、替换、补充或舍弃旧证据，重新判断受影响的计划。不同 attempt 与最终输出的证据 ID 无须一致；同一输出内相同 ID 必须对应同一完整证据记录。历史原文及其原校验状态保持不变。
+
+- 原样采用的候选可直接吸收。修改或撤回本轮选中的候选时，填写根级 `candidate_dispositions`，每个旧 `request_id` 最多一项；不需要处置时显式 `[]`。不能靠复制旧错误消除 `candidate_absorption`。
+- 每项含 `request_id`、`action`、`replacement_refs`、`reason`、非空 `evidence`。`action=revise` 指向本次完整返回的替代对象；序列候选至少指向实际 sequence，步骤候选至少指向实际 milestone。引用含 `object_kind/object_id/sequence_id`，仅 milestone 的 `sequence_id` 非 null。`action=discard` 时 `replacement_refs=[]`，说明舍弃依据及义务去向。
+- 除本轮选中结果外，局部修订还可处置 `revision_context` 实际提供正文、且仍在本轮 eligible request_id 列表中的旧候选；未提供正文、被拒收、已吸收或已替换的记录不属于可处置对象。不要照抄上一轮的 `candidate_dispositions`。
+- finalizer 也可处置本次路由通过 `feedback_ids` 明确提供全文的 `stale_result`；引用其原 `request_id`，在当前计划内建立并校验替代对象，不能把旧基线材料重新标成当前 eligible 候选。
+- 处置候选不扩大局部写入权限，不免除固定上游目标、验收、引用、DAG 和预算检查。未解决的 followup 必须继续保留/升级或有实际 issue 处置；舍弃提案不表示关闭问题。若旧 followup 判断错误，用有证据的静态问题处置解释，不能静默删除。
+- `candidate_dispositions` 记录本轮候选取舍；`change_proposals/plan_changes` 仍描述相对固定上游的净变化。校验通过后由 stage 更新候选状态并记录新旧请求关系，agent 不输出 `absorbed/superseded` 的校验结论。
 
 ## 2. 工作边界与证据使用
 
@@ -61,6 +72,8 @@
 - 不因证据 ID 相同就合并内容不同的记录；不把一条局部证据扩大到整个算法、论文或 workflow。新增证据使用调用方命名空间，最终证据编号规范化由 stage 负责。
 - `ComponentRef` 使用真实的 `paper_id`、`component_kind`、`component_id`、`step_id`，不按名称或数组位置猜对应。上游 artifact/oracle ID 可能只在 milestone 内唯一，不能直接当作当前计划的全局 ID。
 - `source_*` 及所有 `result_pointer` 保持指向固定完整上游报告；筛选或排序 context 后不能重编号 pointer。没有精确位置时保留缺口，不猜来源。
+
+同一 `DecisionRecordContext` 可关联同一规则、同一完整对象下的多条检查；保留各自的 scope 和状态，不将关联集合视为所有检查都触发 review/reject 的证明。准备反馈中的 `blocks_planning=true` 阻止宣布规划完成，不禁止组织有依据的部分计划。将仍缺材料或仍有歧义的事项写为明确的未解决问题，保留受影响对象、前置条件、责任与关闭证据；这些义务未满足时保持不完整的 coverage，不宣称反馈已解决。不能因论文准备索引失败就忽略已提供的材料，也不能将未经核对的替代 PDF 当成固定版本。
 
 ## 3. 确定归并对象与完整保留范围
 
@@ -216,7 +229,7 @@ before/after 是同一净变换的对象集合，不是按下标配对的批量�
 
 未来执行问题保持 open 与静态分析覆盖 pass 可以同时成立，前提是处理路径、关闭条件及影响都已充分安排。仍阻塞最终引用、目标组合、验收定义或必要约束的缺口，则不能被“已登记 issue”替代为全局规划完整。无法形成完整计划时，保留有依据的部分结构和具体缺口；空集合不表示无需工作或已完成。
 
-根级字段为 `schema_version`、`input_id`、`plan`、`plan_changes`、`coverage`、`summary`。
+根级字段为 `schema_version`、`input_id`、`plan`、`plan_changes`、`candidate_dispositions`、`coverage`、`summary`。
 
 `plan` 字段为 `schema_version`、`plan_id`、`objective`、`targets`、`protocols`、`artifacts`、`oracles`、`acceptance_criteria`、`sequences`、`sequence_groups`、`completion_criteria_refs`、`issue_resolutions`。
 

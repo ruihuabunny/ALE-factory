@@ -24,7 +24,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_re
 from src.contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
-from .common import DocumentReader, json_value
+from .common import DocumentReader, json_value, environment_binding_data
 from .finalisation import validate_finalisation_catalog
 from .result_semantics import require, validate_attempt_context
 from .run import (
@@ -78,7 +78,8 @@ def validate_attempt_observations(
     for repo_id, row in observed.items():
         proposed = declared[repo_id]
         require(all(getattr(row, field) == getattr(proposed, field) for field in (
-            "repository", "input_state_ref", "output_state_ref", "environment")),
+            "repository", "input_state_ref", "output_state_ref"))
+            and environment_binding_data(row.environment) == environment_binding_data(proposed.environment),
             f"attempt.repository_states.{repo_id}", "candidate differs from the stage endpoint/environment probes")
         require(not row.capture_gaps or bool(proposed.capture_gaps), f"attempt.repository_states.{repo_id}.capture_gaps",
             "candidate omits a known missing state/environment gap")

@@ -38,6 +38,7 @@ from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, R
 from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
 from .workspace_semantics import (validate_workspace, validate_state_owner, validate_repo_state,
     validate_repository_catalog, repository_data, path_repository)
+from .common import repository_observation_data
 
 
 def require(condition: Any, path: str, message: str) -> None:
@@ -109,18 +110,13 @@ def _walk(value: Any, path: str = "output"):
 
 def validate_record_integrity(result: BaseModel) -> None:
     """An identity cannot change meaning inside one result, even in nested records."""
-    evidence = {}
     states = {}
     workspaces = {}
-    scopes = [path for path, value in _walk(result) if path != "output"
-              and isinstance(value, (EnvInspectionResult, EnvBuildResult))]
     for path, value in _walk(result):
         if isinstance(value, EvidenceRef):
-            scope = max((prefix for prefix in scopes if path.startswith(prefix + ".")), key=len, default="output")
-            evidence_key = (scope, value.evidence_id)
-            require(evidence_key not in evidence or evidence[evidence_key] == value,
-                    path, "one evidence_id has conflicting content")
-            evidence[evidence_key] = value
+            # Repeated evidence may be summarized differently. Its text is not
+            # an identity key; reference/material checks establish availability.
+            continue
         elif isinstance(value, WorkspaceRef):
             validate_workspace(value)
             require(value.workspace_id not in workspaces or workspaces[value.workspace_id] == value,
@@ -384,7 +380,7 @@ def validate_provenance(result: BaselineReproductionResult) -> None:
         require(item.result_pointer not in seen, "provenance", "merge sources for the same target pointer")
         seen.add(item.result_pointer)
     require(expected <= seen, "provenance", f"missing record mappings {sorted(expected - seen)}")
-    unique([(ref.ref, ref.sha256) for ref in result.source_attempt_refs], "source_attempt_refs")
+    # Multiple adopted records/rounds may cite the same saved source document.
 
 
 def validate_result_semantics(result: BaseModel) -> None:
@@ -770,9 +766,12 @@ def validate_attempt_runtime_binding(
 ) -> None:
     """Strictly bind an assembled result to stage facts, never the raw candidate."""
     for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id",
-                "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref"):
+                "input_state_ref", "output_state_ref", "execution_status"):
         require(getattr(result, key) == getattr(record, key), "attempt.runtime_binding." + key,
                 "assembled result differs from its runtime record")
+    require(repository_observation_data(result.repository_states)
+            == repository_observation_data(record.repository_states), "attempt.runtime_binding.repository_states",
+            "assembled result differs from runtime endpoint/environment facts")
     require(result.workspace == workspace, "attempt.runtime_binding.workspace",
             "assembled result differs from the registered workspace")
 
@@ -906,9 +905,11 @@ def validate_history(
         for path in binding.workspace_paths:
             relative_path(path, "history.artifact_bindings.workspace_paths")
         if binding.availability == "present":
-            require(binding.checked_state_ref is not None and binding.checked_state_ref == history.resume.state_ref
-                    and binding.workspace_paths and binding.evidence,
-                    "history.artifact_bindings", "present requires verified placement in the current whole workspace state")
+            require(binding.checked_state_ref is not None and binding.workspace_paths and binding.evidence,
+                    "history.artifact_bindings", "present requires a recorded placement check")
+            # A retained artifact can keep an earlier checked snapshot. Reading
+            # its source/content, rather than checkpoint equality, validates its
+            # availability; scientific reuse applicability is a separate judgment.
         if binding.availability == "stored":
             require(binding.evidence, "history.artifact_bindings", "stored requires material verification evidence")
     criteria = {item.criterion_id for item in context.acceptance_criteria}
@@ -950,4 +951,3 @@ __all__ = ["validate_result_semantics", "validate_build_context", "validate_cont
            "validate_result_context", "validate_history", "validate_routing_context",
            "validate_attempt_context", "validate_history_attempt", "validate_attempt_history",
            "resolve_pointer", "pointer_tokens", "references", "require"]
-

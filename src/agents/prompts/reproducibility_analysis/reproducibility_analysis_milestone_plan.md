@@ -41,6 +41,17 @@
 
 本次仍返回原 schema 规定的完整局部结果。根级 `request_id`、`mode`、`base_plan_ref` 和 source/base 选择回显本轮请求，不能照抄 `latest_result` 的旧请求身份；`mode` 由本轮调用决定，不能因携带修订历史而自行改派 agent。
 
+## 候选修订与撤回 `candidate_dispositions`
+
+旧候选是待评估材料；通过局部校验不证明其证据正确。允许纠正、替换、补充或舍弃旧证据，重新判断受影响的计划。不同 attempt 与最终输出的证据 ID 无须一致；同一输出内相同 ID 必须对应同一完整证据记录。历史原文及其原校验状态保持不变。
+
+- 原样采用的候选可直接吸收。修改或撤回本轮选中的候选时，填写根级 `candidate_dispositions`，每个旧 `request_id` 最多一项；不需要处置时显式 `[]`。不能靠复制旧错误消除 `candidate_absorption`。
+- 每项含 `request_id`、`action`、`replacement_refs`、`reason`、非空 `evidence`。`action=revise` 指向本次完整返回的替代对象；序列候选至少指向实际 sequence，步骤候选至少指向实际 milestone。引用含 `object_kind/object_id/sequence_id`，仅 milestone 的 `sequence_id` 非 null。`action=discard` 时 `replacement_refs=[]`，说明舍弃依据及义务去向。
+- 除本轮选中结果外，局部修订还可处置 `revision_context` 实际提供正文、且仍在本轮 eligible request_id 列表中的旧候选；未提供正文、被拒收、已吸收或已替换的记录不属于可处置对象。不要照抄上一轮的 `candidate_dispositions`。
+- finalizer 也可处置本次路由通过 `feedback_ids` 明确提供全文的 `stale_result`；引用其原 `request_id`，在当前计划内建立并校验替代对象，不能把旧基线材料重新标成当前 eligible 候选。
+- 处置候选不扩大局部写入权限，不免除固定上游目标、验收、引用、DAG 和预算检查。未解决的 followup 必须继续保留/升级或有实际 issue 处置；舍弃提案不表示关闭问题。若旧 followup 判断错误，用有证据的静态问题处置解释，不能静默删除。
+- `candidate_dispositions` 记录本轮候选取舍；`change_proposals/plan_changes` 仍描述相对固定上游的净变化。校验通过后由 stage 更新候选状态并记录新旧请求关系，agent 不输出 `absorbed/superseded` 的校验结论。
+
 ## 使用 `TriageContext`
 
 - `sequences` 中的 `milestones` 已内嵌 `verification`；序列共享评分信息在同一 `SequenceContext` 的 `verification_source`、`protected_artifacts`、`randomness_controls` 等字段中。不另造 `VerifySequenceContext`，不按数组位置连接 construction 与 verification。
@@ -139,7 +150,7 @@
 
 ## 输出结构
 
-根级字段为 `schema_version`、`input_id`、`request_id`、`mode`、`base_plan_ref`、`definitions`、`change_proposals`、`followups`、`coverage`、`summary`，以及 `sequence_id`、`base_milestone_ids`、`source_milestone_refs`、`milestones`、`retired_base_milestone_ids`。`schema_version="0.1"`；所有列表显式给出。不输出 `sequences`、最终 `plan`、`plan_changes` 或 `ReproducibilityAnalysis`。
+根级字段为 `schema_version`、`input_id`、`request_id`、`mode`、`base_plan_ref`、`definitions`、`change_proposals`、`followups`、`candidate_dispositions`、`coverage`、`summary`，以及 `sequence_id`、`base_milestone_ids`、`source_milestone_refs`、`milestones`、`retired_base_milestone_ids`。`schema_version="0.1"`；所有列表显式给出。不输出 `sequences`、最终 `plan`、`plan_changes` 或 `ReproducibilityAnalysis`。
 
 `summary` 简要说明本次候选、依据、未解决事项和相对当前草稿的调整，包括纯草稿对象撤回理由；不重复整份计划。
 
