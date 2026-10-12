@@ -1,0 +1,53 @@
+{
+  "plan-76a320cfc38743edaade3a69fa493aaf:worker:0001": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0001/worker/output.json",
+    "reason": "revise: 采用worker:0001的完整配对序列并定向修订。撤销无实际来源定位的Xpress provided artifact，以运行前材料需求、离线配置和c_env承接；许可要求改为setup预检，实验与评分不得依赖运行期登录或实时服务。独立解验证交由task_packaging，m2产物须经c_solution验收后供m3消费；评分成本和私有材料隔离保持开放。原四项最终产物、6例与25%主张均保留。",
+    "resolved_by": "plan-76a320cfc38743edaade3a69fa493aaf:worker:0004",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0001/worker/output.json",
+      "sha256": "1dd1e9fbf27fc9d483805d02a2549627ebbe17b268396ca4b5e85767e73abd6f"
+    },
+    "result_type": "sequence",
+    "revision_of_request_id": null,
+    "semantic_key": "49225993d4acf15c335c40b857a7d66a090c4018b30cb43178848939dfd13b46",
+    "status": "superseded",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0001/worker/validation.json",
+      "sha256": "22b0aca2ea3f48751b626fe1d31c0e049130d51ec74e588d23b4ba355e1f9d66"
+    },
+    "validation_status": "accepted"
+  },
+  "plan-76a320cfc38743edaade3a69fa493aaf:worker:0002": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0002/worker/output.json",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0002/worker/output.json",
+      "sha256": "1aa4439a6815dbfb3aa3d055f08e9b6465d44d90e5f43f8e1007eadec7dd41df"
+    },
+    "result_type": "analysis",
+    "revision_of_request_id": null,
+    "status": "rejected",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0002/worker/validation.json",
+      "sha256": "acf701b018c8db5abe0dba9a31c58b38e89db66fe40a43aeefdd44cee429407d"
+    },
+    "validation_status": "rejected"
+  },
+  "plan-76a320cfc38743edaade3a69fa493aaf:worker:0004": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0004/worker/output.json",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0004/worker/output.json",
+      "sha256": "80244e00b2510ebb079be1d2cb34c0ee6bfd3843541e876afa27abdc3167af6e"
+    },
+    "result_type": "analysis",
+    "revision_of_request_id": "plan-76a320cfc38743edaade3a69fa493aaf:worker:0002",
+    "status": "draft",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0004/worker/validation.json",
+      "sha256": "f13cb24b58bd4ed0015050a6bcd64cba33a4e78d9fdb56f3bd83841fadf2c974"
+    },
+    "validation_status": "accepted"
+  }
+}

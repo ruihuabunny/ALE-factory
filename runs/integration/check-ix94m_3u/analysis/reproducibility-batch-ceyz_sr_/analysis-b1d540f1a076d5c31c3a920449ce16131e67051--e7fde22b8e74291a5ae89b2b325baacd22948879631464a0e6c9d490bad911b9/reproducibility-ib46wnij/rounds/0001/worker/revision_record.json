@@ -1,0 +1,68 @@
+{
+  "id_namespace": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0001:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0001/worker/request.json",
+    "sha256": "28053845b04de969e56fb5fd699bddcce5b7ceb345b64eb3e36f73d4b125ce0a"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0001/worker/output.json",
+    "sha256": "8b5a9e5f7a95852a09bacc23c96b8fe5b8d5cddccc63b29bdba7bcdd30882659"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+    "plan_id": "plan-2b8e1bde450949e5a91f7342799b9929",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "以所选上游 seq_1 为唯一来源，保留运行器、实例记录和首次解汇总三个最终交付物；新增协议锁定与材料预检，运行器修复 FJSOL 候选关联，最终按同一已验证候选重算首次时间。无草稿或局部候选需吸收或退休。式 (8)、60 秒窗口、许可 review、数据及 Xpress 可用性、资源、评分重复性和隔离仍为 open，并已交接超出序列边界的决定。",
+  "validation_issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[3]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+    }
+  ],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0001/worker/validation.json",
+    "sha256": "113c7a4d5d2e692362b34734c4d3fe6387e88e0182f64394f39d99b7dc877475"
+  },
+  "validation_status": "rejected",
+  "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0001"
+}

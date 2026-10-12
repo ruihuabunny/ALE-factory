@@ -1,0 +1,133 @@
+{
+  "request": {
+    "workspace": {
+      "workspace_id": "manual-c05bdf201ef24af9efa3219b7fe6a4c9",
+      "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-c05bdf201ef24af9efa3219b7fe6a4c9",
+      "workflow": {
+        "workflow_id": "workflow_2",
+        "definition_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/c05bdf201ef24af9efa3219b7fe6a4c984273a463f921c8d2387ed5222eecbcc/workflow.json",
+          "sha256": "44f890b7e73fe4374c0ebad67e58eccf0d2640f15909a87ac3f1bb9c21e8c9aa"
+        },
+        "paper_ids": [
+          "paper_1"
+        ]
+      },
+      "repositories": [
+        {
+          "source_id": "github:550769665",
+          "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        }
+      ],
+      "parent_state_ref": null
+    },
+    "input_state_ref": {
+      "workspace_id": "manual-c05bdf201ef24af9efa3219b7fe6a4c9",
+      "state_id": "reproduction-c05bdf201ef24af9efa3219b7fe6a4c984273a463f921c8d2387ed5222eecbcc:state:2",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/states/00002/workspace_state_manifest.json",
+      "manifest_sha256": "2ea8d63d9d326a4b031823f77c7c08763a9cc345a9ef21a4f548ac924bb40839"
+    },
+    "output_state_ref": {
+      "workspace_id": "manual-c05bdf201ef24af9efa3219b7fe6a4c9",
+      "state_id": "reproduction-c05bdf201ef24af9efa3219b7fe6a4c984273a463f921c8d2387ed5222eecbcc:state:2",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/states/00002/workspace_state_manifest.json",
+      "manifest_sha256": "2ea8d63d9d326a4b031823f77c7c08763a9cc345a9ef21a4f548ac924bb40839"
+    },
+    "repository_states": [
+      {
+        "repository": {
+          "source_id": "github:550769665",
+          "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        },
+        "input_state_ref": {
+          "workspace_state_ref": {
+            "workspace_id": "manual-c05bdf201ef24af9efa3219b7fe6a4c9",
+            "state_id": "reproduction-c05bdf201ef24af9efa3219b7fe6a4c984273a463f921c8d2387ed5222eecbcc:state:2",
+            "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/states/00002/workspace_state_manifest.json",
+            "manifest_sha256": "2ea8d63d9d326a4b031823f77c7c08763a9cc345a9ef21a4f548ac924bb40839"
+          },
+          "repo_id": "source"
+        },
+        "output_state_ref": {
+          "workspace_state_ref": {
+            "workspace_id": "manual-c05bdf201ef24af9efa3219b7fe6a4c9",
+            "state_id": "reproduction-c05bdf201ef24af9efa3219b7fe6a4c984273a463f921c8d2387ed5222eecbcc:state:2",
+            "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/states/00002/workspace_state_manifest.json",
+            "manifest_sha256": "2ea8d63d9d326a4b031823f77c7c08763a9cc345a9ef21a4f548ac924bb40839"
+          },
+          "repo_id": "source"
+        },
+        "environment": null,
+        "capture_gaps": [
+          "由 runtime 采集适用于交付状态的整体 workspace 状态。",
+          "取得并定位获授权的 Xpress 安装，核对头文件、库及实际版本后重新构建。",
+          "取得授权证明，并在规定的断网、无交互登录条件下测试两个程序的 XPRSinit 和许可容量。",
+          "Xpress 安装和 XPRESSDIR 核定后，重新构建并检查动态库解析。",
+          "由 runtime 绑定入口身份和交付状态，并在 Xpress 可用后验证完整实验入口。",
+          "成功构建后分别核对可执行文件、库加载与离线许可初始化。",
+          "取得实际 240 个 MPS，核对发布版本、逐文件哈希及与论文集合的对应关系。",
+          "依次完成 Xpress 安装与离线许可预检、输入核验，再使用限定的小实例执行双入口 smoke test。",
+          "由 stage 保存终态文件清单并继续核对 PDF 内容身份及版本。",
+          "c2: XPRESSDIR 未配置；两份 Makefile 的实际构建均以 xprs.h: No such file or directory 退出，退出码为 2。尚不能断言其他位置不存在 Xpress 安装。",
+          "c3: 没有可定位的安装和授权材料，两个程序也未编译，因而未执行离线初始化或容量预检。",
+          "c4: make 与 g++ 可用，但两次 make 均因缺少 xprs.h 退出码 2；结束核对确认两个目标文件不存在。",
+          "c6: 两个构建均失败；结束时两个目标可执行文件均不存在，不能启动所选双方案。",
+          "c7: benchmark/instances 实际只有 .empty，占 0 个 .mps；没有可核对的 240 文件、版本和逐文件哈希。",
+          "c8: Xpress 可执行文件、有效许可和 MPS 输入均未具备，未执行求解器 smoke test；Python 参数帮助检查不能代替该测试。",
+          "当前 repo 的目标交付状态中，Xpress 头文件缺失导致两种求解器构建失败，两个求解入口不存在，240 个 MPS 输入也缺失。离线许可与 smoke test 未验证。此外 runtime 未提供环境身份、终态整体 workspace 状态或固定执行日志采集接口；本结论不评价其他 repo 或论文数值。",
+          "issue-q1: 240 个 MPS 实例仍缺失，所选双方案运行的数据前提未满足。 结束核对仅有 .empty 和 0 个 .mps。后续须取得文件、发布版本、逐文件哈希及论文集合对应记录，再重验数据访问。",
+          "issue-q2: Xpress 安装、版本、头文件、库及离线许可仍未核定；当前配置下构建失败。 已尝试 inspection 的 script-build 两个构建步骤，均因缺少 xprs.h 失败。取得适用安装与授权后须重新编译，并验证无登录无实时服务初始化及并发容量。",
+          "issue-q3: 现有 run_benchmark.sh 包含所选范围外的 600 秒任务。 本轮仅采用脚本的两步构建配方，未执行其运行循环，也未修改实验协议。后续须制作并核验只含两组 60 秒任务的运行配置。",
+          "issue-q4: 现有报告的 60 秒事件筛选、异常分类和独立解验证缺口仍在。 未获准将方法或评分规则作为环境修复改写；本轮无真实求解记录可重验。后续须建立边界夹具、解关联和可信离线验证，并按固定协议验收。",
+          "issue-q5: 缺少无需运行期 Xpress 许可的独立 MPS 解验证器、变量映射、容差和评分成本证据。 本轮没有收到验证器或 240 个 MPS，无法实施校准。由任务封装阶段提供独立实现、已知答案校准、访问隔离和 300 秒内成本记录后方可关闭。",
+          "issue-recording: 本次调用未提供终态整体 workspace 状态、固定命令日志及环境身份的采集接口，因此 output_state_ref、execution_log_ref 和 environment 无法绑定。 已在当前 repo 保存实际环境清单、重建配方及忽略规则补丁；这些文件不能代替 runtime 的整体状态、命令日志或 environment_id。writer 结束后由 stage 采集并绑定终态，必要时以新 build_id 重验。",
+          "The repository environment build did not capture an environment.",
+          "The repository environment build did not capture an output state.",
+          "Current repository environment is unavailable or was not observed."
+        ]
+      }
+    ],
+    "execution_status": "blocked",
+    "stop_reason": "Router selected stop: 固定 context 的 deferred-0001 明确标记 blocks_execution=true：规划仍为 stopped/blocked，须先取得覆盖固定范围的全局有效计划。当前还缺少实际 240 个 MPS、可定位的 Xpress 安装与离线许可；source 仓库的 environment 也未绑定，不能分发本次复现执行。预算和循环允许分配，但不解除这些前置阻塞。",
+    "execution_log_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/events/00013-execution-index.json",
+      "sha256": "8beca40b67e3f9a0f764636ad5d230a8acc92213d165ff6420e95e98289d4f42"
+    },
+    "attempt_index_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/registry/history/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "history_context_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/events/00012-history.json",
+      "sha256": "815371b7f7c391e7bdb08b2bc9bdc445f56102a983972d454a39c28b0256e29a"
+    },
+    "instructions": [
+      "Use the complete index and frozen terminal facts. Return the existing final-result schema.",
+      "record_catalog.records contains entries with record and sources. Copy selected factual records exactly, including normalised IDs; use their exact sources in provenance.",
+      "Retain every issue_sources obligation and every verified change. Include sequence_sources in sequence provenance. Unverified attempts remain diagnostic sources, not new execution facts.",
+      "Only final assessments, issue dispositions and summary require judgment. Do not add experiments, restore files, change source observations or promote incompatible old passes."
+    ],
+    "report_correction": null
+  },
+  "catalog_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/finalise/record_catalog.json",
+    "sha256": "6b459c019a446fcf9b7546d2b37433c542bb66aa0f27947b134d6faf3655d2f8"
+  },
+  "fixed_input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/finalise/input.json",
+    "sha256": "9a5ff271d5ed177973909a9ccdb9111444c6b0feb46d1c900560a2439006fd58"
+  },
+  "timeout_s": 900
+}

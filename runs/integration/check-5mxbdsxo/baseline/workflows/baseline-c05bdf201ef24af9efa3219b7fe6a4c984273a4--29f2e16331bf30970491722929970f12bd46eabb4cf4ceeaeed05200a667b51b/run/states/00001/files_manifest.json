@@ -1,0 +1,101 @@
+{
+  "schema_version": "0.2",
+  "root_path": ".",
+  "entries": [
+    {
+      "path": "repos",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.ale-papers",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.ale-papers/964dc11dd3c267cb035a4ee794a034fc1f095bb5707e22e6ca742a620b294ec7",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.ale-papers/964dc11dd3c267cb035a4ee794a034fc1f095bb5707e22e6ca742a620b294ec7/paper_1-86b46a4693a90e084807b596ed2d4f060a9570f73f7b3f6f70879263625e8b1c",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.ale-papers/964dc11dd3c267cb035a4ee794a034fc1f095bb5707e22e6ca742a620b294ec7/paper_1-86b46a4693a90e084807b596ed2d4f060a9570f73f7b3f6f70879263625e8b1c/68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b.pdf",
+      "kind": "file",
+      "content_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/states/00001/objects/68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b",
+        "sha256": "68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b"
+      },
+      "mode": 384,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.ale-papers/964dc11dd3c267cb035a4ee794a034fc1f095bb5707e22e6ca742a620b294ec7/paper_1-86b46a4693a90e084807b596ed2d4f060a9570f73f7b3f6f70879263625e8b1c/cache.json",
+      "kind": "file",
+      "content_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/states/00001/objects/2c20424cb793d18daf9b426db7f90ad6d62dee8b24dc428829dc5ece81add08e",
+        "sha256": "2c20424cb793d18daf9b426db7f90ad6d62dee8b24dc428829dc5ece81add08e"
+      },
+      "mode": 384,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.gitignore",
+      "kind": "file",
+      "content_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-c05bdf201ef24af9efa3219b7fe6a4c984273a4--29f2e16331bf30970491722929970f12bd46eabb4cf4ceeaeed05200a667b51b/run/states/00001/objects/834d0dfbcd2b5fe63d10365e6f40f22bb2c5bae7fcba1514f469570308b8f7fc",
+        "sha256": "834d0dfbcd2b5fe63d10365e6f40f22bb2c5bae7fcba1514f469570308b8f7fc"
+      },
+      "mode": 420,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/benchmark",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/benchmark/baseline",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/benchmark/instances",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/benchmark/results",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    }
+  ],
+  "omitted_paths": {},
+  "capture_gaps": []
+}

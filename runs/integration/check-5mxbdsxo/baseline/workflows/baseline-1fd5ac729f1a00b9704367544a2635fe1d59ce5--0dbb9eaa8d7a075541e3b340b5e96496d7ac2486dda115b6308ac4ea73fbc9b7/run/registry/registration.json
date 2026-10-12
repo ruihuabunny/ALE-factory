@@ -1,0 +1,40 @@
+{
+  "schema_version": "1",
+  "stage_input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/stage_input.json",
+    "sha256": "15598bc8c1d23a5e7a4010017b171c1309a388b3aeb39749c69a70a82eee0e6e"
+  },
+  "stage_input_id": "baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058",
+  "reproduction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058",
+  "workspace": {
+    "workspace_id": "manual-1fd5ac729f1a00b9704367544a2635fe",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-1fd5ac729f1a00b9704367544a2635fe",
+    "workflow": {
+      "workflow_id": "workflow_1",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058/workflow.json",
+        "sha256": "5f438d80ff49d8aa6f81e8a029910b1f5cbf0007f8359b5884eb9c990397a3c9"
+      },
+      "paper_ids": [
+        "paper_1"
+      ]
+    },
+    "repositories": [
+      {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      }
+    ],
+    "parent_state_ref": null
+  },
+  "constraints_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/constraints.json",
+    "sha256": "93b8e3bb655bac79d5c8814e1b2739125019ff8195d2297c380e43a01c9b3965"
+  }
+}

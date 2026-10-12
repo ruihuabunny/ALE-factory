@@ -1,0 +1,36 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": true,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": true,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+    }
+  ],
+  "resolved_feedback": {
+    "feedback-0004": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0005": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0006": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0007": "Referenced historical feedback was handed off to the validated current result."
+  },
+  "semantic_key": "bd7afaf39f26334e9ba5eef6055e04f7298cfd6b92c868b0e9aee5d137d60b5d",
+  "superseded_results": {
+    "plan-2b8e1bde450949e5a91f7342799b9929:worker:0002": "revise: 吸收其完整四步序列、共享定义和未结义务，并将固定范围的方法分支明确为 snapshot_observation。移除旧 review 材料自身必须满足更新许可条件的输入绑定；更新决定仍是 m2 的外部前置条件。保留式 (8) 差异、未定停止窗口和全部执行问题为 open。"
+  }
+}

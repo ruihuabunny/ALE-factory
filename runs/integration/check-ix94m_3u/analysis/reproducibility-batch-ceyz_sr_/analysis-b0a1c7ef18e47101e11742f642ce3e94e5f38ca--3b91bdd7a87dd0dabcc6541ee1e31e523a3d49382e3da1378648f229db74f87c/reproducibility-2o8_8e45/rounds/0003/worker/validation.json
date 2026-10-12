@@ -1,0 +1,15 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [],
+  "resolved_feedback": {
+    "feedback-0009": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0010": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0011": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0012": "Referenced historical feedback was handed off to the validated current result."
+  },
+  "semantic_key": "33cb46233b2731b686f4e3dbbbace9aba789cef51b3e679d38793c22d35988bb",
+  "superseded_results": {
+    "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0002": "revise: 保留 worker:0002 的六例、prep→m1→m2 和四项必要产物；将数学 oracle 的实现独立性改为待确认，并明确 QDLDL 标签仅定位尚未取得的外部材料。其余未决 followup 进入开放问题和 coverage，未宣称修复成功。"
+  }
+}

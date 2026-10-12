@@ -1,0 +1,32 @@
+{
+  "input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00007-routing-input.json",
+    "sha256": "1561c7eade8c605342d3cc6c08fb17ce5b2903090b74049c919cc5943afb09bb"
+  },
+  "result": {
+    "schema_version": "0.3",
+    "stage_input_id": "baseline-1c30d8340b160a3a94ededa2bbfa493187dac7426a05b5a063d0c9c455b41ddc",
+    "reproduction_id": "reproduction-1c30d8340b160a3a94ededa2bbfa493187dac7426a05b5a063d0c9c455b41ddc",
+    "request_id": "reproduction-1c30d8340b160a3a94ededa2bbfa493187dac7426a05b5a063d0c9c455b41ddc:route:1",
+    "context_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+      "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+    },
+    "history_context_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00006-history.json",
+      "sha256": "21210bb498144ca42eae96d1396c321c733633f1d4ef5f62dc6aa5f01cd37bb5"
+    },
+    "action": "stop",
+    "sequence_ids": [],
+    "milestone_refs": [],
+    "work_ids": [],
+    "instructions": [],
+    "expected_progress": null,
+    "reason": "当前调用仅有只读权限，未授权写入 source 仓库或共享路径。固定计划仍有 blocks_execution 的未闭合事项，许可决定仍为 review；环境构建超时，source 仓库没有保留的构建结果，当前环境为 null。现有授权和材料不足以分发 prep 或后续执行；stage 应保留这些缺口及未满足判据。",
+    "stop_reason": "blocked"
+  },
+  "call_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00008-route-call.json",
+    "sha256": "f7f4866701deb3dfeef3c818750550c0696eabb7b5328302005872a158a9856f"
+  }
+}

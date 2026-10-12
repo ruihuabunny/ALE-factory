@@ -1,0 +1,39 @@
+{
+  "accepted": false,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[3]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+    }
+  ],
+  "resolved_feedback": {},
+  "semantic_key": null,
+  "superseded_results": {}
+}

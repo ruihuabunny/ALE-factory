@@ -1,0 +1,37 @@
+{
+  "id_namespace": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0002:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0002/worker/request.json",
+    "sha256": "cf1d10efcae7f5df1534c2d6bfc5b9ac907e94527bf137508e2c20d11799f377"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0002/worker/output.json",
+    "sha256": "048c553299ed2f92b1655177c105453d3a80ea288efb2d82feab89282c84f6b5"
+  },
+  "revision_of_request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001",
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+    "plan_id": "plan-7e6389ffb6844be6a9b5d4f758652070",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-da58eae0f8514e8abb24943cae426cb9",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "以 worker:0001 候选为底稿，沿用合法 ID 和固定 QP 的校验器→OSQP 集成→求解报告依赖。针对 issue_closure_timing，i_paper 仅以 m4 可在 m3 启动前核查的 c_paper 为关闭条件；m3 明列 c_paper/c_docs 前置，c_claim 留作 m3 的结果判断。保留论文正文、文档偏差、许可、依赖、隔离、评分及资源问题的 open 状态；无 eligible 旧候选可处置。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0002/worker/validation.json",
+    "sha256": "d34f29f7145db761744df9152c4c153c4a9d01fd8f13be8e45367267954c254f"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0002"
+}

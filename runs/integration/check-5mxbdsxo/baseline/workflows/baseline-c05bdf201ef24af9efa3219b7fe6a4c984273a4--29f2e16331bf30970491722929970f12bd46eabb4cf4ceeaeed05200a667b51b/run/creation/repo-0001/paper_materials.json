@@ -1,0 +1,27 @@
+[
+  {
+    "manifest_sha256": "964dc11dd3c267cb035a4ee794a034fc1f095bb5707e22e6ca742a620b294ec7",
+    "paper_id": "paper_1",
+    "status": "ready",
+    "requested_url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+    "resolved_url": "file:///home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/papers/964dc11dd3c267cb035a4ee794a034fc1f095bb5707e22e6ca742a620b294ec7/paper_1-5de1297c3a5bb089299b2737a5fb9168888e361b7cb2b2cf3524b65e5e649c05/68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b.pdf",
+    "requested_version": "Version of record",
+    "resolved_version": null,
+    "local_path": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-c05bdf201ef24af9efa3219b7fe6a4c9/repos/source/.ale-papers/964dc11dd3c267cb035a4ee794a034fc1f095bb5707e22e6ca742a620b294ec7/paper_1-86b46a4693a90e084807b596ed2d4f060a9570f73f7b3f6f70879263625e8b1c/68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b.pdf",
+    "sha256": "68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b",
+    "retrieved_at": "2026-10-12T10:20:22.895015+00:00",
+    "error": null,
+    "pending_checks": [
+      "仓库内另有日期为 2023-01-09 的预印本 PDF；本对象记录的是出版社正式版，两者实验文字及代码版本的差异尚未系统比较。",
+      "普通来源 PDF 不能单凭 URL 或网页元数据核实正文身份及版本。",
+      "仅检查 PDF 文件头；完整可解析性与正文身份仍需后续核验。",
+      "本地 PDF 的论文身份及版本需要核验；未根据文件名认定版本。"
+    ],
+    "resolution_attempts": [],
+    "expected_sha256": "68b53632c9ea5250b749bd3f8e74d9e93ca0baf0db7e5a40a5dff45bd141705b",
+    "upstream_materials_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/terminal_materials.json",
+      "sha256": "dee75d9cd640450cedcb45a52a985d4bef5e5cea1c013f83251e1c91761629f1"
+    }
+  }
+]

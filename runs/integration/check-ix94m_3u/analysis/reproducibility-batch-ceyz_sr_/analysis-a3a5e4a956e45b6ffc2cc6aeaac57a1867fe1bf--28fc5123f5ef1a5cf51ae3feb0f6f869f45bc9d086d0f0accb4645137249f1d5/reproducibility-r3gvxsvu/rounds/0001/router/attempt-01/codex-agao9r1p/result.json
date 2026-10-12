@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.1",
+  "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+  "request_id": "plan-9f6e426a35d24b9f887f32f794c1046b:router:0001",
+  "base_plan_ref": null,
+  "action": "repair_sequence",
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "base_milestone_ids": [],
+  "source_sequence_refs": [
+    {
+      "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "base_sequence_ids": [],
+  "writable_objects": [],
+  "selected_result_request_ids": [],
+  "feedback_ids": [],
+  "instructions": [
+    "定向修订上游 seq_1，保留 paper_1、data_1、workflow_3 的固定范围及三步依赖。明确 seq_1.m1 如何处理基线源码将传入的 600 秒覆写为约 60 秒的问题，并规定请求时限、初始化耗时、边界值及 XPRS_MAXTIME 语义的验收依据。",
+    "衔接 seq_1.m1 与 seq_1.m2：双方须使用同一批经核对的 240 个 MPS 实例和共同的 600 秒预算；逐实例记录应保存可核查的求解器最优性状态、证明时间或未完成原因。不得仅凭终止时间或上下界相等判为证明最优。",
+    "衔接 seq_1.m2 与 seq_1.m3：规定由配对记录重算 Figure 5 性能概况和 Figure 6 时间比的方法，分别处理单侧完成、双方未完成及异常记录，并为报告和图表给出独立验收依据。保留集成版本额外使用两个 FJ 线程的解释条件。",
+    "将数据版本与清单、论文实际代码版本、Xpress 版本及离线许可、资源预算、真实记录核验、论文图表来源、FJ 算法细节和评分隔离列为有责任方、前置条件及关闭证据的待办；未获证据前维持其未知状态，不放宽验收或改变上游 reject 与 license review 结论。"
+  ],
+  "reason": "上游 seq_1 可定位，且基线时限冲突会影响后续配对记录和端到端 TO 验收，需在序列范围内定向修订。",
+  "expected_progress": "形成一份把 600 秒基线修复、双方状态记录和 Figure 5/6 聚合连接起来的修订序列，并明确各输出的验收依据及未决材料的关闭条件。",
+  "stop_reason": null
+}

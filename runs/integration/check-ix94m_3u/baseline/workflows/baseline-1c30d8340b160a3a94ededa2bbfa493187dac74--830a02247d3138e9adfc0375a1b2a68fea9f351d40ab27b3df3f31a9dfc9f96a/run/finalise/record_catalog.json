@@ -1,0 +1,460 @@
+{
+  "schema_version": "1",
+  "records": {
+    "artifacts": [],
+    "milestone_executions": [
+      {
+        "record": {
+          "execution_id": "execution_f294cfce7dff9bafa59460c89e9b9d601557b10d80a73eba0f58aafd6e6dfa2f",
+          "milestone_ref": {
+            "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+            "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:prep"
+          },
+          "attempt_index": null,
+          "execution_status": "not_run",
+          "repository_ids": [
+            "source"
+          ],
+          "input_state_ref": null,
+          "output_state_ref": null,
+          "input_artifact_instance_ids": [],
+          "output_artifact_instance_ids": [],
+          "evaluation_ids": [],
+          "execution_log_ref": null,
+          "reused_from": [],
+          "summary": "No worker was started before stage termination."
+        },
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+              "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+            },
+            "pointer": "/sequences/0/milestones/0"
+          },
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00014-terminal.json",
+              "sha256": "b418395f7e7ac3e09355e0e8d77b95302a6691a758e8876575fe1ba198eeba4f"
+            },
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "record": {
+          "execution_id": "execution_08183fa5218e43efcba51bd0455b31c846dfc6ea82ac0036f5b32659dcd800b2",
+          "milestone_ref": {
+            "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+            "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m1"
+          },
+          "attempt_index": null,
+          "execution_status": "not_run",
+          "repository_ids": [
+            "source"
+          ],
+          "input_state_ref": null,
+          "output_state_ref": null,
+          "input_artifact_instance_ids": [],
+          "output_artifact_instance_ids": [],
+          "evaluation_ids": [],
+          "execution_log_ref": null,
+          "reused_from": [],
+          "summary": "No worker was started before stage termination."
+        },
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+              "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+            },
+            "pointer": "/sequences/0/milestones/1"
+          },
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00014-terminal.json",
+              "sha256": "b418395f7e7ac3e09355e0e8d77b95302a6691a758e8876575fe1ba198eeba4f"
+            },
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "record": {
+          "execution_id": "execution_ed575958ec3a128e86bcfbe49a0e2636e812a0704d72ea22fe906dd95bfa9449",
+          "milestone_ref": {
+            "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+            "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m2"
+          },
+          "attempt_index": null,
+          "execution_status": "not_run",
+          "repository_ids": [
+            "source"
+          ],
+          "input_state_ref": null,
+          "output_state_ref": null,
+          "input_artifact_instance_ids": [],
+          "output_artifact_instance_ids": [],
+          "evaluation_ids": [],
+          "execution_log_ref": null,
+          "reused_from": [],
+          "summary": "No worker was started before stage termination."
+        },
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+              "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+            },
+            "pointer": "/sequences/0/milestones/2"
+          },
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00014-terminal.json",
+              "sha256": "b418395f7e7ac3e09355e0e8d77b95302a6691a758e8876575fe1ba198eeba4f"
+            },
+            "pointer": ""
+          }
+        ]
+      }
+    ],
+    "criterion_evaluations": [],
+    "checkers": [],
+    "changes": []
+  },
+  "issue_sources": [
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/0"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_license"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/1"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_offline"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/2"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_budget"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/3"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_records",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_audit",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_budget"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/4"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_kkt",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_audit"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/5"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_isolation"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/6"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_paper"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/7"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_dataset"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/issues/8"
+      },
+      "description": "open",
+      "closure_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_doc"
+      ],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/0"
+      },
+      "description": "Stage ended with blocked; current planning has not been released as complete.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/1"
+      },
+      "description": "Upstream paper material 'paper_1' has status='needs_resolution'; see its preserved error/pending_checks.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/2"
+      },
+      "description": "followups[2].source_object_refs: A source object's existing typed ID must not be replaced with null.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/3"
+      },
+      "description": "plan.issue_resolutions[2]: In-plan actions need a resolving milestone; use handoff for another stage.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/4"
+      },
+      "description": "plan.issue_resolutions[3]: In-plan actions need a resolving milestone; use handoff for another stage.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/5"
+      },
+      "description": "plan.issue_resolutions[5]: Unresolved handoff to this same stage is not complete.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/6"
+      },
+      "description": "plan.issue_resolutions[6]: In-plan actions need a resolving milestone; use handoff for another stage.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/7"
+      },
+      "description": "plan.issue_resolutions[7]: In-plan actions need a resolving milestone; use handoff for another stage.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/deferred_items/8"
+      },
+      "description": "plan.issue_resolutions[8]: In-plan actions need a resolving milestone; use handoff for another stage.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/planning_pending_checks/0"
+      },
+      "description": "取得 paper_1 正式版可读正文，完成方法、实例设置、输出定义和 exp_1/eval_1 的双边核对，并处理文档与实现投影式的既有 fail。",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/planning_pending_checks/1"
+      },
+      "description": "取得 data_1 原始固定版本及转换链，核对六例数据、凸性、CSC 和边界表示。",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/planning_pending_checks/2"
+      },
+      "description": "由许可流程完成 repo execute、内嵌数据学术执行和 QDLDL v0.1.8 的用途核验；取得固定 QDLDL 与工具并验证离线实验及评分。",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+          "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+        },
+        "pointer": "/planning_pending_checks/3"
+      },
+      "description": "在目标 CPU 上测量三阶段资源，校准参考采集、KKT 阈值、扰动判定及 300 秒评分重复性，并核验任务包与评分端隔离。",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00014-terminal.json",
+          "sha256": "b418395f7e7ac3e09355e0e8d77b95302a6691a758e8876575fe1ba198eeba4f"
+        },
+        "pointer": "/repository_states/0/capture_gaps/0"
+      },
+      "description": "The required repository has no retained environment build result.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00014-terminal.json",
+          "sha256": "b418395f7e7ac3e09355e0e8d77b95302a6691a758e8876575fe1ba198eeba4f"
+        },
+        "pointer": "/repository_states/0/capture_gaps/1"
+      },
+      "description": "Current repository environment is unavailable or was not observed.",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    },
+    {
+      "source": {
+        "document_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00014-terminal.json",
+          "sha256": "b418395f7e7ac3e09355e0e8d77b95302a6691a758e8876575fe1ba198eeba4f"
+        },
+        "pointer": "/stop_reason"
+      },
+      "description": "Router selected stop: 当前调用仅有只读权限，未授权写入 source 仓库或共享路径。固定计划仍有 blocks_execution 的未闭合事项，许可决定仍为 review；环境构建超时，source 仓库没有保留的构建结果，当前环境为 null。现有授权和材料不足以分发 prep 或后续执行；stage 应保留这些缺口及未满足判据。",
+      "closure_criteria_refs": [],
+      "out_of_scope": false
+    }
+  ],
+  "sequence_sources": {
+    "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s": {
+      "document_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/context.json",
+        "sha256": "c22e01a797f6f543c83f47aa47f15755bbc1e5365ee54388323befd5b53af9ce"
+      },
+      "pointer": "/sequences/0"
+    }
+  },
+  "directory_artifact_ids": [],
+  "unverified_attempts": [],
+  "id_mappings": []
+}

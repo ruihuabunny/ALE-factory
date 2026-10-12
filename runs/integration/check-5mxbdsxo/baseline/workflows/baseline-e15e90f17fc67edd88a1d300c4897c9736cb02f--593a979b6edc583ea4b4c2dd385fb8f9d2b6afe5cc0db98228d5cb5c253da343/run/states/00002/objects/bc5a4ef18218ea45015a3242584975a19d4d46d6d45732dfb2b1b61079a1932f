@@ -1,0 +1,27 @@
+{
+  "cmake_available_in_venv": false,
+  "coverage_gaps": [
+    "No CMake binary on host or in venv",
+    "CMake installation attempt failed on DNS resolution",
+    "QDLDL v0.1.8 core source not present in this repo",
+    "Cross-solver benchmark source/entrypoint not bound",
+    "No verified runtime environment ID or workspace output state supplied"
+  ],
+  "environment_ref": "repos/source/.venv",
+  "installed_python_distributions": [
+    "pip==24.0"
+  ],
+  "machine": "x86_64",
+  "osqp_built": false,
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "python": {
+    "base_prefix": "/usr",
+    "executable": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e15e90f17fc67edd88a1d300c4897c97/repos/source/.venv/bin/python",
+    "isolated": true,
+    "prefix": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e15e90f17fc67edd88a1d300c4897c97/repos/source/.venv",
+    "version": "3.12.3"
+  },
+  "pyvenv_cfg": "home = /usr/bin\ninclude-system-site-packages = false\nversion = 3.12.3\nexecutable = /usr/bin/python3.12\ncommand = /usr/bin/python3 -m venv /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e15e90f17fc67edd88a1d300c4897c97/repos/source/.venv\n",
+  "schema": "local-build-observation-v1",
+  "scope_repo_id": "source"
+}

@@ -1,0 +1,27 @@
+{
+  "call_index": 1,
+  "input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-f51ea736d542e387ab82dc1dca1b34797acc005--f567e5bac204c59325f75b6bc52a0c54a7f2fde7cb868f4745e8a0ea4a381494/run/finalise/calls/0001/input.json",
+    "sha256": "9fe8021b314e803b54ccfd49a8cbbc6fd793d820090a9ec3b7ef5c368f6bd49f"
+  },
+  "dispatched": true,
+  "status": "completed",
+  "runtime_receipts": [
+    {
+      "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-f51ea736d542e387ab82dc1dca1b34797acc005--f567e5bac204c59325f75b6bc52a0c54a7f2fde7cb868f4745e8a0ea4a381494/run/finalise/calls/0001/codex-s_levlnx/run.json",
+      "usage": {
+        "input_tokens": 389121,
+        "cached_input_tokens": 317696,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19743,
+        "reasoning_output_tokens": 1047
+      },
+      "elapsed_s": 560.363,
+      "status": "completed",
+      "run_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-f51ea736d542e387ab82dc1dca1b34797acc005--f567e5bac204c59325f75b6bc52a0c54a7f2fde7cb868f4745e8a0ea4a381494/run/finalise/calls/0001/codex-s_levlnx/run.json",
+        "sha256": "ee6592ee12b30d49b214e746494ba7651864fe110498040646437a0947dd4e2b"
+      }
+    }
+  ]
+}

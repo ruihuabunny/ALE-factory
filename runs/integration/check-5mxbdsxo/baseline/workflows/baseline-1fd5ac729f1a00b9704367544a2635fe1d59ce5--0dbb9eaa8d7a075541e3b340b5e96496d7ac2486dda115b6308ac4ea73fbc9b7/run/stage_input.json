@@ -1,0 +1,126 @@
+{
+  "stage_input_id": "baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058",
+  "reproduction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058",
+  "source_report_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/reproducibility_report.json",
+    "sha256": "497d3a6348ddbb8f13ea88a53acc47534d8a35acde4a505fe5664fc09134b0d9"
+  },
+  "upstream_materials_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/terminal_materials.json",
+    "sha256": "d7d8547936e8b19d244a202e9cd815b3f530c79d70ab07eb1a25c6110850e68a"
+  },
+  "sequence_ids": [
+    "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1"
+  ],
+  "reference_criteria_refs": {
+    "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1": [
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_license",
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_material",
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_isolation",
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_paper",
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_docs",
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_numeric",
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_invocation",
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_claim",
+      "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:c_end"
+    ]
+  },
+  "execution_constraints": {
+    "require_cpu_only": true,
+    "require_code_only": true,
+    "allow_login_at_runtime": false,
+    "allow_live_service_at_runtime": false
+  },
+  "budget_profile": {
+    "limits": [
+      {
+        "maximum": 8,
+        "phase": "setup",
+        "resource": "cpu_cores",
+        "unit": "cores"
+      },
+      {
+        "maximum": 16,
+        "phase": "setup",
+        "resource": "memory",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 20,
+        "phase": "setup",
+        "resource": "disk",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 1800,
+        "phase": "setup",
+        "resource": "wall_time",
+        "unit": "seconds"
+      },
+      {
+        "maximum": 8,
+        "phase": "experiment",
+        "resource": "cpu_cores",
+        "unit": "cores"
+      },
+      {
+        "maximum": 16,
+        "phase": "experiment",
+        "resource": "memory",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 20,
+        "phase": "experiment",
+        "resource": "disk",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 14400,
+        "phase": "experiment",
+        "resource": "wall_time",
+        "unit": "seconds"
+      },
+      {
+        "maximum": 8,
+        "phase": "grading",
+        "resource": "cpu_cores",
+        "unit": "cores"
+      },
+      {
+        "maximum": 16,
+        "phase": "grading",
+        "resource": "memory",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 20,
+        "phase": "grading",
+        "resource": "disk",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 300,
+        "phase": "grading",
+        "resource": "wall_time",
+        "unit": "seconds"
+      }
+    ],
+    "profile_ref": "ale-cpu-manual-v1"
+  },
+  "budget_source": {
+    "document_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/terminal_materials.json",
+      "sha256": "d7d8547936e8b19d244a202e9cd815b3f530c79d70ab07eb1a25c6110850e68a"
+    },
+    "pointer": "/budget_profile"
+  },
+  "context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/context.json",
+    "sha256": "98dfcdb53e9a93132c764ddae5a4345b01f661dada483411983dd6c840e19cc3"
+  },
+  "env_build_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/environment/workflow_env_build_result.json",
+    "sha256": "57411a2b6408dbaba35e216530a3da9d58d4125e6e8a56a53a49e417fa507e9c"
+  }
+}

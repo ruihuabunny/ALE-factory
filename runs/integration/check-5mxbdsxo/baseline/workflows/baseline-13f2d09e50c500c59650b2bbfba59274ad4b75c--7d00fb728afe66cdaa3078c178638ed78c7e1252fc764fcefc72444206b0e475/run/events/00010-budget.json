@@ -1,0 +1,201 @@
+{
+  "snapshot_at": "2026-10-12T10:32:43.408004+00:00",
+  "attempts_started": 0,
+  "router_calls": 1,
+  "resources": [
+    {
+      "metric": "wall_time_s",
+      "unit": "seconds",
+      "limit": 14400.0,
+      "consumed": 554.9788812580009,
+      "remaining": 13845.021118741999
+    }
+  ],
+  "runtime_receipts": [
+    {
+      "reference": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/calls/route-0001/codex-317pb9m9/run.json",
+        "sha256": "68c78d9eb4ef46ea91250077f6e3324ed0c2bfde943a82a8be41b75e5ceb3fb5"
+      },
+      "metadata": {
+        "schema_version": "0.1",
+        "attempt_id": "codex-317pb9m9",
+        "status": "completed",
+        "started_at": "2026-10-12T10:32:19.655623+00:00",
+        "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274",
+        "writable_roots": [],
+        "schema_source": "/home/ruihu/projects/ALE-factory/ALE-factory/schemas/env_building_and_baseline_reproduction/baseline_reproduction_routing_decision.schema.json",
+        "command": [
+          "/home/ruihu/.codex/packages/standalone/releases/0.162.0-x86_64-unknown-linux-musl/bin/codex",
+          "exec",
+          "--cd",
+          "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274",
+          "--sandbox",
+          "read-only",
+          "--json",
+          "--color",
+          "never",
+          "--output-schema",
+          "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/calls/route-0001/codex-317pb9m9/output_schema.json",
+          "--output-last-message",
+          "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/calls/route-0001/codex-317pb9m9/result.json",
+          "-c",
+          "approval_policy=\"never\"",
+          "-c",
+          "web_search=\"disabled\"",
+          "--model",
+          "gpt-6-sol",
+          "-c",
+          "model_reasoning_effort=\"high\"",
+          "--skip-git-repo-check",
+          "-"
+        ],
+        "requested_model": "gpt-6-sol",
+        "reasoning_effort": "high",
+        "profile": null,
+        "timeout_s": 300,
+        "contract_validated": true,
+        "returncode": 0,
+        "error_kind": null,
+        "queue_wait_s": 0.0,
+        "process_started_at": "2026-10-12T10:32:19.655723+00:00",
+        "finished_at": "2026-10-12T10:32:43.391740+00:00",
+        "elapsed_s": 23.736,
+        "thread_id": "01a12fab-a251-7151-82a5-418a9abd347a",
+        "terminal_event": "turn.completed",
+        "usage": {
+          "input_tokens": 76779,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 917,
+          "reasoning_output_tokens": 255
+        },
+        "malformed_event_lines": 0
+      }
+    },
+    {
+      "reference": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/environment/repo-0001/build_agent/codex-rbgktbb4/run.json",
+        "sha256": "a5809fb30903369064c4c69fbd1da6b638ad35f718b7e5f99385fed63286fc66"
+      },
+      "metadata": {
+        "schema_version": "0.1",
+        "attempt_id": "codex-rbgktbb4",
+        "status": "completed",
+        "started_at": "2026-10-12T10:27:46.627490+00:00",
+        "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274",
+        "writable_roots": [],
+        "schema_source": "/home/ruihu/projects/ALE-factory/ALE-factory/schemas/env_building_and_baseline_reproduction/env_build_result.schema.json",
+        "command": [
+          "/home/ruihu/.codex/packages/standalone/releases/0.162.0-x86_64-unknown-linux-musl/bin/codex",
+          "exec",
+          "--cd",
+          "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274",
+          "--sandbox",
+          "workspace-write",
+          "--json",
+          "--color",
+          "never",
+          "--output-schema",
+          "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/environment/repo-0001/build_agent/codex-rbgktbb4/output_schema.json",
+          "--output-last-message",
+          "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/environment/repo-0001/build_agent/codex-rbgktbb4/result.json",
+          "-c",
+          "approval_policy=\"never\"",
+          "-c",
+          "web_search=\"live\"",
+          "--model",
+          "gpt-6-sol",
+          "-c",
+          "model_reasoning_effort=\"xhigh\"",
+          "--skip-git-repo-check",
+          "-"
+        ],
+        "requested_model": "gpt-6-sol",
+        "reasoning_effort": "xhigh",
+        "profile": null,
+        "timeout_s": 600,
+        "contract_validated": true,
+        "returncode": 0,
+        "error_kind": null,
+        "queue_wait_s": 0.0,
+        "process_started_at": "2026-10-12T10:27:46.627628+00:00",
+        "finished_at": "2026-10-12T10:32:19.132369+00:00",
+        "elapsed_s": 272.505,
+        "thread_id": "01a12fa7-77cf-7a52-ae00-e7de04ebdca0",
+        "terminal_event": "turn.completed",
+        "usage": {
+          "input_tokens": 854114,
+          "cached_input_tokens": 737280,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 14411,
+          "reasoning_output_tokens": 4536
+        },
+        "malformed_event_lines": 0
+      }
+    },
+    {
+      "reference": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/environment/repo-0001/inspection_agent/codex-wmmeibqk/run.json",
+        "sha256": "77fa89d7198f9bec8550bcd8b16bd706077d5caa7752e5d9855067d1a1a35352"
+      },
+      "metadata": {
+        "schema_version": "0.1",
+        "attempt_id": "codex-wmmeibqk",
+        "status": "completed",
+        "started_at": "2026-10-12T10:23:37.109891+00:00",
+        "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+        "writable_roots": [],
+        "schema_source": "/home/ruihu/projects/ALE-factory/ALE-factory/schemas/env_building_and_baseline_reproduction/env_inspection_result.schema.json",
+        "command": [
+          "/home/ruihu/.codex/packages/standalone/releases/0.162.0-x86_64-unknown-linux-musl/bin/codex",
+          "exec",
+          "--cd",
+          "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+          "--sandbox",
+          "read-only",
+          "--json",
+          "--color",
+          "never",
+          "--output-schema",
+          "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/environment/repo-0001/inspection_agent/codex-wmmeibqk/output_schema.json",
+          "--output-last-message",
+          "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/environment/repo-0001/inspection_agent/codex-wmmeibqk/result.json",
+          "-c",
+          "approval_policy=\"never\"",
+          "-c",
+          "web_search=\"live\"",
+          "--model",
+          "gpt-6-sol",
+          "-c",
+          "model_reasoning_effort=\"high\"",
+          "--skip-git-repo-check",
+          "-"
+        ],
+        "requested_model": "gpt-6-sol",
+        "reasoning_effort": "high",
+        "profile": null,
+        "timeout_s": 600,
+        "contract_validated": true,
+        "returncode": 0,
+        "error_kind": null,
+        "queue_wait_s": 0.0,
+        "process_started_at": "2026-10-12T10:23:37.110038+00:00",
+        "finished_at": "2026-10-12T10:27:46.593964+00:00",
+        "elapsed_s": 249.484,
+        "thread_id": "01a12fa3-a8ee-7721-ad07-06cffde82eb2",
+        "terminal_event": "turn.completed",
+        "usage": {
+          "input_tokens": 410270,
+          "cached_input_tokens": 314112,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 15456,
+          "reasoning_output_tokens": 3403
+        },
+        "malformed_event_lines": 0
+      }
+    }
+  ],
+  "stage_elapsed_s": 554.9788812580009,
+  "worker_deadline_reached": false
+}

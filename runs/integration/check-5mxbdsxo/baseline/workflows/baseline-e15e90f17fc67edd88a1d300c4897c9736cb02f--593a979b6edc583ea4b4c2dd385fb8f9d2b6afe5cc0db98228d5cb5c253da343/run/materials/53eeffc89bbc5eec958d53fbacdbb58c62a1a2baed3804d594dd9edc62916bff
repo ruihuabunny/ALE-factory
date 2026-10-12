@@ -1,0 +1,10 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -171,6 +171,7 @@
+ 
+ # virtualenv
+ .venv/
++/.venv/
+ venv/
+ ENV/
+ 

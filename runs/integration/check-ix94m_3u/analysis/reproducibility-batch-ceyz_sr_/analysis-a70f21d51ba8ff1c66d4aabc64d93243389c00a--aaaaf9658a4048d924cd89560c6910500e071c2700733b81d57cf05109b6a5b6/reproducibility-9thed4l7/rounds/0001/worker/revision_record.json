@@ -1,0 +1,48 @@
+{
+  "id_namespace": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0001/worker/request.json",
+    "sha256": "2ecdddb7b9603d2b9ed44a3cf7ed60fb48fda4803196a6a628ac7331015acf71"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0001/worker/output.json",
+    "sha256": "3196f768ec95c8f4075de748ed91b6c5ac1367d69ab7e5c343270cf2ec097a2c"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+    "plan_id": "plan-7e6389ffb6844be6a9b5d4f758652070",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-da58eae0f8514e8abb24943cae426cb9",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "从上游 seq_1 的两项实质工作出发，保留独立校验器、OSQP 集成及 validator_code/integration_code/solve_report 的交付义务；新增材料与隔离准备、论文/文档处理、端到端核验步骤。原固定 QP 的答案可独立核算，q 变体仅保留为可选探针并使用独立答案。正式版正文、许可、依赖、评分和资源问题仍为 open；无固定草稿、局部步骤结果或 eligible 旧候选可吸收。",
+  "validation_issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[0]: Closure conditions must be checked before the blocked milestone starts."
+    }
+  ],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0001/worker/validation.json",
+    "sha256": "088ed8300b0b8653f40e39d8d16649cd9a63dee1fbca655870c36631db61af32"
+  },
+  "validation_status": "rejected",
+  "worker_request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001"
+}

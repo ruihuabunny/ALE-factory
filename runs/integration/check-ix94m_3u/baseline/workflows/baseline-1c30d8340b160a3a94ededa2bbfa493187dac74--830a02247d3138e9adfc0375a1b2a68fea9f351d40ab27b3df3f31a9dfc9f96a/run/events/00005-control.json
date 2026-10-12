@@ -1,0 +1,13 @@
+{
+  "decision": "continue",
+  "reason": "Worker allocation is available.",
+  "no_progress": 0,
+  "repeated_attempts": 0,
+  "progress_keys": [],
+  "previous_request_key": null,
+  "ledger_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00004-budget.json",
+    "sha256": "c1b41f1f60d34a44220f565a2315b53ee4148c9f4cde360369ba490644da37f4"
+  },
+  "complete_attempt_ids": []
+}

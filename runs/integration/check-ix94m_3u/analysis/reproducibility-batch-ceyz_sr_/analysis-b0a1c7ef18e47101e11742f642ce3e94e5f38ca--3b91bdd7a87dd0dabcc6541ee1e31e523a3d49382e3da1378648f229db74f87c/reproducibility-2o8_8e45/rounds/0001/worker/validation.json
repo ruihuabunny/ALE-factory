@@ -1,0 +1,79 @@
+{
+  "accepted": false,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_identity",
+        "path": "followups[2].source_object_refs",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "followups[2].source_object_refs: A source object's existing typed ID must not be replaced with null."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[2]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[2]: In-plan actions need a resolving milestone; use handoff for another stage."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[3]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[3]: In-plan actions need a resolving milestone; use handoff for another stage."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "self_handoff",
+        "path": "plan.issue_resolutions[5]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[5]: Unresolved handoff to this same stage is not complete."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[6]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[6]: In-plan actions need a resolving milestone; use handoff for another stage."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[7]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[7]: In-plan actions need a resolving milestone; use handoff for another stage."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[8]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[8]: In-plan actions need a resolving milestone; use handoff for another stage."
+    }
+  ],
+  "resolved_feedback": {},
+  "semantic_key": null,
+  "superseded_results": {}
+}

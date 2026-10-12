@@ -1,0 +1,365 @@
+{
+  "namespace": "[\"github:69313892\",\"1572ae068e9ce9ca723cf8223548ade1ff7acc29\",\"quality-suitability-batch-ar1g92_3-0003\",\"suitability\",null]",
+  "occurrences": [
+    {
+      "path": "analysis.execution.requirements[0].evidence[0]",
+      "old_id": "ex_cpu",
+      "new_id": "ev_94471698e9656a87f9f56da9",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.requirements[0].evidence[1]",
+      "old_id": "ex_comp",
+      "new_id": "ev_dcea6b5bdd98bf3bd340f3b5",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.requirements[1].evidence[0]",
+      "old_id": "ex_fetch",
+      "new_id": "ev_37d0057def26b65b215c778b",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.requirements[1].evidence[1]",
+      "old_id": "ex_link",
+      "new_id": "ev_70a926714f09100f53cebfb8",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.requirements[2].evidence[0]",
+      "old_id": "ex_solver_list",
+      "new_id": "ev_450d307ce079b6ced3a153b3",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.requirements[3].evidence[0]",
+      "old_id": "ex_runtime_inference",
+      "new_id": "ev_63b9345fbe51c2d2fd49e850",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.resource_estimates[0].evidence[0]",
+      "old_id": "res_setup",
+      "new_id": "ev_cdb977c1aed220107cefcbb6",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.resource_estimates[1].evidence[0]",
+      "old_id": "res_runs",
+      "new_id": "ev_5d9b837e25f8b26715fd6e98",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.resource_estimates[2].evidence[0]",
+      "old_id": "res_mem",
+      "new_id": "ev_52489b8e0e626503301ca6ce",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.resource_estimates[3].evidence[0]",
+      "old_id": "res_disk",
+      "new_id": "ev_e4dfd723d4d2d3e58cade83a",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.resource_estimates[4].evidence[0]",
+      "old_id": "res_grade",
+      "new_id": "ev_71fc8d7d6298b18e4a52a216",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.cpu_compatibility.evidence[0]",
+      "old_id": "cpu_check",
+      "new_id": "ev_f85776ea38c228da6088811c",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.code_only_compatibility.evidence[0]",
+      "old_id": "code_check",
+      "new_id": "ev_b81a37ca35cb6d15a6719f90",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.runtime_accessibility.evidence[0]",
+      "old_id": "runtime_check",
+      "new_id": "ev_761103788a9b1bb7b921e895",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.execution.resource_feasibility.evidence[0]",
+      "old_id": "resource_check",
+      "new_id": "ev_7d60be81759697621295e70a",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[0].evidence[0]",
+      "old_id": "mat_osqp_e",
+      "new_id": "ev_792c822d505660f528738879",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[1].evidence[0]",
+      "old_id": "mat_bench_e",
+      "new_id": "ev_36a17443a1876d5f3a2cb335",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[2].evidence[0]",
+      "old_id": "mat_paper_e",
+      "new_id": "ev_f067c4bb7d21db3d689ccc73",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[3].evidence[0]",
+      "old_id": "mat_qdldl_e",
+      "new_id": "ev_8ea8087c4bf4728efb90a000",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[4].evidence[0]",
+      "old_id": "mat_generated_e",
+      "new_id": "ev_621ac71ebf3cb6234aae5f84",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[5].evidence[0]",
+      "old_id": "mat_maros_e",
+      "new_id": "ev_155d75827a29f3d4eb49b1f1",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[6].evidence[0]",
+      "old_id": "mat_suite_e",
+      "new_id": "ev_e60f34eb261ffa3f77b85a76",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[7].evidence[0]",
+      "old_id": "mat_solvers_e",
+      "new_id": "ev_b8da15ce72f1379276e8b4ae",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[8].evidence[0]",
+      "old_id": "mat_python_e",
+      "new_id": "ev_4ff97d5ce4f4ed80ab7b04ee",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.requirements[9].evidence[0]",
+      "old_id": "mat_build_e",
+      "new_id": "ev_76612af60570da902c33d8f2",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.data_availability.evidence[0]",
+      "old_id": "data_check",
+      "new_id": "ev_9566747679cf42283c1f42cf",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.materials.dependency_feasibility.evidence[0]",
+      "old_id": "dependency_check",
+      "new_id": "ev_0f8db4caf396a1bbd1eb5829",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[0].inputs[0].evidence[0]",
+      "old_id": "m1_input_repo",
+      "new_id": "ev_6f9fedd6d22e551adcec0f2f",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[0].inputs[1].evidence[0]",
+      "old_id": "m1_input_missing",
+      "new_id": "ev_9906f3d6642dd6d9e1e0e0ae",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[0].expected_outputs[0].evidence[0]",
+      "old_id": "m1_protocol_e",
+      "new_id": "ev_4a1a6cf7f2ba7987f8804e4f",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[0].expected_outputs[1].evidence[0]",
+      "old_id": "m1_harness_e",
+      "new_id": "ev_4b0123089f6821d2a016618f",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[0].expected_outputs[2].evidence[0]",
+      "old_id": "m1_instances_e",
+      "new_id": "ev_67c26830386f61ba40c1ba9e",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[0].task_boundary_clarity.evidence[0]",
+      "old_id": "m1_boundary",
+      "new_id": "ev_32594f7041950f902124d24e",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[1].inputs[3].evidence[0]",
+      "old_id": "m2_solver_input",
+      "new_id": "ev_040385c9b81301a26a5551b2",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[1].expected_outputs[0].evidence[0]",
+      "old_id": "m2_raw_e",
+      "new_id": "ev_e205adc80d08ef04eb7ece38",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[1].expected_outputs[1].evidence[0]",
+      "old_id": "m2_comp_e",
+      "new_id": "ev_938987fbd38126839800d81e",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[1].expected_outputs[2].evidence[0]",
+      "old_id": "m2_report_e",
+      "new_id": "ev_00c9c97064f9853e83e20650",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].milestones[1].task_boundary_clarity.evidence[0]",
+      "old_id": "m2_boundary",
+      "new_id": "ev_337f79c0a8ffc0793afc3c62",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].variant_probes[0].feasibility.evidence[0]",
+      "old_id": "variant_metric",
+      "new_id": "ev_743b6c6aa93879acc4171fde",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].scope_alignment.evidence[0]",
+      "old_id": "seq_scope",
+      "new_id": "ev_30e7c187fb51017094d87752",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].sequence_boundary_clarity.evidence[0]",
+      "old_id": "seq_boundary",
+      "new_id": "ev_0ff7d572fe034688b3c975ed",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].sequential_dependency_clarity.evidence[0]",
+      "old_id": "seq_dependency",
+      "new_id": "ev_b33293caae511da3688301ac",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].substantive_work_potential.evidence[0]",
+      "old_id": "seq_work",
+      "new_id": "ev_8de78346dfcacde5c4f72fed",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_construction.sequential_milestone_candidates[0].variant_potential.evidence[0]",
+      "old_id": "seq_variant",
+      "new_id": "ev_bdf2c78dc63b8ade136f8550",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[0].oracle_candidates[0].evidence[0]",
+      "old_id": "m1_oracle",
+      "new_id": "ev_0d981e7ec31e8031b810908f",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[0].grading_mode_compatibility.evidence[0]",
+      "old_id": "m1_mode",
+      "new_id": "ev_3df8621ccdc21a2d3a153eb2",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[0].hard_verifier_feasibility.evidence[0]",
+      "old_id": "m1_hard",
+      "new_id": "ev_b91fa8cf7085644e12876f46",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[0].oracle_feasibility.evidence[0]",
+      "old_id": "m1_oracle_check",
+      "new_id": "ev_fa779ae0eff9b85dd2d3e700",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[0].reference_material_sufficiency.evidence[0]",
+      "old_id": "m1_ref",
+      "new_id": "ev_ed4c142d81e185d42e862cdc",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[0].hidden_test_feasibility.evidence[0]",
+      "old_id": "m1_hidden",
+      "new_id": "ev_5164cf63d5c619e6b083aee3",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[1].oracle_candidates[0].evidence[0]",
+      "old_id": "m2_oracle",
+      "new_id": "ev_32876bf3b090e36bb8c698cc",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[1].grading_mode_compatibility.evidence[0]",
+      "old_id": "m2_mode",
+      "new_id": "ev_98e498f8d89d4576d08cb431",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[1].hard_verifier_feasibility.evidence[0]",
+      "old_id": "m2_hard",
+      "new_id": "ev_8e18dfa515fb8e77530b284e",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[1].oracle_feasibility.evidence[0]",
+      "old_id": "m2_oracle_check",
+      "new_id": "ev_22d04e72b7c4c4a63229315c",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[1].reference_material_sufficiency.evidence[0]",
+      "old_id": "m2_ref",
+      "new_id": "ev_2d35b7f2715686aa47c8608b",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].milestones[1].hidden_test_feasibility.evidence[0]",
+      "old_id": "m2_hidden",
+      "new_id": "ev_3bae86c3e6b34bbcb8a57e31",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].grading_repeatability.evidence[0]",
+      "old_id": "repeat_check",
+      "new_id": "ev_989ab5125439b5c358ae749f",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].answer_isolation_feasibility.evidence[0]",
+      "old_id": "isolation_check",
+      "new_id": "ev_6bc74de55b8952e4e0dfc417",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.task_verification[0].coverage.evidence[0]",
+      "old_id": "verify_coverage",
+      "new_id": "ev_0ba0dcb43af18528b7956c7d",
+      "duplicate_of": null
+    },
+    {
+      "path": "analysis.coverage.evidence[0]",
+      "old_id": "overall_coverage",
+      "new_id": "ev_6475ce7a16350ff581787b64",
+      "duplicate_of": null
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [],
+  "resolved_feedback": {
+    "feedback-0011": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0012": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0013": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0014": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0015": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0016": "This module rechecked the full current plan; the prior diagnostic no longer applies."
+  },
+  "semantic_key": "d728f0f8fefe884bf3e881a97700f5abfa010c6e1fe161b78f5c96480caddb8d",
+  "superseded_results": {
+    "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0002": "revise: 保留选中候选的 m1→m2→m3、共同 600 秒目标及逐实例状态验收。将候选标为 provided 的缺失 MPS 改为 m0 的未来产物，从协议初始输入中移除，使 m0、m1 启动时仅依赖固定源码和论文材料；m2 通过真实生产者和前置验收消费 MPS。setup 预置 Xpress 离线授权，实验和适用评分仅要求离线初始化，未核实时继续阻断。feedback-0011、feedback-0012 的数据、许可、资源、真实记录、评分及隔离义务保留为 open。"
+  }
+}

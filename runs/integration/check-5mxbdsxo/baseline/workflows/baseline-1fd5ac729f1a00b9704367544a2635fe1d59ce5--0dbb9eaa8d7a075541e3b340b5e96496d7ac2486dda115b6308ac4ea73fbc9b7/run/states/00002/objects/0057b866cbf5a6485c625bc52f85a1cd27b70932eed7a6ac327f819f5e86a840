@@ -1,0 +1,7 @@
+3.12.3 /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-1fd5ac729f1a00b9704367544a2635fe/repos/source/.venv/bin/python /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-1fd5ac729f1a00b9704367544a2635fe/repos/source/.venv /usr x86_64
+home = /usr/bin
+include-system-site-packages = false
+version = 3.12.3
+executable = /usr/bin/python3.12
+command = /usr/bin/python3 -m venv /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-1fd5ac729f1a00b9704367544a2635fe/repos/source/.venv
+

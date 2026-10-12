@@ -1,0 +1,30 @@
+{
+  "schema": "local-observation-v1",
+  "observed_at": "2026-10-12T10:29:54.553678+00:00",
+  "repo_id": "source",
+  "workspace_id": "manual-13f2d09e50c500c59650b2bbfba59274",
+  "environment_ref": "repos/source/.venv",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "base_python": "/usr/bin/python3",
+  "venv_python": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274/repos/source/.venv/bin/python",
+  "pyvenv_cfg": "home = /usr/bin\ninclude-system-site-packages = false\nversion = 3.12.3\nexecutable = /usr/bin/python3.12\ncommand = /usr/bin/python3 -m venv /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274/repos/source/.venv\n",
+  "managers": [
+    "venv",
+    "pip",
+    "system"
+  ],
+  "package_inventory": "execution.jsonl pip list and pip freeze records",
+  "packages_scope": "venv only; no third-party experimental dependency installed",
+  "build_tools": "g++ 13.3.0 and GNU Make 4.3, see execution log",
+  "xpress": "XPRESSDIR unset; both make attempts failed at missing xprs.h; /opt and /usr/local searched",
+  "data": "benchmark/instances contains only .empty, no MPS",
+  "entrypoints": [
+    "venv python run.py --help succeeded",
+    "C++ executables unavailable"
+  ],
+  "capture_gaps": [
+    "No stage environment ID or whole-workspace state capture interface supplied",
+    "Xpress version/license/offline capability unavailable",
+    "No 240 MPS manifest"
+  ]
+}

@@ -1,0 +1,446 @@
+{
+  "schema_version": "0.3",
+  "input_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:inspect:1",
+  "scope": {
+    "source_id": "github:69313892",
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+    "repo_id": "source",
+    "repo_path": "repos/source",
+    "paper_ids": ["paper_1"],
+    "workflow": {
+      "workflow_id": "workflow_1",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058/workflow.json",
+        "sha256": "5f438d80ff49d8aa6f81e8a029910b1f5cbf0007f8359b5884eb9c990397a3c9"
+      },
+      "paper_ids": ["paper_1"]
+    },
+    "sequence_ids": ["plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1"],
+    "inspection_scope": "Verify this fixed workflow's repo-local runtime, dependencies and executable entrypoints."
+  },
+  "inspection_status": "complete",
+  "sources": [
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s1",
+      "path": "CMakeLists.txt",
+      "kind": "build_script",
+      "ecosystem": "CMake",
+      "read_status": "partially_read",
+      "inspected_scope": "Lines 1–115, 175–265, 285–405 and 570–590: minimum CMake version, options, builtin backend, library and conditional test targets.",
+      "referenced_paths": ["configure/cmake/Utils.cmake", "algebra/CMakeLists.txt", "tests/CMakeLists.txt"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s2",
+      "path": "CMakePresets.json",
+      "kind": "build_script",
+      "ecosystem": "CMake",
+      "read_status": "read",
+      "inspected_scope": "Complete configure preset file, lines 1–116; builtin double and float presets and optional test-enabled debug presets.",
+      "referenced_paths": []
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s3",
+      "path": "algebra/CMakeLists.txt",
+      "kind": "build_script",
+      "ecosystem": "CMake",
+      "read_status": "read",
+      "inspected_scope": "Complete file, lines 1–7: backend directory selection.",
+      "referenced_paths": ["algebra/builtin/CMakeLists.txt"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s4",
+      "path": "algebra/builtin/CMakeLists.txt",
+      "kind": "build_script",
+      "ecosystem": "CMake",
+      "read_status": "partially_read",
+      "inspected_scope": "Lines 1–27: inclusion of QDLDL configuration and linkage of its object target; code-generation-only remainder inspected for relevance.",
+      "referenced_paths": ["algebra/_common/lin_sys/qdldl/qdldl.cmake"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s5",
+      "path": "algebra/_common/lin_sys/qdldl/qdldl.cmake",
+      "kind": "build_script",
+      "ecosystem": "CMake",
+      "read_status": "read",
+      "inspected_scope": "Complete file, lines 1–58: external QDLDL FetchContent declaration, type options, object target and local source paths.",
+      "referenced_paths": ["algebra/_common/lin_sys/qdldl/amd/include/amd.h", "algebra/_common/lin_sys/qdldl/qdldl_interface.c"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6",
+      "path": "tests/CMakeLists.txt",
+      "kind": "build_script",
+      "ecosystem": "CMake",
+      "read_status": "partially_read",
+      "inspected_scope": "Lines 1–125: Python and module checks, C++14, Catch2 FetchContent, basic_qp inclusion, data-generation command and osqp_tester target.",
+      "referenced_paths": ["tests/basic_qp/CMakeLists.txt", "tests/generate_tests_data.py"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s7",
+      "path": "tests/basic_qp/CMakeLists.txt",
+      "kind": "build_script",
+      "ecosystem": "CMake",
+      "read_status": "read",
+      "inspected_scope": "Complete file, lines 1–35: basic_qp test sources and generated data target.",
+      "referenced_paths": ["tests/basic_qp/test_basic_qp.cpp", "tests/basic_qp/generate_problem.py", "tests/basic_qp/basic_qp_data.cpp"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s8",
+      "path": "tests/basic_qp/generate_problem.py",
+      "kind": "source_code",
+      "ecosystem": "Python",
+      "read_status": "read",
+      "inspected_scope": "Complete file, lines 1–30: imports, fixed QP inputs and test data generation.",
+      "referenced_paths": ["tests/utils/codegen_utils.py"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s9",
+      "path": "tests/basic_qp/test_basic_qp.cpp",
+      "kind": "source_code",
+      "ecosystem": "C++",
+      "read_status": "partially_read",
+      "inspected_scope": "Lines 1–55: fixed QP solve test, settings, setup and solve calls, and four output checks; later unrelated cases were not read.",
+      "referenced_paths": ["tests/basic_qp/basic_qp_data.h", "tests/osqp_tester.h", "tests/osqp_api.h"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s10",
+      "path": "tests/generate_tests_data.py",
+      "kind": "build_script",
+      "ecosystem": "Python",
+      "read_status": "read",
+      "inspected_scope": "Complete file, lines 1–15: imports the basic_qp generator alongside other test generators.",
+      "referenced_paths": ["tests/basic_qp/generate_problem.py"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s11",
+      "path": "tests/testenv.yml",
+      "kind": "environment_file",
+      "ecosystem": "conda",
+      "read_status": "read",
+      "inspected_scope": "Complete file, lines 1–8: test environment package declarations and SciPy exclusion.",
+      "referenced_paths": []
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s12",
+      "path": "configure/cmake/Utils.cmake",
+      "kind": "build_script",
+      "ecosystem": "CMake",
+      "read_status": "partially_read",
+      "inspected_scope": "Lines 1–101: find_python_module implementation, including configure-time Python imports used by the test checks.",
+      "referenced_paths": []
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s13",
+      "path": "docs/get_started/sources.rst",
+      "kind": "documentation",
+      "ecosystem": "CMake",
+      "read_status": "read",
+      "inspected_scope": "Complete file, lines 1–139: source build, platform-specific compiler guidance and optional unit-test configuration.",
+      "referenced_paths": []
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s14",
+      "path": "tests/README.md",
+      "kind": "documentation",
+      "ecosystem": "Python",
+      "read_status": "read",
+      "inspected_scope": "Complete file, lines 1–9: manual test data generation instruction.",
+      "referenced_paths": ["tests/generate_tests_data.py"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s15",
+      "path": ".github/workflows/algebra-builtin.yml",
+      "kind": "ci_config",
+      "ecosystem": "GitHub Actions",
+      "read_status": "partially_read",
+      "inspected_scope": "Lines 1–125: OS matrix, Conda environment binding, platform setup, builtin test configure/build and test commands; later code-generation and diagnostic jobs are outside the fixed basic_qp path.",
+      "referenced_paths": ["tests/testenv.yml"]
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s16",
+      "path": "tests/osqp_tester.h",
+      "kind": "source_code",
+      "ecosystem": "C++",
+      "read_status": "partially_read",
+      "inspected_scope": "Lines 1–45: test helper header and precision-dependent TESTS_TOL definition.",
+      "referenced_paths": []
+    },
+    {
+      "env_source_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s17",
+      "path": "docs/backends/index.rst",
+      "kind": "documentation",
+      "ecosystem": null,
+      "read_status": "partially_read",
+      "inspected_scope": "Lines 1–41: builtin is the default backend; solver availability table identifies its direct solver.",
+      "referenced_paths": []
+    }
+  ],
+  "requirements": [
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r1",
+      "kind": "build_tool",
+      "role": "requirement",
+      "ecosystem": "CMake",
+      "specification": "cmake_minimum_required(VERSION 3.18); CMakePresets.json separately declares cmakeMinimumRequired 3.21.0 when using its presets.",
+      "basis": "declared",
+      "applicability": "CMake source build; version 3.21.0 applies to preset use, while the root build declaration is 3.18.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s1",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s2"
+      ],
+      "evidence": [{"evidence_id":"ev1","location":"CMakeLists.txt:1; CMakePresets.json:1-7","summary":"Root CMake and optional presets declare different minimum versions for their respective uses.","basis":"declared","source_version":null}]
+    },
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r2",
+      "kind": "build_tool",
+      "role": "requirement",
+      "ecosystem": "C/C++",
+      "specification": "C compiler for the solver and a C++14-capable compiler for the original unit-test executable.",
+      "basis": "declared",
+      "applicability": "C compiler for the builtin library; C++14 for the original osqp_tester path. The source-build guide names GCC for its documented build recipe.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s13"
+      ],
+      "evidence": [{"evidence_id":"ev2","location":"tests/CMakeLists.txt:30-33,99-118; docs/get_started/sources.rst:7-13","summary":"The test target uses C++14 and the source-build guide names GCC.","basis":"declared","source_version":null}]
+    },
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r3",
+      "kind": "package",
+      "role": "requirement",
+      "ecosystem": "CMake FetchContent",
+      "specification": "GIT_REPOSITORY https://github.com/osqp/qdldl.git; GIT_TAG v0.1.8",
+      "basis": "declared",
+      "applicability": "Builtin algebra backend, including the selected CPU path; QDLDL object code is used by the library.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s4",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s5"
+      ],
+      "evidence": [{"evidence_id":"ev3","location":"algebra/builtin/CMakeLists.txt:1-21; algebra/_common/lin_sys/qdldl/qdldl.cmake:6-25","summary":"The builtin backend includes the QDLDL FetchContent declaration and consumes qdldlobject.","basis":"declared","source_version":null}]
+    },
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r4",
+      "kind": "package",
+      "role": "requirement",
+      "ecosystem": "CMake FetchContent",
+      "specification": "GIT_REPOSITORY https://github.com/catchorg/Catch2.git; GIT_TAG v2.13.6",
+      "basis": "declared",
+      "applicability": "Only when building the repository's original unit-test suite with OSQP_BUILD_UNITTESTS=ON; an independent integration executable need not use this test framework.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6"],
+      "evidence": [{"evidence_id":"ev4","location":"CMakeLists.txt:67-70,581-590; tests/CMakeLists.txt:38-45,99-120","summary":"Conditional unit-test configuration fetches and links Catch2.","basis":"declared","source_version":null}]
+    },
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r5",
+      "kind": "runtime",
+      "role": "requirement",
+      "ecosystem": "Python",
+      "specification": "find_package(Python); a Python interpreter is required to generate unit-test data. The builtin CI recipe selects Python 3.9.",
+      "basis": "declared",
+      "applicability": "Original CMake unit-test data generation; Python 3.9 is specific to the inspected CI recipe and is not declared as a universal minimum.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s15"
+      ],
+      "evidence": [{"evidence_id":"ev5","location":"tests/CMakeLists.txt:4-11,72-78; .github/workflows/algebra-builtin.yml:22-23,67-74","summary":"Test CMake requires Python and CI selects Python 3.9 for its Conda environment.","basis":"declared","source_version":null}]
+    },
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r6",
+      "kind": "package",
+      "role": "requirement",
+      "ecosystem": "Python/conda",
+      "specification": "numpy",
+      "basis": "declared",
+      "applicability": "Original unit-test data generator and tests/testenv.yml Conda recipe; not required by the C library at runtime.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s11"
+      ],
+      "evidence": [{"evidence_id":"ev6","location":"tests/CMakeLists.txt:13-19; tests/testenv.yml:1-3; tests/basic_qp/generate_problem.py:1-10","summary":"The test build checks for NumPy, the Conda file declares it, and the basic QP generator imports it.","basis":"declared","source_version":null}]
+    },
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r7",
+      "kind": "package",
+      "role": "requirement",
+      "ecosystem": "Python/conda",
+      "specification": "scipy>=0.17.0,!=1.12",
+      "basis": "declared",
+      "applicability": "tests/testenv.yml Conda recipe for original unit-test generation. CMake independently checks SciPy >=0.17.0 but does not encode the 1.12 exclusion.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s11"
+      ],
+      "evidence": [{"evidence_id":"ev7","location":"tests/testenv.yml:2-8; tests/CMakeLists.txt:21-28; tests/basic_qp/generate_problem.py:2-10","summary":"Conda excludes SciPy 1.12; CMake checks the lower bound and the generator imports scipy.sparse.","basis":"declared","source_version":null}]
+    },
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r8",
+      "kind": "other",
+      "role": "requirement",
+      "ecosystem": "CMake",
+      "specification": "OSQP_ALGEBRA_BACKEND defaults to builtin; OSQP_BUILD_UNITTESTS defaults to OFF and requires OSQP_BUILD_STATIC_LIB. The original basic_qp test target exists when unit tests are enabled.",
+      "basis": "declared",
+      "applicability": "Build configuration for the fixed CPU workflow and the repository's original test executable.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s1",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s7"
+      ],
+      "evidence": [{"evidence_id":"ev8","location":"CMakeLists.txt:59-79,93-100,581-590; tests/basic_qp/CMakeLists.txt:1-27","summary":"Build options determine whether builtin algebra and the original basic_qp test are configured.","basis":"declared","source_version":null}]
+    },
+    {
+      "requirement_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r9",
+      "kind": "hardware",
+      "role": "requirement",
+      "ecosystem": null,
+      "specification": "CPU execution using the builtin backend's supported direct linear-system solver for the fixed QP.",
+      "basis": "inferred",
+      "applicability": "Selected workflow path. The inference follows the plan's CPU selection, CMake's builtin default and the repository backend table; actual target-CPU support still needs build-stage verification.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s1",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s17"
+      ],
+      "evidence": [{"evidence_id":"ev9","location":"CMakeLists.txt:77-99; docs/backends/index.rst:10-24; tests/basic_qp/test_basic_qp.cpp:19-20","summary":"The default builtin backend has a direct solver; the test filters solver choices by support. Target execution was not observed.","basis":"inferred","source_version":null}]
+    }
+  ],
+  "setup_instructions": [
+    {
+      "instruction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:i1",
+      "recipe_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:source-build",
+      "description": "Create and enter the build directory in the source-build guide.",
+      "command": "cd osqp\nmkdir build\ncd build",
+      "working_directory": null,
+      "order": 1,
+      "applicability": "Documented source checkout recipe; the guide assumes a parent directory containing an osqp checkout.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s13"],
+      "evidence": [{"evidence_id":"ev10","location":"docs/get_started/sources.rst:69-75","summary":"The guide gives the ordered directory commands, but its starting directory is outside the snapshot and unspecified.","basis":"declared","source_version":null}]
+    },
+    {
+      "instruction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:i2",
+      "recipe_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:source-build",
+      "description": "Configure the documented Unix Makefiles source build.",
+      "command": "cmake -G \"Unix Makefiles\" ..",
+      "working_directory": "build",
+      "order": 2,
+      "applicability": "Linux or macOS source build after creating and entering build; this command does not enable unit tests.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s13"],
+      "evidence": [{"evidence_id":"ev11","location":"docs/get_started/sources.rst:69-83","summary":"The source guide places this command after cd build for Linux and macOS.","basis":"declared","source_version":null}]
+    },
+    {
+      "instruction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:i3",
+      "recipe_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:source-build",
+      "description": "Compile the configured source build.",
+      "command": "cmake --build .",
+      "working_directory": "build",
+      "order": 3,
+      "applicability": "Documented source-build recipe after CMake configuration.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s13"],
+      "evidence": [{"evidence_id":"ev12","location":"docs/get_started/sources.rst:92-96","summary":"The guide instructs compilation from build with cmake --build .","basis":"declared","source_version":null}]
+    },
+    {
+      "instruction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:i4",
+      "recipe_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:source-unittests",
+      "description": "Configure the guide's Unix Makefiles build with the original unit-test suite enabled.",
+      "command": "cmake -G \"Unix Makefiles\" -DOSQP_BUILD_UNITTESTS=ON ..",
+      "working_directory": "build",
+      "order": 1,
+      "applicability": "Alternative documented configuration when building the original tests; requires Python, NumPy, SciPy and Catch2.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s13"],
+      "evidence": [{"evidence_id":"ev13","location":"docs/get_started/sources.rst:105-111","summary":"The guide gives the unit-test-enabled CMake command and its Python module prerequisites.","basis":"declared","source_version":null}]
+    },
+    {
+      "instruction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:i5",
+      "recipe_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:manual-test-data",
+      "description": "Generate the repository's C unit-test data manually.",
+      "command": "python generate_tests_data.py",
+      "working_directory": "tests",
+      "order": 1,
+      "applicability": "Manual test-data generation instruction; the CMake unit-test target also defines this generator as a build command.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s14"],
+      "evidence": [{"evidence_id":"ev14","location":"tests/README.md:1-9","summary":"The tests README gives this command for generating unit-test data.","basis":"declared","source_version":null}]
+    },
+    {
+      "instruction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:i6",
+      "recipe_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:ci-builtin",
+      "description": "Set up the CI Conda environment from the repository test environment file.",
+      "command": null,
+      "working_directory": ".",
+      "order": 1,
+      "applicability": "GitHub Actions builtin matrix recipe; Python 3.9 and tests/testenv.yml are specified through setup-miniconda action inputs.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s15"],
+      "evidence": [{"evidence_id":"ev15","location":".github/workflows/algebra-builtin.yml:19-24,67-74","summary":"The CI action binds Python 3.9 and tests/testenv.yml before the build step.","basis":"declared","source_version":null}]
+    },
+    {
+      "instruction_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:i7",
+      "recipe_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:ci-builtin",
+      "description": "Configure and build the builtin backend with unit tests in CI.",
+      "command": "cmake -G \"${{ matrix.cmake_generator }}\" \\\n      -S . -B $OSQP_BUILD_DIR_PREFIX \\\n      -DOSQP_ALGEBRA_BACKEND='builtin' \\\n      -DOSQP_BUILD_UNITTESTS=ON \\\n      -DOSQP_COVERAGE_CHECK=OFF \\\n      -DOSQP_ASAN=${{ matrix.use_asan }} \\\n      -DOSQP_PACK_SETTINGS=${{ matrix.pack_settings }} \\\n      -DOSQP_USE_LONG=${{ matrix.long }} \\\n      -DOSQP_USE_FLOAT=${{ matrix.float }} \\\n      -DOSQP_ENABLE_PROFILING=${{ matrix.profiling }} \\\n      -DOSQP_ENABLE_INTERRUPT=${{ matrix.interrupt }} \\\n      -DOSQP_ENABLE_PRINTING=${{ matrix.printing }}\ncmake --build $OSQP_BUILD_DIR_PREFIX",
+      "working_directory": ".",
+      "order": 2,
+      "applicability": "GitHub Actions builtin matrix after its Conda setup; generator and cache values depend on CI matrix entries.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s15"],
+      "evidence": [{"evidence_id":"ev16","location":".github/workflows/algebra-builtin.yml:102-116","summary":"The CI build step declares the builtin test configuration and subsequent build command.","basis":"declared","source_version":null}]
+    }
+  ],
+  "issues": [
+    {
+      "issue_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:issue1",
+      "kind": "unresolved_reference",
+      "description": "The builtin build declares QDLDL v0.1.8 through an external Git URL. The snapshot's algebra/_common/lin_sys/qdldl directory contains local interface and AMD files, but the fetched QDLDL repository content and its digest are not part of the inspected snapshot.",
+      "impact": "The fixed CPU library build needs QDLDL content; static inspection cannot establish that it is available for an offline build.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s4",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s5"
+      ],
+      "requirement_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r3"],
+      "required_follow_up": "In the build stage, fix and verify the actual QDLDL source revision and digest, make it available to the selected build path, and check that configuration does not download at experiment or grading time.",
+      "evidence": [{"evidence_id":"ev17","location":"algebra/_common/lin_sys/qdldl/qdldl.cmake:6-25; algebra/builtin/CMakeLists.txt:1-21","summary":"FetchContent names the external QDLDL repository and builtin consumes its object target.","basis":"observed","source_version":null}]
+    },
+    {
+      "issue_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:issue2",
+      "kind": "unresolved_reference",
+      "description": "The original unit-test path declares Catch2 v2.13.6 through an external Git URL; its fetched content and digest were not present in the inspected snapshot.",
+      "impact": "Availability of the original osqp_tester build is unconfirmed if that test path is selected.",
+      "source_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6"],
+      "requirement_ids": ["reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r4"],
+      "required_follow_up": "If the original unit-test executable is used, fix and verify the actual Catch2 source revision and digest and test the offline configuration in the build stage.",
+      "evidence": [{"evidence_id":"ev18","location":"tests/CMakeLists.txt:38-45,99-120","summary":"The test configuration fetches Catch2 and links it to osqp_tester.","basis":"observed","source_version":null}]
+    },
+    {
+      "issue_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:issue3",
+      "kind": "dynamic_configuration",
+      "description": "tests/basic_qp/basic_qp_data.cpp and basic_qp_data.h were absent from the snapshot inspection. CMake declares the .cpp as generated, the C++ test includes the header, and the Python generator writes test data. They are generated build outputs, not evidence that a checked-in dependency file is missing.",
+      "impact": "The original test executable's generated inputs and successful Python generation cannot be confirmed statically.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s7",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s8",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s9"
+      ],
+      "requirement_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r5",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r6",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r7"
+      ],
+      "required_follow_up": "If using osqp_tester, run its data-generation build step only in a writable build workspace and verify generated files and the complete test target there.",
+      "evidence": [{"evidence_id":"ev19","location":"tests/basic_qp/CMakeLists.txt:16-27; tests/basic_qp/test_basic_qp.cpp:7; tests/CMakeLists.txt:69-78","summary":"CMake declares generated basic_qp data and the test includes its header; the generator is a build-time command.","basis":"observed","source_version":null}]
+    },
+    {
+      "issue_id": "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:issue4",
+      "kind": "ambiguous_applicability",
+      "description": "The selected plan permits a new fixed-QP integration executable, while the repository also provides the original osqp_tester target. The final build route has not been chosen. Catch2 and Python test-data generation apply to osqp_tester, and the inspected CI route enables the whole test suite.",
+      "impact": "The build stage cannot treat every original-test dependency as mandatory for a new executable, or omit it when choosing osqp_tester.",
+      "source_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s1",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s6",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:s15"
+      ],
+      "requirement_ids": [
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r4",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r5",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r6",
+        "reproduction-1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058:environment:1:inspect:r7"
+      ],
+      "required_follow_up": "Choose and record the actual integration and grading build targets, then apply the corresponding conditional dependencies and verify their generated inputs.",
+      "evidence": [{"evidence_id":"ev20","location":"CMakeLists.txt:67-70,581-590; tests/CMakeLists.txt:4-45,99-120; .github/workflows/algebra-builtin.yml:102-125","summary":"Original test dependencies are behind the unit-test option, while the CI configuration enables and builds those tests.","basis":"inferred","source_version":null}]
+    }
+  ],
+  "summary": "Completed the agreed static inspection for this repo's fixed basic_qp CPU path. The snapshot declares a CMake builtin build using external QDLDL; its original C++ test path additionally uses Catch2, Python, NumPy and SciPy to generate test data. Source documentation, Conda test declarations, CMake presets and builtin CI were inspected with their conditional scope preserved. External fetched contents, generated test data, dependency availability and the final executable build route require build-stage confirmation. No dependency installation, project code execution or environment build was performed."
+}

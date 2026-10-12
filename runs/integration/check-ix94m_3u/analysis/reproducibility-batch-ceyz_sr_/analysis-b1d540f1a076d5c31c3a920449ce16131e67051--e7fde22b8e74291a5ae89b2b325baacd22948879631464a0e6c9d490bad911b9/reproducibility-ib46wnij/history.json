@@ -1,0 +1,58 @@
+[
+  {
+    "action": "plan_sequence",
+    "feedback_ids": [
+      "feedback-0001",
+      "feedback-0002",
+      "feedback-0003"
+    ],
+    "made_progress": false,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 1,
+    "semantic_key": null,
+    "status": "rejected",
+    "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0001"
+  },
+  {
+    "action": "plan_sequence",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": "3b8662fa510670b1e6cfa77400b7e72e4a8001696ee15824220d0e5584e6635a",
+    "revision_of_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0001",
+    "round": 2,
+    "semantic_key": "baa8f0367c0333e31916bc94eae34c8ca1ccc3fe92665870e17fdea1db5a104f",
+    "status": "accepted",
+    "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0002"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [
+      "feedback-0008",
+      "feedback-0009"
+    ],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 3,
+    "semantic_key": "bd7afaf39f26334e9ba5eef6055e04f7298cfd6b92c868b0e9aee5d137d60b5d",
+    "status": "accepted",
+    "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0003"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 4,
+    "semantic_key": "8e2a86b8cfff584a006cdbf2a0dfa6a3f3b22246d5adc91ea55c843ce6ea4a05",
+    "status": "accepted",
+    "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0004"
+  },
+  {
+    "action": "stop",
+    "reason": "no_progress",
+    "round": 5
+  }
+]

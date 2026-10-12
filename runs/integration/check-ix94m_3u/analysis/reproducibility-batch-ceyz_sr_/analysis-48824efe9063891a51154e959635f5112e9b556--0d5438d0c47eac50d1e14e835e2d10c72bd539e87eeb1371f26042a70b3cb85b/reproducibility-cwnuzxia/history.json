@@ -1,0 +1,70 @@
+[
+  {
+    "action": "plan_sequence",
+    "feedback_ids": [
+      "feedback-0002",
+      "feedback-0003",
+      "feedback-0004",
+      "feedback-0005",
+      "feedback-0006",
+      "feedback-0007",
+      "feedback-0008",
+      "feedback-0009",
+      "feedback-0010",
+      "feedback-0011",
+      "feedback-0012",
+      "feedback-0013",
+      "feedback-0014",
+      "feedback-0015"
+    ],
+    "made_progress": false,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 1,
+    "semantic_key": null,
+    "status": "rejected",
+    "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+  },
+  {
+    "action": "plan_sequence",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": "b6adf343b3689ec2a8dd26ad0aa4852ce63d796ba32a76943378260f81d1d033",
+    "revision_of_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001",
+    "round": 2,
+    "semantic_key": "98ce500c3e798ba87467a14cea2a2e9be2560dfdf987e8fa0ce1e67b42245c20",
+    "status": "accepted",
+    "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0002"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [
+      "feedback-0018",
+      "feedback-0019",
+      "feedback-0020"
+    ],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 3,
+    "semantic_key": "e5a9065f98ad32800e67afec08db15696ef8bb29a39651da4ec177da97914c88",
+    "status": "accepted",
+    "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0003"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 4,
+    "semantic_key": "0c104ff99b08a140f40ac89c978d4f9c8f600454f9a774201bb08efbc235792c",
+    "status": "accepted",
+    "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0004"
+  },
+  {
+    "action": "stop",
+    "reason": "blocked",
+    "round": 5
+  }
+]

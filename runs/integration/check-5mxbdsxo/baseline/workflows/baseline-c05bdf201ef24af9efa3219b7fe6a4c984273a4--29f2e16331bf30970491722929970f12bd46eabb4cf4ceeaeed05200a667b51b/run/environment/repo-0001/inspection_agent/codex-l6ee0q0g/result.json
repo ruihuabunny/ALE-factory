@@ -1,0 +1,440 @@
+{
+  "schema_version": "0.3",
+  "input_id": "reproduction-c05bdf201ef24af9efa3219b7fe6a4c984273a463f921c8d2387ed5222eecbcc:inspect:1",
+  "scope": {
+    "source_id": "github:550769665",
+    "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+    "repo_id": "source",
+    "repo_path": "repos/source",
+    "paper_ids": ["paper_1"],
+    "workflow": {
+      "workflow_id": "workflow_2",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/c05bdf201ef24af9efa3219b7fe6a4c984273a463f921c8d2387ed5222eecbcc/workflow.json",
+        "sha256": "44f890b7e73fe4374c0ebad67e58eccf0d2640f15909a87ac3f1bb9c21e8c9aa"
+      },
+      "paper_ids": ["paper_1"]
+    },
+    "sequence_ids": ["plan-76a320cfc38743edaade3a69fa493aaf:worker:0001:new:s"],
+    "inspection_scope": "Verify this fixed workflow's repo-local runtime, dependencies and executable entrypoints."
+  },
+  "inspection_status": "complete",
+  "sources": [
+    {
+      "env_source_id": "s1",
+      "path": "README.md",
+      "kind": "documentation",
+      "ecosystem": null,
+      "read_status": "read",
+      "inspected_scope": "全文，尤其是 Usage 第9–37行和 Benchmark 第39–52行。",
+      "referenced_paths": ["Makefile", "run_benchmark.sh", "benchmark/instances/miplib2017benchmark", "benchmark/report.html"]
+    },
+    {
+      "env_source_id": "s2",
+      "path": "Makefile",
+      "kind": "build_script",
+      "ecosystem": "make",
+      "read_status": "read",
+      "inspected_scope": "全文第1–10行：编译标准、Xpress头文件和库路径、链接库及目标。",
+      "referenced_paths": ["xpress_fj.cc", "feasibilityjump.hh"]
+    },
+    {
+      "env_source_id": "s3",
+      "path": "benchmark/baseline/Makefile",
+      "kind": "build_script",
+      "ecosystem": "make",
+      "read_status": "read",
+      "inspected_scope": "全文第1–4行：基线目标和g++链接命令。",
+      "referenced_paths": ["benchmark/baseline/xpress_baseline.cc"]
+    },
+    {
+      "env_source_id": "s4",
+      "path": "run_benchmark.sh",
+      "kind": "build_script",
+      "ecosystem": "Bash",
+      "read_status": "read",
+      "inspected_scope": "全文第1–23行：两次构建、60及600秒运行循环和报告步骤。",
+      "referenced_paths": ["Makefile", "benchmark/baseline/Makefile", "benchmark/run.py", "benchmark/report.py", "benchmark/instances/miplib2017benchmark"]
+    },
+    {
+      "env_source_id": "s5",
+      "path": "benchmark/run.py",
+      "kind": "source_code",
+      "ecosystem": "Python",
+      "read_status": "read",
+      "inspected_scope": "全文第1–177行：标准库导入、参数、求解器定位、实例目录、子进程和记录输出。",
+      "referenced_paths": ["benchmark/instances/miplib2017benchmark", "benchmark/results"]
+    },
+    {
+      "env_source_id": "s6",
+      "path": "benchmark/report.py",
+      "kind": "source_code",
+      "ecosystem": "Python",
+      "read_status": "read",
+      "inspected_scope": "全文第1–94行：标准库导入、结果读取、.sol文件名解析和汇总输出。",
+      "referenced_paths": ["benchmark/results", "benchmark/report.html"]
+    },
+    {
+      "env_source_id": "s7",
+      "path": "xpress_fj.cc",
+      "kind": "source_code",
+      "ecosystem": "C++",
+      "read_status": "partially_read",
+      "inspected_scope": "检查第1–26、386–468、501–608行及XPRS调用搜索结果；覆盖相关头文件、线程、命令行、许可初始化和求解入口，未逐行阅读完整算法实现。",
+      "referenced_paths": ["feasibilityjump.hh"]
+    },
+    {
+      "env_source_id": "s8",
+      "path": "benchmark/baseline/xpress_baseline.cc",
+      "kind": "source_code",
+      "ecosystem": "C++",
+      "read_status": "partially_read",
+      "inspected_scope": "检查第1–165行及其余XPRS调用搜索结果；覆盖头文件、命令行、许可初始化、线程与求解入口。",
+      "referenced_paths": []
+    },
+    {
+      "env_source_id": "s9",
+      "path": "feasibilityjump.hh",
+      "kind": "source_code",
+      "ecosystem": "C++",
+      "read_status": "partially_read",
+      "inspected_scope": "检查第1–11行的头文件引用及全文相关关键字搜索；未逐行阅读算法实现。",
+      "referenced_paths": []
+    },
+    {
+      "env_source_id": "s10",
+      "path": "benchmark/report.html",
+      "kind": "source_code",
+      "ecosystem": "HTML/JavaScript",
+      "read_status": "partially_read",
+      "inspected_scope": "检查第1–80行及全文外部资源搜索；覆盖页面资源引用，未逐行阅读全部展示逻辑。",
+      "referenced_paths": ["benchmark/results/summary.json.js"]
+    }
+  ],
+  "requirements": [
+    {
+      "requirement_id": "r1",
+      "kind": "package",
+      "role": "requirement",
+      "ecosystem": "Xpress C API",
+      "specification": "FICO Xpress must be installed; builds include $(XPRESSDIR)/include/xprs.h and link -L$(XPRESSDIR)/lib -lxprs. The repository does not pin an Xpress version.",
+      "basis": "declared",
+      "applicability": "构建并运行XPR基线和Xpress+FJ集成程序；安装来源、实际版本与库兼容性待确认。",
+      "source_ids": ["s1", "s2", "s3"],
+      "evidence": [{
+        "evidence_id": "ev1",
+        "location": "README.md:11-17; Makefile:3-5; benchmark/baseline/Makefile:3-4",
+        "summary": "README要求安装Xpress；两个Makefile均引用其头文件和链接库。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r2",
+      "kind": "other",
+      "role": "requirement",
+      "ecosystem": "Xpress",
+      "specification": "两种程序的XPRSinit(\"\")须有可用许可；许可机制、离线能力和并发容量未由仓库确定。",
+      "basis": "inferred",
+      "applicability": "两种求解程序启动时；固定执行约束要求运行期无登录、无实时服务，能否满足须预检。",
+      "source_ids": ["s7", "s8"],
+      "evidence": [{
+        "evidence_id": "ev2",
+        "location": "xpress_fj.cc:548-556; benchmark/baseline/xpress_baseline.cc:98-106",
+        "summary": "两个入口均调用XPRSinit，失败时读取许可错误并退出；据此推断有效许可是运行前提，源码不能证明许可可离线使用。",
+        "basis": "inferred",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r3",
+      "kind": "environment_variable",
+      "role": "requirement",
+      "ecosystem": "make",
+      "specification": "$XPRESSDIR must be set to the directory where Xpress is installed.",
+      "basis": "declared",
+      "applicability": "两份Makefile的构建步骤；实际路径取决于后续提供的安装。",
+      "source_ids": ["s1", "s2", "s3"],
+      "evidence": [{
+        "evidence_id": "ev3",
+        "location": "README.md:11-13,43-44; Makefile:3-4; benchmark/baseline/Makefile:4",
+        "summary": "文档明确要求XPRESSDIR；编译和链接路径由该变量形成。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r4",
+      "kind": "platform",
+      "role": "requirement",
+      "ecosystem": null,
+      "specification": "The benchmark script assumes Linux.",
+      "basis": "declared",
+      "applicability": "仓库现有run_benchmark.sh及其benchmark/run.py进程管理路径。",
+      "source_ids": ["s1", "s5"],
+      "evidence": [{
+        "evidence_id": "ev4",
+        "location": "README.md:39-44; benchmark/run.py:1,103,112",
+        "summary": "README声明Linux假设；运行器使用os.setsid和os.killpg。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r5",
+      "kind": "build_tool",
+      "role": "requirement",
+      "ecosystem": "C++",
+      "specification": "顶层构建使用$(CXX)并追加-std=c++11；基线Makefile直接调用g++ -O3。",
+      "basis": "declared",
+      "applicability": "构建xpress_fj及xpress_baseline。",
+      "source_ids": ["s2", "s3"],
+      "evidence": [{
+        "evidence_id": "ev5",
+        "location": "Makefile:1-10; benchmark/baseline/Makefile:1-4",
+        "summary": "顶层目标要求C++11编译器，基线目标直接指定g++。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r6",
+      "kind": "build_tool",
+      "role": "requirement",
+      "ecosystem": "make",
+      "specification": "make",
+      "basis": "declared",
+      "applicability": "根目录和benchmark/baseline目录中的构建。",
+      "source_ids": ["s1", "s4"],
+      "evidence": [{
+        "evidence_id": "ev6",
+        "location": "README.md:11-17; run_benchmark.sh:4-8",
+        "summary": "README和脚本给出make构建步骤。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r7",
+      "kind": "runtime",
+      "role": "requirement",
+      "ecosystem": "Python",
+      "specification": "python3；相关脚本导入os、sys、json、time、argparse、subprocess、platform、signal及collections等标准库模块，未在所查范围发现第三方Python包声明。",
+      "basis": "declared",
+      "applicability": "benchmark/run.py和benchmark/report.py；未据此推断具体Python 3小版本。",
+      "source_ids": ["s4", "s5", "s6"],
+      "evidence": [{
+        "evidence_id": "ev7",
+        "location": "run_benchmark.sh:14-21; benchmark/run.py:1-7; benchmark/report.py:1-2",
+        "summary": "脚本明确调用python3，相关导入均为标准库。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r8",
+      "kind": "runtime",
+      "role": "requirement",
+      "ecosystem": "Bash",
+      "specification": "#!/bin/bash",
+      "basis": "declared",
+      "applicability": "仅使用仓库现有run_benchmark.sh脚本时。",
+      "source_ids": ["s4"],
+      "evidence": [{
+        "evidence_id": "ev8",
+        "location": "run_benchmark.sh:1-2",
+        "summary": "脚本以Bash解释器声明开头。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r9",
+      "kind": "system_package",
+      "role": "requirement",
+      "ecosystem": "C++ linker",
+      "specification": "-lpthread",
+      "basis": "declared",
+      "applicability": "顶层Xpress+FJ目标链接；基线Makefile没有同样的显式链接项。",
+      "source_ids": ["s2"],
+      "evidence": [{
+        "evidence_id": "ev9",
+        "location": "Makefile:5,9-10",
+        "summary": "顶层链接命令包含-lpthread。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r10",
+      "kind": "other",
+      "role": "requirement",
+      "ecosystem": "MPS",
+      "specification": "240 MIPLIB 2017 benchmark .mps instances placed in benchmark/instances/miplib2017benchmark.",
+      "basis": "declared",
+      "applicability": "所选60秒双方案配对运行的数据前提；快照不包含这些实例。",
+      "source_ids": ["s1", "s5"],
+      "evidence": [{
+        "evidence_id": "ev10",
+        "location": "README.md:46-51; benchmark/run.py:153-165",
+        "summary": "README规定240个MPS文件及放置目录；运行器从指定实例组枚举文件。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "requirement_id": "r11",
+      "kind": "hardware",
+      "role": "requirement",
+      "ecosystem": null,
+      "specification": "集成程序创建两个FJ线程并将Xpress主求解器线程数设为1；基线将Xpress线程数设为1。",
+      "basis": "declared",
+      "applicability": "所选XPR和XPR+FJ运行的单进程线程配置；不据此推定可并发任务数或资源峰值。",
+      "source_ids": ["s7", "s8"],
+      "evidence": [{
+        "evidence_id": "ev11",
+        "location": "xpress_fj.cc:26,400-468,599; benchmark/baseline/xpress_baseline.cc:137-140",
+        "summary": "源码中的线程常量、创建循环及XPRS_THREADS设置支持所述线程配置。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    }
+  ],
+  "setup_instructions": [
+    {
+      "instruction_id": "i1",
+      "recipe_id": "readme-build",
+      "description": "在设置XPRESSDIR且已安装Xpress后构建集成程序。",
+      "command": "make",
+      "working_directory": ".",
+      "order": 1,
+      "applicability": "README中的Xpress+FJ构建说明；仅生成集成程序目标。",
+      "source_ids": ["s1"],
+      "evidence": [{
+        "evidence_id": "ev12",
+        "location": "README.md:11-19",
+        "summary": "README给出Xpress与XPRESSDIR前提、根目录make命令及预期xpress_fj目标。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    },
+    {
+      "instruction_id": "i2",
+      "recipe_id": "script-build",
+      "description": "完整benchmark脚本先构建集成程序。",
+      "command": "make",
+      "working_directory": ".",
+      "order": 1,
+      "applicability": "run_benchmark.sh的构建前段；其后运行循环包含所选范围以外的600秒任务。",
+      "source_ids": ["s4"],
+      "evidence": [{
+        "evidence_id": "ev13",
+        "location": "run_benchmark.sh:4-5",
+        "summary": "脚本第一个构建命令在仓库根目录执行make。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "instruction_id": "i3",
+      "recipe_id": "script-build",
+      "description": "完整benchmark脚本随后在基线子目录构建xpress_baseline。",
+      "command": "(cd benchmark/baseline && make)",
+      "working_directory": ".",
+      "order": 2,
+      "applicability": "run_benchmark.sh的第二个构建步骤；需要Xpress头文件和库。",
+      "source_ids": ["s4"],
+      "evidence": [{
+        "evidence_id": "ev14",
+        "location": "run_benchmark.sh:7-8; benchmark/baseline/Makefile:1-4",
+        "summary": "脚本在第二步进入基线目录执行make；对应Makefile定义构建目标。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    }
+  ],
+  "issues": [
+    {
+      "issue_id": "q1",
+      "kind": "unresolved_reference",
+      "description": "README指定benchmark/instances/miplib2017benchmark放置240个MPS；实际枚举的快照只有benchmark/instances/.empty，该目标目录和实例文件缺失。",
+      "impact": "无法从本快照确认实例版本、身份和完整性，后续双方案运行的数据前提未确定。",
+      "source_ids": ["s1", "s5"],
+      "requirement_ids": ["r10"],
+      "required_follow_up": "取得实际240个MPS、发布版本、逐文件哈希及与论文实例集合的对应记录。",
+      "evidence": [{
+        "evidence_id": "ev15",
+        "location": "README.md:48-51; benchmark/run.py:153-165; benchmark/instances/.empty",
+        "summary": "文档和运行器引用实例目录；静态目录枚举只发现占位文件。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "issue_id": "q2",
+      "kind": "unresolved_reference",
+      "description": "两份Makefile引用XPRESSDIR下的外部Xpress头文件和库；本次只读快照没有Xpress安装、版本或许可材料，源码中的XPRSinit许可行为也无法静态确认。",
+      "impact": "Xpress依赖的构建、离线初始化、许可并发容量和固定无实时服务约束的兼容性仍未确定。",
+      "source_ids": ["s1", "s2", "s3", "s7", "s8"],
+      "requirement_ids": ["r1", "r2", "r3"],
+      "required_follow_up": "由构建阶段定位实际安装及版本，核对授权范围，并在断网、无登录条件下预检两程序初始化及所需并发容量。",
+      "evidence": [{
+        "evidence_id": "ev16",
+        "location": "README.md:11-13; Makefile:3-5; benchmark/baseline/Makefile:4; xpress_fj.cc:548-556; benchmark/baseline/xpress_baseline.cc:98-106",
+        "summary": "仓库要求外部Xpress安装；两个程序的许可初始化失败路径明确可见，但没有离线可用性的仓库声明。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "issue_id": "q3",
+      "kind": "ambiguous_applicability",
+      "description": "现有run_benchmark.sh同时调度60秒与600秒任务，而所选序列只包含两种60秒方案；因此不能将整个脚本的运行部分直接视为该序列的专用流程。",
+      "impact": "后续运行器和配置需要明确限定所选任务集合；本结果中的脚本构建步骤仍按原始顺序记录。",
+      "source_ids": ["s4"],
+      "requirement_ids": [],
+      "required_follow_up": "在后续实现和验证中固定两种60秒调用，并检查任务集合不包含600秒运行。",
+      "evidence": [{
+        "evidence_id": "ev17",
+        "location": "run_benchmark.sh:11-21",
+        "summary": "脚本的timeout循环包含60和600，且对两种求解器分别调用run.py。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "issue_id": "q4",
+      "kind": "other",
+      "description": "run.py给求解进程额外5秒结束宽限，report.py从所有.sol文件名提取时间并排序，没有按60秒窗口筛除，也没有读取解内容验证可行性。",
+      "impact": "现有报告输出不能单凭静态代码视为可信的60秒首次可行解表；超窗、失败、缺失和无有效解的分类仍需核验。",
+      "source_ids": ["s5", "s6"],
+      "requirement_ids": [],
+      "required_follow_up": "在后续运行和评分阶段建立事件时间边界、状态分类、解文件关联及独立MPS可行性验证，并用实际记录检查。",
+      "evidence": [{
+        "evidence_id": "ev18",
+        "location": "benchmark/run.py:98-121; benchmark/report.py:54-77",
+        "summary": "运行器使用timeout+5秒等待；报告依据.sol文件名的时间和目标值汇总，未作60秒筛选或解内容验证。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "issue_id": "q5",
+      "kind": "missing_declaration",
+      "description": "已检查仓库根目录、benchmark及benchmark/baseline的文件清单和相关入口；未找到独立、无需Xpress许可的MPS解验证器或其变量映射与容差声明。",
+      "impact": "后续无法仅凭本仓库材料确定可信首解验证和300秒离线评分成本。",
+      "source_ids": ["s5", "s6", "s7", "s8"],
+      "requirement_ids": [],
+      "required_follow_up": "由后续评分或任务封装阶段提供独立验证器、映射与容差依据，并测量目标实例上的成本和重复性。",
+      "evidence": [{
+        "evidence_id": "ev19",
+        "location": "benchmark/report.py:54-77; benchmark/baseline/xpress_baseline.cc:36-51; xpress_fj.cc:101-119",
+        "summary": "求解器写出.sol，现有报告只解析文件名；所查入口没有独立MPS约束验证流程。",
+        "basis": "inferred",
+        "source_version": null
+      }]
+    }
+  ],
+  "summary": "已完成本repo约定范围的静态检查：读取README、两份Makefile、总脚本和Python运行与汇总入口，并检查两份C++求解入口、共享头文件及HTML资源引用。仓库声明Linux、XPRESSDIR、Xpress头文件与库、make、C++编译器和Python 3；未在所查范围发现第三方Python依赖清单。Xpress安装及离线许可、240个MPS实例均未随快照提供。现有总脚本含600秒任务，现有报告缺少60秒筛选和独立解验证。此处的complete仅表示本repo相关静态范围已覆盖；依赖解析、构建和实验均未执行。"
+}

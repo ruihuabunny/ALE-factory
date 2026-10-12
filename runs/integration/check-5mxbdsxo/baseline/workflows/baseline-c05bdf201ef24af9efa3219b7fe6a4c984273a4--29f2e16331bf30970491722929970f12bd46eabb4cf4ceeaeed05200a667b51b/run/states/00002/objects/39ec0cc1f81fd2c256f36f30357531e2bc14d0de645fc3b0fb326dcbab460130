@@ -1,0 +1,14 @@
+# Actual setup and rebuild recipe for repos/source
+
+Target repository cwd: `<workspace_ref>/repos/source`. The Python environment is `<workspace_ref>/repos/source/.venv`; use its `bin/python` in later commands. Rebuild at the destination path, as this venv was not tested for relocation.
+
+Observed base runtime: `/usr/bin/python3` 3.12.3 on Linux WSL2 x86_64. The factory shell's `python3` resolved to its separate control venv, so this recipe uses the absolute system interpreter.
+
+1. Ensure repo root `.gitignore` contains `/.venv/` and `/.ale-papers/` and verify actual files with `git check-ignore -v` and `git ls-files`.
+2. From repo root, with `PYTHONHOME`, `PYTHONPATH`, and inherited `VIRTUAL_ENV` removed for the child process, run `/usr/bin/python3 -m venv .venv`. This succeeded locally. Confirm `pyvenv.cfg` has `include-system-site-packages = false`.
+3. Run `.venv/bin/python -m pip --version` and inspect effective pip config. No third party Python packages were installed because the checked benchmark scripts use the standard library.
+4. Run `.venv/bin/python benchmark/run.py --help` and AST parse of `benchmark/run.py` and `benchmark/report.py`. These limited checks passed locally.
+5. To build both C++ solvers, obtain an authorized, compatible Xpress installation and offline-capable license, set `XPRESSDIR` for each child process to its verified installation path, then run `make` in repo root and `make` in `benchmark/baseline`. Both make commands failed locally with `xprs.h: No such file or directory` while `XPRESSDIR` was unset. Do not infer license validity from compilation.
+6. Before the selected 60 second paired experiment, obtain and verify the 240 MPS files and an approved, offline solution verifier; perform actual Xpress initialization, license concurrency, CPU/memory/disk, and stage budget checks. The source script also schedules 600 second runs, so its whole run sequence is outside the selected scope.
+
+This records an actual partial setup and a future rebuild procedure; no clean state rebuild or solver run was performed. Software versions and full Python package observations are in `environment_manifest.json`. No credentials are stored here.

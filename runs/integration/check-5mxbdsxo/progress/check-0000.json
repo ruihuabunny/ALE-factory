@@ -1,0 +1,9 @@
+{
+  "status": "running",
+  "started_at": "2026-10-12T09:37:02.804027+00:00",
+  "check_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo",
+  "errors": [],
+  "incomplete": [],
+  "baseline_checks": [],
+  "elapsed_seconds": 2.03159997909097e-05
+}

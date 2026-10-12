@@ -1,0 +1,32 @@
+{
+  "id_namespace": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0003:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0003/worker/request.json",
+    "sha256": "6b8151eb18a3c4bdc4d4068be7b520b69fda9f099db8dabd431ce94df039ed1c"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0003/worker/output.json",
+    "sha256": "040939d29beca5a7b045b980d8cd4883b28d551b47da24e6b648287eeb26d434"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+    "plan_id": "plan-7e6389ffb6844be6a9b5d4f758652070",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": []
+  },
+  "summary": "采用 worker:0002 的固定 QP 完整序列并作 workflow 级修订；唯一 all 组要求该序列完成两个目标。m4 的 c_paper/c_docs 是 m3 启动前检查，c_claim 在 m3 依据实际结果判断。可选 q 探针未替代基础实例。正式版正文、组件覆盖、许可决定、答案隔离、依赖及目标 CPU 评分和资源证据仍缺失，相关问题均保持 open。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0003/worker/validation.json",
+    "sha256": "6317ed13aded07e48c22c354135f0253f888b9a103fd0f65f6c93e9455746e43"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0003"
+}

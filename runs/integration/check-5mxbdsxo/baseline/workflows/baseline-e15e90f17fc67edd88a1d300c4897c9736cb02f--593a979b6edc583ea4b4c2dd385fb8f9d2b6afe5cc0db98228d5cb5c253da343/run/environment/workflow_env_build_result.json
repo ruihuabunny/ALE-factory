@@ -1,0 +1,501 @@
+{
+  "schema_version": "0.3",
+  "input_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:workflow-build-input",
+  "build_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:workflow-build",
+  "inspection_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/environment/workflow_env_inspection_result.json",
+    "sha256": "e41ae40a88664517ac55b493d0a5a7a901fa2b9079aaebdfea15606f12b35a8c"
+  },
+  "workflow": {
+    "workflow_id": "workflow_3",
+    "definition_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2/workflow.json",
+      "sha256": "73be0135390876f174ad0bb20781fdf95e10dd57d43663044cc5fa973752ad9e"
+    },
+    "paper_ids": [
+      "paper_1"
+    ]
+  },
+  "workspace": {
+    "workspace_id": "manual-e15e90f17fc67edd88a1d300c4897c97",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e15e90f17fc67edd88a1d300c4897c97",
+    "workflow": {
+      "workflow_id": "workflow_3",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2/workflow.json",
+        "sha256": "73be0135390876f174ad0bb20781fdf95e10dd57d43663044cc5fa973752ad9e"
+      },
+      "paper_ids": [
+        "paper_1"
+      ]
+    },
+    "repositories": [
+      {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      }
+    ],
+    "parent_state_ref": null
+  },
+  "input_state_ref": {
+    "workspace_id": "manual-e15e90f17fc67edd88a1d300c4897c97",
+    "state_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:state:1",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/states/00001/workspace_state_manifest.json",
+    "manifest_sha256": "c49a3aa2571ba23e8c8d4272f529ad2d2e6dd4d5135c91838abff4af2a49bc0b"
+  },
+  "output_state_ref": {
+    "workspace_id": "manual-e15e90f17fc67edd88a1d300c4897c97",
+    "state_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "14f06d572fc73d00b77a704e99a9872538c673a3a85127525b873f591f3e2b79"
+  },
+  "sequence_ids": [
+    "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq"
+  ],
+  "repositories": [
+    {
+      "source_id": "github:69313892",
+      "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+      "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+      "repo_id": "source",
+      "repo_path": "repos/source",
+      "paper_ids": [
+        "paper_1"
+      ]
+    }
+  ],
+  "sequence_repository_bindings": [
+    {
+      "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+      "repositories": [
+        {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        }
+      ]
+    }
+  ],
+  "builds": [
+    {
+      "build_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/environment/repo-0001/env_build_result.json",
+        "sha256": "2c812ddbf4f4138fda62bfbf74dc2990fe9fa0d4e75312c411dba5c7a648adda"
+      },
+      "result": {
+        "schema_version": "0.3",
+        "input_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:build-input:1",
+        "build_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:build:1",
+        "inspection_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/environment/repo-0001/inspection_result.json",
+          "sha256": "9e1c765edd9d5ce0151accaede9ef0b50d2056616f1f422c87d8425a1075630a"
+        },
+        "scope": {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ],
+          "workflow": {
+            "workflow_id": "workflow_3",
+            "definition_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2/workflow.json",
+              "sha256": "73be0135390876f174ad0bb20781fdf95e10dd57d43663044cc5fa973752ad9e"
+            },
+            "paper_ids": [
+              "paper_1"
+            ]
+          },
+          "sequence_ids": [
+            "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq"
+          ],
+          "inspection_scope": "Verify this fixed workflow's repo-local runtime, dependencies and executable entrypoints."
+        },
+        "workspace": {
+          "workspace_id": "manual-e15e90f17fc67edd88a1d300c4897c97",
+          "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e15e90f17fc67edd88a1d300c4897c97",
+          "workflow": {
+            "workflow_id": "workflow_3",
+            "definition_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2/workflow.json",
+              "sha256": "73be0135390876f174ad0bb20781fdf95e10dd57d43663044cc5fa973752ad9e"
+            },
+            "paper_ids": [
+              "paper_1"
+            ]
+          },
+          "repositories": [
+            {
+              "source_id": "github:69313892",
+              "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+              "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+              "repo_id": "source",
+              "repo_path": "repos/source",
+              "paper_ids": [
+                "paper_1"
+              ]
+            }
+          ],
+          "parent_state_ref": null
+        },
+        "input_state_ref": {
+          "workspace_state_ref": {
+            "workspace_id": "manual-e15e90f17fc67edd88a1d300c4897c97",
+            "state_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:state:1",
+            "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/states/00001/workspace_state_manifest.json",
+            "manifest_sha256": "c49a3aa2571ba23e8c8d4272f529ad2d2e6dd4d5135c91838abff4af2a49bc0b"
+          },
+          "repo_id": "source"
+        },
+        "output_state_ref": null,
+        "execution_status": "blocked",
+        "execution_log_ref": null,
+        "selected_recipe_ids": [],
+        "environment": null,
+        "checks": [
+          {
+            "check_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check1",
+            "kind": "runtime",
+            "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+            "requirement_ids": [],
+            "required_for_readiness": true,
+            "checked_state_ref": null,
+            "result": {
+              "status": "unknown",
+              "scope": "本 repo 的隔离解释器及选中序列所需 OSQP 运行环境",
+              "reason": "已核对新建 venv 的解释器位于 repos/source/.venv，sys.prefix 与 sys.base_prefix 不同且未启用系统 site-packages；OSQP C 库与跨求解器运行环境尚未构建或验证。检查时没有整体状态引用。",
+              "evidence": [
+                {
+                  "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e1",
+                  "location": "repos/source/.venv/pyvenv.cfg; repos/source/.ale-build-records/build-1-environment-manifest.json",
+                  "summary": "目标解释器实测为 Python 3.12.3，独立 venv；本地环境清单记录了采集范围和缺口。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得 CMake 与 QDLDL 后构建并验证 OSQP C 库。",
+                "绑定独立基准仓库后验证其实际运行环境。"
+              ]
+            }
+          },
+          {
+            "check_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check2",
+            "kind": "dependency",
+            "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+            "requirement_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:inspect:r1",
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:inspect:r4"
+            ],
+            "required_for_readiness": true,
+            "checked_state_ref": null,
+            "result": {
+              "status": "fail",
+              "scope": "默认 builtin CPU C 构建所需的 CMake 与 QDLDL",
+              "reason": "本机与目标 venv 均无 CMake。通过目标 venv 的 pip 安装 CMake 时 DNS 解析失败，命令退出 1；源码树也未包含声明所需的 QDLDL 核心源码。QDLDL 的远端获取未执行。",
+              "evidence": [
+                {
+                  "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e2",
+                  "location": "CMakeLists.txt:1; algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20; 本次 CLI 的 cmake 查询与 pip 安装输出",
+                  "summary": "源码声明 CMake 和 QDLDL v0.1.8；实际 CMake 缺失，目标 venv 的 pip 获取尝试因 DNS 错误失败。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "提供获准的 CMake >=3.18 与固定 QDLDL v0.1.8 内容。",
+                "重新配置、编译并核对依赖来源与实装版本。"
+              ]
+            }
+          },
+          {
+            "check_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check3",
+            "kind": "entrypoint",
+            "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+            "requirement_ids": [],
+            "required_for_readiness": true,
+            "checked_state_ref": null,
+            "result": {
+              "status": "fail",
+              "scope": "选中跨求解器比较的执行入口及本 repo 的 C demo",
+              "reason": "README 将数值基准指向独立仓库，但该仓库没有作为本次固定 repo 登记；本 repo 未构建，因此也没有可执行的 C demo。没有可核验的目标实验入口。",
+              "evidence": [
+                {
+                  "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e3",
+                  "location": "repos/source/README.md:40-41; repos/source/.ale-build-records/build-1-environment-manifest.json",
+                  "summary": "README 指向 osqp_benchmarks；本次工作区登记仅包含 source，实际 OSQP 构建未完成。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "由调用方固定并独立检查 osqp_benchmarks 的论文对应版本、入口及依赖。",
+                "完成本 repo C 构建后核验 demo 入口。"
+              ]
+            }
+          },
+          {
+            "check_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check4",
+            "kind": "smoke_test",
+            "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+            "requirement_ids": [],
+            "required_for_readiness": true,
+            "checked_state_ref": null,
+            "result": {
+              "status": "unknown",
+              "scope": "选中序列的 CPU 求解器最小启动与求解检查",
+              "reason": "C 库、demo 和跨求解器入口均未准备完成，未运行 OSQP 求解 smoke test。",
+              "evidence": [],
+              "pending_checks": [
+                "构建固定 OSQP 后，以已记录入口运行有界小型 QP smoke test。",
+                "取得固定基准后检查其入口和 CPU 离线执行。"
+              ]
+            }
+          },
+          {
+            "check_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check5",
+            "kind": "other",
+            "sequence_id": null,
+            "requirement_ids": [],
+            "required_for_readiness": false,
+            "checked_state_ref": null,
+            "result": {
+              "status": "pass",
+              "scope": "当前 repo 的 venv 与论文目录 Git 忽略和未跟踪核验",
+              "reason": "git check-ignore 命中精确的 /.venv/ 与 /.ale-papers/ 规则，代表性 pyvenv.cfg 也被忽略；git ls-files 对两目录均无已跟踪文件。论文目录内未发现 PDF。此结论仅覆盖本次实际 Git 检查。",
+              "evidence": [
+                {
+                  "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e4",
+                  "location": "repos/source/.gitignore:174,227; 本次 git check-ignore、git ls-files 与终态 status 输出",
+                  "summary": "精确忽略规则生效，两个目录没有已跟踪文件；/.ale-papers/ 规则在输入状态中已存在。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          }
+        ],
+        "readiness": [
+          {
+            "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+            "status": "not_ready",
+            "check_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check1",
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check2",
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check3",
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check4",
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check5"
+            ],
+            "reason": "当前 repo 的必要 CMake 依赖与跨求解器入口明确缺失，smoke test 未运行。虽已建立隔离 venv，仍未获得 runtime 绑定的环境身份、终态整体状态或固定执行日志；此结论仅涉及本 repo。"
+          }
+        ],
+        "changes": [
+          {
+            "change_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:change1",
+            "kind": "build_configuration",
+            "description": "在 repo 根 .gitignore 增加精确的 /.venv/，用于排除本次创建的独立实验环境；输入状态已有的论文目录规则予以保留。",
+            "affected_paths": [
+              "repos/source/.gitignore"
+            ],
+            "patch_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e15e90f17fc67edd88a1d300c4897c97/repos/source/.ale-build-records/build-1-gitignore.patch",
+              "sha256": "53eeffc89bbc5eec958d53fbacdbb58c62a1a2baed3804d594dd9edc62916bff"
+            },
+            "method_impact": "none_identified",
+            "impact_reason": "变更仅影响 Git 对本地 venv 的跟踪方式；尚未构建或验证科学实验，后续仍需按固定 baseline 核验实际版本与结果。",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e5",
+                "location": "repos/source/.gitignore:174; repos/source/.ale-build-records/build-1-gitignore.patch",
+                "summary": "相对输入状态的固定补丁仅增加 /.venv/；git check-ignore 对 venv 及 pyvenv.cfg 命中该规则。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          }
+        ],
+        "issues": [
+          {
+            "issue_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:issue1",
+            "inspection_issue_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:inspect:issue1"
+            ],
+            "status": "open",
+            "description": "默认 builtin CPU 后端所需 QDLDL v0.1.8 核心源码未在当前 repo 中找到；配置和编译未完成。",
+            "check_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check2"
+            ],
+            "disposition": "提供并核对固定 QDLDL 内容及获准的获取方式，再完成 CMake 配置与构建；目前没有关闭证据。",
+            "next_stage": "env_building_and_baseline_reproduction",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e6",
+                "location": "repos/source/algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20; inspection_result.json#/issues/0",
+                "summary": "配置声明外部 QDLDL v0.1.8；本次未取得其核心源码。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:issue2",
+            "inspection_issue_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:inspect:issue2"
+            ],
+            "status": "open",
+            "description": "选中实验的跨求解器基准位于独立仓库，其论文对应固定版本、入口和依赖没有绑定到本次 workspace。",
+            "check_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check3"
+            ],
+            "disposition": "由调用方固定独立基准仓库的来源身份并单独 inspection/build，核对入口、适配器和结果；本 repo 的 venv 不包含该仓库环境。",
+            "next_stage": "reproducibility_analysis",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e7",
+                "location": "repos/source/README.md:40-41; inspection_result.json#/issues/1",
+                "summary": "README 将数值基准指向 osqp_benchmarks；本次固定登记仅有 source repo。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:issue3",
+            "inspection_issue_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:inspect:issue3"
+            ],
+            "status": "open",
+            "description": "独立基准尚未绑定，无法判断其使用本固定 C 源码、何种 Python 绑定或何种 OSQP 版本。",
+            "check_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check3"
+            ],
+            "disposition": "核对固定基准的实际 import、链接及版本映射后再选择对应依赖；本次未安装未固定版本的 osqp Python 包。",
+            "next_stage": "reproducibility_analysis",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e8",
+                "location": "repos/source/docs/get_started/python.rst:4-37; inspection_result.json#/issues/2",
+                "summary": "Python 安装文档没有将发行包版本绑定到本次固定 C 源码提交。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:issue4",
+            "inspection_issue_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:inspect:issue4"
+            ],
+            "status": "open",
+            "description": "z 投影文档与实现的差异仍在；正式版算法及论文基准所用版本尚未核对。",
+            "check_ids": [],
+            "disposition": "后续对照正式版公式、固定基准版本和源码实际行为。此问题未进行环境构建范围内的科学方法修复；关闭需正式版与版本映射证据。",
+            "next_stage": "reproducibility_analysis",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e9",
+                "location": "repos/source/docs/solver/index.rst:25-35; repos/source/src/auxil.c:186-229; inspection_result.json#/issues/3",
+                "summary": "固定 inspection 已定位文档与 update_z 的差异；本次没有取得关闭所需的论文版本材料。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:issue5",
+            "inspection_issue_ids": [],
+            "status": "open",
+            "description": "本机无 CMake；目标 venv 的 CMake 安装尝试因 DNS 解析失败，默认 C 构建无法继续。",
+            "check_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check2"
+            ],
+            "disposition": "由后续构建提供获准且满足版本约束的 CMake 安装物或可用获取途径，再复核目标环境与构建；没有重复同一失败请求。",
+            "next_stage": "env_building_and_baseline_reproduction",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e10",
+                "location": "本次 CLI 的 cmake --version 与目标 venv pip install 输出; repos/source/.ale-build-records/build-1-rebuild.md",
+                "summary": "cmake 命令不存在；pip 因 DNS 解析错误退出 1，未安装 CMake。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:issue6",
+            "inspection_issue_ids": [],
+            "status": "open",
+            "description": "本次未提供可调用的整体状态采集、固定命令日志及环境身份绑定接口；虽保存了本地环境清单、重建说明和补丁，仍无可引用的终态 WorkspaceStateRef、执行日志或 BuiltEnvironment 身份。",
+            "check_ids": [
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check1",
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check2",
+              "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:check3"
+            ],
+            "disposition": "stage/runtime 在 writer 退出后采集整个共享 workspace，保存实际命令轨迹并绑定环境身份；核对本地清单与终态后再判断检查适用性。此前各 checked_state_ref 保持 null。",
+            "next_stage": "env_building_and_baseline_reproduction",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e11",
+                "location": "runtime_context.stage_recording_boundary; repos/source/.ale-build-records/build-1-environment-manifest.json; repos/source/.ale-build-records/build-1-rebuild.md",
+                "summary": "输入明确说明未提供时须保留 null；本地清单和重建说明已保存，但不构成 runtime 绑定的状态或命令收据。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:issue7",
+            "inspection_issue_ids": [],
+            "status": "open",
+            "description": "paper_1 的 stage 材料仍为 needs_resolution，当前论文目录没有可核对的 PDF；正式版实验正文未形成环境准备输入。",
+            "check_ids": [],
+            "disposition": "由材料负责阶段取得并核对正式版正文、版本、摘要及用途，再按固定计划处理来源前置条件；本次未用其他论文版本代替。",
+            "next_stage": "reproducibility_analysis",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:environment:1:build:e12",
+                "location": "runtime_context.paper_materials[0]; repos/source/.ale-papers/",
+                "summary": "绑定材料状态为 needs_resolution、local_path 为 null；本次论文目录检查未发现文件。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          }
+        ],
+        "summary": "已在 repos/source 建立隔离 Python 3.12.3 venv、核验 Git 忽略并保存本地环境清单、重建说明和精确补丁。CMake 缺失且目标 venv 的安装请求因 DNS 失败；QDLDL 与独立跨求解器基准也未就绪，故本 repo 对选中序列为 not_ready。未提供终态状态、固定命令日志或环境身份绑定接口，相应引用保持 null。"
+      }
+    }
+  ],
+  "readiness": [
+    {
+      "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+      "status": "not_ready",
+      "repository_build_ids": [
+        "reproduction-e15e90f17fc67edd88a1d300c4897c9736cb02f0dbc7a11c1f26f8ad33cac5f2:build:1"
+      ],
+      "missing_repositories": [],
+      "reason": "Required repo coverage 1/1; all current repo judgments are retained."
+    }
+  ],
+  "execution_status": "blocked",
+  "execution_log_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/environment/execution_index.json",
+    "sha256": "b0595d481bd082846db32a65a760a44b28c4e1089fa39688883f8c75780eba31"
+  },
+  "summary": "Recorded 1/1 independent repo environments; no shared dependency installation or scientific reproduction verdict."
+}

@@ -1,0 +1,11 @@
+# Partial environment rebuild recipe
+
+Target: workspace `manual-c4f88806f7b46ab4715ff152417b381a`, repo `repos/source`; run from the registered repo root. Use a fresh checkout of the fixed source commit and its actual workspace binding. A venv cannot be moved between workspace paths.
+
+1. Ensure the repo root `.gitignore` contains `/.venv/` and `/.ale-papers/`; verify with `git check-ignore -v` and `git ls-files`.
+2. Run `/usr/bin/python3 -m venv .venv` (observed base Python 3.12.3); verify `.venv/bin/python` has `sys.prefix != sys.base_prefix` and `pyvenv.cfg` has `include-system-site-packages = false`.
+3. Run `.venv/bin/python -m pip --version` (observed pip 24.0).
+4. Attempted `.venv/bin/python -m pip install --no-input --timeout 10 --retries 1 'cmake>=3.21,<4'`; this failed due to index DNS resolution. It is not a successful rebuild step. Obtain an authorized fixed CMake package or system tool, then verify its version.
+5. Obtain and verify authorized QDLDL v0.1.8 source for the declared FetchContent revision. Configure the repo's builtin CPU backend using the declared Unix Makefiles recipe, build the C demo, and run a bounded QP smoke check. These steps were not reached.
+
+Use the registered repo cwd and explicit `.venv/bin/python` for subsequent Python commands. Clean environment variables `PYTHONHOME`, `PYTHONPATH`, `PIP_PREFIX`, `PIP_TARGET`, and `VIRTUAL_ENV` per process as appropriate. No clean rebuild validation was performed.

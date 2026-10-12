@@ -1,0 +1,2408 @@
+{
+  "schema_version": "0.3",
+  "input_id": "baseline-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb",
+  "reproduction_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb",
+  "context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+    "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+  },
+  "env_build_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+    "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+  },
+  "attempt_index_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/registry/history/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.json",
+    "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "source_attempt_refs": [],
+  "workspace": {
+    "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-c4f88806f7b46ab4715ff152417b381a",
+    "workflow": {
+      "workflow_id": "workflow_3",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/handoffs/c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb/workflow.json",
+        "sha256": "73be0135390876f174ad0bb20781fdf95e10dd57d43663044cc5fa973752ad9e"
+      },
+      "paper_ids": [
+        "paper_1"
+      ]
+    },
+    "repositories": [
+      {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      }
+    ],
+    "parent_state_ref": null
+  },
+  "input_state_ref": {
+    "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+    "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+  },
+  "output_state_ref": {
+    "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+    "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+  },
+  "repository_states": [
+    {
+      "repository": {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      },
+      "input_state_ref": {
+        "workspace_state_ref": {
+          "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+          "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+          "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+        },
+        "repo_id": "source"
+      },
+      "output_state_ref": {
+        "workspace_state_ref": {
+          "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+          "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+          "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+        },
+        "repo_id": "source"
+      },
+      "environment": null,
+      "capture_gaps": [
+        "取得交付状态引用后复核入口身份及此检查的适用性。",
+        "取得获准的 CMake 和 QDLDL 固定内容，实际配置并核对解析版本。",
+        "用固定依赖实际配置并编译库及 C demo，保存完整输出。",
+        "构建并定位本地 OSQP 入口；另由调用方绑定独立基准版本与入口。",
+        "构建完成后以明确的小型 QP 运行，并记录输入、状态、输出和限制。",
+        "由材料负责阶段绑定正式版正文、固定基准和三类数据的版本、内容与用途，再核对实际访问。",
+        "由 stage 采集终态后核对忽略目录内必要记录的保留范围。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c02: 系统中未找到 CMake；向当前 repo 的 venv 安装兼容 CMake 的尝试因包索引域名解析失败而退出码为 1。QDLDL v0.1.8 的固定内容亦未取得，尚未运行 FetchContent 配置。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c03: CMake 与外部 QDLDL 尚不可用，未执行配置或编译；GCC 存在不能证明 OSQP 可编译。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c04: 本地 C demo 未构建；独立 osqp_benchmarks 的固定提交及比较入口未绑定。已核对的 venv Python 入口只证明该解释器可启动。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c05: 没有可运行的本地 C demo 或经固定的跨求解器入口，未执行求解 smoke test。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c06: runtime_context 将 paper_1 标记为 needs_resolution，当前论文目录中未观察到文件；固定基准及三类数据的身份与内容没有绑定。本轮没有据此生成替代数据。",
+        "必要的 CMake 当前不可用，目标 venv 安装尝试因包索引 DNS 失败；OSQP 编译、实际入口和 smoke test 未完成。固定基准及数据仍待绑定，且 runtime 未提供本次整体 output_state_ref 或 environment_id。已验证的 venv 和 Git 忽略规则仅覆盖部分基础能力。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue01: 独立 osqp_benchmarks 的论文对应固定版本、依赖和比较入口未绑定，阻止核验本序列的完整入口。 需由调用方登记并单独检查该仓库的固定版本、入口及与本 OSQP 提交的关系；当前本 repo 的 demo 不能关闭此问题。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue02: QDLDL v0.1.8 固定源码未预置或解析，默认 builtin 后端的离线构建未验证。 取得获准的固定 QDLDL 内容后核对 revision、FetchContent 解析及实际编译，方可关闭。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue03: 可选 OSQP 单元测试的 numpy、scipy、Catch2 与配置期 Python import 未执行核验。 本轮未选择可选单元测试方案。若后续将其列为必要能力，须单独解析这些依赖并运行配置与测试；责任归属届时按任务范围确定。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue04: z 投影的文档与实现冲突仍在；正式版公式和论文基准实际使用的 OSQP 版本未核对。 保留现有代码行为和原冲突；待取得正式版与固定基准后进行公式、版本和调用设置对照。本轮未获授权改变算法。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue05: 可写仓库 HEAD 与固定来源 SHA 一致，但只读 snapshot 目录缺少 Git 元数据，尚不能独立证明 snapshot 字节与该提交对应。 由持有 snapshot 生成记录的 stage/runtime 核对内容绑定；当前 HEAD 检查只覆盖可写仓库。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue06: CMake 不可用；向 repo 专属 venv 安装时包索引 DNS 解析失败，OSQP 源码构建未开始。 预置获准且版本兼容的 CMake 工具，并核对目标入口；随后结合固定 QDLDL 执行源码配置和编译。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue07: 本次没有可调用的整体 workspace 终态采集接口或 runtime 分配的 environment_id；局部日志和清单已保存，但不能充当 WorkspaceStateRef。 stage/runtime 应在本轮写入进程结束后采集整个已登记 workspace，绑定当前 repo 的终态、环境身份及材料范围，并复核检查适用性。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue08: paper_1 正式版材料仍为 needs_resolution，且比较基准与三类数据未固定；这些是本序列后续准备的前置缺口。 材料负责阶段须固定正文、基准和数据的内容、身份与用途，再进行实际访问检查；本轮未以其他版本或合成数据代替。",
+        "The repository environment build did not capture an environment.",
+        "The repository environment build did not capture an output state.",
+        "Current repository environment is unavailable or was not observed."
+      ]
+    }
+  ],
+  "execution_status": "blocked",
+  "stop_reason": "Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。",
+  "execution_log_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00013-execution-index.json",
+    "sha256": "f7e3e7d059eda4eb477c58d32c6379b2ebde4ad0b14066be2cb3826a7ad6c55e"
+  },
+  "artifacts": [],
+  "milestone_executions": [
+    {
+      "execution_id": "execution_b568cc6d5956cf01a96817d125e1858d6819c219223235530c0a0c05984d47b6",
+      "milestone_ref": {
+        "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+        "milestone_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:m_sources"
+      },
+      "attempt_index": null,
+      "execution_status": "not_run",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "No worker was started before stage termination."
+    },
+    {
+      "execution_id": "execution_427269401c0ad51060aee753486ac4c86e57b219118235d6dcad1abd752d9525",
+      "milestone_ref": {
+        "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+        "milestone_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:m_prepare"
+      },
+      "attempt_index": null,
+      "execution_status": "not_run",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "No worker was started before stage termination."
+    },
+    {
+      "execution_id": "execution_2de8e4a4f95af40755ca58a894a3d21826c0a74ecb5b25bd3a8a08affff37290",
+      "milestone_ref": {
+        "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+        "milestone_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:m_compare"
+      },
+      "attempt_index": null,
+      "execution_status": "not_run",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "No worker was started before stage termination."
+    }
+  ],
+  "criterion_evaluations": [],
+  "sequences": [
+    {
+      "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+      "selected_execution_ids": [
+        "execution_b568cc6d5956cf01a96817d125e1858d6819c219223235530c0a0c05984d47b6",
+        "execution_427269401c0ad51060aee753486ac4c86e57b219118235d6dcad1abd752d9525",
+        "execution_2de8e4a4f95af40755ca58a894a3d21826c0a74ecb5b25bd3a8a08affff37290"
+      ],
+      "reference_artifact_instance_ids": [],
+      "reference_criteria_refs": [
+        "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:c_chain",
+        "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:c_claim"
+      ],
+      "evaluation_ids": [],
+      "reproduction": {
+        "status": "unknown",
+        "scope": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+        "reason": "Final acceptance and cross-record applicability were not established by finalisation. Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。",
+        "evidence": [],
+        "unmet_requirements": [
+          "Final acceptance and cross-record applicability were not established by finalisation. Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。"
+        ]
+      },
+      "completion": {
+        "status": "unknown",
+        "scope": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+        "reason": "Final acceptance and cross-record applicability were not established by finalisation. Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。",
+        "evidence": [],
+        "unmet_requirements": [
+          "Final acceptance and cross-record applicability were not established by finalisation. Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。"
+        ]
+      }
+    }
+  ],
+  "checkers": [],
+  "changes": [],
+  "issues": [
+    {
+      "issue_id": "issue_6b1fee67e12b556bc5f0677bfddb29c430ac4069f73064f979ed1c5cd4ce9f4c",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_48e7a61680d1ce9cbffc1698bba59c134de007ba08de0168fe1b2041aa6d7ab8",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_c51707cc8255d743555781590fb87acdce9e36376b0baea49560faed5fa11e32",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_08fdd9ac9e4489e6f5c02ac5b9db6e059c560f6c290777c5559efae36a41d5ff",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/3"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_b3547242dc285095bab2066788305734ff39c24245064f14f1e43d84464159c1",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/4"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_e0fba5af2eb31e67b177fe3cbef10c57796eb83d57e710878927318e6a1544ee",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/5"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_432dca8ff2267d8104da7539ed3f8f0b1deb64220aba331010cf50a801807fdc",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/6"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_681a0bc0ec55a1a5e8884e286211c8ccdf686da2ef4e5816dd2ba9ff3aa9ac92",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/7"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_9c286393261e68596bb514ad73c3ac9d1be0daebd09ecadd49430b812fc3e905",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/8"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_8457c5624157c5bde38b051dcd741b04cc8226987223ef9df18d9b3b9abcd2ca",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/9"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_3c2e52aea8060282999079f49eaea800abb9d210a2be5c429e2f905dc4c9778c",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/10"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_c3ec2b53dcd1024894209150ae3f706f4a07257ecd65f214f2c02a7770594a18",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "Stage ended with blocked; current planning has not been released as complete.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_6e045e28c994a27421177af7504b1d38c666bc1b042528376e1e77d249f923f0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "Upstream paper material 'paper_1' has status='needs_resolution'; see its preserved error/pending_checks.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_5ff87390af2db8586af90a80788891a095e90aa43934e27006cc2771aa14446d",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.issue_resolutions[0]: Closure conditions must be checked before the blocked milestone starts.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_421a8a9084aedbefae4012c634c6f15307eb346349d026e99b0b6780c33aa0b6",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/3"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.issue_resolutions[1]: Closure conditions must be checked before the blocked milestone starts.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_e5116505a1f38f812ac55ac0a61b9d6c686e599ed7ea7f14abd77a103482cf9d",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/4"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.issue_resolutions[2]: Closure conditions must be checked before the blocked milestone starts.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_d8ba728a2690fe245e6b2945f29e806a2cd2ac556b30d400eda24479b6e4abd4",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/5"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_c03c15fc14293cc1a6a03de978241a951032a5ce7dea38c47396f20af9e05e71",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/6"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.issue_resolutions[4]: Closure conditions must be checked before the blocked milestone starts.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_36cc8d89ecc814d46c8cad5d71fcf0553df525b5aaad460cb64469035d5191e7",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/7"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.issue_resolutions[5]: Closure conditions must be checked before the blocked milestone starts.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_ede949007dfaafdd25c33473b41a9c43a1435f2450d4d6d985d01aac3e972d58",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/8"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.artifacts[2]: Provided artifact has no source locator.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_691418a544ab5ef7f58d04d10efb71c9c04174907f6865c733e76b9819c24171",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/9"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.artifacts[4]: Provided artifact has no source locator.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_777f222006d71f1e95fdfb38bf54c2ad830da10b707ee94c1e3c4eebc06e33a7",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/10"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.artifacts[5]: Provided artifact has no source locator.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_fe756bc1c0c96f05c27295b2914040289cc89b10d697f7e1a71eb25d34a66cbd",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/11"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.artifacts[6]: Provided artifact has no source locator.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_4fa6032f916bef9e13e8b65c51593fc794c80d0670e4de1ad4e3809e8adff043",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/12"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.artifacts[7]: Provided artifact has no source locator.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_b6d203669001567fd3f139cfe18fface7e9c5b709563e20bd4c7823bcdd5eff1",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/13"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.protocols[0]: Requirement 'exec_solver_credentials' conflicts with a fixed constraint.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_8dfc627e0a3f76ef31cbd42285b86625d8a4bf29f33814bf7d98f71184c17e0c",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/14"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.protocols[0]: Requirement 'exec_runtime_service' conflicts with a fixed constraint.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_86c978851fc04da43d78f8e6bc0acbc0690730f3929bfe9c4135bd0f3db0bd53",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/15"
+        }
+      ],
+      "status": "unknown",
+      "description": "plan.protocols[0]: Requirement 'exec_grading_runtime' conflicts with a fixed constraint.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_660c9aecaa4a5a792f1ac12b905dbc35a4a3def678a0970a6f36b7e8bf61bf2f",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "取得并核对正式版可读正文、论文对应固定基准提交及结果；登记三类数据身份、版本、转换和用途，处置新增材料的许可 review；未通过 c_sources 时 m_prepare 保持阻塞。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_86cf454166dc0416234642346853775520377545676d521c0e72abbfa0aa7f1f",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "固定 agent 可读清单并实测参考实现、原始答案与隐藏评分材料的隔离；未通过 c_isolation 时 m_prepare 保持阻塞。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_995acf4a5a26fc98c4bddc2fef4e84029a5fc29cecb4307976ae7e60c7bd7f08",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "逐问题集核实全部必要求解器与适配器在实验及评分期的 CPU、合法离线、无登录、无实时服务条件；不满足时 m_prepare、m_compare 及评分保持阻塞，不删除固定比较对象。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_953d4173bc379fa0116a56cd8bce95a860bd1791ca4327d28103d8a8e6f13855",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/3"
+        }
+      ],
+      "status": "unknown",
+      "description": "在获准的后续执行中测量 setup、experiment、grading 的资源与调度，并核验评分稳定性及 300 秒预算；未知资源界不能视为可行。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_0c68785ff9afa4b94f2d2ecb9d609b89f473563ceb8aabddf939b6858da9efa9",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/4"
+        }
+      ],
+      "status": "unknown",
+      "description": "核对正式版算法与论文时期 OSQP 版本，保留并处置已确认的 z 投影文档与实现冲突。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_fdeecc52306135e09cf0786da99792bb5969b44f41a652be7c741cc74f561190",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "独立 osqp_benchmarks 的论文对应固定版本、依赖和比较入口未绑定，阻止核验本序列的完整入口。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_7599211986c6d6a32af0b0b78e7c9a84f39346e0c6f2b8629cd0d3ca86380640",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "QDLDL v0.1.8 固定源码未预置或解析，默认 builtin 后端的离线构建未验证。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_89dee965ddf48efd77b025dce7fecdc1c4169fd6e337c8dd6659f3ec49c8fa91",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "可选 OSQP 单元测试的 numpy、scipy、Catch2 与配置期 Python import 未执行核验。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_0bb6622f600bb0ebe57f281305a2d5d865b87c63194b43c7f61d65e3447f47d9",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/3"
+        }
+      ],
+      "status": "unknown",
+      "description": "z 投影的文档与实现冲突仍在；正式版公式和论文基准实际使用的 OSQP 版本未核对。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_edb9c7eab142ae2a5890781c9fbc55eb1ee67d2d284c133a65d9bc9c13a21683",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/4"
+        }
+      ],
+      "status": "unknown",
+      "description": "可写仓库 HEAD 与固定来源 SHA 一致，但只读 snapshot 目录缺少 Git 元数据，尚不能独立证明 snapshot 字节与该提交对应。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_9cd631e63d11d1c66a9ad729b5c023e5dc63b00848a8324b0c28f82517c1c3ab",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/5"
+        }
+      ],
+      "status": "unknown",
+      "description": "CMake 不可用；向 repo 专属 venv 安装时包索引 DNS 解析失败，OSQP 源码构建未开始。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_eacf4e623e6b1b36984e5c0594ef1d1ef557793f5358ed1af354c6ace616aefd",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/6"
+        }
+      ],
+      "status": "unknown",
+      "description": "本次没有可调用的整体 workspace 终态采集接口或 runtime 分配的 environment_id；局部日志和清单已保存，但不能充当 WorkspaceStateRef。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_4c8b2c8911279dbbcdd0c8a477a3ae1f5c52c7218a88f12c024d4b1427b09f07",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/7"
+        }
+      ],
+      "status": "unknown",
+      "description": "paper_1 正式版材料仍为 needs_resolution，且比较基准与三类数据未固定；这些是本序列后续准备的前置缺口。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_f9f2b6ececd29a0131f063ba39337591e43e42d44b4130b83df096931bfb717d",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "系统中未找到 CMake；向当前 repo 的 venv 安装兼容 CMake 的尝试因包索引域名解析失败而退出码为 1。QDLDL v0.1.8 的固定内容亦未取得，尚未运行 FetchContent 配置。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_91eeb8a4b5a14c87661ce63dccbb4931b691344c0473ff0ebf95be02e3212e56",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "CMake 与外部 QDLDL 尚不可用，未执行配置或编译；GCC 存在不能证明 OSQP 可编译。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_6550077b81e57e8083ea9981d7ffeb7d235676cc32ce181229fbf70a65860ce2",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/3"
+        }
+      ],
+      "status": "unknown",
+      "description": "本地 C demo 未构建；独立 osqp_benchmarks 的固定提交及比较入口未绑定。已核对的 venv Python 入口只证明该解释器可启动。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_c4b76fb13f8659e6b78669cdd2e0b6f36128dc59338f7e24bc146a5945182b6f",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/4"
+        }
+      ],
+      "status": "unknown",
+      "description": "没有可运行的本地 C demo 或经固定的跨求解器入口，未执行求解 smoke test。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_515c003982ed6d3bd514015e4de51caf1dd2195fab386529efecc5d473c5cfdc",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/5"
+        }
+      ],
+      "status": "unknown",
+      "description": "runtime_context 将 paper_1 标记为 needs_resolution，当前论文目录中未观察到文件；固定基准及三类数据的身份与内容没有绑定。本轮没有据此生成替代数据。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_c8581ac06478e01c9f345e44458fc2079b06b5cbff490b156b6d71c9d2932afd",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "取得交付状态引用后复核入口身份及此检查的适用性。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_f1addfea8359d859afdbb58a967ca037116783e28e04e2b7ae4dadf5ab55ee1f",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "取得获准的 CMake 和 QDLDL 固定内容，实际配置并核对解析版本。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_d13137dbeaa34019fededd9878b33197a8a7e03f34b31266f745e45431d5b593",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "用固定依赖实际配置并编译库及 C demo，保存完整输出。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_fe9661362a018ab2a3c6f9968a2ea4493fd427b3b891136fd043d26b6e0b38ca",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/3"
+        }
+      ],
+      "status": "unknown",
+      "description": "构建并定位本地 OSQP 入口；另由调用方绑定独立基准版本与入口。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_fcf7334cecadb116f4d0c218f2ef7e78bf9ea7a90c888daeee2178424a7e4cee",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/4"
+        }
+      ],
+      "status": "unknown",
+      "description": "构建完成后以明确的小型 QP 运行，并记录输入、状态、输出和限制。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_1e5772f92125aa2abb4baa38051db705d5b9938aab0d6ce2001edc79cd1b4039",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/5"
+        }
+      ],
+      "status": "unknown",
+      "description": "由材料负责阶段绑定正式版正文、固定基准和三类数据的版本、内容与用途，再核对实际访问。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_0ffa0cbdb3db0476264806de47fc3aef5de1acf1eb4b12188d60f5ff5a5c7d72",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/6"
+        }
+      ],
+      "status": "unknown",
+      "description": "由 stage 采集终态后核对忽略目录内必要记录的保留范围。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_2569a41cbebfb3ef383332228771b25823df6115235544c4c36aac55cf0a5af7",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/7"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c02: 系统中未找到 CMake；向当前 repo 的 venv 安装兼容 CMake 的尝试因包索引域名解析失败而退出码为 1。QDLDL v0.1.8 的固定内容亦未取得，尚未运行 FetchContent 配置。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_92a20bfffffcd24861c188eabd25d7bf528f7760c109441f91d43280155f129d",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/8"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c03: CMake 与外部 QDLDL 尚不可用，未执行配置或编译；GCC 存在不能证明 OSQP 可编译。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_2b89f5b7b2bf86598e1bb6c64a0d99c21e7d1df9e495d3f40979a8bbbbdcbd28",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/9"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c04: 本地 C demo 未构建；独立 osqp_benchmarks 的固定提交及比较入口未绑定。已核对的 venv Python 入口只证明该解释器可启动。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_4d5f1b42606a7dd11150b6f7130e72202f83f36c5e1cc42ce03c28b4df748aa0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/10"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c05: 没有可运行的本地 C demo 或经固定的跨求解器入口，未执行求解 smoke test。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_70e5d2de1a67a07ee8fd0afd0888aea933b6d82f5738c470ea1401cd4c29db03",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/11"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c06: runtime_context 将 paper_1 标记为 needs_resolution，当前论文目录中未观察到文件；固定基准及三类数据的身份与内容没有绑定。本轮没有据此生成替代数据。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_1069a6f1315a155adb8224b633bf088d0d92ea36fd7647cd1664f0a148f014d2",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/12"
+        }
+      ],
+      "status": "unknown",
+      "description": "必要的 CMake 当前不可用，目标 venv 安装尝试因包索引 DNS 失败；OSQP 编译、实际入口和 smoke test 未完成。固定基准及数据仍待绑定，且 runtime 未提供本次整体 output_state_ref 或 environment_id。已验证的 venv 和 Git 忽略规则仅覆盖部分基础能力。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_92722c4383b15e3b7ec21c85a61ab5c26e2861eef5293fd4345a355e5efc5657",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/13"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue01: 独立 osqp_benchmarks 的论文对应固定版本、依赖和比较入口未绑定，阻止核验本序列的完整入口。 需由调用方登记并单独检查该仓库的固定版本、入口及与本 OSQP 提交的关系；当前本 repo 的 demo 不能关闭此问题。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_e26244e92c07af04f9f03b09c221abd6c790c81713c3ef2d53d42b3cbb47875d",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/14"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue02: QDLDL v0.1.8 固定源码未预置或解析，默认 builtin 后端的离线构建未验证。 取得获准的固定 QDLDL 内容后核对 revision、FetchContent 解析及实际编译，方可关闭。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_838936def8cb06ad5ccba260580de5eb9080069195658b54c265afb702d79475",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/15"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue03: 可选 OSQP 单元测试的 numpy、scipy、Catch2 与配置期 Python import 未执行核验。 本轮未选择可选单元测试方案。若后续将其列为必要能力，须单独解析这些依赖并运行配置与测试；责任归属届时按任务范围确定。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_01218b6576eaed1cdd3762236a16e0968d2cc5c53722ddd3f6e0dd344e2fca61",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/16"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue04: z 投影的文档与实现冲突仍在；正式版公式和论文基准实际使用的 OSQP 版本未核对。 保留现有代码行为和原冲突；待取得正式版与固定基准后进行公式、版本和调用设置对照。本轮未获授权改变算法。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_1bfb4c8e0851cee815c5e61ffb7db6f1edc83638f3260d262c920d9dd6c10595",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/17"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue05: 可写仓库 HEAD 与固定来源 SHA 一致，但只读 snapshot 目录缺少 Git 元数据，尚不能独立证明 snapshot 字节与该提交对应。 由持有 snapshot 生成记录的 stage/runtime 核对内容绑定；当前 HEAD 检查只覆盖可写仓库。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_94cc372ab2fb646e91503a1dd2fa73313e47c688ad3313b7c79ab6bbf753e5e2",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/18"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue06: CMake 不可用；向 repo 专属 venv 安装时包索引 DNS 解析失败，OSQP 源码构建未开始。 预置获准且版本兼容的 CMake 工具，并核对目标入口；随后结合固定 QDLDL 执行源码配置和编译。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_0c718469e16fab9d97dec895819068fceca7f9105f766b64a6d5596b37be7f96",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/19"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue07: 本次没有可调用的整体 workspace 终态采集接口或 runtime 分配的 environment_id；局部日志和清单已保存，但不能充当 WorkspaceStateRef。 stage/runtime 应在本轮写入进程结束后采集整个已登记 workspace，绑定当前 repo 的终态、环境身份及材料范围，并复核检查适用性。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_ead38daf859bbd1c19ecbe040e8ee0363a4cdc3497487332ad12f6fc28f58e7e",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/20"
+        }
+      ],
+      "status": "unknown",
+      "description": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue08: paper_1 正式版材料仍为 needs_resolution，且比较基准与三类数据未固定；这些是本序列后续准备的前置缺口。 材料负责阶段须固定正文、基准和数据的内容、身份与用途，再进行实际访问检查；本轮未以其他版本或合成数据代替。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_3fb3a15827e6045ce8c18a7ca8314b753fe9999797bd1fb04da8e8adc1d3d6d2",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/21"
+        }
+      ],
+      "status": "unknown",
+      "description": "The repository environment build did not capture an environment.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_61f098ecf98db363fe096730de932dcf151982e600ddd6bfa4cedeeb44103866",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/22"
+        }
+      ],
+      "status": "unknown",
+      "description": "The repository environment build did not capture an output state.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_f511188349268e7a1453be479b637aedaf93b94eebe2d4ff2812872a69f16c7a",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/23"
+        }
+      ],
+      "status": "unknown",
+      "description": "Current repository environment is unavailable or was not observed.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_003888d0598fa6992527a157f63ec7acceff0bb6d2f4dc241002d5e9cab3166f",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/stop_reason"
+        }
+      ],
+      "status": "unknown",
+      "description": "Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    }
+  ],
+  "provenance": [
+    {
+      "result_pointer": "/milestone_executions/0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/sequences/0/milestones/0"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/milestone_executions/1",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/sequences/0/milestones/1"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/milestone_executions/2",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/sequences/0/milestones/2"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/sequences/0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/sequences/0"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Conservative terminal assessment; original scope and verified observations are unchanged."
+    },
+    {
+      "result_pointer": "/issues/0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/1",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/2",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/3",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/3"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/4",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/4"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/5",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/5"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/6",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/6"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/7",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/7"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/8",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/8"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/9",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/9"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/10",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/issues/10"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/11",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/12",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/13",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/14",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/3"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/15",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/4"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/16",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/5"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/17",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/6"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/18",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/7"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/19",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/8"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/20",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/9"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/21",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/10"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/22",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/11"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/23",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/12"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/24",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/13"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/25",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/14"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/26",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/deferred_items/15"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/27",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/28",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/29",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/30",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/3"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/31",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+            "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+          },
+          "pointer": "/planning_pending_checks/4"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/32",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/33",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/34",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/35",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/3"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/36",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/4"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/37",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/5"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/38",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/6"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/39",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/issues/7"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/40",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/41",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/42",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/3"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/43",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/4"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/44",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+            "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+          },
+          "pointer": "/builds/0/result/checks/5"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/45",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/46",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/47",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/48",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/3"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/49",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/4"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/50",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/5"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/51",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/6"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/52",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/7"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/53",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/8"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/54",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/9"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/55",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/10"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/56",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/11"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/57",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/12"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/58",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/13"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/59",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/14"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/60",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/15"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/61",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/16"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/62",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/17"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/63",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/18"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/64",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/19"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/65",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/20"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/66",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/21"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/67",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/22"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/68",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/repository_states/0/capture_gaps/23"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/69",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00014-terminal.json",
+            "sha256": "13c3a9157185e9a43c2143a59dff2cb8908595d4de2930072c46f91283f61783"
+          },
+          "pointer": "/stop_reason"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    }
+  ],
+  "plan_completion": null,
+  "summary": "Deterministic fallback: verified facts retained; final acceptance remains unknown. Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。"
+}

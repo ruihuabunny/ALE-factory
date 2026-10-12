@@ -1,0 +1,11 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [],
+  "resolved_feedback": {
+    "feedback-0008": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0009": "This module rechecked the full current plan; the prior diagnostic no longer applies."
+  },
+  "semantic_key": "8e2a86b8cfff584a006cdbf2a0dfa6a3f3b22246d5adc91ea55c843ce6ea4a05",
+  "superseded_results": {}
+}

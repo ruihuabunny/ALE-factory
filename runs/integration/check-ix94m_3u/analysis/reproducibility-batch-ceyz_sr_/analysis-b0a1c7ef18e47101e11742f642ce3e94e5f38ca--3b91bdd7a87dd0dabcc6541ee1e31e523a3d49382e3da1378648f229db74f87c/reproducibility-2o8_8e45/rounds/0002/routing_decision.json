@@ -1,0 +1,38 @@
+{
+  "action": "plan_sequence",
+  "base_milestone_ids": [],
+  "base_plan_ref": null,
+  "base_sequence_ids": [],
+  "expected_progress": "修订后的 seq_1 序列结果保留有效设计，并通过纠正来源对象身份、为计划内处置绑定里程碑及消除同阶段未解决 handoff 来满足对应局部语义校验；未决材料和执行义务仍有明确安排。",
+  "feedback_ids": [
+    "feedback-0001",
+    "feedback-0002",
+    "feedback-0003",
+    "feedback-0004",
+    "feedback-0005",
+    "feedback-0006",
+    "feedback-0007",
+    "feedback-0008"
+  ],
+  "input_id": "analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca518a81af8d3ec423ed88b25ac",
+  "instructions": [
+    "依据 stage 提供的最新兼容候选及本版诊断，对固定上游 seq_1 的序列规划作定向修订。保留六个具名实例、m1 采集记录到 m2 独立数值审查的依赖、四项必要产物及已有有效的离线构建准备安排。",
+    "修正 followups[2].source_object_refs 的 source_identity 问题：保留被引用上游对象已有的类型和 ID，不用 null 替换。",
+    "逐项修正 plan.issue_resolutions[2]、[3]、[6]、[7]、[8] 的 issue_resolution_plan 问题：凡标为计划内处置的事项，明确指向实际承担该处置的里程碑；确需其他 stage 处理的事项，改为有责任方和关闭证据的 handoff。修正 plan.issue_resolutions[5] 的 self_handoff 问题，避免把未解决事项交回本分析阶段来宣称完成。",
+    "保留 paper_1 正式版正文尚未取得、data_1 原始版本和转换链未核实、文档与实现投影更新式不一致，以及 QDLDL、许可、目标环境、资源、评分重复性和答案隔离的未决义务。为可在计划内处理的事项写明前置条件和验收；需要外部材料或执行测量的事项写明责任与关闭证据，保持覆盖状态如实为 unknown。不得据现有材料宣称六例凸性、论文逐项对应或运行结果已获核验。"
+  ],
+  "reason": "上一轮同范围序列候选有明确、可定位的局部校验错误；stage 已提供其最新兼容修订上下文，且预算允许有界修订。",
+  "request_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:router:0002",
+  "schema_version": "0.1",
+  "selected_result_request_ids": [],
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "source_sequence_refs": [
+    {
+      "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "stop_reason": null,
+  "writable_objects": []
+}

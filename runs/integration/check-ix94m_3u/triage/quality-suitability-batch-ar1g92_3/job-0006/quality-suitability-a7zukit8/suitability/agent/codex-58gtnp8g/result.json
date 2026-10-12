@@ -1,0 +1,1773 @@
+{
+  "schema_version": "0.1",
+  "scope_id": "quality-suitability-batch-ar1g92_3-0006",
+  "execution": {
+    "requirements": [
+      {
+        "requirement_id": "exec_cpu",
+        "kind": "hardware",
+        "phase": "experiment",
+        "description": "在 CPU 上运行 Xpress 基线和 Xpress+FJ；集成版本另启动两个 FJ 后台线程。可并行的实例数取决于内存及 Xpress 许可席位，不能直接按核心数确定。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "exec_cpu_source",
+            "location": "xpress_fj.cc:400-407,599-608；benchmark/baseline/xpress_baseline.cc:139-151",
+            "summary": "集成版本启动两个 FJ 线程；两种程序均将 Xpress 主求解线程数设为一。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "exec_xpress_license",
+        "kind": "credential",
+        "phase": "experiment",
+        "description": "两种求解程序运行时均须成功初始化 Xpress 许可；是否需要登录或实时许可服务尚未确定。",
+        "necessity": "required",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "exec_license_source",
+            "location": "benchmark/baseline/xpress_baseline.cc:98-105；xpress_fj.cc:548-555",
+            "summary": "两种程序均调用 XPRSinit，并处理许可初始化失败。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "exec_xpress_grading",
+        "kind": "credential",
+        "phase": "grading",
+        "description": "若执行拟议的求解器级隐藏测试，评分期也须初始化 Xpress；离线许可及是否采用此类测试尚待确定。",
+        "necessity": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "exec_grading_source",
+            "location": "benchmark/baseline/xpress_baseline.cc:98-116；xpress_fj.cc:548-562",
+            "summary": "求解器级隐藏测试会经过 Xpress 初始化路径。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "resource_estimates": [
+      {
+        "phase": "experiment",
+        "resource": "cpu_cores",
+        "unit": "cores",
+        "lower_bound": 1,
+        "upper_bound": null,
+        "basis": "单个求解进程至少需要一个 CPU 核。范围包含 240 个实例的两种求解任务；集成任务另有两个 FJ 线程。目标预算为 8 核，但单任务内存占用及 Xpress 许可并发数未知，不能据此给出任务并发上界。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "res_cpu_source",
+            "location": "README.md:43-51；xpress_fj.cc:400-407,599-608",
+            "summary": "README 指定 240 个实例及两种求解器，集成程序另启动 FJ 线程。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "experiment",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "完整范围拟有 240×2 个求解任务。当前脚本顺序运行两组，run.py 逐实例运行；候选可改变调度。600 秒是单任务求解时限，不是实际耗时下界，且不覆盖启动、写盘和清理。目标 8 核机器上的单任务时长、内存及许可并发数未知，不能将 480×600 秒作为必要下界，也不能除以核心数推算端到端时间。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "res_wall_source",
+            "location": "run_benchmark.sh:11-21；benchmark/run.py:98-121,153-177",
+            "summary": "当前脚本顺序调用两组运行，运行器逐实例启动进程。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "experiment",
+        "resource": "memory",
+        "unit": "GiB",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "基线及集成路径会构造或复制问题对象；目标实例规模、单任务峰值和并发方案未知，无法与实验阶段 16 GiB 上限比较。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "res_memory_source",
+            "location": "benchmark/baseline/xpress_baseline.cc:114-134；xpress_fj.cc:386-415",
+            "summary": "两种路径处理问题对象，源码未给出目标实例上的峰值内存。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "experiment",
+        "resource": "disk",
+        "unit": "GiB",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "须存放 240 个 MPS、两组实例记录及可能生成的解文件；数据包与输出的实际大小未知，无法与 20 GiB 上限比较。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "res_disk_source",
+            "location": "README.md:43-51；benchmark/run.py:149-177；benchmark/report.py:54-70",
+            "summary": "流程读取外置实例并保存逐运行 JSON 和可能的解文件。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "setup",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "准备阶段包括取得 Xpress、240 个实例并构建程序；目标环境的预装状态、获取方式与构建耗时未知，不能证明满足 1800 秒上限。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "res_setup_source",
+            "location": "README.md:11-17,39-51；Makefile:1-10",
+            "summary": "README 要求安装 Xpress、设置 XPRESSDIR 并另行放置实例；Makefile 链接 Xpress。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "grading",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "拟议评分包含静态检查、合成记录重算及可能的求解器级隐藏测试；测试数量、初始化时间与执行方案未固定，不能证明满足 300 秒上限。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_2"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "res_grading_source",
+            "location": "benchmark/run.py:98-121；benchmark/baseline/xpress_baseline.cc:98-116",
+            "summary": "求解器级测试需启动进程及初始化 Xpress，现有材料未给出评分耗时。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "cpu_compatibility": {
+      "status": "pass",
+      "scope": "固定十分钟比较的实验及拟议评分是否具有已确认的 GPU 必需依赖；不判断 CPU 资源是否充足。",
+      "reason": "已识别的求解和测试路径使用 CPU 线程及 Xpress 库，没有 GPU 必需步骤的证据。",
+      "evidence": [
+        {
+          "evidence_id": "check_cpu_source",
+          "location": "Makefile:1-10；benchmark/baseline/Makefile:1-4；xpress_fj.cc:400-407,599-608",
+          "summary": "构建链接 Xpress，集成程序启动 CPU 线程。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "code_only_compatibility": {
+      "status": "pass",
+      "scope": "完成所选计算比较是否必须开展新的物理过程。",
+      "reason": "目标是读取既有 MPS 实例、运行求解器并分析计算记录。",
+      "evidence": [
+        {
+          "evidence_id": "check_code_source",
+          "location": "README.md:39-52",
+          "summary": "基准流程使用 MIPLIB MPS 文件、两个求解程序和报告脚本。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "runtime_accessibility": {
+      "status": "unknown",
+      "scope": "实验及可能的求解器级评分能否满足禁止运行期登录和实时服务的约束。",
+      "reason": "Xpress 运行时必须初始化许可，当前没有拟用许可模式的离线能力证据。原报告 HTML 另加载 CDN 资源，候选中的离线报告尚未实现。",
+      "evidence": [
+        {
+          "evidence_id": "check_runtime_source",
+          "location": "benchmark/baseline/xpress_baseline.cc:98-105；xpress_fj.cc:548-555；benchmark/report.html:6-7",
+          "summary": "两程序初始化 Xpress 许可，原 HTML 模板从 CDN 加载 D3。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确认 Xpress 版本、许可模式及实验和评分期间是否需要登录或实时许可服务。",
+        "若使用原 HTML 模板，确认 D3 的离线提供方式；若改写报告，核验其运行期无 CDN 依赖。"
+      ]
+    },
+    "resource_feasibility": {
+      "status": "unknown",
+      "scope": "完整 240 实例双方案比较及其准备、评分能否分别落入已解析的阶段预算。",
+      "reason": "目标硬件上的任务时长、峰值内存、磁盘量和 Xpress 并发许可均未确定；已有 600 秒单任务时限不构成整体资源下界或上界。",
+      "evidence": [
+        {
+          "evidence_id": "check_resource_source",
+          "location": "README.md:43-51；run_benchmark.sh:11-21；benchmark/run.py:98-121,153-177",
+          "summary": "固定目标包含 240 个实例的两种运行，当前运行器逐实例执行。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "在预算对应的 8 核、16 GiB 环境测定代表性实例耗时和峰值内存，并核对实例规模分布。",
+        "确认 Xpress 并发席位及实际调度，估算实验端到端时间是否不超过 14400 秒。",
+        "核对准备阶段 1800 秒、20 GiB 与评分阶段 300 秒的需求。"
+      ]
+    }
+  },
+  "materials": {
+    "requirements": [
+      {
+        "material_id": "mat_miplib",
+        "kind": "dataset",
+        "name": "MIPLIB 2017 Benchmark Set 的 240 个 MPS 实例",
+        "dataset_id": "data_1",
+        "version_requirement": "与 paper_1 第 4.2 节实验一致的版本；当前未固定",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "官方站点列出 benchmark.zip，也可由调用方预先提供；取得后须核对版本、清单和内容。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_1"
+          }
+        ],
+        "missing_information": [
+          "固定快照仅含实例目录占位文件。",
+          "论文所用版本与官方当前 version 2 的关系未确认。",
+          "上游许可结果对实际版本及逐实例用途仍为 review。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "mat_data_repo",
+            "location": "README.md:43-51；benchmark/instances/.empty",
+            "summary": "仓库要求另行放置 240 个 MPS 实例，快照没有实例文件。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "mat_data_site",
+            "location": "https://miplib.zib.de/download.html#instance-sets",
+            "summary": "MIPLIB 官方页面列出 240 实例的 benchmark.zip，标为 benchmark set version 2。",
+            "basis": "observed",
+            "source_version": "网页所列 benchmark set version 2"
+          }
+        ]
+      },
+      {
+        "material_id": "mat_xpress",
+        "kind": "package",
+        "name": "FICO Xpress Optimizer、SDK 及可用许可",
+        "dataset_id": null,
+        "version_requirement": "论文报告 Xpress 8.14；实际目标安装版本尚未固定",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "由调用方预先提供安装、XPRESSDIR 和许可；取得方式与运行期认证方式分别核对。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1"
+          }
+        ],
+        "missing_information": [
+          "未提供实际安装版本、许可模式或并发席位。",
+          "离线运行和评分期调用条件未确认。",
+          "该外部必要材料仍须补充上游材料和许可覆盖。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "mat_xpress_repo",
+            "location": "README.md:11-13；Makefile:3-5；benchmark/baseline/xpress_baseline.cc:98-105",
+            "summary": "构建及运行依赖外部 Xpress，程序运行时初始化许可。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "mat_xpress_paper",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15-16 页，Section 4",
+            "summary": "论文声明实验使用 Xpress 8.14。",
+            "basis": "declared",
+            "source_version": "Version of record"
+          }
+        ]
+      },
+      {
+        "material_id": "mat_build",
+        "kind": "build_tool",
+        "name": "支持 C++11 的 C++ 编译器与 make",
+        "dataset_id": null,
+        "version_requirement": "C++11",
+        "required_phases": [
+          "setup"
+        ],
+        "acquisition_method": "目标环境预装或准备阶段配置。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": null
+          }
+        ],
+        "missing_information": [
+          "目标环境的编译器和 make 安装状态未提供。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "mat_build_source",
+            "location": "Makefile:1-10；benchmark/baseline/Makefile:1-4",
+            "summary": "两程序经 make 构建，集成程序显式要求 C++11。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_python",
+        "kind": "runtime",
+        "name": "Python 3 与 Linux 进程接口",
+        "dataset_id": null,
+        "version_requirement": "Python 3；可使用 os.setsid 和进程组信号的环境",
+        "required_phases": [
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "目标环境预装。",
+        "availability": "unknown",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_2"
+          }
+        ],
+        "missing_information": [
+          "目标环境的操作系统和 Python 运行环境未提供。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "mat_python_source",
+            "location": "README.md:43-44；run_benchmark.sh:11-21；benchmark/run.py:1-8,98-113",
+            "summary": "README 指定 Linux，脚本调用 python3，运行器使用进程组接口。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_repo_config",
+        "kind": "configuration",
+        "name": "固定快照的构建、基准及报告源码",
+        "dataset_id": null,
+        "version_requirement": "输入 commit_sha 固定的快照",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "调用方已提供固定快照；候选任务拟从中派生可编辑副本。",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": null
+          }
+        ],
+        "missing_information": [],
+        "evidence": [
+          {
+            "evidence_id": "mat_repo_source",
+            "location": "run_benchmark.sh:1-23；benchmark/run.py:1-177；benchmark/report.py:1-94",
+            "summary": "快照含基准入口、运行器和汇总脚本；当前实现仍有已确认的十分钟比较缺陷。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_paper",
+        "kind": "other",
+        "name": "paper_1 正式版 Section 4.2 的指标与图表说明",
+        "dataset_id": null,
+        "version_requirement": "Version of record",
+        "required_phases": [
+          "setup",
+          "grading"
+        ],
+        "acquisition_method": "调用方已提供论文 PDF。",
+        "availability": "available",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_1"
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_2"
+          }
+        ],
+        "missing_information": [],
+        "evidence": [
+          {
+            "evidence_id": "mat_paper_source",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 17-18 页，Section 4.2、Figures 5-6",
+            "summary": "论文说明双方十分钟时限、证明最优性的时间及两幅比较图。",
+            "basis": "declared",
+            "source_version": "Version of record"
+          }
+        ]
+      }
+    ],
+    "data_availability": {
+      "status": "unknown",
+      "scope": "data_1 的 240 个目标 MPS 实例是否可用于实验及核验。",
+      "reason": "官方有下载说明，但快照无实例，目标版本、清单和实际获取状态未核对；上游逐实例使用条件仍待处理。",
+      "evidence": [
+        {
+          "evidence_id": "data_avail_source",
+          "location": "README.md:43-51；benchmark/instances/.empty；https://miplib.zib.de/download.html#instance-sets",
+          "summary": "仓库要求外置实例，官方列有数据包，固定快照没有实例。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "提供与论文设置一致的 240 个实例，核对版本、文件名及完整性。",
+        "将实际版本和逐实例用途交由上游材料及许可检查处理。"
+      ]
+    },
+    "dependency_feasibility": {
+      "status": "unknown",
+      "scope": "构建、运行和拟议评分所需 Xpress、编译器及 Python 环境能否在当前约束下准备。",
+      "reason": "依赖路径可定位，但目标环境的安装状态、Xpress 版本、许可及离线能力未知。",
+      "evidence": [
+        {
+          "evidence_id": "deps_source",
+          "location": "README.md:11-17,43-51；Makefile:1-10；benchmark/run.py:1-8",
+          "summary": "流程依赖外部 Xpress、C++ 构建工具和 Python 3。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确认目标环境中的编译器、Python 3、Xpress SDK 及许可。",
+        "确认 Xpress 版本、离线运行、并发席位和评分期使用条件。"
+      ]
+    }
+  },
+  "task_construction": {
+    "sequential_milestone_candidates": [
+      {
+        "sequence_id": "seq_1",
+        "objective": "修复十分钟基线时限冲突，在同一批 MIPLIB 2017 实例上取得 XPR 与 XPR+FJ 的 600 秒最优性记录，并生成实例比较、汇总及 Figure 5/6 对应图表。",
+        "component_refs": [
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": null
+          },
+          {
+            "paper_id": "paper_1",
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": null
+          }
+        ],
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "objective": "修复基线程序，使传入的 600 秒限额用于 Xpress 求解，并处理初始化耗时及边界值。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_xpr",
+                "step_id": "exp_xpr.step_2"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_to",
+                "step_id": "eval_to.step_1"
+              }
+            ],
+            "depends_on": [],
+            "inputs": [
+              {
+                "description": "固定快照的基线源码、600 秒目标及集成版本的时限处理路径。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_xpr",
+                    "step_id": "exp_xpr.step_2"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_fj",
+                    "step_id": "exp_fj.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m1_input_source",
+                    "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:82-85,144-151；xpress_fj.cc:601-608",
+                    "summary": "脚本传入 600 秒，基线覆写该值，集成版本按传入值扣除已用时间。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "baseline_patch",
+                "kind": "code",
+                "description": "基线时限修复代码，消除固定 60 秒覆写并明确剩余时限的边界处理。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_xpr",
+                    "step_id": "exp_xpr.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m1_output_source",
+                    "location": "benchmark/baseline/xpress_baseline.cc:66-85,144-151",
+                    "summary": "现有程序解析 timeout 后以固定 60 秒表达式覆写。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "benchmark/baseline/xpress_baseline.cc 中参数传播、求解时限与必要诊断代码"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "里程碑一的输入、基线时限修改范围和代码产物。",
+              "reason": "缺陷位置及修复目标明确；实际修复正确性仍须评分。",
+              "evidence": [
+                {
+                  "evidence_id": "m1_boundary_source",
+                  "location": "benchmark/baseline/xpress_baseline.cc:82-85,144-151",
+                  "summary": "传入的时限被固定 60 秒表达式覆写。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "objective": "使用修复后的基线构造双方一致的 600 秒运行与记录链，核验实例清单并保存最优状态、耗时、界值及失败原因。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_xpr",
+                "step_id": "exp_xpr.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_xpr",
+                "step_id": "exp_xpr.step_2"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_fj",
+                "step_id": "exp_fj.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "experiment",
+                "component_id": "exp_fj",
+                "step_id": "exp_fj.step_2"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_to",
+                "step_id": "eval_to.step_1"
+              }
+            ],
+            "depends_on": [
+              "seq_1.m1"
+            ],
+            "inputs": [
+              {
+                "description": "已修复的基线代码；未修复时，baseline_600 仍对应约 60 秒的求解时限。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "baseline_patch"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_xpr",
+                    "step_id": "exp_xpr.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m2_upstream_source",
+                    "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151",
+                    "summary": "现有 600 秒基线调用被程序内的固定时限覆写。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "尚待调用方提供并确认版本的 data_1，以及可按当前限制运行的 Xpress 环境。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_xpr",
+                    "step_id": "exp_xpr.step_1"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_fj",
+                    "step_id": "exp_fj.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m2_external_source",
+                    "location": "README.md:11-13,43-51；benchmark/instances/.empty",
+                    "summary": "流程需要外部 Xpress 和 240 个 MPS，快照不含实例。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "runner_patch",
+                "kind": "code",
+                "description": "十分钟比较的清单校验、双方案运行、最优状态记录与异常处理代码。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_xpr",
+                    "step_id": "exp_xpr.step_2"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_fj",
+                    "step_id": "exp_fj.step_2"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_to",
+                    "step_id": "eval_to.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m2_runner_source",
+                    "location": "benchmark/run.py:98-121,153-177；run_benchmark.sh:11-21",
+                    "summary": "运行器逐实例保存记录，但当前结构化记录缺少明确最优状态。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "paired_records",
+                "kind": "numerical_result",
+                "description": "同一 240 实例清单上的 baseline_600 与 xpress_fj_600 配对记录，含实际时限、最优状态、时间及异常标记。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_xpr",
+                    "step_id": "exp_xpr.step_2"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "experiment",
+                    "component_id": "exp_fj",
+                    "step_id": "exp_fj.step_2"
+                  },
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_to",
+                    "step_id": "eval_to.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m2_records_source",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 17-18 页，Section 4.2",
+                    "summary": "目标实验在 240 个 MIPLIB 实例上比较两方案十分钟内证明最优性的时间。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "benchmark/run.py 的实例清单、执行记录和失败状态处理",
+              "run_benchmark.sh 的十分钟调用及执行调度",
+              "必要的基线与集成程序状态输出接口"
+            ],
+            "task_boundary_clarity": {
+              "status": "unknown",
+              "scope": "里程碑二的全量配对记录及外置环境输入边界。",
+              "reason": "输出字段和代码工作范围可描述，但实际实例版本、Xpress 环境及预算内调度尚未确定；质量分析也保留数据版本和状态记录缺口。",
+              "evidence": [
+                {
+                  "evidence_id": "m2_boundary_source",
+                  "location": "README.md:43-51；benchmark/run.py:137-177；benchmark/instances/.empty",
+                  "summary": "规模和运行器路径可定位，外置实例未提供。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "固定 data_1 版本、240 个实例清单及 Xpress 运行条件。",
+                "确认实验调度能在 8 核、16 GiB 和 14400 秒内完成。"
+              ]
+            }
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "objective": "从配对记录计算十分钟最优性时间比较，处理未证最优实例，并生成可离线查看的汇总、实例报告及 Figure 5/6 对应图。",
+            "component_refs": [
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_to",
+                "step_id": "eval_to.step_1"
+              },
+              {
+                "paper_id": "paper_1",
+                "component_kind": "evaluation",
+                "component_id": "eval_to",
+                "step_id": "eval_to.step_2"
+              }
+            ],
+            "depends_on": [
+              "seq_1.m2"
+            ],
+            "inputs": [
+              {
+                "description": "里程碑二生成的双方案逐实例记录。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m2",
+                  "artifact_id": "paired_records"
+                },
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_to",
+                    "step_id": "eval_to.step_1"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m3_records_source",
+                    "location": "benchmark/report.py:30-83",
+                    "summary": "报告路径读取并汇总实例级运行记录。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "paper_1 正式版 Section 4.2 对 TO、性能概况、时间比及单侧完成实例的说明。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_to",
+                    "step_id": "eval_to.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m3_paper_source",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2、Figures 5-6",
+                    "summary": "论文描述 TO 性能概况、时间比及只有一方完成时的无穷类别。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "analysis_code",
+                "kind": "code",
+                "description": "从实例状态与时间重算完成类别、性能概况及 TO 比值的分析代码。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_to",
+                    "step_id": "eval_to.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m3_analysis_source",
+                    "location": "benchmark/report.py:30-94",
+                    "summary": "现有报告只汇总运行记录和解文件，未计算选定的 TO 图表。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "comparison_report",
+                "kind": "report",
+                "description": "可离线查看的实例及总体十分钟比较报告，列明数据版本、运行条件、最优状态和未完成实例。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_to",
+                    "step_id": "eval_to.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m3_report_source",
+                    "location": "README.md:50-52；benchmark/report.html:1-7；benchmark/report.py:85-94",
+                    "summary": "工作流有 HTML 实例报告入口；原模板通过 CDN 加载 D3。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "to_figures",
+                "kind": "figure",
+                "description": "由本轮配对记录生成的 TO 性能概况与双方案 TO 比值图，明确标注未证最优实例。",
+                "required_for_acceptance": true,
+                "component_refs": [
+                  {
+                    "paper_id": "paper_1",
+                    "component_kind": "evaluation",
+                    "component_id": "eval_to",
+                    "step_id": "eval_to.step_2"
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "m3_figures_source",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Figures 5-6",
+                    "summary": "论文以两幅图展示十分钟 TO 性能概况和时间比。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "benchmark/report.py 的 TO 指标聚合",
+              "benchmark/report.html 或新建的离线报告及绘图模块"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "里程碑三的配对记录输入、指标分析及报告图表产物。",
+              "reason": "论文目标图表及仓库报告入口均可定位；上游记录真实性另行核验。",
+              "evidence": [
+                {
+                  "evidence_id": "m3_boundary_source",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Figures 5-6",
+                  "summary": "论文明确给出本里程碑的两类 TO 比较输出。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                }
+              ],
+              "pending_checks": []
+            }
+          }
+        ],
+        "final_outputs": [
+          {
+            "milestone_id": "seq_1.m1",
+            "artifact_id": "baseline_patch"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "runner_patch"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "paired_records"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "analysis_code"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "comparison_report"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "to_figures"
+          }
+        ],
+        "completion_criteria": [
+          "基线与集成版本在同一 240 实例集合上均使用有效的 600 秒限额，并记录可核查的最优状态与时间。",
+          "每个实例均有双方记录或明确失败原因，结果标明数据版本、Xpress 版本和运行条件。",
+          "从原始记录可重算 TO 性能概况、时间比及未证最优类别，离线报告与图表一致。"
+        ],
+        "variant_probes": [
+          {
+            "variant_id": "seq_1.v1",
+            "axis": "interface_contract",
+            "milestone_ids": [
+              "seq_1.m1",
+              "seq_1.m2"
+            ],
+            "proposed_change": "要求两个求解程序在实例级 JSON 中显式输出请求时限、实际设置的 XPRS_MAXTIME 值及 Xpress 最优状态。",
+            "expected_agent_work": "扩展双方输出接口和运行器解析，处理初始化耗时、非最优退出及缺失字段，同时维持原十分钟双方案比较。",
+            "validity_requirements": [
+              "继续使用 data_1 的同一 240 实例和双方 600 秒目标。",
+              "不得引入运行期登录、实时服务或超出既定预算的新实验。",
+              "最优状态应来自经核验的求解器状态，不能仅凭界值字符串相等推断。"
+            ],
+            "verification_idea": "在具备 Xpress 的评分环境中用不同请求时限检查控制值；用评分器隔离的已知最优及限时未完成小型 MPS 核对状态映射，再核对运行器保存的 JSON。",
+            "feasibility": {
+              "status": "pass",
+              "scope": "实例级诊断接口的静态实现及核验潜力；不包括 Xpress 环境和全量实验可用性。",
+              "reason": "两程序已有时限及 JSON 路径，集成程序已查询 XPRS_MIPSTATUS；该单轴接口改动不增加目标实例数。",
+              "evidence": [
+                {
+                  "evidence_id": "variant_source",
+                  "location": "benchmark/baseline/xpress_baseline.cc:82-85,149-161；xpress_fj.cc:601-628；benchmark/run.py:115-117",
+                  "summary": "两程序已有时限与 JSON 输出路径，集成程序已有状态查询，运行器解析 JSON。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "在实际 Xpress 版本上确认控制值及状态枚举语义，并核验目标预算中的运行表现。"
+              ]
+            }
+          }
+        ],
+        "scope_alignment": {
+          "status": "pass",
+          "scope": "seq_1 的内容是否覆盖 paper_1 已识别的 exp_xpr、exp_fj 和 eval_to 对 workflow_3 的核心目标。",
+          "reason": "三个里程碑依次处理基线 600 秒缺陷、双方实例运行及最优状态、TO 聚合与 Figure 5/6；质量分析中的基线时限和结构化状态失败仍是候选必须修复的事实，不表示已解决。",
+          "evidence": [
+            {
+              "evidence_id": "scope_paper_source",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 17-18 页，Section 4.2",
+              "summary": "论文目标为 XPR 与 XPR+FJ 共同十分钟预算下的 TO 比较及两幅图。",
+              "basis": "declared",
+              "source_version": "Version of record"
+            },
+            {
+              "evidence_id": "scope_repo_source",
+              "location": "run_benchmark.sh:11-21；benchmark/baseline/xpress_baseline.cc:144-151；benchmark/run.py:115-177；benchmark/report.py:30-94",
+              "summary": "当前入口具有基线时限冲突，实例结果缺少明确最优状态，报告未生成目标图表。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequence_boundary_clarity": {
+          "status": "pass",
+          "scope": "seq_1 的起点、三项工作、最终产物与完成标准。",
+          "reason": "起点是可定位的基线缺陷；最终产物包含修复代码、全量配对记录、分析代码、报告和图表。",
+          "evidence": [
+            {
+              "evidence_id": "seq_boundary_source",
+              "location": "benchmark/baseline/xpress_baseline.cc:144-151；benchmark/run.py:137-177；benchmark/report.py:30-94",
+              "summary": "缺陷、实例记录和报告入口均可定位。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequential_dependency_clarity": {
+          "status": "pass",
+          "scope": "seq_1 三项里程碑之间的产物依赖。",
+          "reason": "双方案记录须使用修复后的基线；TO 统计及图表须读取配对记录。",
+          "evidence": [
+            {
+              "evidence_id": "seq_dependency_source",
+              "location": "run_benchmark.sh:11-21；benchmark/baseline/xpress_baseline.cc:144-151；benchmark/report.py:20-83",
+              "summary": "当前流程先运行后汇总，且基线缺陷会污染后续 600 秒记录。",
+              "basis": "inferred",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "substantive_work_potential": {
+          "status": "pass",
+          "scope": "seq_1 是否包含实质实现与实验设计工作。",
+          "reason": "需要修正控制参数、补足最优状态及异常记录、处理未完成实例，并实现当前报告缺少的 TO 指标和图表。",
+          "evidence": [
+            {
+              "evidence_id": "seq_work_source",
+              "location": "benchmark/baseline/xpress_baseline.cc:149-161；benchmark/run.py:115-177；benchmark/report.py:30-94",
+              "summary": "现有代码同时存在时限、状态保存和 TO 汇总缺口。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "variant_potential": {
+          "status": "pass",
+          "scope": "允许轴 interface_contract 上是否有具体且可核验的静态变体。",
+          "reason": "显式输出有效时限与最优状态改变双方接口和解析工作；可通过控制值及状态映射核验。原候选的资源未知仍保留。",
+          "evidence": [
+            {
+              "evidence_id": "seq_variant_source",
+              "location": "benchmark/baseline/xpress_baseline.cc:82-85,149-161；xpress_fj.cc:601-628；benchmark/run.py:115-117",
+              "summary": "现有控制、状态和 JSON 路径支持具体接口扩展目标。",
+              "basis": "inferred",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      }
+    ]
+  },
+  "task_verification": [
+    {
+      "sequence_id": "seq_1",
+      "milestones": [
+        {
+          "milestone_id": "seq_1.m1",
+          "target_artifact_ids": [
+            "baseline_patch"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m1_timeout_property",
+              "kind": "mathematical_property",
+              "description": "请求时限 T 的有效剩余时限应由 T 与启动耗时确定；T=600 时不能使用固定 60 秒常数。XPRS_MAXTIME 的符号及取整仍须按目标 Xpress API 核对。",
+              "limitations": [
+                "静态关系不能证明目标版本中控制参数的实际运行语义。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "m1_oracle_source",
+                  "location": "benchmark/baseline/xpress_baseline.cc:82-85,144-151；xpress_fj.cc:601-608",
+                  "summary": "基线覆写请求值，集成版本按请求值扣除已用时间。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "检查基线的参数传播；在可用 Xpress 的隐藏小型 MPS 上分别请求 60 和 600 秒，观测 XPRS_MAXTIME 设置值，并检查剩余时限不足时的边界处理。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "由评分器隔离不同请求时限的小型 MPS 及预期控制关系，核对基线实际设置；隐藏输入不提供给 agent。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "里程碑一采用 policy 允许的 hard 模式。",
+            "reason": "目标是可检查的参数传播及控制设置。",
+            "evidence": [
+              {
+                "evidence_id": "m1_mode_source",
+                "location": "benchmark/baseline/xpress_baseline.cc:82-85,144-151",
+                "summary": "时限变量与控制调用可定位。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "基线有效时限的端到端硬验证能否在评分环境执行。",
+            "reason": "判定关系明确，但运行级检查需要 Xpress、可观测控制值和满足 300 秒预算的评分方案。",
+            "evidence": [
+              {
+                "evidence_id": "m1_hard_source",
+                "location": "benchmark/baseline/xpress_baseline.cc:98-105,149-151",
+                "summary": "运行级检查会经过 Xpress 许可初始化和时限设置。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确认评分期 Xpress 离线许可、控制值观测方式和隐藏测试耗时。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "里程碑一的 hard 模式。",
+            "reason": "未采用 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "里程碑一的 hard 模式。",
+            "reason": "未采用 hybrid 合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "请求时限不得被固定 60 秒常数覆写的静态正确性关系。",
+            "reason": "这一关系由论文共同 600 秒条件及当前缺陷直接确定；API 语义在该范围外待查。",
+            "evidence": [
+              {
+                "evidence_id": "m1_oracle_check_source",
+                "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:82-85,144-151",
+                "summary": "脚本请求 600 秒，基线程序却以 60 秒常数重设时限。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "reference_material_sufficiency": {
+            "status": "pass",
+            "scope": "论文及源码是否足以界定里程碑一须修复的基线设置冲突。",
+            "reason": "质量分析已将该冲突定位到 exp_xpr.step_2 和 eval_to.step_1；材料足以定义修复目标。原质量检查的 fail 保留，且 Xpress API 运行语义尚待验证。",
+            "evidence": [
+              {
+                "evidence_id": "m1_ref_paper",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文要求 XPR 与 XPR+FJ 均采用十分钟时限。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "m1_ref_repo",
+                "location": "benchmark/baseline/xpress_baseline.cc:144-151",
+                "summary": "当前基线在求解前覆写为约 60 秒。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "隔离的时限及状态隐藏运行用例。",
+            "reason": "可以设想小型 MPS 与多种请求时限，但 Xpress 许可、控制值观测及评分预算尚未确认。",
+            "evidence": [
+              {
+                "evidence_id": "m1_hidden_source",
+                "location": "benchmark/baseline/xpress_baseline.cc:58-105,149-151",
+                "summary": "基线接受外部时限和 MPS 输入，运行前须初始化 Xpress。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "提供隔离的隐藏 MPS 和评分期 Xpress 环境，核对控制值及运行耗时。"
+            ]
+          }
+        },
+        {
+          "milestone_id": "seq_1.m2",
+          "target_artifact_ids": [
+            "runner_patch",
+            "paired_records"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m2_pairing_property",
+              "kind": "mathematical_property",
+              "description": "两组记录须按同一固定 240 实例清单一一配对；每条记录明确时限、最优状态、有效 TO 或未完成类别及错误原因。合成记录的预期配对可独立计算。",
+              "limitations": [
+                "结构与合成记录关系不证明全量真实求解记录或论文数值复现。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "m2_oracle_paper",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15、18 页，Sections 4、4.2",
+                  "summary": "论文要求在同一 240 实例集上比较双方十分钟内证明最优性的时间。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "检查清单、双方配对、重复和缺失记录、时限及状态字段；用独立生成的合成求解输出覆盖最优、超时、进程失败和缺失 JSON。真实记录须另核对原始日志或抽样重跑。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "评分器生成隐藏的合成实例清单及输出，覆盖目录顺序变化、重复实例、缺失记录、超时和单侧未证最优；预期结构由生成器独立给出。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "里程碑二采用 policy 允许的 hard 模式。",
+            "reason": "清单、配对和状态处理有机器可判定条件。",
+            "evidence": [
+              {
+                "evidence_id": "m2_mode_source",
+                "location": "benchmark/run.py:137-177",
+                "summary": "运行器保存参数和逐实例结构化 JSON。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "里程碑二代码及全量配对记录的硬验证。",
+            "reason": "合成输入可检查逻辑，真实 240 实例记录的状态与时间仍缺少独立核验材料；评分环境和耗时亦未知。",
+            "evidence": [
+              {
+                "evidence_id": "m2_hard_source",
+                "location": "benchmark/run.py:98-121,153-177；benchmark/results/.empty",
+                "summary": "运行器保存解析结果，快照没有可供独立核验的原始结果。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确定真实记录的原始日志或抽样重跑核验方案，并验证其能在 300 秒评分预算内执行。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "里程碑二的 hard 模式。",
+            "reason": "未采用 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "里程碑二的 hard 模式。",
+            "reason": "未采用 hybrid 合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "unknown",
+            "scope": "全量真实配对记录及求解状态的正确性依据。",
+            "reason": "配对及合成状态映射有确定性关系，但真实 240 实例的最优状态和证明时间缺少独立验证材料。",
+            "evidence": [
+              {
+                "evidence_id": "m2_oracle_check_source",
+                "location": "benchmark/run.py:115-121,172-177；benchmark/baseline/xpress_baseline.cc:153-161",
+                "summary": "当前路径保存 JSON 和界值，未提供全量结果或明确基线最优状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得固定实例与 Xpress 后，确定真实最优状态及证明时刻的独立核验方式和容差。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "unknown",
+            "scope": "论文与仓库对里程碑二全量运行及状态记录的技术参考是否充分。",
+            "reason": "十分钟目标及入口已定位，但实际 MIPLIB 和 Xpress 版本未固定；质量分析确认现有结构化输出缺少最优状态。",
+            "evidence": [
+              {
+                "evidence_id": "m2_ref_source",
+                "location": "README.md:43-51；benchmark/run.py:115-177",
+                "summary": "仓库说明实例规模和运行路径，当前实例 JSON 没有充分的 TO 状态信息。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对实例和 Xpress 版本，并确定可验证的状态与证明时刻提取规则。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "pass",
+            "scope": "运行器对合成目录及输出的隐藏逻辑测试；不涵盖全量实验真实性。",
+            "reason": "实例遍历和 JSON 解析可由独立生成的合成输入触发，预期配对结构可确定。",
+            "evidence": [
+              {
+                "evidence_id": "m2_hidden_source",
+                "location": "benchmark/run.py:98-121,153-177",
+                "summary": "运行器枚举实例、解析求解器 JSON 并保存实例记录。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "milestone_id": "seq_1.m3",
+          "target_artifact_ids": [
+            "analysis_code",
+            "comparison_report",
+            "to_figures"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m3_metric_property",
+              "kind": "mathematical_property",
+              "description": "由配对状态及 TO 独立计算双方完成类别、双方完成时的有限时间比、单侧完成时的无穷类别、性能概况及图表数据。",
+              "limitations": [
+                "只验证给定记录的聚合；论文图中数值不适合作为不同硬件和数据版本的固定答案。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "m3_oracle_source",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2、Figures 5-6",
+                  "summary": "论文说明 TO 性能概况、时间比及单侧完成的无穷类别。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "以评分器独立生成的配对 TO 表重算完成类别、有限时间比、性能概况和图表数据，再核对分析代码、报告表格及图表数据；检查超时实例未被当作 600 秒完成、无穷类别未混入有限均值。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "隐藏合成表覆盖双方完成、单侧完成、双方未完成、相同 TO 和时限边界；预期聚合值由独立公式生成。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "里程碑三采用 policy 允许的 hard 模式。",
+            "reason": "给定配对输入，聚合结果及图表数据可独立计算。",
+            "evidence": [
+              {
+                "evidence_id": "m3_mode_source",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2、Figures 5-6",
+                "summary": "论文定义两类定量 TO 比较及特殊完成类别。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "分析代码、离线报告、图表及真实全量结论的硬验证。",
+            "reason": "合成输入可验证聚合公式，但真实报告仍依赖里程碑二记录的真实性；图表呈现检查与 300 秒评分时限未验证。",
+            "evidence": [
+              {
+                "evidence_id": "m3_hard_source",
+                "location": "benchmark/report.py:30-94",
+                "summary": "现有汇总入口可定位，但未生成所选 TO 图表或提供黄金记录。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确认全量原始记录验证方式、图表数据接口和评分耗时。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "里程碑三的 hard 模式。",
+            "reason": "未采用 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "里程碑三的 hard 模式。",
+            "reason": "未采用 hybrid 合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "给定可信配对记录时 TO 聚合和图表数据的确定性正确性依据。",
+            "reason": "完成类别、有限时间比和性能概况可由状态与 TO 独立重算；该结论不证明原始求解记录真实。",
+            "evidence": [
+              {
+                "evidence_id": "m3_oracle_check_source",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2、Figures 5-6",
+                "summary": "正式版给出 TO 性能概况、双方时间比和单侧完成类别。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "pending_checks": []
+          },
+          "reference_material_sufficiency": {
+            "status": "unknown",
+            "scope": "paper_1 对完整 Figure 5/6 结果及绘图细节的技术参考充分性。",
+            "reason": "质量分析已将指标绑定至 eval_to.step_2，但原始逐实例结果和生成图表的程序未定位，不能据论文图片直接校验新运行的数值。",
+            "evidence": [
+              {
+                "evidence_id": "m3_ref_paper",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2、Figures 5-6",
+                "summary": "正式版说明图表含义并报告结果。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "m3_ref_repo",
+                "location": "benchmark/results/.empty；benchmark/report.py:30-94",
+                "summary": "快照没有实例级原始结果，现有报告也未直接生成目标图表。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得论文逐实例记录或绘图分析材料，核对公式、特殊值及结果追溯链。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "pass",
+            "scope": "TO 聚合、未完成类别和图表数据的隐藏合成输入测试。",
+            "reason": "输入表及预期值可由独立公式构造，覆盖单侧完成等关键边界。",
+            "evidence": [
+              {
+                "evidence_id": "m3_hidden_source",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2、Figures 5-6",
+                "summary": "论文区分有限 TO 比值与单侧完成时的无穷类别。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "protected_artifacts": [
+        "评分器独立生成的隐藏 MPS、合成求解输出和预期状态表。",
+        "核对 XPRS_MAXTIME 的测试包装及预期控制值。",
+        "TO 聚合的隐藏配对表、预期曲线数据和评分器实现。"
+      ],
+      "randomness_controls": [
+        "记录 Xpress 版本、CPU、线程数、实例顺序及每次运行的状态与时间；固定 FJ 种子前核对实际使用路径。",
+        "合成输入聚合检查使用确定性预期值；真实 TO 的波动容差须由目标环境重复运行确定。"
+      ],
+      "grading_repeatability": {
+        "status": "unknown",
+        "scope": "完整实验结果及评分在目标环境的重复性。",
+        "reason": "合成聚合可确定性计算，但真实 Xpress/FJ 时间受硬件、调度及可能的随机性影响；尚无重复测量或稳定阈值。",
+        "evidence": [
+          {
+            "evidence_id": "repeat_source",
+            "location": "xpress_fj.cc:400-407；benchmark/run.py:98-121",
+            "summary": "集成程序设置线程种子并进行计时求解，目标环境未有重复运行记录。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "在固定目标环境重复运行代表性实例，确定状态稳定性、时间波动与评分容差。"
+        ]
+      },
+      "answer_isolation_feasibility": {
+        "status": "unknown",
+        "scope": "隐藏实例、预期值、测试包装及评分器与 agent 可读材料的隔离。",
+        "reason": "可提出独立评分目录与仅提供可编辑副本的任务边界，但当前没有实际打包及访问控制的验证记录；仓库原始目标实现也须按任务可编辑范围审查。",
+        "evidence": [
+          {
+            "evidence_id": "isolation_source",
+            "location": "benchmark/instances/.empty；benchmark/run.py:9-11,153-177",
+            "summary": "快照没有实例数据，运行器按约定目录读取输入，允许在拟议打包中区分任务输入与隐藏输入。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核验任务打包和评分进程权限，确保隐藏数据、答案、测试包装及 grader 不在 agent 可读目录。"
+        ]
+      },
+      "coverage": {
+        "status": "pass",
+        "scope": "seq_1 三个里程碑及其全部 required_for_acceptance 输出的评分分析记录覆盖。",
+        "reason": "每个里程碑恰有一份评分分析，目标 ID 覆盖全部必要输出；评分可行性中的 unknown 仍保留。",
+        "evidence": [
+          {
+            "evidence_id": "verification_coverage_source",
+            "location": "benchmark/baseline/xpress_baseline.cc:149-161；benchmark/run.py:137-177；benchmark/report.py:30-94",
+            "summary": "修复、实例记录和指标报告分别对应可定位的实现路径。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "coverage": {
+    "status": "unknown",
+    "scope": "固定 workflow_3、paper_1、data_1 的执行材料、质量组件引用、候选构造及评分分析覆盖。",
+    "reason": "已按 paper_1 的真实 ID 绑定 exp_xpr、exp_fj、eval_to 及相关步骤，并保留基线时限、状态输出和报告路径的质量失败事实。一个三里程碑候选覆盖所选十分钟比较，但实例版本、Xpress 材料与许可、资源及真实记录核验仍缺失；上游 license gate 维持 review，不能据本分析改变其结论。",
+    "evidence": [
+      {
+        "evidence_id": "coverage_repo_source",
+        "location": "README.md:39-52；run_benchmark.sh:11-21；benchmark/baseline/xpress_baseline.cc:82-85,144-151；benchmark/run.py:115-177",
+        "summary": "材料定位了固定双方案入口、外置实例需求、基线时限冲突及状态记录缺口。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "coverage_paper_source",
+        "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 14-18 页，Sections 3-4.2",
+        "summary": "正式版给出 Xpress+FJ 集成和共同十分钟 TO 比较及 Figure 5/6 目标。",
+        "basis": "observed",
+        "source_version": "Version of record"
+      }
+    ],
+    "pending_checks": [
+      "固定 data_1 版本和 240 个实例清单，取得实例并交回上游核对逐实例使用条件。",
+      "补充 Xpress 实际版本、许可、离线运行、并发席位及评分期使用条件；上游 license gate 对该外部材料仍为 review。",
+      "若使用原报告模板，补充 D3 的版本及材料范围；候选离线报告实现仍须核验。",
+      "在预算对应硬件上确认准备、完整实验和评分的资源需求。",
+      "核对论文实验实际代码版本、完整 FJ 细节及 Figure 5/6 的原始逐实例记录和分析材料。"
+    ]
+  }
+}

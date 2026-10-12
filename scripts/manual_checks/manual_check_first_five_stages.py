@@ -429,7 +429,7 @@ def prepare_baseline_job(
         requests.append(WorkspaceCreationRequest(prepared=select_repository_input(prepared, repo.repo_id),
             owner=manifest.repo_identity.owner, repo=manifest.repo_identity.name, workspace_id=workspace_id,
             branch="baseline-" + namespace[:24], fork_organization=fork_organization,
-            fork_name=f"paper2ale-{manifest.repo_identity.name[:65]}-{identity(repo.source_id)[:12]}"))
+            fork_name=f"ruihuabunny-{manifest.repo_identity.name[:65]}-{identity(repo.source_id)[:12]}"))
         scopes = [row.sequence_id for row in sequence_bindings if any(item.repo_id == repo.repo_id for item in row.repositories)]
         verification[repo.repo_id] = [dict(requirement_id=f"{repo.repo_id}-{number}-{kind}", kind=kind,
             sequence_id=sequence_id, requirement_ids=[], allow_not_applicable=kind == "dependency")

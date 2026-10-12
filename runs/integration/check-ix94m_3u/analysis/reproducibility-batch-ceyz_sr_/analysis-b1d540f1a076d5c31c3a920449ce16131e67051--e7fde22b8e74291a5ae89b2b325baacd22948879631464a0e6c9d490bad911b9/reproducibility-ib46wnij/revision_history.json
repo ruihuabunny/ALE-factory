@@ -1,0 +1,201 @@
+[
+  {
+    "id_namespace": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0001:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0001/worker/request.json",
+      "sha256": "28053845b04de969e56fb5fd699bddcce5b7ceb345b64eb3e36f73d4b125ce0a"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0001/worker/output.json",
+      "sha256": "8b5a9e5f7a95852a09bacc23c96b8fe5b8d5cddccc63b29bdba7bcdd30882659"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-2b8e1bde450949e5a91f7342799b9929",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "以所选上游 seq_1 为唯一来源，保留运行器、实例记录和首次解汇总三个最终交付物；新增协议锁定与材料预检，运行器修复 FJSOL 候选关联，最终按同一已验证候选重算首次时间。无草稿或局部候选需吸收或退休。式 (8)、60 秒窗口、许可 review、数据及 Xpress 可用性、资源、评分重复性和隔离仍为 open，并已交接超出序列边界的决定。",
+    "validation_issues": [
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[3]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0001/worker/validation.json",
+      "sha256": "113c7a4d5d2e692362b34734c4d3fe6387e88e0182f64394f39d99b7dc877475"
+    },
+    "validation_status": "rejected",
+    "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0001"
+  },
+  {
+    "id_namespace": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0002:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0002/worker/request.json",
+      "sha256": "a33de705384a1bf679061c75c80d233b4396d0283f21c1107592ce835d9f25e2"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0002/worker/output.json",
+      "sha256": "fe8e423435c746d41bc9074df635261b128b519d445fcb6de8369a23d8cce9e5"
+    },
+    "revision_of_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0001",
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-2b8e1bde450949e5a91f7342799b9929",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "定向修订 worker:0001 的同范围候选：保留 seq_1 的运行器、逐实例记录、首次解汇总及其依赖；将真实事件关联预检放到逐实例运行之前。实验 Xpress 在 setup 预配置离线许可；默认评分使用独立 MPS 核验器，其范围不覆盖真实 Xpress 映射或运行来源。数据、许可 review、式 (8)、停止窗口、预算、重复性和答案隔离均保持 open。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0002/worker/validation.json",
+      "sha256": "2d8cdbb58630185c81219e41204b36fe170ddce648a1f302d3265ad4a02f0117"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0002"
+  },
+  {
+    "id_namespace": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0003:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0003/worker/request.json",
+      "sha256": "4b22c5c8eefd4d73088cdef4b5d1d47c9012f21280b74655ef74906d0538daf2"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0003/worker/output.json",
+      "sha256": "ddde795ccea65e2d1bb4820a1c1bcebf5b9437d771d1a43dcb7c3955a4d790dd"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-2b8e1bde450949e5a91f7342799b9929",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "采用 worker:0002 的完整四步序列，并修订方法边界为固定快照观察；唯一序列构成单一必需组。运行器、逐实例记录和首次已验证解报告保持同序列依赖。许可 review、数据与 Xpress、停止窗口、真实事件关联、预算、评分及隔离均保持未结；论文式 (8) 差异如实保留。",
+    "validation_issues": [
+      {
+        "blocks_planning": true,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": true,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0003/worker/validation.json",
+      "sha256": "a0439ba47dd5ab7b5c577d1c3f26d5998979a6c0d2aef852aff9f5cb6da6e3a8"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0003"
+  },
+  {
+    "id_namespace": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0004:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0004/worker/request.json",
+      "sha256": "b896ba3251b03e39067a0c92087892841510f86b1d5fbf11d5670bd42f67ae1e"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0004/worker/output.json",
+      "sha256": "bcbe91c5ed136c7e7fb82618c793ff3aa8a3c4cde7686f0ac995a51ce1bb2a8e"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0003/worker/reproduction_plan.json",
+        "sha256": "73955bd2a3ca862c82dc1e1c60ecace4ea8f705bbfa3afe4501f25ae4b5f18e3"
+      },
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-2b8e1bde450949e5a91f7342799b9929",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": [
+        {
+          "object_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0001:new:p",
+          "object_kind": "protocol",
+          "sequence_id": null
+        }
+      ]
+    },
+    "summary": "以固定草稿的完整四步序列为基础，保留单一必需组、全部共享目录、验收和未结问题。本轮针对 feedback-0008、feedback-0009 修订共享协议：实验仍必须使用 Xpress，但许可须在运行前配置并证明运行期离线免登录；默认评分为独立 MPS 核验，真实 Xpress 评分仅为满足相同约束后的可选路径。无本轮 eligible 候选需处置。固定上游 review、式 (8) 差异、事件关联、停止窗口、数据与许可、资源、评分和隔离义务均未关闭。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0004/worker/validation.json",
+      "sha256": "7e646fc3939bdfb51b8dc544d06fe7da4c078b4e0ba2038b03058a53aa6606c2"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0004"
+  }
+]

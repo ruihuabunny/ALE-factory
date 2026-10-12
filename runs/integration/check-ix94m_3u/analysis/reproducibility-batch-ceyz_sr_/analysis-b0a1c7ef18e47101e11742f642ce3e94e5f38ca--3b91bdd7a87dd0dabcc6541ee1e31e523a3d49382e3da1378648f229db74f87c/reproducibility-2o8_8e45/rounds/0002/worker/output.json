@@ -1,0 +1,2309 @@
+{
+  "base_plan_ref": null,
+  "base_sequence_ids": [],
+  "candidate_dispositions": [],
+  "change_proposals": [
+    {
+      "after_refs": [
+        {
+          "object_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:prep",
+          "object_kind": "milestone",
+          "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+        }
+      ],
+      "before_refs": [],
+      "evidence": [
+        {
+          "basis": "observed",
+          "evidence_id": "ev_85e944167513607fdd3fcb53",
+          "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-3",
+          "source_version": null,
+          "summary": "builtin 后端引入 QDLDL，构建脚本指定外部仓库及 v0.1.8 标签。"
+        }
+      ],
+      "issue_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_dependencies",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_license"
+      ],
+      "operation": "add",
+      "proposal_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:change_prep",
+      "reason": "固定候选没有产出可供实验和评分复用的离线构建状态；新增 setup 准备步骤以承载 QDLDL、工具与构建证据。"
+    },
+    {
+      "after_refs": [
+        {
+          "object_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+          "object_kind": "sequence",
+          "sequence_id": null
+        }
+      ],
+      "before_refs": [
+        {
+          "object_id": "seq_1",
+          "object_kind": "sequence",
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0"
+        }
+      ],
+      "evidence": [
+        {
+          "basis": "inferred",
+          "evidence_id": "ev_20246e10ff304435bf983173",
+          "location": "include/public/osqp_api_types.h:130-170",
+          "source_version": null,
+          "summary": "状态及解向量等字段形成采集和后续审查之间的数据接口。"
+        }
+      ],
+      "issue_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_paper",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading"
+      ],
+      "operation": "revise",
+      "proposal_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:change_seq",
+      "reason": "将准备产物接到原有采集和审查链，并以产物谱系、预算和来源命题条件替代仅按局部输出计数的整体验收；六例范围和四项必要交付物保留。"
+    },
+    {
+      "after_refs": [
+        {
+          "object_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m1",
+          "object_kind": "milestone",
+          "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+        }
+      ],
+      "before_refs": [
+        {
+          "object_id": "seq_1.m1",
+          "object_kind": "milestone",
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/milestones/0"
+        }
+      ],
+      "evidence": [
+        {
+          "basis": "observed",
+          "evidence_id": "ev_d378b856eb596cbf5ba85997",
+          "location": "src/util.c:265-295; include/public/osqp_api_types.h:130-170",
+          "source_version": null,
+          "summary": "控制台摘要含状态、迭代及目标值，公开结构还提供残差和解向量。"
+        }
+      ],
+      "issue_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_dependencies",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading"
+      ],
+      "operation": "revise",
+      "proposal_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:change_m1",
+      "reason": "将离线环境作为真实输入，并明确记录的字段、实例身份、状态条件及实施前待校准的数值比较。"
+    },
+    {
+      "after_refs": [
+        {
+          "object_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m2",
+          "object_kind": "milestone",
+          "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+        }
+      ],
+      "before_refs": [
+        {
+          "object_id": "seq_1.m2",
+          "object_kind": "milestone",
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/milestones/1"
+        }
+      ],
+      "evidence": [
+        {
+          "basis": "inferred",
+          "evidence_id": "ev_20b791bf524691b32bc210c9",
+          "location": "docs/solver/index.rst:25-35; src/auxil.c:186-208",
+          "source_version": null,
+          "summary": "质量分析确认文档投影更新式与当前代码在迭代下标和 alpha 项上不一致。"
+        }
+      ],
+      "issue_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_kkt",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_doc"
+      ],
+      "operation": "revise",
+      "proposal_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:change_m2",
+      "reason": "将 KKT 前提和未认证分支落实为逐例审查要求，并明确避开已确认有偏差的 ADMM 投影文档式。"
+    }
+  ],
+  "coverage": {
+    "evidence": [
+      {
+        "basis": "observed",
+        "evidence_id": "ev_000df9c8d90b5a0b9739e319",
+        "location": "examples/osqp_demo.c:82-123,186-203; src/util.c:263-286",
+        "source_version": null,
+        "summary": "固定示例选择六个实例、调用求解并按状态输出数值字段。"
+      },
+      {
+        "basis": "observed",
+        "evidence_id": "ev_d2a9be9cd4a02f52b48a84a1",
+        "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+        "source_version": "Version of record",
+        "summary": "当前可读正式论文材料覆盖摘要和部分问题形式，不能提供完整方法与当前实例的输出说明。"
+      }
+    ],
+    "pending_checks": [
+      "取得 paper_1 正式版正文，完成方法、实例设置和输出定义的双边核对。",
+      "取得 data_1 原始版本及转换链，核实六例凸性、CSC 和边界表示。",
+      "完成 QDLDL、工具、许可与离线构建前置核验。",
+      "在目标 CPU 上测量资源、校准评分阈值与重复性，并核验评分材料隔离。"
+    ],
+    "reason": "保留 prep→m1→m2 的有界计划及六例四项产物；已明确未决事项的责任和关闭证据。正式论文正文、原始数据和转换链、KKT 条件、许可与离线依赖、目标环境、评分稳定性及隔离仍缺证据，因此本局部静态规划覆盖保持 unknown。",
+    "scope": "仅评价固定上游 seq_1 的完整序列静态规划、产物依赖及问题映射；不评价全局准入或实际复现结果。",
+    "status": "unknown"
+  },
+  "definitions": {
+    "acceptance_criteria": [
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": null,
+          "relative_tolerance": null,
+          "rule": "逐项核对材料身份、版本、许可原文、拟议用途和许可决定；缺失或 unknown 不作为已满足。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_license",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:e_license",
+            "location": "runs/integration/check-ix94m_3u/license/license-gate-batch-7p1gkxi9/job-0001/decision.json#/pending_checks",
+            "source_version": null,
+            "summary": "固定许可决定为 review；待查项包含数据执行用途、repo execute 用途与 QDLDL 固定版本材料覆盖。"
+          }
+        ],
+        "expected": {
+          "derivation": "现有 license gate 为 review，缺少这些使用范围的完整核验。",
+          "description": "相关材料和使用方式有明确、可追溯的许可核验结论。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": null,
+        "observable": "拟议 repo execute、内嵌数据学术执行及 QDLDL 固定版本的适用许可结论。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_license"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "repo execute 用途、内嵌数据学术执行用途及 QDLDL v0.1.8 的材料身份与许可决定"
+        ],
+        "role": "precondition",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_repo",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_qd"
+        ],
+        "verification_method": "读取固定许可决定及补充材料核验记录，按 repo、dataset、QDLDL 三种用途逐项确认。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": null,
+          "relative_tolerance": null,
+          "rule": "核对版本、摘要、构建命令及离线重建日志；任一缺失、联网或登录请求均不满足。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_offline",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_7b54f5781345d60f50fd8718",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+            "source_version": null,
+            "summary": "默认 builtin 构建可能从外部 Git 仓库获取 QDLDL。"
+          }
+        ],
+        "expected": {
+          "derivation": "由执行约束及固定快照的 FetchContent 依赖推得。",
+          "description": "setup 生成可追溯环境；实验和评分构建在禁用网络、登录与实时服务时仍可完成。",
+          "determination": "specified",
+          "reference_artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_env",
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "固定 CPU 构建清单、QDLDL 源码摘要、工具版本及离线重建行为。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_dependencies"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "QDLDL 内容摘要与来源、CMake/编译器版本、构建日志、离线重建及网络隔离记录"
+        ],
+        "role": "precondition",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_env"
+        ],
+        "verification_method": "在目标 CPU 环境记录准备过程，并在阻断网络的实验和评分环境执行构建核验。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按实例名及变量 x∈Rⁿ、y∈Rᵐ 对齐",
+          "relative_tolerance": null,
+          "rule": "按实例名而非行序匹配固定六例；整数和身份字段精确比较，缺字段、重复实例、错维度、非有限字段的未解释使用或错误状态解释均拒绝。浮点字段与参考 API 的容差须在评分前校准。",
+          "tolerance_basis": "待依据 OSQPFloat 精度和重复运行波动校准",
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_records",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_d378b856eb596cbf5ba85997",
+            "location": "src/util.c:265-295; include/public/osqp_api_types.h:130-170",
+            "source_version": null,
+            "summary": "控制台摘要含状态、迭代及目标值，公开结构还提供残差和解向量。"
+          }
+        ],
+        "expected": {
+          "derivation": "固定示例具名分支、OSQP 公开结果结构和按状态输出逻辑。",
+          "description": "恰有六个指定实例且无重复；记录字段来自相应真实 osqp_solve 调用，x/y 长度正确；非 solved 状态无虚构最优性声明。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "六个具名调用与逐例记录的身份、维度、有效设置、返回码、状态、迭代及条件性数值字段。",
+        "oracle_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:o_api"
+        ],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "六次调用命令及构建身份、采集代码、逐例原始记录、参考 API 字段、校准后的浮点比较规则"
+        ],
+        "role": "artifact_correctness",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_code",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_records"
+        ],
+        "verification_method": "逐一显式调用六个名称，核对采集代码的数据流及记录；评分端拟以同设置 API 读取对应字段并测试错标签、缺记录和错维度输入。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按同一实例的 n、m 及 CSC 索引对齐",
+          "relative_tolerance": null,
+          "rule": "逐实例检查 P 对称解释及正半定依据、CSC 索引和有限/无穷边界；任何前提缺失时不得输出已认证最优结论。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_kkt",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "ev_cbcb78d65af894f5dedda419",
+            "location": "docs/solver/index.rst:4-20,67-91",
+            "source_version": null,
+            "summary": "文档将问题定义为 P 正半定的凸 QP 并给出残差关系。"
+          }
+        ],
+        "expected": {
+          "derivation": "凸 QP 数学前提及当前内嵌数据尚未核实的事实。",
+          "description": "仅在适用条件得到证据支持时作 KKT 数值认证；其余实例如实标为未认证并列原因。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "每例凸性、CSC 对称表示、无穷边界及变量对齐的核验记录和认证状态。",
+        "oracle_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:o_math"
+        ],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_kkt"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "逐例 P/CSC/边界核验材料、认证决策及未认证原因"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_audit_code",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_report"
+        ],
+        "verification_method": "审查固定数组表示和逐例前提记录，故意提供缺少前提的记录检查其未认证分类。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "numeric",
+          "lower_bound": null,
+          "normalization": "按实例名、原始变量尺度和固定矩阵索引对齐",
+          "relative_tolerance": null,
+          "rule": "以固定数组重算 0.5xᵀPx+qᵀx、max_i(max(l_i−(Ax)_i,0,(Ax)_i−u_i)) 和 ||Px+q+Aᵀy||∞；等式约束不强加单侧符号，无穷边界不参与有限边界违反量。目标差和残差按各自量纲及逐例尺度比较；相对误差分母须在校准记录中明确，NaN、无解释缺失值拒绝。未校准前不作阈值通过判定。",
+          "tolerance_basis": "待依据实例 eps_abs/eps_rel、OSQPFloat 精度、求和误差及重复运行校准",
+          "unit": "各实例原始目标单位及残差单位",
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_audit",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "ev_eba549d9fff8583c2c5e8acb",
+            "location": "docs/solver/index.rst:4-20,67-91; CMakeLists.txt:466-478",
+            "source_version": null,
+            "summary": "文档给出凸 QP 形式和残差关系，快照提供固定实例数组。"
+          }
+        ],
+        "expected": {
+          "derivation": "公式已定位，但逐例数值阈值、浮点误差和扰动判定尚待校准。",
+          "description": "报告准确列出独立重算结果和适用性；solved 类状态仅在逐例条件及校准阈值满足时获数值认证，其他状态按原状态与未认证原因呈现。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "逐实例重算目标、边界违反量、驻点残差及适用对偶关系，与记录和报告的差异。",
+        "oracle_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:o_math"
+        ],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_kkt",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "审查代码、逐例重算值和误差、阈值校准记录、扰动输入及预期判定"
+        ],
+        "role": "artifact_correctness",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_records",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_audit_code",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_report"
+        ],
+        "verification_method": "以独立实现读取 m1 实际记录及固定数组，重算各量；对目标篡改、越界 x、y 符号错误、交换标签和虚构最优性构造扰动，核对报告分类。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按实例名排序仅用于比较，不改变原记录",
+          "relative_tolerance": null,
+          "rule": "按实例名和输入版本追踪每条记录的生产者及报告行；精确比较六例集合与状态计数，缺失、重复、换标签或脱离 m1 产物均拒绝。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_lineage",
+        "evidence": [
+          {
+            "basis": "inferred",
+            "evidence_id": "ev_20246e10ff304435bf983173",
+            "location": "include/public/osqp_api_types.h:130-170",
+            "source_version": null,
+            "summary": "状态及解向量等字段形成采集和后续审查之间的数据接口。"
+          }
+        ],
+        "expected": {
+          "derivation": "固定 seq_1 的两步依赖、四项必要产物和完成条件。",
+          "description": "四项最终产物均存在且内容对应同一六例；报告逐例引用 m1 的实际记录，状态计数等于六，未引入其他实例或论文基准结果。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "从固定输入、真实求解调用、六份记录到逐例审查报告的身份和数据谱系。",
+        "oracle_refs": [],
+        "pending_issue_refs": [],
+        "repetitions": null,
+        "required_evidence": [
+          "固定输入身份、六次调用及记录清单、审查输入摘要、报告行到记录的关联"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_code",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_records",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_audit_code",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_report"
+        ],
+        "verification_method": "检查代码调用日志、记录清单、审查器输入引用和报告六行的对应关系。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按 setup/experiment/grading 阶段分别比较，不累计备选协议",
+          "relative_tolerance": null,
+          "rule": "逐阶段比较实测经过时间、实际使用核心数、峰值 GiB 与磁盘 GiB 对应上限；缺少测量不得判为符合。评分时间包括参考运行、扰动检查及任何评分阶段重建。",
+          "tolerance_basis": "调用方固定预算；没有附加容差",
+          "unit": "seconds, cores, GiB",
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_budget",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:e_budget",
+            "location": "runs/integration/check-ix94m_3u/planning_budget.json",
+            "source_version": "ale-cpu-manual-v1",
+            "summary": "调用方解析的固定预算为各阶段 8 cores、16 GiB、20 GiB，时间上限依次为 1800、14400、300 秒。"
+          }
+        ],
+        "expected": {
+          "derivation": "调用方提供的 ale-cpu-manual-v1 已解析预算。",
+          "description": "各阶段分别不超过 8 cores、16 GiB、20 GiB；时间分别不超过 setup 1800 秒、experiment 14400 秒、grading 300 秒。",
+          "determination": "specified",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": "hard",
+        "observable": "目标 CPU 上 setup、experiment、grading 的端到端时间及 CPU、峰值内存、磁盘用量。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_resources",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "目标硬件及调度配置、各阶段完整时间轨迹、峰值内存与磁盘记录、评分重复测量"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_env",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_records",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_report"
+        ],
+        "verification_method": "在预算对应的 CPU 环境记录阶段端到端耗时、峰值内存、磁盘和调度条件，逐项与上限比较。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "按实例名、矩阵维度和 CSC 索引对齐",
+          "relative_tolerance": null,
+          "rule": "按原始版本的变量、稀疏矩阵索引和数值转换规则对齐六例；没有版本或转换材料时保留 unknown，不仅凭名称判为同一数据。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_dataset",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "ev_1312ec87628565ea1678aa9e",
+            "location": "examples/osqp_demo.c:82-123",
+            "source_version": null,
+            "summary": "示例将 CVXQP2_S、QPCBLEND、QPTEST、HS21、HS35、PRIMALC1 标为来自 Maros–Mészáros 问题集。"
+          }
+        ],
+        "expected": {
+          "derivation": "当前仅有仓库来源注释及内嵌数组，缺少原始版本。",
+          "description": "取得可定位的原始固定版本和转换链后，逐例确认名称、维度及 P、q、A、l、u 的对应关系。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": null,
+        "observable": "六例内嵌数组与原始 Maros–Mészáros 发布版本及转换记录的逐项对应。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_data"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "原始问题集固定版本、转换脚本或记录、逐例数组比对结果"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases"
+        ],
+        "verification_method": "取得原始发布材料和转换记录，逐例核对数据及转换后的数组。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": "统一迭代下标和变量命名后比较",
+          "relative_tolerance": null,
+          "rule": "逐项比较本轮或上一轮 tilde z、alpha 混合项、rho 项及停止规则；不能把已观察的差异静默视为等价。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_doc",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "ev_deae7a816877604027723c87",
+            "location": "docs/solver/index.rst:25-35",
+            "source_version": null,
+            "summary": "文档称 z 的下一轮投影使用 tilde z 的上一轮值，且式中未出现 alpha。"
+          },
+          {
+            "basis": "observed",
+            "evidence_id": "ev_19ef9a1d049bc3b2e2aa1e91",
+            "location": "src/auxil.c:186-208; examples/problems/cvxqp2_s.c:20-25",
+            "source_version": null,
+            "summary": "代码用本轮 ztilde_view、上一轮 z 及 alpha 投影；CVXQP2_S 的设置中 alpha 为 1.6。"
+          }
+        ],
+        "expected": {
+          "derivation": "当前文档与源码已见差异，正式论文方法正文未取得。",
+          "description": "明确记录三者各自的实际公式及差异，并确定本计划可引用的正式方法依据；保留现有文档与代码不一致事实。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": null,
+        "observable": "仓库文档、当前代码与正式论文的投影更新式、迭代下标和松弛项对应。",
+        "oracle_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:o_paper"
+        ],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_doc",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_paper"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "正式论文更新式及版本、文档和源码公式对照、差异处理结论"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_repo"
+        ],
+        "verification_method": "取得正式论文方法正文，与 docs/solver/index.rst 和 src/auxil.c 的更新逐项并列核对。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "rubric",
+          "lower_bound": null,
+          "normalization": "按来源命题及版本定位",
+          "relative_tolerance": null,
+          "rule": "对方法更新、凸性前提、实例及设置、状态/残差/目标输出逐项记录论文定位、代码定位和结论；正文缺失项保持 unknown，不能由当前运行记录反推论文已报告相同结果。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_paper",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_d2a9be9cd4a02f52b48a84a1",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+            "source_version": "Version of record",
+            "summary": "当前可读正式论文材料覆盖摘要和部分问题形式，不能提供完整方法与当前实例的输出说明。"
+          }
+        ],
+        "expected": {
+          "derivation": "摘要与可读页面仅支持高层方法关系；全文及具体实验说明尚未取得。",
+          "description": "按正式版正文逐项报告支持、不支持或无法判断的来源命题；观察结果与论文不一致时如实保留。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": null,
+        "observable": "当前实例、设置、算法更新、状态及输出定义与 paper_1 正式版实际陈述的对应程度。",
+        "oracle_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:o_paper"
+        ],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_paper",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_doc",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_data"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "正式论文正文及版本定位、逐项方法/实例/设置/输出对应表、真实观察记录"
+        ],
+        "role": "claim_agreement",
+        "target_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_report"
+        ],
+        "verification_method": "取得正式版可读正文，逐项比对论文陈述、固定源码和真实观察；分别记录协议有效性与命题支持情况。"
+      },
+      {
+        "aggregation_rule": null,
+        "comparison": {
+          "absolute_tolerance": null,
+          "kind": "property",
+          "lower_bound": null,
+          "normalization": null,
+          "relative_tolerance": null,
+          "rule": "检查打包清单与实际只读/不可见权限；公开求解器可自行产生数值不等于泄露私有评分材料。",
+          "tolerance_basis": null,
+          "unit": null,
+          "upper_bound": null
+        },
+        "criterion_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_isolation",
+        "evidence": [
+          {
+            "basis": "inferred",
+            "evidence_id": "ev_1bccc649a8632b51c2c5cfe8",
+            "location": "examples/osqp_demo.c:82-123,186-203",
+            "source_version": null,
+            "summary": "agent 需要读取原示例及固定实例；评分端参考输出和隐藏记录可作为独立产物。"
+          }
+        ],
+        "expected": {
+          "derivation": "保护对象已识别，但工作区及评分端隔离配置未提供。",
+          "description": "agent 可读取公开 API 与固定实例，不能读取或修改评分端私有材料；实际访问控制须经打包核验。",
+          "determination": "pending",
+          "reference_artifact_ref": null,
+          "scalar_value": null
+        },
+        "grading_mode": null,
+        "observable": "任务工作区与评分端参考输出、隐藏调用顺序、扰动记录和判定代码的访问边界。",
+        "oracle_refs": [],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_isolation"
+        ],
+        "repetitions": null,
+        "required_evidence": [
+          "任务与评分端文件清单、访问控制配置、实际可读/可修改路径检查"
+        ],
+        "role": "protocol_validity",
+        "target_artifact_refs": [],
+        "verification_method": "在最终任务包和运行器权限下检查 agent 与 grader 的文件访问路径及修改权限。"
+      }
+    ],
+    "artifacts": [
+      {
+        "artifact_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_repo",
+        "component_refs": [
+          {
+            "component_id": "exp_1",
+            "component_kind": "experiment",
+            "paper_id": "paper_1",
+            "step_id": null
+          }
+        ],
+        "content_spec": "C 源码和头文件；含 osqp_demo 具名分支、OSQPSettings、OSQPInfo、OSQPSolution、状态枚举及 CMake 构建定义。变量 x 长度 n、y 长度 m，浮点值采用构建时 OSQPFloat 精度。",
+        "description": "固定 OSQP 快照中的示例、公开 API、求解器及构建定义。",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_9f4bcf9d2b308d19d40d94ad",
+            "location": "examples/osqp_demo.c:65-127,186-203",
+            "source_version": null,
+            "summary": "入口按名称选择问题并调用 setup/solve；仅 argc 为 2 时初始化 problem_name。"
+          }
+        ],
+        "format": "C source tree",
+        "intended_exposure": "agent_visible",
+        "kind": "code",
+        "origin": "provided",
+        "source": {
+          "location": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "sha256": null,
+          "source_version": "1572ae068e9ce9ca723cf8223548ade1ff7acc29"
+        }
+      },
+      {
+        "artifact_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases",
+        "component_refs": [
+          {
+            "component_id": "exp_1",
+            "component_kind": "experiment",
+            "paper_id": "paper_1",
+            "step_id": "exp_1.step_1"
+          }
+        ],
+        "content_spec": "每例含 n、m、P 与 A 的 CSC 表示、q∈Rⁿ、l/u∈Rᵐ 和实例设置；目标为 0.5xᵀPx+qᵀx，约束为 l≤Ax≤u。P 对称存储约定和无穷边界编码须逐例核验。",
+        "description": "固定快照内六个具名问题的内嵌数组；原始发布版本及转换链未知。",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_a34cd1866803c3afaf917491",
+            "location": "examples/problems/cvxqp2_s.c:1-50,929-938,1393-1402,1504-1631",
+            "source_version": null,
+            "summary": "2024 年生成的文件包含 CVXQP2_S 的设置、维度、CSC 矩阵和向量数组。"
+          }
+        ],
+        "format": "C source arrays",
+        "intended_exposure": "agent_visible",
+        "kind": "dataset",
+        "origin": "provided",
+        "source": {
+          "location": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0/examples/problems",
+          "sha256": null,
+          "source_version": "1572ae068e9ce9ca723cf8223548ade1ff7acc29"
+        }
+      },
+      {
+        "artifact_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_qd",
+        "component_refs": [
+          {
+            "component_id": "exp_1",
+            "component_kind": "experiment",
+            "paper_id": "paper_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "content_spec": "QDLDL C 源码及头文件，须与固定 OSQP 的浮点和整数类型配置兼容；未来取得时记录内容摘要、许可和离线构建所用版本。",
+        "description": "构建脚本引用的外部 QDLDL v0.1.8 源码；实际取得与校验仍未完成。",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_2a0da36abf53f73dcadd0ea6",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+            "source_version": null,
+            "summary": "构建脚本指定从独立 Git 仓库获取 QDLDL v0.1.8。"
+          }
+        ],
+        "format": "Git source tree",
+        "intended_exposure": "undecided",
+        "kind": "code",
+        "origin": "provided",
+        "source": {
+          "location": "https://github.com/osqp/qdldl.git，tag v0.1.8",
+          "sha256": null,
+          "source_version": "v0.1.8"
+        }
+      },
+      {
+        "artifact_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_env",
+        "component_refs": [],
+        "content_spec": "记录 OSQP commit、QDLDL 内容摘要和版本、CMake/编译器版本、OSQPFloat 与整数配置、构建命令和 CPU 条件；附离线重建及无运行期登录/服务的验证记录。",
+        "description": "供后续实验与评分复用的固定 CPU 离线构建环境及清单。",
+        "evidence": [],
+        "format": "environment bundle and manifest",
+        "intended_exposure": "agent_visible",
+        "kind": "environment",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_code",
+        "component_refs": [
+          {
+            "component_id": "exp_1",
+            "component_kind": "experiment",
+            "paper_id": "paper_1",
+            "step_id": "exp_1.step_2"
+          }
+        ],
+        "content_spec": "C 示例改动或同边界采集模块；每次显式名称调用原有 osqp_setup/osqp_solve，并在 osqp_cleanup 前按实例身份导出有效设置、返回码、状态、迭代、目标、残差和可用 x/y；不改动固定 P、q、A、l、u。",
+        "description": "在示例边界内采集六例结果的代码状态。",
+        "evidence": [],
+        "format": "C source",
+        "intended_exposure": "agent_visible",
+        "kind": "code",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_records",
+        "component_refs": [
+          {
+            "component_id": "eval_1",
+            "component_kind": "evaluation",
+            "paper_id": "paper_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "content_spec": "恰有六条、以实例名为键；字段含 n、m、有效设置、setup/solve 返回码、status_val/status、iter、obj_val、prim_res、dual_res，以及仅在可用时长度分别为 n/m 的 x/y。数值单位遵循原始 QP 变量和目标单位；非 solved 状态不得把目标值标为已认证最优值，缺失与非有限值显式标记。",
+        "description": "六个具名实例逐项标识的结构化求解记录。",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_d378b856eb596cbf5ba85997",
+            "location": "src/util.c:265-295; include/public/osqp_api_types.h:130-170",
+            "source_version": null,
+            "summary": "控制台摘要含状态、迭代及目标值，公开结构还提供残差和解向量。"
+          }
+        ],
+        "format": "structured per-case records",
+        "intended_exposure": "agent_visible",
+        "kind": "dataset",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_audit_code",
+        "component_refs": [
+          {
+            "component_id": "eval_1",
+            "component_kind": "evaluation",
+            "paper_id": "paper_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "content_spec": "按实例名解析同一 P、q、A、l、u 和 x/y；重算目标、Ax 边界违反量、Px+q+Aᵀy 的无穷范数，以及适用的对偶符号和互补量；区分等式、单侧和无穷边界，缺少凸性或表示核验时只输出未认证分类。",
+        "description": "读取固定数组和 m1 真实记录的本地数值审查器。",
+        "evidence": [],
+        "format": "local CPU source code",
+        "intended_exposure": "agent_visible",
+        "kind": "code",
+        "origin": "milestone_output",
+        "source": null
+      },
+      {
+        "artifact_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_report",
+        "component_refs": [
+          {
+            "component_id": "eval_1",
+            "component_kind": "evaluation",
+            "paper_id": "paper_1",
+            "step_id": "eval_1.step_1"
+          }
+        ],
+        "content_spec": "每例关联原记录身份、状态、迭代、有效设置、可用目标和残差、独立重算误差、阈值依据、凸性/CSC/边界核验结果及认证或未认证原因；附六例状态计数和输入产物身份，不把非 solved 状态称为最优。",
+        "description": "六例逐项观察与条件性数值审查报告。",
+        "evidence": [],
+        "format": "machine-readable report with per-case rows",
+        "intended_exposure": "agent_visible",
+        "kind": "report",
+        "origin": "milestone_output",
+        "source": null
+      }
+    ],
+    "issue_resolutions": [
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [
+          {
+            "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:prep",
+            "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+          }
+        ],
+        "category": "access_gap",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_license"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:e_license",
+            "location": "runs/integration/check-ix94m_3u/license/license-gate-batch-7p1gkxi9/job-0001/decision.json#/pending_checks",
+            "source_version": null,
+            "summary": "固定许可决定为 review；待查项包含数据执行用途、repo execute 用途与 QDLDL 固定版本材料覆盖。"
+          }
+        ],
+        "finding": "上游许可决定仍为 review；内嵌数据学术执行、repo execute、QDLDL v0.1.8 固定材料范围尚未完整覆盖。论文全文若需再分发也须另核授权。",
+        "handling_reason": "这些使用权限须由原许可流程根据材料身份与实际用途核验。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_license",
+        "owner_stage": "license_gate",
+        "required_evidence": [
+          "各材料固定身份、许可原文、拟议用途及许可流程决定"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": []
+      },
+      {
+        "action": "verify",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [
+          {
+            "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m1",
+            "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+          }
+        ],
+        "category": "access_gap",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_offline"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_85e944167513607fdd3fcb53",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-3",
+            "source_version": null,
+            "summary": "builtin 后端引入 QDLDL，构建脚本指定外部仓库及 v0.1.8 标签。"
+          }
+        ],
+        "finding": "QDLDL v0.1.8 不在快照内；目标 CMake 和 C 编译器未核验，评分重建可能触发联网。",
+        "handling_reason": "准备固定离线材料和工具清单后才能检验构建与运行期访问约束。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_dependencies",
+        "owner_stage": "reproducibility_analysis",
+        "required_evidence": [
+          "QDLDL 固定源码和摘要、工具版本、setup/experiment/grading 离线构建记录"
+        ],
+        "resolving_milestone_refs": [
+          {
+            "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:prep",
+            "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+          }
+        ],
+        "source_checks": [
+          {
+            "check_path": "suitability.execution.runtime_accessibility",
+            "object_ids": [
+              "quality-suitability-batch-ar1g92_3-0002"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/execution/runtime_accessibility"
+          },
+          {
+            "check_path": "suitability.materials.dependency_feasibility",
+            "object_ids": [
+              "quality-suitability-batch-ar1g92_3-0002"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/materials/dependency_feasibility"
+          }
+        ]
+      },
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_budget"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_108020c7a7d9919815c4f242",
+            "location": "examples/osqp_demo.c:65-123,186-203; CMakeLists.txt:455-478",
+            "source_version": null,
+            "summary": "固定范围涉及六次具名实例调用及示例构建。"
+          }
+        ],
+        "finding": "目标 CPU 上 setup、六例实验及评分的端到端时间、峰值内存和磁盘用量没有测量；目前既无有效超预算下界，也无可行上界。",
+        "handling_reason": "目标 CPU 的阶段资源测量在环境构建与基线执行时完成；静态规划不提供实测值。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_resources",
+        "owner_stage": "env_building_and_baseline_reproduction",
+        "required_evidence": [
+          "目标 CPU、并发限制、各阶段完整耗时、峰值内存和磁盘占用"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": [
+          {
+            "check_path": "suitability.execution.resource_feasibility",
+            "object_ids": [
+              "quality-suitability-batch-ar1g92_3-0002"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/execution/resource_feasibility"
+          }
+        ]
+      },
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_records",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_audit",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_budget"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_3db85c61bbb30a3479f7176b",
+            "location": "include/public/osqp_api_types.h:130-170",
+            "source_version": null,
+            "summary": "API 提供拟比较字段，但未给出跨运行稳定性或执行时间。"
+          }
+        ],
+        "finding": "硬验证有可定位字段和数学关系，但参考程序、精度容差、重复运行波动、扰动误报及完整 300 秒评分耗时未核验；上游参考依据 pass 仍带实施待查项。",
+        "handling_reason": "评分端参考采集、数值阈值、扰动测试与完整评分耗时须在 verifier 构建和校准时验证。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading",
+        "owner_stage": "verifier_building",
+        "required_evidence": [
+          "固定参考采集程序、逐例阈值来源、重复运行分布、扰动判定及完整评分时间"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": [
+          {
+            "check_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+            "object_ids": [
+              "seq_1.m1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/0/hard_verifier_feasibility"
+          },
+          {
+            "check_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+            "object_ids": [
+              "seq_1.m2"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/1/hard_verifier_feasibility"
+          },
+          {
+            "check_path": "suitability.task_verification.grading_repeatability",
+            "object_ids": [
+              "seq_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/task_verification/0/grading_repeatability"
+          },
+          {
+            "check_path": "suitability.task_verification.milestones.oracle_feasibility",
+            "object_ids": [
+              "seq_1.m1"
+            ],
+            "original_status": "pass",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/0/oracle_feasibility"
+          }
+        ]
+      },
+      {
+        "action": "verify",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_kkt",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_audit"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "ev_cbcb78d65af894f5dedda419",
+            "location": "docs/solver/index.rst:4-20,67-91",
+            "source_version": null,
+            "summary": "文档将问题定义为 P 正半定的凸 QP 并给出残差关系。"
+          }
+        ],
+        "finding": "六例 P 的凸性、CSC 对称表示、无穷边界及逐例容差未核实，故不能预先把 KKT 检查当作六例均可认证的依据。",
+        "handling_reason": "m2 可先形成逐例审查与未认证分类，再依据实际前提证据决定认证是否适用。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_kkt",
+        "owner_stage": "reproducibility_analysis",
+        "required_evidence": [
+          "六例 P 正半定性及 CSC 解释、边界编码、变量对齐和适用阈值核验"
+        ],
+        "resolving_milestone_refs": [
+          {
+            "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m2",
+            "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+          }
+        ],
+        "source_checks": [
+          {
+            "check_path": "quality.paper_code_alignment.checks",
+            "object_ids": [
+              "exp_1",
+              "exp_1.step_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": "paper_1",
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/quality_analyses/0/analysis/paper_code_alignment/checks/2/assessment"
+          },
+          {
+            "check_path": "suitability.task_verification.milestones.oracle_feasibility",
+            "object_ids": [
+              "seq_1.m2"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/1/oracle_feasibility"
+          },
+          {
+            "check_path": "suitability.task_verification.milestones.hidden_test_feasibility",
+            "object_ids": [
+              "seq_1.m2"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/task_verification/0/milestones/1/hidden_test_feasibility"
+          }
+        ]
+      },
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_isolation"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "inferred",
+            "evidence_id": "ev_1bccc649a8632b51c2c5cfe8",
+            "location": "examples/osqp_demo.c:82-123,186-203",
+            "source_version": null,
+            "summary": "agent 需要读取原示例及固定实例；评分端参考输出和隐藏记录可作为独立产物。"
+          }
+        ],
+        "finding": "评分参考输出、扰动记录、隐藏顺序和判定代码的保护对象已知，但任务工作区与评分端的实际访问边界未给出。",
+        "handling_reason": "实际任务包和运行器的文件访问边界由任务打包阶段实施并核验。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_isolation",
+        "owner_stage": "task_packaging",
+        "required_evidence": [
+          "任务包与评分端文件清单、访问控制及实际可读/可修改路径测试"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": [
+          {
+            "check_path": "suitability.task_verification.answer_isolation_feasibility",
+            "object_ids": [
+              "seq_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": null,
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/suitability_analysis/task_verification/0/answer_isolation_feasibility"
+          }
+        ]
+      },
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_paper"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_d2a9be9cd4a02f52b48a84a1",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+            "source_version": "Version of record",
+            "summary": "当前可读正式论文材料覆盖摘要和部分问题形式，不能提供完整方法与当前实例的输出说明。"
+          }
+        ],
+        "finding": "paper_1 正式版完整正文未取得；方法更新式、凸性前提、具体实例与设置、状态和残差输出及组件级双边对应无法完成。当前页面只支持高层方法和问题形式。",
+        "handling_reason": "须取得正式论文可读正文，再由质量分析核对组件与论文的逐项对应。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_paper",
+        "owner_stage": "quality_suitability_triage",
+        "required_evidence": [
+          "正式版全文与版本定位、方法及实验正文、exp_1/eval_1 逐方面论文和代码对照"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": [
+          {
+            "check_path": "quality.experiments.method_specification",
+            "object_ids": [
+              "exp_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": "paper_1",
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/quality_analyses/0/analysis/experiments/0/method_specification"
+          },
+          {
+            "check_path": "quality.paper_code_alignment.coverage",
+            "object_ids": [
+              "paper_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": "paper_1",
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/quality_analyses/0/analysis/paper_code_alignment/coverage"
+          },
+          {
+            "check_path": "quality.paper_code_alignment.required_aspects.experiment",
+            "object_ids": [
+              "exp_1"
+            ],
+            "original_status": null,
+            "paper_id": "paper_1",
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/decision_reasons/17"
+          },
+          {
+            "check_path": "quality.paper_code_alignment.required_aspects.evaluation",
+            "object_ids": [
+              "eval_1"
+            ],
+            "original_status": null,
+            "paper_id": "paper_1",
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/decision_reasons/18"
+          }
+        ]
+      },
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "evidence_gap",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_dataset"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "ev_1312ec87628565ea1678aa9e",
+            "location": "examples/osqp_demo.c:82-123",
+            "source_version": null,
+            "summary": "示例将 CVXQP2_S、QPCBLEND、QPTEST、HS21、HS35、PRIMALC1 标为来自 Maros–Mészáros 问题集。"
+          }
+        ],
+        "finding": "仓库注释声明六例来自 Maros–Mészáros 问题集，但原始固定版本及转换链未取得；论文是否使用同例同版本也未知。",
+        "handling_reason": "原始问题集固定版本与转换链须补齐并由质量分析逐例核对。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_data",
+        "owner_stage": "quality_suitability_triage",
+        "required_evidence": [
+          "原始问题集固定版本、转换链及六例 P、q、A、l、u 对照"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": [
+          {
+            "check_path": "quality.source_reliability.source_traceability.datasets.paper_dataset_alignment",
+            "object_ids": [
+              "data_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": "paper_1",
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/quality_analyses/0/analysis/source_reliability/source_traceability/datasets/0/paper_dataset_alignment"
+          },
+          {
+            "check_path": "quality.source_reliability.source_traceability.datasets.repo_dataset_alignment",
+            "object_ids": [
+              "data_1"
+            ],
+            "original_status": "unknown",
+            "paper_id": "paper_1",
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/quality_analyses/0/analysis/source_reliability/source_traceability/datasets/0/repo_dataset_alignment"
+          }
+        ]
+      },
+      {
+        "action": "handoff",
+        "affected_target_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+        ],
+        "analysis_check": null,
+        "blocked_milestone_refs": [],
+        "category": "conflict",
+        "closure_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_doc"
+        ],
+        "disposition": "open",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "ev_deae7a816877604027723c87",
+            "location": "docs/solver/index.rst:25-35",
+            "source_version": null,
+            "summary": "文档称 z 的下一轮投影使用 tilde z 的上一轮值，且式中未出现 alpha。"
+          },
+          {
+            "basis": "observed",
+            "evidence_id": "ev_19ef9a1d049bc3b2e2aa1e91",
+            "location": "src/auxil.c:186-208; examples/problems/cvxqp2_s.c:20-25",
+            "source_version": null,
+            "summary": "代码用本轮 ztilde_view、上一轮 z 及 alpha 投影；CVXQP2_S 的设置中 alpha 为 1.6。"
+          }
+        ],
+        "finding": "上游 fail：文档投影式使用上一轮 tilde z 且无 alpha；当前源码使用本轮 ztilde_view 并混合上一轮 z。该差异不证明论文或求解数值错误。",
+        "handling_reason": "正式论文方法正文和现有文档与源码对照须由质量分析核验并记录冲突结论。",
+        "issue_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_doc",
+        "owner_stage": "quality_suitability_triage",
+        "required_evidence": [
+          "正式论文更新式、文档和代码并列公式、下标与 alpha 项解释"
+        ],
+        "resolving_milestone_refs": [],
+        "source_checks": [
+          {
+            "check_path": "quality.experiments.documentation_vs_implementation",
+            "object_ids": [
+              "exp_1"
+            ],
+            "original_status": "fail",
+            "paper_id": "paper_1",
+            "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+            "result_pointer": "/quality_analyses/0/analysis/experiments/0/documentation_vs_implementation"
+          }
+        ]
+      }
+    ],
+    "oracles": [
+      {
+        "artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_repo",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases"
+        ],
+        "availability": "proposed",
+        "description": "拟以同一固定实例和有效设置经公开 OSQP API 读取字段，核对采集记录的身份及求解字段。",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_86daffe0165aad1f8d6bf692",
+            "location": "include/public/osqp_api_types.h:130-170; examples/osqp_demo.c:82-123",
+            "source_version": null,
+            "summary": "公开结果字段和具名实例输入可用于参考采集。"
+          }
+        ],
+        "independence": "shared_source",
+        "independence_reason": "参考采集与候选共享同一 OSQP 求解库和实例数组，只能核验字段采集一致性，不能独立证明求解器数学正确。",
+        "kind": "reference_implementation",
+        "limitations": [
+          "参考采集程序尚未构造或运行。",
+          "构建精度、有效设置、QDLDL、数值容差与重复运行波动尚未固定。"
+        ],
+        "oracle_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:o_api",
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_dependencies",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading"
+        ]
+      },
+      {
+        "artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases"
+        ],
+        "availability": "located",
+        "description": "依据凸 QP 的目标、区间约束及 KKT 关系，独立于求解器自报残差重算适用数值量。",
+        "evidence": [
+          {
+            "basis": "declared",
+            "evidence_id": "ev_eba549d9fff8583c2c5e8acb",
+            "location": "docs/solver/index.rst:4-20,67-91; CMakeLists.txt:466-478",
+            "source_version": null,
+            "summary": "文档给出凸 QP 形式和残差关系，快照提供固定实例数组。"
+          }
+        ],
+        "independence": "independent",
+        "independence_reason": "检查公式直接作用于固定输入数组和记录的 x/y，不调用求解器残差实现；与候选共享问题数据，因此仍依赖数据身份和表示正确。",
+        "kind": "mathematical_property",
+        "limitations": [
+          "六例 P 的正半定性、CSC 对称存储及无穷边界处理尚未逐项核实。",
+          "KKT 检查不为非 solved 状态提供不可行或最优证书。",
+          "逐实例数值阈值仍需依据精度、设置及重复运行证据校准。"
+        ],
+        "oracle_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:o_math",
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_kkt",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading"
+        ]
+      },
+      {
+        "artifact_refs": [],
+        "availability": "located",
+        "description": "已定位的正式论文页面仅提供高层 ADMM 凸 QP 方法和问题形式；完整方法、实例设置及输出说明尚未取得。",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_d2a9be9cd4a02f52b48a84a1",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+            "source_version": "Version of record",
+            "summary": "当前可读正式论文材料覆盖摘要和部分问题形式，不能提供完整方法与当前实例的输出说明。"
+          }
+        ],
+        "independence": "unknown",
+        "independence_reason": "论文页面与仓库代码来源不同，但正式方法正文未取得，不能据页面位置确认逐项判定依据的独立性。",
+        "kind": "paper_result",
+        "limitations": [
+          "不能用于六例参考最优值、完整更新式或具体实验条件的比较。"
+        ],
+        "oracle_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:o_paper",
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_paper",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_doc"
+        ]
+      }
+    ],
+    "protocols": [
+      {
+        "assumptions": [
+          {
+            "evidence": [
+              {
+                "basis": "declared",
+                "evidence_id": "ev_cbcb78d65af894f5dedda419",
+                "location": "docs/solver/index.rst:4-20,67-91",
+                "source_version": null,
+                "summary": "文档将问题定义为 P 正半定的凸 QP 并给出残差关系。"
+              }
+            ],
+            "justification": "固定数组已定位，但原始版本、转换及逐实例凸性尚未核实；缺少条件时报告未认证。",
+            "pending_issue_refs": [
+              "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_kkt",
+              "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_data"
+            ],
+            "statement": "对某实例作凸 QP 的 KKT 数值认证前，须核实该实例 P 的正半定性、CSC 对称表示、无穷边界编码和变量身份。"
+          },
+          {
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_7b54f5781345d60f50fd8718",
+                "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+                "source_version": null,
+                "summary": "默认 builtin 构建可能从外部 Git 仓库获取 QDLDL。"
+              }
+            ],
+            "justification": "求解是本地调用，但当前默认构建可能触发 FetchContent。",
+            "pending_issue_refs": [
+              "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_dependencies"
+            ],
+            "statement": "实验和评分不得在运行期要求登录或实时服务，评分构建须使用已准备的固定 QDLDL 材料。"
+          }
+        ],
+        "description": "在固定快照和 CPU builtin 后端上显式调用六个具名实例；先采集求解字段，再按固定数组独立重算适用的数值关系。",
+        "evaluation_method": "指标为逐实例状态、迭代数、目标值、原始及对偶残差、记录完整性和适用的独立数值误差。六个固定实例逐项报告并按状态计数，不取均值替代单例结果。没有训练/测试划分、外部最优值或跨求解器基线，因为固定目标是当前求解器输出观察。六例都必须有记录，但不要求都处于 solved 状态。",
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_8ff7b30a0da35d9efc928e94",
+            "location": "examples/osqp_demo.c:17-28,82-123,186-203; src/osqp_api.c:1017-1023; src/util.c:263-286",
+            "source_version": null,
+            "summary": "内嵌实例进入求解调用，求解后的 info 字段进入最终输出。"
+          }
+        ],
+        "execution_requirements": [
+          {
+            "component_refs": [
+              {
+                "component_id": "exp_1",
+                "component_kind": "experiment",
+                "paper_id": "paper_1",
+                "step_id": "exp_1.step_2"
+              }
+            ],
+            "description": "在 CPU 上构建并运行 builtin 后端的 osqp_demo，逐一处理固定范围内六个具名实例。",
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_ab2da48941d943eda972f91d",
+                "location": "CMakeLists.txt:59-99,455-478",
+                "source_version": null,
+                "summary": "默认代数后端为 builtin；osqp_demo 构建目标包含六个具名问题文件。"
+              }
+            ],
+            "kind": "hardware",
+            "necessity": "required",
+            "phase": "experiment",
+            "requirement_id": "exec_cpu_experiment"
+          },
+          {
+            "component_refs": [
+              {
+                "component_id": "eval_1",
+                "component_kind": "evaluation",
+                "paper_id": "paper_1",
+                "step_id": "eval_1.step_1"
+              }
+            ],
+            "description": "拟议硬验证在 CPU 上读取固定实例、运行候选程序并计算数值关系。",
+            "evidence": [],
+            "kind": "hardware",
+            "necessity": "required",
+            "phase": "grading",
+            "requirement_id": "exec_cpu_grading"
+          },
+          {
+            "component_refs": [],
+            "description": "默认构建可能获取 QDLDL；setup 能否取得并固定源码尚待确认。",
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_2a0da36abf53f73dcadd0ea6",
+                "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+                "source_version": null,
+                "summary": "构建脚本指定从独立 Git 仓库获取 QDLDL v0.1.8。"
+              }
+            ],
+            "kind": "network",
+            "necessity": "unknown",
+            "phase": "setup",
+            "requirement_id": "exec_setup_network"
+          },
+          {
+            "component_refs": [],
+            "description": "若评分重新配置构建且未提供 QDLDL，FetchContent 可能联网；计划要求核验离线评分路径。",
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_eee912aafdb09065316f59fb",
+                "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+                "source_version": null,
+                "summary": "builtin 构建使用 FetchContent_MakeAvailable(qdldl)。"
+              }
+            ],
+            "kind": "network",
+            "necessity": "unknown",
+            "phase": "grading",
+            "requirement_id": "exec_grading_network"
+          }
+        ],
+        "input_artifact_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_repo",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_qd"
+        ],
+        "material_requirements": [
+          {
+            "acquisition_method": "由固定快照提供内嵌问题文件。",
+            "availability": "available",
+            "component_refs": [],
+            "dataset_id": "data_1",
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_f18df8423fdf5cc960458d06",
+                "location": "CMakeLists.txt:466-478; examples/osqp_demo.c:82-123",
+                "source_version": null,
+                "summary": "构建目标包含六个具名问题文件，入口将其标注为问题集实例。"
+              }
+            ],
+            "kind": "dataset",
+            "material_id": "mat_embedded_cases",
+            "missing_information": [
+              "原始版本、转换链、凸性和数据使用许可仍待核实。"
+            ],
+            "name": "六个内嵌具名实例",
+            "required_phases": [
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": "固定 commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29；原始问题集版本未知"
+          },
+          {
+            "acquisition_method": "调用方提供的 snapshot_root。",
+            "availability": "available",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [],
+            "kind": "package",
+            "material_id": "mat_osqp_snapshot",
+            "missing_information": [
+              "拟议 repo execute 用途的许可检查尚未完成。"
+            ],
+            "name": "固定 OSQP C 快照",
+            "required_phases": [
+              "setup",
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": "commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29"
+          },
+          {
+            "acquisition_method": "在 setup 提供并核验固定版本，供实验与评分离线复用。",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_85e944167513607fdd3fcb53",
+                "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-3",
+                "source_version": null,
+                "summary": "builtin 后端引入 QDLDL，构建脚本指定外部仓库及 v0.1.8 标签。"
+              }
+            ],
+            "kind": "package",
+            "material_id": "mat_qdldl",
+            "missing_information": [
+              "快照外源码、内容摘要、离线提供方式与许可覆盖未核实。"
+            ],
+            "name": "QDLDL 源码",
+            "required_phases": [
+              "setup",
+              "experiment",
+              "grading"
+            ],
+            "version_requirement": "v0.1.8"
+          },
+          {
+            "acquisition_method": "由目标构建环境提供。",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_88b5da04311a45e4c8817a3b",
+                "location": "CMakeLists.txt:1-2",
+                "source_version": null,
+                "summary": "项目声明最低 CMake 版本为 3.18。"
+              }
+            ],
+            "kind": "build_tool",
+            "material_id": "mat_cmake",
+            "missing_information": [
+              "目标环境版本未核验。"
+            ],
+            "name": "CMake",
+            "required_phases": [
+              "setup",
+              "grading"
+            ],
+            "version_requirement": ">=3.18"
+          },
+          {
+            "acquisition_method": "由目标构建环境提供。",
+            "availability": "unknown",
+            "component_refs": [],
+            "dataset_id": null,
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_3b9e552e2b22c525f86ec978",
+                "location": "CMakeLists.txt:455-478",
+                "source_version": null,
+                "summary": "osqp_demo 由 C 源文件构建并链接 OSQP 静态库。"
+              }
+            ],
+            "kind": "build_tool",
+            "material_id": "mat_c_compiler",
+            "missing_information": [
+              "编译器种类、版本和兼容性未核验。"
+            ],
+            "name": "C 编译器",
+            "required_phases": [
+              "setup",
+              "grading"
+            ],
+            "version_requirement": null
+          }
+        ],
+        "parameters": [
+          {
+            "basis": "固定示例中的六个具名分支；每次调用显式传入一个名称。",
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_0e595f95d5fee61a9235e040",
+                "location": "examples/osqp_demo.c:6-28,82-123",
+                "source_version": null,
+                "summary": "示例引用并选择六个标为 Maros–Mészáros 来源的具名实例数据。"
+              }
+            ],
+            "name": "case_names",
+            "unit": null,
+            "value": "cvxqp2_s,qpcblend,qptest,hs21,hs35,primalc1"
+          },
+          {
+            "basis": "固定示例的设置覆盖及具名实例宏；完整有效设置须在运行时逐实例保存。",
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_be01acd17e95594b8c8b57be",
+                "location": "examples/osqp_demo.c:143-167,186-203",
+                "source_version": null,
+                "summary": "示例覆盖设置后调用 osqp_setup 与 osqp_solve。"
+              }
+            ],
+            "name": "demo_setting_overrides",
+            "unit": null,
+            "value": "scaled_termination=0; adaptive_rho=OSQP_ADAPTIVE_RHO_UPDATE_DISABLED; rho=1.0; verbose=1 for named cases; retain each case's other effective settings"
+          },
+          {
+            "basis": "固定快照的 FetchContent 声明；取得的具体源码及摘要仍待核验。",
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_2a0da36abf53f73dcadd0ea6",
+                "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+                "source_version": null,
+                "summary": "构建脚本指定从独立 Git 仓库获取 QDLDL v0.1.8。"
+              }
+            ],
+            "name": "qdldl_tag",
+            "unit": null,
+            "value": "v0.1.8"
+          }
+        ],
+        "pending_issue_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_license",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_dependencies",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_resources",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_kkt",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_isolation",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_paper",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_data",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_doc"
+        ],
+        "procedure": [
+          "在许可范围确认后，于 setup 准备并记录固定 QDLDL、CMake、C 编译器和 CPU 构建条件，验证后续构建不触发运行期联网。",
+          "对六个名称分别显式调用固定 osqp_demo 路径；在清理 solver 前保存输入身份、维度、有效设置、setup/solve 返回码、状态、迭代数、目标值、残差及可用 x/y。",
+          "按状态解释字段：solved 与 solved inaccurate 可以进入条件性数值审查；不可行、未收敛、超限及错误状态不被标作已求得最优解。",
+          "审查器依据同一固定实例的 P、q、A、l、u 重算目标、Ax 边界违反量和 Px+q+Aᵀy；适用时再检查对偶符号与互补关系。不得使用已发现偏差的仓库 ADMM 投影更新式作为真值。",
+          "逐实例保存审查结果、未认证原因及总体状态计数；数值阈值须在固定精度、设置与重复运行证据取得后确定。"
+        ],
+        "protocol_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:p",
+        "randomness_controls": [
+          "基础输入为固定六例；保存调用顺序、构建设置与有效求解设置。",
+          "若评分端采用隐藏调用顺序，固定并记录其种子；重复次数与数值容差待校准。"
+        ],
+        "resource_estimates": [
+          {
+            "basis": "QDLDL 提供方式、目标 CPU 编译时间和并发数未测；无法给出经过时间边界。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "setup",
+            "resource": "wall_time",
+            "unit": "seconds",
+            "upper_bound": null
+          },
+          {
+            "basis": "计划顺序运行六例；每例启动、setup、求解与记录耗时未测，单例 time_limit 不是总耗时边界。",
+            "component_refs": [],
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_e53917eb02f17d70569ca46a",
+                "location": "include/public/osqp_api_types.h:112-121; examples/problems/primalc1.c:13-43",
+                "source_version": null,
+                "summary": "time_limit 是单个问题的求解设置；PRIMALC1 的生成设置含 3600 秒数值。"
+              }
+            ],
+            "lower_bound": null,
+            "phase": "experiment",
+            "resource": "wall_time",
+            "unit": "seconds",
+            "upper_bound": null
+          },
+          {
+            "basis": "参考运行、扰动检查及是否重建均未确定，不能据此证明符合 300 秒上限。",
+            "component_refs": [],
+            "evidence": [],
+            "lower_bound": null,
+            "phase": "grading",
+            "resource": "wall_time",
+            "unit": "seconds",
+            "upper_bound": null
+          }
+        ],
+        "schedule_assumptions": "m1 在离线构建准备后运行六个实例；m2 消费 m1 的实际记录。未假定按 8 核并行或把备选协议耗时相加；阶段内存、磁盘和完整耗时须在目标环境测量。"
+      }
+    ],
+    "targets": [
+      {
+        "acceptance_criteria_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_lineage",
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_paper"
+        ],
+        "claims": [
+          {
+            "evidence": [
+              {
+                "basis": "declared",
+                "evidence_id": "ev_c68d5a146e1b7fa29577c15f",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                "source_version": "Version of record",
+                "summary": "论文摘要声明 ADMM 凸 QP 方法及其开源 C 实现 OSQP。"
+              }
+            ],
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+            "source_version": "Version of record",
+            "statement": "paper_1 将 OSQP 描述为求解凸二次规划的 ADMM 方法及其 C 实现；当前可读页面仅支持这一高层对应。"
+          },
+          {
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_0e595f95d5fee61a9235e040",
+                "location": "examples/osqp_demo.c:6-28,82-123",
+                "source_version": null,
+                "summary": "示例引用并选择六个标为 Maros–Mészáros 来源的具名实例数据。"
+              }
+            ],
+            "location": "examples/osqp_demo.c:82-123,186-203",
+            "source_version": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+            "statement": "固定仓库示例按显式名称选择六个标为 Maros–Mészáros 来源的实例，并调用 OSQP 求解器。"
+          }
+        ],
+        "component_refs": [
+          {
+            "component_id": "exp_1",
+            "component_kind": "experiment",
+            "paper_id": "paper_1",
+            "step_id": null
+          },
+          {
+            "component_id": "eval_1",
+            "component_kind": "evaluation",
+            "paper_id": "paper_1",
+            "step_id": null
+          }
+        ],
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_000df9c8d90b5a0b9739e319",
+            "location": "examples/osqp_demo.c:82-123,186-203; src/util.c:263-286",
+            "source_version": null,
+            "summary": "固定示例选择六个实例、调用求解并按状态输出数值字段。"
+          }
+        ],
+        "objective": "观察固定 OSQP 示例求解六个内嵌具名实例时的状态和数值输出，并审查记录内部适用的数值关系。",
+        "protocol_refs": [
+          "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:p"
+        ],
+        "scope": "固定 commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29 的 osqp_demo；实例为 cvxqp2_s、qpcblend、qptest、hs21、hs35、primalc1。逐实例记录状态、迭代数和条件性数值字段；不要求六例全部求得最优解，不涵盖论文跨求解器基准。",
+        "scope_change_reason": null,
+        "target_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t",
+        "target_kind": "workflow_behavior"
+      }
+    ]
+  },
+  "followups": [
+    {
+      "affected_object_refs": [
+        {
+          "object_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+          "object_kind": "sequence",
+          "sequence_id": null
+        }
+      ],
+      "blocks_integration": true,
+      "reason": "paper_1 正式全文、数据原始版本与转换链缺失，且文档与实现的投影式差异仍为上游 fail；这些材料决定来源命题和全局质量准入。",
+      "related_issue_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_paper",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_data",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_doc"
+      ],
+      "required_action": "取得正式版方法及实验正文、原始数据固定版本与转换记录；由 quality_suitability_triage 逐项核对算法、实例设置、输出定义及组件级论文—代码方面，并保留与源码不一致的实际结论。",
+      "source_object_refs": [
+        {
+          "object_id": "seq_1",
+          "object_kind": "sequence",
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0"
+        }
+      ],
+      "target_scope": "workflow"
+    },
+    {
+      "affected_object_refs": [
+        {
+          "object_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:prep",
+          "object_kind": "milestone",
+          "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+        }
+      ],
+      "blocks_integration": true,
+      "reason": "许可 review 和快照外 QDLDL 材料身份需要许可流程及 setup 环境共同处理。",
+      "related_issue_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_license",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_dependencies"
+      ],
+      "required_action": "完成 repo execute、内嵌数据学术执行和 QDLDL v0.1.8 许可核验；固定 QDLDL 摘要、工具版本及离线构建方式后，再准入实验与评分。",
+      "source_object_refs": [],
+      "target_scope": "workflow"
+    },
+    {
+      "affected_object_refs": [
+        {
+          "object_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+          "object_kind": "sequence",
+          "sequence_id": null
+        }
+      ],
+      "blocks_integration": true,
+      "reason": "目标 CPU 资源、硬验证稳定性及实际评分材料隔离尚无执行或打包证据；当前没有可支持的可行性数值边界。",
+      "related_issue_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_resources",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_isolation"
+      ],
+      "required_action": "由 env_building_and_baseline_reproduction 测量各阶段资源，由 verifier_building 重复校准阈值、扰动判定与完整评分时间，由 task_packaging 检查任务包与评分端访问边界；逐项复核固定预算。",
+      "source_object_refs": [
+        {
+          "object_id": "seq_1",
+          "object_kind": "sequence",
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "result_pointer": "/suitability_analysis/task_verification/0"
+        }
+      ],
+      "target_scope": "workflow"
+    },
+    {
+      "affected_object_refs": [
+        {
+          "object_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+          "object_kind": "sequence",
+          "sequence_id": null
+        }
+      ],
+      "blocks_integration": false,
+      "reason": "上游 interface_contract JSON Lines 变体是可选探针；本局部结果没有 variant 目录，也不能决定全局任务组或变体数量。",
+      "related_issue_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_grading",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:i_isolation"
+      ],
+      "required_action": "若全局选择该变体，另行定义 JSON Lines 字段与数值精度，按乱序、缺字段及错标签重新验证解析和数值审查，并复核 300 秒预算及评分隔离。",
+      "source_object_refs": [
+        {
+          "object_id": "seq_1",
+          "object_kind": "sequence",
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0"
+        }
+      ],
+      "target_scope": "workflow"
+    }
+  ],
+  "input_id": "analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca518a81af8d3ec423ed88b25ac",
+  "mode": "plan",
+  "request_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0002",
+  "retired_base_sequence_ids": [],
+  "schema_version": "0.1",
+  "sequences": [
+    {
+      "completion_criteria_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_license",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_offline",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_records",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_kkt",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_audit",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_lineage",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_budget",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_dataset",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_doc",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_paper",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_isolation"
+      ],
+      "evidence": [
+        {
+          "basis": "observed",
+          "evidence_id": "ev_000df9c8d90b5a0b9739e319",
+          "location": "examples/osqp_demo.c:82-123,186-203; src/util.c:263-286",
+          "source_version": null,
+          "summary": "固定示例选择六个实例、调用求解并按状态输出数值字段。"
+        }
+      ],
+      "final_output_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_code",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_records",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_audit_code",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_report"
+      ],
+      "initial_input_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_repo",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases",
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_qd"
+      ],
+      "milestones": [
+        {
+          "acceptance_criteria_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_offline"
+          ],
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "depends_on": [],
+          "editable_targets": [
+            "setup 构建配置与环境清单；固定快照及实例数组保持为输入"
+          ],
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_85e944167513607fdd3fcb53",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-3",
+              "source_version": null,
+              "summary": "builtin 后端引入 QDLDL，构建脚本指定外部仓库及 v0.1.8 标签。"
+            }
+          ],
+          "expected_output_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_env"
+          ],
+          "inputs": [
+            {
+              "artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_repo",
+              "description": "固定 OSQP 源码及构建定义是准备环境的外部输入。",
+              "producer_milestone_id": null,
+              "required_criteria_refs": []
+            },
+            {
+              "artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_qd",
+              "description": "构建脚本定位的外部 QDLDL v0.1.8 源码须在 setup 实际取得、固定并核验；此引用不表示当前已经取得。",
+              "producer_milestone_id": null,
+              "required_criteria_refs": []
+            }
+          ],
+          "kind": "prepare",
+          "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:prep",
+          "objective": "准备固定、可追溯且供实验和评分离线复用的 CPU 构建状态。",
+          "operation": "在许可核验后准备 QDLDL v0.1.8，记录源码摘要、CMake 和编译器版本及 CPU 配置；构建固定 OSQP 示例，并验证实验及评分复用时不需联网、登录或实时服务。",
+          "precondition_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_license"
+          ],
+          "protocol_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:p"
+          ],
+          "purpose": "reference_preparation",
+          "rationale": "固定示例的 builtin 构建依赖快照外 QDLDL，后续两个步骤需要一致的实际构建输入。",
+          "source_milestone_refs": [],
+          "target_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+          ]
+        },
+        {
+          "acceptance_criteria_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_records"
+          ],
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_2"
+            },
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_3"
+            },
+            {
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_id": "paper_1",
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "depends_on": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:prep"
+          ],
+          "editable_targets": [
+            "examples/osqp_demo.c 或同一示例边界内的采集模块",
+            "逐例记录格式和调用脚本"
+          ],
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_9f4bcf9d2b308d19d40d94ad",
+              "location": "examples/osqp_demo.c:65-127,186-203",
+              "source_version": null,
+              "summary": "入口按名称选择问题并调用 setup/solve；仅 argc 为 2 时初始化 problem_name。"
+            }
+          ],
+          "expected_output_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_code",
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_records"
+          ],
+          "inputs": [
+            {
+              "artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_env",
+              "description": "消费 prep 实际生成且通过离线核验的构建状态。",
+              "producer_milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:prep",
+              "required_criteria_refs": [
+                "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_offline"
+              ]
+            },
+            {
+              "artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_repo",
+              "description": "固定示例、API 和求解路径供采集代码修改与运行。",
+              "producer_milestone_id": null,
+              "required_criteria_refs": []
+            },
+            {
+              "artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases",
+              "description": "六个固定 P、q、A、l、u 和实例设置作为外部输入，不在该步骤改写。",
+              "producer_milestone_id": null,
+              "required_criteria_refs": []
+            }
+          ],
+          "kind": "reproduce",
+          "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m1",
+          "objective": "保留真实示例求解路径，为六个具名实例分别产出有身份和状态条件的完整记录。",
+          "operation": "仅对六个固定名称作显式参数调用；保留原 osqp_setup/osqp_solve 路径，在 cleanup 前采集实例名、n/m、有效设置、返回码、状态、迭代、目标、残差及可用 x/y，按状态标记字段用途并形成六份记录。",
+          "precondition_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_offline"
+          ],
+          "protocol_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:p"
+          ],
+          "purpose": "task_candidate",
+          "rationale": "原示例已求解具名实例，但其生命周期内仍需把公开结果字段与实际调用逐例关联并保存。",
+          "source_milestone_refs": [
+            {
+              "milestone_id": "seq_1.m1",
+              "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+              "sequence_id": "seq_1"
+            }
+          ],
+          "target_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+          ]
+        },
+        {
+          "acceptance_criteria_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_kkt",
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_audit"
+          ],
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_id": "paper_1",
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "depends_on": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m1"
+          ],
+          "editable_targets": [
+            "新增本地数值审查模块与报告格式"
+          ],
+          "evidence": [
+            {
+              "basis": "declared",
+              "evidence_id": "ev_eba549d9fff8583c2c5e8acb",
+              "location": "docs/solver/index.rst:4-20,67-91; CMakeLists.txt:466-478",
+              "source_version": null,
+              "summary": "文档给出凸 QP 形式和残差关系，快照提供固定实例数组。"
+            }
+          ],
+          "expected_output_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_audit_code",
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_report"
+          ],
+          "inputs": [
+            {
+              "artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_records",
+              "description": "审查器直接消费 m1 实际产生的六份带状态与 x/y 的记录。",
+              "producer_milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m1",
+              "required_criteria_refs": [
+                "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_records"
+              ]
+            },
+            {
+              "artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_code",
+              "description": "用 m1 的采集实现核对记录来源与设置。",
+              "producer_milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m1",
+              "required_criteria_refs": []
+            },
+            {
+              "artifact_ref": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:a_cases",
+              "description": "同一固定数组用于独立重算；不使用有偏差的 ADMM 投影文档式作为判定真值。",
+              "producer_milestone_id": null,
+              "required_criteria_refs": []
+            }
+          ],
+          "kind": "verify",
+          "milestone_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:m2",
+          "objective": "消费 m1 的实际六例记录，独立审查适用的数值关系并生成逐例报告。",
+          "operation": "核实逐例 P、CSC 和边界表示，按实例名对齐实际记录；对 solved 类且前提成立的结果重算目标、边界、驻点及适用对偶关系，并保存阈值依据。前提不足或非 solved 时记录原状态和未认证原因，不伪造最优解或不可行证书。",
+          "precondition_refs": [],
+          "protocol_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:p"
+          ],
+          "purpose": "task_candidate",
+          "rationale": "按相同实例身份将 m1 的真实记录与固定数组连接，才能区分可重算的数值关系和缺少前提的未认证结果。",
+          "source_milestone_refs": [
+            {
+              "milestone_id": "seq_1.m2",
+              "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+              "sequence_id": "seq_1"
+            }
+          ],
+          "target_refs": [
+            "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+          ]
+        }
+      ],
+      "objective": "在固定示例和六个内嵌具名实例上生成可追溯的求解记录及条件性独立数值审查。",
+      "protocol_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:p"
+      ],
+      "rationale": "从固定源码与数组及待核验的离线构建材料出发，先形成运行环境，再生成逐例记录，最后消费这些实际记录和相同数组形成审查代码与报告。",
+      "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "target_refs": [
+        "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:t"
+      ]
+    }
+  ],
+  "source_sequence_refs": [
+    {
+      "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "summary": "以 worker:0001 的兼容候选为底稿，保留六例与三步依赖图及四项必要产物；修正上游验证序列身份，并将需实测、评分构建、打包隔离或补充外部材料的问题交给实际责任阶段。论文、数据来源、文档冲突、许可、QDLDL、资源和评分义务仍开放。"
+}

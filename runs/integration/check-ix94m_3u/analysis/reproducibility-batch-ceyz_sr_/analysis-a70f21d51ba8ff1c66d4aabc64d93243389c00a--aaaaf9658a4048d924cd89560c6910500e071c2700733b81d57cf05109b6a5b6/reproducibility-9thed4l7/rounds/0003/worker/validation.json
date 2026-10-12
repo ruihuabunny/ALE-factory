@@ -1,0 +1,15 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [],
+  "resolved_feedback": {
+    "feedback-0003": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0004": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0005": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0006": "Referenced historical feedback was handed off to the validated current result."
+  },
+  "semantic_key": "bd455e2f96285b411f1d1d11eb73ebec9c19a0710f794968d6e7795f45444ba2",
+  "superseded_results": {
+    "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0002": "revise: 沿用候选的完整序列和合法对象 ID，补上 workflow 级目标与计划验收引用、单序列必需组，以及 i_paper 的组件级覆盖交回义务。可选 q 探针仅保留独立数学依据和条件性后续要求，不加入固定实例的必需执行路径。候选的未决状态未关闭。"
+  }
+}
