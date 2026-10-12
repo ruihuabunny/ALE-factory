@@ -24,7 +24,7 @@ stages:
 # 输出路径及上游输入由 integration runner 接管；不用手抄前一阶段的路径。
 manual_check:
   output_root: runs/integration
-  max_candidates: 1          # null = 使用 repo_discovery YAML 的顶层 max_candidates
+  max_candidates: 2          # null = 使用 repo_discovery YAML 的顶层 max_candidates
   max_job_workers: 2         # Stage 2--5 workflow 并发；null = 各阶段默认值
   max_codex_processes: 4     # 每个 stage batch 的共享进程额度；null = 各阶段默认值
 
