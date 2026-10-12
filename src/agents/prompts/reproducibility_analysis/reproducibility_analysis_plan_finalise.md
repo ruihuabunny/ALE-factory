@@ -73,7 +73,7 @@
 - `ComponentRef` 使用真实的 `paper_id`、`component_kind`、`component_id`、`step_id`，不按名称或数组位置猜对应。上游 artifact/oracle ID 可能只在 milestone 内唯一，不能直接当作当前计划的全局 ID。
 - `source_*` 及所有 `result_pointer` 保持指向固定完整上游报告；筛选或排序 context 后不能重编号 pointer。没有精确位置时保留缺口，不猜来源。
 
-同一 `DecisionRecordContext` 可关联同一规则、同一完整对象下的多条检查；保留各自的 scope 和状态，不将关联集合视为所有检查都触发 review/reject 的证明。准备反馈中的 `blocks_planning=true` 阻止宣布规划完成，不禁止组织有依据的部分计划。将仍缺材料或仍有歧义的事项写为明确的未解决问题，保留受影响对象、前置条件、责任与关闭证据；这些义务未满足时保持不完整的 coverage，不宣称反馈已解决。不能因论文准备索引失败就忽略已提供的材料，也不能将未经核对的替代 PDF 当成固定版本。
+同一 `DecisionRecordContext` 可关联同一规则、同一完整对象下的多条检查；保留各自的 scope 和状态，不将关联集合视为所有检查都触发 review/reject 的证明。准备反馈中的 `blocks_planning=true` 阻止宣布规划完成，不禁止组织有依据的部分计划。将仍缺材料或仍有歧义的事项写为明确的未解决问题，保留受影响对象、前置条件、责任与关闭证据；其中妨碍定义或整合计划的缺口未解决时保持不完整的 coverage，不宣称反馈已解决；已明确安排的未来执行义务保持 open，不因尚未执行而降低规划 coverage。不能因论文准备索引失败就忽略已提供的材料，也不能将未经核对的替代 PDF 当成固定版本。
 
 ## 3. 确定归并对象与完整保留范围
 
@@ -164,10 +164,10 @@
 1. 对能够在本次归并范围内解决的设计协调，实际修改完整定义、边、组关系或验收，并在相应 `reason` / `summary` 中简要记录处理结果。需要追溯时使用输入的 `request_id` 和实际来源位置，不伪造 followup ID。
 2. 对已经关联 issue 的未决事项，补全该 issue 的 `finding`、`handling_reason`、处理动作、关闭条件及证据需求；不要为同一事实复制一份相互矛盾的问题记录。
 3. 对尚无 issue 的必要未决事项，在调用方命名空间内建立 `IssueResolutionPlan`，明确缺什么、影响什么、下一步谁处理以及需要什么证据。缺少实际处理步骤时，允许相关引用为 `[]`，不引用未定义或已被淘汰的 milestone。
-4. 对 `blocks_integration=true` 且仍影响最终组织的事项，明确记录整合阻塞，并反映在 `coverage.pending_checks` 与相应问题中。不能把它降格为一个普通未来执行任务后宣称全局规划完整。
+4. 对 `blocks_integration=true` 的事项核对实际缺口。仍缺目标、依赖、引用、验收或约束决定时，保留整合阻塞，并反映在 `coverage.pending_checks` 与相应问题中；不能仅改标记或改成 handoff 就宣称规划完整。若完整计划已补齐这些决定，仅剩未来执行，则说明对应的处理路径、责任、前置条件和关闭证据，保留 open issue；不能机械继承历史阻塞标记，也不能为此等待执行结果。
 5. 非阻塞事项也应有明确的保留、处理或不适用理由；不能因为本轮没有根级 `followups` 字段就静默丢弃。
 
-输出 `ReproducibilityAnalysis` 没有 `followups` 字段。未解决事项通过现有 `plan.issue_resolutions` 和 `coverage.pending_checks` 表达，保留实际责任、影响及关闭条件；已处理的协调事项由完整计划及必要说明体现。stage 根据校验后的分析、候选和反馈组装报告及 handoff，不因后续会生成交接清单而省略本轮已识别的问题。
+输出 `ReproducibilityAnalysis` 没有 `followups` 字段。未解决问题通过 `plan.issue_resolutions` 保留实际责任、影响及关闭条件；只有仍影响静态规划完整性的缺口进入 `coverage.pending_checks`，不把未来执行待办同时复制进去。已处理的协调事项由完整计划及必要说明体现。stage 根据校验后的分析、候选和反馈组装报告及 handoff，不因后续会生成交接清单而省略本轮已识别的问题。
 
 安排 repair/verify、接受局部方案或完成全局归并，都不能将执行问题从 `disposition=open` 改为已解决。`resolved_by_analysis` 只用于本轮静态证据已经充分解决的具体命题，并提供限定范围的 `analysis_check` 和证据；改写计划本身不是执行缺陷关闭证据。`resolving_milestone_refs`、`blocked_milestone_refs` 与 `closure_criteria_refs` 全部解析到最终 plan，避免把解决问题的步骤自身阻断。
 
@@ -227,7 +227,20 @@ before/after 是同一净变换的对象集合，不是按下标配对的批量�
 | `fail` | 有非空证据明确反驳所声明的全局规划命题；不能用于运行报错、超时或单纯未取得材料 |
 | `not_applicable` | 该命题确实不适用并有明确理由；不能因为计划为空、任务困难或分析未完成而使用 |
 
-未来执行问题保持 open 与静态分析覆盖 pass 可以同时成立，前提是处理路径、关闭条件及影响都已充分安排。仍阻塞最终引用、目标组合、验收定义或必要约束的缺口，则不能被“已登记 issue”替代为全局规划完整。无法形成完整计划时，保留有依据的部分结构和具体缺口；空集合不表示无需工作或已完成。
+未来执行问题保持 open 与静态分析覆盖 pass 可以同时成立，前提是处理路径、责任、前置条件、关闭条件及影响都已充分安排。逐项核对未完成事项，按下表表达：
+
+| 事项 | 规划 coverage 与承接方式 |
+| --- | --- |
+| 目标/输入来源未确定，依赖冲突，验收办法或必要约束仍无法定义 | 属于规划缺口；保留具体 `coverage.pending_checks` 和对应 issue，不能仅登记 handoff 后宣称完整 |
+| 已定义资源测量规模、预算判据和超限处置，但尚无实测值 | 属于未来执行义务；保留 open issue、实际责任阶段、测量步骤或 handoff、关闭证据及受影响步骤 |
+| 已定义参考运行、修复验证、评分校准或隔离检查的办法，但尚未实际执行 | 同样保留执行义务；不能仅因结果未产生而设 `coverage=unknown` |
+| 数据、版本或许可未确认，且无法据此定义合法处理路径 | 仍是规划缺口；若已有有依据的获取/核验路径和执行前置条件，则按该路径承接执行义务，不能假定访问或许可已获准 |
+
+`coverage.pending_checks` 每项说明尚缺的**规划决定**、受影响对象和补齐方式；不能只写“等待实测”“等待 baseline”“等待 grader”或照抄上游 `unknown/pending`。同一条混合规划与执行缺口时拆开描述，保留两者的实际责任。本轮静态核对完成、所需引用/依赖/约束/验收均已定义且有证据时，应使用 `coverage=pass`、`pending_checks=[]`，执行问题仍为 `open`；不将它们伪装为 `resolved_by_analysis`。
+
+`blocked_milestone_refs` 仅列出确实依赖问题关闭的步骤，不把所有 open issues 扩大为整个 workflow 的执行阻塞，不阻断解决问题的步骤自身。未知执行结果若仍决定计划结构或合法性、且没有可靠的处理路径，则不能称为规划完成。无法形成完整计划时保留有依据的部分结构和具体缺口；空集合不表示无需工作或已完成。
+
+stage 根据全局校验结果生成 report/handoff；你不输出 `deferred_items` 或 `blocks_execution`。不要在 `summary` 中仅凭未来工作未完成、曾有 `unknown` 或上游 reject，就宣称全局不可执行；说明实际规划缺口或具体执行前置条件。
 
 根级字段为 `schema_version`、`input_id`、`plan`、`plan_changes`、`candidate_dispositions`、`coverage`、`summary`。
 

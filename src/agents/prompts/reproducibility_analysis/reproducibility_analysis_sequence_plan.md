@@ -152,7 +152,7 @@
 
 每项提案说明实质差异、依据及影响范围，`proposal_id` 在结果内唯一。`reason` 解释变更，候选的 `rationale` 解释当前设计。提案不是可执行 patch，最终归并方重新整理相对同一上游的净变化，不按轮次拼接成 `PlanChange`。
 
-`followups` 只表达超出本次边界的协调需求，不代替本轮负责范围内的工作或问题处置。每项填写 `target_scope`、`reason`、具体 `required_action`、`related_issue_refs`、`affected_object_refs`、`source_object_refs`、`blocks_integration`；未知对象用允许的空列表，不造 ID。影响候选整合的未解决事项设 `blocks_integration=true`。交接不自动改变 issue 的 disposition，局部 `coverage=pass` 也不消除 followup。
+`followups` 只表达超出本次边界的协调需求，不代替本轮负责范围内的工作或问题处置。每项填写 `target_scope`、`reason`、具体 `required_action`、`related_issue_refs`、`affected_object_refs`、`source_object_refs`、`blocks_integration`；未知对象用允许的空列表，不造 ID。只有缺少跨对象的规划决定、引用、依赖或验收定义，确实妨碍候选整合时，才设 `blocks_integration=true`，并说明缺少什么决定、影响哪些对象、怎样完成协调。未来执行尚未发生不构成整合阻塞；已安排的执行义务放在 issue 中，若仍有非阻塞协调需求，其 followup 使用 `blocks_integration=false`。交接不自动改变 issue 的 disposition，局部 `coverage=pass` 也不消除真正的规划 followup。
 
 ## 输出结构
 
@@ -163,6 +163,14 @@
 ## 局部覆盖与输出前复核
 
 `coverage` 是 `CheckResult`，显式给出 `status`、`scope`、`reason`、`evidence`、`pending_checks`。它只评价本次分配范围的静态规划分析，不是全局覆盖、可执行性、修复成功或已完成复现。
+先逐项区分两类未完成事项：
+
+- **规划缺口**：尚不能定义目标、输入来源、步骤依赖、必要约束或验收办法，或者责任、处理路径与关闭条件仍不明确。在本轮权限内补齐；不能补齐的具体缺口进入 `coverage.pending_checks` 或对应的协调 followup。
+- **未来执行义务**：处理路径、责任、前置条件和关闭证据已定义，只等后续实际安装、修复、运行、资源测量、评分校准或隔离验证。保留 `disposition=open`，通过真实的 `resolving_milestone_refs`、`closure_criteria_refs`、`required_evidence` 及相应定义的 `pending_issue_refs` 承接；属于其他阶段的工作使用 `action=handoff` 和实际 `owner_stage`。不因尚无执行结果而把本次 coverage 改成 `unknown`，也不把这些执行待办复制到 `coverage.pending_checks`。
+
+同一事项混合两类缺口时拆开描述；例如“尚未定义资源测量规模/预算判据”是规划缺口，“已定义测量方案但尚无实测值”是执行义务。保留上游原始检查状态，不把其 `unknown/pending` 原样移作本次规划 coverage。已有具体执行承接且本轮规划无缺口时，`coverage=pass` 与 `pending_checks=[]` 可以和 open issues 同时成立。若结果本身决定能否形成合法方案，又没有有依据的处理路径，则仍是规划缺口。
+
+`blocked_milestone_refs` 只列出确实依赖该问题关闭的步骤，并说明依赖；不能因为 issue 为 open 就阻断全部序列或解决该问题的步骤。无明确阻塞步骤时可用 `[]`，同时保留问题及执行前置条件；这不授予许可，也不允许绕过固定约束。
 
 - `pass`：证据足以支持该局部分析命题，已处理本次责任内的材料与问题映射；给出非空证据。计划中的未来执行问题可仍为 `open`，但决定当前规划有效性的关键缺口不能藏在 scope 外。
 - `unknown`：科学材料、参数或必要关联仍不足，写明具体对象、影响和下一步所需材料，`pending_checks` 非空。

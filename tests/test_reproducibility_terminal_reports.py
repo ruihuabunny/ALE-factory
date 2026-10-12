@@ -119,6 +119,9 @@ class TerminalReportTests(unittest.TestCase):
         self.assertIsNone(report.analysis)
         self.assertEqual(report.input.upstream_triage.decision, "reject")
         self.assertTrue(any(item.source_kind == "planning" for item in report.deferred_items))
+        planning = next(item for item in report.deferred_items if item.source_kind == "planning")
+        self.assertTrue(planning.blocks_execution)
+        self.assertIn("No globally validated analysis", planning.reason)
         self.assertEqual(self.finalizer_calls, 0)
 
     def test_round_budget_preserves_locally_validated_candidates(self):
@@ -171,6 +174,11 @@ class TerminalReportTests(unittest.TestCase):
         issue = report.analysis.plan.issue_resolutions[0]
         self.assertEqual((issue.owner_stage, issue.disposition), ("repo_env_building", "open"))
         self.assertEqual(report.open_issue_refs, [issue.issue_id])
+        planning = next(item for item in report.deferred_items if item.source_kind == "planning")
+        self.assertTrue(planning.blocks_execution)
+        for pending_check in report.analysis.coverage.pending_checks:
+            self.assertIn(pending_check, planning.reason)
+        self.assertIn(report.pending_result_refs[0].request_id, planning.reason)
 
     def test_stale_candidate_keeps_original_base_and_requires_replanning(self):
         report = self.saved(self.run_stage(["plan_sequence", "finalize", "stop"]))
@@ -234,10 +242,54 @@ class TerminalReportTests(unittest.TestCase):
             report.model_copy(update={"deferred_items": []}),
             report.model_copy(update={"pending_result_refs": []}),
             report.model_copy(update={"open_issue_refs": ["invented-issue"]}),
+            report.model_copy(update={"deferred_items": [
+                item.model_copy(update={"blocks_execution": False})
+                if item.source_kind == "planning" else item for item in report.deferred_items]}),
         ]
         for bad in bad_reports:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 validation.validate_report(bad, **kwargs)
+
+    def test_runtime_stop_after_validated_completion_does_not_create_planning_blocker(self):
+        def completed(result, context):
+            return validation.ValidationOutcome(accepted=True, complete=True, semantic_key="complete-test",
+                resolved_feedback={item.feedback_id: "Synthetic planning validation"
+                    for item in context.routing.request.feedback})
+        self.validators = replace(self.validators, analysis=completed)
+
+        def finalizer(**kwargs):
+            result = self.finalize(**kwargs)
+            return result.model_copy(update={"coverage": result.coverage.model_copy(update={
+                "status": "pass", "reason": "Planning complete; execution remains open", "pending_checks": []})})
+
+        original_accept = stage._Run.accept
+        for error in (ValueError("Runtime error after plan persistence"), CodexRunCancelled("Cancelled after planning")):
+            with self.subTest(error=type(error).__name__):
+                def interrupt_after_accept(run, *args, **kwargs):
+                    original_accept(run, *args, **kwargs)
+                    raise error
+
+                with patch.object(stage._Run, "accept", interrupt_after_accept):
+                    with self.assertRaises(type(error)) as caught:
+                        self.run_stage(["finalize"], agents={"finalize": finalizer})
+                report = self.saved(getattr(caught.exception, "reproducibility_stage_result"))
+                self.assertEqual(report.status, "cancelled" if isinstance(error, CodexRunCancelled) else "failed")
+                self.assertFalse(any(item.source_kind == "planning" for item in report.deferred_items))
+                self.assertEqual(len(report.open_issue_refs), 1)
+                assert report.analysis is not None
+                self.assertEqual(report.analysis.plan.issue_resolutions[0].disposition, "open")
+                self.assertIsNotNone(report.error)
+
+    def test_handoff_validation_rejects_completion_claim_with_pending_candidates(self):
+        report = self.run_stage(["finalize", "plan_sequence", "stop"]).report
+        assert report.analysis is not None
+        analysis = report.analysis.model_copy(update={"coverage": report.analysis.coverage.model_copy(update={
+            "status": "pass", "pending_checks": []})})
+        forged = report.model_copy(update={"analysis": analysis})
+        feedback = [RoutingFeedback(**item) for item in json.loads(Path(report.feedback_ref.ref).read_bytes())]
+        with self.assertRaisesRegex(ValueError, "Planning completion requires"):
+            validation.validate_report(forged, fixed_input=report.input, last_analysis=analysis,
+                planning_complete=True, feedback=feedback, pending_results=report.pending_result_refs)
 
     def test_rejected_candidate_is_diagnostic_material_not_a_pending_plan(self):
         def invalid(**kwargs):

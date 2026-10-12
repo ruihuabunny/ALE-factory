@@ -1101,6 +1101,11 @@ def validate_report_semantics(
     feedback: Sequence[RoutingFeedback], pending_results: Sequence[PendingPlanningResult],
 ) -> None:
     """Check terminal state and exhaustive handoff; never certify candidate execution."""
+    if planning_complete and (
+        report.analysis is None or report.analysis.coverage.status != "pass" or pending_results
+        or any(item.blocks_planning and not item.resolved for item in feedback)
+    ):
+        raise ValueError("Planning completion requires a current passing analysis and no pending planning blockers.")
     if report.status == "completed":
         if not planning_complete or report.analysis is None or report.analysis.coverage.status != "pass":
             raise ValueError("completed requires a globally complete current analysis.")
@@ -1131,7 +1136,8 @@ def validate_report_semantics(
     # Each expected source is accounted for exactly once. References bind actual
     # frozen snapshots; the stage writes them, this module performs no file IO.
     expected = {}
-    if report.status != "completed":
+    # A runtime stop alone does not create unfinished planning work.
+    if report.status != "completed" and not planning_complete:
         expected["planning", report.input.input_id] = (report.context_ref, "", True)
     for index, item in enumerate(feedback):
         if not item.resolved:

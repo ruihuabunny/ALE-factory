@@ -403,6 +403,7 @@ class _Run:
             base_plan_ref=item["base_plan_ref"], status=item["status"],
         ) for key, item in self.catalog.items()
             if item["status"] == "available" or (item["status"] == "stale" and key in unresolved_stale)]
+        planning_complete = self.completed()
         deferred = []
 
         def defer(kind, identity, ref, pointer, why, action, closure, blocks):
@@ -413,12 +414,27 @@ class _Run:
                 required_action=action, closure_condition=closure, blocks_execution=blocks,
             ))
 
-        if status != "completed":
+        if status != "completed" and not planning_complete:
+            gaps = []
+            if self.analysis is None:
+                gaps.append("No globally validated analysis has been retained.")
+            else:
+                coverage = self.analysis.coverage
+                if coverage.status != "pass":
+                    gaps.append(f"Planning coverage is {coverage.status}: {coverage.reason}")
+                gaps.extend(coverage.pending_checks)
+                if not self.analysis_complete:
+                    gaps.append("The current analysis has not passed global planning completion checks.")
+            gaps.extend(f"{item.feedback_id}: {item.message}" for item in feedback
+                        if item.blocks_planning and not item.resolved)
+            gaps.extend(f"Candidate {item.request_id} remains {item.status}." for item in pending)
             defer("planning", self.context.input_id, context_ref, "",
-                f"Stage ended with {reason}; current planning has not been released as complete.",
-                "Complete planning for the fixed input and selected scope using the retained analysis, "
-                "candidates, upstream concerns and feedback before executing the affected workflow.",
-                "Obtain a globally validated current plan covering the fixed scope and all planning blockers.", True)
+                f"Stage ended with {reason}; retained planning gaps: " + " ".join(dict.fromkeys(gaps)),
+                "Resolve the listed planning gaps and validate the current plan for the fixed scope. "
+                "Keep already-planned future measurements, repairs and verification as open execution "
+                "issues with their own owners, prerequisites and closure evidence.",
+                "Obtain a globally complete current plan with all planning blockers and candidates "
+                "disposed of; future execution results are not required to certify planning coverage.", True)
         for index, item in enumerate(feedback):
             if not item.resolved:
                 action = item.details.get("required_action") or item.message
@@ -441,7 +457,7 @@ class _Run:
                 for item in self.analysis.plan.issue_resolutions if item.disposition == "open"], error=error,
         )
         report = validation.validate_report(report, fixed_input=self.prepared.reproducibility_input,
-            last_analysis=self.analysis, planning_complete=self.completed(), feedback=feedback, pending_results=pending)
+            last_analysis=self.analysis, planning_complete=planning_complete, feedback=feedback, pending_results=pending)
         _write_json(self.run_dir / "reproducibility_report.json", report)
         self.save(status=status, phase="done" if error is None else "failed", stop_reason=reason,
             report_path=str(self.run_dir / "reproducibility_report.json"),
