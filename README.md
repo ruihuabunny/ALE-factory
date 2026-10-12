@@ -20,45 +20,30 @@ High-quality agent tasks are expensive to write manually. A paper and its accomp
 - expected tables, figures, metrics, and scientific claims;
 - a realistic software workflow.
 
-ALE-factory treats each reproducible research project as a **seed environment**. It mines the project's workflow, executes a trusted reference version, and transforms the workflow into one or more tasks with hidden ground truth and hard verification.
+ALE-factory treats each reproducible research project as a **seed environment**. It identifies and reproduces complete scientific workflows, then constructs a native task for each selected workflow and, optionally, controlled full-workflow variants with private reference evidence and outcome-based verification.
 
 Commercial or licensed software—such as Gurobi, MOSEK, CPLEX, MATLAB, COMSOL, ANSYS, or professional EDA tools—is especially valuable because it increases professional realism. It is not a strict requirement: open-source stacks can also produce strong tasks when the underlying workflow is executable, multi-step, domain-specific, and verifiable.
 
 ## Design principle
 
-A full-paper instruction such as “reproduce this paper” is usually too broad, expensive, and unstable to serve as one task.
+ALE-factory uses real scientific reproduction workflows as the source of **full-workflow, long-horizon agent tasks**. A task is not automatically bounded to one milestone, one table, or one isolated code change. Its primary unit is **one reproducible workflow and its complete required milestone dependency graph**, including the branches and integrations required to reach its scientific endpoint.
 
-ALE-factory instead uses **paper reproduction as a task generator**:
+The factory distinguishes two construction paths:
 
-```text
-paper + repository + data + software
-                  ↓
-        reproducible research workflow
-                  ↓
-       decomposition and transformation
-                  ↓
-     a family of bounded agent tasks
-```
+- **Native full-workflow tasks:** derive a task from the successful source reproduction without requiring a synthetic variant. Translate the entire workflow's milestones into an agent-facing objective and meaningful deliverables, while withholding reference implementation steps and private intermediate answers. The supplied starting workspace must genuinely require the agent to perform the work: it must not include already-completed outputs or readily accessible reference solutions that make the task trivial.
+- **Controlled full-workflow variants:** optionally introduce targeted, realistic changes to the same workflow's initial state—principally code/component omission, partial implementation, or reproducible bug injection. The full workflow remains the unit of work; the change must create a meaningful need for the agent to reason about and recover the overall workflow. Task-specific reference reconstruction or replay belongs **inside Stage 6** as evidence that the transformed full workflow is feasible. A code patch is one reference solution, not the only admissible solution.
 
-For example, one optimization paper may yield tasks that ask an agent to:
+Unverified distribution shifts, altered scientific assumptions, and arbitrary changed numerical conditions are **not required** for the first production profile. They can be considered later as experimental variant types only if their new ground truth can be established independently through execution and appropriate scientific evidence.
 
-1. reproduce a selected table or scaling curve;
-2. implement a method described in a particular section;
-3. restore a missing preprocessing or solver-integration module;
-4. repair an experiment broken by an API or dependency change;
-5. reproduce an ablation;
-6. port the workflow to a different solver;
-7. evaluate the method on held-out benchmark instances;
-8. extend the experiment to a new scale or out-of-distribution regime;
-9. diagnose a correctness or performance regression.
-
-Real projects provide **realism**; controlled transformations and mutations provide **scale**.
-
-For long-horizon reproduction tasks, the preferred mining unit is **one selected scientific conclusion and the dependent milestones needed to establish it**. Preserve that chain as one end-to-end task; use individual milestones as optional curriculum variants. Independent tasks remain useful when the paper contains genuinely independent targets. See [sequential milestone mining and reproduction](#sequential-milestone-mining-and-reproduction): more steps alone do not establish ALE-level difficulty.
+**Long-horizon is a property of interdependent decisions, not just long runtime or a high milestone count.** The initial task should require planning, implementation, debugging, integration, experimental execution, and recovery across genuine producer–consumer dependencies. Preserve dependency branches as a DAG; do not invent sequential dependencies for unrelated operations.
 
 ## Repository structure
 
-The current branch implements the repo discovery Codex runner, GitHub client, typed models, configuration loading, and schema export; most stages and agents remain scaffolds. Paper matching is now part of discovery. The following catalog reflects the 11-stage design and actual file layout. Diagram arrows describe intended calls and artifact flow, not an operational end-to-end pipeline.
+The current branch implements the repo discovery Codex runner, GitHub client, typed models, configuration loading, and schema export; most stages and agents remain scaffolds. Paper matching is now part of discovery. The following catalog retains existing source paths while mapping their responsibilities to the ten-stage target design. It is not a fresh implementation audit. Diagram arrows describe intended calls and artifact flow, not an operational end-to-end pipeline.
+
+### Implementation transition
+
+This change is a **target architecture update**, not an assertion that code migration has already occurred. Until implementation is explicitly refactored, legacy folders, files and schema names such as `src/stages/task_mining/`, `src/stages/reference_reproduction/`, `src/agents/task_mining.py`, `src/agents/reference_reproduction.py`, `schemas/task_mining/`, and `schemas/reference_reproduction/` may remain in the repository. They are documented here as **existing legacy scaffolds / future migration targets**. Their current code is not an implementation of the merged Stage 6.
 
 ### Code module relationships
 
@@ -98,7 +83,7 @@ flowchart TD
 
 ### Current implementation and remaining work
 
-The workflow now has **11 production stages**. Paper identification and repository–paper matching belong to `repo_discovery`; `RepoManifest` already models structured paper identities, relationships, and evidence. There is no independent paper-linking stage or planned standalone `PaperManifest` output. License approval remains stage 2.
+The workflow now has **10 production stages**. Paper identification and repository–paper matching belong to `repo_discovery`; `RepoManifest` already models structured paper identities, relationships, and evidence. There is no independent paper-linking stage or planned standalone `PaperManifest` output. License approval remains stage 2.
 
 | Component | Current implementation | Remaining work |
 |---|---|---|
@@ -108,7 +93,7 @@ The workflow now has **11 production stages**. Paper identification and reposito
 | `src/integrations/github.py` | `GitHubClient.get_repository(...)`, `resolve_commit(...)`, and `download_snapshot(...)` retrieve metadata, a full commit SHA, and a `.tar.gz` archive | Repository search and snapshot extraction/inspection are not implemented by this client |
 | `src/runtime/codex_runner.py` | Runs one Codex CLI invocation with timeout handling, logs, final-JSON parsing, and an optional validation callback | Connect it to the discovery agent; Claude Code and direct MCP adapters remain future work |
 | `src/agents/repo_discovery.py` and its prompts | `search_repository()` and `analyze_repository(...)` are scaffolds; search and analysis prompts specify their own contracts and reading boundaries | Both function bodies are `...`; actual agent execution remains unconnected |
-| `src/stages/` and `src/pipeline/` | Eleven stage directories exist; stage execution and orchestration remain scaffolds | Implement collection, paper matching, policy decisions, persistence, retries, and end-to-end execution |
+| `src/stages/` and `src/pipeline/` | Existing stage modules include separate legacy task-mining and reference-reproduction paths | Migrate the two legacy task-construction scaffolds into the planned Stage 6; complete orchestration and end-to-end validation |
 | `src/contracts/validation/` | Offline regression tests cover discovery contracts, schema export, and JSON structure validation | Cross-object semantic checks and stage-boundary validation remain unimplemented |
 
 `DiscoverySpec.venues` is required and non-empty; `publication_years` is an integer list, as already used in the version "0.2" example YAML. Venue and year constraints jointly apply to one publication version of one paper; hints alone cannot establish a match. Empty years impose no year restriction; empty subjects impose no explicit topic restriction:
@@ -117,7 +102,7 @@ The workflow now has **11 production stages**. Paper identification and reposito
 publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 ```
 
-The independent paper-linking agent, stage, contract module, and output directory have been removed. `schemas/paper_linking/paper_manifest.schema.json` remains an **obsolete empty placeholder**, not an active stage. Some source scaffold docstrings still use historical paths and stage numbers; this README and `src/README.md` describe the current workflow.
+The independent paper-linking agent, stage, contract module, and output directory have been removed. `schemas/paper_linking/paper_manifest.schema.json` remains an **obsolete empty placeholder**, not an active stage. Some source scaffold docstrings and other documentation still use historical paths and stage numbers; this README defines the updated target workflow.
 
 ### File and directory reference
 
@@ -139,7 +124,7 @@ The independent paper-linking agent, stage, contract module, and output director
 
 | File / directory | Purpose |
 |---|---|
-| [src/README.md](src/README.md) | Source architecture guide, current 11-stage responsibilities, and module reference |
+| [src/README.md](src/README.md) | Source architecture guide and module reference; its historical stage numbering awaits a separate documentation migration |
 | [src/__init__.py](src/__init__.py) | Declare the src package purpose: python package scaffolds and source architecture documentation; no runtime exports |
 | [src/agents/](src/agents/) | Semantic analysis agents and the evaluated-agent adapter |
 | [src/cli.py](src/cli.py) | provide the command-line entry point for ALE factory runs. |
@@ -151,7 +136,7 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/pipeline/](src/pipeline/) | Stage dependency declarations, scheduling, and recovery |
 | [src/runtime/](src/runtime/) | Shared execution adapters for Codex, Claude Code, and MCP calls; the Codex CLI runner is currently implemented |
 | [src/sandbox/](src/sandbox/) | Environment building, initial workspaces, isolated execution, and budgets |
-| [src/stages/](src/stages/) | Eleven production stages and their internal substeps |
+| [src/stages/](src/stages/) | Stage modules and legacy scaffolds for the ten-stage target architecture |
 | [src/storage/](src/storage/) | Artifact storage and versioned execution/dependency indexes |
 | [src/verification/](src/verification/) | Scientific checks, verifier execution, and verifier audits |
 
@@ -171,11 +156,11 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/agents/prompts/repo_discovery/repo_discovery_search.md](src/agents/prompts/repo_discovery/repo_discovery_search.md) | Search prompt for `RepoDiscoverySearchResult` (0.1): README/license files and paper metadata only |
 | [src/agents/prompts/repo_discovery/repo_discovery_analysis.md](src/agents/prompts/repo_discovery/repo_discovery_analysis.md) | Analysis prompt for `RepoDiscoveryAnalysis` (0.2): rechecks search clues at the pinned snapshot |
 | [src/agents/quality_suitability_triage.py](src/agents/quality_suitability_triage.py) | Assess a repository-paper pair as a source of executable, meaningful, affordable, and automatically verifiable agent tasks. |
-| [src/agents/reference_reproduction.py](src/agents/reference_reproduction.py) | Demonstrate that each proposed task is solvable in its fixed environment and produce private scientific reference results from an actual successful run. |
+| [src/agents/reference_reproduction.py](src/agents/reference_reproduction.py) | Legacy scaffold / future Stage 6 migration target. Demonstrate that each proposed task is solvable in its fixed environment and produce private scientific reference results from an actual successful run. |
 | [src/agents/repo_discovery.py](src/agents/repo_discovery.py) | Discovery agent entry with unimplemented `search_repository()` and `analyze_repository(...)` functions |
 | [src/agents/repo_env_building.py](src/agents/repo_env_building.py) | Help construct the source environment and diagnose failures in the selected original experiment while retaining fixed dependencies and resource assumptions. |
 | [src/agents/reproducibility_analysis.py](src/agents/reproducibility_analysis.py) | Identify worthwhile, bounded scientific results that can plausibly be reproduced from a repository and its corresponding paper. |
-| [src/agents/task_mining.py](src/agents/task_mining.py) | Turn reproducible scientific workflow segments into meaningful multi-step tasks with explicit deliverables, dependencies, and observable success criteria. |
+| [src/agents/task_mining.py](src/agents/task_mining.py) | Legacy scaffold / future Stage 6 migration target. Planned responsibility: construct complete-workflow tasks with explicit deliverables, dependencies, and scientific success conditions. |
 | [src/agents/verifier_building.py](src/agents/verifier_building.py) | Define checks that accept valid alternative implementations and detect incorrect scientific results, missing deliverables, and resource violations. |
 
 </details>
@@ -193,7 +178,7 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/contracts/models/difficulty_quality_filtering.py](src/contracts/models/difficulty_quality_filtering.py) | Specify the planned DifficultyReport measuring empirical difficulty for a particular target agent and deciding whether to accept, revise, or reject a task after diagnosing evaluation failures. |
 | [src/contracts/models/license_decision.py](src/contracts/models/license_decision.py) | Specify the planned LicenseDecision used to enforce the commercial-use gate for source code, data, models, and generated artifacts. |
 | [src/contracts/models/quality_suitability_triage.py](src/contracts/models/quality_suitability_triage.py) | Specify the planned SuitabilityReport, keeping research quality separate from suitability for producing executable, verifiable ALE tasks. |
-| [src/contracts/models/reference_reproduction.py](src/contracts/models/reference_reproduction.py) | Specify the planned ReferenceResult establishing at least one successful execution of a task under its pinned environment and acceptance criteria. |
+| [src/contracts/models/reference_reproduction.py](src/contracts/models/reference_reproduction.py) | Legacy scaffold / future Stage 6 migration target. Specify the planned ReferenceResult establishing at least one successful execution of a task under its pinned environment and acceptance criteria. |
 | [src/contracts/models/repo_discovery/](src/contracts/models/repo_discovery/) | Discovery contracts package with explicit public exports |
 | [src/contracts/models/repo_discovery/README.md](src/contracts/models/repo_discovery/README.md) | Explain the five schemas, their producers and consumers, and export/validation commands |
 | [src/contracts/models/repo_discovery/common.py](src/contracts/models/repo_discovery/common.py) | Single definitions of the base model, DiscoverySpec, evidence, paper identity, statuses, and ProbeResult |
@@ -204,7 +189,7 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/contracts/models/reports.py](src/contracts/models/reports.py) | Specify the planned FactoryReport summarizing stage outcomes, source acceptance, task production, evaluation quality, and execution cost. This module describes a report artifact; it does not execute the pipeline. |
 | [src/contracts/models/reproducibility_analysis.py](src/contracts/models/reproducibility_analysis.py) | Specify the planned ReproductionPlan connecting meaningful scientific targets to concrete execution steps and observable acceptance criteria. |
 | [src/contracts/models/cli.py](src/contracts/models/cli.py) | Export schemas for all registered stages by calling their own exporters; currently registers discovery |
-| [src/contracts/models/task_mining.py](src/contracts/models/task_mining.py) | Specify TaskSpec and TaskGraph for bounded research tasks, and TaskWorkspaceManifest for each task's materialized initial state. |
+| [src/contracts/models/task_mining.py](src/contracts/models/task_mining.py) | Legacy scaffold / future Stage 6 migration target. Planned responsibility: TaskSpec and TaskGraph for complete-workflow tasks, and TaskWorkspaceManifest for each task's pre-solution initial state. |
 | [src/contracts/models/task_packaging.py](src/contracts/models/task_packaging.py) | Specify the planned ALEInstance: a versioned, executable candidate environment, task, and verifier bundle with separate public and private resources; final admission follows rollout and quality review. |
 | [src/contracts/validation/](src/contracts/validation/) | Contract regression tests; cross-field and cross-artifact semantic validation remains unimplemented |
 | [src/contracts/validation/__init__.py](src/contracts/validation/__init__.py) | Empty validation package initializer |
@@ -215,26 +200,26 @@ The independent paper-linking agent, stage, contract module, and output director
 </details>
 
 <details>
-<summary>stages: eleven stages and their substeps</summary>
+<summary>stages: target responsibilities and legacy substeps</summary>
 
 | File / directory | Purpose |
 |---|---|
-| [src/stages/__init__.py](src/stages/__init__.py) | Declare the src/stages package purpose: eleven production stages and their internal substeps; no runtime exports |
-| [src/stages/candidate_rollouts/](src/stages/candidate_rollouts/) | Stage 10: run isolated evaluated-agent attempts and collect scores |
-| [src/stages/candidate_rollouts/__init__.py](src/stages/candidate_rollouts/__init__.py) | Declare the src/stages/candidate_rollouts package purpose: stage 10: run isolated evaluated-agent attempts and collect scores; no runtime exports |
-| [src/stages/candidate_rollouts/run_rollouts.py](src/stages/candidate_rollouts/run_rollouts.py) | measure target-agent performance through isolated trials (stage 10). |
-| [src/stages/difficulty_quality_filtering/](src/stages/difficulty_quality_filtering/) | Stage 11: apply empirical difficulty and quality gates |
-| [src/stages/difficulty_quality_filtering/__init__.py](src/stages/difficulty_quality_filtering/__init__.py) | Declare the src/stages/difficulty_quality_filtering package purpose: stage 11: apply empirical difficulty and quality gates; no runtime exports |
-| [src/stages/difficulty_quality_filtering/filter_difficulty_quality.py](src/stages/difficulty_quality_filtering/filter_difficulty_quality.py) | decide whether a task meets empirical difficulty and quality (stage 11). |
+| [src/stages/__init__.py](src/stages/__init__.py) | Declare the src/stages package purpose: stage modules and legacy scaffolds; source docstrings may retain historical numbering; no runtime exports |
+| [src/stages/candidate_rollouts/](src/stages/candidate_rollouts/) | Stage 9: run isolated evaluated-agent attempts and collect scores |
+| [src/stages/candidate_rollouts/__init__.py](src/stages/candidate_rollouts/__init__.py) | Declare the src/stages/candidate_rollouts package purpose: stage 9: run isolated evaluated-agent attempts and collect scores; no runtime exports |
+| [src/stages/candidate_rollouts/run_rollouts.py](src/stages/candidate_rollouts/run_rollouts.py) | measure target-agent performance through isolated trials (stage 9). |
+| [src/stages/difficulty_quality_filtering/](src/stages/difficulty_quality_filtering/) | Stage 10: apply empirical difficulty and quality gates |
+| [src/stages/difficulty_quality_filtering/__init__.py](src/stages/difficulty_quality_filtering/__init__.py) | Declare the src/stages/difficulty_quality_filtering package purpose: stage 10: apply empirical difficulty and quality gates; no runtime exports |
+| [src/stages/difficulty_quality_filtering/filter_difficulty_quality.py](src/stages/difficulty_quality_filtering/filter_difficulty_quality.py) | decide whether a task meets empirical difficulty and quality (stage 10). |
 | [src/stages/license_gate/](src/stages/license_gate/) | Stage 2: apply source and resource license admission rules |
 | [src/stages/license_gate/__init__.py](src/stages/license_gate/__init__.py) | Declare the src/stages/license_gate package purpose: stage 2: apply source and resource license admission rules; no runtime exports |
 | [src/stages/license_gate/hard_license_gate.py](src/stages/license_gate/hard_license_gate.py) | enforce source license eligibility before further processing (stage 2). |
 | [src/stages/quality_suitability_triage/](src/stages/quality_suitability_triage/) | Stage 3: assess research quality and task-production suitability separately |
 | [src/stages/quality_suitability_triage/__init__.py](src/stages/quality_suitability_triage/__init__.py) | Declare the src/stages/quality_suitability_triage package purpose: stage 3: assess research quality and task-production suitability separately; no runtime exports |
 | [src/stages/quality_suitability_triage/check_quality_suitability.py](src/stages/quality_suitability_triage/check_quality_suitability.py) | assess research quality and ALE suitability separately (stage 3). |
-| [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | Stage 7: find and replay a valid solution for each task variant |
-| [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | Declare the src/stages/reference_reproduction package purpose: stage 7: find and replay a valid solution for each task variant; no runtime exports |
-| [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | produce a successful trusted solution and private evidence (stage 7). |
+| [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | Legacy scaffold / future Stage 6 migration target. Stage 6: find and replay a valid solution for each task variant |
+| [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | Legacy scaffold / future Stage 6 migration target. Declare the src/stages/reference_reproduction package purpose: stage 6: find and replay a valid solution for each task variant; no runtime exports |
+| [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | Legacy scaffold / future Stage 6 migration target. produce a successful trusted solution and private evidence (stage 6). |
 | [src/stages/repo_discovery/](src/stages/repo_discovery/) | Stage 1: repository discovery, version pinning, and paper matching; execution remains unimplemented |
 | [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | Discovery stage scaffold documentation identifying `RepoManifest` and `RepoAssessment` outputs; no runtime exports |
 | [src/stages/repo_discovery/discover.py](src/stages/repo_discovery/discover.py) | Planned search, collection, analysis, paper matching, manifest assembly, and admission assessment; currently a goal scaffold |
@@ -245,16 +230,16 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/stages/reproducibility_analysis/](src/stages/reproducibility_analysis/) | Stage 4: plan bounded scientific reproduction targets |
 | [src/stages/reproducibility_analysis/__init__.py](src/stages/reproducibility_analysis/__init__.py) | Declare the src/stages/reproducibility_analysis package purpose: stage 4: plan bounded scientific reproduction targets; no runtime exports |
 | [src/stages/reproducibility_analysis/reproducibility_analysis.py](src/stages/reproducibility_analysis/reproducibility_analysis.py) | select bounded reproduction targets and plan their execution (stage 4). |
-| [src/stages/task_mining/](src/stages/task_mining/) | Stage 6: mine task variants and materialize their initial workspaces |
-| [src/stages/task_mining/__init__.py](src/stages/task_mining/__init__.py) | Declare the src/stages/task_mining package purpose: stage 6: mine task variants and materialize their initial workspaces; no runtime exports |
-| [src/stages/task_mining/build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) | Turn an admitted task proposal into a materialized initial workspace within stage 6. |
-| [src/stages/task_mining/propose_tasks.py](src/stages/task_mining/propose_tasks.py) | propose bounded ALE tasks and materialize their initial states (stage 6). |
-| [src/stages/task_packaging/](src/stages/task_packaging/) | Stage 9: package validated candidate tasks for rollout with separate public and private assets |
-| [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | Declare the src/stages/task_packaging package purpose: stage 9: package validated candidate tasks for rollout with separate public and private assets; no runtime exports |
-| [src/stages/task_packaging/package_instance.py](src/stages/task_packaging/package_instance.py) | assemble validated candidate tasks into versioned executable ALE instances (stage 9). |
-| [src/stages/verifier_building/](src/stages/verifier_building/) | Stage 8: construct and audit scientific-result verifiers |
-| [src/stages/verifier_building/__init__.py](src/stages/verifier_building/__init__.py) | Declare the src/stages/verifier_building package purpose: stage 8: construct and audit scientific-result verifiers; no runtime exports |
-| [src/stages/verifier_building/build_verifier.py](src/stages/verifier_building/build_verifier.py) | build and calibrate an outcome-based task verifier (stage 8). |
+| [src/stages/task_mining/](src/stages/task_mining/) | Legacy scaffold / future Stage 6 migration target. Stage 6: mine task variants and materialize their initial workspaces |
+| [src/stages/task_mining/__init__.py](src/stages/task_mining/__init__.py) | Legacy scaffold / future Stage 6 migration target. Declare the src/stages/task_mining package purpose: stage 6: mine task variants and materialize their initial workspaces; no runtime exports |
+| [src/stages/task_mining/build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) | Legacy scaffold / future Stage 6 migration target. Turn an admitted task proposal into a materialized initial workspace within stage 6. |
+| [src/stages/task_mining/propose_tasks.py](src/stages/task_mining/propose_tasks.py) | Legacy scaffold / future Stage 6 migration target. propose bounded ALE tasks and materialize their initial states (stage 6). |
+| [src/stages/task_packaging/](src/stages/task_packaging/) | Stage 8: package validated candidate tasks for rollout with separate public and private assets |
+| [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | Declare the src/stages/task_packaging package purpose: stage 8: package validated candidate tasks for rollout with separate public and private assets; no runtime exports |
+| [src/stages/task_packaging/package_instance.py](src/stages/task_packaging/package_instance.py) | assemble validated candidate tasks into versioned executable ALE instances (stage 8). |
+| [src/stages/verifier_building/](src/stages/verifier_building/) | Stage 7: construct and audit scientific-result verifiers |
+| [src/stages/verifier_building/__init__.py](src/stages/verifier_building/__init__.py) | Declare the src/stages/verifier_building package purpose: stage 7: construct and audit scientific-result verifiers; no runtime exports |
+| [src/stages/verifier_building/build_verifier.py](src/stages/verifier_building/build_verifier.py) | build and calibrate an outcome-based task verifier (stage 7). |
 
 </details>
 
@@ -272,7 +257,7 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/integrations/papers.py](src/integrations/papers.py) | Scaffold for paper metadata and material retrieval, now intended for discovery; old linking-stage comments remain |
 | [src/pipeline/__init__.py](src/pipeline/__init__.py) | Declare the src/pipeline package purpose: stage dependency declarations, scheduling, and recovery; no runtime exports |
 | [src/pipeline/runner.py](src/pipeline/runner.py) | Orchestrate source preparation, task production, and independent task evaluation. |
-| [src/pipeline/stages.py](src/pipeline/stages.py) | Scaffold for stage dependencies, inputs/outputs, and retry policy; its docstring still uses the old 12-stage numbering and needs the 11-stage mapping below |
+| [src/pipeline/stages.py](src/pipeline/stages.py) | Scaffold for stage dependencies, inputs/outputs, and retry policy; its docstring still uses the old 12-stage numbering and needs the 10-stage mapping below |
 | [src/pipeline/state.py](src/pipeline/state.py) | Track stage attempts and determine what must rerun after failures or revisions. |
 | [src/runtime/codex_runner.py](src/runtime/codex_runner.py) | Run one Codex CLI task with timeout handling and logs; return the final JSON path or raise an error carrying the log location; support an optional output-validation callback |
 | [src/runtime/__init__.py](src/runtime/__init__.py) | Empty runtime package initializer |
@@ -314,7 +299,7 @@ The five discovery JSON Schemas can be generated from their models; mappings and
 | [schemas/difficulty_quality_filtering/difficulty_report.schema.json](schemas/difficulty_quality_filtering/difficulty_report.schema.json) | [outputs/difficulty_report/](outputs/difficulty_report/); [outputs/difficulty_report/.gitkeep](outputs/difficulty_report/.gitkeep) | Reserved output directory for DifficultyReport: valid-rollout statistics and task acceptance decisions |
 | [schemas/repo_env_building/environment_manifest.schema.json](schemas/repo_env_building/environment_manifest.schema.json) | [outputs/environment_manifest/](outputs/environment_manifest/); [outputs/environment_manifest/.gitkeep](outputs/environment_manifest/.gitkeep) | Reserved output directory for EnvironmentManifest: pinned environment, dependencies, setup, and resource policy |
 | [schemas/license_gate/license_decision.schema.json](schemas/license_gate/license_decision.schema.json) | [outputs/license_decision/](outputs/license_decision/); [outputs/license_decision/.gitkeep](outputs/license_decision/.gitkeep) | Reserved output directory for LicenseDecision: resource-specific admission decisions and obligations |
-| [schemas/reference_reproduction/reference_result.schema.json](schemas/reference_reproduction/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | Reserved output directory for ReferenceResult: successful task solution and private replay evidence |
+| [schemas/reference_reproduction/reference_result.schema.json](schemas/reference_reproduction/reference_result.schema.json) | [outputs/reference_result/](outputs/reference_result/); [outputs/reference_result/.gitkeep](outputs/reference_result/.gitkeep) | Legacy scaffold / future Stage 6 migration target. Reserved output directory for ReferenceResult: successful task solution and private replay evidence |
 | `schemas/repo_discovery/discovery_spec.schema.json` | Input configuration; no agent output directory | `DiscoverySpec` 0.2 input |
 | `schemas/repo_discovery/repo_discovery_search.schema.json` | Search output; no separate output directory yet | `RepoDiscoverySearchResult` 0.1 preliminary clues |
 | `schemas/repo_discovery/repo_assessment.schema.json` | Stage output; no separate output directory yet | `RepoAssessment` 0.2 policy decisions |
@@ -324,8 +309,8 @@ The five discovery JSON Schemas can be generated from their models; mappings and
 | [schemas/candidate_rollouts/rollout_result.schema.json](schemas/candidate_rollouts/rollout_result.schema.json) | [outputs/rollout_result/](outputs/rollout_result/); [outputs/rollout_result/.gitkeep](outputs/rollout_result/.gitkeep) | Reserved output directory for RolloutResult: one candidate attempt, its artifacts, score, failures, and cost |
 | [schemas/repo_env_building/source_baseline_result.schema.json](schemas/repo_env_building/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | Reserved output directory for SourceBaselineResult: original experiment results and scientific acceptance evidence |
 | [schemas/quality_suitability_triage/suitability_report.schema.json](schemas/quality_suitability_triage/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | Reserved output directory for SuitabilityReport: separate research-quality and ale-suitability assessments |
-| [schemas/task_mining/task_spec.schema.json](schemas/task_mining/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | Reserved output directory for TaskSpec: task objective, public inputs, deliverables, and acceptance criteria |
-| [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | Reserved output directory for TaskWorkspaceManifest: applied transformations, effective environment, initial state, and reset |
+| [schemas/task_mining/task_spec.schema.json](schemas/task_mining/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | Legacy scaffold / future Stage 6 migration target. Reserved output directory for TaskSpec: task objective, public inputs, deliverables, and acceptance criteria |
+| [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | Legacy scaffold / future Stage 6 migration target. Reserved output directory for TaskWorkspaceManifest: applied transformations, effective environment, initial state, and reset |
 | [schemas/verifier_building/verifier_spec.schema.json](schemas/verifier_building/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | Reserved output directory for VerifierSpec: executable checks, hidden inputs, numerical criteria, and scoring policy |
 
 </details>
@@ -343,61 +328,45 @@ Run the focused checks from the project root with `.venv/bin/python -m unittest 
 
 </details>
 
-Use this README's stage table and implementation status for current boundaries. [src/README.md](src/README.md) uses the same stage order; some implementation paths and status descriptions still await migration. The discovery package explicitly exports public contract types without execution side effects. Discovery has an example configuration, loader, and focused tests; other configurations and task examples remain placeholders.
+Use this README's stage table for the target boundaries. [src/README.md](src/README.md), other documentation, and source docstrings may retain historical stage ordering; they are outside this README-only update. The implementation inventory elsewhere in this README is historical and is not a fresh audit of the branch. The discovery package explicitly exports public contract types without execution side effects. Discovery has an example configuration, loader, and focused tests; other configurations and task examples remain placeholders.
 
 ## Proposed pipeline
 
 ```mermaid
 flowchart TD
-    A["Paper and repository discovery"] --> B["Raw research bundle"]
-    B --> C["Source baseline execution"]
-    C --> D{"Source baseline passes?"}
-    D -- No --> X["Reject or repair source"]
-    D -- Yes --> E["Workflow mining"]
-    E --> F["Task decomposition"]
-    F --> G["Task transformation and mutation"]
-    G --> H["Task workspace construction"]
-    H --> I["Task reference and verifier"]
-    I --> P["Package candidate ALE instance"]
-    P --> J["Frontier-model rollouts"]
-    J --> K{"Quality and difficulty gates pass?"}
-    K -- No --> L["Revise or discard task"]
-    K -- Yes --> M["ALE-style task family"]
+    A[Repository discovery and paper matching] --> B[License gate]
+    B --> C[Quality and suitability triage]
+    C --> D[Reproducibility analysis]
+    D --> E[Environment building and source baseline]
+    E --> F[Long-horizon tasks and variants construction]
+    F --> G[Verifier building]
+    G --> H[Task packaging]
+    H --> I[Candidate rollouts]
+    I --> J[Difficulty and quality filtering]
 ```
+
+The planned pipeline now has **10 production stages** (previous Stage 6 Task Mining and Stage 7 Task Reference Reproduction are consolidated). Stage 6 prepares tasks and their scientific construction evidence. **Stage 7 owns verifier construction and auditing**. No verifier generation, grading policy, or final pass/fail evaluator is required in Stage 6.
 
 ## Agent workflow and typed contracts
 
 The scaling bottleneck is not merely reading papers faster. It is compiling heterogeneous research artifacts into reliable agent environments. ALE-factory therefore treats the production system as a **multi-stage compiler**, not a single monolithic agent that receives a repository URL and improvises until an ALE task appears.
 
-The workflow has 11 stages with explicit responsibilities. Stage 1 combines repository discovery and paper matching; the remaining stages are numbered consecutively:
+The workflow has **10 planned production stages** with explicit responsibilities:
 
-| Stage | Main responsibility | Typed output |
+| Stage | Main responsibility | Planned typed output / evidence |
 |---|---|---|
-| 1. Repository discovery and paper matching | Find and pin repository and paper versions, verify repo–paper relationships and venue/year scope, collect requirement evidence, and screen clearly incompatible workflows | `RepoManifest` (including structured paper metadata) + `RepoAssessment` |
-| 2. License gate | Decide whether papers, code, data, models, and generated artifacts may be used and redistributed | `LicenseDecision` |
-| 3. Quality and suitability triage | Score research quality separately from production suitability; prioritize bounded claims with meaningful milestone dependencies and checkable outcomes | `SuitabilityReport` |
-| 4. Reproducibility analysis | Assess profile feasibility; work backward from a selected conclusion to milestones, acceptance checks, cumulative resource estimates, and unresolved execution evidence | `ReproductionPlan` |
-| 5. Environment building and source baseline | Pin dependencies, pass setup checks, and reproduce the original milestone chain, retaining private intermediate evidence and measured costs | `EnvironmentManifest` + `SourceBaselineResult` |
-| 6. Task mining and workspace construction | Mine a bounded parent task with dependent milestones, apply transformations, and freeze its clean initial workspace; declare any curriculum variants separately | `TaskSpec[]` / `TaskGraph` + a `TaskWorkspaceManifest` per task |
-| 7. Task reference reproduction | Reproduce each transformed task milestone by milestone, validate handoffs and checkpoints, then replay the complete solution from the initial state under task limits | `ReferenceResult` |
-| 8. Verifier building | Check milestone artifacts, cross-step consistency, and the final scientific conclusion; separate partial credit from full pass and accept valid alternative implementations | `VerifierSpec` |
-| 9. Task packaging | Assemble the reference- and verifier-validated candidate into a versioned executable task package; freeze task, initial workspace, environment, verifier, and public/private resource boundaries | `ALEInstance` |
-| 10. Candidate rollouts | Consume the packaged `ALEInstance`; use labeled milestone probes for screening and run independent complete attempts from its frozen initial state under a fixed total budget | `RolloutResult[]` |
-| 11. Difficulty and quality filtering | Review the packaged task, reference/verifier evidence, and rollout results for the same revision; accept, revise, or reject using valid evidence tied to model, harness, reasoning effort, and budget | `DifficultyReport` |
+| **1. Repository discovery and paper matching** | Find and pin repositories and papers; verify relationships, scope and prerequisites | `RepoManifest`, `RepoAssessment` |
+| **2. License gate** | Enforce usage and redistribution permissions for all required assets | `LicenseDecision` |
+| **3. Quality and suitability triage** | Assess research quality separately from downstream task suitability | `SuitabilityReport` |
+| **4. Reproducibility analysis** | Identify a complete reproducible scientific workflow and its milestone / sequence dependencies, scope, expected outcomes and evidence gaps | `ReproductionPlan` |
+| **5. Environment building and source baseline** | Build per-repository environments and execute the source workflow, capturing successful milestone sequences, artifacts, states and actual results | `EnvironmentManifest`, `SourceBaselineResult` (and existing execution records) |
+| **6. Long-Horizon Tasks and Variants Construction** | Build **full-workflow tasks** from Stage 4–5 evidence; create safe initial states and agent-facing objectives; optionally construct and replay controlled full-workflow variants; retain private reference evidence | `TaskSpec` / `TaskGraph`, `TaskWorkspaceManifest` per task, construction lineage and task-specific reference evidence where needed |
+| **7. Verifier building** | Turn scientific success conditions and private reference evidence into robust verifiers; audit correctness, tolerance, alternative implementations and shortcut resistance | `VerifierSpec` |
+| **8. Task packaging** | Freeze the public task / initial workspace and private evaluation assets into a versioned candidate bundle | `ALEInstance` |
+| **9. Candidate rollouts** | Run independent evaluated-agent attempts from the same frozen initial state; log end-to-end results, budgets and failures | `RolloutResult[]` |
+| **10. Difficulty and quality filtering** | Use valid rollouts and verifier/reference evidence to accept, revise or reject a task revision | `DifficultyReport` |
 
-```mermaid
-flowchart TD
-    A["Repository discovery and paper matching"] --> B["License gate"]
-    B --> D["Quality and suitability triage"]
-    D --> E["Reproducibility analysis"]
-    E --> F["Environment and source baseline"]
-    F --> G["Task mining and workspace construction"]
-    G --> H["Task reference reproduction"]
-    H --> I["Verifier building"]
-    I --> J["Task packaging: candidate ALE instance"]
-    J --> K["Candidate rollouts"]
-    K --> L["Difficulty and quality filtering"]
-```
+The output names above describe **planned logical responsibilities**. The corresponding current source modules and existing schema versions have not been migrated by this README-only change.
 
 ### Repository discovery: search, analysis, and stage assembly
 
@@ -405,7 +374,7 @@ Stage 1 owns candidate search, repository pinning, paper identification, and evi
 
 The contracts separate search, analysis, and stage assembly. `RepoDiscoverySearchResult` contains preliminary clues from repository README/license files and paper metadata pages. `RepoDiscoveryAnalysis` analyzes a pinned snapshot and rechecks search claims. `RepoManifest` combines that analysis with deterministic repository identity, collection metadata, and a `DiscoverySpec` snapshot; `RepoAssessment` records repository/workflow checks and a policy-bound decision. Agent/stage orchestration and semantic assessment logic remain to be implemented.
 
-`repo_discovery_search` and `repo_discovery_analysis` are two substeps within stage 1; the production workflow still has 11 stages. Between the two agent calls, the caller is responsible for verifying repository identity, deduplicating candidates, and preparing a pinned snapshot. Search clues provide leads for analysis; they do not establish facts about a different commit.
+`repo_discovery_search` and `repo_discovery_analysis` are two substeps within stage 1; the production workflow still has 10 stages. Between the two agent calls, the caller is responsible for verifying repository identity, deduplicating candidates, and preparing a pinned snapshot. Search clues provide leads for analysis; they do not establish facts about a different commit.
 
 Known paper metadata and relationship evidence must travel in `RepoManifest` to the license gate, quality triage, and reproducibility analysis. Unknown or conflicting matches retain their evidence and pending checks within discovery; they are not passed to a removed stage. Discovery does not establish license approval, research quality, or successful execution. Stage 2 checks the relevant papers, code, data, weights, and other assets; stage 3 assesses quality and suitability; stage 4 selects and plans the scientific reproduction target.
 
@@ -430,9 +399,9 @@ This division reduces cost and variance while making agent decisions inspectable
 
 Every stage consumes validated typed artifacts and emits a new artifact. Agents communicate through these contracts rather than through unstructured summaries. A stage reads all required upstream artifacts, not only the preceding stage's output.
 
-The source-level `EnvironmentManifest` and `SourceBaselineResult` feed task mining. Each proposed task is materialized as a `TaskWorkspaceManifest` before reference execution. Reference validation and packaging use the same versioned task definition and initial workspace. Stage 9 assembles these validated resources into `ALEInstance`; stage 10 consumes that package, and stage 11 reviews the same package together with its reference evidence and rollout results. The stage table above defines the remaining artifact dependencies.
+Stage 4's `ReproductionPlan` and Stage 5's environment and source-baseline evidence feed Stage 6 construction of native full-workflow tasks and optional variants. Each proposed task is materialized as a `TaskWorkspaceManifest` before reference execution. Reference validation and packaging use the same versioned task definition and initial workspace. Stage 8 assembles these validated resources into `ALEInstance`; stage 9 consumes that package, and stage 10 reviews the same package together with its reference evidence and rollout results. The stage table above defines the remaining artifact dependencies.
 
-Schemas are grouped by the 11 current stages. The layout below includes five discovery files created by schema export; other stages remain placeholders. The final legacy `paper_linking/` entry is obsolete and is not a production stage:
+The schema layout below retains historical module names; it has not been migrated to match the ten-stage target design. `task_mining/` and `reference_reproduction/` are legacy scaffolds whose logical responsibilities now belong to Stage 6. This README-only update does not change schema names or versions. The final legacy `paper_linking/` entry is obsolete and is not a production stage:
 
 ```text
 schemas/
@@ -484,7 +453,7 @@ This makes failures local and auditable. A broken environment should be distingu
 
 The first production profile admits **CPU-only, fully computational, bounded, automatically verifiable tasks**. This is ALE-factory's initial policy, not a claim about the official ALE benchmark's requirements or domain coverage. Discovery already has some requirement and assessment fields; the complete gates, policy execution, and measured evidence chain below remain to be implemented.
 
-Admission has three scopes: the **source repository**, a **selected experiment or workflow**, and a **generated task revision**. Stages 1, 4, and 10 are the main screening, feasibility, and final difficulty decision points. Stage 2 retains license approval; stages 5, 7, and 8 produce the execution and verification evidence needed to close the corresponding gates. A failure blocks the affected scope and its dependent artifacts, while other usable experiments and sibling tasks may continue.
+Admission has three scopes: the **source repository**, a **selected experiment or workflow**, and a **generated task revision**. Stages 1, 4, and 10 are the main screening, feasibility-planning, and final difficulty decision points. Stage 2 retains license approval; Stages 5–6 produce source and task-construction evidence, and Stage 7 builds and audits the verifier. Stage 8 freezes the candidate package before Stage 9 rollouts. A failure blocks the affected scope and its dependent artifacts, while other usable experiments and sibling tasks may continue.
 
 #### Initial production criteria
 
@@ -497,8 +466,8 @@ Admission has three scopes: the **source repository**, a **selected experiment o
 | Available inputs and services | Required data and weights can be acquired and versioned during preparation; task execution and verification need no human login, ad hoc access request, paid API call, or changing live service. | Asset inventory, versions and sizes, access conditions, download/setup steps, and a feasible execution path without live services. |
 | Permitted use | Code, papers, data, weights, dependencies, and packaged artifacts satisfy the configured intended-use and distribution policy. | Per-asset provenance and license evidence plus an applicable `LicenseDecision`; a repository license does not approve every external asset. |
 | Observable and stable success | A bounded goal, expected artifacts, and executable success criteria exist; repeated evaluation is sufficiently stable. | Metrics, justified numerical tolerances or exact checks, scientific invariants, seeds/repeat policy, verifier checks, and repeat-run results. |
-| Demonstrated solvability | The selected source workflow has a validated baseline or validated repair, and each resulting task has a successful reference solution replayed within its own limits. | Source failure/repair evidence where relevant, `SourceBaselineResult`, and task-specific `ReferenceResult`. |
-| Substantive work and calibrated difficulty | The transformed task requires meaningful expert work and meets the configured difficulty band for the specified target agent. | Public workspace and shortcut checks; required reasoning/implementation/debugging steps; valid rollout counts, successes, failure diagnoses, and cost. |
+| Demonstrated solvability | The selected workflow has a validated baseline or repair, and the constructed task has reference evidence applicable to its initial state, scientific requirements, and execution limits. Unchanged native tasks may reuse applicable Stage 5 evidence; changed capabilities or requirements require task-specific evidence in Stage 6. | Source failure/repair evidence, `SourceBaselineResult`, initial-state provenance, and task-specific reference evidence where needed. |
+| Substantive work and calibrated difficulty | The native or variant full-workflow task requires meaningful expert work and meets the configured difficulty band for the specified target agent. | Public workspace and shortcut checks; required reasoning/implementation/debugging steps; valid rollout counts, successes, failure diagnoses, and cost. |
 
 Physics, chemistry, and biology remain eligible domains: numerical simulation or analysis of supplied experimental data can qualify. A target requiring a new material synthesis or cell-culture experiment does not qualify for this profile. Eligibility follows the selected execution path rather than the field name.
 
@@ -515,22 +484,24 @@ Resource limits belong in a versioned policy, with later implementation in `conf
 | 3. `quality_suitability_triage` / `SuitabilityReport` | Repository and paper evidence, method clarity, workflow relevance, likely verifiability, and obvious feasibility or cost risks. | Rank research quality separately from production suitability. Carry unresolved runtime claims to stage 4; paper reputation is not an empirical difficulty result. |
 | 4. `reproducibility_analysis` / `ReproductionPlan` | A selected experiment/workflow ID and exact target; paper-to-code mapping; task-type possibilities; required data and dependencies; ordered commands; expected outputs, metrics and tolerances; seeds; resource estimates; known failures and repair hypotheses; unresolved checks. | Decide whether there is an actionable plan within the profile, a repair investigation, or a confirmed blocker. Attach concrete checks for stage 5. Estimates and README claims remain unverified until execution provides evidence. |
 | 5. `repo_env_building` / `EnvironmentManifest` + `SourceBaselineResult` | Stage 4's plan and unresolved checks; actual CPU-only installation, input access, reset/smoke results, bounded source execution, scientific metrics, resource measurements, and failure/repair logs. | Confirm or overturn feasibility using measured evidence. Installation or a smoke test alone cannot pass scientific reproduction. A failed source can enter the bounded repair path below. |
-| 6–8. Task construction, reference reproduction, and verifier building / `TaskSpec`, `TaskWorkspaceManifest`, `ReferenceResult`, `VerifierSpec` | Exact transformed task and initial state; public inputs and allowed tools; private reference separation; task-specific budgets; successful reference replay; verifier acceptance of valid outputs and rejection of meaningful failures; reset and stability evidence. | Establish that this particular task is solvable and checkable within the profile. Recheck changed dependencies, assets and resources; inherited source evidence does not automatically validate a transformed task. |
-| 9. `task_packaging` / `ALEInstance` | Validated task definition, initial workspace, environment, reference result, verifier, resource boundaries, and their exact versions. | Assemble and freeze an executable candidate package for evaluation. Check completeness and reference consistency; final difficulty and quality admission remains pending. |
-| 10. `candidate_rollouts` / `RolloutResult[]` | Stage 9's packaged `ALEInstance` and fixed task/workspace/environment/verifier versions; model and harness configuration; tool/network policy; trial seeds and limits; outcomes, logs, costs and failure categories. | Produce valid empirical observations. Distinguish infrastructure/verifier failures from valid candidate failures; retain invalid attempts for diagnosis and cost accounting. |
-| 11. `difficulty_quality_filtering` / `DifficultyReport` | The evaluated `ALEInstance` revision, current upstream eligibility decisions, source and task reference evidence, verifier health, all rollout outcomes, valid trial count, successes/pass rate, failure diagnoses, execution costs, and versioned acceptance policy. | Make final task-level quality and difficulty admission. Pass, request revision/revalidation, assign another difficulty band, or reject for the current pool. Missing mandatory evidence cannot be waived because the measured success rate is low. |
+| 6. Long-Horizon Tasks and Variants Construction / `TaskSpec`, `TaskGraph`, `TaskWorkspaceManifest`, private construction/reference evidence | Complete selected workflow and DAG, exact pre-solution state, public objectives and constraints, private reference separation, deterministic transformations if any, budgets, reset provenance, and applicable baseline or task-specific replay evidence. | Establish construction integrity and feasible scientific outcomes. Recheck changed assets and requirements; unresolved feasibility stays pending/rejected. Do not generate or audit the verifier here. |
+| 7. `verifier_building` / `VerifierSpec` | Stage 6 task, initial-state manifest and private evidence; scientific success conditions, tolerances, repeatability, alternate valid implementations, meaningful failures, and potential shortcuts. | Build and audit executable outcome checks, false-positive/false-negative behavior, and partial-versus-full-pass policy. Construction success alone is not verifier acceptance. |
+| 8. `task_packaging` / `ALEInstance` | Validated task definition, initial workspace, environment, reference result, verifier, resource boundaries, and their exact versions. | Assemble and freeze an executable candidate package for evaluation. Check completeness and reference consistency; final difficulty and quality admission remains pending. |
+| 9. `candidate_rollouts` / `RolloutResult[]` | Stage 8's packaged `ALEInstance` and fixed task/workspace/environment/verifier versions; model and harness configuration; tool/network policy; trial seeds and limits; outcomes, logs, costs and failure categories. | Produce valid empirical observations. Distinguish infrastructure/verifier failures from valid candidate failures; retain invalid attempts for diagnosis and cost accounting. |
+| 10. `difficulty_quality_filtering` / `DifficultyReport` | The evaluated `ALEInstance` revision, current upstream eligibility decisions, source and task reference evidence, verifier health, all rollout outcomes, valid trial count, successes/pass rate, failure diagnoses, execution costs, and versioned acceptance policy. | Make final task-level quality and difficulty admission. Pass, request revision/revalidation, assign another difficulty band, or reject for the current pool. Missing mandatory evidence cannot be waived because the measured success rate is low. |
 
-`DifficultyReport` is the output of stage 11, after task generation and stage 10 rollouts. Any difficulty estimate made during discovery, triage, or reproducibility analysis is provisional. Computational expense and repository complexity do not establish agent difficulty.
+`DifficultyReport` is the output of stage 10, after task generation and stage 9 rollouts. Any difficulty estimate made during discovery, triage, or reproducibility analysis is provisional. Computational expense and repository complexity do not establish agent difficulty.
 
 #### Reproduction and repair require different evidence
 
 | Task type | Permitted initial state | Required evidence before task release |
 |---|---|---|
-| Reproduce | The source contains a bounded result with enough material to reconstruct it. | A successful source baseline and a successful task-specific reference replay, both checked against explicit outcomes. |
+| Native full-workflow task | A reproducible pre-solution workspace supplies enough information to complete the selected workflow without exposed answers. | Applicable Stage 5 baseline evidence may be reused when the task boundary is unchanged; removing essential capabilities or changing solution requirements requires new task-specific feasibility evidence in Stage 6. Stage 7 separately audits the verifier. |
 | Repair / diagnose | The selected initial implementation, configuration, dependency integration, or environment may fail. | A reproducible initial failure, externally specified expected behavior, a validated repair, and a verifier that distinguishes the broken and repaired states. Preserve the broken state for the candidate and the repair as private reference evidence. |
-| Complete / port / extend / other transformations | The initial task can differ from the working source workflow and may not pass initially. | A task-specific goal, workspace and environment plus a new successful reference replay; the source baseline alone does not establish solvability. |
+| Controlled completion / omission variants | A recoverable implementation or workflow component is withheld while the full scientific objective remains unchanged. | Task-specific reference reconstruction and, when needed, full-workflow replay in Stage 6; verifier construction and auditing in Stage 7. |
+| Experimental extensions / distribution shifts / solver migrations | Deferred from the first production profile. | Independently establish the new scientific ground truth through execution and appropriate evidence before considering admission. |
 
-For a naturally broken source, stage 4 records the failure hypothesis and a bounded repair plan; stage 5 preserves the original failure and validates a repaired baseline. Stage 6 can then construct a repair task from the recorded broken snapshot, and stage 7 must replay a successful repair from that snapshot under task limits. The agent environment must still start and provide the tools needed to attempt the repair. If a working outcome cannot be established, keep the candidate pending or reject it; do not publish the unresolved failure as a difficult task.
+For a naturally broken source, stage 4 records the failure hypothesis and a bounded repair plan; stage 5 preserves the original failure and validates a repaired baseline. Stage 6 can then construct a full-workflow repair task from the recorded broken snapshot and replay a successful repair from that same snapshot under task limits. The agent environment must still start and provide the tools needed to attempt the repair. If a working outcome cannot be established, keep the candidate pending or reject it; do not publish the unresolved failure as a difficult task.
 
 #### Keep observations, policy, and decisions separate
 
@@ -542,7 +513,7 @@ The table describes information required across the workflow. Discovery already 
 | Observed facts | `requires_gpu`, `requires_physical_experiment`, `requires_login_at_runtime`, `requires_live_service_at_runtime`, environment/data requirements, and estimated or measured resource usage. Discovery requirement flags support `true / false / null`, with `null` meaning unknown; absence of a README warning is not evidence of `false`. |
 | Evidence | Repository path/URL and revision, paper section, artifact/log/measurement references, collection time, and discovery's `observed / declared / inferred` basis. `observed` means directly observed material, not a successfully executed experiment; measured evidence belongs to later execution artifacts. Keep unresolved assumptions and confidence where relevant. |
 | Applied policy | Policy ID/version, allowed execution profile, resource limits, required checks, and target-agent difficulty band. Preserve source facts when the policy changes. |
-| Check and decision | Current `ProbeResult.status`: `pass / fail / unknown / not_applicable`. `WorkflowAssessment.decision` and `RepoAssessment.decision`: `proceed / reject / needs_review`, with reasons, evidence, and policy references. Stage 11's final task decision has its own contract. |
+| Check and decision | Current `ProbeResult.status`: `pass / fail / unknown / not_applicable`. `WorkflowAssessment.decision` and `RepoAssessment.decision`: `proceed / reject / needs_review`, with reasons, evidence, and policy references. Stage 10's final task decision has its own contract. |
 | Follow-up | Missing evidence, next check and responsible stage, or a bounded revision/repair request. |
 | Evidence freshness | Upstream artifact and environment/verifier versions. Changed inputs invalidate affected decisions and downstream evidence. |
 
@@ -552,24 +523,95 @@ A task that misses the current difficulty band need not invalidate its mother re
 
 ### Source baseline and task reference
 
-Two execution records serve different purposes:
+Source reproduction and task construction retain different evidence:
 
 | Record | Evidence | Reuse boundary |
 |---|---|---|
-| `SourceBaselineResult` | The selected original experiment runs and meets its scientific acceptance criteria | Tasks sharing the same source revision, experiment, data, and environment |
-| `ReferenceResult` | A particular transformed task has a working solution | One task revision and its materialized workspace |
+| Stage 5 `SourceBaselineResult` and execution records | The selected original workflow runs and meets its scientific success conditions | The same source revision, workflow, data, and per-repository environments; usable for a native task only when its starting state and requirements remain covered |
+| Stage 6 private construction/reference evidence (legacy `ReferenceResult` scaffold) | A task-specific reconstruction, repair, or replay establishes feasibility from the constructed initial state | One task revision, initial workspace, environment, and execution policy |
 
-Stage 5 owns the source baseline after installation and smoke checks; a smoke check alone does not establish scientific reproduction. The baseline covers the selected bounded experiment, not necessarily the whole paper. Stage 6 uses this evidence to mine and construct tasks, and stage 7 validates every resulting variant. This separates the source reproduction before mining from the task reproduction after transformation.
+Stage 5 owns source reproduction after installation and smoke checks; a smoke check alone does not establish scientific reproduction. Stage 6 owns construction of native tasks and optional variants, including any task-specific reference execution. The selected workflow need not cover every claim in the paper, but the task must retain every required milestone and dependency of that workflow.
 
-The trusted agent may spend more effort finding a solution. Its final solution must still be replayed from the frozen task workspace under the task's allowed runtime tools, network policy, and execution resource limits. Reference-only access must not be necessary to execute that solution. Private tests and expected outputs remain on the evaluator side.
+A native task may reuse applicable Stage 5 evidence when its task boundary is unchanged. If the initial-state construction removes essential capabilities or changes solution requirements, Stage 6 must obtain new feasibility evidence. For variants, reference repair/reconstruction and any required full-workflow replay start from the same transformed state supplied to candidates. Reference-only resources must not be required to execute the resulting solution under the task's tools, network policy, and resource limits.
+
+Reference execution establishes a possible solution. Stage 7 separately builds and audits the verifier; a successful replay is not itself a grading policy or an empirical difficulty result.
+
+### Stage 6 — Long-Horizon Tasks and Variants Construction
+
+#### Purpose and unit of construction
+
+The central product of Stage 6 is **one task per selected complete workflow**, not one task per milestone. The workflow is the bounded reproducible target selected and executed by Stages 4–5; it need not include every experiment or claim in an entire paper. Its task graph covers **all required milestones and sequences of that workflow**, including necessary dependency branches, intermediate products and final scientific deliverables.
+
+A milestone is normally an **internal node** of the full-workflow task. Single-milestone exercises may exist for debugging or curriculum research, but they are not the primary benchmark instance and must not replace the end-to-end task.
+
+Use Stage 4's milestone/sequence DAG and Stage 5's measured execution records as source evidence. Retain the exact IDs, dependency edges, associated repositories/environments, relevant paper versions, inputs, outputs, execution artifacts, and checkpoint lineage. Do not infer that a merely planned or failed milestone is successfully reproduced.
+
+#### Path A — Native full-workflow task (default)
+
+A native task requires **no synthetic variant**. Construct it from a verified source workflow:
+
+1. Select the complete eligible workflow and its validated milestone dependency DAG.
+2. Establish an authentic, reproducible **pre-solution initial workspace**. Use an appropriate source snapshot or compatible earlier state, preserve essential starter code and data, remove generated experiment results, and ensure private reference solutions are inaccessible. Merely handing the agent a post-reproduction workspace is invalid.
+3. Generate a public task statement (`agent_must_do`) describing the overall scientific objective, externally observable deliverables, relevant constraints, and high-level milestone goals. **Do not copy detailed repair plans, exact commands, hidden intermediate answers, or reference implementations into the public instructions.**
+4. Retain a private mapping from public goals to the source milestone graph and Stage 5 evidence, including the original observed metrics, artifacts, provenance and justified tolerances.
+5. Record task initial-state provenance, reproducible reset procedure, environmental bounds, and the source evidence supporting feasibility. Stage 5 baseline evidence may be reused where the task boundary is unchanged; if the constructed starting state removes essential capabilities or changes the solution requirements, obtain new task-specific feasibility evidence before treating it as solved.
+
+The agent-facing goals should be **high level but not underspecified**. Unrevealed implementation steps are acceptable; missing required outputs, scientific targets or constraints are not. The evaluator's detailed reference evidence stays private.
+
+#### Path B — Controlled full-workflow variants (optional)
+
+A variant transforms the initial state of an otherwise verified full workflow without breaking its scientific objective or sacrificing reliable ground truth. The preferred first-profile operations are:
+
+- delete or withhold a substantive but recoverable implementation component;
+- inject a realistic algorithmic, numerical, integration or configuration bug;
+- remove a necessary preprocessing, evaluation or workflow module while preserving enough information for reconstruction;
+- optionally compose compatible changes if they remain diagnosable and solvable.
+
+Do not make variants compulsory. Do not count cosmetic changes, simple parameter edits or trivially fixed syntax errors as evidence of meaningful long-horizon difficulty. Experimental extensions, new assumptions, distribution shifts, solver migrations and changed numerical requirements remain **deferred** until a reliable new scientific ground truth can be independently reproduced.
+
+For each variant:
+
+1. Specify the exact base workflow, source state and deterministic transformation or patch.
+2. Materialize a separately versioned clean initial workspace and preserve the transformation provenance.
+3. Confirm the intended difference or failure is observable and is not merely an invalid or unstartable environment.
+4. Carry out **task-specific reference repair/reproduction and, when necessary, full-workflow replay** from that same transformed initial state under the task's execution constraints. Preserve commands, patches, artifacts, metrics, attempts, failure diagnoses and interventions as private scientific evidence.
+5. Retain a reproducible known-working outcome and explicit scientific success conditions. A matching reference patch is **not** the only permitted solution; any valid candidate that reaches the required behavior and scientific result may later pass Stage 7's verifier.
+6. If feasibility or ground truth cannot be demonstrated, mark the candidate as pending/rejected for this profile; do not publish it merely as a difficult task.
+
+Stage 6 may perform **construction integrity checks** (e.g. snapshot identity, dependency references, existence and non-emptiness of required artifacts, consistency of provenance) and reference execution. It **does not build or audit the task verifier**.
+
+#### Task boundaries and confidentiality
+
+Each task revision must identify:
+
+- a full workflow ID and the complete included milestone / sequence graph;
+- paper, repository, pinned commit, per-repository environment and data references;
+- its precise pre-solution initial workspace, reset procedure, allowed resources and tool/network policy;
+- public objectives / deliverables / constraints, with no oracle solution leakage;
+- private source or task-specific reference records and expected scientific outcomes;
+- native or variant task type, applied transformations if any, and full lineage;
+- known construction limitations and any unresolved feasibility obligations.
+
+**Native tasks and variants of the same workflow must be grouped for dataset splitting** so reference patches, checkpoint outputs and other near-duplicate answers cannot leak across training and evaluation.
+
+#### Stage 6 handoff to Stage 7
+
+Stage 6 hands off a task specification, its initial-state manifest and **private construction/reference evidence**, not an operational verifier. Stage 7 owns:
+
+- translating scientific objectives into executable outcome checks;
+- tolerances, repeatability and partial-versus-full-pass policy;
+- tests for false positives, false negatives, unintended shortcuts and alternate correct implementations;
+- verification-specific runs and verifier auditing.
+
+A source baseline or reference replay is **evidence of a possible solution**, not itself a complete verifier. Similarly, a milestone graph and a long runtime do not prove that the task is difficult; that is measured in Stages 9–10.
 
 ### Sequential milestone mining and reproduction
 
-**Design status:** this method extends the existing 11 stages and their planned contracts. It is a documentation-level design; milestone execution, checkpoint handling, and trajectory export are not implemented.
+**Design status:** these are target responsibilities within the ten-stage design, not a claim that the Stage 6 code migration or trajectory export is implemented. Source-level execution evidence comes from Stages 4–5; task construction and any task-specific replay belong to Stage 6.
 
 #### Mine a conclusion and its dependencies
 
-Discovery, quality triage, and reproducibility analysis identify one bounded scientific conclusion and trace backward to the evidence needed to establish it. Stage 6 turns the validated source workflow into a transformed task with explicit milestone dependencies. For example:
+Discovery, quality triage, and reproducibility analysis identify one bounded scientific conclusion and trace backward to the evidence needed to establish it. Stage 6 turns the complete validated source workflow into a native task or optional controlled variant, preserving all required milestone dependencies. For example:
 
 | Milestone | Required artifact | Dependency and acceptance evidence |
 |---|---|---|
@@ -584,15 +626,15 @@ One end-to-end parent `TaskSpec` owns the milestone graph and final deliverable.
 
 #### Reproduce in sequence, then validate the complete execution
 
-Stage 5 follows the planned milestones using the original source workflow to establish `SourceBaselineResult`. Stage 7 repeats this process for each transformed task; the original baseline alone cannot prove that a task with removed or repaired components is solvable.
+Stage 5 follows the planned milestones using the original source workflow to establish `SourceBaselineResult`. Stage 6 performs task-specific reconstruction/replay for variants and for native tasks whose constructed initial state or requirements are not covered by source evidence; the original baseline alone cannot prove that removed or altered components are recoverable.
 
 1. Start from the frozen task workspace and pinned environment. Before each milestone, check its declared inputs and acceptance conditions.
 2. Execute it using the actual validated artifacts from its predecessors. Save commands, patches, observations, outputs, input/output artifact references, seeds, checks, elapsed time, and resource use.
 3. Save a checkpoint only with its originating task revision, environment, predecessor versions, and validation status. Construction may retry a failed milestone from a compatible checkpoint; record failed attempts, extra hints, manual repairs, and reference-only access.
 4. When an upstream artifact or rule changes, invalidate affected downstream checkpoints and results. Recompute those descendants before reusing the chain.
-5. After the final milestone, replay the complete solution from the original initial state under the task's allowed tools and execution resources. Regenerate intermediate artifacts; do not import private reference checkpoints into this replay. Stage 8 audits this evidence with the final verifier and routes failures back for repair.
+5. After the final milestone, replay the complete solution from the original initial state under the task's allowed tools and execution resources. Regenerate intermediate artifacts; do not import private reference checkpoints into this replay. Stage 7 audits this evidence with the final verifier and routes failures back for repair.
 
-The whole task has a cumulative execution budget; reaching a milestone does not reset its time, token, or tool-call limits where configured. Reference search and construction costs are recorded separately from final replay and candidate rollout costs. Milestone checks guide construction, while the final verifier establishes full-task acceptance. Full pass requires the declared mandatory deliverables, scientific constraints, and final-result criteria; a high average milestone score alone does not suffice. Accept alternative implementations and execution orders that satisfy those requirements.
+The whole task has a cumulative execution budget; reaching a milestone does not reset its time, token, or tool-call limits where configured. Reference search and construction costs are recorded separately from final replay and candidate rollout costs. Stage 6 uses milestone observations and construction-integrity checks to guide reference execution; Stage 7 owns executable grading checks, tolerances, and full-task acceptance policy. Full pass requires the declared mandatory deliverables, scientific constraints, and final-result criteria; a high average milestone score alone does not suffice. Accept alternative implementations and execution orders that satisfy those requirements.
 
 #### Reference workflow and agent trajectory are different artifacts
 
@@ -602,7 +644,7 @@ A combined execution record must have compatible boundary states, actual predece
 
 #### Screen cheaply and calibrate the whole task
 
-After reference and verifier validation and stage 9 packaging, stages 10–11 use two levels of evaluation:
+After reference and verifier validation and stage 8 packaging, stages 9–10 use two levels of evaluation:
 
 - **Milestone probes:** use explicitly declared starting checkpoints, hints, and small budgets to locate understanding, implementation, and integration bottlenecks. These are screening or curriculum measurements; a local failure or short-budget timeout is not an end-to-end difficulty claim.
 - **Complete rollouts:** evaluate promising parent tasks repeatedly from their clean initial state under a fixed, sufficient total budget. Retain model/version, harness, reasoning effort, context/tool policy, valid trial counts, full-pass rate, partial score, milestone progress, failures, and cost. Do not supply reference checkpoints between milestones.
@@ -623,15 +665,15 @@ These are planned extensions to existing records, not new schema implementations
 | `RolloutResult` / `DifficultyReport` | Probe versus complete-run mode, supplied assistance, configuration and total budget, milestone progress, end-to-end outcomes, failure diagnosis, and costs |
 | `ALEInstance` | Candidate parent task prepared for evaluation, milestone graph, matched verifier/evidence versions, and separate public inputs, private reference evidence, and labeled optional curriculum/trajectory exports |
 
-Stage 9 packages the full task as one evaluation unit. Reference checkpoints are private unless explicitly exposed in a separate curriculum variant. Keep the parent, its milestone variants, and related mutations in the same dataset split to prevent a training checkpoint or intermediate answer leaking into the corresponding evaluation task.
+Stage 8 packages the full task as one evaluation unit. Reference checkpoints are private unless explicitly exposed in a separate curriculum variant. Keep the parent, its milestone variants, and related mutations in the same dataset split to prevent a training checkpoint or intermediate answer leaking into the corresponding evaluation task.
 
 ### Materializing a task workspace
 
-Stage 6 owns the deterministic `build_task_workspace(...)` operation through its `build_task_workspace.py` substep, delegated to `src/sandbox/workspace.py` and `builder.py`. The mining agent proposes transformations; the stage applies them, checks the resulting files and environment, and emits a `TaskWorkspaceManifest`. These modules currently contain goal documentation only. This is a substep of stage 6, not an additional top-level stage.
+Stage 6 owns deterministic materialization of a pre-solution workspace for each native task or variant. The legacy `src/stages/task_mining/build_task_workspace.py`, `src/sandbox/workspace.py`, and `builder.py` are existing scaffolds / future migration targets, not an implemented new Stage 6. The construction agent specifies initial-state requirements and optional transformations; stage code applies them, checks construction integrity, and emits a `TaskWorkspaceManifest`. This is an internal construction operation, not an additional production stage.
 
 The manifest records the task ID and revision, base source/environment references, applied transformations and parameters, effective task environment, frozen initial workspace, public asset list, and reset procedure. Withheld reference resources remain in evaluator storage and are not included in the candidate's workspace or image.
 
-Porting and migration tasks may require different dependencies from the source baseline. Construct and validate a task-specific environment when needed. Each rollout starts from the same initial state; successful reference output must never become the next candidate's starting state. Stage 9 packaging reuses the initial workspace and environment validated by reference reproduction. Stage 10 restores each rollout from that packaged initial state; stage 11 ties its decision to the exact evaluated package revision.
+Solver migrations and experimental extensions are deferred from the first production profile. Any admitted task that changes required dependencies needs a separately validated environment and task-specific feasibility evidence. Each rollout starts from the same initial state; successful reference output must never become the next candidate's starting state. Stage 8 packaging reuses the initial workspace and environment validated by reference reproduction. Stage 9 restores each rollout from that packaged initial state; stage 10 ties its decision to the exact evaluated package revision.
 
 ### One authoritative schema definition
 
@@ -684,13 +726,13 @@ Run the existing offline contract regression tests from the repository root:
 | Scope | Unit of execution |
 |---|---|
 | Stages 1–5 | Source revision and selected reproduction targets |
-| Stage 6 | One source produces one or more task definitions and initial workspaces |
-| Stages 7–11 | Each task revision progresses independently |
-| Stage 10 trials | Each target-agent configuration and rollout attempt |
+| Stage 6 | Each selected complete workflow produces a native task and optional controlled full-workflow variants, with initial workspaces and private feasibility evidence |
+| Stages 7–10 | Each constructed task revision progresses independently through verifier building, packaging, rollouts, and final filtering |
+| Stage 9 trials | Each target-agent configuration and rollout attempt |
 
 Execution records must identify `source_id`, `task_id` (absent for source-only stages), `task_revision`, `stage_name`, and `attempt_id`, together with input artifact versions and relevant configuration. Rollout records additionally identify the evaluated model and harness. Typed execution-record models remain to be implemented.
 
-Persist dependencies between artifacts so that a failed variant blocks its descendants, while sibling tasks and successful source preparation remain reusable. Changing a task, environment, or verifier invalidates the affected downstream reference, evaluation, or packaging evidence; recovery starts at the earliest affected stage. Stage 9 packages only resources with current reference and verifier evidence. Stage 11 makes the final admission decision using that exact package revision and its matching rollout evidence; changed task contents must be repackaged and reevaluated.
+Persist dependencies between artifacts so that a failed variant blocks its descendants, while sibling tasks and successful source preparation remain reusable. Changing a task, environment, or verifier invalidates the affected downstream reference, evaluation, or packaging evidence; recovery starts at the earliest affected stage. Stage 8 packages only resources with current reference and verifier evidence. Stage 10 makes the final admission decision using that exact package revision and its matching rollout evidence; changed task contents must be repackaged and reevaluated.
 
 The existing artifact-type directories under `outputs/` can remain. Paths or registry entries must distinguish sources, tasks, revisions, and attempts, and keep internal reference artifacts inaccessible to candidates. Large downloads, logs, images, and reference outputs belong in runtime storage; only small curated examples should be committed under `task_examples/`.
 
@@ -720,7 +762,7 @@ The factory primarily filters on `ale_suitability`, while retaining research-qua
 
 ### Reference and verifier separation
 
-The trusted reference reproducer may use a stronger model, longer context, more tools, network access, and human fallback. Its purpose is to establish that the task is solvable and to generate reference outputs, metrics, logs, and a successful patch.
+Stage 6's trusted reference reproducer may use a stronger model, longer context, more tools, network access, and human fallback during solution search, with all interventions recorded; the resulting solution must execute under the task's declared limits. Its purpose is to establish that the task is solvable and to generate reference outputs, metrics, logs, and a successful patch.
 
 The verifier must not require:
 
@@ -728,13 +770,13 @@ The verifier must not require:
 candidate_patch == reference_patch
 ```
 
-It should instead execute the candidate and check tests, scientific invariants, numerical metrics, artifacts, hidden inputs, resource constraints, and repeated-run statistics. Multiple valid implementations must be accepted when they satisfy the same observable contract.
+Stage 7 builds and audits a verifier that executes the candidate and checks tests, scientific invariants, numerical metrics, artifacts, hidden inputs, resource constraints, and repeated-run statistics. Multiple valid implementations must be accepted when they satisfy the same observable contract.
 
 ### Empirical difficulty calibration
 
 Difficulty is measured against specified target agents rather than inferred from paper reputation or code size. For each candidate task, the factory records the model, harness, tool policy, rollout count, successes, failure categories, and execution cost.
 
-Stage 11 applies the [stage-specific admission requirements](#admission-policy-and-evidence-by-stage) to the current task revision. Success-rate denominators use valid candidate evaluations; infrastructure outages and verifier faults require diagnosis and replacement trials, not counting as evidence of task difficulty. The report retains total, valid, and invalid attempt counts and their costs. A candidate-caused timeout under a healthy, correctly configured environment can be a valid failure. Enough valid trials must satisfy the configured policy before admission.
+Stage 10 applies the [stage-specific admission requirements](#admission-policy-and-evidence-by-stage) to the current task revision. Success-rate denominators use valid candidate evaluations; infrastructure outages and verifier faults require diagnosis and replacement trials, not counting as evidence of task difficulty. The report retains total, valid, and invalid attempt counts and their costs. A candidate-caused timeout under a healthy, correctly configured environment can be a valid failure. Enough valid trials must satisfy the configured policy before admission.
 
 For an acceptance policy such as 4–8 rollouts with at most one success, a result can be recorded as:
 
@@ -752,7 +794,7 @@ A task solved in every rollout is too easy for the target band. A task solved in
 
 ### ALE instance packaging contract
 
-Stage 9 creates the executable candidate package before rollout or final quality admission. The packaged unit keeps public task resources separate from private truth:
+Stage 8 creates the executable candidate package before rollout or final quality admission. The packaged unit keeps public task resources separate from private truth:
 
 ```yaml
 task_id: ale_example_000173
@@ -780,7 +822,7 @@ environment:
     time_seconds: 1800
 
 task:
-  instruction: "<bounded-research-task>"
+  instruction: "<full-workflow-task>"
   workspace: /workspace/project
   allowed_tools: [shell, python, git]
 
@@ -803,13 +845,13 @@ provenance:
   generated_at: "<timestamp>"
 ```
 
-Rollout statistics and the final `DifficultyReport` are produced in stages 10–11 and linked to this frozen package revision. They are not prerequisites for stage 9 packaging. A package is a candidate until the applicable quality and difficulty policy accepts it.
+Rollout statistics and the final `DifficultyReport` are produced in stages 9–10 and linked to this frozen package revision. They are not prerequisites for stage 8 packaging. A package is a candidate until the applicable quality and difficulty policy accepts it.
 
 Provenance is mandatory because changes to discovery rules, prompts, models, environment builders, task miners, and verifiers can all change dataset quality.
 
 ### Development strategy
 
-Begin with one manually selected repository–paper pair and one bounded task. Implement the contracts, source baseline, task workspace, reference replay, verifier, task packaging, candidate rollout, and quality review end to end. Then expand to a curated development set of roughly 20–30 high-quality pairs to exercise stage validation, failures, retries, and recovery. Only after the factory is stable should discovery expand to hundreds or thousands of projects. Collecting a very large raw repository pool before the downstream contracts are reliable creates inventory, not usable ALE data.
+Begin with one manually selected repository–paper pair and one complete-workflow native task; add controlled variants only when useful. Implement the contracts, source baseline, task workspace, reference replay, verifier, task packaging, candidate rollout, and quality review end to end. Then expand to a curated development set of roughly 20–30 high-quality pairs to exercise stage validation, failures, retries, and recovery. Only after the factory is stable should discovery expand to hundreds or thousands of projects. Collecting a very large raw repository pool before the downstream contracts are reliable creates inventory, not usable ALE data.
 
 Keep separate responsibilities for `agents/`, `stages/`, `contracts/models/`, `contracts/validation/`, `runtime/`, and `integrations/`. The current layout retains the `src/` package, with `requirement.lock`, an example discovery configuration, and a loader already present. `.gitignore` excludes the root virtual environment and Python caches. Adding `pyproject.toml`, any package-layout migration, and exclusions for generated runtime artifacts remain later work.
 
@@ -822,7 +864,7 @@ The core research questions are therefore:
 The workflow and contracts determine whether ALE data can be produced at scale; verifier quality and empirical calibration determine whether the resulting data is valuable.
 
 
-The next seven subsections explain production activities; they are not an alternative stage numbering. The 11-stage table defines the pipeline.
+The next seven subsections explain production activities; they are not an alternative stage numbering. The 10-stage table defines the pipeline.
 
 ### 1. Source discovery
 
@@ -843,7 +885,7 @@ Use the [admission policy and evidence by stage](#admission-policy-and-evidence-
 
 - **Discovery candidate:** pinned provenance, a plausible computational workflow, requirement evidence, and explicit unknowns; license approval remains stage 2's responsibility.
 - **Validated experiment:** permitted and available assets, CPU-only execution, a rebuildable Linux environment, measured resource compliance, explicit scientific outcomes, and a working baseline or validated repair.
-- **Releasable task:** a frozen initial workspace, sufficient public information, substantive work without an exposed answer shortcut, a successful task-specific reference replay, stable private verification, and empirical difficulty within the configured target band.
+- **Releasable task:** a frozen initial workspace, sufficient public information, substantive work without an exposed answer shortcut, applicable source or task-specific feasibility evidence, stable private verification, and empirical difficulty within the configured target band.
 
 A one-command source baseline can still provide useful raw material for a transformed task. An initially broken repository can enter a bounded repair investigation; unresolved source failures cannot enter the released task pool. Admission and rejection apply to the identified repository, experiment, or task scope.
 
@@ -876,62 +918,32 @@ A trusted executor runs the selected original workflow in stage 5, before task t
 - tables, figures, logs, and checkpoints;
 - environment and dependency information.
 
-These artifacts form source-level **private reference evidence** and must remain inaccessible to the evaluated agent. They do not replace the task-specific `ReferenceResult` produced after each transformation in stage 7.
+These artifacts form source-level **private reference evidence** and must remain inaccessible to the evaluated agent. Stage 6 may reuse this evidence for an unchanged native task; altered capabilities or requirements and controlled variants require task-specific feasibility evidence from the constructed initial state.
 
-### 5. Workflow mining and task decomposition
+### 5. Full-workflow task construction
 
-The factory extracts a workflow graph from the paper, repository, and reference run:
+Stage 6 uses Stage 4's complete milestone/sequence DAG and Stage 5's measured executions to construct one native task per selected workflow. The workflow is bounded by a scientific endpoint, not by one isolated code change or milestone. Preserve every required producer–consumer dependency and branch, along with repositories, environments, inputs, outputs, and checkpoint lineage.
 
-```text
-environment setup
-      ↓
-data preparation
-      ↓
-model / algorithm implementation
-      ↓
-software or solver integration
-      ↓
-experiment execution
-      ↓
-analysis and artifact generation
-```
+The public task states the scientific objective, deliverables, constraints, and high-level milestone goals. It withholds reference implementation steps and private intermediate answers while supplying enough information to solve the task. See [Stage 6 — Long-Horizon Tasks and Variants Construction](#stage-6--long-horizon-tasks-and-variants-construction) and [sequential milestone mining and reproduction](#sequential-milestone-mining-and-reproduction).
 
-A bounded subgraph supporting a selected conclusion becomes one candidate parent task. Preserve its producer–consumer dependencies as internal milestones; do not flatten the chain into unrelated tasks. Stage 7 reproduces those milestones in sequence and validates the full execution. Standalone milestone tasks are optional, explicitly assisted curriculum variants. See [sequential milestone mining and reproduction](#sequential-milestone-mining-and-reproduction) for checkpoint, trajectory, and evaluation rules.
+### 6. Optional controlled task transformations
 
-### 6. Task transformation
+Native tasks require no synthetic variant, but every task needs an authentic pre-solution workspace. A post-reproduction workspace containing completed outputs or accessible reference solutions is invalid.
 
-The complete repository should not normally be exposed unchanged. Otherwise, many tasks collapse into installing dependencies and running the authors' reproduction script.
-
-Candidate transformations include:
-
-| Transformation | Example |
+| First-profile operation | Full-workflow objective |
 |---|---|
-| Reproduce | Reproduce one table, figure, or benchmark result |
-| Repair | Fix a broken implementation, config, environment, or API integration |
-| Complete | Implement a removed module from the paper specification |
-| Port | Replace one solver, library, backend, or file format |
-| Extend | Run on new data, instances, scales, or parameter regimes |
-| Diagnose | Identify and correct a numerical or performance regression |
-| Ablate | Remove or replace a component and reproduce the comparison |
-| Generalize | Apply the method to held-out or out-of-distribution cases |
+| Recoverable component omission | Reconstruct a substantive missing component and complete the scientific workflow |
+| Partial implementation | Finish the method or integration and produce all required workflow deliverables |
+| Reproducible bug injection | Diagnose and repair a realistic algorithmic, numerical, configuration, or integration fault, then complete the workflow |
+| Compatible composition | Recover from multiple justified changes whose combined effect remains diagnosable and solvable |
 
-Transformations must preserve the semantics of the original expert workflow. They should not introduce artificial complexity that a real practitioner would never encounter.
+Stage 6 records deterministic transformations and task-specific reference reconstruction/replay from the same initial state. It retains known-working outcomes as private evidence. A reference patch is one valid solution; Stage 7's verifier must accept alternative implementations that meet the scientific contract.
 
-### 7. Mutation for scalable task families
+### 7. Variant families and deferred extensions
 
-After a seed task has been validated, controlled mutations can create a family of related tasks:
+Controlled variants are optional and retain the full workflow as their task unit. Cosmetic changes, simple parameter edits, and trivial syntax errors do not establish meaningful long-horizon difficulty. Native tasks, their variants, and any assisted milestone curriculum exercises must remain in the same dataset split.
 
-- replace a dataset or benchmark family;
-- change problem scale or sparsity;
-- move to an out-of-distribution parameter regime;
-- remove a preprocessing, modeling, or algorithmic component;
-- change a solver or software backend;
-- migrate across API or dependency versions;
-- inject a realistic correctness or performance failure;
-- alter resource limits;
-- hold out configurations, instances, or experiment branches.
-
-Each mutation requires a fresh reference execution and verifier calibration. A mutation is not accepted merely because it is syntactically valid.
+Changed scientific assumptions, new distribution or numerical requirements, new scales, and solver migrations are deferred from the first production profile until their new scientific ground truth can be established independently through execution and appropriate evidence. Construction feasibility belongs to Stage 6; verifier calibration belongs to Stage 7; empirical difficulty is measured in Stages 9–10.
 
 ## Task unit
 
@@ -1030,17 +1042,17 @@ Verifier design is the central bottleneck. Domains with strong executable semant
 
 ## Difficulty curriculum
 
-| Level | Environment transformation | Primary capability |
+The primary benchmark instance is the complete-workflow task. Optional debugging or curriculum exercises may expose a predecessor checkpoint or isolate a milestone, but they have separate task identities and do not replace full-workflow evaluation.
+
+| Task form | Work required | Role |
 |---|---|---|
-| 1 | Complete repository; reproduce a bounded experiment | Environment setup and execution |
-| 2 | Experiment script or configuration missing | Paper understanding and workflow reconstruction |
-| 3 | Core module partially removed | Algorithm implementation and integration |
-| 4 | New dataset, instance family, backend, or OOD regime | Generalization and debugging |
-| 5 | Partial repository; agent builds most of the pipeline from the paper | Long-horizon expert research work |
+| Native full-workflow task | Plan, implement, integrate, execute, and recover from an authentic pre-solution state | Default construction path |
+| Controlled omission or completion variant | Reconstruct a substantive component while completing the same workflow | Optional first-profile variant |
+| Controlled bug variant | Diagnose and repair a reproducible fault and recover the complete scientific result | Optional first-profile variant |
+| Assisted milestone or suffix exercise | Solve a declared subset from an explicitly supplied checkpoint | Separate debugging or curriculum research |
+| Distribution shift, new scientific requirements, or solver migration | Establish and solve a changed scientific problem | Deferred until new ground truth is independently supported |
 
-Difficulty is empirical, not assumed. Candidate tasks should be calibrated with repeated frontier-model rollouts and filtered using success rate, trajectory quality, execution cost, and failure-mode diversity.
-
-The milestone graph provides a second curriculum axis: begin with a declared predecessor checkpoint, expand the required suffix of the workflow, and eventually evaluate the whole chain from the original initial state. These variants need separate difficulty measurements and remain in the same dataset split. More milestones or less assistance does not guarantee a particular pass rate.
+These forms are not assumed difficulty levels. Stages 9–10 calibrate difficulty using valid repeated rollouts, full-task success, failure modes, and execution cost. Longer runtime, more milestones, or less assistance does not establish ALE-level difficulty. Keep native tasks, variants, and curriculum exercises from the same workflow in the same dataset split.
 
 ## Quality gates
 
@@ -1057,7 +1069,7 @@ A task enters the released pool only if it passes all applicable gates:
 9. **Difficulty:** repeated model rollouts place the task in the intended band.
 10. **Realism:** the transformed task remains representative of expert work.
 
-These gates are closed progressively using the [stage-owned evidence](#admission-policy-and-evidence-by-stage). Stage 9 packages a validated candidate before evaluation. Stage 11's `DifficultyReport` must reference that exact package revision, current decisions, and execution evidence; only accepted revisions enter the released pool. Missing mandatory evidence remains `needs_validation`, not a pass.
+These gates are closed progressively using the [stage-owned evidence](#admission-policy-and-evidence-by-stage). Stage 8 packages a validated candidate before evaluation. Stage 10's `DifficultyReport` must reference that exact package revision, current decisions, and execution evidence; only accepted revisions enter the released pool. Missing mandatory evidence remains `needs_validation`, not a pass.
 
 ## Leakage and contamination controls
 
@@ -1114,12 +1126,12 @@ benchmark instances
         ↓
 reference run and private truth
         ↓
-reproduce / repair / complete / port / extend
+native full workflow / controlled repair or completion
         ↓
 feasibility + objective + gap + runtime verifier
 ```
 
-Candidate task families include solver integration, formulation recovery, preprocessing and presolve, algorithm-component implementation, experiment reproduction, version migration, scaling analysis, and performance-regression diagnosis.
+Initial tasks cover complete optimization workflows, with optional controlled formulation/component recovery, preprocessing repair, solver-integration repair, or reproducible correctness/performance faults. Solver migration, new scales, and changed scientific requirements are deferred until their new ground truth can be independently reproduced.
 
 The same factory can later expand to ML systems, scientific computing, control, communications, EDA, computational biology, geospatial analysis, and other fields with executable expert workflows.
 
@@ -1141,7 +1153,7 @@ A mixed curriculum can use synthetic tasks for scale and controlled coverage, wh
 - define the task, environment, provenance, and verifier schemas;
 - select a small set of reproducible optimization projects;
 - freeze source bundles and establish reference execution;
-- generate one bounded task family per project;
+- construct one native full-workflow task per selected workflow, with optional controlled omission or bug variants;
 - build deterministic numerical verifiers;
 - validate sandbox isolation and leakage controls.
 
@@ -1149,7 +1161,7 @@ A mixed curriculum can use synthetic tasks for scale and controlled coverage, wh
 
 - extract experimental targets from papers and repositories;
 - mine workflow graphs from reference traces;
-- propose task boundaries and transformations;
+- preserve complete-workflow task boundaries and propose optional controlled transformations;
 - automate sandbox packaging;
 - run model-based difficulty calibration;
 - store rejection reasons and generation lineage.
@@ -1164,6 +1176,7 @@ A mixed curriculum can use synthetic tasks for scale and controlled coverage, wh
 
 ## Current status
 
-This repository is at the design and early implementation stage, with **11 production stages** and paper matching folded into `repo_discovery`. Implemented components include the Codex CLI runner, GitHub metadata/commit/snapshot interfaces, separate search/analysis contracts, shared types, both corresponding prompts, the DiscoverySpec 0.2 YAML loader, and unified export and JSON structure validation for five schemas. Analysis models structured papers, datasets, workflows, and evidence; stages remain responsible for assembling the manifest and assessment.
+The target architecture has **10 production stages**, with paper matching folded into `repo_discovery` and the former task-mining and task-reference stages consolidated into **Stage 6 — Long-Horizon Tasks and Variants Construction**. This README change does not migrate implementation paths, contracts, schemas, prompts, validators, agents, or runtime code. The historical implementation inventory records the Codex CLI runner, GitHub metadata/commit/snapshot interfaces, separate search/analysis contracts, shared types, both corresponding prompts, the DiscoverySpec 0.2 YAML loader, and unified export and JSON structure validation for five schemas. Analysis models structured papers, datasets, workflows, and evidence; stages remain responsible for assembling the manifest and assessment.
 
-The discovery search/analysis function bodies, stage orchestration, business semantic validation, and downstream production flow remain unconnected. The obsolete paper-linking schema and some historical source docstrings still need migration. The ALE exporter remains a scaffold; compatibility depends on the actual downstream delivery specification.
+The implementation inventory elsewhere in this README may lag branch development and should be checked against the source before planning code changes. Legacy `task_mining` and `reference_reproduction` modules remain future Stage 6 migration targets; their existence does not establish implementation of the merged stage. Other READMEs and source docstrings may retain historical numbering. The ALE exporter's compatibility depends on the actual downstream delivery specification.
+
