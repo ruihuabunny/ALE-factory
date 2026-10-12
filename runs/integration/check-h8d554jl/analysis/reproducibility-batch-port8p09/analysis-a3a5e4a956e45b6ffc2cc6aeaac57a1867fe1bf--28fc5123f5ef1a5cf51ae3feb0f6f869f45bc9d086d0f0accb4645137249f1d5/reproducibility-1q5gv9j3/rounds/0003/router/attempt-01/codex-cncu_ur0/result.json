@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.1",
+  "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+  "request_id": "plan-36230752da5349578d1a8db434ecb8bc:router:0003",
+  "base_plan_ref": null,
+  "action": "plan_sequence",
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "base_milestone_ids": [],
+  "source_sequence_refs": [
+    {
+      "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "base_sequence_ids": [],
+  "writable_objects": [],
+  "selected_result_request_ids": [],
+  "feedback_ids": [
+    "feedback-0005"
+  ],
+  "instructions": [
+    "以 stage 提供的最新兼容候选 worker:0002 为修订底稿，针对 validator 的 repair_action 错误修订 plan.issue_resolutions[12]：该 repair issue 的 resolving milestone 必须为 repair kind，并明确修复报告运行期 CDN 依赖的工作及验收；保持解阻依赖和关闭条件在受阻步骤开始前可检查。",
+    "保留该版有效的 240 实例双方案 600 秒目标、基线时限修复、最优性状态接口、配对记录、离线 Figure 5/6 输出，以及数据版本、Xpress 离线许可、资源和评分等未完成义务。不得把候选或上游 reject 视为已通过验证。"
+  ],
+  "reason": "无固定草稿或可选局部结果；最新同范围序列候选仅剩可定位的 repair_action 校验错误，可继续有界修订。",
+  "expected_progress": "修订后的序列使 plan.issue_resolutions[12] 指向具有 repair kind 的实际修复步骤，并通过对应局部语义校验。",
+  "stop_reason": null
+}

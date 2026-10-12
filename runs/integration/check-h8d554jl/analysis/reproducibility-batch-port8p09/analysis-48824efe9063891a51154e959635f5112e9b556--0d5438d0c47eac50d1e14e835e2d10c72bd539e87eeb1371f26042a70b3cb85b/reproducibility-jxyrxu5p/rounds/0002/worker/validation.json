@@ -1,0 +1,19 @@
+{
+  "accepted": false,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "acceptance_timing",
+        "path": "plan.sequences[0].milestones[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.sequences[0].milestones[0]: Acceptance needs a later or foreign artifact."
+    }
+  ],
+  "resolved_feedback": {},
+  "semantic_key": null,
+  "superseded_results": {}
+}

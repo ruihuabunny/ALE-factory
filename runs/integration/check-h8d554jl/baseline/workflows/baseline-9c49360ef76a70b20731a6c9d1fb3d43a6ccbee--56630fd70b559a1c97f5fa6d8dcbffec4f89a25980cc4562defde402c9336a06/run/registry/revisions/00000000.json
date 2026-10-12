@@ -1,0 +1,18 @@
+{
+  "schema_version": "1",
+  "revision": 0,
+  "registration_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/baseline/workflows/baseline-9c49360ef76a70b20731a6c9d1fb3d43a6ccbee--56630fd70b559a1c97f5fa6d8dcbffec4f89a25980cc4562defde402c9336a06/run/registry/registration.json",
+    "sha256": "70b4fdb0af8b843485fb4d92ce5df7992def802f6c3abdd3086b41c78c11bada"
+  },
+  "previous_ref": null,
+  "history_index_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/baseline/workflows/baseline-9c49360ef76a70b20731a6c9d1fb3d43a6ccbee--56630fd70b559a1c97f5fa6d8dcbffec4f89a25980cc4562defde402c9336a06/run/registry/history/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.json",
+    "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "starts": [],
+  "attempt_record_refs": [],
+  "workspace_states": [],
+  "artifacts": [],
+  "final_result": null
+}

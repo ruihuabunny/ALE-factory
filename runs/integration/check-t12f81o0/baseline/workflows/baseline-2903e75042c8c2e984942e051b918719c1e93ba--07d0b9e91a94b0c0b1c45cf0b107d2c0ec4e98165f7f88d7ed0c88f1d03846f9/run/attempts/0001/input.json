@@ -1,0 +1,86 @@
+{
+  "worker_request": {
+    "input_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:attempt:1:input",
+    "attempt_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:attempt:1",
+    "attempt_index": 1,
+    "id_namespace": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:attempt:1",
+    "action": "repair_milestone",
+    "sequence_ids": [
+      "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s"
+    ],
+    "milestone_refs": [
+      {
+        "sequence_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s",
+        "milestone_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:m1"
+      }
+    ],
+    "work_ids": [],
+    "instructions": [
+      "针对环境构建诊断 source-1-demo，修订 source 仓库中 examples/osqp_demo.c 或同一示例边界的采集模块：显式校验六个固定实例名和参数，并在 osqp_cleanup 前采集 setup/solve 返回码、实际设置、可用 info 与 solution 字段。保持 osqp_setup/osqp_solve 路径及六例固定数组不变。",
+      "本轮限于已选 source 仓库内的源码修订和静态核对，保存可检查的代码差异与字段映射。许可决定仍为 review，QDLDL v0.1.8、CMake 和可执行 demo 均未准备；构建、实例执行、六份真实记录及 c_schema 的运行证据继续待办，不将静态核对记为通过。",
+      "结束时自检授权仓库的实际改动和忽略、删除文件，并交接差异及未完成检查。保留 c_license、c_env、c_repr、c_schema 和后续消费者 m2、m3 的依赖与重验要求；只在已选仓库范围内写入。"
+    ],
+    "routing_request_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:route:1",
+    "history_context_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/events/00006-history.json",
+      "sha256": "c89531d8e8074c354c1223fcf64b8ed3cf96f3a406722c4d76c0b04fc3ca80e2"
+    },
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    }
+  },
+  "routing": {
+    "schema_version": "0.3",
+    "stage_input_id": "baseline-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e",
+    "reproduction_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e",
+    "request_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:route:1",
+    "context_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/context.json",
+      "sha256": "517786baa826f840b90537cbc2333a9c523764779221a343f791c40a8bd34a47"
+    },
+    "history_context_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/events/00006-history.json",
+      "sha256": "c89531d8e8074c354c1223fcf64b8ed3cf96f3a406722c4d76c0b04fc3ca80e2"
+    },
+    "action": "repair_milestone",
+    "sequence_ids": [
+      "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s"
+    ],
+    "milestone_refs": [
+      {
+        "sequence_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s",
+        "milestone_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:m1"
+      }
+    ],
+    "work_ids": [],
+    "instructions": [
+      "针对环境构建诊断 source-1-demo，修订 source 仓库中 examples/osqp_demo.c 或同一示例边界的采集模块：显式校验六个固定实例名和参数，并在 osqp_cleanup 前采集 setup/solve 返回码、实际设置、可用 info 与 solution 字段。保持 osqp_setup/osqp_solve 路径及六例固定数组不变。",
+      "本轮限于已选 source 仓库内的源码修订和静态核对，保存可检查的代码差异与字段映射。许可决定仍为 review，QDLDL v0.1.8、CMake 和可执行 demo 均未准备；构建、实例执行、六份真实记录及 c_schema 的运行证据继续待办，不将静态核对记为通过。",
+      "结束时自检授权仓库的实际改动和忽略、删除文件，并交接差异及未完成检查。保留 c_license、c_env、c_repr、c_schema 和后续消费者 m2、m3 的依赖与重验要求；只在已选仓库范围内写入。"
+    ],
+    "expected_progress": "可核对的示例源码差异消除无效实例名路径，并建立 cleanup 前采集实际 API 字段及缺失值的代码路径；六例运行和后续审查仍以真实执行证据核验。",
+    "reason": "预算与循环允许分发。许可和依赖缺口阻止构建及求解，但 source-1-demo 已定位到 m1 的源码问题，可在授权仓库内先作有界代码修复。",
+    "stop_reason": null
+  },
+  "history_context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/events/00006-history.json",
+    "sha256": "c89531d8e8074c354c1223fcf64b8ed3cf96f3a406722c4d76c0b04fc3ca80e2"
+  },
+  "stage_input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/stage_input.json",
+    "sha256": "1276cd6ad7c180673640c658e933f2225bab25460c7eab2648439cdb8ad1ddbd"
+  },
+  "registry_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/registry/revisions/00000002.json",
+    "sha256": "e064bc00b16003634661911fd8c06b5786b70cdc44f09081ae364733b853348b"
+  },
+  "access": {
+    "read_repo_ids": [],
+    "write_repo_ids": [
+      "source"
+    ]
+  }
+}

@@ -1,0 +1,398 @@
+[
+  {
+    "id_namespace": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0001:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0001/worker/request.json",
+      "sha256": "16253e9a4d04d4fb04241a167983a0fa3fc38836d017e943c850f9e0975dabcf"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0001/worker/output.json",
+      "sha256": "0dbf065336d01a3775103f9586ee606684b36f20464cb2f84aafce3080fcfa49"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-bcccafe6ed754327ab85ab7edd4c880f",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "基于上游 seq_1 构造一条五步完整序列：先冻结方法、时间和材料契约，再修订事件运行器，做真实集成核验，运行固定实例，最后独立审计。m_execute 只消费 m_runner 的新代码和 m_verify 的诊断，并从同一候选的原问题已核验事件计算首次时间。论文式 (8) 差异、60 秒适用性、数据/Xpress/许可、独立核验、预算、重复性和答案隔离均保留具体开放问题；无草稿或旧候选需退休、处置。",
+    "validation_issues": [
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "protocol_input_timing",
+          "path": "plan.sequences[0].milestones[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.sequences[0].milestones[0]: Protocol inputs are unavailable when the step starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "acceptance_timing",
+          "path": "plan.sequences[0].milestones[1]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.sequences[0].milestones[1]: Acceptance needs a later or foreign artifact."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "precondition_timing",
+          "path": "plan.sequences[0].milestones[2]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.sequences[0].milestones[2]: Precondition needs an unavailable future artifact."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "acceptance_timing",
+          "path": "plan.sequences[0].milestones[2]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.sequences[0].milestones[2]: Acceptance needs a later or foreign artifact."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "precondition_timing",
+          "path": "plan.sequences[0].milestones[3]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.sequences[0].milestones[3]: Precondition needs an unavailable future artifact."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "acceptance_timing",
+          "path": "plan.sequences[0].milestones[3]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.sequences[0].milestones[3]: Acceptance needs a later or foreign artifact."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "missing_source",
+          "path": "plan.artifacts[3]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.artifacts[3]: Provided artifact has no source locator."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_resolution_plan",
+          "path": "plan.issue_resolutions[8]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[8]: In-plan actions need a resolving milestone; use handoff for another stage."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0001/worker/validation.json",
+      "sha256": "7283b49b4df64565f41567db11cdca27f0c9fbe8871c5c41e9b3d03757d8c403"
+    },
+    "validation_status": "rejected",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0001"
+  },
+  {
+    "id_namespace": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0002:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0002/worker/request.json",
+      "sha256": "10f6fa8bdc61b8178f4a7b0b62bd8bd545616886619ac9bd5bf5717705fe4a15"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0002/worker/output.json",
+      "sha256": "53c96640fcf37e22421b0d453132c9833bb50bfeb78bc7cc36c18b5a43479e94"
+    },
+    "revision_of_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0001",
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-bcccafe6ed754327ab85ab7edd4c880f",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "以 worker:0001 的五步候选为底稿修订。协议输入限于起点已有的源码和论文；未提供的 MPS 与 Xpress 环境改由 m_contract 产出并核验，m_verify、m_execute 和 m_audit 引用其真实生产者。事件 oracle 不再提前引用完整运行记录；c_repeat、c_records、c_summary 的局部验收不再依赖后续审计。Xpress 许可在准备阶段配置，实验及条件性评分均须证明离线免登录；隔离问题交 task_packaging。方法身份仍需 workflow 决定，其余材料和执行问题保持 open。无固定草稿序列或 eligible 旧候选需退休、处置。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0002/worker/validation.json",
+      "sha256": "275c1feabd618dd5a6966d1cce0f665b2e70c55f6fba3f0486c90a0ceacb037f"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0002"
+  },
+  {
+    "id_namespace": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0003:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0003/worker/request.json",
+      "sha256": "f1a03c4925e344e714a63d8d4aeb9f6d4281261aed11a2de0e77f33ad67faaf9"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0003/worker/output.json",
+      "sha256": "95413ec725d57e47ae7c1d4f12796102da7490a34a4b9a5a36e5e69d935ac1c9"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-bcccafe6ed754327ab85ab7edd4c880f",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "归并 worker:0002 的五步修复序列为唯一必需路径，保留原问题核验、首次时间、预算和许可的开放义务。方法身份及单独模式停止契约仍是规划缺口；license_gate 负责实际材料用途，task_packaging 负责隐藏答案隔离和 grader。固定报告 decision_reasons/17–19 与已列逐方面检查及显式选中的 review 修复序列存在待解释差异，原 review 与零 viable 记录均未改写。",
+    "validation_issues": [
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "dangling_ref",
+          "path": "plan.acceptance_criteria[10].target_artifact_refs",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.acceptance_criteria[10].target_artifact_refs: Unknown artifact ID 'plan-bcccafe6ed754327ab85ab7edd4c880f:0001:new:a_audit'."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "sequence_acceptance_dependency",
+          "path": "plan.sequences[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.sequences[0]: Acceptance requires artifacts outside this sequence."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "acceptance_timing",
+          "path": "plan.sequences[0].milestones[4]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.sequences[0].milestones[4]: Acceptance needs a later or foreign artifact."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_dependency",
+          "path": "plan.issue_resolutions[6]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[6]: Blocked step must depend on its resolution steps."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[6]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[6]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "alternative_forced",
+          "path": "plan.targets[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.targets[0]: Target acceptance would force an optional alternative's exclusive output."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "alternative_forced",
+          "path": "plan.completion_criteria_refs",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.completion_criteria_refs: Plan acceptance requires an output absent from some valid all/any selections."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure",
+          "path": "plan.issue_resolutions[10]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[10]: Open issues need closure criteria and required evidence."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_resolution_plan",
+          "path": "plan.issue_resolutions[10]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[10]: In-plan actions need a resolving milestone; use handoff for another stage."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0003/worker/validation.json",
+      "sha256": "9fe5228fb90753ed1e2b8acf68df66b29e625301a69af608dae1273869895e6c"
+    },
+    "validation_status": "rejected",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0003"
+  },
+  {
+    "id_namespace": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0004:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0004/worker/request.json",
+      "sha256": "4de7dd90e2a7bbb2c5c5d784625e5b49c3c1e2a65a0bee3f4b55c90643a28578"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0004/worker/output.json",
+      "sha256": "1f66ea1b8bb5509dbabf14a33869bef53bf1877e619e8f1dc7adbad86b267038"
+    },
+    "revision_of_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0003",
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-bcccafe6ed754327ab85ab7edd4c880f",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "以 worker:0002 的五步序列为唯一必需路径，定向修订 worker:0003 被拒底稿的引用、审计时序、预算关闭时序、共同验收及 Xpress 执行前置条件；未将被拒结果视为已通过。方法身份和单独模式时间契约仍是规划缺口。license_gate 承接实际材料用途，task_packaging 承接隐藏答案隔离与 grader；固定报告 decision_reasons/17–19 的差异交质量与适宜性记录责任阶段核对，原 review 与零 viable 记录均未改写。",
+    "validation_issues": [
+      {
+        "blocks_planning": true,
+        "details": {
+          "code": "issue_basis",
+          "path": "plan.issue_resolutions[10]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[10]: New issues need their own evidence."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0004/worker/validation.json",
+      "sha256": "22935a289713d863975359de3377c2f013b66e571843eadc8be7adf85f49a620"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0004"
+  },
+  {
+    "id_namespace": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0005:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0005/worker/request.json",
+      "sha256": "32decbb894701e9f051614d44bdc8a6b3cbe9f53039bfb228b503317daacad02"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0005/worker/output.json",
+      "sha256": "3b2c72719f1607a766adea48f90a43eaf83ccc5077285ddf5f06a4c89e6c6991"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0004/worker/reproduction_plan.json",
+        "sha256": "29425fa8be6723d4e3db4b2df814ca44f2c7fa6ff84da2474cbc550b86f79b9e"
+      },
+      "base_sequence_ids": [],
+      "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+      "plan_id": "plan-bcccafe6ed754327ab85ab7edd4c880f",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "沿用固定草稿的五步单序列及唯一 all 组，保留原 MPS 核验、同候选首次时间、离线免登录和分阶段预算条件。本轮没有可吸收的局部候选。针对 feedback-0026，为新增的上游规则层级问题补入固定报告 decision_reasons、逐步骤方面检查和 seq_1 决定的直接证据，并将未经证明的“相互矛盾”改为待核规则层级；另为原草稿第 11 项许可 review 问题补入固定 license_gate 决定的直接依据。上游 review 与零 viable 不变。方法分支、停止与删失、实际实例范围仍是静态规划缺口；许可、Xpress、资源、评分重复性与隔离核验保持 open。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0005/worker/validation.json",
+      "sha256": "0434383773ebedbb265a5c15a82e68f013ebedd26f1372cca868c024a0bb0864"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0005"
+  }
+]

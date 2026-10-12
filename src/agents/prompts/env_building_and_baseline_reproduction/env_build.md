@@ -111,7 +111,7 @@ ALE-factory 从 `ALE-factory/ALE-factory` 启动；它与 `ALE-factory/ALE-facto
 
 `environment_id`、`workspace_id`、`repo_id`、`environment_ref`、`managers`、`platform`、`runtimes`、`manifest_ref`、`rebuild_recipe_ref`。
 
-- workspace_id 为本次共享 workspace_id，repo_id 为 scope.repo_id；environment_id 由 runtime 绑定，具体版本由 output_state_ref 固定；environment_ref 为真实位置或可解析引用，相对路径以 workspace 根为基准，默认 Python venv 为 `<repo_path>/.venv`，不将 `.venv` 或工厂目录登记为该环境位置。
+- workspace_id 为本次共享 workspace_id，repo_id 为 scope.repo_id；environment_id 使用 `runtime_context.environment_id` 的原值，由 stage/runtime 在调用前绑定，不自行生成，不使用 build_id、input_id 或本轮 namespace 替代。该 ID 标识 repo 环境，后续修复沿用身份，具体版本由 output_state_ref 固定；ID 已分配不证明环境已经创建。environment_ref 为真实位置或可解析引用，相对路径以 workspace 根为基准，默认 Python venv 为 `<repo_path>/.venv`，不将 `.venv` 或工厂目录登记为该环境位置。
 - managers 为实际涉及的非空管理方式列表；platform 来自真实观察，不复制 requirements 中的目标平台。
 - manifest_ref 指向实际生成的固定环境清单及其字节 hash，记录已采集的平台、包/工具版本、来源与启动配置，并说明采集范围和缺口。原 requirements/lockfile 不能代替实装环境清单；仅有声明无法形成有效 BuiltEnvironment。
 - rebuild_recipe_ref 指向保存的实际构建步骤和所需输入；未保存时为 null。能保存时记录实际命令、cwd、输入版本/来源与必要配置，区分实际成功步骤和失败诊断；存在配方不表示已从干净状态重建成功。
@@ -120,6 +120,8 @@ ALE-factory 从 `ALE-factory/ALE-factory` 启动；它与 `ALE-factory/ALE-facto
 每个 `EnvRuntimeEntrypoint` 填写 `name/argv_prefix/working_directory/version/evidence`。name 在本环境内唯一；argv_prefix 为真实可解析的非空参数数组，例如绝对解释器路径或实际管理器启动前缀，不是待安装的软件名，也不是整段 shell 命令。后续脚本和参数追加到数组，不再次进行 shell 展开。working_directory 为已检查的 workspace 根相对目录；version 必须来自实际查询，未取得时 null；evidence 非空。
 
 尚未形成可引用的实际环境记录时 environment=null；已有部分环境且能如实记录时保留对象及其限制，不因为安装失败就清空全部事实。runtimes=[] 只表示未记录入口，不证明入口可用。
+
+例如 `.venv` 已创建且解释器可运行，但后续依赖下载、编译或 smoke test 失败：保存已观察到的环境清单和实际构建步骤，使用已绑定的 environment_id 返回 BuiltEnvironment，并在 checks/issues 中保留失败和未执行项；已确认必需能力缺失时 readiness=not_ready，证据不足时为 unknown。不要等待全部依赖安装成功才记录环境。缺少整体 workspace 的 output_state_ref 也不要求将可核验的部分环境清空；保持该状态引用为 null、说明采集缺口并交 stage 采集，不能据此标 ready。只有环境确实未形成或无法保存可引用的真实清单时才返回 environment=null，并说明具体缺口。
 
 ## 检查、覆盖与状态适用性
 

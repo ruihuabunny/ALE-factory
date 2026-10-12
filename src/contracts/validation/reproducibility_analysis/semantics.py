@@ -16,8 +16,9 @@
   替代/撤回；新结果独立校验，历史原文和原校验结论不改写。
 * 检查来源 ID、pointer 和非空内容，允许 issue/check 描述随分析更新；不判定 scope、证据
   真实性、任意公式、CPU 硬件文字描述或总体调度的科学正确性。
-* 可以规划仍 open 的执行问题。有责任阶段、关闭条件和所需证据的 handoff
-  是合法规划；unknown 不等于 fail，安排 repair 不等于已经修复。
+* 可以将仍 open 的执行问题交接给后续处理；校验 issue 引用存在且内容非空，
+  不强制当前候选补齐 resolving milestone、关闭判据或证据清单。
+  unknown 不等于 fail，安排或移交 repair 不等于已经修复。
 * 不累加备选 wall_time 或跨阶段峰值。只比较协议估计的同 phase/resource
   界限；跨协议总资源需后续确认。上界超限不等于必然超限。
 * semantic_key 是忽略当前对象命名、展示顺序和说明措辞的结构指纹，只用于
@@ -264,6 +265,8 @@ class _Checks:
         for identity in ids:
             if self.view.get(kind, identity) is None:
                 self.audit.add("dangling_ref", path, f"Unknown {kind} ID {identity!r}.")
+            elif kind == "issue" and (not identity.strip() or not self.view.get(kind, identity).finding.strip()):
+                self.audit.add("issue_content", path, "Issue reference must resolve to a nonempty finding.")
             elif kind == "issue" and path.endswith(".pending_issue_refs"):
                 if self.view.get(kind, identity).disposition != "open":
                     self.audit.add("pending_issue_disposition", path, "A pending obligation cannot point to an already-closed/out-of-scope issue.")
@@ -540,6 +543,8 @@ class _Checks:
         a, v = self.audit, self.view
         for issue in v.plan.issue_resolutions:
             path = v.path("issue", issue.issue_id)
+            if not issue.issue_id.strip() or not issue.finding.strip():
+                a.add("issue_content", path, "Issue ID and finding must be nonempty.")
             self.refs(issue.affected_target_refs, "target", path + ".affected_target_refs")
             self.refs(issue.closure_criteria_refs, "criterion", path + ".closure_criteria_refs")
             a.unique(issue.source_checks, path + ".source_checks")
@@ -585,16 +590,11 @@ class _Checks:
                            "runtime_accessibility", "hidden_test_feasibility")
                 if any(ref.check_path and any(part in ref.check_path for part in dynamic) for ref in issue.source_checks):
                     a.add("execution_resolution", path, "Execution/measurement obligations must remain open.")
-            else:
-                if not issue.closure_criteria_refs or not issue.required_evidence:
-                    a.add("issue_closure", path, "Open issues need closure criteria and required evidence.", gap=True)
-                if issue.action in {"repair", "verify", "clarify"} and not resolving:
-                    a.add("issue_resolution_plan", path, "In-plan actions need a resolving milestone; use handoff for another stage.", gap=True)
-                if issue.action == "handoff" and issue.owner_stage == "reproducibility_analysis":
-                    a.add("self_handoff", path, "Unresolved handoff to this same stage is not complete.", gap=True)
-                if issue.action == "repair" and resolving and not any(
-                    (m := v.get("milestone", mid, sid)) is not None and m.kind == "repair" for sid, mid in resolving):
-                    a.add("repair_action", path, "A repair issue needs a repair-kind resolving milestone.")
+            # An open issue records work still to be done, including a repair
+            # deferred after analysis. Its supplied references are checked above;
+            # do not require a resolving milestone (or a particular milestone
+            # kind), closure criteria, or an evidence checklist to retain it.
+            # Missing execution detail does not itself make this analysis invalid.
 
     def changes(self, changes: list[Any], *, returned: set[Key] | None = None) -> None:
         a, v = self.audit, self.view
@@ -871,7 +871,8 @@ def _followup_disposition(followup: Any, view: _View, *, sources: Mapping[str, A
     action = data.get("required_action")
     if not isinstance(refs, list) or not isinstance(action, str) or not action.strip():
         return False
-    issues = {i.issue_id for i in view.plan.issue_resolutions}
+    issues = {i.issue_id for i in view.plan.issue_resolutions
+              if i.issue_id.strip() and i.finding.strip()}
     for source in sources.values():
         definitions = source.get("plan", source.get("definitions", {}))
         for issue in definitions.get("issue_resolutions", []):

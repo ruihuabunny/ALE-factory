@@ -291,13 +291,24 @@ def make_output_validator(
 
 def make_build_output_check(
     inspection: EnvInspectionResult | Mapping[str, Any], *,
+    environment_id: str | None = None,
     output_check: Callable[[EnvBuildResult], None] | None = None,
 ) -> Callable[[EnvBuildResult], None]:
+    """Bind inspection and an optional runtime-assigned environment identity.
+
+    Identity does not require a completed build or a ready environment. Null
+    remains valid when no actual environment could be recorded.
+    """
+    if environment_id is not None and (not isinstance(environment_id, str) or not environment_id.strip()):
+        raise ValueError("environment_id must be nonempty when supplied.")
     fixed = EnvInspectionResult.model_validate(contract_data(EnvInspectionResult, inspection))
     validate_result_semantics(fixed)
 
     def check(result: EnvBuildResult) -> None:
         validate_build_context(result, fixed)
+        if environment_id is not None and result.environment is not None:
+            require(result.environment.environment_id == environment_id, "environment.environment_id",
+                    "differs from the runtime-assigned identity")
         if output_check is not None:
             output_check(result)
 

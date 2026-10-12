@@ -1,0 +1,11 @@
+diff --git a/.gitignore b/.gitignore
+index 3c0300d33cae2a8c3ca3b05a9acbd5016e9031a5..dd249a710ea3e0b1c9d840f13f765ac6c418bea8 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -221,3 +221,6 @@ out/
+ algebra/_common/lin_sys/qdldl/qdldl_sources
+ algebra/_common/lin_sys/direct/qdldl_sources
+ algebra/default/lin_sys/direct/qdldl_sources
++
++# Local ALE reference papers
++/.ale-papers/

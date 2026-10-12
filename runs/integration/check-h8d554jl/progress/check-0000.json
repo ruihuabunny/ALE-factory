@@ -1,0 +1,9 @@
+{
+  "status": "running",
+  "started_at": "2026-10-12T12:29:37.520357+00:00",
+  "check_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl",
+  "errors": [],
+  "incomplete": [],
+  "baseline_checks": [],
+  "elapsed_seconds": 3.6166002246318385e-05
+}

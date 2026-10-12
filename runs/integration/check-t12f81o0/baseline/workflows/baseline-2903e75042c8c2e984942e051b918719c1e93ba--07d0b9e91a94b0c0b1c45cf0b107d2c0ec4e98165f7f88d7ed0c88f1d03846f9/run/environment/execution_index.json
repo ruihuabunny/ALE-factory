@@ -1,0 +1,51 @@
+{
+  "status": "blocked",
+  "repo_runs": [
+    {
+      "record_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/environment/repo-0001/run.json",
+        "sha256": "a840ddfe667ada3ffcba710f637b34628e43c599cc0f8bc86b2c31db5247745c"
+      },
+      "status": "completed",
+      "workspace": {
+        "workspace_id": "manual-2903e75042c8c2e984942e051b918719",
+        "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-2903e75042c8c2e984942e051b918719",
+        "workflow": {
+          "workflow_id": "workflow_2",
+          "definition_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/handoffs/2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e/workflow.json",
+            "sha256": "1d2a72a208b6e7efcfd7b028d645cac37fc4eb34becaac2a37fe6e7e724a606a"
+          },
+          "paper_ids": [
+            "paper_1"
+          ]
+        },
+        "repositories": [
+          {
+            "source_id": "github:69313892",
+            "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+            "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+            "repo_id": "source",
+            "repo_path": "repos/source",
+            "paper_ids": [
+              "paper_1"
+            ]
+          }
+        ],
+        "parent_state_ref": null
+      },
+      "inspection_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/environment/repo-0001/inspection_result.json",
+        "sha256": "d8e34c1f143b46b006113c7b498663916eb17ea29e782a13f05bc7b123c59b22"
+      },
+      "env_build_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/environment/repo-0001/env_build_result.json",
+        "sha256": "8f8d49042ff4b6801062ab993c494db9cfb731cb5256bb1a97280b36e215f029"
+      }
+    }
+  ],
+  "failures": [],
+  "elapsed_s": 435.5645338930044,
+  "finished_at": "2026-10-12T15:47:17.634038+00:00",
+  "note": "Workflow scheduling index; actual experiment command logs remain in the atomic results."
+}

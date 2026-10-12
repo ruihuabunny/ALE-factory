@@ -26,6 +26,7 @@ class BaselineCallArguments(TypedDict):
     model: str | None
     reasoning_effort: ReasoningEffort | None
     web_search: WebSearch
+    network_access: bool
     profile: str | None
     codex_bin: str
     env: dict[str, str] | None
@@ -47,12 +48,14 @@ class EnvironmentAgentOptions:
     profile: str | None = None
     codex_bin: str = "codex"
     env: Mapping[str, str] | None = field(default=None, repr=False)
+    network_access: bool = False
 
     def arguments(self, role: str) -> BaselineCallArguments:
         positive_timeout(self.timeout_s, "Agent timeout_s")
         return BaselineCallArguments(timeout_s=self.timeout_s, model=self.model,
             reasoning_effort=self.reasoning_effort or DEFAULT_AGENT_REASONING_EFFORT[role],
             web_search=self.web_search, profile=self.profile, codex_bin=self.codex_bin,
+            network_access=self.network_access,
             env=None if self.env is None else dict(self.env))
 
 
@@ -66,6 +69,7 @@ class BaselineAgentOptions:
     profile: str | None = None
     codex_bin: str = "codex"
     env: Mapping[str, str] | None = field(default=None, repr=False)
+    network_access: bool = False
 
     def arguments(self, role: str, remaining_s: float) -> BaselineCallArguments:
         positive_timeout(self.timeout_s, "Agent timeout_s")
@@ -73,6 +77,7 @@ class BaselineAgentOptions:
         return BaselineCallArguments(timeout_s=min(self.timeout_s, remaining_s), model=self.model,
             reasoning_effort=self.reasoning_effort or DEFAULT_AGENT_REASONING_EFFORT[role],
             web_search=self.web_search, profile=self.profile, codex_bin=self.codex_bin,
+            network_access=self.network_access,
             env=None if self.env is None else dict(self.env))
 
 

@@ -1,0 +1,66 @@
+{
+  "id_namespace": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0004:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0004/worker/request.json",
+    "sha256": "5566d346d7fc0969a0688bd8fd2bce32cd0e0a017c889dae4a933b564f8632ed"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0004/worker/output.json",
+    "sha256": "8d34b4c4d63981331589822658cfd4384ea86ba5a9a5712acb8b36c30d913b08"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0002/worker/reproduction_plan.json",
+      "sha256": "5c6264bcbaf4fddbcd3cda867cdc6c10a86f637c99490ad3e9dd6b823dc01c22"
+    },
+    "base_sequence_ids": [],
+    "input_id": "analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f286dfb094e605896ac1358a9fd",
+    "plan_id": "plan-785fdc648dfb41849ef20e8c9a2813a3",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": [
+      {
+        "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:protocol",
+        "object_kind": "protocol",
+        "sequence_id": null
+      },
+      {
+        "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:a_paper",
+        "object_kind": "artifact",
+        "sequence_id": null
+      },
+      {
+        "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:a_claim_trace",
+        "object_kind": "artifact",
+        "sequence_id": null
+      },
+      {
+        "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:o_paper",
+        "object_kind": "oracle",
+        "sequence_id": null
+      },
+      {
+        "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:c_trace_record",
+        "object_kind": "criterion",
+        "sequence_id": null
+      },
+      {
+        "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:c_formula",
+        "object_kind": "criterion",
+        "sequence_id": null
+      }
+    ]
+  },
+  "summary": "以固定草稿的单条必需序列为完整计划，吸收worker:0003对m4、PDF材料、论文oracle及两项来源验收的修订；同步更新共享协议和i_paper，保留其出版社来源核验义务。i_formula与c_formula仍待确定，Figure 4比值不充当25%平均改善公式；数据、离线Xpress许可与容量、独立解验证、预算、许可审查及私有材料隔离均保持open。上游review决定未改写，未运行实验或评分。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0004/worker/validation.json",
+    "sha256": "9d3ed7a06e68161337d24e5d30f017c5734ab730b68b57e55a1c2c439c77ad44"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0004"
+}

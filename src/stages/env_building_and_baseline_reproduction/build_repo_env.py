@@ -81,6 +81,7 @@ class RepositoryEnvironmentRequest:
     id_namespace: str
     verification_requirements: Sequence[Mapping[str, Any]]
     runtime_context: Mapping[str, Any]
+    environment_id: str | None = None
     inspection_runtime_context: Mapping[str, Any] | None = None
     input_state_ref: RepositoryStateRef | None = None
 
@@ -132,7 +133,7 @@ def _environment_access(
 
 def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineReproductionInput,
                      created: CreatedWorkspace, writable: bool,
-                     access: WorkspaceAccess) -> dict[str, Any]:
+                     access: WorkspaceAccess, environment_id: str | None = None) -> dict[str, Any]:
     context = snapshot_payload(extra, "runtime_context")
     scope = prepared.inspection_scope
     snapshots = repository_snapshot_roots(prepared)
@@ -150,7 +151,10 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
                      write_repo_ids=[scope.repo_id] if writable else [],
                      whole_workspace_capture_allowed=writable and access.exclusive_workspace))
     if writable:
-        fixed.update(default_environment_ref=scope.repo_path + "/.venv", environment_path=str(repo / ".venv"),
+        if not isinstance(environment_id, str) or not environment_id.strip():
+            raise ValueError("A writable build requires a stage-assigned environment_id.")
+        fixed.update(environment_id=environment_id,
+                     default_environment_ref=scope.repo_path + "/.venv", environment_path=str(repo / ".venv"),
                      default_python_argv_prefix=[str(repo / ".venv" / "bin" / "python")],
                      command_working_directory=str(repo), gitignore_path=str(repo / ".gitignore"))
     for key, value in fixed.items():
@@ -233,6 +237,7 @@ def build_repo_env(
     inspection_options: EnvironmentAgentOptions, build_options: EnvironmentAgentOptions,
     verification_requirements: Sequence[Mapping[str, Any]],
     runtime_context: Mapping[str, Any],
+    environment_id: str | None = None,
     inspection_runtime_context: Mapping[str, Any] | None = None,
     input_state_ref: RepositoryStateRef | None = None,
     read_document: DocumentReader | None = None,
@@ -246,6 +251,9 @@ def build_repo_env(
     """Inspect the discovery snapshot, then build in the fork-backed workspace.
 
     New run_dir/build_id/namespace per call. No hidden retries or config reads.
+    environment_id binds the repo environment, not this build attempt. When
+    omitted, stage allocates a stable identity from workspace_id and repo_id.
+    Reuse it for repairs of that environment; state references record versions.
     Partial/blocked inspections may inform a bounded build; missing snapshots or
     invalid inspections stop before the writable call. Call timeouts are explicit.
     Runtime must enforce resource/network constraints; JSON does not enforce them.
@@ -282,6 +290,10 @@ def build_repo_env(
         report_ref=prepared.reproduction_context.source.report_ref,
         sequence_ids=[seq.sequence_id for seq in prepared.reproduction_context.sequences])
     workspace = WorkspaceRef.model_validate(created.workspace.model_dump(mode="json"))
+    if environment_id is None:
+        environment_id = f"{workspace.workspace_id}:environment:{scope.repo_id}"
+    if not isinstance(environment_id, str) or not environment_id.strip():
+        raise ValueError("environment_id must be nonempty.")
     validate_environment_workspace(scope, workspace)
     validate_workspace(workspace, workflow=prepared.reproduction_context.workflow,
                        repositories=prepared.reproduction_context.repositories)
@@ -349,7 +361,7 @@ def build_repo_env(
         inspection_access = _runtime_context(inspection_runtime_context or {}, prepared=prepared,
             created=created, writable=False, access=held_access)
         build_access = _runtime_context(runtime_context, prepared=prepared,
-            created=created, writable=True, access=held_access)
+            created=created, writable=True, access=held_access, environment_id=environment_id)
         if initial_state is not None:
             validate_workspace_state(initial_state.workspace_state_ref, workspace=workspace, read_document=reader)
         for remote, expected in (("origin", created.fork_url), ("upstream", created.upstream_url)):
@@ -363,7 +375,7 @@ def build_repo_env(
         context_ref = write_json(logs / "reproduction_context.json", prepared.reproduction_context, record_root=logs)
         write_json(logs / "input.json", dict(
             fixed_parameters=environment_fixed_parameters(prepared), context_ref=context_ref,
-            workspace=workspace, creation_record_ref=created.creation_record_ref,
+            workspace=workspace, environment_id=environment_id, creation_record_ref=created.creation_record_ref,
             input_state_ref=initial_state, verification_requirements=policy,
             inspection_settings={k: v for k, v in inspection_args.items() if k != "env"},
             build_settings={k: v for k, v in build_args.items() if k != "env"},
@@ -407,12 +419,12 @@ def build_repo_env(
 
             material_check = make_manifest_output_check(read_document=reader,
                 workspaces={workspace.workspace_id: workspace}, output_check=check_build)
-            check = make_build_output_check(inspection, output_check=material_check)
+            check = make_build_output_check(inspection, environment_id=environment_id, output_check=material_check)
             write_json(logs / "build_input.json", dict(request=request, runtime_context=build_access), record_root=logs)
             candidate = agents.build_environment(
                 inspection_result=inspection.model_copy(deep=True), request=snapshot_payload(request, "build_request"),
                 runtime_context=build_access, workspace=root, run_dir=logs / "build_agent",
-                run_control=run_control, output_check=material_check, **build_args,
+                run_control=run_control, output_check=check, **build_args,
             )
             write_json(logs / "build_candidate.json", candidate, record_root=logs)
             result = make_output_validator(EnvBuildResult, bindings, output_check=check)(candidate.model_dump_json())
@@ -441,7 +453,7 @@ def build_repo_env(
                 raise
         finally:
             record_ref = write_json(logs / "run.json", dict(
-                status=status, error=error, workspace=workspace, context_ref=context_ref,
+                status=status, error=error, workspace=workspace, environment_id=environment_id, context_ref=context_ref,
                 inspection_ref=inspection_ref, env_build_ref=result_ref,
                 elapsed_s=time.monotonic() - started, finished_at=datetime.now(timezone.utc).isoformat(),
                 agent_run_directories=dict(inspection=str(logs / "inspection_agent"), build=str(logs / "build_agent")),
@@ -602,6 +614,7 @@ def build_workflow_env(
                         build_id=item.build_id, id_namespace=item.id_namespace,
                         inspection_options=inspection_options, build_options=build_options,
                         verification_requirements=item.verification_requirements, runtime_context=item.runtime_context,
+                        environment_id=item.environment_id,
                         inspection_runtime_context=item.inspection_runtime_context, input_state_ref=state,
                         read_document=reader, run_control=run_control, project_root=project, access=held_access,
                         lock_timeout_s=lock_timeout_s)

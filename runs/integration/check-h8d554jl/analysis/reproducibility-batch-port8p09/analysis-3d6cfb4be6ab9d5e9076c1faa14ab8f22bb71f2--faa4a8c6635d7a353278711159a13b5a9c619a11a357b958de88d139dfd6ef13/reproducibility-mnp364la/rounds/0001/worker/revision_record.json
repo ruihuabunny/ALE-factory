@@ -1,0 +1,98 @@
+{
+  "id_namespace": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0001/worker/request.json",
+    "sha256": "c013a343224f607e6f7b631b5dcf5d48fc94c951bf7171a77e1ae4e63c09a45f"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0001/worker/output.json",
+    "sha256": "5e63b3c5fce625a97f96712ea6cc9fa283e9b5a00bbad3facf9a16f519ee4428"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f286dfb094e605896ac1358a9fd",
+    "plan_id": "plan-785fdc648dfb41849ef20e8c9a2813a3",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-6954944a9d994b54a1d64c0c370427e8",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "以固定seq_1为来源，保留runner/protocol、配对原始结果与来源记录、首解表和比较报告，并增设启动核验及论文聚合来源核实分支。原m3拆为窗口内首解计算、来源澄清和最终比较；未取得25%公式与原始结果前，完整论文命题验收保持unknown。执行、许可与评分隔离问题保持open。",
+  "validation_issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "missing_source",
+        "path": "plan.artifacts[4]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.artifacts[4]: Provided artifact has no source locator."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "oracle_gap",
+        "path": "plan.oracles[1]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.oracles[1]: Unconfirmed/proposed oracle needs a tracked issue or a planned construction artifact."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_2' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_3' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_4' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[7]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[7]: In-plan actions need a resolving milestone; use handoff for another stage."
+    }
+  ],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0001/worker/validation.json",
+    "sha256": "0c24cb2ec96cf627c2b04506ff58e37132cee25e9e16b856df3e000e14227250"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001"
+}

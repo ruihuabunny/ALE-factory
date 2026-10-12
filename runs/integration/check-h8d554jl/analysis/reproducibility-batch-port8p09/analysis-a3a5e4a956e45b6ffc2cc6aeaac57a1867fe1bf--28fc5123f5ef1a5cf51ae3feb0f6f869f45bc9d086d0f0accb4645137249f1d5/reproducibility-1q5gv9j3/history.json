@@ -1,0 +1,78 @@
+[
+  {
+    "action": "plan_sequence",
+    "feedback_ids": [
+      "feedback-0001",
+      "feedback-0002",
+      "feedback-0003",
+      "feedback-0004"
+    ],
+    "made_progress": false,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 1,
+    "semantic_key": null,
+    "status": "rejected",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001"
+  },
+  {
+    "action": "plan_sequence",
+    "feedback_ids": [
+      "feedback-0005"
+    ],
+    "made_progress": false,
+    "revision_input_key": "09076468e1f919627527adaef33c9177141e653a10f6b55bfe055d5240d6e878",
+    "revision_of_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001",
+    "round": 2,
+    "semantic_key": null,
+    "status": "rejected",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0002"
+  },
+  {
+    "action": "plan_sequence",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": "29cf40d60c33873dbccd5c99bf35b0e5e887401dff16fe734d1afde183d4dbc8",
+    "revision_of_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0002",
+    "round": 3,
+    "semantic_key": "b6e70c6c01b95878558f9ebaaeef2bd2f21e103c712ff28b68ecffee2ed0b13a",
+    "status": "accepted",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0003"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [
+      "feedback-0009",
+      "feedback-0010"
+    ],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 4,
+    "semantic_key": "8e9674da1f950e61220fb86dd2aa5c1294591c975630b478ab47e8b15b47d369",
+    "status": "accepted",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0004"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 5,
+    "semantic_key": "813f8addcdd7681002505392dc6c6e05edaab41fca39fff5a7c04b279ddc5b54",
+    "status": "accepted",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0005"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 6,
+    "semantic_key": "1ff3cb05f8f7a7c695d7de5ff69ddfaa4ee741895d0cb98f9fcae037ca25c403",
+    "status": "accepted",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0006"
+  }
+]

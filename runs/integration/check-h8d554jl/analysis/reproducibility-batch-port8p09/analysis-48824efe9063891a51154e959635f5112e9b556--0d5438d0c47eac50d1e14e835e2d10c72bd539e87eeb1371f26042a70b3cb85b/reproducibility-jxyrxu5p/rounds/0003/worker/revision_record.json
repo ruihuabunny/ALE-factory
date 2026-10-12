@@ -1,0 +1,32 @@
+{
+  "id_namespace": "plan-f29feadcbfdb4b5f8cf54b0e4396fc3c:worker:0003:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-jxyrxu5p/rounds/0003/worker/request.json",
+    "sha256": "96cec8f21a6900cb1a18a78298daf6ce75279a921363584abc714759b892e910"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-jxyrxu5p/rounds/0003/worker/output.json",
+    "sha256": "f4ca63d6648899d577860a574d90099554f442249cc87954b1c2e97f07119d9d"
+  },
+  "revision_of_request_id": "plan-f29feadcbfdb4b5f8cf54b0e4396fc3c:worker:0002",
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+    "plan_id": "plan-f29feadcbfdb4b5f8cf54b0e4396fc3c",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": []
+  },
+  "summary": "沿用 worker:0002 全局候选中合法且完整的 worker:0001 序列及共享定义，保留唯一必需的多类 QP 比较、三类数据、原始记录至指标和报告的依赖，以及摘要速度主张。针对该版唯一已报告的 acceptance_timing 错误，m0 仅以本步来源清单的 c1 验收；需要后续 a7 的 c6 保留为运行前置条件。数据身份与用途、可见材料及答案隔离的两个 workflow followup 分别由 i3/i4 和 i7 承接。正式版正文、固定基准、数据版本和必需求解器离线路径仍缺，故全局静态覆盖为 unknown；上游 review 及 z 投影 fail 未被改写。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-jxyrxu5p/rounds/0003/worker/validation.json",
+    "sha256": "af58664f0aada7439af9bb0aeaf80f5de8b8a12e4aecec335d0caf01d3bbd8ea"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-f29feadcbfdb4b5f8cf54b0e4396fc3c:worker:0003"
+}

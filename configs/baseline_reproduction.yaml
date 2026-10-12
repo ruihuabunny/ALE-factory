@@ -25,23 +25,28 @@ runtime:
 
   # 延续当前 agent 默认的模型与角色 effort；每个角色可独立调整。
   # 每次调用的 timeout 仍会受 workflow 剩余额度限制。
+  # network_access 控制 workspace-write 沙箱内命令联网，与 web_search 独立。
+  # 仅 build/worker 可开启；不改变 Stage 4 的实验约束或授权范围。
   inspection:
     timeout_s: 600
     model: gpt-6-sol
     reasoning_effort: high
     web_search: live
+    network_access: false
 
   build:
     timeout_s: 600
     model: gpt-6-sol
     reasoning_effort: xhigh
     web_search: live
+    network_access: true
 
   router:
     timeout_s: 300
     model: gpt-6-sol
     reasoning_effort: high
     web_search: disabled
+    network_access: false
 
   workers:
     reproduce_milestone:
@@ -49,26 +54,31 @@ runtime:
       model: gpt-6-sol
       reasoning_effort: xhigh
       web_search: live
+      network_access: true
     repair_milestone:
       timeout_s: 2400
       model: gpt-6-sol
       reasoning_effort: xhigh
       web_search: live
+      network_access: true
     reproduce_sequence:
       timeout_s: 3600
       model: gpt-6-sol
       reasoning_effort: max
       web_search: live
+      network_access: true
     repair_sequence:
       timeout_s: 3600
       model: gpt-6-sol
       reasoning_effort: max
       web_search: live
+      network_access: true
 
   finalise:
     timeout_s: 900
     model: gpt-6-sol
     reasoning_effort: xhigh
     web_search: disabled     # 当前 finalise wrapper 明确要求只读、禁用搜索
+    network_access: false
 
 # profile/codex_bin/env 使用现有默认值；凭据从调用环境读取，不写进 YAML。

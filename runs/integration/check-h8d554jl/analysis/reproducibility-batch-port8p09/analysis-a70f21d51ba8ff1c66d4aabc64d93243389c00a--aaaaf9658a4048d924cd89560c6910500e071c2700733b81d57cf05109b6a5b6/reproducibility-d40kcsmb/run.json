@@ -1,0 +1,39 @@
+{
+  "calls": 5,
+  "consecutive_no_progress": 0,
+  "elapsed_seconds": 1874.4753065990008,
+  "error": null,
+  "finished_at": "2026-10-12T13:00:52.115316+00:00",
+  "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+  "phase": "done",
+  "plan_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77",
+  "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/reproducibility_report.json",
+  "rounds": 3,
+  "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb",
+  "runtime": {
+    "agent_reasoning_effort": {
+      "finalize": "xhigh",
+      "plan_milestone": "xhigh",
+      "plan_sequence": "max",
+      "repair_milestone": "xhigh",
+      "repair_sequence": "max",
+      "route": "high"
+    },
+    "max_attempts": 2,
+    "max_calls": 12,
+    "max_codex_processes": 4,
+    "max_no_progress": 3,
+    "max_repeated_task": 2,
+    "max_rounds": 6,
+    "max_seconds": 7200,
+    "model": "gpt-6-sol",
+    "output_root": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6",
+    "reasoning_effort": "xhigh",
+    "timeout_s": 2400,
+    "web_search": "live",
+    "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory"
+  },
+  "started_at": "2026-10-12T12:29:37.640035+00:00",
+  "status": "stopped",
+  "stop_reason": "blocked"
+}

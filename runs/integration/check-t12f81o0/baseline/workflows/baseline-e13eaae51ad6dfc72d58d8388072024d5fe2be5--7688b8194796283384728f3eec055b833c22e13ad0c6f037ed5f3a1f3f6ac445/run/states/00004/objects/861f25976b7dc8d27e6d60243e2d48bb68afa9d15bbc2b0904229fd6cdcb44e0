@@ -1,0 +1,19 @@
+diff --git a/docs/solver/index.rst b/docs/solver/index.rst
+index 0a0eb205..e3a2684d 100644
+--- a/docs/solver/index.rst
++++ b/docs/solver/index.rst
+@@ -29,11 +29,13 @@ The solver runs the following `ADMM algorithm <http://web.stanford.edu/~boyd/pap
+ 
+    (x^{k+1}, \nu^{k+1}) & \gets \text{solve linear system}\\
+    \tilde{z}^{k+1} & \gets z^{k} + \rho^{-1}(\nu^{k+1} - y^{k})\\
+-   z^{k+1} &\gets \Pi(\tilde{z}^{k} + \rho^{-1}y^{k})\\
++   z^{k+1} &\gets \Pi(\tilde{z}^{k+1} + \rho^{-1}y^{k})\\
+    y^{k+1} &\gets y^{k} + \rho (\tilde{z}^{k+1} - z^{k+1})
+ 
+ where :math:`\Pi` is the projection onto the hyperbox :math:`[l,u]`. 
+ :math:`\rho` is the ADMM step-size. 
++The implementation computes :math:`\tilde{z}^{k+1}` before forming and
++projecting the relaxed argument for :math:`z^{k+1}` in the same iteration.
+ 
+ 
+ Linear system solution

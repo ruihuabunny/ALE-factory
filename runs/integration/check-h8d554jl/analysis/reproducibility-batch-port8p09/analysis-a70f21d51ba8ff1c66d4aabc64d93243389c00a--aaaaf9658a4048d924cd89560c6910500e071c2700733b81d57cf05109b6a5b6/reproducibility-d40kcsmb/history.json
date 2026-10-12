@@ -1,0 +1,29 @@
+[
+  {
+    "action": "plan_sequence",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 1,
+    "semantic_key": "2b1ee5aa419b47e198bafc46c3b554f73fa831e9a78f6fd8d4cbc4a40c081835",
+    "status": "accepted",
+    "worker_request_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 2,
+    "semantic_key": "523abe9731a60632a4689f4fe5bf670d31eb8ea53036ff8ff61aa15d1b73aa15",
+    "status": "accepted",
+    "worker_request_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0002"
+  },
+  {
+    "action": "stop",
+    "reason": "blocked",
+    "round": 3
+  }
+]

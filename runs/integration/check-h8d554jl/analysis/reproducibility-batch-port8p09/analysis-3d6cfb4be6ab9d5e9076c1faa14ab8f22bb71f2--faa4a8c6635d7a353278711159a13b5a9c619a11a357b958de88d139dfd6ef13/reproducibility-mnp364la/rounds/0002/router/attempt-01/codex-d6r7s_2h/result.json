@@ -1,0 +1,35 @@
+{
+  "schema_version": "0.1",
+  "input_id": "analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f286dfb094e605896ac1358a9fd",
+  "request_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:router:0002",
+  "base_plan_ref": null,
+  "action": "finalize",
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "base_milestone_ids": [],
+  "source_sequence_refs": [],
+  "base_sequence_ids": [],
+  "writable_objects": [],
+  "selected_result_request_ids": [
+    "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001"
+  ],
+  "feedback_ids": [
+    "feedback-0001",
+    "feedback-0002",
+    "feedback-0003",
+    "feedback-0004",
+    "feedback-0005",
+    "feedback-0006",
+    "feedback-0007",
+    "feedback-0008"
+  ],
+  "instructions": [
+    "归并所选、已通过局部校验的序列候选；保留固定的240实例、60秒、XPR与XPR+FJ配对范围，以及数据、环境、运行、首解提取和论文主张核验之间的依赖。",
+    "定向处理局部校验反馈：为尚无实际位置的Xpress材料保留未取得状态和来源义务；为拟议的独立结构oracle补足构建产物或跟踪问题；使exec_2、exec_3、exec_4的表述符合禁止运行期登录和实时服务的约束；为issue_resolutions[7]指定合法的规划步骤或改为对应后续阶段的handoff。记录必要的candidate_dispositions及依据。",
+    "整合license_gate和task_packaging的workflow followup。保留数据版本及逐实例使用条件、离线Xpress许可、资源预算、独立MPS验证、重复性和私有材料隔离的责任、前置条件与关闭证据，不把上游review或未来执行义务记为已完成。",
+    "核对所给PDF的身份与版本仍待验证这一材料状态。论文25%平均改善的公式、分母、纳入集合、无解处理、原始实例结果和Figure 4来源未确定时，保留相应规划缺口及coverage=unknown；不得推测公式、放宽验收或把新运行结果当作论文原始结果。"
+  ],
+  "reason": "已有一份可选且通过局部校验的完整序列候选；下一步需要全局归并，并处置其具体校验反馈和workflow followup。",
+  "expected_progress": "形成可供全局语义校验的analysis，明确所选序列候选的修订处置、workflow义务及25%主张的未决规划缺口。",
+  "stop_reason": null
+}

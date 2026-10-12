@@ -1,0 +1,35 @@
+{
+  "kind": "baseline_material_copies",
+  "copies": [
+    {
+      "source": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/m_doc_attempt1_verification.txt",
+        "sha256": "64604b101fdee6080ad0de4400e88f157794257f284b4c3ba9da4a5437f4b1e8"
+      },
+      "stored": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/materials/64604b101fdee6080ad0de4400e88f157794257f284b4c3ba9da4a5437f4b1e8",
+        "sha256": "64604b101fdee6080ad0de4400e88f157794257f284b4c3ba9da4a5437f4b1e8"
+      }
+    },
+    {
+      "source": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/src/auxil.c",
+        "sha256": "b682e3fba83dc2aba7d39d08c1a0f3059d538d74814e464cffbefa6a35cc5591"
+      },
+      "stored": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/materials/b682e3fba83dc2aba7d39d08c1a0f3059d538d74814e464cffbefa6a35cc5591",
+        "sha256": "b682e3fba83dc2aba7d39d08c1a0f3059d538d74814e464cffbefa6a35cc5591"
+      }
+    },
+    {
+      "source": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/src/osqp_api.c",
+        "sha256": "f5921f7941581335f44622902ed21b9b6813db69d19c6879484d08a509b8d143"
+      },
+      "stored": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/materials/f5921f7941581335f44622902ed21b9b6813db69d19c6879484d08a509b8d143",
+        "sha256": "f5921f7941581335f44622902ed21b9b6813db69d19c6879484d08a509b8d143"
+      }
+    }
+  ]
+}

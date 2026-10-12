@@ -1,0 +1,419 @@
+diff --git a/examples/osqp_demo.c b/examples/osqp_demo.c
+index 0e2489c9..d9650853 100644
+--- a/examples/osqp_demo.c
++++ b/examples/osqp_demo.c
+@@ -1,19 +1,16 @@
+ #include "osqp.h"
+-#include <stdlib.h>
++#include <math.h>
+ #include <stdio.h>
+ #include <string.h>
+ 
+-/* Sample problems */
++/* Sample problems: the fixed six-case reference scope. */
+ #include "problems/cvxqp2_s.h"
+ #include "problems/hs21.h"
+ #include "problems/hs35.h"
+ #include "problems/qpcblend.h"
+ #include "problems/qptest.h"
+-#include "problems/largeqp.h"
+ #include "problems/primalc1.h"
+ 
+-#define NAME_BUF_LENGTH 20
+-
+ #define PREMADE_PROBLEM(name) printf("Using problem data: " #name "\n"); \
+                               qp_n = name ## _data_n;                    \
+                               qp_m = name ## _data_m;                    \
+@@ -22,37 +19,194 @@
+                               qp_A = & name ## _data_A_csc;              \
+                               qp_l = name ## _data_l_val;                \
+                               qp_u = name ## _data_u_val;                \
+-                              dynamic_matrices = 0;                      \
+-                              dynamic_settings = 0;                      \
+                               settings = & name ## _settings;            \
+                               settings->verbose = 1;
+ 
+-int main(int argc, char *argv[]) {
++/* The solver may write progress to stdout. Each capture is a single JSON line
++ * with a distinct prefix; it is emitted while solver-owned memory is alive.
++ * This record observes API fields but never certifies optimality. */
++static void json_string(const char* value) {
++  const unsigned char* p = (const unsigned char*)value;
++  putchar('"');
++  while (*p) {
++    if (*p == '"' || *p == '\\') {
++      putchar('\\');
++      putchar(*p);
++    } else if (*p < 0x20) {
++      printf("\\u%04x", (unsigned int)*p);
++    } else {
++      putchar(*p);
++    }
++    ++p;
++  }
++  putchar('"');
++}
+ 
+-  /* Problem data for a simple problem */
+-  OSQPFloat P_x[3] = { 4.0, 1.0, 2.0, };
+-  OSQPInt   P_nnz  = 3;
+-  OSQPInt   P_i[3] = { 0, 0, 1, };
+-  OSQPInt   P_p[3] = { 0, 1, 3, };
+-  OSQPFloat q[2]   = { 1.0, 1.0, };
+-  OSQPFloat A_x[4] = { 1.0, 1.0, 1.0, 1.0, };
+-  OSQPInt   A_nnz  = 4;
+-  OSQPInt   A_i[4] = { 0, 1, 0, 2, };
+-  OSQPInt   A_p[3] = { 0, 2, 4, };
+-  OSQPFloat l[3]   = { 1.0, 0.0, 0.0, };
+-  OSQPFloat u[3]   = { 1.0, 0.7, 0.7, };
+-  OSQPInt   n = 2;
+-  OSQPInt   m = 3;
+-
+-  /* Exitflag */
+-  OSQPInt exitflag;
+-  OSQPInt dynamic_matrices = 0;
+-  OSQPInt dynamic_settings = 0;
+-
+-  /* Solver, settings, matrices */
+-  OSQPSolver*   solver   = NULL;
+-  OSQPSettings* settings = NULL;
++static void json_int(const char* key, OSQPInt value) {
++  printf(",\"%s\":%lld", key, (long long)value);
++}
++
++static void json_float(const char* key, OSQPFloat value) {
++  printf(",\"%s\":", key);
++  if (isfinite((double)value)) {
++#ifdef OSQP_USE_FLOAT
++    printf("%.9g", (double)value);
++#else
++    printf("%.17g", (double)value);
++#endif
++  } else {
++    printf("null,\"%s_nonfinite_reason\":\"nonfinite_api_value\"", key);
++  }
++}
++
++static void json_vector(const char* key, const OSQPFloat* values, OSQPInt length) {
++  OSQPInt i;
++  int first = 1;
++  printf(",\"%s\":", key);
++  if (!values) {
++    printf("null,\"%s_unavailable_reason\":\"api_pointer_null\"", key);
++    return;
++  }
++  putchar('[');
++  for (i = 0; i < length; ++i) {
++    if (i) putchar(',');
++    if (isfinite((double)values[i])) {
++#ifdef OSQP_USE_FLOAT
++      printf("%.9g", (double)values[i]);
++#else
++      printf("%.17g", (double)values[i]);
++#endif
++    } else {
++      fputs("null", stdout);
++    }
++  }
++  putchar(']');
++  printf(",\"%s_nonfinite_indices\":[", key);
++  for (i = 0; i < length; ++i) {
++    if (!isfinite((double)values[i])) {
++      if (!first) putchar(',');
++      printf("%lld", (long long)i);
++      first = 0;
++    }
++  }
++  putchar(']');
++  if (!first) {
++    printf(",\"%s_nonfinite_reason\":\"nonfinite_api_value\"", key);
++  }
++}
++
++#define JSON_INT_FIELD(object, field) json_int(#field, (OSQPInt)(object)->field)
++#define JSON_FLOAT_FIELD(object, field) json_float(#field, (object)->field)
+ 
++static void record_settings(const OSQPSettings* s) {
++  fputs(",\"settings\":{\"available\":true", stdout);
++  JSON_INT_FIELD(s, device);
++  JSON_INT_FIELD(s, linsys_solver);
++  JSON_INT_FIELD(s, allocate_solution);
++  JSON_INT_FIELD(s, verbose);
++  JSON_INT_FIELD(s, profiler_level);
++  JSON_INT_FIELD(s, warm_starting);
++  JSON_INT_FIELD(s, scaling);
++  JSON_INT_FIELD(s, polishing);
++  JSON_FLOAT_FIELD(s, rho);
++  JSON_INT_FIELD(s, rho_is_vec);
++  JSON_FLOAT_FIELD(s, sigma);
++  JSON_FLOAT_FIELD(s, alpha);
++  JSON_INT_FIELD(s, cg_max_iter);
++  JSON_INT_FIELD(s, cg_tol_reduction);
++  JSON_FLOAT_FIELD(s, cg_tol_fraction);
++  JSON_INT_FIELD(s, cg_precond);
++  JSON_INT_FIELD(s, adaptive_rho);
++  JSON_INT_FIELD(s, adaptive_rho_interval);
++  JSON_FLOAT_FIELD(s, adaptive_rho_fraction);
++  JSON_FLOAT_FIELD(s, adaptive_rho_tolerance);
++  JSON_INT_FIELD(s, max_iter);
++  JSON_FLOAT_FIELD(s, eps_abs);
++  JSON_FLOAT_FIELD(s, eps_rel);
++  JSON_FLOAT_FIELD(s, eps_prim_inf);
++  JSON_FLOAT_FIELD(s, eps_dual_inf);
++  JSON_INT_FIELD(s, scaled_termination);
++  JSON_INT_FIELD(s, check_termination);
++  JSON_INT_FIELD(s, check_dualgap);
++  JSON_FLOAT_FIELD(s, time_limit);
++  JSON_FLOAT_FIELD(s, delta);
++  JSON_INT_FIELD(s, polish_refine_iter);
++  putchar('}');
++}
++
++static void record_capture(const char* name, OSQPInt n, OSQPInt m,
++                           OSQPInt setup_code, int solve_attempted,
++                           OSQPInt solve_code, const OSQPSettings* requested_settings,
++                           const OSQPSolver* solver) {
++  const OSQPSettings* actual_settings =
++      !setup_code && solver && solver->settings ? solver->settings : requested_settings;
++  const OSQPInfo* info = !setup_code && solver ? solver->info : NULL;
++  const OSQPSolution* solution = !setup_code && solver ? solver->solution : NULL;
++
++  fputs("OSQP_RECORD_JSON {\"schema_version\":\"1.0\",\"instance_name\":", stdout);
++  json_string(name);
++  fputs(",\"osqp_version\":", stdout);
++  json_string(osqp_version());
++  json_int("n", n);
++  json_int("m", m);
++  json_int("osqp_float_bytes", (OSQPInt)sizeof(OSQPFloat));
++  json_int("osqp_int_bytes", (OSQPInt)sizeof(OSQPInt));
++  json_int("setup_return_code", setup_code);
++  if (solve_attempted) {
++    json_int("solve_return_code", solve_code);
++  } else {
++    fputs(",\"solve_return_code\":null,\"solve_unavailable_reason\":\"setup_not_completed\"", stdout);
++  }
++  fputs(",\"settings_source\":", stdout);
++  json_string(!setup_code && solver && solver->settings ? "solver_after_setup" : "requested_before_setup");
++  if (actual_settings) record_settings(actual_settings);
++  else fputs(",\"settings\":null,\"settings_unavailable_reason\":\"api_pointer_null\"", stdout);
++
++  if (info) {
++    fputs(",\"info\":{\"status\":", stdout);
++    json_string(info->status);
++    JSON_INT_FIELD(info, status_val);
++    JSON_INT_FIELD(info, status_polish);
++    JSON_INT_FIELD(info, iter);
++    JSON_FLOAT_FIELD(info, obj_val);
++    JSON_FLOAT_FIELD(info, dual_obj_val);
++    JSON_FLOAT_FIELD(info, prim_res);
++    JSON_FLOAT_FIELD(info, dual_res);
++    JSON_FLOAT_FIELD(info, duality_gap);
++    JSON_INT_FIELD(info, rho_updates);
++    JSON_FLOAT_FIELD(info, rho_estimate);
++    JSON_FLOAT_FIELD(info, setup_time);
++    JSON_FLOAT_FIELD(info, solve_time);
++    JSON_FLOAT_FIELD(info, update_time);
++    JSON_FLOAT_FIELD(info, polish_time);
++    JSON_FLOAT_FIELD(info, run_time);
++    JSON_FLOAT_FIELD(info, primdual_int);
++    JSON_FLOAT_FIELD(info, rel_kkt_error);
++    putchar('}');
++  } else {
++    fputs(",\"info\":null,\"info_unavailable_reason\":", stdout);
++    json_string(setup_code ? "setup_failed" : "api_pointer_null");
++  }
++  if (solution) {
++    fputs(",\"solution\":{\"available\":true", stdout);
++    json_vector("x", solution->x, n);
++    json_vector("y", solution->y, m);
++    putchar('}');
++  } else {
++    fputs(",\"solution\":null,\"solution_unavailable_reason\":", stdout);
++    json_string(setup_code ? "setup_failed" : "api_pointer_null");
++  }
++  fputs(",\"numerically_certified\":false}\n", stdout);
++  fflush(stdout);
++}
++
++int main(int argc, char *argv[]) {
++  OSQPInt setup_code;
++  OSQPInt solve_code = 0;
++  int solve_attempted = 0;
++  const char* problem_name;
++  OSQPSolver* solver = NULL;
++  OSQPSettings* settings = NULL;
+   OSQPInt qp_n = 0;
+   OSQPInt qp_m = 0;
+   OSQPFloat* qp_q = NULL;
+@@ -61,144 +215,52 @@ int main(int argc, char *argv[]) {
+   OSQPCscMatrix* qp_P = NULL;
+   OSQPCscMatrix* qp_A = NULL;
+ 
+-  // Extract a problem name
+-  char problem_name[NAME_BUF_LENGTH];
+-
+-  if( argc == 2) {
+-    snprintf(problem_name, NAME_BUF_LENGTH, "%s", argv[1]);
++  if (argc != 2 || !argv[1] || !argv[1][0]) {
++    fprintf(stderr, "Usage: %s <cvxqp2_s|qpcblend|qptest|hs21|hs35|primalc1>\n", argv[0]);
++    return 2;
+   }
++  problem_name = argv[1];
+ 
+-  if( strcmp(problem_name, "list") == 0 ) {
+-    printf("Available problems:\n");
+-    printf("  cvxqp2_s\n");
+-    printf("  qpcblend\n");
+-    printf("  largeqp\n");
+-    printf("  qptest\n");
+-    printf("  hs35hs21\n");
+-    printf("  primalc1\n");
+-
+-    return 0;
+-  }
+-  else if( strcmp(problem_name, "cvxqp2_s") == 0 ) {
+-    /*
+-     * CVXQP2_S problem from the Maros Mesaros problem set
+-     */
++  if (strcmp(problem_name, "cvxqp2_s") == 0) {
+     PREMADE_PROBLEM(cvxqp2_s);
+-  }
+-  else if( strcmp(problem_name, "qpcblend") == 0 ) {
+-    /*
+-     * QPCBLEND problem from the Maros Mesaros problem set
+-     */
++  } else if (strcmp(problem_name, "qpcblend") == 0) {
+     PREMADE_PROBLEM(qpcblend);
+-  }
+-  else if( strcmp(problem_name, "largeqp") == 0 ) {
+-    PREMADE_PROBLEM(largeqp);
+-
+-    // This problem uses dynamic settings
+-    dynamic_settings = 1;
+-  }
+-  else if( strcmp(problem_name, "qptest") == 0 ) {
+-    /*
+-     * QPTEST problem from the Maros Mesaros problem set
+-     */
++  } else if (strcmp(problem_name, "qptest") == 0) {
+     PREMADE_PROBLEM(qptest);
+-  }
+-  else if( strcmp(problem_name, "hs21") == 0 ) {
+-    /*
+-     * HS21 problem from the Maros Mesaros problem set
+-     */
++  } else if (strcmp(problem_name, "hs21") == 0) {
+     PREMADE_PROBLEM(hs21);
+-  }
+-  else if( strcmp(problem_name, "hs35") == 0 ) {
+-    /*
+-     * HS35 problem from the Maros Mesaros problem set
+-     */
++  } else if (strcmp(problem_name, "hs35") == 0) {
+     PREMADE_PROBLEM(hs35);
+-  }
+-  else if( strcmp(problem_name, "primalc1") == 0 ) {
+-    /*
+-     * PRIMALC1 problem from the Maros Mesaros problem set
+-     */
++  } else if (strcmp(problem_name, "primalc1") == 0) {
+     PREMADE_PROBLEM(primalc1);
+     settings->scaling = 1;
+-  }
+-  else {
+-    printf("Using problem data: default\n");
+-    // Problem dimensions
+-    qp_n = n;
+-    qp_m = m;
+-
+-    // Cost function
+-    qp_A = OSQPCscMatrix_new(m, n, A_nnz, A_x, A_i, A_p);
+-    qp_q = q;
+-
+-    // Constraints
+-    qp_P = OSQPCscMatrix_new(n, n, P_nnz, P_x, P_i, P_p);
+-    qp_l = l;
+-    qp_u = u;
+-
+-    dynamic_matrices = 1;
+-  }
+-
+-  /* Set default settings */
+-  if( dynamic_settings || !settings ) {
+-    /* Get default settings */
+-    settings = OSQPSettings_new();
+-    dynamic_settings = 1;
+-
+-    if (!settings) {
+-      printf("  OSQP Errored allocating settings object.\n");
+-      return 1;
+-    }
+-
+-    if (settings) {
+-      settings->polishing = 1;
+-      settings->scaling = 1;
+-
+-      //settings->linsys_solver = OSQP_DIRECT_SOLVER;
+-      //settings->linsys_solver = OSQP_INDIRECT_SOLVER;
+-    }
++  } else {
++    fprintf(stderr, "Unknown problem: %s\n", problem_name);
++    return 2;
+   }
+ 
++  /* Preserve the original demo's overrides and setup/solve path. */
+   settings->scaled_termination = 0;
+-
+-  //settings->adaptive_rho = OSQP_ADAPTIVE_RHO_UPDATE_TIME;
+   settings->adaptive_rho = OSQP_ADAPTIVE_RHO_UPDATE_DISABLED;
+   settings->rho = 1.0;
+ 
+   OSQPInt cap = osqp_capabilities();
+-
+   printf("This OSQP library supports:\n");
+-  if(cap & OSQP_CAPABILITY_DIRECT_SOLVER) {
+-    printf("    A direct linear algebra solver\n");
+-  }
+-  if(cap & OSQP_CAPABILITY_INDIRECT_SOLVER) {
+-    printf("    An indirect linear algebra solver\n");
+-  }
+-  if(cap & OSQP_CAPABILITY_CODEGEN) {
+-    printf("    Code generation\n");
+-  }
+-  if(cap & OSQP_CAPABILITY_DERIVATIVES) {
+-    printf("    Derivatives calculation\n");
+-  }
++  if (cap & OSQP_CAPABILITY_DIRECT_SOLVER) printf("    A direct linear algebra solver\n");
++  if (cap & OSQP_CAPABILITY_INDIRECT_SOLVER) printf("    An indirect linear algebra solver\n");
++  if (cap & OSQP_CAPABILITY_CODEGEN) printf("    Code generation\n");
++  if (cap & OSQP_CAPABILITY_DERIVATIVES) printf("    Derivatives calculation\n");
+   printf("\n");
+ 
+-  /* Setup solver */
+-  exitflag = osqp_setup(&solver, qp_P, qp_q, qp_A, qp_l, qp_u, qp_m, qp_n, settings);
+-
+-  /* Solve problem */
+-  if (!exitflag) exitflag = osqp_solve(solver);
+-
+-  /* Cleanup */
+-  osqp_cleanup(solver);
+-
+-  if( dynamic_matrices ) {
+-    OSQPCscMatrix_free(qp_A);
+-    OSQPCscMatrix_free(qp_P);
++  setup_code = osqp_setup(&solver, qp_P, qp_q, qp_A, qp_l, qp_u, qp_m, qp_n, settings);
++  if (!setup_code && solver) {
++    solve_attempted = 1;
++    solve_code = osqp_solve(solver);
+   }
+ 
+-  if (settings && dynamic_settings)
+-    OSQPSettings_free(settings);
+-
+-  return (int)exitflag;
++  /* Read info/solution while solver ownership and API pointers remain valid. */
++  record_capture(problem_name, qp_n, qp_m, setup_code, solve_attempted,
++                 solve_code, settings, solver);
++  osqp_cleanup(solver);
++  return (int)(setup_code ? setup_code : solve_code);
+ }

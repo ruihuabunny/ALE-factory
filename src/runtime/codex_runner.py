@@ -189,6 +189,7 @@ def run_codex(
     reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "max",
     sandbox: Literal["read-only", "workspace-write"] = "read-only",
     web_search: Literal["disabled", "cached", "live"] = "disabled",
+    network_access: bool = False,
     profile: str | None = None,
     codex_bin: str = "codex",
     env: Mapping[str, str] | None = None,
@@ -208,6 +209,8 @@ def run_codex(
     每次调用仍使用独立 attempt_dir、进程组及 stdout/stderr 文件。
     writable_roots 只为 workspace-write 指定额外的独立工作目录，由调用方
     绑定并校验业务归属；逐项转为 --add-dir，不扩大到这些目录的共同父目录。
+    network_access 控制 workspace-write 沙箱内命令的联网权限，与 web_search
+    独立；默认显式关闭，开启时必须使用 workspace-write，不改变文件写入范围。
     """
     if os.name != "posix":
         raise NotImplementedError("This runner targets Linux/WSL; run it inside WSL.")
@@ -219,6 +222,10 @@ def run_codex(
         raise ValueError("sandbox must be read-only or workspace-write")
     if web_search not in {"disabled", "cached", "live"}:
         raise ValueError("web_search must be disabled, cached, or live")
+    if not isinstance(network_access, bool):
+        raise ValueError("network_access must be a boolean")
+    if network_access and sandbox != "workspace-write":
+        raise ValueError("network_access=True requires workspace-write sandbox")
     if reasoning_effort not in {None, "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}:
         raise ValueError("Unsupported reasoning_effort")
     if writable_roots and sandbox != "workspace-write":
@@ -287,6 +294,8 @@ def run_codex(
         "-c", 'approval_policy="never"',
         "-c", f"web_search={json.dumps(web_search)}",
     ]
+    if sandbox == "workspace-write":
+        command.extend(["-c", f"sandbox_workspace_write.network_access={json.dumps(network_access)}"])
     if model is not None:
         command.extend(["--model", model])
     if reasoning_effort is not None:
@@ -310,6 +319,7 @@ def run_codex(
         "command": command,
         "requested_model": model,
         "reasoning_effort": reasoning_effort,
+        "network_access": network_access,
         "profile": profile,
         "timeout_s": timeout_s,
         "contract_validated": False,

@@ -1,0 +1,37 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": true,
+      "details": {
+        "code": "issue_basis",
+        "path": "plan.issue_resolutions[10]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[10]: New issues need their own evidence."
+    }
+  ],
+  "resolved_feedback": {
+    "feedback-0011": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0012": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0013": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0014": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0015": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0016": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0017": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0018": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0019": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0020": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0021": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0022": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0023": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0024": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+    "feedback-0025": "This module rechecked the full current plan; the prior diagnostic no longer applies."
+  },
+  "semantic_key": "c8fed64108ddd81032ee1273b1a720f0c77ccb59f616aad5a5889b692b4628ed",
+  "superseded_results": {
+    "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0002": "revise: 保留 worker:0002 的五步生产者、消费者及原问题核验设计；修正审计产物引用和验收时序，将预算前置关闭与事后核验分开，计划级采用共同目标验收，并把 Xpress 许可移至 setup 预配置及运行前离线核验。上游 decision_reasons/17–19 的差异交由质量与适宜性记录责任阶段核对，原 review 和未完成执行问题保持开放。"
+  }
+}

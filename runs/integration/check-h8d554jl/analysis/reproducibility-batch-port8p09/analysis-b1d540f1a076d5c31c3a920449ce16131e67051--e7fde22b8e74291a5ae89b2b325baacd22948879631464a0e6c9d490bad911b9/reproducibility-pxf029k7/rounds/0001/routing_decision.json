@@ -1,0 +1,30 @@
+{
+  "action": "repair_sequence",
+  "base_milestone_ids": [],
+  "base_plan_ref": null,
+  "base_sequence_ids": [],
+  "expected_progress": "产出修订后的 seq_1 序列，明确两个里程碑间的已验证事件记录契约和实例级验收，并逐项列出尚待决定或取得证据的前置条件。",
+  "feedback_ids": [],
+  "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+  "instructions": [
+    "定向修订上游 seq_1 的整序列规划，保留固定 workflow_1、paper_1、data_1 范围、至少两个有依赖关系的里程碑，以及 CPU、纯代码、运行期免登录和无实时服务约束。",
+    "明确 seq_1.m1 的候选事件如何与同一实例、同一候选的映射结果、原 MPS 可行性核验和可选 .sol 文件关联；让 seq_1.m2 只从已核验的解计算首次可行解时间，并为转换失败、超时、程序失败及未找到解规定可重算的记录和验收规则。不得将首条 FJSOL 直接计为成功，或将未找到解解释为不可行证明。",
+    "处理跨步骤的停止、删失和计时协议：核对拟议外部 60 秒限制是否适用于固定目标；依据不足时将选择及其所需决定列为前置条件，不把论文比较实验的一分钟设置或单独模式的 --timeout 当作既定协议。",
+    "保留论文式 (8) 与固定快照移动评分的已确认差异。明确方法边界尚需何种依据或决定；若目标要求论文公式忠实性，规划相应修订及独立验收；若目标仅观察固定快照，明确报告该差异，不声称方法完全一致。",
+    "为 MIPLIB 版本与实例清单、Xpress 版本及离线许可、原问题核验器的格式和容差、资源与 300 秒评分预算、重复性及隐藏答案隔离分别安排责任、前置条件和关闭证据。保留上游许可 review 义务；缺少实测时保持执行问题开放，不推断可行性。"
+  ],
+  "reason": "已有可定位的上游序列，但候选验证、首次时间、停止协议和方法边界涉及两个里程碑及端到端验收；当前预算允许一次定向的整序列修订。",
+  "request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:router:0001",
+  "schema_version": "0.1",
+  "selected_result_request_ids": [],
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "source_sequence_refs": [
+    {
+      "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "stop_reason": null,
+  "writable_objects": []
+}

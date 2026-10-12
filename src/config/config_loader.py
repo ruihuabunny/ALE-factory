@@ -421,6 +421,10 @@ def _validate_baseline_options(options: BaselineRunOptions) -> None:
             raise ValueError(f"Invalid {name}.reasoning_effort.")
         if agent.web_search not in {"disabled", "cached", "live"}:
             raise ValueError(f"Invalid {name}.web_search.")
+        if not isinstance(agent.network_access, bool):
+            raise ValueError(f"{name}.network_access must be a boolean.")
+        if name in {"inspection", "router", "finalise"} and agent.network_access:
+            raise ValueError(f"{name}.network_access must be false (read-only sandbox).")
         for field in ("model", "profile", "codex_bin"):
             value = getattr(agent, field)
             if value is None and field != "codex_bin":

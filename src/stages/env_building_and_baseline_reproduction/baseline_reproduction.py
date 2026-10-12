@@ -992,6 +992,7 @@ class _BaselineRun:
                 runtime_context=self.runtime_context(history.resume), max_finalise_calls=calls,
                 timeout_s=settings.timeout_s, remaining_time_s=max(0.0, self.deadline - time.monotonic()),
                 model=settings.model, reasoning_effort=settings.reasoning_effort, run_control=self.control,
+                network_access=settings.network_access,
                 profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env)
         self.head = self.finalisation.registry_ref
         self.events.append(self.finalisation.record_ref)

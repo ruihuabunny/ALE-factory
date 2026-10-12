@@ -1,0 +1,19 @@
+{
+  "environment_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/environment/workflow_env_build_result.json",
+    "sha256": "f1eebd668adbad37d97726469cc767223d704832097a2de6aa4de961b717570c"
+  },
+  "state_ref": {
+    "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+    "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "ada341b6c98d362fea0142cd0a684bebec3deec45c01548be8425a3be005f1f6"
+  },
+  "observed_environments": {
+    "source": null
+  },
+  "observation_errors": {
+    "source": []
+  },
+  "note": "The workflow collector captured a common endpoint after all serial builds; readiness remains unchanged."
+}

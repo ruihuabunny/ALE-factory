@@ -1,0 +1,165 @@
+"""Offline environment identity/partial-build regression; no model or network calls."""
+from copy import deepcopy
+from dataclasses import replace
+import json
+from pathlib import Path
+import subprocess
+import unittest
+from unittest.mock import patch
+import venv
+
+from workflow_workspace_fixtures import WorkflowFixture, model
+from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope, EnvRepositoryRef
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
+from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
+from src.contracts.validation.env_building_and_baseline_reproduction.run import make_build_output_check
+from src.stages.env_building_and_baseline_reproduction import build_repo_env as stage
+from src.stages.env_building_and_baseline_reproduction.baseline_collection import PreparedBaselineReproductionInput, select_repository_input
+from src.stages.env_building_and_baseline_reproduction.connect_baseline_environment import connect_baseline_environment
+from src.stages.env_building_and_baseline_reproduction.create_workspace import CreatedWorkspace
+from src.stages.env_building_and_baseline_reproduction.stage_records import local_reader, write_json
+
+
+class EnvironmentIdentityTests(unittest.TestCase):
+    def setUp(self):
+        self.f = WorkflowFixture(self, count=2)
+        self.workspace = WorkspaceRef.model_validate(self.f.ws)
+        fixed = {key: deepcopy(value) for key, value in self.f.fixed.items()
+                 if key not in {"context_ref", "env_build_ref"}}
+        self.prepared = PreparedBaselineReproductionInput(self.f.report,
+            ReproductionContext.model_validate(self.f.context), fixed,
+            EnvInspectionScope.model_validate(self.f.build["builds"][0]["result"]["scope"]),
+            Path(self.f.repos[0]["snapshot_ref"]),
+            dict(source_access=dict(local_path=self.f.repos[0]["snapshot_ref"]),
+                 repository_access=[dict(repository=repo, local_path=repo["snapshot_ref"]) for repo in self.f.repos]), ())
+        self.project = self.f.root / "factory"
+        self.project.mkdir()
+        records = self.f.root / "creation"
+        records.mkdir()
+        workspace_ref = write_json(records / "workspace.json", self.workspace, record_root=records)
+        self.requests = []
+        for repo in self.workspace.repositories:
+            path = self.f.workspace / repo.repo_path
+            for args in (["init", "-q"], ["remote", "add", "origin", "fixture:fork"],
+                         ["remote", "add", "upstream", "fixture:source"]):
+                subprocess.run(["git", *args], cwd=path, check=True, capture_output=True)
+            (path / ".gitignore").write_text("/.venv/\n/.ale-papers/\n")
+            venv.EnvBuilder(with_pip=False).create(path / ".venv")
+            paper_ref = write_json(records / f"{repo.repo_id}-papers.json", [], record_root=records)
+            record = dict(status="completed", workspace_ref=workspace_ref, checked_out_commit=repo.commit_sha,
+                repository=repo, repository_path=str(path), fork_repository=dict(clone_url="fixture:fork"),
+                source_repository=dict(clone_url="fixture:source"), paper_materials_ref=paper_ref,
+                paper_directory=str(path / ".ale-papers"))
+            record_ref = write_json(records / f"{repo.repo_id}-creation.json", record, record_root=records)
+            created = CreatedWorkspace(self.workspace, EnvRepositoryRef.model_validate(repo.model_dump(mode="json")),
+                path, "reproduce", "fixture:fork", "fixture:source", workspace_ref, record_ref, paper_ref, ())
+            self.requests.append(stage.RepositoryEnvironmentRequest(
+                prepared=select_repository_input(self.prepared, repo.repo_id), created=created,
+                inspection_input_id="inspect-" + repo.repo_id, build_input_id="input-" + repo.repo_id,
+                build_id="build-" + repo.repo_id, id_namespace="namespace-" + repo.repo_id,
+                verification_requirements=[], runtime_context={},
+                input_state_ref=RepositoryStateRef(workspace_state_ref=WorkspaceStateRef.model_validate(self.f.initial),
+                                                  repo_id=repo.repo_id)))
+        self.seen = []
+        self.wrong_identity = False
+        self.enterContext(patch.object(stage.agents, "inspect_environment", side_effect=self.inspect))
+        self.enterContext(patch.object(stage.agents, "build_environment", side_effect=self.build))
+
+    def read(self, reference):
+        if reference.ref.startswith("fixture://"):
+            return self.f.reader(reference)
+        return local_reader(self.f.root)(reference)
+
+    def inspect(self, **kw):
+        value = deepcopy(next(row["result"] for row in self.f.inspection["inspections"]
+                              if row["result"]["scope"]["repo_id"] == kw["request"]["scope"]["repo_id"]))
+        value["input_id"] = kw["request"]["input_id"]
+        return model("env_inspection_result", value)
+
+    def build(self, **kw):
+        repo_id = kw["inspection_result"].scope.repo_id
+        runtime = kw["runtime_context"]
+        self.seen.append((repo_id, runtime["environment_id"]))
+        value = deepcopy(next(row["result"] for row in self.f.build["builds"]
+                              if row["result"]["scope"]["repo_id"] == repo_id))
+        value.update({key: deepcopy(kw["request"][key]) for key in
+                      ("input_id", "build_id", "inspection_ref", "workspace", "input_state_ref")})
+        value.update(execution_status="failed", output_state_ref=None,
+                     summary="Dependency installation failed; retain the existing isolated interpreter.")
+        value["environment"]["environment_id"] = "wrong-env" if self.wrong_identity else runtime["environment_id"]
+        for item in value["readiness"]:
+            item.update(status="not_ready", reason="Required dependencies remain unavailable.")
+        result = model("env_build_result", value)
+        # The real adapter runs this callback inside its output-validation loop.
+        kw["output_check"](result)
+        return result
+
+    def run_workflow(self, name, requests=None):
+        return stage.build_workflow_env(self.requests if requests is None else requests,
+            run_dir=self.f.root / name, inspection_input_id="workflow-inspection-" + name,
+            build_input_id="workflow-input-" + name, build_id="workflow-build-" + name,
+            workflow=self.workspace.workflow, sequence_ids=["s", "t"], repositories=self.workspace.repositories,
+            sequence_repository_bindings=self.prepared.reproduction_context.sequence_repository_bindings,
+            inspection_options=stage.EnvironmentAgentOptions(timeout_s=10),
+            build_options=stage.EnvironmentAgentOptions(timeout_s=10), read_document=self.read,
+            input_state_ref=WorkspaceStateRef.model_validate(self.f.initial), project_root=self.project)
+
+    def test_failed_builds_keep_distinct_environments_and_handoff(self):
+        run = self.run_workflow("partial")
+        self.assertEqual(run.status, "failed", run.failures)
+        self.assertEqual(self.seen, [("a", "ws:environment:a"), ("b", "ws:environment:b")])
+        self.assertEqual(len(run.env_build_result.builds), 2)
+        self.assertTrue(all(row.status == "completed" for row in run.repository_runs))
+        self.assertTrue(all(row.status == "not_ready" for row in run.env_build_result.readiness))
+        for row in run.env_build_result.builds:
+            self.assertEqual(row.result.execution_status, "failed")
+            self.assertIsNotNone(row.result.environment)
+            self.assertIsNone(row.result.output_state_ref)
+        handoff = connect_baseline_environment(self.prepared,
+            context_ref=DocumentRef.model_validate(self.f.fixed["context_ref"]),
+            env_build_result=run.env_build_result, env_build_ref=run.env_build_ref, read_document=self.read)
+        self.assertTrue(all(row.environment is not None for row in handoff.resume.repository_resumes))
+        saved = json.loads((run.run_dir / "repo-0001" / "build_input.json").read_text())
+        self.assertEqual(saved["runtime_context"]["environment_id"], "ws:environment:a")
+
+    def test_new_build_attempts_keep_environment_identity(self):
+        self.run_workflow("first")
+        requests = [replace(item, build_id=item.build_id + "-retry", build_input_id=item.build_input_id + "-retry",
+                            id_namespace=item.id_namespace + "-retry") for item in self.requests]
+        self.run_workflow("retry", requests)
+        self.assertEqual(len(self.seen), 4)
+        self.assertEqual(self.seen[:2], self.seen[2:])
+
+    def test_explicit_runtime_identity_is_forwarded(self):
+        requests = [replace(item, environment_id="assigned-" + item.created.repository.repo_id) for item in self.requests]
+        run = self.run_workflow("explicit", requests)
+        self.assertEqual(self.seen, [("a", "assigned-a"), ("b", "assigned-b")])
+        self.assertEqual(len(run.env_build_result.builds), 2)
+
+    def test_output_identity_mismatch_fails_inside_agent_output_check(self):
+        self.wrong_identity = True
+        run = self.run_workflow("mismatch")
+        self.assertFalse(run.env_build_result.builds)
+        for row in run.repository_runs:
+            self.assertEqual(row.status, "failed")
+            record = json.loads(Path(row.record_ref.ref).read_text())
+            self.assertIn("runtime-assigned identity", record["error"]["message"])
+
+    def test_runtime_context_cannot_override_assigned_identity(self):
+        requests = [replace(item, runtime_context={"environment_id": "another-env"}) for item in self.requests]
+        run = self.run_workflow("override", requests)
+        self.assertFalse(self.seen)
+        self.assertEqual(len(run.failures), 2)
+        self.assertTrue(all("fixed environment_id" in row["error"] for row in run.failures))
+
+    def test_no_environment_remains_valid_despite_allocated_id(self):
+        inspection = model("env_inspection_result", self.f.inspection["inspections"][0]["result"])
+        value = deepcopy(self.f.build["builds"][0]["result"])
+        value["environment"] = None
+        check = make_build_output_check(inspection, environment_id="assigned-but-not-created")
+        check(model("env_build_result", value))
+
+
+if __name__ == "__main__":
+    unittest.main()

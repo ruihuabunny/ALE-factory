@@ -1,0 +1,104 @@
+{
+  "status": "running",
+  "started_at": "2026-10-12T12:29:37.520357+00:00",
+  "check_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl",
+  "errors": [],
+  "incomplete": [
+    {
+      "stage": "analysis",
+      "item": {
+        "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+        "status": "stopped",
+        "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6",
+        "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb",
+        "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/reproducibility_report.json",
+        "stop_reason": "blocked",
+        "calls": 5,
+        "rounds": 3,
+        "error": null,
+        "elapsed_seconds": 1874.4870285159996,
+        "started_at": "2026-10-12T12:29:37.629530+00:00",
+        "finished_at": "2026-10-12T13:00:52.116549+00:00"
+      }
+    },
+    {
+      "stage": "analysis",
+      "item": {
+        "input_id": "analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca518a81af8d3ec423ed88b25ac",
+        "status": "stopped",
+        "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c",
+        "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-6kjylnfy",
+        "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-6kjylnfy/reproducibility_report.json",
+        "stop_reason": "blocked",
+        "calls": 5,
+        "rounds": 3,
+        "error": null,
+        "elapsed_seconds": 1336.5854048750007,
+        "started_at": "2026-10-12T12:29:37.629752+00:00",
+        "finished_at": "2026-10-12T12:51:54.215149+00:00"
+      }
+    },
+    {
+      "stage": "analysis",
+      "item": {
+        "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+        "status": "stopped",
+        "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b",
+        "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-jxyrxu5p",
+        "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-jxyrxu5p/reproducibility_report.json",
+        "stop_reason": "blocked",
+        "calls": 7,
+        "rounds": 4,
+        "error": null,
+        "elapsed_seconds": 1785.556968629,
+        "started_at": "2026-10-12T12:51:54.215924+00:00",
+        "finished_at": "2026-10-12T13:21:39.772884+00:00"
+      }
+    },
+    {
+      "stage": "analysis",
+      "item": {
+        "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+        "status": "stopped",
+        "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9",
+        "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7",
+        "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/reproducibility_report.json",
+        "stop_reason": "blocked",
+        "calls": 11,
+        "rounds": 6,
+        "error": null,
+        "elapsed_seconds": 3221.5417510020015,
+        "started_at": "2026-10-12T13:00:52.117468+00:00",
+        "finished_at": "2026-10-12T13:54:47.158242+00:00"
+      }
+    },
+    {
+      "stage": "analysis",
+      "item": {
+        "input_id": "analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f286dfb094e605896ac1358a9fd",
+        "status": "stopped",
+        "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13",
+        "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la",
+        "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/reproducibility_report.json",
+        "stop_reason": "blocked",
+        "calls": 9,
+        "rounds": 5,
+        "error": null,
+        "elapsed_seconds": 1921.7310787949973,
+        "started_at": "2026-10-12T13:21:39.773689+00:00",
+        "finished_at": "2026-10-12T13:53:55.003790+00:00"
+      }
+    }
+  ],
+  "baseline_checks": [],
+  "elapsed_seconds": 11179.464329317005,
+  "integration_config_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/integration_config.json",
+    "sha256": "b4adc89217c8b2ed4bc141ad7e59aed6233382782bf81773e1bd8e9947ed1e1b"
+  },
+  "discovery_run": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/discovery/run.json",
+  "empty_workflow_manifests": [],
+  "license_batch": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/license/license-gate-batch-7p1gkxi9/batch.json",
+  "triage_batch": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/batch.json",
+  "analysis_batch": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/batch.json"
+}

@@ -413,6 +413,7 @@ def finalise_baseline(
     runtime_workspace: Path, runtime_context: Mapping[str, Any],
     max_finalise_calls: int, timeout_s: float, remaining_time_s: float,
     model: str | None = "gpt-6-sol", reasoning_effort: agents.ReasoningEffort | None = None,
+    network_access: bool = False,
     run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
 ) -> BaselineFinalisationRun:
@@ -427,6 +428,8 @@ is acquired here. A revision conflict is never automatically retried.
 """
     if type(max_finalise_calls) is not int or max_finalise_calls < 0:
         raise ValueError("max_finalise_calls must be a nonnegative integer.")
+    if network_access is not False:
+        raise ValueError("Finalisation requires network_access=False (read-only sandbox).")
     for name, value in (("timeout_s", timeout_s), ("remaining_time_s", remaining_time_s)):
         if (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
                 or value < 0 or name == "timeout_s" and value == 0):
@@ -536,7 +539,7 @@ is acquired here. A revision conflict is never automatically retried.
                     runtime_context=runtime_context, workspace=runtime_workspace, run_dir=call_dir,
                     timeout_s=min(timeout_s, remaining), model=model,
                     reasoning_effort=reasoning_effort or agents.DEFAULT_AGENT_REASONING_EFFORT["finalise"],
-                    run_control=child, profile=profile, codex_bin=codex_bin, env=env,
+                    network_access=network_access, run_control=child, profile=profile, codex_bin=codex_bin, env=env,
                     read_document=reader, workspaces=inputs.workspaces,
                     attempt_request_pointers=inputs.pointers, output_check=make_baseline_final_output_check(validate))
                 child.raise_if_cancelled()

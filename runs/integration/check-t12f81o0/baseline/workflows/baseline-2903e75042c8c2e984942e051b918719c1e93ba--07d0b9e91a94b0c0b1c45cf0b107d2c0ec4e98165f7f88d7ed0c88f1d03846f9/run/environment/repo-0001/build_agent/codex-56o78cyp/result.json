@@ -1,0 +1,256 @@
+{
+  "schema_version": "0.3",
+  "input_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:build-input:1",
+  "build_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:build:1",
+  "inspection_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/environment/repo-0001/inspection_result.json",
+    "sha256": "d8e34c1f143b46b006113c7b498663916eb17ea29e782a13f05bc7b123c59b22"
+  },
+  "scope": {
+    "source_id": "github:69313892",
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+    "repo_id": "source",
+    "repo_path": "repos/source",
+    "paper_ids": ["paper_1"],
+    "workflow": {
+      "workflow_id": "workflow_2",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/handoffs/2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e/workflow.json",
+        "sha256": "1d2a72a208b6e7efcfd7b028d645cac37fc4eb34becaac2a37fe6e7e724a606a"
+      },
+      "paper_ids": ["paper_1"]
+    },
+    "sequence_ids": ["plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s"],
+    "inspection_scope": "Verify this fixed workflow's repo-local runtime, dependencies and executable entrypoints."
+  },
+  "workspace": {
+    "workspace_id": "manual-2903e75042c8c2e984942e051b918719",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-2903e75042c8c2e984942e051b918719",
+    "workflow": {
+      "workflow_id": "workflow_2",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/handoffs/2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e/workflow.json",
+        "sha256": "1d2a72a208b6e7efcfd7b028d645cac37fc4eb34becaac2a37fe6e7e724a606a"
+      },
+      "paper_ids": ["paper_1"]
+    },
+    "repositories": [{
+      "source_id": "github:69313892",
+      "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+      "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+      "repo_id": "source",
+      "repo_path": "repos/source",
+      "paper_ids": ["paper_1"]
+    }],
+    "parent_state_ref": null
+  },
+  "input_state_ref": {
+    "workspace_state_ref": {
+      "workspace_id": "manual-2903e75042c8c2e984942e051b918719",
+      "state_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:state:1",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/states/00001/workspace_state_manifest.json",
+      "manifest_sha256": "810269fa05d55f531fe4940db6a47eb1542f3354cd9485bd11c9014562ad1e11"
+    },
+    "repo_id": "source"
+  },
+  "output_state_ref": null,
+  "execution_status": "blocked",
+  "execution_log_ref": null,
+  "selected_recipe_ids": [],
+  "environment": null,
+  "checks": [
+    {
+      "check_id": "source-1-runtime",
+      "kind": "runtime",
+      "sequence_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s",
+      "requirement_ids": [
+        "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:r2",
+        "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:r5"
+      ],
+      "required_for_readiness": true,
+      "checked_state_ref": null,
+      "result": {
+        "status": "unknown",
+        "scope": "当前 repo 的 CPU/C 运行环境及系统链接能力。",
+        "reason": "观察到 Linux x86_64、GCC 13.3.0 和 make；未构建或运行 OSQP，系统链接库与目标运行能力未验证，也没有检查时状态采集。",
+        "evidence": [{
+          "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e1",
+          "location": "repos/source cwd：本次 uname -a、gcc --version、command -v make 查询",
+          "summary": "观察到 WSL2 Linux x86_64、GCC 13.3.0 和 /usr/bin/make；未形成 OSQP 运行环境记录。",
+          "basis": "observed",
+          "source_version": null
+        }],
+        "pending_checks": ["在许可前置条件满足后构建并核验实际 CPU 运行及链接能力；采集检查时整体 workspace 状态。"]
+      }
+    },
+    {
+      "check_id": "source-1-dependency",
+      "kind": "dependency",
+      "sequence_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s",
+      "requirement_ids": [
+        "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:r1",
+        "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:r3",
+        "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:r4"
+      ],
+      "required_for_readiness": true,
+      "checked_state_ref": null,
+      "result": {
+        "status": "fail",
+        "scope": "所选 builtin/osqp_demo 构建所需的 CMake 与 QDLDL。",
+        "reason": "本次 repo cwd 中 cmake --version 返回 command not found；源码声明至少需要 CMake 3.18。QDLDL v0.1.8 本体未在 repo 中定位，且其许可和固定内容尚未获准核验。命令收据及检查时状态未由 runtime 固定。",
+        "evidence": [
+          {
+            "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e2",
+            "location": "repos/source cwd：本次 command -v cmake、cmake --version 查询",
+            "summary": "command -v cmake 无结果，cmake --version 输出 command not found。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e3",
+            "location": "repos/source/CMakeLists.txt:1-2；algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20",
+            "summary": "源码要求 CMake 3.18，并通过 FetchContent 指定 QDLDL v0.1.8。",
+            "basis": "declared",
+            "source_version": null
+          }
+        ],
+        "pending_checks": ["取得许可准入后准备并核验固定 QDLDL 源码及兼容 CMake；验证离线配置和重建。"]
+      }
+    },
+    {
+      "check_id": "source-1-entrypoint",
+      "kind": "entrypoint",
+      "sequence_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s",
+      "requirement_ids": [
+        "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:r4"
+      ],
+      "required_for_readiness": true,
+      "checked_state_ref": null,
+      "result": {
+        "status": "fail",
+        "scope": "当前 repo 的 osqp_demo 可执行入口。",
+        "reason": "本次检查未找到可执行的 build/out/osqp_demo；未完成配置和编译，也没有可登记的已核验入口。检查时状态未采集。",
+        "evidence": [{
+          "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e4",
+          "location": "repos/source cwd：本次 test -x build/out/osqp_demo",
+          "summary": "测试返回 1，当前指定路径没有可执行的 demo。",
+          "basis": "observed",
+          "source_version": null
+        }],
+        "pending_checks": ["在许可准入和依赖准备后构建 osqp_demo，核验实际入口及显式实例名调用。"]
+      }
+    },
+    {
+      "check_id": "source-1-smoke_test",
+      "kind": "smoke_test",
+      "sequence_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s",
+      "requirement_ids": [],
+      "required_for_readiness": true,
+      "checked_state_ref": null,
+      "result": {
+        "status": "unknown",
+        "scope": "显式具名实例的有限 osqp_demo 启动与求解 smoke test。",
+        "reason": "许可决定仍为 review，内嵌数据 academic execute 权限为 unknown；没有可执行 demo，因此未运行实例。未执行检查没有 checked_state_ref。",
+        "evidence": [{
+          "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e5",
+          "location": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/license/license-gate-batch-7p1gkxi9/job-0001/decision.json",
+          "summary": "本次读取到 decision=review、coverage_status=incomplete、data_1 academic execute=unknown。",
+          "basis": "observed",
+          "source_version": null
+        }],
+        "pending_checks": ["许可准入及构建完成后，用显式实例名执行有界 smoke test 并保存命令、输出和检查时状态。"]
+      }
+    }
+  ],
+  "readiness": [{
+    "sequence_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s",
+    "status": "not_ready",
+    "check_ids": ["source-1-runtime", "source-1-dependency", "source-1-entrypoint", "source-1-smoke_test"],
+    "reason": "当前 repo 缺少必需的 CMake 和可执行 osqp_demo，许可前置条件仍为 review，smoke test 未执行。环境清单、固定命令日志及终态整体 workspace 状态均未采集；其余能力仍有待查项。本结论仅针对当前 repo 的所选序列环境。"
+  }],
+  "changes": [],
+  "issues": [
+    {
+      "issue_id": "source-1-qdldl",
+      "inspection_issue_ids": ["reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:x1"],
+      "status": "open",
+      "description": "固定 QDLDL v0.1.8 本体、内容摘要和许可覆盖仍未核验，离线 builtin 构建条件未满足。",
+      "check_ids": ["source-1-dependency"],
+      "disposition": "本轮核对了源码 FetchContent 声明及 repo 内容；未获取或构建 QDLDL。license_gate 完成用途准入后，准备固定源码并验证离线配置及重建，方可关闭。",
+      "next_stage": "env_building_and_baseline_reproduction",
+      "evidence": [{
+        "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e6",
+        "location": "repos/source/algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20；本次 repo 文件查询",
+        "summary": "构建声明外部 QDLDL v0.1.8；当前 repo 未定位其本体源码。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "issue_id": "source-1-configuration",
+      "inspection_issue_ids": ["reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:x2"],
+      "status": "open",
+      "description": "CMake 在当前执行环境中不可用；实际后端、精度、整数宽度和目标生成配置尚未形成。",
+      "check_ids": ["source-1-dependency", "source-1-entrypoint"],
+      "disposition": "观察到 GCC 13.3.0，但 CMake 缺失。许可准入后须在授权环境中准备兼容 CMake、完成构建，并保存配置指纹与目标结果。",
+      "next_stage": "env_building_and_baseline_reproduction",
+      "evidence": [{
+        "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e7",
+        "location": "repos/source cwd：本次 cmake --version、gcc --version 查询",
+        "summary": "cmake 不存在于本次执行 PATH；GCC 版本为 13.3.0。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "issue_id": "source-1-demo",
+      "inspection_issue_ids": ["reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:inspect:x3"],
+      "status": "open",
+      "description": "当前 demo 未构建；原入口的无参数名称路径和缺少逐例结构化导出的问题仍未处理。",
+      "check_ids": ["source-1-entrypoint", "source-1-smoke_test"],
+      "disposition": "未运行或修改示例。获得执行准入和可用环境后须显式传入实例名核验入口；后续复现阶段须在 cleanup 前实现并检查真实字段采集。",
+      "next_stage": "reference_reproduction",
+      "evidence": [{
+        "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e8",
+        "location": "repos/source/examples/osqp_demo.c:64-82,186-203；本次 test -x build/out/osqp_demo",
+        "summary": "源码仅在 argc==2 时初始化名称，并调用 setup/solve/cleanup；当前指定 demo 路径不可执行。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "issue_id": "source-1-license-block",
+      "inspection_issue_ids": [],
+      "status": "open",
+      "description": "固定计划将许可准入列为构建与运行前置条件；现有决定仍为 review，内嵌数据执行权限未知，QDLDL 独立材料身份未覆盖。",
+      "check_ids": ["source-1-dependency", "source-1-smoke_test"],
+      "disposition": "本次仅作只读诊断，未取得 QDLDL、编译或执行六例。由 license_gate 核对 repo execute、data_1 academic execute 与 QDLDL 身份及用途，并给出可执行决定后再继续。",
+      "next_stage": "license_gate",
+      "evidence": [{
+        "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e9",
+        "location": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/license/license-gate-batch-7p1gkxi9/job-0001/decision.json",
+        "summary": "本次核对的固定决定为 review，材料覆盖 incomplete，data_1 academic execute 为 unknown。",
+        "basis": "observed",
+        "source_version": null
+      }]
+    },
+    {
+      "issue_id": "source-1-recording-gap",
+      "inspection_issue_ids": [],
+      "status": "open",
+      "description": "本次调用未提供实际命令收据、环境清单或终态整体 workspace 状态的采集接口。",
+      "check_ids": ["source-1-runtime", "source-1-dependency", "source-1-entrypoint", "source-1-smoke_test"],
+      "disposition": "execution_log_ref、environment 与 output_state_ref 如实为 null；本轮检查均无可绑定的检查时状态。stage/runtime 须在 writer 退出后采集终态，并在后续构建提供固定日志与环境记录。",
+      "next_stage": "env_building_and_baseline_reproduction",
+      "evidence": [{
+        "evidence_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:environment:1:build:e10",
+        "location": "runtime_context.stage_recording_boundary；输入 workspace_state_manifest.json 的 source 条目",
+        "summary": "调用材料说明未提供采集接口；输入状态亦标记当前 repo 无已核验环境清单。",
+        "basis": "declared",
+        "source_version": null
+      }]
+    }
+  ],
+  "summary": "固定身份及输入状态哈希已核对。许可准入仍为 review，CMake 缺失，QDLDL 与 osqp_demo 均未准备；本轮只完成只读诊断，所选序列的当前 repo 环境为 not_ready。原有 .gitignore 变更保留，论文目录未含文件；未形成可引用的环境、命令日志或终态状态。"
+}

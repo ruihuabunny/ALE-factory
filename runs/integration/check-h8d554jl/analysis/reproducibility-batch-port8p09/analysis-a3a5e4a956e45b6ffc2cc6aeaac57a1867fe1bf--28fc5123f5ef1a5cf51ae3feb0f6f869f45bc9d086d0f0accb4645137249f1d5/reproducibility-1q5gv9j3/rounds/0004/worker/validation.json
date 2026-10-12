@@ -1,0 +1,35 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": true,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": true,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+    }
+  ],
+  "resolved_feedback": {
+    "feedback-0006": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0007": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0008": "Referenced historical feedback was handed off to the validated current result."
+  },
+  "semantic_key": "8e9674da1f950e61220fb86dd2aa5c1294591c975630b478ab47e8b15b47d369",
+  "superseded_results": {
+    "plan-36230752da5349578d1a8db434ecb8bc:worker:0003": "revise: 吸收 worker:0003 的完整序列及共享定义；将已确认的 Figure 5/6 报告缺失归入 repair，同时保留未定图表口径的核验义务。保留原始 fail、reject、open 状态和已有合法 ID。"
+  }
+}

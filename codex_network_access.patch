@@ -1,0 +1,576 @@
+diff --git a/configs/baseline_reproduction.yaml b/configs/baseline_reproduction.yaml
+index afd3ef9..df1cf57 100644
+--- a/configs/baseline_reproduction.yaml
++++ b/configs/baseline_reproduction.yaml
+@@ -25,23 +25,28 @@ runtime:
+ 
+   # 延续当前 agent 默认的模型与角色 effort；每个角色可独立调整。
+   # 每次调用的 timeout 仍会受 workflow 剩余额度限制。
++  # network_access 控制 workspace-write 沙箱内命令联网，与 web_search 独立。
++  # 仅 build/worker 可开启；不改变 Stage 4 的实验约束或授权范围。
+   inspection:
+     timeout_s: 600
+     model: gpt-6-sol
+     reasoning_effort: high
+     web_search: live
++    network_access: false
+ 
+   build:
+     timeout_s: 600
+     model: gpt-6-sol
+     reasoning_effort: xhigh
+     web_search: live
++    network_access: true
+ 
+   router:
+     timeout_s: 300
+     model: gpt-6-sol
+     reasoning_effort: high
+     web_search: disabled
++    network_access: false
+ 
+   workers:
+     reproduce_milestone:
+@@ -49,26 +54,31 @@ runtime:
+       model: gpt-6-sol
+       reasoning_effort: xhigh
+       web_search: live
++      network_access: true
+     repair_milestone:
+       timeout_s: 2400
+       model: gpt-6-sol
+       reasoning_effort: xhigh
+       web_search: live
++      network_access: true
+     reproduce_sequence:
+       timeout_s: 3600
+       model: gpt-6-sol
+       reasoning_effort: max
+       web_search: live
++      network_access: true
+     repair_sequence:
+       timeout_s: 3600
+       model: gpt-6-sol
+       reasoning_effort: max
+       web_search: live
++      network_access: true
+ 
+   finalise:
+     timeout_s: 900
+     model: gpt-6-sol
+     reasoning_effort: xhigh
+     web_search: disabled     # 当前 finalise wrapper 明确要求只读、禁用搜索
++    network_access: false
+ 
+ # profile/codex_bin/env 使用现有默认值；凭据从调用环境读取，不写进 YAML。
+\ No newline at end of file
+diff --git a/src/agents/env_building_and_baseline_reproduction.py b/src/agents/env_building_and_baseline_reproduction.py
+index 7e4a7ef..45b0fe7 100644
+--- a/src/agents/env_building_and_baseline_reproduction.py
++++ b/src/agents/env_building_and_baseline_reproduction.py
+@@ -105,7 +105,7 @@ def _run_agent(
+     workspace_binding: Mapping[str, Any] | None, writable: bool,
+     workspace: str | Path, run_dir: str | Path, timeout_s: float,
+     model: str | None, reasoning_effort: ReasoningEffort | None,
+-    web_search: WebSearch, run_control: CodexRunControl | None,
++    web_search: WebSearch, network_access: bool, run_control: CodexRunControl | None,
+     profile: str | None, codex_bin: str, env: Mapping[str, str] | None,
+     output_check: Callable[[ResultT], None] | None,
+     repository_bindings: Sequence[Mapping[str, Any]] = (),
+@@ -185,6 +185,7 @@ def _run_agent(
+         prompt=prompt, schema_path=schema, workspace=runtime, run_dir=logs,
+         timeout_s=timeout_s, model=model, reasoning_effort=reasoning_effort,
+         sandbox="workspace-write" if writable else "read-only", web_search=web_search,
++        network_access=network_access,
+         skip_git_repo_check=True, output_validator=capture_output, run_control=run_control,
+         profile=profile, codex_bin=codex_bin, env=env,
+     )
+@@ -218,7 +219,7 @@ def _run_worker(
+     runtime_context: Mapping[str, Any], workspace: str | Path, run_dir: str | Path,
+     timeout_s: float, prompt_path: str | Path | None, schema_path: str | Path | None,
+     model: str | None, reasoning_effort: ReasoningEffort | None, web_search: WebSearch,
+-    run_control: CodexRunControl | None, profile: str | None, codex_bin: str,
++    network_access: bool, run_control: CodexRunControl | None, profile: str | None, codex_bin: str,
+     env: Mapping[str, str] | None,
+     output_check: Callable[[BaselineReproductionAttemptResult], None] | None,
+     read_document: DocumentReader | None = None,
+@@ -251,6 +252,7 @@ def _run_worker(
+         shared_writable_paths=shared_writable_paths,
+         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=check,
+     )
+@@ -262,7 +264,8 @@ def inspect_environment(
+     prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
+     model: str | None = "gpt-6-sol",
+     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["inspect_environment"],
+-    web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
++    web_search: WebSearch = "disabled", network_access: bool = False,
++    run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+     output_check: Callable[[EnvInspectionResult], None] | None = None,
+ ) -> EnvInspectionResult:
+@@ -286,6 +289,7 @@ def inspect_environment(
+         repository_bindings=[{"repository": repository}], selected_repositories=[repository],
+         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=output_check,
+     )
+@@ -297,7 +301,8 @@ def build_environment(
+     timeout_s: float, prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
+     model: str | None = "gpt-6-sol",
+     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["build_environment"],
+-    web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
++    web_search: WebSearch = "disabled", network_access: bool = False,
++    run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+     output_check: Callable[[EnvBuildResult], None] | None = None,
+     shared_writable_paths: Sequence[str] = (),
+@@ -328,6 +333,7 @@ def build_environment(
+         selected_repositories=[repository], shared_writable_paths=shared_writable_paths,
+         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=check,
+     )
+@@ -342,7 +348,8 @@ def reproduce_milestone(
+     prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
+     model: str | None = "gpt-6-sol",
+     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["reproduce_milestone"],
+-    web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
++    web_search: WebSearch = "disabled", network_access: bool = False,
++    run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
+     read_document: DocumentReader | None = None,
+@@ -366,6 +373,7 @@ def reproduce_milestone(
+         routing=routing, runtime_context=runtime_context, workspace=workspace, run_dir=run_dir,
+         timeout_s=timeout_s, prompt_path=prompt_path, schema_path=schema_path,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=output_check, read_document=read_document,
+         attempt_request_pointers=attempt_request_pointers,
+@@ -382,7 +390,8 @@ def repair_milestone(
+     prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
+     model: str | None = "gpt-6-sol",
+     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["repair_milestone"],
+-    web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
++    web_search: WebSearch = "disabled", network_access: bool = False,
++    run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
+     read_document: DocumentReader | None = None,
+@@ -406,6 +415,7 @@ def repair_milestone(
+         routing=routing, runtime_context=runtime_context, workspace=workspace, run_dir=run_dir,
+         timeout_s=timeout_s, prompt_path=prompt_path, schema_path=schema_path,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=output_check, read_document=read_document,
+         attempt_request_pointers=attempt_request_pointers,
+@@ -422,7 +432,8 @@ def reproduce_sequence(
+     prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
+     model: str | None = "gpt-6-sol",
+     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["reproduce_sequence"],
+-    web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
++    web_search: WebSearch = "disabled", network_access: bool = False,
++    run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
+     read_document: DocumentReader | None = None,
+@@ -446,6 +457,7 @@ def reproduce_sequence(
+         routing=routing, runtime_context=runtime_context, workspace=workspace, run_dir=run_dir,
+         timeout_s=timeout_s, prompt_path=prompt_path, schema_path=schema_path,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=output_check, read_document=read_document,
+         attempt_request_pointers=attempt_request_pointers,
+@@ -462,7 +474,8 @@ def repair_sequence(
+     prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
+     model: str | None = "gpt-6-sol",
+     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["repair_sequence"],
+-    web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
++    web_search: WebSearch = "disabled", network_access: bool = False,
++    run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+     output_check: Callable[[BaselineReproductionAttemptResult], None] | None = None,
+     read_document: DocumentReader | None = None,
+@@ -486,6 +499,7 @@ def repair_sequence(
+         routing=routing, runtime_context=runtime_context, workspace=workspace, run_dir=run_dir,
+         timeout_s=timeout_s, prompt_path=prompt_path, schema_path=schema_path,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=output_check, read_document=read_document,
+         attempt_request_pointers=attempt_request_pointers,
+@@ -501,7 +515,8 @@ def route_baseline_reproduction(
+     prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
+     model: str | None = "gpt-6-sol",
+     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["route"],
+-    web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
++    web_search: WebSearch = "disabled", network_access: bool = False,
++    run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+     output_check: Callable[[BaselineReproductionRoutingDecision], None] | None = None,
+     read_document: DocumentReader | None = None,
+@@ -534,6 +549,7 @@ def route_baseline_reproduction(
+         repository_bindings=[{"repository": repo} for repo in context["repositories"]],
+         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=check,
+     )
+@@ -548,7 +564,8 @@ def finalise_baseline_reproduction(
+     timeout_s: float, prompt_path: str | Path | None = None, schema_path: str | Path | None = None,
+     model: str | None = "gpt-6-sol",
+     reasoning_effort: ReasoningEffort | None = DEFAULT_AGENT_REASONING_EFFORT["finalise"],
+-    web_search: WebSearch = "disabled", run_control: CodexRunControl | None = None,
++    web_search: WebSearch = "disabled", network_access: bool = False,
++    run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+     output_check: Callable[[BaselineReproductionResult], None] | None = None,
+     read_document: DocumentReader | None = None,
+@@ -597,6 +614,7 @@ def finalise_baseline_reproduction(
+         repository_bindings=[{"repository": repo} for repo in context["repositories"]],
+         workspace=workspace, run_dir=run_dir, timeout_s=timeout_s,
+         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
++        network_access=network_access,
+         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+         output_check=check,
+     )
+diff --git a/src/config/baseline_options.py b/src/config/baseline_options.py
+index 05f7f40..81c3494 100644
+--- a/src/config/baseline_options.py
++++ b/src/config/baseline_options.py
+@@ -26,6 +26,7 @@ class BaselineCallArguments(TypedDict):
+     model: str | None
+     reasoning_effort: ReasoningEffort | None
+     web_search: WebSearch
++    network_access: bool
+     profile: str | None
+     codex_bin: str
+     env: dict[str, str] | None
+@@ -47,12 +48,14 @@ class EnvironmentAgentOptions:
+     profile: str | None = None
+     codex_bin: str = "codex"
+     env: Mapping[str, str] | None = field(default=None, repr=False)
++    network_access: bool = False
+ 
+     def arguments(self, role: str) -> BaselineCallArguments:
+         positive_timeout(self.timeout_s, "Agent timeout_s")
+         return BaselineCallArguments(timeout_s=self.timeout_s, model=self.model,
+             reasoning_effort=self.reasoning_effort or DEFAULT_AGENT_REASONING_EFFORT[role],
+             web_search=self.web_search, profile=self.profile, codex_bin=self.codex_bin,
++            network_access=self.network_access,
+             env=None if self.env is None else dict(self.env))
+ 
+ 
+@@ -66,6 +69,7 @@ class BaselineAgentOptions:
+     profile: str | None = None
+     codex_bin: str = "codex"
+     env: Mapping[str, str] | None = field(default=None, repr=False)
++    network_access: bool = False
+ 
+     def arguments(self, role: str, remaining_s: float) -> BaselineCallArguments:
+         positive_timeout(self.timeout_s, "Agent timeout_s")
+@@ -73,6 +77,7 @@ class BaselineAgentOptions:
+         return BaselineCallArguments(timeout_s=min(self.timeout_s, remaining_s), model=self.model,
+             reasoning_effort=self.reasoning_effort or DEFAULT_AGENT_REASONING_EFFORT[role],
+             web_search=self.web_search, profile=self.profile, codex_bin=self.codex_bin,
++            network_access=self.network_access,
+             env=None if self.env is None else dict(self.env))
+ 
+ 
+diff --git a/src/config/config_loader.py b/src/config/config_loader.py
+index 3240c8d..75ff6fe 100644
+--- a/src/config/config_loader.py
++++ b/src/config/config_loader.py
+@@ -421,6 +421,10 @@ def _validate_baseline_options(options: BaselineRunOptions) -> None:
+             raise ValueError(f"Invalid {name}.reasoning_effort.")
+         if agent.web_search not in {"disabled", "cached", "live"}:
+             raise ValueError(f"Invalid {name}.web_search.")
++        if not isinstance(agent.network_access, bool):
++            raise ValueError(f"{name}.network_access must be a boolean.")
++        if name in {"inspection", "router", "finalise"} and agent.network_access:
++            raise ValueError(f"{name}.network_access must be false (read-only sandbox).")
+         for field in ("model", "profile", "codex_bin"):
+             value = getattr(agent, field)
+             if value is None and field != "codex_bin":
+diff --git a/src/runtime/codex_runner.py b/src/runtime/codex_runner.py
+index eeb4437..3cf69b3 100644
+--- a/src/runtime/codex_runner.py
++++ b/src/runtime/codex_runner.py
+@@ -189,6 +189,7 @@ def run_codex(
+     reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "max",
+     sandbox: Literal["read-only", "workspace-write"] = "read-only",
+     web_search: Literal["disabled", "cached", "live"] = "disabled",
++    network_access: bool = False,
+     profile: str | None = None,
+     codex_bin: str = "codex",
+     env: Mapping[str, str] | None = None,
+@@ -208,6 +209,8 @@ def run_codex(
+     每次调用仍使用独立 attempt_dir、进程组及 stdout/stderr 文件。
+     writable_roots 只为 workspace-write 指定额外的独立工作目录，由调用方
+     绑定并校验业务归属；逐项转为 --add-dir，不扩大到这些目录的共同父目录。
++    network_access 控制 workspace-write 沙箱内命令的联网权限，与 web_search
++    独立；默认显式关闭，开启时必须使用 workspace-write，不改变文件写入范围。
+     """
+     if os.name != "posix":
+         raise NotImplementedError("This runner targets Linux/WSL; run it inside WSL.")
+@@ -219,6 +222,10 @@ def run_codex(
+         raise ValueError("sandbox must be read-only or workspace-write")
+     if web_search not in {"disabled", "cached", "live"}:
+         raise ValueError("web_search must be disabled, cached, or live")
++    if not isinstance(network_access, bool):
++        raise ValueError("network_access must be a boolean")
++    if network_access and sandbox != "workspace-write":
++        raise ValueError("network_access=True requires workspace-write sandbox")
+     if reasoning_effort not in {None, "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}:
+         raise ValueError("Unsupported reasoning_effort")
+     if writable_roots and sandbox != "workspace-write":
+@@ -287,6 +294,8 @@ def run_codex(
+         "-c", 'approval_policy="never"',
+         "-c", f"web_search={json.dumps(web_search)}",
+     ]
++    if sandbox == "workspace-write":
++        command.extend(["-c", f"sandbox_workspace_write.network_access={json.dumps(network_access)}"])
+     if model is not None:
+         command.extend(["--model", model])
+     if reasoning_effort is not None:
+@@ -310,6 +319,7 @@ def run_codex(
+         "command": command,
+         "requested_model": model,
+         "reasoning_effort": reasoning_effort,
++        "network_access": network_access,
+         "profile": profile,
+         "timeout_s": timeout_s,
+         "contract_validated": False,
+diff --git a/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py b/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
+index 6fae4be..fdad167 100644
+--- a/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
++++ b/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
+@@ -992,6 +992,7 @@ class _BaselineRun:
+                 runtime_context=self.runtime_context(history.resume), max_finalise_calls=calls,
+                 timeout_s=settings.timeout_s, remaining_time_s=max(0.0, self.deadline - time.monotonic()),
+                 model=settings.model, reasoning_effort=settings.reasoning_effort, run_control=self.control,
++                network_access=settings.network_access,
+                 profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env)
+         self.head = self.finalisation.registry_ref
+         self.events.append(self.finalisation.record_ref)
+diff --git a/src/stages/env_building_and_baseline_reproduction/finalise.py b/src/stages/env_building_and_baseline_reproduction/finalise.py
+index 05d2471..737110a 100644
+--- a/src/stages/env_building_and_baseline_reproduction/finalise.py
++++ b/src/stages/env_building_and_baseline_reproduction/finalise.py
+@@ -413,6 +413,7 @@ def finalise_baseline(
+     runtime_workspace: Path, runtime_context: Mapping[str, Any],
+     max_finalise_calls: int, timeout_s: float, remaining_time_s: float,
+     model: str | None = "gpt-6-sol", reasoning_effort: agents.ReasoningEffort | None = None,
++    network_access: bool = False,
+     run_control: CodexRunControl | None = None,
+     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+ ) -> BaselineFinalisationRun:
+@@ -427,6 +428,8 @@ is acquired here. A revision conflict is never automatically retried.
+ """
+     if type(max_finalise_calls) is not int or max_finalise_calls < 0:
+         raise ValueError("max_finalise_calls must be a nonnegative integer.")
++    if network_access is not False:
++        raise ValueError("Finalisation requires network_access=False (read-only sandbox).")
+     for name, value in (("timeout_s", timeout_s), ("remaining_time_s", remaining_time_s)):
+         if (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+                 or value < 0 or name == "timeout_s" and value == 0):
+@@ -536,7 +539,7 @@ is acquired here. A revision conflict is never automatically retried.
+                     runtime_context=runtime_context, workspace=runtime_workspace, run_dir=call_dir,
+                     timeout_s=min(timeout_s, remaining), model=model,
+                     reasoning_effort=reasoning_effort or agents.DEFAULT_AGENT_REASONING_EFFORT["finalise"],
+-                    run_control=child, profile=profile, codex_bin=codex_bin, env=env,
++                    network_access=network_access, run_control=child, profile=profile, codex_bin=codex_bin, env=env,
+                     read_document=reader, workspaces=inputs.workspaces,
+                     attempt_request_pointers=inputs.pointers, output_check=make_baseline_final_output_check(validate))
+                 child.raise_if_cancelled()
+diff --git a/tests/test_network_access.py b/tests/test_network_access.py
+new file mode 100644
+index 0000000..b2bb325
+--- /dev/null
++++ b/tests/test_network_access.py
+@@ -0,0 +1,173 @@
++"""Network option regression checks; no real Codex/API/network calls.
++
++Run from the repository root:
++    python -m unittest discover -s tests -p test_network_access.py -v
++"""
++from contextlib import ExitStack
++from copy import deepcopy
++import json
++from pathlib import Path
++import sys
++import tempfile
++import unittest
++from unittest.mock import patch
++
++from src.agents import env_building_and_baseline_reproduction as agents
++from src.config.baseline_options import EnvironmentAgentOptions, WORKER_ACTIONS
++from src.config.config_loader import (
++    baseline_runtime_snapshot, load_baseline_reproduction_config,
++    read_config_mapping, resolve_baseline_runtime,
++)
++from src.runtime.codex_runner import run_codex
++
++
++ROOT = Path(__file__).resolve().parents[1]
++CONFIG = ROOT / "configs/baseline_reproduction.yaml"
++
++
++class NetworkAccessTests(unittest.TestCase):
++    def setUp(self):
++        self.temp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.temp.cleanup)
++        self.root = Path(self.temp.name)
++        self.workspace = self.root / "workspace"
++        self.workspace.mkdir()
++        self.logs = self.root / "logs"
++        self.schema = self.root / "schema.json"
++        self.schema.write_text('{"type":"object","properties":{}}')
++        # A real subprocess records argv, consumes stdin and emits a valid turn.
++        self.cli = self.root / "fake-codex"
++        self.cli.write_text(
++            f"#!{sys.executable}\n"
++            "import json, pathlib, sys\n"
++            "args = sys.argv[1:]\n"
++            "sys.stdin.read()\n"
++            "out = pathlib.Path(args[args.index('--output-last-message') + 1])\n"
++            "out.write_text(json.dumps({'argv': args}))\n"
++            "print(json.dumps({'type': 'turn.completed'}))\n"
++        )
++        self.cli.chmod(0o700)
++
++    def run_cli(self, **overrides):
++        kwargs = dict(prompt="test", schema_path=self.schema, workspace=self.workspace,
++                      run_dir=self.logs, timeout_s=5, codex_bin=str(self.cli),
++                      model=None, reasoning_effort=None)
++        kwargs.update(overrides)
++        result = run_codex(**kwargs)
++        return (json.loads(result.read_text())["argv"],
++                json.loads((result.parent / "run.json").read_text()))
++
++    def assert_network_flag(self, argv, enabled):
++        overrides = [argv[i + 1] for i, arg in enumerate(argv[:-1]) if arg == "-c"]
++        network = [arg for arg in overrides if arg.startswith("sandbox_workspace_write.network_access=")]
++        self.assertEqual(network, [f"sandbox_workspace_write.network_access={json.dumps(enabled)}"])
++        self.assertEqual(argv[-1], "-")
++        self.assertIn('approval_policy="never"', overrides)
++
++    def test_runner_network_and_search_are_independent(self):
++        for enabled in (False, True):
++            for search in ("disabled", "cached", "live"):
++                with self.subTest(network=enabled, search=search):
++                    argv, receipt = self.run_cli(sandbox="workspace-write",
++                        network_access=enabled, web_search=search, profile="test-profile")
++                    self.assert_network_flag(argv, enabled)
++                    self.assertIn(f'web_search="{search}"', argv)
++                    self.assertEqual(argv[argv.index("--sandbox") + 1], "workspace-write")
++                    self.assertIs(receipt["network_access"], enabled)
++                    self.assertEqual(receipt["status"], "completed")
++
++    def test_runner_default_and_read_only(self):
++        argv, receipt = self.run_cli(sandbox="workspace-write")
++        self.assert_network_flag(argv, False)
++        argv, receipt = self.run_cli()
++        self.assertIs(receipt["network_access"], False)
++        self.assertEqual(argv[argv.index("--sandbox") + 1], "read-only")
++        self.assertFalse(any("sandbox_workspace_write.network_access" in arg for arg in argv))
++
++    def test_runner_rejects_invalid_options_before_process_launch(self):
++        with patch("src.runtime.codex_runner.subprocess.Popen") as launch:
++            for value in ("false", "true", None, 0, 1):
++                with self.subTest(value=value), self.assertRaisesRegex(ValueError, "boolean"):
++                    self.run_cli(sandbox="workspace-write", network_access=value)
++            with self.assertRaisesRegex(ValueError, "requires workspace-write"):
++                self.run_cli(network_access=True)
++            launch.assert_not_called()
++
++    def test_config_defaults_overrides_and_snapshot(self):
++        original = read_config_mapping(CONFIG)["runtime"]
++        legacy = deepcopy(original)
++        for role in ("inspection", "build", "router", "finalise"):
++            legacy[role].pop("network_access")
++        for settings in legacy["workers"].values():
++            settings.pop("network_access")
++        resolved = resolve_baseline_runtime(legacy)
++        self.assertIs(resolved.build.network_access, False)
++        self.assertTrue(all(not value.network_access for value in resolved.workers.values()))
++        resolved = load_baseline_reproduction_config(CONFIG)
++        snapshot = baseline_runtime_snapshot(resolved)["agents"]
++        for role in ("inspection", "router", "finalise"):
++            self.assertIs(snapshot[role]["network_access"], False)
++        self.assertIs(snapshot["build"]["network_access"], True)
++        for settings in snapshot["workers"].values():
++            self.assertIs(settings["network_access"], True)
++        overridden = load_baseline_reproduction_config(CONFIG, runtime_overrides={
++            "build": {"network_access": False},
++            "workers": {"repair_sequence": {"network_access": False}},
++        })
++        self.assertIs(overridden.build.arguments("build_environment")["network_access"], False)
++        self.assertIs(overridden.workers["repair_sequence"].arguments("repair_sequence", 10)["network_access"], False)
++        self.assertIs(overridden.workers["reproduce_sequence"].network_access, True)
++        # EnvironmentAgentOptions predates keyword-only role options.
++        positional = EnvironmentAgentOptions(5, None, None, "live", "profile", "codex", {"KEY": "value"})
++        self.assertEqual(positional.profile, "profile")
++        self.assertEqual(positional.env, {"KEY": "value"})
++        self.assertIs(positional.network_access, False)
++
++    def test_config_rejects_non_boolean_and_read_only_enablement(self):
++        for value in ("false", "true", None, 0, 1):
++            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "boolean"):
++                load_baseline_reproduction_config(CONFIG, runtime_overrides={"build": {"network_access": value}})
++        for role in ("inspection", "router", "finalise"):
++            with self.subTest(role=role), self.assertRaisesRegex(ValueError, "read-only"):
++                load_baseline_reproduction_config(CONFIG, runtime_overrides={role: {"network_access": True}})
++
++    def test_config_to_all_writable_agents_to_real_runner(self):
++        # Isolate unrelated business validation; execute real option conversion,
++        # public adapters, prompt assembly, runner and subprocess argv handling.
++        repo = {key: "test" for key in agents.WorkspaceRepositoryRef.model_fields}
++        fixed = {"sequence_ids": ["seq"], "reference_criteria_refs": {"seq": []}}
++        context = {"repositories": [repo], "sequence_repository_bindings": [
++            {"sequence_id": "seq", "repositories": [repo]}]}
++        history = {"resume": {"workspace": {"repositories": [repo]}}}
++        inspection = {"scope": repo}
++        build_task = {"workspace": {"repositories": [repo]}}
++        worker_task = {"sequence_ids": ["seq"]}
++        with ExitStack() as stack:
++            stack.enter_context(patch.object(agents, "validate_call_files", return_value=(
++                self.workspace, self.logs, {}, self.root, "Instructions", self.schema)))
++            stack.enter_context(patch.object(agents, "make_output_validator", return_value=json.loads))
++            stack.enter_context(patch.object(agents, "prepare_build_call", return_value=(build_task, inspection, {})))
++            stack.enter_context(patch.object(agents, "prepare_worker_call", return_value=(
++                fixed, context, {}, history, worker_task, None, {})))
++            stack.enter_context(patch.object(agents, "make_build_output_check", return_value=None))
++            stack.enter_context(patch.object(agents, "make_reproduction_output_check", return_value=None))
++            for enabled in (False, True):
++                options = load_baseline_reproduction_config(CONFIG, runtime_overrides={
++                    "build": {"network_access": enabled, "codex_bin": str(self.cli), "web_search": "disabled"},
++                    "workers": {role: {"network_access": enabled, "codex_bin": str(self.cli),
++                                       "web_search": "disabled"} for role in WORKER_ACTIONS},
++                })
++                common = dict(runtime_context={}, workspace=self.workspace, run_dir=self.logs)
++                result = agents.build_environment(inspection_result={}, request={}, **common,
++                    **options.build.arguments("build_environment"))
++                self.assert_network_flag(result["argv"], enabled)
++                for role in WORKER_ACTIONS:
++                    with self.subTest(network=enabled, role=role):
++                        result = getattr(agents, role)(stage_input={}, reproduction_context={},
++                            env_build_result={}, history_context={}, request={}, **common,
++                            **options.workers[role].arguments(role, 5))
++                        self.assert_network_flag(result["argv"], enabled)
++
++
++if __name__ == "__main__":
++    unittest.main()

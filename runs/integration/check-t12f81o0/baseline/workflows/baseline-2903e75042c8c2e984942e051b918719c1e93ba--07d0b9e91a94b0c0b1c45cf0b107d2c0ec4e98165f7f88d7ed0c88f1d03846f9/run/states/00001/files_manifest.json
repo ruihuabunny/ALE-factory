@@ -1,0 +1,652 @@
+{
+  "schema_version": "0.2",
+  "root_path": ".",
+  "entries": [
+    {
+      "path": "repos",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.ale-papers",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.ale-papers/e950965d9c548eda70241917e3cc0948728cb843c8e059c1441e3d8c48ae0c9c",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.ale-papers/e950965d9c548eda70241917e3cc0948728cb843c8e059c1441e3d8c48ae0c9c/paper_1-3920787c36a009a325c4a2f50d303d69805b71375c340e25494dde49169b7648",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.github",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/.github/workflows",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/_common",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/_common/lin_sys",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/_common/lin_sys/qdldl",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/_common/lin_sys/qdldl/amd",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/_common/lin_sys/qdldl/amd/include",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/_common/lin_sys/qdldl/amd/src",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/builtin",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/cuda",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/cuda/include",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/cuda/lin_sys",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/cuda/lin_sys/indirect",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/cuda/src",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/mkl",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/mkl/lin_sys",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/mkl/lin_sys/direct",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/algebra/mkl/lin_sys/indirect",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/configure",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/configure/cmake",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/_static",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/_static/css",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/_static/img",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/_templates",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/advanced",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/backends",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/citing",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/codegen",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/contributing",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/examples",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/get_started",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/interfaces",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/notebooks",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/parsers",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/docs/solver",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/examples",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/examples/problems",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/include",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/include/private",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/include/public",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_data",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_includes",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_layouts",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_pages",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_posts",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_sass",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_sass/bootstrap",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_sass/bootstrap/mixins",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_sass/bootstrap/utilities",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/_sass/osqp",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/assets",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/assets/css",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/assets/images",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/assets/images/benchmarks",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/assets/images/credits",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/site/assets/images/users",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/src",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/CMakeInstallTests",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/basic_lp",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/basic_qp",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/basic_qp2",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/codegen",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/codegen/compilation_test",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/codegen/matrix",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/codegen/vector",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/csc_api",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/custom_memory",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/custom_printing",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/demo",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/derivative_adjoint",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/large_qp",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/lin_alg",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/lin_alg/testcases",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/lin_alg/testcases/cuda",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/no_active_set",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/non_cvx",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/primal_dual_infeasibility",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/primal_infeasibility",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/settings",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/solve_linsys",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/unconstrained",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/update_matrices",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    },
+    {
+      "path": "repos/source/tests/utils",
+      "kind": "directory",
+      "content_ref": null,
+      "mode": 493,
+      "symlink_target": null
+    }
+  ],
+  "omitted_paths": {},
+  "capture_gaps": []
+}

@@ -1,0 +1,109 @@
+{
+  "accepted": false,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "protocol_input_timing",
+        "path": "plan.sequences[0].milestones[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.sequences[0].milestones[0]: Protocol inputs are unavailable when the step starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "acceptance_timing",
+        "path": "plan.sequences[0].milestones[1]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.sequences[0].milestones[1]: Acceptance needs a later or foreign artifact."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "precondition_timing",
+        "path": "plan.sequences[0].milestones[2]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.sequences[0].milestones[2]: Precondition needs an unavailable future artifact."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "acceptance_timing",
+        "path": "plan.sequences[0].milestones[2]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.sequences[0].milestones[2]: Acceptance needs a later or foreign artifact."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "precondition_timing",
+        "path": "plan.sequences[0].milestones[3]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.sequences[0].milestones[3]: Precondition needs an unavailable future artifact."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "acceptance_timing",
+        "path": "plan.sequences[0].milestones[3]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.sequences[0].milestones[3]: Acceptance needs a later or foreign artifact."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "missing_source",
+        "path": "plan.artifacts[3]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.artifacts[3]: Provided artifact has no source locator."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[8]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[8]: In-plan actions need a resolving milestone; use handoff for another stage."
+    }
+  ],
+  "resolved_feedback": {},
+  "semantic_key": null,
+  "superseded_results": {}
+}

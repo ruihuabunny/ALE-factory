@@ -1,0 +1,17 @@
+{
+  "status": "running",
+  "started_at": "2026-10-12T15:39:30.039194+00:00",
+  "check_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0",
+  "errors": [],
+  "incomplete": [],
+  "baseline_checks": [],
+  "elapsed_seconds": 0.03929606299789157,
+  "integration_config_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/integration_config.json",
+    "sha256": "9f50fab015fe26de061cc9df4f4250f97d6344b16a6356110bb714333b704d76"
+  },
+  "discovery_run": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/discovery/run.json",
+  "empty_workflow_manifests": [],
+  "license_batch": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/license/license-gate-batch-7p1gkxi9/batch.json",
+  "triage_batch": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/batch.json"
+}
