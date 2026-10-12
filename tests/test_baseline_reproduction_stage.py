@@ -169,6 +169,26 @@ class StageLoopTests(unittest.TestCase):
         self.assertEqual(final.result.output_state_ref, self.stage_run.records[-1].output_state_ref)
         self.assertEqual(len(registry.read_attempt_history(final.registry_ref, read_document=self.stage_run.read)[1]), 2)
 
+    def test_router_worker_authorization_matches_selected_sequence_dispatch(self):
+        self.stage_run.loop()
+        self.assertEqual(len(self.stage_run.records), 2)
+        for call in self.seen:
+            self.assertEqual(call["runtime_context"]["stage_workspace_access"]["write_repo_ids"], [])
+            auth = call["request"]["authorizations"]
+            self.assertEqual(auth["scope"], "stage_dispatched_workers")
+            self.assertEqual(auth["workspace_id"], self.f.ws["workspace_id"])
+            self.assertEqual(auth["workspace_ref"], self.f.ws["workspace_ref"])
+            self.assertEqual(auth["sequence_ids"], self.f.fixed["sequence_ids"])
+            self.assertEqual(auth["sandbox"], "workspace-write")
+            self.assertEqual(auth["shared_writable_paths"], [])
+            self.assertEqual(auth["repo_catalog"], self.f.repos)
+            binding = next(row for row in auth["sequence_repository_bindings"] if row["sequence_id"] == "t")
+            advertised_writers = sorted(repo["repo_id"] for repo in binding["repositories"])
+            for record in self.stage_run.records:
+                saved = json.loads(self.stage_run.read(record.input_ref))
+                self.assertEqual(saved["worker_request"]["sequence_ids"], ["t"])
+                self.assertEqual(saved["access"]["write_repo_ids"], advertised_writers)
+
     def test_rejected_parseable_output_reaches_next_history_without_becoming_valid(self):
         def rejected(**kw):
             value = self.candidate(kw)

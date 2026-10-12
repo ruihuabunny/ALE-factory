@@ -509,7 +509,29 @@ class _BaselineRun:
         request = dict(request_id=f"{self.fixed['reproduction_id']}:route:{self.routers}", history_context_ref=history_ref,
             allowed_actions=[*WORKER_ACTIONS, "finalise", "stop"], stage_control=history.loop,
             finalisation_conditions={"partial_results_allowed": True, "unchanged_acceptance_required": True},
-            authorizations={"repo_catalog": self.context.repositories, "shared_writable_paths": []},
+            authorizations={
+                "scope": "stage_dispatched_workers",
+                "workspace_id": workspace.workspace_id,
+                "workspace_ref": workspace.workspace_ref,
+                "sequence_ids": self.fixed["sequence_ids"],
+                "repo_catalog": self.context.repositories,
+                "sequence_repository_bindings": [binding for binding in self.context.sequence_repository_bindings
+                    if binding.sequence_id in self.fixed["sequence_ids"]],
+                "sandbox": "workspace-write",
+                "operations": ["execute_fixed_plan", "bounded_local_repair", "verify_results"],
+                "shared_writable_paths": [],
+                "write_scope_rule": (
+                    "On worker dispatch, stage grants write access only to repositories bound to the "
+                    "selected sequence_ids, including their per-repository environments. Other repositories "
+                    "and source snapshots remain read-only; the workspace root is not a writable output location. "
+                    "An empty shared_writable_paths list does not remove selected-repository write access."
+                ),
+                "dispatch_conditions": (
+                    "These are future worker permissions, not the current router lock/sandbox. Stage rechecks "
+                    "budget, loop, actual resume and repository locks before dispatch. Fixed execution constraints "
+                    "still apply; this does not assert that dependencies, network, data or licenses are available."
+                ),
+            },
             previous_routing_error_ref=self.last_router_error)
         prepared = prepare_routing_call(self.fixed, self.context, build, history, request,
             read_document=self.read, attempt_request_pointers=self.request_pointers)

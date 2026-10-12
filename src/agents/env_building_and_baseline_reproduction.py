@@ -121,14 +121,23 @@ def _run_agent(
     )
 
     bindings = _json_value(expected_bindings)
-    inputs = [*sections, ("runtime_context", access), ("adapter_execution_context", {
+    is_router = output_model is BaselineReproductionRoutingDecision
+    runtime_section = "router_runtime_context" if is_router else "runtime_context"
+    execution_section = "router_execution_context" if is_router else "adapter_execution_context"
+    inputs = [*sections, (runtime_section, access), (execution_section, {
         "runtime_workspace": str(runtime), "snapshot_root": str(source),
         "workspace_binding": workspace_binding,
         "repository_bindings": repository_bindings,
         "selected_repositories": selected_repositories,
         "writable_roots": access.get("writable_roots", []),
         "sandbox": "workspace-write" if writable else "read-only",
-        "write_scope_note": "writable_roots 是本次允许写入的目录；CLI sandbox 覆盖共享 workspace，不能据此扩大写入范围。",
+        "write_scope_note": (
+            "本节及 router_runtime_context 仅描述当前 router 调用；read-only、空 writable_roots、"
+            "空 stage_workspace_access.write_repo_ids 和 selected_repositories=null 不限制后续 worker。"
+            "worker 授权以 routing_request.authorizations 为准，实际分发由 stage 重新核验。"
+            if is_router else
+            "writable_roots 是本次允许写入的目录；CLI sandbox 覆盖共享 workspace，不能据此扩大写入范围。"
+        ),
         "codex_timeout_s": timeout_s,
         "note": "timeout 是本次 CLI 调用上限，不是新的实验预算；使用 stage/runtime 的真实预算。",
     }), ("fixed_output_bindings", bindings)]
@@ -142,16 +151,24 @@ def _run_agent(
         "固定绑定字段原样回显；不得编造 hash、ID、运行、工作区或状态记录。"
         "接口未提供时如实保留缺口；不假定存在记录工具。\n"
     )
-    prompt += (
-        "仅在 adapter_execution_context.writable_roots 允许的目录内写入；"
-        "共享 workspace 根及未选 repo 不因此获得写入授权。源码 snapshot、固定历史和来源只读。"
-        "不 fork/push、不改写远端或历史；真实记录和预算仍由 stage/runtime 管理。\n"
-        if writable else
-        "本次为只读调用，不安装依赖、不执行目标代码、不修改或恢复工作区。"
-        "不得把只读 runtime 目录当作已准备好的实验工作区。\n"
-    )
-    if output_model is BaselineReproductionRoutingDecision:
-        prompt += "router 只依据内联材料选择动作，不运行工具、不自动调用 worker/finaliser。\n"
+    if is_router:
+        prompt += (
+            "本次 router 调用只读，只依据内联材料选择动作，不运行工具、不安装依赖、不执行目标代码、"
+            "不修改或恢复工作区、不自动调用 worker/finaliser。"
+            "router_execution_context/router_runtime_context 的限制仅适用于 router 自身，"
+            "不表示已绑定 workspace 不可写、未准备，也不撤销 routing_request.authorizations 中的 worker 授权。"
+            "判断下一步按 worker 的授权、实际 resume、固定 DAG 与 stage 预算/控制事实；"
+            "局部节点受阻时先检查其他获准的准备、修复、核验或独立节点，不能仅据局部阻塞 stop/blocked。\n"
+        )
+    else:
+        prompt += (
+            "仅在 adapter_execution_context.writable_roots 允许的目录内写入；"
+            "共享 workspace 根及未选 repo 不因此获得写入授权。源码 snapshot、固定历史和来源只读。"
+            "不 fork/push、不改写远端或历史；真实记录和预算仍由 stage/runtime 管理。\n"
+            if writable else
+            "本次为只读调用，不安装依赖、不执行目标代码、不修改或恢复工作区。"
+            "不得把只读 runtime 目录当作已准备好的实验工作区。\n"
+        )
 
     validate_output = make_output_validator(output_model, bindings, output_check=output_check)
     parsed: list[ResultT] = []
@@ -493,10 +510,14 @@ def route_baseline_reproduction(
     """Return one routing candidate; never dispatch a worker or finaliser.
 
     request requires request_id, history_context_ref and allowed_actions (including
-    stop). Supply the currently assignable object catalog, authorizations,
+    stop). Supply the currently assignable object catalog, explicit worker authorizations,
     stage_control and finalisation_conditions as additional keys. Changes to any
     input require a new stage-bound request. The full semantic validator must
     check action/selection combinations and dispatch eligibility before execution.
+    Prompt sections router_runtime_context/router_execution_context describe only
+    this read-only router call; request.authorizations describes future workers.
+    The adapter preserves caller authorization facts and never derives worker
+    write permission from a repo catalog, allowed_actions or the router sandbox.
     """
     fixed, context, build, history, task, expected = prepare_routing_call(
         stage_input, reproduction_context, env_build_result, history_context, request,

@@ -24,6 +24,21 @@ artifact 的 `repository_ids/captured_state_ref` 保留生产来源，`artifact_
 
 router 始终只读，不安装、执行、恢复或派发 worker，不给任务增加未登记 repo 或整个 workspace 的写入授权。worker 的允许写入目录由其固定 repo 选择和 stage 明确授予的共享路径决定；路由文字、完整目录和 CLI sandbox 范围均不能扩大授权。
 
+## router 本轮权限与 worker 执行授权
+
+以下两层输入分别解释，不能互相代替：
+
+| 输入 | 适用范围 |
+| --- | --- |
+| `router_execution_context`、`router_runtime_context` | 当前 router 调用的 sandbox、目录和实际锁/访问事实；只允许依据内联材料作路由决定 |
+| `routing_request.authorizations` | stage 提供的后续 worker 授权；结合固定 stage 范围、`allowed_actions`、实际 resume 和预算/控制事实判断能否分配任务 |
+
+router 的 `sandbox=read-only`、`writable_roots=[]`、`stage_workspace_access.write_repo_ids=[]` 只表示 router 本轮不写入。`selected_repositories=null` 表示 router 尚未选择 worker 范围；这些值不表示 worker 无写权限，也不表示已绑定 workspace 不存在、不可写或未准备。
+
+stage 输入中的 `authorizations.scope=stage_dispatched_workers` 明确区分上述角色。其 `sequence_ids` 和 `sequence_repository_bindings` 描述可选序列及对应 repo；选择后 stage 才为 worker 获取相应 repo 的写访问，并使用 worker 的 workspace-write sandbox。`operations` 允许固定计划执行、有界局部修复和核验，始终受固定执行约束限制。`shared_writable_paths=[]` 只表示没有额外共享可写路径，不撤销已选 repo 内的写权限；完整 `repo_catalog` 也不授权一次修改所有 repo。
+
+worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、数据或许可已经可用。stage 会在实际分发前重新核对预算、状态与锁。授权缺失或冲突时指出具体缺口，不从 `allowed_actions`、repo 目录、路径存在或 sandbox 名称自行推导新的权限；也不把 router 本轮的只读限制移植给 worker。
+
 ## 调用材料与请求绑定
 
 调用方追加以下真实材料。这是 prompt 拼接约定，不冒称已有新的 stage 输入模型。
@@ -31,7 +46,8 @@ router 始终只读，不安装、执行、恢复或派发 worker，不给任务
 | 材料 | 必要内容 |
 | --- | --- |
 | 固定 stage 输入与 context | `stage_input_id`、`reproduction_id`、`context_ref` 及完整 `ReproductionContext`；固定参考判据映射、选定范围、授权路径、工具与执行约束 |
-| 本次路由请求 | `request_id`、固定 `history_context_ref`、`allowed_actions`；当前可分配的 sequence/milestone 目录及相应授权 |
+| 本次路由请求 | `request_id`、固定 `history_context_ref`、`allowed_actions`；当前可分配的 sequence/milestone 目录及 `authorizations` 中的 worker 授权 |
+| router 本轮上下文 | `router_execution_context`、`router_runtime_context`；仅描述本轮只读调用，不作为 worker 的权限上限 |
 | `EnvBuildResult` / `WorkflowEnvBuildResult` | 固定初始环境；workflow 包含完整 repo 目录、`sequence_repository_bindings`、独立 builds 和逐范围 readiness |
 | `BaselineReproductionHistoryContext` | latest 与本版诊断、可选历史正文/引用、resume、artifact_bindings、repair_targets、预算和 loop 事实 |
 | stage 当前控制事实 | 是否停止 worker 循环及其原因、状态/预算是否需要 reconcile、已满足的目标、尚未闭合义务、完整账本计算的无进展/重复计数 |
@@ -39,7 +55,7 @@ router 始终只读，不安装、执行、恢复或派发 worker，不给任务
 
 首次运行也可以传入 latest=null 的初始 history；它仍需要完整身份、实际 resume、确认过的预算和固定引用。`request_id` 绑定本次完整路由输入；历史、状态、诊断、控制或预算变化后须重新绑定，不以同一个 ID 表示不同输入。原样回显 `stage_input_id/reproduction_id/request_id/context_ref/history_context_ref`，不分配 worker 的 `input_id/attempt_id/attempt_index`。
 
-必需身份、固定范围或允许动作缺失/矛盾，由 adapter 在调用前拦截。身份有效但材料不足时，可以输出有具体缺口的 stop，不能编造对象、剩余额度或一个正常执行请求。材料正文不足以判断时只使用明确事实，指出需要补齐什么；单独的摘要、路径或 pass 标签不等于已取得执行证据。
+必需身份、固定范围或允许动作缺失/矛盾，由 adapter 在调用前拦截。身份有效但材料不足时，先判断缺口影响哪些候选任务；只有没有其他可授权推进的任务时，才以具体缺口 stop/blocked。不能编造对象、剩余额度或一个正常执行请求。材料正文不足以判断时只使用明确事实，指出需要补齐什么；单独的摘要、路径或 pass 标签不等于已取得执行证据。
 
 `ReproductionContext` 使用 0.3 版输入约定：`workflow` 固定 `workflow_id/definition_ref/paper_ids`；`repositories` 保留完整的 `repo_id/repo_path/paper_ids/source_id/commit_sha/snapshot_ref` 目录，`sequence_repository_bindings` 指定每条 sequence 必需的全部 repo，辅助 repo 的 `paper_ids=[]` 仍须保留。`source` 追溯上游分析报告及其原始源码来源，`source.report_ref/plan_id` 绑定计划，不能用 source 的单个来源三元组代替 workflow 的 repo 目录。不同仓库或报告里的相同局部 ID 不能互换。plan 内各类定义分别解析，milestone 按 `(sequence_id, milestone_id)` 解析；论文组件按 schema 中完整的 `component_refs` 解析，保留 paper_id 及组件定位。一个 workflow 可有多篇论文，共享对象保留多个来源，不默认使用第一篇论文。对象的 `evidence_refs` 指向 `reference_evidence`，保持证据归属。
 
@@ -67,6 +83,19 @@ router 始终只读，不安装、执行、恢复或派发 worker，不给任务
 - 计划本身不完整、无法在固定 DAG 下执行，记录具体输入/规格阻塞。worker 修复实现和执行，不重规划原 sequence；不能通过路由授权删除验收条件或调整目标。
 
 纯报告修订无法定位 milestone 时，可在受影响的已选 sequence 范围内使用 repair_sequence，并明确只修结果表达；工作区恢复若已由 stage 授权给 worker，应绑定其影响范围和实际恢复/核对任务。全局身份冲突、未确认预算、未结束的旧写入进程等应由 stage reconcile，不能随意塞给某个 milestone。
+
+## 局部阻塞与剩余可推进任务
+
+先服从 stage 的预算、取消、loop 和全局 reconcile 事实；存在这类硬停止条件时，不通过换节点继续分发。其余情况下，某个节点、repo、检查或最终验收受阻，不自动等于所有 worker 都不能推进。选择 `stop_reason=blocked` 前，按以下顺序核对固定授权范围：
+
+1. 定位具体缺口及其影响范围：对应哪些 sequence/milestone、repo、依赖、产物或关闭条件。联合读取 issue 的 `blocked_milestone_refs` 与 `resolving_milestone_refs`、实际 DAG 和当前材料；阻止消费/验收的条件不必然阻止用于消除该条件的修复节点。
+2. 检查未受该缺口影响且前置条件已满足的节点，包括同序列的其他分支、其他已选 sequence，以及计划内的准备、修复、局部核验或有具体诊断的报告修订。不得跳过固定依赖、删除验收条件、扩大授权范围或编造新节点。
+3. 区分下一步操作所需条件与最终验收所需条件。只要授权内的有界工作能产生可核验进展，就可分配最小合理 worker 范围；instructions 明确本轮可完成部分、仍受阻的部分及需保留的检查，expected_progress 不承诺全部问题关闭。不能把“本轮无法完成整个序列”当作“不值得执行任何节点”。
+4. 有可推进项时选择相应 worker，并保留其余阻塞；没有可推进项才 stop/blocked。reason 简述关键缺口、影响范围，以及准备/修复/独立节点为何也无法继续，不仅复述某个 blocked 标签，不输出长篇推理或新增输出字段。
+
+例如，求解节点缺外部 SDK、许可或目标数据时，不能冒充运行成功；若固定 DAG 与授权允许独立的源码修复、离线报告准备或输入核验，应先推进这些工作。反之，若这些操作本身也依赖缺失条件，仍应保留阻塞，不能凭这个例子跳过前置条件。已有明确源码差异可进行有界修复，不需要先成功运行完整基准；实际运行和最终验收继续如实 pending/unknown。
+
+`planning_coverage=unknown`、`planning_pending_checks`、`deferred_items`、某 repo 的 readiness/环境缺口或本版诊断，均需按具体内容和作用范围解释。`blocks_execution` 标记须结合它实际阻塞的对象和条件判断；不能从一个局部标记推导所有准备、修复和独立任务不可分发，也不能忽略确实覆盖全部候选的阻塞。未来需要由 worker 产生的结果、日志或检查证据是执行义务，不要求在首次分发前全部存在。根级身份/状态冲突、未知账本或尚未退出的 writer 仍属于 stage reconcile。
 
 ## 目标、历史和真实接续状态
 
@@ -116,7 +145,7 @@ worker 的 `instructions` 必须明确：本次实际对象、当前事实或具
 - `target_reached`：stage 已提供当前固定目标的充分证据与确认，剩余完整义务仍如实进入最终结果；不能仅以 contract valid、运行 completed 或局部 pass 判定。
 - `budget_exhausted`：固定剩余额度不允许继续模型工作；不默认还能调用 finalise。
 - `no_progress` / `repeated_attempts`：按 stage 已计算的实际停止事实说明。
-- `blocked`：需要当前授权/材料之外的动作或输入，说明具体缺口。
+- `blocked`：已检查当前获准的准备、修复、核验和独立节点，均无法取得可核验进展，必须等待授权/材料之外的动作或输入；reason 说明缺口、影响范围和其他候选也不能继续的依据。router 自身只读、单个节点阻塞、最终验收暂不可做或尚未产生未来执行证据，均不足以单独支持全局 blocked。
 - `reconcile`：先由 stage 核对状态、账本或输入一致性，不分发 worker。
 - `cancelled`：已有调用方/runtime 取消事实，不自行推断取消。
 
