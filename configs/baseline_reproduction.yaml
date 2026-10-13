@@ -8,6 +8,17 @@
 # 此处是 agent/stage 运行预算。实验的 CPU、内存、磁盘和时间约束继承
 # Stage 4 的 hash-bound budget_profile；不能用本配置替换或放宽它们。
 runtime:
+  max_codex_per_workflow: 1  # workflow 内串行，保持 attempt/state 顺序
+  sandbox:
+    template: docker.io/library/ale-codex-base:v1
+    sbx_bin: sbx.exe
+    wsl_distribution: null   # WSL_DISTRO_NAME；也可显式填写 Ubuntu 等实际发行版名称
+    cpus: 2
+    memory_mib: 4096
+    operation_timeout_s: 120
+    cleanup_timeout_s: 30
+    allow_hosts: []          # 继承已有 Docker 网络策略，不影响 Codex 的独立 network_access
+    deny_hosts: []
   total_timeout_s: 14400      # 每个 workflow 6 小时，含构建、排队、尝试及收尾
   finalise_reserve_s: 1800    # 包含在上述总额内，为终局汇总预留 30 分钟
   attempt_limit: 8           # 四类 reproduce/repair worker 合计，失败调用也计数

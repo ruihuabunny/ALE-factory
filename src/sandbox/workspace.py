@@ -334,7 +334,7 @@ def _under(name: str, parent: str) -> bool:
 
 
 def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budget: _Budget,
-          *, contents: bool) -> tuple[tuple[WorkspaceEntry, ...], WorkspaceAudit, int]:
+          *, contents: bool, guest_symlink_roots: tuple[str, ...] = ()) -> tuple[tuple[WorkspaceEntry, ...], WorkspaceAudit, int]:
     entries: dict[str, WorkspaceEntry] = {}
     observations: list[tuple[str, tuple[int, ...], str | None]] = []
     kinds: dict[str, str] = {}
@@ -378,7 +378,13 @@ def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budg
             kind = "symlink"
             if descendant and not wanted:
                 raise WorkspaceSafetyError(f"Selected path traverses a symlink: {relative!r}")
-            target = _link_text(os.readlink(name, dir_fd=parent))
+            target = os.readlink(name, dir_fd=parent)
+            if not contents and any(relative.startswith(p + "/") for p in guest_symlink_roots):
+                if not target or "\0" in target or "\\" in target:
+                    raise WorkspaceSafetyError("Invalid guest symlink target.")
+                target.encode("utf-8", "strict")
+            else:
+                target = _link_text(target)
             links[relative] = target
             if contents:
                 entries[relative] = WorkspaceEntry(path=relative, kind=kind, target=target, mode=0o777)
@@ -414,23 +420,34 @@ def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budg
     for path in selected:
         if path != "." and path not in found and not any(_under(path, e) for e in excluded):
             raise FileNotFoundError(f"Selected path is unavailable: {path!r}")
-    _validate_links(links, kinds)
+    # These links are guest-only environment entries: never dereference them on the host.
+    _validate_links({p: t for p, t in links.items()
+                     if not any(p.startswith(root + "/") for root in guest_symlink_roots)}, kinds)
     audit = WorkspaceAudit(root=root, observations=tuple(sorted(observations)))
     return tuple(entries.values()), audit, stat.S_IMODE(initial.st_mode) & 0o777
 
 
-def audit_workspace(root: Path, *, limits: WorkspaceLimits = WorkspaceLimits(),
+def audit_workspace(root: Path, *, guest_symlink_roots: Sequence[str] = (), limits: WorkspaceLimits = WorkspaceLimits(),
                     timeout_s: float = 120.0,
                     cancel_check: Callable[[], None] | None = None) -> WorkspaceAudit:
     """Audit EVERY mounted entry; reject escaping links, hard links and devices.
 
-    Relative internal/dangling symlinks are retained as text. Absolute venv
-    interpreter links are deliberately rejected: stage must supply an admitted
-    source-only copy or a layout with its environment outside this mount.
+    Relative internal/dangling symlinks are retained as text. Explicit guest-only
+    environment directories may contain interpreter links. All entries are still
+    inspected without following links; hard links/devices are always rejected.
+    This option does not apply to snapshots, materialization or file reads.
     This is a filesystem boundary check, not a content/license/secret scanner.
     """
     path = canonical_path(root, "workspace root")
-    return _scan(path, (".",), (), _budget(limits, timeout_s, cancel_check), contents=False)[1]
+    if isinstance(guest_symlink_roots, (str, bytes)):
+        raise TypeError("guest_symlink_roots must be a sequence.")
+    roots = tuple(_relative(p) for p in guest_symlink_roots)
+    for name in roots:
+        candidate = canonical_path(path / name, "guest environment", must_exist=False)
+        if candidate.exists() and not candidate.is_dir():
+            raise WorkspaceSafetyError("Guest environment must be an ordinary directory.")
+    return _scan(path, (".",), (), _budget(limits, timeout_s, cancel_check),
+                 contents=False, guest_symlink_roots=roots)[1]
 
 
 def snapshot_workspace(root: Path, *, paths: Sequence[str], excluded_paths: Sequence[str] = (),
@@ -632,25 +649,29 @@ def quiesce_workspace_writers(writers: Sequence[SandboxSession]) -> None:
         raise failure
 
 
-def collect_git_evidence(
-    repository: Path, commands: Sequence[GitCollectionCommand], *,
+@dataclass(frozen=True)
+class GitCollector:
+    execution: SandboxSession
+    output_directory: Path
+    run: Callable[[GitCollectionCommand], GitCommandEvidence]
+    read_export: Callable[[str], bytes]
+    setup_commands: tuple[GitCommandEvidence, ...]
+
+
+@contextmanager
+def git_collection(
+    repository: Path, *,
     workspace_id: str, environment_id: str, template: str,
     output_directory: Path, state_dir: Path, writers: Sequence[SandboxSession],
-    export_paths: Sequence[str] = (), timeout_s: float = 120.0,
+    guest_symlink_roots: Sequence[str] = (), timeout_s: float = 120.0,
     limits: WorkspaceLimits = WorkspaceLimits(), sandbox_limits: SandboxLimits = SandboxLimits(),
     options: SbxOptions | None = None, cancel_check: Callable[[], None] | None = None,
-) -> GitCollectionResult:
-    """Run offline Git in a new RO-repo collector; return bounded bytes/evidence.
+) -> Iterator[GitCollector]:
+    """Borrow an offline RO-repo collector for adaptive stage-owned Git queries.
 
-    output_directory must be new with a real existing parent. state_dir must be
-    dedicated runner control storage, disjoint from source, output, and writer
-    mounts. Both are retained on failure. Paths from Git output are UNTRUSTED;
-    use read_workspace_file for a repo-relative file, never Path.read_bytes.
-
-    Exports must be explicitly named regular files; directories/links are never
-    followed. GitOutputPath does not auto-create subdirectories. A non-admitted
-    exit stops the recipe and returns failed evidence, with no exports. Runner,
-    timeout, unsafe-file and cleanup failures raise. No host fallback exists.
+    Only one command runs at a time; every observation stops and verifies the VM.
+    The stage holds its workspace lock through the entire context. Host reads of
+    exports use the same no-follow bounded reader as collect_git_evidence().
     """
     budget = _budget(limits, timeout_s, cancel_check)
     repo = canonical_path(repository, "repository")
@@ -660,18 +681,6 @@ def collect_git_evidence(
         raise WorkspaceSafetyError("Collection roots cannot be filesystem roots.")
     if any(paths_overlap(a, b) for a, b in ((repo, output), (repo, control), (output, control))):
         raise WorkspaceSafetyError("Repository, output and private records must be disjoint.")
-    if isinstance(commands, (str, bytes)):
-        raise TypeError("commands must be an explicit sequence.")
-    recipe = tuple(commands)
-    if not recipe or any(not isinstance(c, GitCollectionCommand) for c in recipe):
-        raise ValueError("Supply at least one GitCollectionCommand.")
-    if len(recipe) > limits.max_entries:
-        raise WorkspaceLimitError("Too many collection commands.")
-    if isinstance(export_paths, (str, bytes)):
-        raise TypeError("export_paths must be an explicit sequence.")
-    exports = tuple(_relative(p) for p in export_paths)
-    if len(set(exports)) != len(exports):
-        raise ValueError("Duplicate export paths.")
     sessions = tuple(writers)
     for session in sessions:
         if not isinstance(session, SandboxSession):
@@ -680,7 +689,7 @@ def collect_git_evidence(
             if paths_overlap(output, mount.host_path) or paths_overlap(control, mount.host_path):
                 raise WorkspaceSafetyError("Collector output/records overlap a writer grant.")
     quiesce_workspace_writers(sessions)
-    initial = audit_workspace(repo, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
+    initial = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
     with _directory(repo / ".git"):
         pass  # No linked worktree, external gitdir, or submodule .git file.
     for pointer in (".git/commondir", ".git/objects/info/alternates", ".git/objects/info/http-alternates"):
@@ -695,10 +704,7 @@ def collect_git_evidence(
     spec = SandboxSpec(workspace_id=workspace_id, environment_id=environment_id, template=template,
         primary_workspace=output, mounts=(SandboxMount(host_path=repo, mode="ro"),),
         limits=sandbox_limits, network=SandboxNetwork(deny_hosts=("**",)), pull="never")
-    evidence: list[GitCommandEvidence] = []
     setup: list[GitCommandEvidence] = []
-    captured: list[WorkspaceEntry] = []
-    failed: int | None = None
     # One cumulative budget for stdout, stderr and exports (not one per command).
     io_budget = _Budget(limits, budget.deadline, cancel_check)
     with sandbox_session(spec, state_dir=control, options=options) as execution:
@@ -712,6 +718,7 @@ def collect_git_evidence(
             "-c", "safe.directory=" + guest_repo, "-c", "core.hooksPath=/dev/null",
             "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
             "-c", "core.filemode=true", "-c", "core.attributesFile=/dev/null",
+            "-c", "core.excludesFile=/dev/null",
             "-c", "protocol.allow=never", "-c", "maintenance.auto=false", "-c", "gc.auto=0"]
 
         def read_output(path: Path, root: Path) -> bytes:
@@ -761,28 +768,57 @@ def collect_git_evidence(
                     overrides.extend(("-c", key + "." + suffix + "=" + value))
         except (UnicodeError, ValueError) as exc:
             raise WorkspaceSafetyError("Cannot safely disable Git filters.") from exc
-        for index, request in enumerate(recipe):
+        def run(request: GitCollectionCommand) -> GitCommandEvidence:
             args = [execution.guest_path(output / arg.path) if isinstance(arg, GitOutputPath) else arg
                     for arg in request.arguments]
             pathspecs = [] if args[0] == "check-ignore" else ["--literal-pathspecs"]
             safety = ["--no-ext-diff", "--no-textconv"] if args[0] == "diff" else []
-            observation = observe([*prefix, *pathspecs, *overrides, args[0], *safety, *args[1:]], request.stdin)
+            return observe([*prefix, *pathspecs, *overrides, args[0], *safety, *args[1:]], request.stdin)
+
+        collector = GitCollector(execution, output, run,
+            lambda name: read_output(output / _relative(name), output), tuple(setup))
+        yield collector
+        final = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
+        if initial != final:
+            raise WorkspaceSafetyError("Repository changed during isolated collection.")
+        if any(not session.quiescent for session in sessions):
+            raise WorkspaceSafetyError("Writer restarted before collection finished.")
+
+def collect_git_evidence(
+    repository: Path, commands: Sequence[GitCollectionCommand], *,
+    workspace_id: str, environment_id: str, template: str,
+    output_directory: Path, state_dir: Path, writers: Sequence[SandboxSession],
+    export_paths: Sequence[str] = (), timeout_s: float = 120.0,
+    limits: WorkspaceLimits = WorkspaceLimits(), sandbox_limits: SandboxLimits = SandboxLimits(),
+    options: SbxOptions | None = None, cancel_check: Callable[[], None] | None = None,
+    guest_symlink_roots: Sequence[str] = (),
+) -> GitCollectionResult:
+    """Run a fixed recipe using the same adaptive isolated collector."""
+    if isinstance(commands, (str, bytes)) or not commands:
+        raise ValueError("Supply at least one GitCollectionCommand.")
+    recipe = tuple(commands)
+    if len(recipe) > limits.max_entries or any(not isinstance(c, GitCollectionCommand) for c in recipe):
+        raise ValueError("Invalid or excessive Git collection commands.")
+    if isinstance(export_paths, (str, bytes)):
+        raise TypeError("export_paths must be a sequence.")
+    paths = tuple(_relative(p) for p in export_paths)
+    if len(set(paths)) != len(paths):
+        raise ValueError("Duplicate export paths.")
+    evidence, captured, failed = [], [], None
+    with git_collection(repository, workspace_id=workspace_id, environment_id=environment_id,
+        template=template, output_directory=output_directory, state_dir=state_dir, writers=writers,
+        timeout_s=timeout_s, limits=limits, sandbox_limits=sandbox_limits, options=options,
+        cancel_check=cancel_check, guest_symlink_roots=guest_symlink_roots) as collector:
+        for index, request in enumerate(recipe):
+            observation = collector.run(request)
             evidence.append(observation)
             if observation.command.returncode not in request.allowed_returncodes:
                 failed = index
                 break
         if failed is None:
-            for relative in exports:
-                raw = read_output(output / relative, output)
-                # Exported file modes are data; do not transfer guest executable bits.
-                captured.append(WorkspaceEntry(path=relative, kind="file", data=raw, mode=0o600))
-        final = audit_workspace(repo, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
-        if initial != final:
-            raise WorkspaceSafetyError("Repository changed during isolated collection.")
-        if any(not session.quiescent for session in sessions):
-            raise WorkspaceSafetyError("Writer restarted before collection finished.")
-    return GitCollectionResult(repository=repo, output_directory=output,
-        commands=tuple(evidence), setup_commands=tuple(setup), exports=tuple(captured),
+            captured = [WorkspaceEntry(path=p, kind="file", data=collector.read_export(p), mode=0o600) for p in paths]
+    return GitCollectionResult(repository=Path(repository), output_directory=Path(output_directory),
+        commands=tuple(evidence), setup_commands=collector.setup_commands, exports=tuple(captured),
         failed_command_index=failed, skipped_commands=len(recipe) - len(evidence))
 
 
@@ -791,5 +827,5 @@ __all__ = [
     "WorkspaceSnapshot", "WorkspaceAudit", "read_workspace_file", "audit_workspace",
     "snapshot_workspace", "materialize_workspace", "restore_workspace",
     "GitOutputPath", "GitCollectionCommand", "GitCommandEvidence", "GitCollectionResult",
-    "quiesce_workspace_writers", "collect_git_evidence",
+    "quiesce_workspace_writers", "collect_git_evidence", "GitCollector", "git_collection",
 ]

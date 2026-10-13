@@ -46,6 +46,8 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
     validate_repository_material_continuity,
 )
 from src.integrations import git
+from src.sandbox.runner import SandboxCleanupError
+from .sandbox_execution import WorkflowSandbox, call_agent
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
 from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput, make_inspection_request,
     environment_fixed_parameters, repository_snapshot_roots)
@@ -133,7 +135,7 @@ def _environment_access(
 
 def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineReproductionInput,
                      created: CreatedWorkspace, writable: bool,
-                     access: WorkspaceAccess, environment_id: str | None = None) -> dict[str, Any]:
+                     access: WorkspaceAccess, environment_id: str | None = None, isolated: bool = False) -> dict[str, Any]:
     context = snapshot_payload(extra, "runtime_context")
     scope = prepared.inspection_scope
     snapshots = repository_snapshot_roots(prepared)
@@ -166,8 +168,9 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
         "They are not command receipts or WorkspaceStateManifests. Use only actual "
         "capture interfaces supplied here; if absent, record missing state/log facts "
         "and null references. Never manufacture them. Do not detach writers. "
-        "The declared repo scope is cooperative; the CLI sandbox still covers the "
-        "workspace root. Read live repos only within stage_workspace_access.read_repo_ids; "
+        + ("Stage enforces this repo grant with exact RO/RW sandbox mounts. " if isolated else
+           "The declared repo scope is cooperative; the CLI sandbox still covers the workspace root. ")
+        + "Read live repos only within stage_workspace_access.read_repo_ids; "
         "ordinary writes stay within stage_workspace_access.write_repo_ids. "
         "Do not acquire or upgrade locks inside an agent call. "
         "When whole_workspace_capture_allowed is false, do not capture/restore a "
@@ -179,15 +182,25 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
     return context
 
 
-def _verify_live_repo_environment(result: EnvBuildResult, *, repo: Path, timeout_s: float) -> dict[str, Any]:
+def _verify_live_repo_environment(result: EnvBuildResult, *, repo: Path, timeout_s: float,
+                                  sandbox: WorkflowSandbox | None = None, access: WorkspaceAccess | None = None,
+                                  git_runner: Callable[..., subprocess.CompletedProcess[bytes]] | None = None) -> dict[str, Any]:
     """Observe venv location, tracked files, ignore provenance and Python prefix.
 
     Standard venv Python executable symlinks are allowed. sys.prefix, rather
     than the executable's resolved inode, establishes the active venv.
     """
-    if git.run_git(["ls-files", "-z", "--", PAPER_DIRECTORY], cwd=repo).stdout:
+    def run_git(arguments: list[str], *, cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
+        if git_runner is None:
+            return git.run_git(arguments, cwd=cwd, check=check)
+        result = git_runner(cwd, arguments, allowed=(0,) if check else (0, 1))
+        if check and result.returncode:
+            raise ValueError("Isolated repository Git check failed.")
+        return subprocess.CompletedProcess(result.args, result.returncode,
+            result.stdout.decode("utf-8"), result.stderr.decode("utf-8"))
+    if run_git(["ls-files", "-z", "--", PAPER_DIRECTORY], cwd=repo).stdout:
         raise ValueError("Downloaded paper materials contain Git-tracked files.")
-    papers_ignore = git.run_git(["check-ignore", "-v", "--no-index", "--", f"{PAPER_DIRECTORY}/__ale_ignore_probe__"],
+    papers_ignore = run_git(["check-ignore", "-v", "--no-index", "--", f"{PAPER_DIRECTORY}/__ale_ignore_probe__"],
                                cwd=repo, check=False)
     if (papers_ignore.returncode != 0 or not papers_ignore.stdout.startswith(".gitignore:")
             or papers_ignore.stdout.split("\t", 1)[0].rsplit(":", 1)[-1].startswith("!")):
@@ -200,9 +213,9 @@ def _verify_live_repo_environment(result: EnvBuildResult, *, repo: Path, timeout
         return {"venv_present": False, "verification": "No venv was recorded or found."}
     if not target.is_dir():
         raise ValueError("Recorded repo venv is not an available directory.")
-    if git.run_git(["ls-files", "-z", "--", ".venv"], cwd=repo).stdout:
+    if run_git(["ls-files", "-z", "--", ".venv"], cwd=repo).stdout:
         raise ValueError("repo/.venv contains Git-tracked files.")
-    ignored = git.run_git(["check-ignore", "-v", "--no-index", "--", ".venv/__ale_ignore_probe__"],
+    ignored = run_git(["check-ignore", "-v", "--no-index", "--", ".venv/__ale_ignore_probe__"],
                           cwd=repo, check=False)
     if (ignored.returncode != 0 or not ignored.stdout.startswith(".gitignore:")
             or ignored.stdout.split("\t", 1)[0].rsplit(":", 1)[-1].startswith("!")):
@@ -220,6 +233,11 @@ def _verify_live_repo_environment(result: EnvBuildResult, *, repo: Path, timeout
                 # Query the interpreter itself; optional entrypoint arguments
                 # must not replace this stage-owned probe with arbitrary code.
                 probe_argv = [str(executable), "-I", "-c", "import json,sys; print(json.dumps({'prefix':sys.prefix}))"]
+                if sandbox is not None:
+                    if access is None:
+                        raise ValueError("Sandbox environment probe requires live stage access.")
+                    observed.setdefault("pending_python_names", []).append(executable.name)
+                    continue
                 probe = subprocess.run(probe_argv,
                     cwd=repo, check=True, shell=False, capture_output=True, text=True, timeout=timeout_s)
                 prefix = Path(strict_json_loads(probe.stdout)["prefix"]).resolve()
@@ -247,6 +265,7 @@ def build_repo_env(
     project_root: str | Path = PROJECT_ROOT,
     session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
     lock_timeout_s: float = 0.0,
+    sandbox: WorkflowSandbox | None = None,
 ) -> RepositoryEnvironmentRun:
     """Inspect the discovery snapshot, then build in the fork-backed workspace.
 
@@ -359,17 +378,26 @@ def build_repo_env(
                 reference = DocumentRef(ref=paper["local_path"], sha256=paper["sha256"])
                 read_verified(reference, local_reader(created.paper_directory))
         inspection_access = _runtime_context(inspection_runtime_context or {}, prepared=prepared,
-            created=created, writable=False, access=held_access)
+            created=created, writable=False, access=held_access, isolated=sandbox is not None)
         build_access = _runtime_context(runtime_context, prepared=prepared,
-            created=created, writable=True, access=held_access, environment_id=environment_id)
+            created=created, writable=True, access=held_access, environment_id=environment_id, isolated=sandbox is not None)
         if initial_state is not None:
             validate_workspace_state(initial_state.workspace_state_ref, workspace=workspace, read_document=reader)
-        for remote, expected in (("origin", created.fork_url), ("upstream", created.upstream_url)):
-            if git.run_git(["remote", "get-url", remote], cwd=repo).stdout.strip() != expected:
-                raise ValueError(f"Workspace {remote} differs from the saved fork/source binding.")
-        if initial_state is None and git.run_git(["rev-parse", "HEAD"], cwd=repo).stdout.strip() != scope.commit_sha:
-            raise ValueError("A changed workspace requires an explicitly recorded input_state_ref.")
-        reject_escaping_links(repo)
+        with (sandbox.git(held_access, timeout_s=30) if sandbox is not None else nullcontext(None)) as git_runner:
+            def preflight(arguments: list[str]) -> str:
+                if git_runner is None:
+                    return git.run_git(arguments, cwd=repo).stdout.strip()
+                response = git_runner(repo, arguments)
+                if response.returncode:
+                    raise ValueError("Isolated Git preflight failed.")
+                return response.stdout.decode("utf-8").strip()
+            for remote, expected in (("origin", created.fork_url), ("upstream", created.upstream_url)):
+                if preflight(["remote", "get-url", remote]) != expected:
+                    raise ValueError(f"Workspace {remote} differs from the saved fork/source binding.")
+            if initial_state is None and preflight(["rev-parse", "HEAD"]) != scope.commit_sha:
+                raise ValueError("A changed workspace requires an explicitly recorded input_state_ref.")
+        if sandbox is None:
+            reject_escaping_links(repo)
         logs.mkdir(parents=True)
         started = time.monotonic()
         context_ref = write_json(logs / "reproduction_context.json", prepared.reproduction_context, record_root=logs)
@@ -390,7 +418,7 @@ def build_repo_env(
                 status = "blocked"
                 raise FileNotFoundError(f"Discovery snapshot unavailable: {snapshot}")
             write_json(logs / "inspection_input.json", dict(request=inspect_request, runtime_context=inspection_access), record_root=logs)
-            candidate = agents.inspect_environment(
+            candidate = call_agent(agents.inspect_environment, sandbox=sandbox, access=held_access,
                 request=snapshot_payload(inspect_request, "inspection_request"),
                 runtime_context=inspection_access, workspace=snapshot, run_dir=logs / "inspection_agent",
                 run_control=run_control, output_check=inspection_output_check, **inspection_args,
@@ -421,7 +449,7 @@ def build_repo_env(
                 workspaces={workspace.workspace_id: workspace}, output_check=check_build)
             check = make_build_output_check(inspection, environment_id=environment_id, output_check=material_check)
             write_json(logs / "build_input.json", dict(request=request, runtime_context=build_access), record_root=logs)
-            candidate = agents.build_environment(
+            candidate = call_agent(agents.build_environment, sandbox=sandbox, access=held_access, write_repo_ids=[scope.repo_id],
                 inspection_result=inspection.model_copy(deep=True), request=snapshot_payload(request, "build_request"),
                 runtime_context=build_access, workspace=root, run_dir=logs / "build_agent",
                 run_control=run_control, output_check=check, **build_args,
@@ -434,11 +462,19 @@ def build_repo_env(
                     read_verified(result.environment.rebuild_recipe_ref, reader)
             if result.execution_log_ref is not None:
                 read_verified(result.execution_log_ref, reader)
-            live = _verify_live_repo_environment(result, repo=repo, timeout_s=min(build_options.timeout_s, 30))
+            with (sandbox.git(held_access, timeout_s=30) if sandbox is not None else nullcontext(None)) as git_runner:
+                live = _verify_live_repo_environment(result, repo=repo, timeout_s=min(build_options.timeout_s, 30),
+                    git_runner=git_runner, sandbox=sandbox, access=held_access)
+            if sandbox is not None:
+                live["python_prefixes"] = [sandbox.probe(held_access, repo_id=scope.repo_id,
+                    timeout_s=min(build_options.timeout_s, 30), python_name=name)
+                    for name in live.pop("pending_python_names", [])]
             write_json(logs / "live_environment_checks.json", live, record_root=logs)
             result_ref = write_json(logs / "env_build_result.json", result, record_root=logs)
             status = "completed"
         except BaseException as exc:
+            if isinstance(exc, SandboxCleanupError):
+                raise
             if isinstance(exc, (KeyboardInterrupt, SystemExit, CodexRunCancelled)):
                 status = "cancelled"
             elif isinstance(exc, CodexRunError) and exc.kind == "cancelled":
@@ -483,6 +519,7 @@ def build_workflow_env(
     capture_output_state: Callable[[WorkspaceRef, WorkspaceAccess], WorkspaceStateRef] | None = None,
     session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
     lock_timeout_s: float = 0.0,
+    sandbox: WorkflowSandbox | None = None,
 ) -> WorkflowEnvironmentRun:
     """Run one inspection/build per available repo and save both workflow reports.
 
@@ -617,7 +654,7 @@ def build_workflow_env(
                         environment_id=item.environment_id,
                         inspection_runtime_context=item.inspection_runtime_context, input_state_ref=state,
                         read_document=reader, run_control=run_control, project_root=project, access=held_access,
-                        lock_timeout_s=lock_timeout_s)
+                        lock_timeout_s=lock_timeout_s, sandbox=sandbox)
                     runs.append(run)
                     if run.status == "completed" and run.env_build_result is not None and run.env_build_result.output_state_ref is not None:
                         current_state = run.env_build_result.output_state_ref.workspace_state_ref
@@ -627,9 +664,13 @@ def build_workflow_env(
                 except (KeyboardInterrupt, SystemExit):
                     interrupted = "cancelled"
                     raise
+                except SandboxCleanupError:
+                    raise
                 except Exception as exc:
                     failures.append(dict(scope=item.prepared.inspection_scope, error_type=type(exc).__name__, error=str(exc)))
         finally:
+            if sandbox is not None:
+                sandbox.ensure_quiescent()
             final_state = current_state
             if capture_output_state is not None and shared_workspace is not None:
                 try:

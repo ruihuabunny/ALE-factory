@@ -14,6 +14,7 @@ from src.agents.env_building_and_baseline_reproduction import (
     DEFAULT_AGENT_REASONING_EFFORT, ReasoningEffort, WebSearch,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.common import WorkerAction
+from .sandbox_options import BaselineSandboxOptions
 
 
 WORKER_ACTIONS: tuple[WorkerAction, ...] = (
@@ -109,3 +110,6 @@ class BaselineRunOptions:
     repeated_attempt_limit: int | None = 3
     max_total_tokens: int | None = None
     required_extra_paths: tuple[str, ...] = ()
+    # One Codex call owns the workflow attempt/state chain at a time.
+    max_codex_per_workflow: int = 1
+    sandbox: BaselineSandboxOptions | None = None

@@ -7,7 +7,7 @@ This module does not prepare materials, dispatch agents or construct validators.
 
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
-from dataclasses import fields
+from dataclasses import asdict, fields
 import json
 import math
 from pathlib import Path
@@ -21,6 +21,7 @@ from ..contracts.models.license_gate.common import LicenseGatePolicy
 from ..contracts.models.quality_suitability_triage.triage import TriagePolicy
 from ..contracts.models.quality_suitability_triage.suitability_policy import ExecutionConstraints
 from ..contracts.validation.reproducibility_analysis.common import validate_identifier
+from .sandbox_options import BaselineSandboxOptions
 from .baseline_options import (
     BaselineAgentOptions, BaselineRunOptions, EnvironmentAgentOptions, WORKER_ACTIONS,
 )
@@ -390,6 +391,10 @@ def _baseline_agent_config(value: Any, *, environment: bool, label: str) -> Any:
 
 
 def _validate_baseline_options(options: BaselineRunOptions) -> None:
+    if type(options.max_codex_per_workflow) is not int or options.max_codex_per_workflow != 1:
+        raise ValueError("max_codex_per_workflow must be 1; workflow attempts run serially.")
+    if options.sandbox is not None and not isinstance(options.sandbox, BaselineSandboxOptions):
+        raise TypeError("sandbox must be BaselineSandboxOptions or None.")
     for name in ("total_timeout_s", "capture_timeout_s", "fork_wait_timeout_s", "clone_timeout_s",
                  "finalise_reserve_s", "lock_timeout_s"):
         value = getattr(options, name)
@@ -469,6 +474,10 @@ def resolve_baseline_runtime(config: BaselineRunOptions | Mapping[str, Any]) -> 
             if not isinstance(paths, (list, tuple)):
                 raise ValueError("required_extra_paths must be a list/tuple of workspace-relative paths.")
             raw["required_extra_paths"] = tuple(paths)
+        if raw.get("sandbox") is not None:
+            if not isinstance(raw["sandbox"], Mapping):
+                raise TypeError("sandbox must be a mapping or null.")
+            raw["sandbox"] = BaselineSandboxOptions(**raw["sandbox"])
         options = BaselineRunOptions(**raw)
     _validate_baseline_options(options)
     return options
@@ -493,7 +502,7 @@ def load_baseline_reproduction_config(
         raise TypeError("runtime_overrides must be a mapping.")
     runtime = deepcopy(dict(config["runtime"]))
     for key, value in (runtime_overrides or {}).items():
-        if key in {"inspection", "build", "router", "finalise", "workers"} and isinstance(value, Mapping):
+        if key in {"inspection", "build", "router", "finalise", "workers", "sandbox"} and isinstance(value, Mapping):
             original = runtime.get(key, {})
             if not isinstance(original, Mapping):
                 raise TypeError(f"runtime.{key} must be a mapping before applying role overrides.")
@@ -518,6 +527,7 @@ def baseline_runtime_snapshot(options: BaselineRunOptions) -> dict[str, Any]:
     values = {field.name: getattr(options, field.name) for field in fields(BaselineRunOptions)
               if field.name not in {"inspection", "build", "router", "workers", "finalise"}}
     values["required_extra_paths"] = list(options.required_extra_paths)
+    values["sandbox"] = None if options.sandbox is None else asdict(options.sandbox)
     values["agents"] = dict(inspection=settings(options.inspection, "inspect_environment"),
         build=settings(options.build, "build_environment"), router=settings(options.router, "route"),
         workers={role: settings(value, role) for role, value in options.workers.items()},

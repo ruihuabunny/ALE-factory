@@ -20,7 +20,7 @@ partial capture: callers must inspect gaps and validate required materials.
 """
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -150,8 +150,20 @@ def _put_json(value: object, state_dir: Path) -> DocumentRef:
 def _git(
     repo: Path, arguments: Sequence[str], *, state_dir: Path, deadline: float,
     records: list[dict], input_bytes: bytes | None = None, allowed: tuple[int, ...] = (0,),
+    git_runner: Callable[..., subprocess.CompletedProcess[bytes]] | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Byte-preserving offline Git, with reaped process groups and real receipts."""
+    if git_runner is not None:
+        _remaining(deadline)
+        result = git_runner(repo, arguments, input_bytes=input_bytes, allowed=allowed)
+        records.append(dict(argv=list(result.args), cwd=str(repo), backend="sbx", returncode=result.returncode,
+            stdin_ref=None if input_bytes is None else _put(input_bytes, state_dir).model_dump(mode="json"),
+            stdout_ref=_put(result.stdout, state_dir).model_dump(mode="json"),
+            stderr_ref=_put(result.stderr, state_dir).model_dump(mode="json"),
+            path_transport="rev-parse root/gitdir translated to host identity; raw guest receipts retained by sandbox"))
+        if result.returncode not in allowed:
+            raise _ObservationError(f"Isolated Git {arguments[0]} returned {result.returncode}.")
+        return result
     # A diff/status may run a configured clean/process filter while hashing the
     # worktree. Disable these programs, not just external diff and textconv.
     overrides: list[str] = []
@@ -239,6 +251,7 @@ def _capture_repository_state(
     environment_manifest_ref: DocumentRef | None,
     read_document: DocumentReader,
     deadline: float,
+    git_runner: Callable[..., subprocess.CompletedProcess[bytes]] | None = None,
 ) -> RepositoryStateManifest:
     """Capture one registered ordinary clone, retaining its row on local failure.
 
@@ -265,7 +278,7 @@ def _capture_repository_state(
         read_verified(environment, read_document)
 
     def observe(args: list[str], *, probe: bool = False, allowed=(0,), input_bytes=None) -> bytes:
-        result = _git(repo, args, state_dir=state_dir, deadline=deadline, records=records,
+        result = _git(repo, args, state_dir=state_dir, deadline=deadline, records=records, git_runner=git_runner,
                       allowed=allowed, input_bytes=input_bytes)
         if probe:
             probes.append(dict(arguments=args, allowed=list(allowed),
@@ -377,7 +390,7 @@ def _capture_repository_state(
         try:
             if parent:
                 response = _git(repo, ["check-ignore", "-q", "--no-index", "--", parent + "/"],
-                                state_dir=state_dir, deadline=deadline, records=records, allowed=(0, 1))
+                                state_dir=state_dir, deadline=deadline, records=records, git_runner=git_runner, allowed=(0, 1))
                 if response.returncode == 0:
                     continue  # Rules inside an ignored directory are not traversed by Git.
             try:
@@ -393,13 +406,13 @@ def _capture_repository_state(
         ("info_exclude", repo / ".git" / "info" / "exclude")]
     try:
         configured = _git(repo, ["config", "--path", "--get", "core.excludesFile"],
-                          state_dir=state_dir, deadline=deadline, records=records, allowed=(0, 1))
+                          state_dir=state_dir, deadline=deadline, records=records, git_runner=git_runner, allowed=(0, 1))
         if configured.returncode == 0:
             raw_path = configured.stdout.removesuffix(b"\n")
-            if raw_path:
+            if raw_path and git_runner is None:
                 path = Path(raw_path.decode("utf-8"))
                 external_rules.append(("global_excludes", path if path.is_absolute() else repo / path))
-        else:
+        elif git_runner is None:
             config_root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
             external_rules.append(("global_excludes", config_root / "git" / "ignore"))
     except (UnicodeError, _ObservationError) as exc:
@@ -680,7 +693,7 @@ def _collect_extra_deletions(
 
 
 def _verify_git_stability(workspace: WorkspaceRef, rows: Sequence[RepositoryStateManifest],
-                          state_dir: Path, deadline: float) -> None:
+                          state_dir: Path, deadline: float, git_runner: Callable[..., subprocess.CompletedProcess[bytes]] | None = None) -> None:
     """Reject observed interleaving instead of publishing a mixed checkpoint."""
     paths = {repo.repo_id: repo.repo_path for repo in workspace.repositories}
     for row in rows:
@@ -689,7 +702,7 @@ def _verify_git_stability(workspace: WorkspaceRef, rows: Sequence[RepositoryStat
         repo = _absolute(workspace.workspace_ref) / paths[row.repo_id]
         for probe in evidence.get("probes", []):
             observed = _git(repo, probe["arguments"], state_dir=state_dir, deadline=deadline,
-                            records=records, allowed=tuple(probe["allowed"]))
+                            records=records, allowed=tuple(probe["allowed"]), git_runner=git_runner)
             if observed.returncode != probe["returncode"] or sha256(observed.stdout).hexdigest() != probe["stdout_sha256"]:
                 _put_json(dict(commands=records, error="Git state changed during workspace capture"), state_dir)
                 raise RuntimeError(f"Repository {row.repo_id} changed during capture; no checkpoint published.")
@@ -712,6 +725,7 @@ def capture_workspace_state(
     previous_state_ref: WorkspaceStateRef | None = None,
     required_extra_paths: Sequence[str] = (),
     timeout_s: float = 120.0,
+    git_runner: Callable[..., subprocess.CompletedProcess[bytes]] | None = None,
 ) -> WorkspaceStateRef:
     """Publish one whole-workspace checkpoint, or raise without returning a fake ref.
 
@@ -789,14 +803,14 @@ def capture_workspace_state(
         return new_reader(reference) if path.is_absolute() and path.is_relative_to(state_dir) else read_document(reference)
 
     rows = [_capture_repository_state(workspace, access, repo_id=repo.repo_id, state_dir=state_dir,
-             environment_manifest_ref=environments.get(repo.repo_id), read_document=reader, deadline=deadline)
+             environment_manifest_ref=environments.get(repo.repo_id), read_document=reader, deadline=deadline, git_runner=git_runner)
             for repo in workspace.repositories]
     files = _capture_extra_files(workspace, access, repositories=rows, state_dir=state_dir,
                                  required_extra_paths=required, deadline=deadline)
     deletions, deletion_gaps = _collect_extra_deletions(workspace, access,
         previous_state_ref=previous_state_ref, repositories=rows, current_files=files,
         state_dir=state_dir, read_document=reader, deadline=deadline)
-    _verify_git_stability(workspace, rows, state_dir, deadline)
+    _verify_git_stability(workspace, rows, state_dir, deadline, git_runner=git_runner)
     access.require(workspace, exclusive_workspace=True)
     _remaining(deadline)
     files_ref = write_json(state_dir / "files_manifest.json", files, record_root=state_dir)

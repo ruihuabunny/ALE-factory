@@ -20,6 +20,8 @@ file, source snapshot, remote branch or existing workspace is modified on import
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
@@ -84,6 +86,8 @@ from .stage_records import (
 RUNS_ROOT = PROJECT_ROOT / "runs"
 T = TypeVar("T")
 
+from src.sandbox.runner import SandboxCleanupError
+from .sandbox_execution import WorkflowSandbox, call_agent
 
 @dataclass(frozen=True)
 class BaselineReproductionRun:
@@ -180,12 +184,13 @@ class _BaselineRun:
         self.directory, self.options = Path(run_dir), deepcopy(options)
         self.extra, self.external_reader = snapshot_payload(runtime_context, "runtime_context"), read_document
         self.control = (run_control if run_control is not None else CodexRunControl(1)).child(
-            before_start=self.check_model_budget)
+            before_start=self.check_model_budget, max_concurrent=options.max_codex_per_workflow)
         self.started = time.monotonic()
         self.deadline = self.started + options.total_timeout_s
         self.worker_deadline = self.deadline - options.finalise_reserve_s
         self.workspace: WorkspaceRef | None = None
         self.session: WorkspaceSession | None = None
+        self.sandbox: WorkflowSandbox | None = None
         self.head: DocumentRef | None = None
         self.fixed_ref: DocumentRef | None = None
         self.fixed: dict[str, Any] = {}
@@ -213,6 +218,8 @@ class _BaselineRun:
 
     def read(self, reference: DocumentRef) -> bytes:
         copied = self.copies.get((reference.ref, reference.sha256))
+        if copied is None and self.sandbox is not None:
+            copied = self.sandbox.output_copies.get((reference.ref, reference.sha256))
         if copied is not None:
             return read_verified(copied, local_reader(self.directory))
         path = Path(reference.ref)
@@ -272,6 +279,9 @@ class _BaselineRun:
                 self.archive(item)
 
     def save_materials(self) -> DocumentRef:
+        if self.sandbox is not None:
+            for key, stored in self.sandbox.output_copies.items():
+                self.copies.setdefault(key, stored)
         self.materials_ref = self.event("materials", dict(kind="baseline_material_copies",
             copies=[dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
                     for (ref, digest), stored in sorted(self.copies.items())]))
@@ -286,13 +296,17 @@ class _BaselineRun:
         # A failed collector can leave its reserved directory behind.
         self.capture_count += 1
         number = self.capture_count
-        state = workspace_state.capture_workspace_state(self.workspace, access,
-            state_id=f"{self.prepared.fixed_parameters['reproduction_id']}:state:{number}",
-            state_dir=self.directory / "states" / f"{number:05d}",
-            environment_manifest_refs={key: None if env is None else env.manifest_ref for key, env in environments.items()},
-            read_document=self.read, previous_state_ref=previous,
-            required_extra_paths=self.options.required_extra_paths,
-            timeout_s=min(self.options.capture_timeout_s, remaining))
+        if self.sandbox is not None:
+            self.sandbox.ensure_quiescent()
+        with (self.sandbox.git(access, timeout_s=min(self.options.capture_timeout_s, remaining))
+              if self.sandbox is not None else nullcontext(None)) as git_runner:
+            state = workspace_state.capture_workspace_state(self.workspace, access,
+                state_id=f"{self.prepared.fixed_parameters['reproduction_id']}:state:{number}",
+                state_dir=self.directory / "states" / f"{number:05d}",
+                environment_manifest_refs={key: None if env is None else env.manifest_ref for key, env in environments.items()},
+                read_document=self.read, previous_state_ref=previous,
+                required_extra_paths=self.options.required_extra_paths,
+                timeout_s=min(self.options.capture_timeout_s, remaining), git_runner=git_runner)
         self.states[(state.workspace_id, state.state_id)] = state
         if self.head is not None:
             self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
@@ -420,6 +434,8 @@ class _BaselineRun:
                 raise TimeoutError("Call exceeded the shared worker/router deadline.")
             status = "completed"
         except BaseException as exc:
+            if isinstance(exc, SandboxCleanupError):
+                raise
             error = exc
             if isinstance(exc, (KeyboardInterrupt, SystemExit)):
                 self.control.cancel()
@@ -446,7 +462,8 @@ class _BaselineRun:
             error_ref=error_ref, finished_at=_now()))
         return _Call(result, error, raw, record, error_ref, status)
 
-    def observe_environment(self, repository: Any, environment: BuiltEnvironment | None) -> BuiltEnvironment | None:
+    def observe_environment(self, repository: Any, environment: BuiltEnvironment | None,
+                            access: WorkspaceAccess | None = None) -> BuiltEnvironment | None:
         """Check ownership, immutable manifests and actual Python prefix.
 
         This probe does not promote readiness or prove package completeness. The
@@ -466,13 +483,19 @@ class _BaselineRun:
             remaining = self.deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("No time remains to observe the repository environment.")
-            probe = subprocess.run([str(prefix / "bin" / "python"), "-I", "-B", "-c", "import sys; print(sys.prefix)"],
-                cwd=prefix.parent, capture_output=True, text=True, check=True, timeout=min(30.0, remaining))
-            if Path(probe.stdout.strip()).resolve() != prefix.resolve():
-                raise ValueError(f"{repository.repo_id}: Python prefix differs from its own repo venv.")
-            self.event("environment-probe", dict(repo_id=repository.repo_id, prefix=str(prefix),
-                returncode=probe.returncode, stdout=probe.stdout, manifest_ref=environment.manifest_ref,
-                note="Ownership/prefix observation only; no package-completeness or scientific verdict."))
+            if self.sandbox is not None:
+                if access is None:
+                    raise ValueError("Environment observation requires live stage access.")
+                self.event("environment-probe", self.sandbox.probe(access,
+                    repo_id=repository.repo_id, timeout_s=min(30.0, remaining)))
+            else:
+                probe = subprocess.run([str(prefix / "bin" / "python"), "-I", "-B", "-c", "import sys; print(sys.prefix)"],
+                    cwd=prefix.parent, capture_output=True, text=True, check=True, timeout=min(30.0, remaining))
+                if Path(probe.stdout.strip()).resolve() != prefix.resolve():
+                    raise ValueError(f"{repository.repo_id}: Python prefix differs from its own repo venv.")
+                self.event("environment-probe", dict(repo_id=repository.repo_id, prefix=str(prefix),
+                    returncode=probe.returncode, stdout=probe.stdout, manifest_ref=environment.manifest_ref,
+                    note="Ownership/prefix observation only; no package-completeness or scientific verdict."))
         self.archive(environment)
         return environment.model_copy(deep=True)
 
@@ -497,7 +520,9 @@ class _BaselineRun:
             "Leave unavailable root/per-repo output_state_ref null; stage may bind only those endpoints. "
             "Preserve real inner execution/check states and capture gaps. Save material versions without "
             "overwriting historical files. material_copies maps an original document+hash to retained bytes. "
-            "Repo locks are cooperative; the CLI sandbox itself still covers the shared workspace."
+            +("Stage maps this grant to exact sandbox RO/RW repo mounts; the common workspace parent is not mounted."
+              if self.sandbox is not None else
+              "Repo locks are cooperative; the CLI sandbox itself still covers the shared workspace.")
         )
         return make_reproduction_runtime_context(self.build, resume, reproduction_context=self.context,
             snapshot_roots=mapped, extra=extra)
@@ -544,7 +569,7 @@ class _BaselineRun:
                                timeout_s=self.lock_timeout()) as access:
             runtime = self.runtime_context(history.resume, access=access)
             call = self.invoke("route", call_dir, self.options.router, lambda settings, control:
-                agents.route_baseline_reproduction(stage_input=self.fixed, reproduction_context=self.context,
+                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, stage_input=self.fixed, reproduction_context=self.context,
                     env_build_result=build, history_context=history, request=request,
                     runtime_context=runtime, workspace=Path(workspace.workspace_ref), run_dir=call_dir,
                     run_control=control, read_document=self.read, attempt_request_pointers=self.request_pointers, **settings))
@@ -647,12 +672,15 @@ class _BaselineRun:
                                    timeout_s=self.lock_timeout()) as access:
                 runtime = self.runtime_context(history.resume, access=access, write_repo_ids=selected)
                 call = self.invoke(action, call_dir, self.options.workers[action], lambda settings, control:
-                    method(stage_input=self.fixed, reproduction_context=self.context, env_build_result=build,
+                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected,
+                        stage_input=self.fixed, reproduction_context=self.context, env_build_result=build,
                         history_context=history, request=task, routing=decision, runtime_context=runtime,
                         workspace=Path(workspace.workspace_ref), run_dir=call_dir, run_control=control,
                         read_document=self.read, attempt_request_pointers={key: value for key, value in self.request_pointers.items()
                             if key != attempt_id}, workspaces={workspace.workspace_id: workspace}, **settings))
         except BaseException as exc:
+            if isinstance(exc, SandboxCleanupError):
+                raise
             # A reservation must also end when lock admission fails before invoke.
             error_ref = self.error("worker-admission", exc)
             status: BaselineExecutionStatus = "cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)) else "failed"
@@ -694,7 +722,7 @@ class _BaselineRun:
                 row = proposed.get(repo.repo_id)
                 env = previous[repo.repo_id].environment if row is None else row.environment
                 try:
-                    environments[repo.repo_id] = self.observe_environment(repo, env)
+                    environments[repo.repo_id] = self.observe_environment(repo, env, access)
                     observed_gaps[repo.repo_id] = [] if env is not None else ["Current repository environment is unavailable."]
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     environments[repo.repo_id] = None
@@ -876,7 +904,7 @@ class _BaselineRun:
                 if unit.scope.repo_id != request.created.repository.repo_id or unit.workspace != self.workspace:
                     raise ValueError("Saved environment result differs from its dispatched repo.")
                 try:
-                    observed[unit.scope.repo_id] = self.observe_environment(request.created.repository, unit.environment)
+                    observed[unit.scope.repo_id] = self.observe_environment(request.created.repository, unit.environment, access)
                     self.archive(unit)
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     observation_errors[unit.scope.repo_id].append(str(exc))
@@ -899,7 +927,7 @@ class _BaselineRun:
                 inspection_options=self.options.inspection, build_options=self.options.build,
                 read_document=self.read, run_control=child, workspace=self.workspace,
                 input_state_ref=initial, capture_output_state=capture_environment, session=self.session,
-                lock_timeout_s=self.lock_timeout())
+                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox)
         finally:
             timer.cancel()
         self.events.append(self.environment_run.record_ref)
@@ -958,6 +986,8 @@ class _BaselineRun:
             self.worker(decision, history, history_ref)
 
     def finish(self) -> None:
+        if self.sandbox is not None:
+            self.sandbox.ensure_quiescent()
         if self.head is None or self.build is None or self.resume is None:
             return  # No valid fixed handoff exists; the caller still receives run.json.
         # Never close over an outstanding dispatch or use pre-worker history.
@@ -985,7 +1015,7 @@ class _BaselineRun:
         settings = self.options.finalise
         assert self.session is not None
         with repository_access(self.session, read_repo_ids=[repo.repo_id for repo in self.context.repositories],
-                               timeout_s=min(self.options.lock_timeout_s, max(0.0, self.deadline - time.monotonic()))):
+                               timeout_s=min(self.options.lock_timeout_s, max(0.0, self.deadline - time.monotonic()))) as access:
             self.finalisation = finalise_baseline(registry_dir=self.directory / "registry", expected_registry_ref=self.head,
                 history_context_ref=history_ref, terminal_ref=terminal_ref, run_dir=self.directory / "finalise",
                 read_document=self.read, runtime_workspace=Path(self.workspace.workspace_ref),
@@ -993,7 +1023,8 @@ class _BaselineRun:
                 timeout_s=settings.timeout_s, remaining_time_s=max(0.0, self.deadline - time.monotonic()),
                 model=settings.model, reasoning_effort=settings.reasoning_effort, run_control=self.control,
                 network_access=settings.network_access,
-                profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env)
+                profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env,
+                sandbox=self.sandbox, access=access)
         self.head = self.finalisation.registry_ref
         self.events.append(self.finalisation.record_ref)
         if self.finalisation.result is None:
@@ -1074,6 +1105,10 @@ def run_baseline_reproduction(
     with workspace_session(workspace, run_id=str(directory), timeout_s=run.lock_timeout(terminal=True)) as session:
         run.session = session
         try:
+            if options.sandbox is not None:
+                run.sandbox = WorkflowSandbox(workspace, directory=directory / "sandbox",
+                    snapshots=repository_snapshot_roots(prepared), options=options.sandbox,
+                    read_document=run.read)
             run.prepare(requests, github=github, verification_requirements=verification_requirements, paper_client=paper_client)
             run.loop()
         except BaseException as exc:

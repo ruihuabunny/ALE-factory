@@ -6,14 +6,14 @@ accounting, immutable records, semantic validation and persistence. These
 functions neither fork/clone repositories nor manufacture execution/state/hash records.
 
 ``execution`` is a caller-owned SandboxSession forwarded unchanged through every
-adapter layer to run_codex. None preserves the existing local execution path
-while stage integration is in progress; a non-None value requires the updated
-runner with execution support. The adapter never creates, closes, cancels, or
+adapter layer to run_codex. None preserves the existing local execution path.
+A non-None value requires a runner with execution support. The adapter never creates, closes, cancels, or
 shares sessions, and never retries a failed sandbox call on the host. Stage
 must retain its access locks and exclusive ownership of the session throughout
-the call. Sandbox allocation, guest runtime-path projection and separation of
-the business workspace from the sandbox command cwd still require integration;
-parameter forwarding alone does not make the current stage sandbox-ready.
+the call. The adapter validates host business bindings, uses the granted primary
+workspace as command cwd, and passes exact writable repo roots to the runner.
+Stage supplies guest mount/document locations; output path transport preserves
+raw guest responses alongside canonical host-namespace results.
 
 The input contracts have not been defined yet, so ``stage_input``, ``request``
 and ``runtime_context`` are explicit prompt payloads, not new contract models.
@@ -40,9 +40,9 @@ not availability claims. Inspection binds only its scope repo with null workspac
 fields; a bound build or baseline call retains the complete workspace catalog.
 Writes are authorised only for selected repositories and explicit stage-owned
 ``shared_writable_paths`` (workspace-relative paths outside every repo).
-The runner's workspace-write sandbox covers the shared root; the prompt allowlist
-does not narrow that sandbox. Stage/runtime must enforce repo write isolation,
-coordinate concurrent writers and capture consistent whole-workspace states.
+Without execution, the legacy CLI workspace-write scope covers the shared root.
+With execution, each repo has an explicit RO/RW mount and the CLI uses independent
+--add-dir write roots. Stage owns locks, scheduling and consistent capture.
 Validation path checks do not detect nested links/hardlinks.
 
 All structural/semantic checks live in src/contracts/validation/
@@ -134,6 +134,37 @@ def _run_agent(
         shared_writable_paths=shared_writable_paths,
     )
 
+    command_workspace = runtime
+    command_writable_roots: list[str] = []
+    transport_options: dict[str, Any] = {}
+    if execution is not None:
+        command_workspace = execution.spec.primary_workspace
+        command_writable_roots = list(access.get("writable_roots", []))
+        for value in command_writable_roots:
+            path = Path(value)
+            if not any(m.mode == "rw" and m.host_path == path for m in execution.spec.mounts):
+                raise ValueError("Adapter write scope differs from the stage's exact sandbox grant.")
+        granted = {str(m.host_path) for m in execution.spec.mounts if m.mode == "rw"}
+        if granted != set(command_writable_roots):
+            raise ValueError("Sandbox contains writable repository grants outside this adapter call.")
+
+        def host_paths(raw: str) -> str:
+            # IDs/prose stay unchanged. Only complete absolute path values under
+            # admitted mounts are transported back to stage's canonical namespace.
+            mappings = [(execution.guest_path(m.host_path), str(m.host_path)) for m in execution.spec.all_mounts]
+            def visit(value: Any) -> Any:
+                if isinstance(value, dict):
+                    return {k: visit(v) for k, v in value.items()}
+                if isinstance(value, list):
+                    return [visit(v) for v in value]
+                if isinstance(value, str):
+                    for guest, host in mappings:
+                        if value == guest or value.startswith(guest + "/"):
+                            return host + value[len(guest):]
+                return value
+            return json.dumps(visit(json.loads(raw)), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        transport_options["output_transformer"] = host_paths
+
     bindings = _json_value(expected_bindings)
     is_router = output_model is BaselineReproductionRoutingDecision
     runtime_section = "router_runtime_context" if is_router else "runtime_context"
@@ -150,6 +181,8 @@ def _run_agent(
             "空 stage_workspace_access.write_repo_ids 和 selected_repositories=null 不限制后续 worker。"
             "worker 授权以 routing_request.authorizations 为准，实际分发由 stage 重新核验。"
             if is_router else
+            "writable_roots 是本次允许写入的目录；按 sandbox_execution.mounts 映射到 guest_path 后执行。"
+            if execution is not None else
             "writable_roots 是本次允许写入的目录；CLI sandbox 覆盖共享 workspace，不能据此扩大写入范围。"
         ),
         "codex_timeout_s": timeout_s,
@@ -184,6 +217,18 @@ def _run_agent(
             "不得把只读 runtime 目录当作已准备好的实验工作区。\n"
         )
 
+    if execution is not None:
+        prompt += (
+            "\n本次实际在 Docker Sandbox 内运行。sandbox_execution.mounts 给出 host_path → guest_path；"
+            "执行命令、读取文件必须用 guest_path。固定绑定、输出记录和你写入的 JSON 文档中的 ref、"
+            "workspace_ref、working_directory、argv_prefix 等身份路径使用对应 host_path，保持 contract 命名空间。"
+            "外部不可变文档通过 sandbox_execution.documents 中 ref+sha256 对应的 guest_path 读取；"
+            "副本路径不是新的权威 DocumentRef。factory 源码与 stage 私有记录不在挂载范围内。"
+            "命令 cwd 是独立交换目录；repo 的命令必须显式 cd 到该 repo 的 guest_path。"
+            "持久实验文件、manifest、命令日志写在获准 repo 中；交换目录仅用于临时 CLI 通信。"
+            "已有环境的 argv_prefix 也须先按 mounts 映射到 guest_path 才能执行。\n"
+        )
+
     validate_output = make_output_validator(output_model, bindings, output_check=output_check)
     parsed: list[ResultT] = []
 
@@ -201,14 +246,15 @@ def _run_agent(
     execution_options: dict[str, Any] = {}
     if execution is not None:
         execution_options["execution"] = execution
+        execution_options["writable_roots"] = command_writable_roots
     result_path = run_codex(
-        prompt=prompt, schema_path=schema, workspace=runtime, run_dir=logs,
+        prompt=prompt, schema_path=schema, workspace=command_workspace, run_dir=logs,
         timeout_s=timeout_s, model=model, reasoning_effort=reasoning_effort,
         sandbox="workspace-write" if writable else "read-only", web_search=web_search,
         network_access=network_access,
         skip_git_repo_check=True, output_validator=capture_output, run_control=run_control,
         profile=profile, codex_bin=codex_bin, env=env,
-        **execution_options,
+        **execution_options, **transport_options,
     )
     # Real runner invokes capture_output before returning. A compatible custom runner
     # may only return a path. Do not invoke external semantic callbacks twice.

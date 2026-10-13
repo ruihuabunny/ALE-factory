@@ -36,18 +36,22 @@ class CodexRunControl:
         if isinstance(max_concurrent, bool) or not isinstance(max_concurrent, int) or max_concurrent < 1:
             raise ValueError("max_concurrent must be a positive integer")
         self._slots = BoundedSemaphore(max_concurrent)
+        self._local_slots: tuple[BoundedSemaphore, ...] = ()
         self._cancelled = Event()
         self._parent: CodexRunControl | None = None
         self._before_start: Callable[[], None] | None = None
 
-    def child(self, *, before_start: Callable[[], None] | None = None) -> CodexRunControl:
+    def child(self, *, before_start: Callable[[], None] | None = None, max_concurrent: int | None = None) -> CodexRunControl:
         """Optionally check a shared allocation after queueing, before launch.
 
         Admission checks are inherited by descendants and never run while a
         process is already executing. They must not acquire another run slot.
         """
+        if max_concurrent is not None and (type(max_concurrent) is not int or max_concurrent < 1):
+            raise ValueError("Child max_concurrent must be a positive integer.")
         child = CodexRunControl.__new__(CodexRunControl)
         child._slots = self._slots
+        child._local_slots = (*self._local_slots, *(() if max_concurrent is None else (BoundedSemaphore(max_concurrent),)))
         child._cancelled = Event()
         child._parent = self
         child._before_start = before_start
@@ -70,16 +74,22 @@ class CodexRunControl:
 
     @contextmanager
     def slot(self):
-        while True:
-            self.raise_if_cancelled()
-            if self._slots.acquire(timeout=0.1):
-                break
+        acquired: list[BoundedSemaphore] = []
         try:
+            # Queue locally first so a busy workflow cannot occupy global slots.
+            for gate in (*self._local_slots, self._slots):
+                while True:
+                    self.raise_if_cancelled()
+                    if gate.acquire(timeout=0.1):
+                        acquired.append(gate)
+                        break
             self.raise_if_cancelled()
             self._check_admission()
             yield
         finally:
-            self._slots.release()
+            for gate in reversed(acquired):
+                gate.release()
+
 
 
 class CodexRunError(RuntimeError):
@@ -243,6 +253,7 @@ def run_codex(
     env: Mapping[str, str] | None = None,
     skip_git_repo_check: bool = False,
     output_validator: Callable[[str], Any] | None = None,
+    output_transformer: Callable[[str], str] | None = None,
     run_control: CodexRunControl | None = None,
     writable_roots: Sequence[str | Path] = (),
     execution: SandboxSession | None = None,
@@ -542,6 +553,12 @@ def run_codex(
             json.loads(output_text, parse_constant=_reject_non_json_constant)
         except (UnicodeError, ValueError) as exc:
             raise CodexRunError("invalid_json", "Final response is not valid JSON", attempt_dir) from exc
+        if output_transformer is not None:
+            # Preserve guest bytes before applying a caller-owned path transport.
+            (attempt_dir / "guest_result.json").write_text(output_text, encoding="utf-8")
+            output_text = output_transformer(output_text)
+            json.loads(output_text, parse_constant=_reject_non_json_constant)
+            result_path.write_text(output_text, encoding="utf-8")
         if output_validator is not None:
             try:
                 output_validator(output_text)

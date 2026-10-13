@@ -89,7 +89,7 @@ class StageLoopTests(unittest.TestCase):
         self.captured = []
         self.raw = []
         self.enterContext(patch.object(stage.workspace_state, "capture_workspace_state", side_effect=self.capture))
-        self.enterContext(patch.object(self.stage_run, "observe_environment", side_effect=lambda repo, env: env))
+        self.enterContext(patch.object(self.stage_run, "observe_environment", side_effect=lambda repo, env, access=None: env))
         self.enterContext(patch.object(stage.agents, "route_baseline_reproduction", side_effect=self.route))
         self.enterContext(patch.object(stage.agents, "reproduce_sequence", side_effect=self.worker))
 
@@ -168,6 +168,54 @@ class StageLoopTests(unittest.TestCase):
         self.assertTrue(all(row.reproduction.status == "unknown" for row in final.result.sequences))
         self.assertEqual(final.result.output_state_ref, self.stage_run.records[-1].output_state_ref)
         self.assertEqual(len(registry.read_attempt_history(final.registry_ref, read_document=self.stage_run.read)[1]), 2)
+
+    def test_sandbox_route_worker_finalise_and_capture_order(self):
+        from contextlib import contextmanager
+        from test_stage5_sandbox_wiring import FixtureSession
+        from src.config.sandbox_options import BaselineSandboxOptions
+        from src.stages.env_building_and_baseline_reproduction import sandbox_execution as sx
+        manager = sx.WorkflowSandbox(self.stage_run.workspace, directory=self.root / "sandbox",
+            snapshots={repo["repo_id"]: Path(repo["snapshot_ref"]) for repo in self.f.repos},
+            options=BaselineSandboxOptions(sbx_bin="sbx"), read_document=self.stage_run.read)
+        self.stage_run.sandbox = manager
+        sessions = []
+        @contextmanager
+        def session(spec, *, state_dir, options=None, reuse=False):
+            execution = FixtureSession(spec, state_dir, options)
+            sessions.append(execution)
+            try:
+                yield execution
+            finally:
+                execution.stop()
+        def worker(**kw):
+            execution = kw["execution"]
+            self.assertEqual({m.host_path for m in execution.spec.mounts if m.mode == "rw"},
+                {self.f.workspace / "repos/a"})
+            execution.stopped = False
+            return self.worker(**kw)
+        def capture(workspace, access, **kw):
+            self.assertTrue(all(execution.quiescent for execution in sessions))
+            return self.capture(workspace, access, **kw)
+        with patch.object(sx, "sandbox_session", session), \
+                patch.object(stage.agents, "reproduce_sequence", side_effect=worker), \
+                patch.object(stage.workspace_state, "capture_workspace_state", side_effect=capture):
+            self.stage_run.loop()
+            self.assertEqual(len(self.stage_run.records), 2)
+            self.assertTrue(all("execution" in call for call in self.seen))
+            self.assertTrue(all(m.mode == "ro" for m in self.seen[0]["execution"].spec.mounts))
+            # Deterministic finalisation does not start a needless model VM.
+            before = len(sessions)
+            self.stage_run.finish()
+            self.assertEqual(len(sessions), before)
+        self.assertTrue(all(execution.quiescent for execution in sessions))
+
+    def test_sandbox_uncertain_worker_never_captures_or_advances_state(self):
+        from src.sandbox.runner import SandboxCleanupError
+        error = SandboxCleanupError("uncertain fixture", name="fixture", state_dir=self.root)
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=error):
+            with self.assertRaises(SandboxCleanupError):
+                self.stage_run.loop()
+        self.assertEqual(self.captured, [])
 
     def test_router_worker_authorization_matches_selected_sequence_dispatch(self):
         self.stage_run.loop()
@@ -458,7 +506,7 @@ class PublicEntryTests(unittest.TestCase):
     def test_serial_preparation_handoff_and_no_attempt_final_result(self):
         with patch.object(stage, "create_workspaces", side_effect=self.create), \
                 patch.object(stage, "build_workflow_env", side_effect=self.environments), \
-                patch.object(stage._BaselineRun, "observe_environment", side_effect=lambda repo, env: env), \
+                patch.object(stage._BaselineRun, "observe_environment", side_effect=lambda repo, env, access=None: env), \
                 patch.object(stage.workspace_state, "capture_workspace_state", side_effect=lambda workspace, access, **kw:
                     WorkspaceStateRef.model_validate(self.f.state(kw["state_id"]))), \
                 patch.object(stage.agents, "route_baseline_reproduction", side_effect=self.stop):

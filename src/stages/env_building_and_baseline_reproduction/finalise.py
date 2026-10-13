@@ -34,7 +34,7 @@ import os
 from pathlib import Path
 from threading import Timer
 import time
-from typing import Any, Literal
+from typing import cast, Any, Literal
 
 from pydantic import ValidationError
 
@@ -74,6 +74,10 @@ from .stage_records import local_reader, record_lock, require_separate, write_js
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 RUNS_ROOT = PROJECT_ROOT / "runs"
+
+from .sandbox_execution import WorkflowSandbox, call_agent
+from .stage_records import WorkspaceAccess
+from src.sandbox.runner import SandboxCleanupError
 
 
 @dataclass(frozen=True)
@@ -406,6 +410,8 @@ def _publish_final_result(
     return result_ref, validation_ref, head
 
 
+
+
 def finalise_baseline(
     *, registry_dir: Path, expected_registry_ref: DocumentRef,
     history_context_ref: DocumentRef, terminal_ref: DocumentRef,
@@ -416,6 +422,7 @@ def finalise_baseline(
     network_access: bool = False,
     run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
+    sandbox: WorkflowSandbox | None = None, access: WorkspaceAccess | None = None,
 ) -> BaselineFinalisationRun:
     """Finalise once against an ended registry revision, using resolved settings.
 
@@ -426,6 +433,8 @@ enforced by the caller/runtime. The caller retains exclusive scheduling ownershi
 of this workflow through publication. No long-held metadata or workspace lock
 is acquired here. A revision conflict is never automatically retried.
 """
+    if sandbox is not None and access is None:
+        raise ValueError("Sandbox finalisation requires a live read grant.")
     if type(max_finalise_calls) is not int or max_finalise_calls < 0:
         raise ValueError("max_finalise_calls must be a nonnegative integer.")
     if network_access is not False:
@@ -533,7 +542,8 @@ is acquired here. A revision conflict is never automatically retried.
             timer.start()
             call["dispatched"] = True
             try:
-                candidate = agents.finalise_baseline_reproduction(stage_input=inputs.fixed,
+                candidate = (agents.finalise_baseline_reproduction if sandbox is None else
+                    lambda **kwargs: call_agent(agents.finalise_baseline_reproduction, sandbox=sandbox, access=cast(WorkspaceAccess, access), **kwargs))(stage_input=inputs.fixed,
                     reproduction_context=inputs.context, env_build_result=inputs.build, history_context=inputs.history,
                     attempt_records=inputs.records, record_catalog=catalog, request=request,
                     runtime_context=runtime_context, workspace=runtime_workspace, run_dir=call_dir,
