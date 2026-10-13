@@ -5,6 +5,16 @@ existing contract. Stage owns workspace preparation, dispatch/retry, budget
 accounting, immutable records, semantic validation and persistence. These 
 functions neither fork/clone repositories nor manufacture execution/state/hash records.
 
+``execution`` is a caller-owned SandboxSession forwarded unchanged through every
+adapter layer to run_codex. None preserves the existing local execution path
+while stage integration is in progress; a non-None value requires the updated
+runner with execution support. The adapter never creates, closes, cancels, or
+shares sessions, and never retries a failed sandbox call on the host. Stage
+must retain its access locks and exclusive ownership of the session throughout
+the call. Sandbox allocation, guest runtime-path projection and separation of
+the business workspace from the sandbox command cwd still require integration;
+parameter forwarding alone does not make the current stage sandbox-ready.
+
 The input contracts have not been defined yet, so ``stage_input``, ``request``
 and ``runtime_context`` are explicit prompt payloads, not new contract models.
 Their required binding keys are documented below. Additional JSON-compatible
@@ -61,7 +71,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 
 from pydantic import BaseModel
 
@@ -82,6 +92,9 @@ from ..contracts.validation.env_building_and_baseline_reproduction.run import (
     make_build_output_check, make_reproduction_output_check, make_finalisation_output_check,
 )
 from ..runtime.codex_runner import CodexRunControl, run_codex
+
+if TYPE_CHECKING:
+    from ..sandbox.runner import SandboxSession
 
 ReasoningEffort = Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
 WebSearch = Literal["disabled", "cached", "live"]
@@ -111,6 +124,7 @@ def _run_agent(
     repository_bindings: Sequence[Mapping[str, Any]] = (),
     selected_repositories: Sequence[Mapping[str, Any]] | None = None,
     shared_writable_paths: Sequence[str] = (),
+    execution: SandboxSession | None = None,
 ) -> ResultT:
     runtime, logs, access, source, instructions, schema = validate_call_files(
         runtime_context=runtime_context, workspace_binding=workspace_binding, writable=writable,
@@ -181,6 +195,12 @@ def _run_agent(
     # The validated repo/shared paths are descendants of the one runtime root.
     # Runner writable_roots adds independent CLI --add-dir roots; it cannot
     # restrict workspace-write and rejects roots overlapping the main workspace.
+    # Keep legacy local callers compatible with a runner that predates this
+    # optional keyword. A supplied session is always forwarded; unsupported
+    # runners and sandbox failures propagate without a host-execution fallback.
+    execution_options: dict[str, Any] = {}
+    if execution is not None:
+        execution_options["execution"] = execution
     result_path = run_codex(
         prompt=prompt, schema_path=schema, workspace=runtime, run_dir=logs,
         timeout_s=timeout_s, model=model, reasoning_effort=reasoning_effort,
@@ -188,6 +208,7 @@ def _run_agent(
         network_access=network_access,
         skip_git_repo_check=True, output_validator=capture_output, run_control=run_control,
         profile=profile, codex_bin=codex_bin, env=env,
+        **execution_options,
     )
     # Real runner invokes capture_output before returning. A compatible custom runner
     # may only return a path. Do not invoke external semantic callbacks twice.
@@ -226,6 +247,7 @@ def _run_worker(
     attempt_request_pointers: Mapping[str, str] | None = None,
     workspaces: Mapping[str, WorkspaceRef] | None = None,
     shared_writable_paths: Sequence[str] = (),
+    execution: SandboxSession | None = None,
 ) -> BaselineReproductionAttemptResult:
     fixed, context, build, history, task, decision, expected = prepare_worker_call(
         action, stage_input, reproduction_context, env_build_result, history_context, request, routing,
@@ -254,6 +276,7 @@ def _run_worker(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=check,
     )
 
@@ -268,6 +291,7 @@ def inspect_environment(
     run_control: CodexRunControl | None = None,
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[EnvInspectionResult], None] | None = None,
+    execution: SandboxSession | None = None,
 ) -> EnvInspectionResult:
     """Static inspection; request requires input_id, scope and id_namespace.
 
@@ -291,6 +315,7 @@ def inspect_environment(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=output_check,
     )
 
@@ -306,6 +331,7 @@ def build_environment(
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     output_check: Callable[[EnvBuildResult], None] | None = None,
     shared_writable_paths: Sequence[str] = (),
+    execution: SandboxSession | None = None,
 ) -> EnvBuildResult:
     """Build in an existing workspace; this does not create a baseline Attempt.
 
@@ -335,6 +361,7 @@ def build_environment(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=check,
     )
 
@@ -356,6 +383,7 @@ def reproduce_milestone(
     attempt_request_pointers: Mapping[str, str] | None = None,
     workspaces: Mapping[str, WorkspaceRef] | None = None,
     shared_writable_paths: Sequence[str] = (),
+    execution: SandboxSession | None = None,
 ) -> BaselineReproductionAttemptResult:
     """Execute a bounded set of milestones within one selected sequence.
 
@@ -375,6 +403,7 @@ def reproduce_milestone(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=output_check, read_document=read_document,
         attempt_request_pointers=attempt_request_pointers,
         workspaces=workspaces, shared_writable_paths=shared_writable_paths,
@@ -398,6 +427,7 @@ def repair_milestone(
     attempt_request_pointers: Mapping[str, str] | None = None,
     workspaces: Mapping[str, WorkspaceRef] | None = None,
     shared_writable_paths: Sequence[str] = (),
+    execution: SandboxSession | None = None,
 ) -> BaselineReproductionAttemptResult:
     """Repair specific milestone defects or report diagnostics, then recheck.
 
@@ -417,6 +447,7 @@ def repair_milestone(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=output_check, read_document=read_document,
         attempt_request_pointers=attempt_request_pointers,
         workspaces=workspaces, shared_writable_paths=shared_writable_paths,
@@ -440,6 +471,7 @@ def reproduce_sequence(
     attempt_request_pointers: Mapping[str, str] | None = None,
     workspaces: Mapping[str, WorkspaceRef] | None = None,
     shared_writable_paths: Sequence[str] = (),
+    execution: SandboxSession | None = None,
 ) -> BaselineReproductionAttemptResult:
     """Execute the selected complete sequence DAGs without replanning them.
 
@@ -459,6 +491,7 @@ def reproduce_sequence(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=output_check, read_document=read_document,
         attempt_request_pointers=attempt_request_pointers,
         workspaces=workspaces, shared_writable_paths=shared_writable_paths,
@@ -482,6 +515,7 @@ def repair_sequence(
     attempt_request_pointers: Mapping[str, str] | None = None,
     workspaces: Mapping[str, WorkspaceRef] | None = None,
     shared_writable_paths: Sequence[str] = (),
+    execution: SandboxSession | None = None,
 ) -> BaselineReproductionAttemptResult:
     """Repair and recheck effects across selected sequences and their dependencies.
 
@@ -501,6 +535,7 @@ def repair_sequence(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=output_check, read_document=read_document,
         attempt_request_pointers=attempt_request_pointers,
         workspaces=workspaces, shared_writable_paths=shared_writable_paths,
@@ -521,6 +556,7 @@ def route_baseline_reproduction(
     output_check: Callable[[BaselineReproductionRoutingDecision], None] | None = None,
     read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
+    execution: SandboxSession | None = None,
 ) -> BaselineReproductionRoutingDecision:
     """Return one routing candidate; never dispatch a worker or finaliser.
 
@@ -551,6 +587,7 @@ def route_baseline_reproduction(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=check,
     )
 
@@ -571,6 +608,7 @@ def finalise_baseline_reproduction(
     read_document: DocumentReader | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
     workspaces: Mapping[str, WorkspaceRef] | None = None,
+    execution: SandboxSession | None = None,
 ) -> BaselineReproductionResult:
     """Produce a final candidate from complete history and stage terminal facts.
 
@@ -616,6 +654,7 @@ def finalise_baseline_reproduction(
         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
         network_access=network_access,
         run_control=run_control, profile=profile, codex_bin=codex_bin, env=env,
+        execution=execution,
         output_check=check,
     )
 
@@ -626,4 +665,3 @@ __all__ = [
     "reproduce_sequence", "repair_sequence", "route_baseline_reproduction",
     "finalise_baseline_reproduction",
 ]
-
