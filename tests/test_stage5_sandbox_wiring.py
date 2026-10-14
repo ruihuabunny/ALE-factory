@@ -40,23 +40,28 @@ class FixtureSession(SandboxSession):
         self.spec, self.state_dir, self.options = spec, directory, options
         self.state_dir.mkdir(parents=True, exist_ok=True)
         self.name = "fixture-" + directory.name
-        self.stopped = True
+        self.stopped = not options.workflow_lifetime
+        self.idle = True
+        self.stop_count = 0
         self.fail_stop = False
         self.calls = []
 
     @property
     def quiescent(self):
-        return self.stopped
+        return self.idle or self.stopped
 
     def stop(self):
         if self.fail_stop:
             raise SandboxCleanupError("fixture stop unconfirmed", name=self.name, state_dir=self.state_dir)
+        self.stop_count += 1
         self.stopped = True
+        self.idle = True
 
     def run(self, argv, *, cwd, timeout_s, stdin=None, cancel_check=None, check=False, **kwargs):
         if cancel_check:
             cancel_check()
         self.stopped = False
+        self.idle = False
         self.calls.append(tuple(argv))
         assert self.options.paths.wsl_distribution is None, "Only native paths in synthetic local commands"
         # This fixture must never be used against an external/user repository.
@@ -67,6 +72,7 @@ class FixtureSession(SandboxSession):
         stdout.write_bytes(result.stdout)
         stderr.write_bytes(result.stderr)
         record.write_text("{}")
+        self.idle = self.options.workflow_lifetime
         return SandboxCommandResult(sandbox_name=self.name, argv=tuple(argv), guest_cwd=str(cwd),
             returncode=result.returncode, elapsed_s=0, stdout_path=stdout, stderr_path=stderr, record_path=record)
 
@@ -84,6 +90,7 @@ class WiringTests(unittest.TestCase):
         self.enterContext(patch.object(sx, "sandbox_session", self.session))
         self.enterContext(patch.object(files, "sandbox_session", self.session))
         self.owner = self.enterContext(workspace_session(self.ws, run_id="fixture"))
+        self.addCleanup(self.manager.close)
 
     @contextmanager
     def session(self, spec, *, state_dir, options=None, reuse=False):
@@ -96,21 +103,25 @@ class WiringTests(unittest.TestCase):
             execution.fail_stop = self.fail_close
             execution.stop()
 
-    def test_exact_mounts_reuse_and_changed_grant(self):
+    def test_one_workflow_vm_survives_grant_changes_until_owner_closes(self):
         with repository_access(self.owner, read_repo_ids=["b"], write_repo_ids=["a"]) as access:
             with self.manager.borrow(access, write_repo_ids=["a"]) as first:
                 grant = {m.host_path: m.mode for m in first.spec.mounts}
                 self.assertEqual(grant[self.f.workspace / "repos/a"], "rw")
-                self.assertEqual(grant[self.f.workspace / "repos/b"], "ro")
+                self.assertEqual(grant[self.f.workspace / "repos/b"], "rw")
                 self.assertNotIn(self.f.workspace, grant)
                 self.assertNotIn(self.manager.directory.parent, grant)
                 self.assertEqual(grant[Path(self.f.repos[0]["snapshot_ref"])], "ro")
             with self.manager.borrow(access, write_repo_ids=["a"]) as repeated:
-                self.assertEqual(first.spec, repeated.spec)
+                self.assertIs(first, repeated)
             with self.manager.borrow(access) as readonly:
-                self.assertNotEqual(first.spec, readonly.spec)
-                self.assertTrue(all(m.mode == "ro" for m in readonly.spec.mounts))
-        self.assertEqual(self.reused, [False, True, False])
+                self.assertIs(first, readonly)
+                self.assertFalse(readonly.stopped)
+        self.assertEqual(self.reused, [False])
+        self.assertEqual(first.stop_count, 0)
+        self.manager.close()
+        self.manager.close()
+        self.assertEqual(first.stop_count, 1)
 
     def test_snapshot_grant_cannot_expose_factory_parent(self):
         self.manager.snapshots["a"] = self.manager.factory_root
@@ -127,12 +138,10 @@ class WiringTests(unittest.TestCase):
             pass
         self.assertEqual(self.sessions, [])
 
-    def test_unconfirmed_stop_blocks_capture_and_later_dispatch(self):
+    def test_unconfirmed_job_cleanup_blocks_capture_and_later_dispatch(self):
         with workspace_exclusive(self.owner) as access:
-            self.fail_close = True
-            with self.assertRaises(SandboxCleanupError), self.manager.borrow(access, write_repo_ids=["a"]):
-                pass
-            self.fail_close = False
+            with self.assertRaises(SandboxCleanupError), self.manager.borrow(access, write_repo_ids=["a"]) as execution:
+                execution.idle = False
             with self.assertRaises(SandboxCleanupError), self.manager.git(access, timeout_s=10):
                 self.fail("collector must not start")
             with self.assertRaises(SandboxCleanupError), self.manager.borrow(access):
@@ -153,9 +162,10 @@ class WiringTests(unittest.TestCase):
         self.assertEqual(row["ref"], reference["ref"])
         self.assertEqual(sha256(Path(row["guest_path"]).read_bytes()).hexdigest(), reference["sha256"])
         self.assertNotEqual(row["ref"], row["guest_path"])
-        self.assertEqual(calls[0]["execution"].spec.mounts[-1].mode, "ro")
+        mounts = {m.host_path: m.mode for m in calls[0]["execution"].spec.mounts}
+        self.assertEqual(mounts[self.manager.directory / "inputs"], "ro")
 
-    def test_generated_documents_are_published_after_stop_and_raw_output_survives(self):
+    def test_generated_documents_are_published_after_job_idle_and_raw_output_survives(self):
         class Result(BaseModel):
             manifest_ref: DocumentRef
         repo = self.f.workspace / "repos/a"
@@ -188,7 +198,8 @@ class WiringTests(unittest.TestCase):
         self.assertEqual(Path(preserved.ref).read_bytes(), b"captured command evidence")
 
     def test_build_adapter_separates_business_root_and_command_cwd_with_wsl_paths(self):
-        self.manager.controller = SbxOptions(sbx_bin="sbx.exe", paths=SbxPathMapping(wsl_distribution="Ubuntu"))
+        self.manager.controller = SbxOptions(sbx_bin="sbx.exe", paths=SbxPathMapping(wsl_distribution="Ubuntu"),
+            workflow_lifetime=True)
         unit = deepcopy(self.f.build["builds"][0]["result"])
         request = {key: deepcopy(unit[key]) for key in ("input_id", "build_id", "inspection_ref", "workspace", "input_state_ref")}
         request["id_namespace"] = "fixture-build"
@@ -259,8 +270,10 @@ class WiringTests(unittest.TestCase):
             self.assertIsNotNone(row["git"]["history"]["bundle_ref"])
             self.assertIn("ignored.txt", row["git"]["file_inventory"]["ignored_paths"])
         self.assertTrue(all(s.quiescent for s in self.sessions))
-        self.assertTrue(all(s.spec.network.deny_hosts == ("**",) for s in self.sessions))
-        self.assertTrue(all(len(s.spec.mounts) == 1 and s.spec.mounts[0].mode == "ro" for s in self.sessions))
+        self.assertEqual(len(self.sessions), 1)
+        self.assertFalse(self.sessions[0].stopped)
+        self.assertEqual(self.sessions[0].stop_count, 0)
+        self.assertGreater(len(self.sessions[0].calls), 8)
 
     def test_collectors_never_spawn_host_git_from_state_layer(self):
         records = []
@@ -274,7 +287,7 @@ class WiringTests(unittest.TestCase):
         self.assertEqual(result.stdout, b"fixture\n")
         self.assertEqual(records[0]["backend"], "sbx")
 
-    def test_probe_uses_retained_writer_grant_and_no_host_python(self):
+    def test_probe_uses_same_live_vm_and_no_host_python(self):
         with workspace_exclusive(self.owner) as access:
             with self.manager.borrow(access, write_repo_ids=["a"]):
                 pass
@@ -282,7 +295,8 @@ class WiringTests(unittest.TestCase):
                 failure=None, sandbox_name="fixture", expected_prefix="guest-prefix", record_path=Path("/receipt"), reported=None)) as probe:
                 self.manager.probe(access, repo_id="a", timeout_s=10)
             self.assertEqual(probe.call_args.args[0].spec, self.sessions[0].spec)
-        self.assertEqual(self.reused, [False, True])
+        self.assertEqual(self.reused, [False])
+        self.assertFalse(self.sessions[0].stopped)
 
     def test_config_resolves_sandbox_without_credentials_or_host_side_effects(self):
         result = load_baseline_reproduction_config("configs/baseline_reproduction.yaml")

@@ -2,7 +2,8 @@
 
 This module knows nothing about repo IDs, plans, scores, or Codex flags. Stage
 holds its existing repository_access/workspace_exclusive context around the
-ENTIRE sandbox_session context. It supplies a SandboxSpec made from that grant.
+ENTIRE sandbox_session context (the workflow ownership lock for persistent VMs).
+It supplies a SandboxSpec made from that grant.
 An agent adapter/codex_runner may call execution.run(argv, ...); direct stage
 environment probes use the same method. No application code runs on the host.
 
@@ -13,8 +14,10 @@ VM and checks sbx ls --json for its stopped state. Files/system packages remain.
 Reuse is explicit, accepts only this runner's retained identity and exact grant,
 and never silently attaches to a user-named sandbox or increases mount access.
 
-On timeout/cancellation/transport errors, stop is performed before returning the
-error. If stopping cannot be confirmed, SandboxCleanupError takes precedence:
+Workflow sessions supervise each guest job and reap descendants before returning
+without stopping the VM. Guest timeouts with a valid idle receipt also preserve
+the VM. Cancellation/transport failure or uncertain job cleanup stops it before
+returning the error. If stopping cannot be confirmed, SandboxCleanupError takes precedence:
 its quiescent flag is False and state.json is marked uncertain. Stage must abort
 workspace scheduling/capture and retain its failure evidence, not treat this as
 an ordinary ended attempt. A crashed controller likewise leaves a non-reusable
@@ -84,9 +87,12 @@ class SbxOptions:
     paths: SbxPathMapping = field(default_factory=SbxPathMapping)
     operation_timeout_s: float = 120.0
     cleanup_timeout_s: float = 30.0
+    workflow_lifetime: bool = False
     poll_interval_s: float = 0.1
 
     def __post_init__(self) -> None:
+        if type(self.workflow_lifetime) is not bool:
+            raise TypeError("workflow_lifetime must be boolean.")
         if not isinstance(self.sbx_bin, str) or not self.sbx_bin or "\0" in self.sbx_bin:
             raise ValueError("sbx_bin must be an executable name or path.")
         if not isinstance(self.paths, SbxPathMapping):
@@ -188,10 +194,10 @@ def _inventory(raw: bytes) -> list[dict]:
 class SandboxSession:
     """Use sandbox_session() to acquire a live session. No implicit repo locks.
 
-    run() returns command completion, not whole-VM quiescence. Background work
-    can exist until stop()/context exit. Stage must retain its locks until then.
-    A stopped session can run another command under the SAME retained grant;
-    sbx exec starts it again. Host/guest path conversions are always explicit.
+    workflow_lifetime=True keeps the VM running; run() supervises/reaps the whole
+    guest job before marking it idle. Legacy sessions require finish_operation()
+    to stop the VM before reading files. The owner retains the lease and locks
+    until close(). Host/guest path conversions are always explicit.
     """
 
     def __init__(self, spec: SandboxSpec, state_dir: Path, options: SbxOptions) -> None:
@@ -211,7 +217,17 @@ class SandboxSession:
 
     @property
     def quiescent(self) -> bool:
-        return self._state.get("status") in {"stopped", "removed"}
+        """No owned guest job can still write; the workflow VM may be running."""
+        return self._state.get("status") in {"stopped", "removed", "idle"}
+
+    def finish_operation(self) -> None:
+        """End a borrowed operation, keeping a supervised workflow VM alive."""
+        if self.options.workflow_lifetime:
+            if not self.quiescent:
+                raise SandboxCleanupError("Guest job cleanup was not confirmed.",
+                    name=self.name, state_dir=self.state_dir)
+        else:
+            self.stop()
 
     def guest_path(self, host_path: str | Path) -> str:
         return self.spec.guest_path(host_path, self.options.paths)
@@ -241,7 +257,14 @@ class SandboxSession:
         for index, token in enumerate(logged[:-1]):
             if token == "--env":
                 logged[index + 1] = logged[index + 1].split("=", 1)[0] + "=<redacted>"
-        _save(directory / "request.json", {"argv": logged, "timeout_s": timeout_s})
+        # WSL launches sbx.exe through Windows interop. A deeply nested log
+        # directory can exceed Windows' current-directory limit before sbx runs.
+        # Use the resolved executable's directory for the Windows client; all
+        # mount paths and the guest --workdir remain explicit command arguments.
+        host_cwd = (Path(self._executable).parent
+                    if self._executable.lower().endswith(".exe") else self.state_dir)
+        _save(directory / "request.json", {"argv": logged, "timeout_s": timeout_s,
+                                           "host_cwd": str(host_cwd)})
         started = time.monotonic()
         process = None
         failure = None
@@ -254,7 +277,7 @@ class SandboxSession:
                     child_env = os.environ.copy()
                     child_env.pop("SSH_AUTH_SOCK", None)
                     process = subprocess.Popen(command, stdin=inp if stdin is not None else subprocess.DEVNULL,
-                        stdout=out, stderr=err, cwd=self.state_dir, env=child_env,
+                        stdout=out, stderr=err, cwd=host_cwd, env=child_env,
                         start_new_session=True, close_fds=True)
                     while True:
                         if cancel_check is not None:
@@ -378,12 +401,17 @@ class SandboxSession:
         for host in self.spec.network.allow_hosts:
             self._control(["policy", "allow", "network", "--sandbox", self.name, host], deadline=deadline)
         self._mark("ready")
-        self._stop()
+        if self.options.workflow_lifetime:
+            self._mark("idle")
+        else:
+            self._stop()
 
     def _stop(self) -> None:
         """Called while the session lease and stage's access grant are held."""
         if not self._owned:
             return
+        if self._state.get("status") in {"stopped", "removed"}:
+            return  # The retained lease has already confirmed this stop.
         deadline = time.monotonic() + self.options.cleanup_timeout_s
         try:
             row = self._lookup(deadline=deadline)
@@ -434,7 +462,8 @@ class SandboxSession:
         Map path-valued arguments explicitly with guest_path(). env is forwarded
         only to this command; its values are redacted from controller metadata.
         Output is spooled to private host files. Nonzero exits are returned unless
-        check=True. A timeout/cancellation includes a separate bounded VM cleanup.
+        check=True. Guest jobs have a separate bounded descendant cleanup budget;
+        transport/cancellation failures fall back to bounded VM cleanup.
         """
         self._check()
         seconds = positive_seconds(timeout_s, "timeout_s")
@@ -466,23 +495,67 @@ class SandboxSession:
                     cancel_check()
             cancelled()
             self.spec.validate_paths(private_directory=self.state_dir)
-            row = self._lookup()
-            if row is None:
-                raise SandboxReuseError("Sandbox disappeared before execution.")
-            self._verify_identity(row)
+            # One workflow retains the identity-checked lease. Ordinary commands
+            # do not need another expensive sbx inventory request.
+            if not self.options.workflow_lifetime:
+                row = self._lookup()
+                if row is None:
+                    raise SandboxReuseError("Sandbox disappeared before execution.")
+                self._verify_identity(row)
+            job_path = None
+            invoked_command = command
+            invoke_timeout = seconds
+            if self.options.workflow_lifetime:
+                jobs = self.spec.primary_workspace / "jobs"
+                jobs.mkdir(exist_ok=True)
+                job_id = uuid4().hex
+                job_path = jobs / (job_id + ".json")
+                source = Path(__file__).with_name("guest_job.py").read_text(encoding="utf-8")
+                invoked_command = ("python3", "-I", "-c", source,
+                    "--receipt", self.guest_path(job_path), "--job-id", job_id,
+                    "--timeout", str(seconds), "--cleanup", str(self.options.cleanup_timeout_s), "--", *command)
+                invoke_timeout += self.options.cleanup_timeout_s + 3.0
             self._mark("running")  # Crash leaves a non-reusable marker.
             args = ["exec", "--workdir", guest_cwd]
             if stdin is not None:
                 args.append("--interactive")
             for key, value in environment.items():
                 args.extend(["--env", f"{key}={value}"])
-            args.extend([self.name, *command])
+            args.extend([self.name, *invoked_command])
             try:
-                code, elapsed, directory = self._invoke(args, timeout_s=seconds,
+                code, elapsed, directory = self._invoke(args, timeout_s=invoke_timeout,
                     cancel_check=cancelled, stdin=stdin)
             except BaseException:
                 self._stop()
                 raise
+            if job_path is not None:
+                from .workspace import read_workspace_file
+                try:
+                    # WSL workspace synchronization can complete just after exec.
+                    deadline = time.monotonic() + self.options.cleanup_timeout_s
+                    while True:
+                        try:
+                            raw = read_workspace_file(job_path.parent, job_path.name).data
+                            receipt = json.loads(raw or b"")
+                            break
+                        except FileNotFoundError:
+                            if time.monotonic() >= deadline:
+                                raise TimeoutError("Guest completion receipt did not synchronize")
+                            time.sleep(self.options.poll_interval_s)
+                    if receipt.get("job_id") != job_id or receipt.get("idle") is not True:
+                        raise ValueError("Guest descendant cleanup could not be confirmed")
+                    _save(directory / "guest_job.json", receipt)
+                    self._mark("idle", last_job_id=job_id)
+                except BaseException as exc:
+                    self._stop()
+                    raise SandboxCleanupError("Guest job receipt unavailable or unsafe; workflow stopped.",
+                        name=self.name, state_dir=self.state_dir) from exc
+                if receipt.get("timed_out"):
+                    raise SandboxTimeoutError(f"Guest job exceeded its budget; see {directory}")
+                if receipt.get("interrupted"):
+                    raise SandboxCancelledError(f"Guest job was cancelled; see {directory}")
+                if receipt.get("error"):
+                    raise SandboxError(f"Guest command could not run: {receipt['error']}; see {directory}")
             result = SandboxCommandResult(sandbox_name=self.name, argv=command, guest_cwd=guest_cwd,
                 returncode=code, elapsed_s=elapsed, stdout_path=directory / "stdout.bin",
                 stderr_path=directory / "stderr.bin", record_path=directory / "command.json")

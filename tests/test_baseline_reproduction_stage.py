@@ -84,6 +84,9 @@ class StageLoopTests(unittest.TestCase):
             workspace=self.stage_run.workspace, constraints_ref=self.stage_run.constraints_ref, read_document=self.stage_run.read)
         initial = WorkspaceStateRef.model_validate(self.f.initial)
         self.stage_run.states[(initial.workspace_id, initial.state_id)] = initial
+        self.stage_run.last_capture = initial
+        self.stage_run.boundary_environments = {row.repository.repo_id: row.environment
+            for row in self.stage_run.resume.repository_resumes}
         self.stage_run.status = "completed"
         self.seen = []
         self.captured = []
@@ -178,6 +181,7 @@ class StageLoopTests(unittest.TestCase):
             snapshots={repo["repo_id"]: Path(repo["snapshot_ref"]) for repo in self.f.repos},
             options=BaselineSandboxOptions(sbx_bin="sbx"), read_document=self.stage_run.read)
         self.stage_run.sandbox = manager
+        self.addCleanup(manager.close)
         sessions = []
         @contextmanager
         def session(spec, *, state_dir, options=None, reuse=False):
@@ -190,7 +194,7 @@ class StageLoopTests(unittest.TestCase):
         def worker(**kw):
             execution = kw["execution"]
             self.assertEqual({m.host_path for m in execution.spec.mounts if m.mode == "rw"},
-                {self.f.workspace / "repos/a"})
+                {self.f.workspace / repo["repo_path"] for repo in self.f.repos})
             execution.stopped = False
             return self.worker(**kw)
         def capture(workspace, access, **kw):
@@ -202,12 +206,17 @@ class StageLoopTests(unittest.TestCase):
             self.stage_run.loop()
             self.assertEqual(len(self.stage_run.records), 2)
             self.assertTrue(all("execution" in call for call in self.seen))
-            self.assertTrue(all(m.mode == "ro" for m in self.seen[0]["execution"].spec.mounts))
+            self.assertTrue(all(call["execution"] is sessions[0] for call in self.seen))
+            self.assertEqual(len(sessions), 1)
+            self.assertEqual(len(self.captured), 4)  # router, worker, router, worker
+            self.assertFalse(sessions[0].stopped)
             # Deterministic finalisation does not start a needless model VM.
             before = len(sessions)
             self.stage_run.finish()
             self.assertEqual(len(sessions), before)
         self.assertTrue(all(execution.quiescent for execution in sessions))
+        manager.close()
+        self.assertEqual(sessions[0].stop_count, 1)
 
     def test_sandbox_uncertain_worker_never_captures_or_advances_state(self):
         from src.sandbox.runner import SandboxCleanupError
@@ -215,7 +224,51 @@ class StageLoopTests(unittest.TestCase):
         with patch.object(stage.agents, "reproduce_sequence", side_effect=error):
             with self.assertRaises(SandboxCleanupError):
                 self.stage_run.loop()
-        self.assertEqual(self.captured, [])
+        self.assertEqual(len(self.captured), 1)  # Safe router boundary precedes the failed worker.
+        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+        self.assertEqual(boundary["status"], "failed")
+        self.assertIsNone(boundary["output_state_ref"])
+
+    def test_failed_agent_is_captured_once_and_does_not_count_as_extra_attempt(self):
+        self.stage_run.options = options(attempt_limit=1)
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=ValueError("invalid agent JSON")):
+            self.stage_run.loop()
+        self.assertEqual(len(self.captured), 2)  # router plus failed worker
+        self.assertEqual(len(self.stage_run.records), 1)
+        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+        self.assertEqual(boundary["role"], "reproduce_sequence")
+        self.assertEqual(boundary["agent_status"], "failed")
+        self.assertEqual(boundary["status"], "captured")
+        self.assertIsNotNone(boundary["output_state_ref"])
+
+    def test_finaliser_capture_preserves_fixed_registry_until_publication(self):
+        self.stage_run.options = options(attempt_limit=1, max_finalise_calls=1)
+        self.stage_run.loop()
+        before = self.stage_run.head
+        captured_heads = []
+        capture = self.stage_run.after_agent_call
+        def after_call(outcome):
+            capture(outcome)
+            captured_heads.append(self.stage_run.head)
+        with patch.object(self.stage_run, "after_agent_call", side_effect=after_call), \
+                patch.object(stage.agents, "finalise_baseline_reproduction", side_effect=ValueError("bad final JSON")):
+            self.stage_run.finish()
+        self.assertEqual(captured_heads, [before])
+        self.assertEqual(len(self.captured), 3)  # router, worker, finaliser
+        boundaries = list((self.root / "finalise").rglob("state_capture.json"))
+        self.assertEqual(len(boundaries), 1)
+        boundary = json.loads(boundaries[0].read_text())
+        self.assertEqual(boundary["role"], "finalise_baseline_reproduction")
+        self.assertEqual(boundary["status"], "captured")
+        self.assertFalse(boundary["registered"])
+        self.final_result()
+
+    def test_failed_router_capture_blocks_worker_dispatch(self):
+        with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=OSError("capture failed")):
+            self.stage_run.loop()
+        self.assertEqual(self.stage_run.records, [])
+        self.assertEqual(self.stage_run.routers, 1)
+        self.assertEqual(self.stage_run.status, "blocked")
 
     def test_router_worker_authorization_matches_selected_sequence_dispatch(self):
         self.stage_run.loop()
@@ -305,7 +358,7 @@ class StageLoopTests(unittest.TestCase):
         def capture(workspace, access, **kw):
             self.assertTrue(access.exclusive_workspace)
             return WorkspaceStateRef.model_validate(self.f.state(kw["state_id"],
-                extras={"repos/a/observation.txt": path.read_bytes()}))
+                extras={"repos/a/observation.txt": path.read_bytes()} if path.exists() else {}))
         with patch.object(stage.agents, "reproduce_sequence", side_effect=generated), \
                 patch.object(stage.workspace_state, "capture_workspace_state", side_effect=capture):
             self.stage_run.loop()
@@ -329,14 +382,18 @@ class StageLoopTests(unittest.TestCase):
         self.assertIn("No-progress", self.stage_run.stop_reason)
 
     def test_failed_capture_does_not_reuse_path_or_launch_another_worker(self):
-        with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=OSError("Capture failed")):
+        def failed(workspace, access, **kw):
+            if kw["state_id"].endswith(":1"):
+                return self.capture(workspace, access, **kw)
+            raise OSError("Capture failed")
+        with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=failed):
             self.stage_run.loop()
         self.assertEqual(len(self.stage_run.records), 1)
         self.assertIsNone(self.stage_run.records[0].output_state_ref)
         self.assertEqual(self.stage_run.status, "blocked")
         with workspace_exclusive(self.session) as access:
             self.stage_run.capture(access, {row.repo_id: None for row in self.stage_run.context.repositories}, None)
-        self.assertEqual(self.captured[-1]["state_dir"].name, "00002")
+        self.assertEqual(self.captured[-1]["state_dir"].name, "00003")
         self.stage_run.finish()
         self.final_result()
 
@@ -384,6 +441,8 @@ class StageLoopTests(unittest.TestCase):
     def test_read_only_repo_changes_block_further_dispatch(self):
         def changed(workspace, access, **kw):
             self.assertTrue(access.exclusive_workspace)
+            if kw["state_id"].endswith(":1"):
+                return self.capture(workspace, access, **kw)
             return WorkspaceStateRef.model_validate(self.f.state(kw["state_id"],
                 git_changes={"b": dict(head_commit_sha="d" * 40)}))
         with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=changed):
@@ -528,6 +587,14 @@ class PublicEntryTests(unittest.TestCase):
         self.assertIsNone(run.registry_ref)
         self.assertTrue(Path(run.record_ref.ref).is_file())
         self.assertIn("Creation fixture failed", Path(run.record_ref.ref).read_text())
+
+    def test_workflow_owner_closes_sandbox_once_when_preparation_raises(self):
+        from src.config.sandbox_options import BaselineSandboxOptions
+        with patch.object(stage, "WorkflowSandbox") as sandbox, \
+                patch.object(stage, "create_workspaces", side_effect=RuntimeError("creation failed")):
+            run = self.call(allocation=options(sandbox=BaselineSandboxOptions(sbx_bin="sbx")))
+        self.assertEqual(run.status, "failed")
+        sandbox.return_value.close.assert_called_once_with()
 
     def test_invalid_allocation_fails_before_workspace_or_records_creation(self):
         with self.assertRaisesRegex(ValueError, "allocation"):

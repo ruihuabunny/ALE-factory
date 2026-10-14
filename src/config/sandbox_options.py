@@ -17,6 +17,7 @@ class BaselineSandboxOptions:
     memory_mib: int = 4096
     operation_timeout_s: float = 120.0
     cleanup_timeout_s: float = 30.0
+    git_timeout_s: float = 300.0
     allow_hosts: tuple[str, ...] = ()
     deny_hosts: tuple[str, ...] = ()
 
@@ -29,6 +30,7 @@ class BaselineSandboxOptions:
         SbxPathMapping(wsl_distribution=self.wsl_distribution)
         positive_seconds(self.operation_timeout_s, "sandbox.operation_timeout_s")
         positive_seconds(self.cleanup_timeout_s, "sandbox.cleanup_timeout_s")
+        positive_seconds(self.git_timeout_s, "sandbox.git_timeout_s")
         network = SandboxNetwork(allow_hosts=self.allow_hosts, deny_hosts=self.deny_hosts)
         object.__setattr__(self, "allow_hosts", network.allow_hosts)
         object.__setattr__(self, "deny_hosts", network.deny_hosts)
@@ -40,4 +42,5 @@ class BaselineSandboxOptions:
             if not distribution:
                 raise ValueError("Set sandbox.wsl_distribution or run inside WSL with WSL_DISTRO_NAME.")
         return SbxOptions(sbx_bin=self.sbx_bin, paths=SbxPathMapping(wsl_distribution=distribution),
-            operation_timeout_s=self.operation_timeout_s, cleanup_timeout_s=self.cleanup_timeout_s)
+            operation_timeout_s=self.operation_timeout_s, cleanup_timeout_s=self.cleanup_timeout_s,
+            workflow_lifetime=True)

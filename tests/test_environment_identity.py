@@ -95,7 +95,7 @@ class EnvironmentIdentityTests(unittest.TestCase):
         kw["output_check"](result)
         return result
 
-    def run_workflow(self, name, requests=None):
+    def run_workflow(self, name, requests=None, after_agent_call=None):
         return stage.build_workflow_env(self.requests if requests is None else requests,
             run_dir=self.f.root / name, inspection_input_id="workflow-inspection-" + name,
             build_input_id="workflow-input-" + name, build_id="workflow-build-" + name,
@@ -103,7 +103,37 @@ class EnvironmentIdentityTests(unittest.TestCase):
             sequence_repository_bindings=self.prepared.reproduction_context.sequence_repository_bindings,
             inspection_options=stage.EnvironmentAgentOptions(timeout_s=10),
             build_options=stage.EnvironmentAgentOptions(timeout_s=10), read_document=self.read,
-            input_state_ref=WorkspaceStateRef.model_validate(self.f.initial), project_root=self.project)
+            input_state_ref=WorkspaceStateRef.model_validate(self.f.initial), project_root=self.project,
+            after_agent_call=after_agent_call)
+
+    def test_boundary_after_each_inspection_and_build_with_live_exclusive_access(self):
+        calls = []
+        def boundary(outcome):
+            outcome.access.require(self.workspace, exclusive_workspace=True)
+            calls.append((outcome.role, outcome.write_repo_ids, outcome.error))
+            # The next repo must not start until the previous build callback ran.
+            if outcome.role == "inspect_environment":
+                self.assertEqual(len(self.seen), len(calls) // 2)
+        self.run_workflow("boundaries", after_agent_call=boundary)
+        self.assertEqual(calls, [
+            ("inspect_environment", (), None), ("build_environment", ("a",), None),
+            ("inspect_environment", (), None), ("build_environment", ("b",), None)])
+
+    def test_invalid_agent_output_still_reaches_one_boundary(self):
+        self.wrong_identity = True  # Real output_check raises within the build function.
+        calls = []
+        self.run_workflow("failed-boundaries", after_agent_call=calls.append)
+        self.assertEqual([call.role for call in calls], ["inspect_environment", "build_environment"] * 2)
+        self.assertTrue(all(isinstance(call.error, ValueError) and call.result is None for call in calls[1::2]))
+
+    def test_failed_boundary_stops_environment_dispatch_before_next_agent(self):
+        from src.stages.env_building_and_baseline_reproduction.agent_boundary import AgentBoundaryCaptureError
+        def boundary(outcome):
+            raise AgentBoundaryCaptureError("capture failed")
+        with self.assertRaisesRegex(AgentBoundaryCaptureError, "capture failed"):
+            self.run_workflow("capture-failed", after_agent_call=boundary)
+        self.assertEqual(stage.agents.inspect_environment.call_count, 1)
+        self.assertEqual(self.seen, [])
 
     def test_failed_builds_keep_distinct_environments_and_handoff(self):
         run = self.run_workflow("partial")

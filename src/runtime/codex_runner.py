@@ -216,7 +216,7 @@ def _validate_sandbox_paths(
 
 
 def _collect_sandbox_result(io_dir: Path, result_path: Path, attempt_dir: Path) -> None:
-    """After confirmed stop, archive ordinary bytes without following links.
+    """After confirmed job cleanup, archive ordinary bytes without following links.
 
     A missing output is classified by the common exit/event checks below.
     Keep partial output on failed commands when it can be read safely.
@@ -274,9 +274,9 @@ def run_codex(
     network_access 控制 workspace-write 沙箱内命令的联网权限，与 web_search
     独立；默认显式关闭，开启时必须使用 workspace-write，不改变文件写入范围。
 
-    execution=None 保留本地执行；否则借用已打开且确认停止的 SandboxSession。
+    execution=None 保留本地执行；否则借用已打开且任务已空闲的 SandboxSession。
     调用方须独占该会话，并在整个调用期间持有 stage 的工作区/仓库锁。
-    本函数不会创建、关闭、移除会话或扩展挂载；执行后会停止 VM，再回收结果。
+    本函数不会创建、关闭、移除会话或扩展挂载；workflow 会话执行后确认任务子进程已回收，再收集结果；VM 由 workflow 关闭。
     SandboxCleanupError 原样向上传播：调用方不得继续采集或调度该工作区。
     会话的 primary_workspace 承载每次调用独立的 schema/结果交换目录；
     run_dir 必须与所有挂载目录分离，成功返回值仍是宿主机 result.json 路径。
@@ -425,7 +425,7 @@ def run_codex(
 
                 # Preparation must not race a previous writer or another borrower.
                 if not execution.quiescent:
-                    raise SandboxBusyError("Borrow a confirmed stopped, exclusively held sandbox session.")
+                    raise SandboxBusyError("Borrow an idle, exclusively held sandbox session.")
                 execution.spec.validate_paths(private_directory=attempt_dir)
                 _validate_sandbox_paths(execution, workspace, extra_roots, run_dir, sandbox)
                 io_dir = Path(tempfile.mkdtemp(prefix="codex-", dir=execution.spec.primary_workspace))
@@ -521,10 +521,9 @@ def run_codex(
                             sandbox_stderr_path=str(outcome.stderr_path),
                         )
                     finally:
-                        # run() completion does not rule out background writers.
-                        # run() already handles its own failures; do not blindly
-                        # retry stop() after an uncertain-cleanup exception.
-                        execution.stop()
+                        # A workflow job supervises and reaps its descendants.
+                        # Legacy sessions retain their stop-before-read behavior.
+                        execution.finish_operation()
                 except SandboxCleanupError:
                     metadata.update(status="failed", error_kind="sandbox_cleanup", quiescent=False)
                     raise

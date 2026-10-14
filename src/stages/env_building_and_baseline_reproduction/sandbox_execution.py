@@ -1,16 +1,13 @@
-"""Stage-owned grants and lifecycle for one workflow's sandbox execution.
+"""One workflow, one persistent VM, serial supervised jobs and state captures.
 
-The existing WorkspaceAccess is mandatory. Repo mounts reflect the complete
-read/write set, never the workspace parent. Exact grants retain their VM and
-system dependencies; a changed grant uses a separate, explicitly identified VM.
-One workflow activates at most one VM (including probes/collectors) at a time.
-The attempt/state chain is serial: each workflow has one Codex call at a time.
-Concurrency across independent workflows uses separate sandbox instances.
+The VM mounts the workflow repos once. Agent adapters restrict each call's
+writable roots with the inner CLI sandbox; stage locks serialize checkpoints.
+The owner must call close() after finalisation, including exceptional exits.
 """
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict
 from hashlib import sha256
 import json
@@ -34,6 +31,7 @@ from src.sandbox.workspace import (
     read_workspace_file,
 )
 from .stage_records import WorkspaceAccess, require_separate, write_bytes, write_json
+from .agent_boundary import AgentCallOutcome, AgentBoundaryHook, AgentBoundaryCaptureError
 
 T = TypeVar("T")
 
@@ -53,9 +51,10 @@ class WorkflowSandbox:
         self._gate = threading.RLock()
         self._active: SandboxSession | None = None
         self._poisoned: SandboxCleanupError | None = None
-        self._written_grants: dict[str, tuple[str, ...]] = {}
+        self._execution: SandboxSession | None = None
+        self._context: Any = None
+        self._closed = False
         self.output_copies: dict[tuple[str, str], DocumentRef] = {}
-        self._used: set[str] = set()
         self.directory.mkdir(parents=True, exist_ok=False)
         for name in ("control", "exchange", "inputs", "outputs", "collectors"):
             (self.directory / name).mkdir()
@@ -72,54 +71,79 @@ class WorkflowSandbox:
             workspace_id=self.workspace.workspace_id, sandbox_name=error.name,
             state_dir=str(error.state_dir), quiescent=False, error=str(error)))
 
+    def start(self, access: WorkspaceAccess) -> SandboxSession:
+        """Create the workflow's one fixed VM lazily, after repo materialization."""
+        with self._gate:
+            self.ensure_quiescent()
+            access.require(self.workspace)
+            if self._closed:
+                raise RuntimeError("The workflow sandbox has already been closed.")
+            if self._execution is not None:
+                self._execution.finish_operation()
+                return self._execution
+            root = Path(self.workspace.workspace_ref)
+            mounts: dict[Path, AccessMode] = {}
+            for repo in self.workspace.repositories:
+                path = root / repo.repo_path
+                if path.is_dir():
+                    canonical_path(path, "workflow repository")
+                    audit_workspace(path, guest_symlink_roots=(".venv",))
+                    mounts[path] = "rw"
+            for path in self.snapshots.values():
+                if path.is_dir():
+                    canonical_path(path, "source snapshot")
+                    if self.factory_root.is_relative_to(path) or path in mounts:
+                        raise ValueError("Source snapshot mount overlaps the factory or a writable repository.")
+                    audit_workspace(path)
+                    mounts[path] = "ro"
+            mounts[self.directory / "inputs"] = "ro"
+            spec = SandboxSpec(workspace_id=self.workspace.workspace_id,
+                environment_id=self.workspace.workspace_id + ":sandbox",
+                template=self.options.template, primary_workspace=self.directory / "exchange",
+                mounts=tuple(SandboxMount(host_path=p, mode=mode) for p, mode in sorted(mounts.items())),
+                limits=SandboxLimits(cpus=self.options.cpus, memory_mib=self.options.memory_mib),
+                network=SandboxNetwork(allow_hosts=self.options.allow_hosts, deny_hosts=self.options.deny_hosts))
+            context = sandbox_session(spec, state_dir=self.directory / "control" / "workflow", options=self.controller)
+            try:
+                self._execution = context.__enter__()
+            except SandboxCleanupError as exc:
+                self._poison(exc)
+                raise
+            self._context = context
+            return self._execution
+
+    def close(self) -> None:
+        """The workflow owner closes the VM once, after finalisation or abort."""
+        with self._gate:
+            if self._active is not None:
+                raise RuntimeError("Join the active workflow task before shutdown.")
+            if self._closed:
+                return
+            self._closed = True
+            context, self._context = self._context, None
+            if context is not None:
+                try:
+                    context.__exit__(None, None, None)
+                except SandboxCleanupError as exc:
+                    self._poison(exc)
+                    raise
+
     @contextmanager
     def borrow(self, access: WorkspaceAccess, *, write_repo_ids: Sequence[str] = (),
                read_repo_ids: Sequence[str] | None = None) -> Iterator[SandboxSession]:
-        """Hold the caller's grant through open, command completion and close."""
+        """Borrow a job slot; per-call CLI permissions do not change VM mounts."""
         with self._gate:
             self.ensure_quiescent()
             writers = tuple(sorted(set(write_repo_ids)))
             readers = tuple(sorted(access.read_repo_ids if read_repo_ids is None else set(read_repo_ids)))
             access.require(self.workspace, read_repo_ids=readers, write_repo_ids=writers)
-            root = Path(self.workspace.workspace_ref)
-            mounts: dict[Path, AccessMode] = {}
-            for repo in self.workspace.repositories:
-                if repo.repo_id not in set(readers) | set(writers):
-                    continue
-                path = root / repo.repo_path
-                if not path.exists() and repo.repo_id not in writers:
-                    continue  # An absent repo remains an explicit stage gap.
-                canonical_path(path, "authorized repository")
-                audit_workspace(path, guest_symlink_roots=(".venv",))
-                mounts[path] = "rw" if repo.repo_id in writers else "ro"
-            for path in self.snapshots.values():
-                if path.is_dir():
-                    canonical_path(path, "source snapshot")
-                    if self.factory_root.is_relative_to(path):
-                        raise ValueError("A snapshot grant cannot expose the factory source tree.")
-                    audit_workspace(path)
-                    if path in mounts:
-                        raise ValueError("A source snapshot cannot also be a live workspace repository.")
-                    mounts[path] = "ro"
-            mounts[self.directory / "inputs"] = "ro"
-            key = sha256(json.dumps(sorted((str(p), mode) for p, mode in mounts.items())).encode()).hexdigest()[:24]
-            exchange = self.directory / "exchange" / key
-            exchange.mkdir(exist_ok=True)
-            spec = SandboxSpec(workspace_id=self.workspace.workspace_id,
-                environment_id=self.workspace.workspace_id + ":sandbox:" + key,
-                template=self.options.template, primary_workspace=exchange,
-                mounts=tuple(SandboxMount(host_path=p, mode=mode) for p, mode in sorted(mounts.items())),
-                limits=SandboxLimits(cpus=self.options.cpus, memory_mib=self.options.memory_mib),
-                network=SandboxNetwork(allow_hosts=self.options.allow_hosts, deny_hosts=self.options.deny_hosts))
-            control = self.directory / "control" / key
+            execution = self.start(access)
+            self._active = execution
             try:
-                with sandbox_session(spec, state_dir=control, options=self.controller, reuse=key in self._used) as execution:
-                    self._active = execution
-                    self._used.add(key)
-                    for repo_id in writers:
-                        self._written_grants[repo_id] = writers
-                    access.require(self.workspace, read_repo_ids=readers, write_repo_ids=writers)
+                try:
                     yield execution
+                finally:
+                    execution.finish_operation()
             except SandboxCleanupError as exc:
                 self._poison(exc)
                 raise
@@ -193,13 +217,12 @@ class WorkflowSandbox:
                     mounts=execution.spec.manifest(execution.options.paths)["mounts"],
                     documents=[dict(ref=row["ref"], sha256=row["sha256"],
                         guest_path=execution.guest_path(row["host_path"])) for row in documents],
-                    scope_note="Only an identical mount grant reuses this VM and its system packages. "
-                        "Repo venv bytes persist, but changed grants do not inherit VM-local packages. "
-                        "Verify dependencies in this VM before using an earlier environment readiness claim.")
+                    scope_note="One persistent workflow VM owns all repo venvs and shared system packages. "
+                        "RW mounts are the workflow boundary; this call may write only its CLI writable_roots.")
                 arguments["runtime_context"] = runtime
                 result = method(execution=execution, **arguments)
-            # Host-owned publication happens only after the VM context confirms
-            # stop. Source bindings and workspace identities are never rewritten.
+            # Publish after the guest supervisor confirms no remaining writers.
+            # The VM remains alive; source bindings and identities stay intact.
             access.require(self.workspace, write_repo_ids=write_repo_ids)
             return self._preserve_result(result, arguments.get("run_dir"), write_repo_ids)
 
@@ -281,7 +304,7 @@ class WorkflowSandbox:
     def probe(self, access: WorkspaceAccess, *, repo_id: str, timeout_s: float,
               python_name: str = "python") -> dict[str, Any]:
         # Probe the VM in which the latest writable scope ran; never host Python.
-        writers = self._written_grants.get(repo_id, ())
+        writers: tuple[str, ...] = ()
         repo = next(r for r in self.workspace.repositories if r.repo_id == repo_id)
         with self.borrow(access, write_repo_ids=writers) as execution:
             result = probe_python_environment(execution, repo=Path(self.workspace.workspace_ref) / repo.repo_path,
@@ -293,77 +316,78 @@ class WorkflowSandbox:
 
     @contextmanager
     def git(self, access: WorkspaceAccess, *, timeout_s: float) -> Iterator[Callable[..., subprocess.CompletedProcess[bytes]]]:
-        """One stopped-before-read collector at a time, reused for adaptive queries.
-
-        Switching repos closes the previous collector. Each contiguous repo query
-        group uses one VM, including its bundle create/verify/export operations.
-        """
-        with self._gate:
-            self.ensure_quiescent()
+        """Collect in the same idle VM, without creating or stopping collectors."""
+        with self.borrow(access) as execution, ExitStack() as stack:
             deadline = time.monotonic() + timeout_s
-            context = collector = None
+            collector = None
             current: Path | None = None
-            try:
-                def run(repo: Path, arguments: Sequence[str], *, input_bytes: bytes | None = None,
-                        allowed: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[bytes]:
-                    nonlocal context, collector, current
-                    registered = next((r for r in self.workspace.repositories
-                        if Path(self.workspace.workspace_ref) / r.repo_path == repo), None)
-                    if registered is None:
-                        raise ValueError("Git collection requires a registered workflow repository.")
-                    access.require(self.workspace, read_repo_ids=[registered.repo_id])
-                    if current != repo:
-                        if context is not None:
-                            context.__exit__(None, None, None)
-                            context = collector = None
-                            self._active = None
-                        parent = self.directory / "collectors" / uuid4().hex
-                        parent.mkdir()
-                        context = git_collection(repo, workspace_id=self.workspace.workspace_id,
-                            environment_id=self.workspace.workspace_id + ":collector",
-                            template=self.options.template, output_directory=parent / "output",
-                            state_dir=parent / "control", writers=(), options=self.controller,
-                            sandbox_limits=SandboxLimits(cpus=self.options.cpus, memory_mib=self.options.memory_mib),
-                            guest_symlink_roots=(".venv",), timeout_s=max(0.001, deadline - time.monotonic()))
-                        collector = context.__enter__()
-                        self._active = collector.execution
-                        current = repo
-                    assert collector is not None
-                    args: list[Any] = list(arguments)
-                    bundle: Path | None = None
-                    if args[0] == "bundle" and len(args) > 2:
-                        bundle = Path(args[2])
-                        if not bundle.is_absolute() or not bundle.is_relative_to(self.directory.parent):
-                            raise ValueError("Git bundle destination must belong to this run's private records.")
-                        args[2] = GitOutputPath(path=sha256(str(bundle).encode()).hexdigest() + ".bundle")
-                    result = collector.run(GitCollectionCommand(arguments=tuple(args), stdin=input_bytes,
-                        allowed_returncodes=allowed))
-                    if bundle is not None and arguments[1] == "create" and result.command.returncode == 0:
-                        bundle.write_bytes(collector.read_export(args[2].path))
-                    stdout = result.stdout
-                    if arguments[0] == "rev-parse" and any(a in arguments for a in ("--show-toplevel", "--absolute-git-dir")):
-                        # Stage path comparisons use canonical host identities; receipts retain guest bytes.
-                        guest = collector.execution.guest_path(repo).encode()
-                        if stdout.startswith(guest + b"/") or stdout == guest + b"\n":
-                            stdout = str(repo).encode() + stdout[len(guest):]
-                    return subprocess.CompletedProcess(result.command.argv, result.command.returncode, stdout, result.stderr)
-                yield run
-            except SandboxCleanupError as exc:
-                self._poison(exc)
-                raise
-            finally:
-                try:
-                    if context is not None:
-                        context.__exit__(None, None, None)
-                except SandboxCleanupError as exc:
-                    self._poison(exc)
-                    raise
-                finally:
-                    self._active = None
+
+            def run(repo: Path, arguments: Sequence[str], *, input_bytes: bytes | None = None,
+                    allowed: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[bytes]:
+                nonlocal collector, current
+                registered = next((r for r in self.workspace.repositories
+                    if Path(self.workspace.workspace_ref) / r.repo_path == repo), None)
+                if registered is None:
+                    raise ValueError("Git collection requires a registered workflow repository.")
+                access.require(self.workspace, read_repo_ids=[registered.repo_id])
+                if current != repo:
+                    stack.close()
+                    parent = self.directory / "exchange" / ("git-" + uuid4().hex)
+                    parent.mkdir()
+                    collector = stack.enter_context(git_collection(repo,
+                        workspace_id=self.workspace.workspace_id,
+                        environment_id=self.workspace.workspace_id + ":sandbox",
+                        template=self.options.template, output_directory=parent / "output",
+                        state_dir=self.directory / "collectors" / parent.name,
+                        writers=(), options=self.controller, execution=execution,
+                        guest_symlink_roots=(".venv",), timeout_s=max(0.001, deadline - time.monotonic())))
+                    current = repo
+                assert collector is not None
+                args: list[Any] = list(arguments)
+                bundle: Path | None = None
+                if args[0] == "bundle" and len(args) > 2:
+                    bundle = Path(args[2])
+                    if not bundle.is_absolute() or not bundle.is_relative_to(self.directory.parent):
+                        raise ValueError("Git bundle destination must belong to this run's private records.")
+                    args[2] = GitOutputPath(path=sha256(str(bundle).encode()).hexdigest() + ".bundle")
+                result = collector.run(GitCollectionCommand(arguments=tuple(args), stdin=input_bytes,
+                    allowed_returncodes=allowed))
+                if bundle is not None and arguments[1] == "create" and result.command.returncode == 0:
+                    bundle.write_bytes(collector.read_export(args[2].path))
+                stdout = result.stdout
+                if arguments[0] == "rev-parse" and any(a in arguments for a in ("--show-toplevel", "--absolute-git-dir")):
+                    guest = execution.guest_path(repo).encode()
+                    if stdout.startswith(guest + b"/") or stdout == guest + b"\n":
+                        stdout = str(repo).encode() + stdout[len(guest):]
+                return subprocess.CompletedProcess(result.command.argv, result.command.returncode, stdout, result.stderr)
+            yield run
 
 
 def call_agent(method: Callable[..., T], *, sandbox: WorkflowSandbox | None,
-               access: WorkspaceAccess, write_repo_ids: Sequence[str] = (), **arguments: Any) -> T:
-    if sandbox is None:
-        return method(**arguments)
-    return sandbox.call(method, access=access, write_repo_ids=write_repo_ids, **arguments)
+               access: WorkspaceAccess | None, write_repo_ids: Sequence[str] = (),
+               after_call: AgentBoundaryHook | None = None, agent_role: str | None = None,
+               **arguments: Any) -> T:
+    result: Any = None
+    error: BaseException | None = None
+    try:
+        if sandbox is None:
+            result = method(**arguments)
+        else:
+            if access is None:
+                raise ValueError("A sandbox agent requires a live workspace grant.")
+            result = sandbox.call(method, access=access, write_repo_ids=write_repo_ids, **arguments)
+        return cast(T, result)
+    except BaseException as exc:
+        error = exc
+        raise
+    finally:
+        if after_call is not None:
+            try:
+                after_call(AgentCallOutcome(agent_role or getattr(method, "__name__", "agent"),
+                    Path(arguments["run_dir"]), access, tuple(write_repo_ids), result, error))
+            except BaseException as capture_error:
+                if error is None:
+                    raise
+                if isinstance(capture_error, AgentBoundaryCaptureError) and not isinstance(error, SandboxCleanupError):
+                    raise capture_error from error
+                error.add_note(f"Agent boundary capture also failed: {type(capture_error).__name__}: {capture_error}")

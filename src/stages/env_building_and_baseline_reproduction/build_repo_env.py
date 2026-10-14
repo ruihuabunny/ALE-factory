@@ -48,6 +48,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
 from src.integrations import git
 from src.sandbox.runner import SandboxCleanupError
 from .sandbox_execution import WorkflowSandbox, call_agent
+from .agent_boundary import AgentBoundaryHook, AgentBoundaryCaptureError
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
 from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput, make_inspection_request,
     environment_fixed_parameters, repository_snapshot_roots)
@@ -266,6 +267,7 @@ def build_repo_env(
     session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
     lock_timeout_s: float = 0.0,
     sandbox: WorkflowSandbox | None = None,
+    after_agent_call: AgentBoundaryHook | None = None,
 ) -> RepositoryEnvironmentRun:
     """Inspect the discovery snapshot, then build in the fork-backed workspace.
 
@@ -383,7 +385,7 @@ def build_repo_env(
             created=created, writable=True, access=held_access, environment_id=environment_id, isolated=sandbox is not None)
         if initial_state is not None:
             validate_workspace_state(initial_state.workspace_state_ref, workspace=workspace, read_document=reader)
-        with (sandbox.git(held_access, timeout_s=30) if sandbox is not None else nullcontext(None)) as git_runner:
+        with (sandbox.git(held_access, timeout_s=sandbox.options.git_timeout_s) if sandbox is not None else nullcontext(None)) as git_runner:
             def preflight(arguments: list[str]) -> str:
                 if git_runner is None:
                     return git.run_git(arguments, cwd=repo).stdout.strip()
@@ -418,7 +420,8 @@ def build_repo_env(
                 status = "blocked"
                 raise FileNotFoundError(f"Discovery snapshot unavailable: {snapshot}")
             write_json(logs / "inspection_input.json", dict(request=inspect_request, runtime_context=inspection_access), record_root=logs)
-            candidate = call_agent(agents.inspect_environment, sandbox=sandbox, access=held_access,
+            candidate = call_agent(agents.inspect_environment, sandbox=sandbox, access=held_access, after_call=after_agent_call,
+                agent_role="inspect_environment",
                 request=snapshot_payload(inspect_request, "inspection_request"),
                 runtime_context=inspection_access, workspace=snapshot, run_dir=logs / "inspection_agent",
                 run_control=run_control, output_check=inspection_output_check, **inspection_args,
@@ -449,7 +452,8 @@ def build_repo_env(
                 workspaces={workspace.workspace_id: workspace}, output_check=check_build)
             check = make_build_output_check(inspection, environment_id=environment_id, output_check=material_check)
             write_json(logs / "build_input.json", dict(request=request, runtime_context=build_access), record_root=logs)
-            candidate = call_agent(agents.build_environment, sandbox=sandbox, access=held_access, write_repo_ids=[scope.repo_id],
+            candidate = call_agent(agents.build_environment, sandbox=sandbox, access=held_access, write_repo_ids=[scope.repo_id], after_call=after_agent_call,
+                agent_role="build_environment",
                 inspection_result=inspection.model_copy(deep=True), request=snapshot_payload(request, "build_request"),
                 runtime_context=build_access, workspace=root, run_dir=logs / "build_agent",
                 run_control=run_control, output_check=check, **build_args,
@@ -462,7 +466,7 @@ def build_repo_env(
                     read_verified(result.environment.rebuild_recipe_ref, reader)
             if result.execution_log_ref is not None:
                 read_verified(result.execution_log_ref, reader)
-            with (sandbox.git(held_access, timeout_s=30) if sandbox is not None else nullcontext(None)) as git_runner:
+            with (sandbox.git(held_access, timeout_s=sandbox.options.git_timeout_s) if sandbox is not None else nullcontext(None)) as git_runner:
                 live = _verify_live_repo_environment(result, repo=repo, timeout_s=min(build_options.timeout_s, 30),
                     git_runner=git_runner, sandbox=sandbox, access=held_access)
             if sandbox is not None:
@@ -473,7 +477,7 @@ def build_repo_env(
             result_ref = write_json(logs / "env_build_result.json", result, record_root=logs)
             status = "completed"
         except BaseException as exc:
-            if isinstance(exc, SandboxCleanupError):
+            if isinstance(exc, (SandboxCleanupError, AgentBoundaryCaptureError)):
                 raise
             if isinstance(exc, (KeyboardInterrupt, SystemExit, CodexRunCancelled)):
                 status = "cancelled"
@@ -520,6 +524,7 @@ def build_workflow_env(
     session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
     lock_timeout_s: float = 0.0,
     sandbox: WorkflowSandbox | None = None,
+    after_agent_call: AgentBoundaryHook | None = None,
 ) -> WorkflowEnvironmentRun:
     """Run one inspection/build per available repo and save both workflow reports.
 
@@ -654,7 +659,7 @@ def build_workflow_env(
                         environment_id=item.environment_id,
                         inspection_runtime_context=item.inspection_runtime_context, input_state_ref=state,
                         read_document=reader, run_control=run_control, project_root=project, access=held_access,
-                        lock_timeout_s=lock_timeout_s, sandbox=sandbox)
+                        lock_timeout_s=lock_timeout_s, sandbox=sandbox, after_agent_call=after_agent_call)
                     runs.append(run)
                     if run.status == "completed" and run.env_build_result is not None and run.env_build_result.output_state_ref is not None:
                         current_state = run.env_build_result.output_state_ref.workspace_state_ref
@@ -664,7 +669,7 @@ def build_workflow_env(
                 except (KeyboardInterrupt, SystemExit):
                     interrupted = "cancelled"
                     raise
-                except SandboxCleanupError:
+                except (SandboxCleanupError, AgentBoundaryCaptureError):
                     raise
                 except Exception as exc:
                     failures.append(dict(scope=item.prepared.inspection_scope, error_type=type(exc).__name__, error=str(exc)))

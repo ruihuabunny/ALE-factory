@@ -1,13 +1,16 @@
 """Live WSL/sbx smoke check using fresh synthetic repositories, without model calls.
 
-Checks exact RO/RW mounts, isolation from factory/other workflow files, venv
-execution and offline Git state capture. Use --jobs 2 for the two-VM check.
+Checks one live VM per workflow, RO snapshots, isolation from factory/other
+workflows, two repo venvs and Git capture without interim stops. This model-free
+check does not exercise Codex's per-call writable_roots enforcement.
+Use --jobs 2 for two independent concurrent workflows.
 All host/VM evidence is retained under the printed run directory on failure.
 """
 from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -87,40 +90,59 @@ def main() -> None:
             options=options, read_document=local_reader(records, root))
         other_paths = [Path(w.workspace_ref) / "repos/a/fixture.txt" for w in workspaces if w != workspace]
         names = []
-        with workspace_session(workspace, run_id=str(directory)) as owner:
+        def commands() -> list[str]:
+            return [json.loads(path.read_text())["argv"][1]
+                for path in (manager.directory / "control").rglob("request.json")
+                if path.parent.parent.name == "operations"]
+        with workspace_session(workspace, run_id=str(directory)) as owner, ExitStack() as cleanup:
+            cleanup.callback(manager.close)  # Runs before releasing workflow ownership, also on error.
             with repository_access(owner, write_repo_ids=["a"], read_repo_ids=["b"]) as access:
                 with manager.borrow(access, write_repo_ids=["a"]) as execution:
                     names.append(execution.name)
                     guest_a = execution.guest_path(root / "repos/a")
                     guest_b = execution.guest_path(root / "repos/b")
+                    guest_snapshot = execution.guest_path(Path(workspace.repositories[0].snapshot_ref))
                     unmapped = [str(execution.options.paths.guest_path(path)) for path in [sentinel, *other_paths]]
                     program = """import json, pathlib, sys
-a, b, hidden = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), json.loads(sys.argv[3])
+a, b, snapshot = map(pathlib.Path, sys.argv[1:4])
+hidden = json.loads(sys.argv[4])
 (a / 'writable-probe.txt').write_text('allowed')
 assert (b / 'fixture.txt').read_text() == 'synthetic baseline'
 try:
-    (b / 'forbidden-probe.txt').write_text('should fail')
+    (snapshot / 'forbidden-probe.txt').write_text('should fail')
 except OSError:
     pass
 else:
-    raise RuntimeError('Read-only repository was writable')
+    raise RuntimeError('Read-only source snapshot was writable')
 for name in hidden:
     assert not pathlib.Path(name).exists(), 'Unmounted host path is visible: ' + name
 print('mount isolation passed')
 """
                     result = run_build_steps(execution, [EnvironmentBuildStep(step_id="mount-isolation",
-                        argv=("python3", "-c", program, guest_a, guest_b, json.dumps(unmapped)), cwd=root / "repos/a"),
+                        argv=("python3", "-c", program, guest_a, guest_b, guest_snapshot, json.dumps(unmapped)), cwd=root / "repos/a"),
                         EnvironmentBuildStep(step_id="create-venv", argv=("python3", "-m", "venv", guest_a + "/.venv"), cwd=root / "repos/a")], timeout_s=120)
                     if not result.succeeded:
                         raise RuntimeError(f"Mount/venv build smoke failed: {result.record_path}")
                 probe = manager.probe(access, repo_id="a", timeout_s=30)
+            with repository_access(owner, write_repo_ids=["b"], read_repo_ids=["a"]) as access:
+                with manager.borrow(access, write_repo_ids=["b"]) as second:
+                    if second is not execution:
+                        raise RuntimeError("Changing repo write scope created another sandbox")
+                    second.run(["python3", "-m", "venv", second.guest_path(root / "repos/b/.venv")],
+                        cwd=root / "repos/b", timeout_s=120, check=True)
+                second_probe = manager.probe(access, repo_id="b", timeout_s=30)
             with workspace_exclusive(owner) as access:
-                with manager.git(access, timeout_s=120) as git_runner:
+                with manager.git(access, timeout_s=options.git_timeout_s) as git_runner:
                     state = capture_workspace_state(workspace, access, state_id=workspace.workspace_id + ":smoke",
                         state_dir=directory / "state", environment_manifest_refs={"a": None, "b": None},
-                        read_document=local_reader(records, root), git_runner=git_runner, timeout_s=120)
+                        read_document=local_reader(records, root), git_runner=git_runner, timeout_s=options.git_timeout_s)
             manager.ensure_quiescent()
-        result = dict(workspace_id=workspace.workspace_id, sandbox_names=names, probe=probe,
+            if commands().count("create") != 1 or commands().count("stop") != 0:
+                raise RuntimeError("Workflow operations created/stopped extra sandbox instances")
+        if commands().count("stop") != 1:
+            raise RuntimeError("Workflow did not close its sandbox exactly once")
+        result = dict(workspace_id=workspace.workspace_id, sandbox_names=names, probes=[probe, second_probe],
+            create_count=commands().count("create"), stop_count=commands().count("stop"),
             state_ref=state.model_dump(mode="json"), status="passed")
         write_json(directory / "result.json", result)
         return result
@@ -131,7 +153,7 @@ print('mount isolation passed')
     if len(set(names)) != args.jobs:
         raise RuntimeError("Workflows unexpectedly shared a sandbox instance.")
     write_json(records / "result.json", dict(status="passed", workflows=results))
-    print(f"Passed: {args.jobs} workflow(s), distinct sandboxes, RO/RW mounts, venv, isolated capture.")
+    print(f"Passed: {args.jobs} workflow(s), one VM each, two repo venvs, Git capture, one final stop.")
 
 
 if __name__ == "__main__":

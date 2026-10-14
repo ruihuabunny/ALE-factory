@@ -11,9 +11,9 @@ exit. It does not discover dependencies or choose a scientific readiness verdict
 Partial environments and all command logs remain available after failure; no
 rollback, deletion, implicit installation or host-execution fallback occurs.
 
-Both operations stop and verify the borrowed VM before returning, without
-closing its lease or removing its filesystem. Later commands may restart that
-same VM under the same grant. Caller must exclusively borrow the session for
+Both operations confirm the guest job has ended before returning, without
+closing its lease or removing its filesystem. Workflow VMs stay running; legacy
+sessions stop through finish_operation(). Caller must exclusively borrow it for
 the whole operation, including against direct runner/agent calls. A cleanup
 failure propagates as SandboxCleanupError: stage must block further workspace
 writers/capture, not treat it as an ordinary failed build. Input validation
@@ -129,8 +129,8 @@ class EnvironmentStepResult:
 class EnvironmentBuildResult:
     """Completed command evidence, not environment readiness or reproducibility.
 
-    Returned only after a confirmed stop. The files persist, and restart is
-    possible; this receipt does not promise continued quiescence after return.
+    Returned only after confirmed job cleanup. Files persist; the receipt does
+    not promise continued quiescence if the owner starts another job.
     Infrastructure/timeout/cancellation exceptions propagate with logs retained.
     """
 
@@ -162,7 +162,7 @@ class PythonEnvironmentInfo:
 
 @dataclass(frozen=True, kw_only=True)
 class PythonEnvironmentProbe:
-    """A bounded observation with raw evidence, returned after a confirmed stop.
+    """A bounded observation with raw evidence, returned after job cleanup.
 
     failure is set on nonzero exit, malformed output or a prefix mismatch.
     reported may be retained on mismatch to diagnose the wrong environment.
@@ -248,10 +248,10 @@ def _operation(execution: SandboxSession, kind: str, request: dict[str, Any]) ->
         finally:
             cleanup: SandboxCleanupError | None = None
             try:
-                execution.stop()
+                execution.finish_operation()
             except BaseException as exc:
                 cleanup = exc if isinstance(exc, SandboxCleanupError) else SandboxCleanupError(
-                    "Could not stop the borrowed environment sandbox; retain locks/quarantine the workspace.",
+                    "Borrowed environment job cleanup is unconfirmed; quarantine the workspace.",
                     name=execution.name, state_dir=execution.state_dir)
                 if cleanup is not exc:
                     cleanup.__cause__ = exc
@@ -292,7 +292,7 @@ def run_build_steps(
     execution: SandboxSession, steps: Sequence[EnvironmentBuildStep], *, timeout_s: float,
     cancel_check: Callable[[], None] | None = None,
 ) -> EnvironmentBuildResult:
-    """Run a nonempty explicit recipe, retaining failures and stopping the VM.
+    """Run a nonempty explicit recipe, retaining failures and reaping its jobs.
 
     All steps are validated before running any command. A nonzero exit returns
     a failed result and skips the remaining steps. Timeout/cancellation/runner

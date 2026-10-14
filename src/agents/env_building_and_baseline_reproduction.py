@@ -145,7 +145,7 @@ def _run_agent(
             if not any(m.mode == "rw" and m.host_path == path for m in execution.spec.mounts):
                 raise ValueError("Adapter write scope differs from the stage's exact sandbox grant.")
         granted = {str(m.host_path) for m in execution.spec.mounts if m.mode == "rw"}
-        if granted != set(command_writable_roots):
+        if not execution.options.workflow_lifetime and granted != set(command_writable_roots):
             raise ValueError("Sandbox contains writable repository grants outside this adapter call.")
 
         def host_paths(raw: str) -> str:

@@ -1,4 +1,4 @@
-"""Safe workspace bytes, fresh materialization, and offline sandbox collection.
+"""Safe workspace bytes, fresh materialization, and sandbox Git collection.
 
 Stage owns admission, repository locks, writer enumeration, state IDs, manifests,
 history and registry publication. Hold its access grant for the ENTIRE operation,
@@ -13,12 +13,12 @@ No archive extraction, hard-link copying, host Git, package installation, source
 deletion or implicit environment rebuild is performed. Python venvs/system
 packages are not made portable by copying their bytes; use builder separately.
 
-Git uses a new, offline SandboxSession with one RO repository and a separate RW
-output directory. Commands are trusted stage requests, never candidate requests.
-Exports are read only after a confirmed VM stop. Cleanup uncertainty propagates
-as SandboxCleanupError, so the owning stage must retain locks/quarantine rather
-than publish state. Command logs and failed output directories remain available.
-The collector VM follows runner's retained-VM lifecycle (no automatic removal).
+Git borrows the idle workflow VM when supplied; otherwise it opens an offline
+collector with one RO repository and a separate RW output directory. Commands
+are trusted stage requests, never candidate requests. Exports are read only
+after job cleanup is confirmed. Cleanup uncertainty propagates as
+SandboxCleanupError, so the stage must block capture/publication. The workflow
+owner alone closes a borrowed VM. Logs and failed output directories remain.
 
 This is POSIX/WSL code. Mount parents and private destinations must be controlled
 by stage, not writable by agents. No directory-FD scheme protects against a
@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 from hashlib import sha256
 import os
@@ -568,9 +568,9 @@ class GitOutputPath:
 class GitCollectionCommand:
     """Trusted stage argv. GitOutputPath maps output arguments explicitly.
 
-    This is an isolation boundary, not a parser for Git's entire read-only
-    grammar. Only collection verbs are exposed, and writes to source still fail
-    at its RO mount. Do not pass a candidate's requested command through here.
+    Only collection verbs are exposed. The standalone collector mounts the repo
+    RO; a borrowed workflow session also restricts config/remote/bundle actions.
+    This is not a parser for Git's full grammar: never pass candidate commands.
     """
 
     arguments: tuple[str | GitOutputPath, ...]
@@ -666,12 +666,13 @@ def git_collection(
     guest_symlink_roots: Sequence[str] = (), timeout_s: float = 120.0,
     limits: WorkspaceLimits = WorkspaceLimits(), sandbox_limits: SandboxLimits = SandboxLimits(),
     options: SbxOptions | None = None, cancel_check: Callable[[], None] | None = None,
+    execution: SandboxSession | None = None,
 ) -> Iterator[GitCollector]:
-    """Borrow an offline RO-repo collector for adaptive stage-owned Git queries.
+    """Run adaptive stage-owned Git queries in one serial collection context.
 
-    Only one command runs at a time; every observation stops and verifies the VM.
-    The stage holds its workspace lock through the entire context. Host reads of
-    exports use the same no-follow bounded reader as collect_git_evidence().
+    A supplied execution stays alive and each supervised job ends before reads.
+    Standalone collectors retain their stop-before-read lifecycle. The stage
+    holds its workspace lock throughout, including bounded no-follow export reads.
     """
     budget = _budget(limits, timeout_s, cancel_check)
     repo = canonical_path(repository, "repository")
@@ -701,13 +702,22 @@ def git_collection(
             raise WorkspaceSafetyError(f"External Git object/common-directory indirection is unsupported: {pointer}")
     with _directory(output.parent) as fd:
         os.mkdir(output.name, 0o700, dir_fd=fd)
-    spec = SandboxSpec(workspace_id=workspace_id, environment_id=environment_id, template=template,
-        primary_workspace=output, mounts=(SandboxMount(host_path=repo, mode="ro"),),
-        limits=sandbox_limits, network=SandboxNetwork(deny_hosts=("**",)), pull="never")
+    if execution is not None:
+        if not execution.options.workflow_lifetime or not execution.quiescent:
+            raise WorkspaceSafetyError("Borrow an idle supervised workflow session for collection.")
+        execution.guest_path(repo)
+        execution.guest_path(output)
+        control = execution.state_dir  # command streams are host-private
+        owned = nullcontext(execution)
+    else:
+        spec = SandboxSpec(workspace_id=workspace_id, environment_id=environment_id, template=template,
+            primary_workspace=output, mounts=(SandboxMount(host_path=repo, mode="ro"),),
+            limits=sandbox_limits, network=SandboxNetwork(deny_hosts=("**",)), pull="never")
+        owned = sandbox_session(spec, state_dir=control, options=options)
     setup: list[GitCommandEvidence] = []
     # One cumulative budget for stdout, stderr and exports (not one per command).
     io_budget = _Budget(limits, budget.deadline, cancel_check)
-    with sandbox_session(spec, state_dir=control, options=options) as execution:
+    with owned as execution:
         guest_repo = execution.guest_path(repo)
         prefix = ["/usr/bin/env", "-i", "PATH=/usr/local/bin:/usr/bin:/bin", "LC_ALL=C",
             "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_SYSTEM=/dev/null", "GIT_CONFIG_GLOBAL=/dev/null",
@@ -743,9 +753,9 @@ def git_collection(
                 result = execution.run(args, cwd=repo, stdin=stdin, timeout_s=budget.check(),
                                        cancel_check=check_cancelled, check=False)
             finally:
-                execution.stop()
+                execution.finish_operation()
             if not execution.quiescent:
-                raise SandboxCleanupError("Collector stop was not confirmed.", name=execution.name, state_dir=control)
+                raise SandboxCleanupError("Collector job cleanup was not confirmed.", name=execution.name, state_dir=control)
             return GitCommandEvidence(command=result,
                 stdout=read_output(result.stdout_path, control), stderr=read_output(result.stderr_path, control))
 
@@ -771,6 +781,17 @@ def git_collection(
         def run(request: GitCollectionCommand) -> GitCommandEvidence:
             args = [execution.guest_path(output / arg.path) if isinstance(arg, GitOutputPath) else arg
                     for arg in request.arguments]
+            # A persistent workflow grants RW repos to its workers. Collection
+            # remains a trusted stage API with a strictly read-only Git grammar.
+            if execution.options.workflow_lifetime:
+                verb, rest = args[0], args[1:]
+                if verb == "config" and not any(x in rest for x in ("--get", "--get-all", "--get-regexp", "--list")):
+                    raise WorkspaceSafetyError("Git collection cannot modify repository config.")
+                if verb == "remote" and rest and rest not in (["-v"], ["--verbose"]) and rest[:1] != ["get-url"]:
+                    raise WorkspaceSafetyError("Git collection permits only remote listing/get-url.")
+                if verb == "bundle" and (not rest or rest[0] not in {"create", "verify", "list-heads"}
+                        or len(request.arguments) < 3 or not isinstance(request.arguments[2], GitOutputPath)):
+                    raise WorkspaceSafetyError("Git bundles must use the private export directory.")
             pathspecs = [] if args[0] == "check-ignore" else ["--literal-pathspecs"]
             safety = ["--no-ext-diff", "--no-textconv"] if args[0] == "diff" else []
             return observe([*prefix, *pathspecs, *overrides, args[0], *safety, *args[1:]], request.stdin)

@@ -17,6 +17,7 @@ runtime:
     memory_mib: 4096
     operation_timeout_s: 120
     cleanup_timeout_s: 30
+    git_timeout_s: 300       # 同一 workflow VM 内的 Git 预检/核验预算
     allow_hosts: []          # 继承已有 Docker 网络策略，不影响 Codex 的独立 network_access
     deny_hosts: []
   total_timeout_s: 14400      # 每个 workflow 6 小时，含构建、排队、尝试及收尾
@@ -28,7 +29,7 @@ runtime:
   repeated_attempt_limit: 3
   max_total_tokens: null     # 不额外设置 token 门槛；有值时未知 usage 阻止新调用
 
-  capture_timeout_s: 120
+  capture_timeout_s: 300
   lock_timeout_s: 30
   fork_wait_timeout_s: 180
   clone_timeout_s: 600

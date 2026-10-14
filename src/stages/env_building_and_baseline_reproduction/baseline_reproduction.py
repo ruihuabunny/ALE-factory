@@ -88,6 +88,7 @@ T = TypeVar("T")
 
 from src.sandbox.runner import SandboxCleanupError
 from .sandbox_execution import WorkflowSandbox, call_agent
+from .agent_boundary import AgentCallOutcome, AgentBoundaryCaptureError
 
 @dataclass(frozen=True)
 class BaselineReproductionRun:
@@ -208,6 +209,10 @@ class _BaselineRun:
         self.request_pointers: dict[str, str] = {}
         self.routers = self.no_progress = self.repeated = self.counter = 0
         self.capture_count = 0
+        self.agent_captures: dict[Path, WorkspaceStateRef | None] = {}
+        self.boundary_environments: dict[str, BuiltEnvironment | None] = {}
+        self.last_capture: WorkspaceStateRef | None = None
+        self.last_boundary_state: WorkspaceStateRef | None = None
         self.last_request_key: str | None = None
         self.progress: set[str] = set()
         self.target_reached = False
@@ -288,7 +293,7 @@ class _BaselineRun:
         return self.materials_ref
 
     def capture(self, access: WorkspaceAccess, environments: Mapping[str, BuiltEnvironment | None],
-                previous: WorkspaceStateRef | None) -> WorkspaceStateRef:
+                previous: WorkspaceStateRef | None, *, register: bool = True) -> WorkspaceStateRef:
         assert self.workspace is not None
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
@@ -308,10 +313,79 @@ class _BaselineRun:
                 required_extra_paths=self.options.required_extra_paths,
                 timeout_s=min(self.options.capture_timeout_s, remaining), git_runner=git_runner)
         self.states[(state.workspace_id, state.state_id)] = state
-        if self.head is not None:
+        self.last_capture = state
+        if register and self.head is not None:
             self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
                 expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
         return state
+
+    def after_agent_call(self, outcome: AgentCallOutcome) -> None:
+        """One observed checkpoint per public call, before another dispatch.
+
+        Keep raw agent results immutable. The boundary record binds the actual
+        prior/observed states even if the agent failed to return valid JSON.
+        Finaliser observations do not mutate its fixed registry publication CAS.
+        """
+        assert self.workspace is not None
+        state = None
+        previous = self.last_capture
+        errors: list[dict[str, str]] = []
+        environments = {repo.repo_id: self.boundary_environments.get(repo.repo_id)
+                        for repo in self.context.repositories}
+        proposed: dict[str, BuiltEnvironment | None] = {}
+        if isinstance(outcome.result, EnvBuildResult):
+            proposed[outcome.result.scope.repo_id] = outcome.result.environment
+        elif isinstance(outcome.result, BaselineReproductionAttemptResult):
+            proposed = {row.repository.repo_id: row.environment for row in outcome.result.repository_states}
+        try:
+            if isinstance(outcome.error, SandboxCleanupError):
+                raise outcome.error  # Never observe files while writers may still exist.
+            if outcome.access is None:
+                raise ValueError("Agent boundary has no live workspace access.")
+            outcome.access.require(self.workspace, exclusive_workspace=True)
+            if self.sandbox is not None:
+                self.sandbox.ensure_quiescent()
+            if outcome.result is not None:
+                try:
+                    self.archive(outcome.result)
+                except (ValueError, OSError) as exc:
+                    errors.append(dict(step="archive", error_type=type(exc).__name__, error=str(exc)))
+            for repo in self.context.repositories:
+                if repo.repo_id not in outcome.write_repo_ids:
+                    continue
+                try:
+                    environments[repo.repo_id] = self.observe_environment(repo, proposed.get(repo.repo_id), outcome.access)
+                except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                    environments[repo.repo_id] = None
+                    errors.append(dict(step="environment", error_type=type(exc).__name__, error=str(exc)))
+            self.boundary_environments = environments
+            state = self.capture(outcome.access, environments, previous, register=False)
+            if not outcome.write_repo_ids and previous is not None:
+                validate_repository_material_continuity(previous, state,
+                    repository_ids=[repo.repo_id for repo in self.context.repositories],
+                    workspace=self.workspace, read_document=self.read)
+            if self.head is not None and outcome.role != "finalise_baseline_reproduction":
+                self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
+                    expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
+        except Exception as exc:
+            errors.append(dict(step="capture", error_type=type(exc).__name__, error=str(exc)))
+            state = None
+        self.agent_captures[outcome.run_dir] = state
+        self.last_boundary_state = state
+        outcome.run_dir.mkdir(parents=True, exist_ok=True)
+        reference = write_json(outcome.run_dir / "state_capture.json", dict(
+            role=outcome.role, call_directory=str(outcome.run_dir),
+            agent_status="completed" if outcome.error is None else "failed",
+            agent_error=None if outcome.error is None else _diagnostic(outcome.error),
+            input_state_ref=previous, output_state_ref=state,
+            status="captured" if state is not None else "failed", diagnostics=errors,
+            registered=state is not None and self.head is not None and outcome.role != "finalise_baseline_reproduction",
+            note="Stage observation after one agent call; does not allocate a worker attempt."), record_root=self.directory)
+        self.events.append(reference)
+        if state is None:
+            self.status, self.stop_reason = "blocked", f"Agent boundary state capture failed; see {reference.ref}"
+        if state is None and not isinstance(outcome.error, SandboxCleanupError):
+            raise AgentBoundaryCaptureError(f"Agent boundary state capture failed; see {reference.ref}")
 
     def usage(self) -> tuple[int | None, list[dict[str, Any]]]:
         total: int | None = 0
@@ -520,7 +594,7 @@ class _BaselineRun:
             "Leave unavailable root/per-repo output_state_ref null; stage may bind only those endpoints. "
             "Preserve real inner execution/check states and capture gaps. Save material versions without "
             "overwriting historical files. material_copies maps an original document+hash to retained bytes. "
-            +("Stage maps this grant to exact sandbox RO/RW repo mounts; the common workspace parent is not mounted."
+            +("The persistent VM mounts workflow repos; the adapter grants only these writable roots to this Codex call."
               if self.sandbox is not None else
               "Repo locks are cooperative; the CLI sandbox itself still covers the shared workspace.")
         )
@@ -565,11 +639,11 @@ class _BaselineRun:
         input_ref = self.event("routing-input", dict(request=request, history_context_ref=history_ref,
             stage_input_ref=self.fixed_ref, registry_ref=self.head))
         call_dir = self.directory / "calls" / f"route-{self.routers:04d}"
-        with repository_access(session, read_repo_ids=[repo.repo_id for repo in self.context.repositories],
-                               timeout_s=self.lock_timeout()) as access:
+        with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
             runtime = self.runtime_context(history.resume, access=access)
             call = self.invoke("route", call_dir, self.options.router, lambda settings, control:
-                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, stage_input=self.fixed, reproduction_context=self.context,
+                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, after_call=self.after_agent_call, stage_input=self.fixed, reproduction_context=self.context,
+                    agent_role="route_baseline_reproduction",
                     env_build_result=build, history_context=history, request=request,
                     runtime_context=runtime, workspace=Path(workspace.workspace_ref), run_dir=call_dir,
                     run_control=control, read_document=self.read, attempt_request_pointers=self.request_pointers, **settings))
@@ -668,11 +742,11 @@ class _BaselineRun:
         method = getattr(agents, action)
         call: _Call
         try:
-            with repository_access(session, read_repo_ids=readers, write_repo_ids=selected,
-                                   timeout_s=self.lock_timeout()) as access:
+            with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
                 runtime = self.runtime_context(history.resume, access=access, write_repo_ids=selected)
                 call = self.invoke(action, call_dir, self.options.workers[action], lambda settings, control:
-                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected,
+                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected, after_call=self.after_agent_call,
+                        agent_role=action,
                         stage_input=self.fixed, reproduction_context=self.context, env_build_result=build,
                         history_context=history, request=task, routing=decision, runtime_context=runtime,
                         workspace=Path(workspace.workspace_ref), run_dir=call_dir, run_control=control,
@@ -734,7 +808,11 @@ class _BaselineRun:
                 except (ValueError, OSError) as exc:
                     problem("semantics", exc)
             try:
-                state = self.capture(access, environments, history.resume.state_ref)
+                if call_dir not in self.agent_captures:
+                    raise ValueError("Worker did not reach an agent call boundary; no post-call state was captured.")
+                state = self.agent_captures[call_dir]
+                if state is None:
+                    raise ValueError("Worker boundary state capture failed; see agent/state_capture.json.")
                 capture_ok = True
             except (ValueError, OSError, TimeoutError) as exc:
                 problem("workspace", exc)
@@ -909,7 +987,15 @@ class _BaselineRun:
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     observation_errors[unit.scope.repo_id].append(str(exc))
                     self.error("environment-observation", exc)
-            return self.capture(access, observed, initial)
+            # Every agent call already captured its endpoint. Reuse the last
+            # boundary; never hide a failed capture by substituting an old state.
+            if self.agent_captures:
+                if self.last_boundary_state is None:
+                    raise ValueError("The last environment agent boundary could not be captured.")
+                return self.last_boundary_state
+            if initial is None:
+                raise ValueError("No initial or agent-boundary state is available.")
+            return initial
 
         # One shared deadline covers Codex queue time and both environment calls.
         # The existing wrapper owns serial per-repo ordering and final capture.
@@ -927,7 +1013,7 @@ class _BaselineRun:
                 inspection_options=self.options.inspection, build_options=self.options.build,
                 read_document=self.read, run_control=child, workspace=self.workspace,
                 input_state_ref=initial, capture_output_state=capture_environment, session=self.session,
-                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox)
+                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox, after_agent_call=self.after_agent_call)
         finally:
             timer.cancel()
         self.events.append(self.environment_run.record_ref)
@@ -949,7 +1035,7 @@ class _BaselineRun:
             self.states[(state.workspace_id, state.state_id)] = state
         preparation_ref = self.event("environment-handoff", dict(environment_ref=self.environment_run.env_build_ref,
             state_ref=state, observed_environments=observed, observation_errors=observation_errors,
-            note="The workflow collector captured a common endpoint after all serial builds; readiness remains unchanged."))
+            note="The workflow endpoint is the last per-agent checkpoint; readiness remains unchanged."))
         old = {row.repository.repo_id: row for row in handoff.resume.repository_resumes}
         rows = []
         for repo in self.context.repositories:
@@ -1014,8 +1100,8 @@ class _BaselineRun:
         assert self.workspace is not None
         settings = self.options.finalise
         assert self.session is not None
-        with repository_access(self.session, read_repo_ids=[repo.repo_id for repo in self.context.repositories],
-                               timeout_s=min(self.options.lock_timeout_s, max(0.0, self.deadline - time.monotonic()))) as access:
+        with workspace_exclusive(self.session,
+                timeout_s=min(self.options.lock_timeout_s, max(0.0, self.deadline - time.monotonic()))) as access:
             self.finalisation = finalise_baseline(registry_dir=self.directory / "registry", expected_registry_ref=self.head,
                 history_context_ref=history_ref, terminal_ref=terminal_ref, run_dir=self.directory / "finalise",
                 read_document=self.read, runtime_workspace=Path(self.workspace.workspace_ref),
@@ -1024,7 +1110,7 @@ class _BaselineRun:
                 model=settings.model, reasoning_effort=settings.reasoning_effort, run_control=self.control,
                 network_access=settings.network_access,
                 profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env,
-                sandbox=self.sandbox, access=access)
+                sandbox=self.sandbox, access=access, after_agent_call=self.after_agent_call)
         self.head = self.finalisation.registry_ref
         self.events.append(self.finalisation.record_ref)
         if self.finalisation.result is None:
@@ -1103,38 +1189,46 @@ def run_baseline_reproduction(
     run.workspace = workspace
     container.mkdir(parents=True, exist_ok=True)
     with workspace_session(workspace, run_id=str(directory), timeout_s=run.lock_timeout(terminal=True)) as session:
-        run.session = session
         try:
-            if options.sandbox is not None:
-                run.sandbox = WorkflowSandbox(workspace, directory=directory / "sandbox",
-                    snapshots=repository_snapshot_roots(prepared), options=options.sandbox,
-                    read_document=run.read)
-            run.prepare(requests, github=github, verification_requirements=verification_requirements, paper_client=paper_client)
-            run.loop()
-        except BaseException as exc:
-            run.error("stage-error", exc)
-            if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)):
-                run.control.cancel()
-                run.status = "cancelled"
-            elif isinstance(exc, TimeoutError):
-                run.status = "timed_out"
-            else:
-                run.status = "failed"
-            run.stop_reason = f"Stage ended with {type(exc).__name__}: {exc}"
-        try:
-            run.finish()
-        except (Exception, KeyboardInterrupt) as exc:
-            run.error("finalisation-error", exc)
-            run.status = "cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt)) else "failed"
-            run.stop_reason = f"Finalisation could not publish a result: {exc}"
-        materials_ref = run.save_materials()
-        final = run.finalisation
-        result = None if final is None else final.result
-        result_ref = None if final is None else final.result_ref
-        record_ref = run.save("run.json", dict(status=run.status, stop_reason=run.stop_reason,
-            stage_input_ref=run.fixed_ref, registry_ref=run.head, result_ref=result_ref,
-            materials_ref=materials_ref, finalisation_ref=None if final is None else final.record_ref,
-            events=run.events, elapsed_s=time.monotonic() - run.started, finished_at=_now()))
+            run.session = session
+            try:
+                if options.sandbox is not None:
+                    run.sandbox = WorkflowSandbox(workspace, directory=directory / "sandbox",
+                        snapshots=repository_snapshot_roots(prepared), options=options.sandbox,
+                        read_document=run.read)
+                run.prepare(requests, github=github, verification_requirements=verification_requirements, paper_client=paper_client)
+                run.loop()
+            except BaseException as exc:
+                run.error("stage-error", exc)
+                if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)):
+                    run.control.cancel()
+                    run.status = "cancelled"
+                elif isinstance(exc, TimeoutError):
+                    run.status = "timed_out"
+                else:
+                    run.status = "failed"
+                run.stop_reason = f"Stage ended with {type(exc).__name__}: {exc}"
+            try:
+                run.finish()
+            except (Exception, KeyboardInterrupt) as exc:
+                run.error("finalisation-error", exc)
+                run.status = "cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt)) else "failed"
+                run.stop_reason = f"Finalisation could not publish a result: {exc}"
+            materials_ref = run.save_materials()
+            final = run.finalisation
+            result = None if final is None else final.result
+            result_ref = None if final is None else final.result_ref
+            record_ref = run.save("run.json", dict(status=run.status, stop_reason=run.stop_reason,
+                stage_input_ref=run.fixed_ref, registry_ref=run.head, result_ref=result_ref,
+                materials_ref=materials_ref, finalisation_ref=None if final is None else final.record_ref,
+                events=run.events, elapsed_s=time.monotonic() - run.started, finished_at=_now()))
+        finally:
+            if run.sandbox is not None:
+                try:
+                    run.sandbox.close()
+                except BaseException as exc:
+                    run.error("workflow-sandbox-close", exc)
+                    raise
     return BaselineReproductionRun(run.status, run.stop_reason, result, result_ref,
         run.fixed_ref, run.head, materials_ref, record_ref, directory)
 
