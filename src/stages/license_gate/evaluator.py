@@ -122,8 +122,8 @@ def evaluate_license_gate(
             raise ValueError("EvaluationChecks contains unknown handling IDs")
         groups = [checks.coverage_evidence, *checks.license_path_evidence.values(),
                   *checks.handling_evidence.values()]
-        for records in groups:
-            for evidence in records:
+        for evidence_records in groups:
+            for evidence in evidence_records:
                 EvidenceRef.model_validate(evidence.model_dump(mode="json"))
 
     # 2. 收集所有原因，避免遇到 review 就提前返回、漏掉后面的 reject。

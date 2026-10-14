@@ -1,0 +1,3852 @@
+{
+  "schema_version": "0.1",
+  "report_id": "triage-0b217f75755448368b5d44d87cabd8bd",
+  "created_at": "2026-10-12T05:49:06.957018Z",
+  "triage_input": {
+    "schema_version": "0.1",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/discovery/candidates/0001/repo_manifest.json",
+    "manifest_sha256": "e950965d9c548eda70241917e3cc0948728cb843c8e059c1441e3d8c48ae0c9c",
+    "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/license/license-gate-batch-7p1gkxi9/job-0001/decision.json",
+    "license_decision_sha256": "d2b51536810e5cca04b09abf07d8d7e43626ebd7aec082e9b406ad401a2af8f5",
+    "source_id": "github:69313892",
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+    "scope": {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "workflow_id": "workflow_3",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [],
+      "description": "论文报告 OSQP 与其他求解器在多类二次规划上的性能比较；本快照的 README 将基准材料指向独立仓库。"
+    },
+    "policy": {
+      "schema_version": "0.1",
+      "policy_id": "ale-cpu-code-triage",
+      "policy_version": "0.1",
+      "quality": {
+        "source_reliability": {
+          "source_traceability": {
+            "paper_repo_alignment": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "dataset_coverage": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "datasets": {
+              "paper_dataset_alignment": {
+                "required": true,
+                "on_fail": "reject",
+                "on_unknown": "review",
+                "allow_not_applicable": false,
+                "defer_to": null
+              },
+              "repo_dataset_alignment": {
+                "required": true,
+                "on_fail": "reject",
+                "on_unknown": "review",
+                "allow_not_applicable": false,
+                "defer_to": null
+              }
+            }
+          },
+          "implementation_origin_check": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "allowed_implementation_origins": [
+            "author",
+            "third_party",
+            "mixed"
+          ],
+          "on_disallowed_origin": "reject"
+        },
+        "experiments": {
+          "method_specification": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "paper_method_vs_implementation": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "paper_method_vs_documentation": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "documentation_vs_implementation": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "method_rigor": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "experiment_method": {
+            "specification_check": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          }
+        },
+        "evaluations": {
+          "design_specification": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "evaluation_consistency": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "design_rigor": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "evaluation_method": {
+            "specification_check": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "evaluation_step_rigor": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          }
+        },
+        "experiment_evaluation_alignments": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "paper_code_alignment": {
+          "checks": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "coverage": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "required_aspects": {
+            "experiment": [
+              "mathematical_formulation",
+              "computational_algorithm",
+              "assumption",
+              "experiment_setup",
+              "output_definition"
+            ],
+            "evaluation": [
+              "metric_definition",
+              "baseline_definition",
+              "ground_truth",
+              "experiment_setup",
+              "output_definition",
+              "reported_result_traceability"
+            ]
+          }
+        },
+        "coverage": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        },
+        "min_experiments": 1,
+        "min_evaluations": 1
+      },
+      "suitability": {
+        "execution": {
+          "cpu_compatibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "code_only_compatibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "runtime_accessibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          },
+          "resource_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          }
+        },
+        "materials": {
+          "data_availability": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis"
+          },
+          "dependency_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          }
+        },
+        "task_construction": {
+          "scope_alignment": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "sequence_boundary_clarity": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "sequential_dependency_clarity": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "substantive_work_potential": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "milestones": {
+            "task_boundary_clarity": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          },
+          "min_milestones": 2,
+          "variant_potential": {
+            "required": false,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": true,
+            "defer_to": null
+          },
+          "variants": {
+            "allowed_axes": [
+              "mathematical_assumptions",
+              "problem_formulation",
+              "problem_structure",
+              "problem_scale",
+              "numerical_regime",
+              "data_distribution",
+              "data_quality",
+              "algorithmic_component",
+              "implementation_state",
+              "resource_budget",
+              "accuracy_requirement",
+              "interface_contract",
+              "evaluation_metric",
+              "comparison_baseline",
+              "evaluation_protocol",
+              "boundary_initial_conditions"
+            ],
+            "feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "min_feasible_variants": 1
+          }
+        },
+        "task_verification": {
+          "milestones": {
+            "allowed_grading_modes": [
+              "hard",
+              "hybrid"
+            ],
+            "grading_mode_compatibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "hard_verifier_feasibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "llm_judge_feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "hybrid_aggregation_clarity": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": true,
+              "defer_to": null
+            },
+            "oracle_feasibility": {
+              "required": true,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            },
+            "reference_material_sufficiency": {
+              "required": false,
+              "on_fail": "review",
+              "on_unknown": "defer",
+              "allow_not_applicable": true,
+              "defer_to": "reproducibility_analysis"
+            },
+            "hidden_test_feasibility": {
+              "required": true,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "allow_not_applicable": false,
+              "defer_to": null
+            }
+          },
+          "grading_repeatability": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis"
+          },
+          "answer_isolation_feasibility": {
+            "required": true,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          },
+          "coverage": {
+            "required": true,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "allow_not_applicable": false,
+            "defer_to": null
+          }
+        },
+        "min_viable_sequences": 1,
+        "on_insufficient_viable_sequences": "review",
+        "coverage": {
+          "required": true,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "allow_not_applicable": false,
+          "defer_to": null
+        }
+      },
+      "execution_constraints": {
+        "require_cpu_only": true,
+        "require_code_only": true,
+        "allow_login_at_runtime": false,
+        "allow_live_service_at_runtime": false
+      },
+      "budget_profile_ref": "ale-cpu-manual-v1",
+      "on_incomplete": "review"
+    }
+  },
+  "quality_analyses": [
+    {
+      "paper_id": "paper_1",
+      "analysis": {
+        "schema_version": "0.1",
+        "assessment_scope": "仅分析 paper_1 在 workflow_3 中承担的跨求解器二次规划性能比较及其必要的 OSQP 方法前提。目标包含论文摘要所报告的相对内点法速度优势，不能降为求解器功能检查。本轮对固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29 和可访问论文材料作静态核验；出版社正式版正文尚未取得，arXiv v4 仅作为明确标注版本的补充材料。下述预期产物和论文数值均非本轮运行结果。",
+        "source_reliability": {
+          "source_traceability": {
+            "paper": {
+              "title": "OSQP: an operator splitting solver for quadratic programs",
+              "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+              "doi": "10.1007/s12532-020-00179-2",
+              "arxiv_id": null,
+              "version": "Version of record",
+              "authors": [
+                "Bartolomeo Stellato",
+                "Goran Banjac",
+                "Paul Goulart",
+                "Alberto Bemporad",
+                "Stephen Boyd"
+              ],
+              "publication_venue": "Mathematical Programming Computation",
+              "publication_year": 2020
+            },
+            "repo": {
+              "source_id": "github:69313892",
+              "repo_url": "https://github.com/osqp/osqp",
+              "owner": "osqp",
+              "name": "osqp"
+            },
+            "datasets": [
+              {
+                "dataset_id": null,
+                "dataset": {
+                  "name": "论文七类问题生成的 1400 个 QP 基准实例",
+                  "url": null,
+                  "persistent_id": null,
+                  "version": null
+                },
+                "paper_dataset_alignment": {
+                  "status": "unknown",
+                  "scope": "workflow_3 的七类、1400 个生成实例与指定论文正式版的对应关系",
+                  "reason": "arXiv v4 §8.1 和附录 A 描述了问题类、规模与部分生成规则；正式版正文及具体实例清单尚未核对。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_05a5aeeba2f242362a889fcf",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1、附录 A",
+                      "summary": "相关作者稿描述七类问题、每类 20 个维度各 10 个实例，共 1400 个，并给出问题生成规则。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对出版社正式版的问题类、实例清单、随机种子及生成参数。"
+                  ]
+                },
+                "repo_dataset_alignment": {
+                  "status": "unknown",
+                  "scope": "1400 个生成实例与固定 OSQP 快照及其所指基准材料的对应关系",
+                  "reason": "快照 README 指向独立基准仓库；当前没有该仓库的固定版本及实例生成输出，无法核对输入是否相同。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_e0869cbf94e9fa563a53e18f",
+                      "location": "README.md:40-41",
+                      "summary": "固定快照将跨求解器数值基准指向独立的 osqp_benchmarks 仓库。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "取得与论文实验对应的基准仓库固定提交、生成脚本和实例清单。"
+                  ]
+                }
+              },
+              {
+                "dataset_id": null,
+                "dataset": {
+                  "name": "SuiteSparse Matrix Collection 中用于论文 Lasso 与 Huber 比较的矩阵",
+                  "url": null,
+                  "persistent_id": null,
+                  "version": null
+                },
+                "paper_dataset_alignment": {
+                  "status": "unknown",
+                  "scope": "workflow_3 的 SuiteSparse 派生 QP 与指定论文正式版的对应关系",
+                  "reason": "arXiv v4 §8.2 报告从 30 个最小二乘问题构造 60 个 QP；正式版、矩阵身份和转换记录尚未核对。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_04e1ddd3816d467df8d4b265",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.2",
+                      "summary": "相关作者稿称从 SuiteSparse Matrix Collection 的 30 个最小二乘问题构造 Lasso 和 Huber 共 60 个 QP。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ],
+                  "pending_checks": [
+                    "取得正式版对应章节、30 个矩阵的稳定身份及 QP 转换记录。"
+                  ]
+                },
+                "repo_dataset_alignment": {
+                  "status": "unknown",
+                  "scope": "SuiteSparse 派生 QP 与固定快照所指基准代码的数据关系",
+                  "reason": "固定快照没有已确认的此项基准入口；未取得独立基准仓库的固定版本。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_adbcc3de70fad4c824614c5b",
+                      "location": "README.md:40-41",
+                      "summary": "固定快照仅提供独立基准仓库链接，未在该处绑定 SuiteSparse 数据版本。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对固定基准提交中的矩阵下载、转换及实例列表。"
+                  ]
+                }
+              },
+              {
+                "dataset_id": null,
+                "dataset": {
+                  "name": "论文跨求解器基准使用的 Maros–Mészáros 完整问题集",
+                  "url": null,
+                  "persistent_id": null,
+                  "version": null
+                },
+                "paper_dataset_alignment": {
+                  "status": "unknown",
+                  "scope": "workflow_3 的 Maros–Mészáros 全集比较与指定论文正式版的对应关系",
+                  "reason": "arXiv v4 §8.3 描述了全集比较；正式版内容及原始问题集版本尚未核对。该对象不同于上游 data_1 所登记的 workflow_2 仓库内嵌示例子集，因此不复用其 ID。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_e94d42e833b711563f1f6e16",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.3",
+                      "summary": "相关作者稿称将 Maros–Mészáros 硬 QP 问题集用于 OSQP、GUROBI 和 MOSEK 的比较。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对正式版的实例范围、原始问题集版本及转换链。"
+                  ]
+                },
+                "repo_dataset_alignment": {
+                  "status": "unknown",
+                  "scope": "Maros–Mészáros 全集与固定快照所指基准代码的对应关系",
+                  "reason": "快照中的若干内嵌示例不能代表论文所述全集；独立基准仓库版本和全集清单未绑定。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_c585bd21e6de5a540059d089",
+                      "location": "examples/osqp_demo.c:82-123; README.md:40-41",
+                      "summary": "示例入口声明使用若干具名问题，README 另将跨求解器基准指向独立仓库；两者关系尚未核实。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "比较基准仓库固定版本的全集清单、原始数据及转换结果。"
+                  ]
+                }
+              }
+            ],
+            "paper_repo_alignment": {
+              "status": "unknown",
+              "scope": "workflow_3 中指定论文、固定 OSQP 核心求解器及跨求解器基准的关系",
+              "reason": "论文摘要、仓库引用文件和求解循环支持核心方法的关联；本快照的 README 将比较脚本指向未绑定版本的独立仓库，尚不能确认此快照对应论文所用基准实现及设置。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_6a9073433b4501c16d34dfda",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                  "summary": "正式版摘要声明 OSQP 是所提出方法的开源 C 实现，并报告跨求解器速度优势；速度优势为作者声明。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                },
+                {
+                  "evidence_id": "ev_9a033c3871ba74ce1b680d8d",
+                  "location": "CITATION.cff:17-39; src/osqp_api.c:695-720; README.md:40-41",
+                  "summary": "快照引用目标论文且实现 ADMM 求解循环，同时把数值基准指向独立仓库。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得论文正式版实验章节及与论文相应的基准仓库固定提交，核对 OSQP 版本和比较脚本。"
+              ]
+            },
+            "dataset_coverage": {
+              "status": "unknown",
+              "scope": "workflow_3 所需生成实例、SuiteSparse 矩阵和 Maros–Mészáros 全集的数据依赖识别",
+              "reason": "已识别三个必要数据对象，但本 scope 的上游 dataset_ids 为空，三者均无绑定版本；不能宣称数据覆盖完成。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_09a99642732b4929a170031e",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                  "summary": "相关作者稿分别描述生成问题库、SuiteSparse 派生 QP 和 Maros–Mészáros 问题集。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "由调用方绑定基准仓库、数据身份和版本，再确认正式版是否还有当前比较主张所需的数据依赖。"
+              ]
+            }
+          },
+          "implementation_origin": "author",
+          "implementation_origin_check": {
+            "status": "pass",
+            "scope": "固定快照中 OSQP 核心求解器的实现来源",
+            "reason": "NOTICE 将 OSQP 版权归于目标论文的四位作者，仓库引用文件将该论文列为主方法论文；结论仅涉及 OSQP 核心实现，不延伸至未绑定的独立基准代码。",
+            "evidence": [
+              {
+                "evidence_id": "ev_ac7e0b655c5ab974de9aaf61",
+                "location": "NOTICE:1-5; CITATION.cff:17-39",
+                "summary": "NOTICE 列出 Stellato、Banjac、Goulart、Boyd 为 OSQP 版权人；CITATION.cff 将五位作者的目标论文列为主方法论文。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        "experiments": [
+          {
+            "experiment_id": "exp_1",
+            "description": "workflow_3 所选跨求解器 QP 性能比较：相关作者稿 §8.1–8.3 描述生成问题、SuiteSparse 派生问题和 Maros–Mészáros 硬问题的比较；正式版摘要给出总体速度主张。",
+            "experiment_method": [
+              {
+                "experiment_step_id": "exp_1.step_1",
+                "description": "构造或取得各问题类的 QP 实例。",
+                "experiment_inputs": [
+                  "七类生成问题的规则和维度",
+                  "SuiteSparse 矩阵及 Lasso、Huber 转换",
+                  "Maros–Mészáros 问题集"
+                ],
+                "expected_outputs": [
+                  "供各求解器使用的逐实例 P、q、A、l、u 或等价 QP 表示"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "相关作者稿定义了七类生成 QP 与两类外部来源问题",
+                    "action": "为比较准备相同的逐实例优化问题"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "不同求解器接收等价的原始 QP",
+                  "生成问题及外部问题的具体实例可追溯"
+                ],
+                "missing_information": [
+                  "正式版逐类实例清单",
+                  "随机种子、外部数据版本与转换记录",
+                  "固定基准脚本"
+                ],
+                "specification_check": {
+                  "status": "unknown",
+                  "scope": "选定比较所需问题实例的完整静态说明",
+                  "reason": "arXiv v4 给出类别、总数和部分生成式，但正式版、随机实例及外部数据的精确身份尚未确认。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_ef930b7c6ab87b7f169f1dda",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3、附录 A",
+                      "summary": "相关作者稿描述七类 1400 个生成实例、SuiteSparse 派生 QP 和 Maros–Mészáros 比较。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对正式版及固定脚本的实例身份、种子、数据版本和转换。"
+                  ]
+                }
+              },
+              {
+                "experiment_step_id": "exp_1.step_2",
+                "description": "以所述准确度和时间条件运行 OSQP 及比较求解器；OSQP 使用 ADMM 与线性系统求解。",
+                "experiment_inputs": [
+                  "exp_1.step_1 的相同 QP 实例",
+                  "OSQP、GUROBI、MOSEK、ECOS、qpOASES 中适用于各问题集的求解器",
+                  "低准确度 1e-3、高准确度 1e-5 与 1000 秒上限"
+                ],
+                "expected_outputs": [
+                  "每个求解器及实例的解、状态和耗时"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "给定 QP 实例及求解器设置",
+                    "action": "执行求解并记录每次状态和计时"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "论文所比较的求解器版本和硬件条件可重建",
+                  "OSQP 所用实现与论文实验版本相符"
+                ],
+                "missing_information": [
+                  "论文实验所用 OSQP 和比较求解器的精确版本",
+                  "固定快照与论文时期实现的差异",
+                  "独立基准仓库的固定提交"
+                ],
+                "specification_check": {
+                  "status": "unknown",
+                  "scope": "选定跨求解器实验的算法、设置及版本说明",
+                  "reason": "arXiv v4 §8 记载准确度、时限和硬件，固定快照含 OSQP 求解循环；正式版协议及执行脚本版本尚未绑定。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_6f358d86efc4e4e6a16a8844",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+                      "summary": "相关作者稿列出比较求解器、两档容差、1000 秒时限、QDLDL 和 16 核 Intel Xeon E5-2650 条件。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    },
+                    {
+                      "evidence_id": "ev_f957aea95e078391c8037289",
+                      "location": "src/osqp_api.c:695-720",
+                      "summary": "固定快照的求解循环依次调用线性系统步骤以及 x、z、y 更新。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对正式版设置、论文时期求解器版本及独立基准脚本。"
+                  ]
+                }
+              },
+              {
+                "experiment_step_id": "exp_1.step_3",
+                "description": "保存逐实例求解状态、解质量及耗时，供跨求解器评估使用。",
+                "experiment_inputs": [
+                  "exp_1.step_2 的逐实例求解结果"
+                ],
+                "expected_outputs": [
+                  "逐实例状态、残差和时间记录"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "state": "求解器已返回状态和数值信息",
+                    "action": "记录可用于失败判定及计时汇总的字段"
+                  }
+                ],
+                "experiment_assumptions": [
+                  "计时边界对比较对象明确且一致"
+                ],
+                "missing_information": [
+                  "基准脚本实际选用的计时字段及预处理时间边界"
+                ],
+                "specification_check": {
+                  "status": "unknown",
+                  "scope": "论文比较所需的逐实例输出记录定义",
+                  "reason": "固定 OSQP API 提供状态、残差、setup_time、solve_time 和 run_time；无法确认论文基准脚本具体记录和使用哪些字段。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_a4a570bf7b218380ca3539ac",
+                      "location": "include/public/osqp_api_types.h:129-156; src/osqp_api.c:970-1004",
+                      "summary": "OSQPInfo 定义状态、残差和分阶段时间，求解代码计算首次及后续调用的总时间。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对正式版计时定义及固定基准脚本中的输出文件和计时字段。"
+                  ]
+                }
+              }
+            ],
+            "method_specification": {
+              "status": "unknown",
+              "scope": "workflow_3 比较实验的方法输入、求解步骤、设置和预期记录",
+              "reason": "相关作者稿描述问题类和比较协议，固定快照实现 OSQP 核心；正式版及基准实现版本未绑定，仍不足以完整指定所选结果。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_ec8a3b17bec75d080a8be137",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8、附录 A",
+                  "summary": "相关作者稿给出问题类、比较求解器、容差、时限和输出指标。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "取得正式版方法与实验章节，以及与论文对应的固定基准代码和数据清单。"
+              ]
+            },
+            "paper_method_vs_implementation": {
+              "status": "unknown",
+              "scope": "所选性能比较中论文 OSQP 算法、设置与固定快照实现的对应关系",
+              "reason": "arXiv v4 Algorithm 1 的核心 x、z、y 更新可在快照中定位；正式版、论文实验时期版本和基准设置未核对，不能判断整个比较实现一致。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_6d46b06d22e89da4aa257674",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §3.2 Algorithm 1",
+                  "summary": "相关作者稿给出带松弛参数的线性系统求解与 x、z、y 更新。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                },
+                {
+                  "evidence_id": "ev_9d53729e509f1379009bfb31",
+                  "location": "src/auxil.c:160-229; src/osqp_api.c:695-720",
+                  "summary": "快照中 z 投影使用当前 ztilde、alpha、前次 z 和 rho 的组合，主循环调用相应更新。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "核对正式版算法与论文实验版本，并逐项比对基准调用设置。"
+              ]
+            },
+            "paper_method_vs_documentation": {
+              "status": "unknown",
+              "scope": "所选比较依赖的 OSQP 更新式在指定论文与快照求解器文档中的一致性",
+              "reason": "arXiv v4 Algorithm 1 使用当前迭代的 ztilde 和 alpha，而快照文档的投影式写成前次 ztilde 且未列 alpha；正式版对应公式尚未读取，因此对指定正式版的关系保留待查。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_181bca1339791cd1d963072b",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §3.2 Algorithm 1 第 6 步",
+                  "summary": "相关作者稿的 z 更新投影使用当前 ztilde、alpha、前次 z 和 rho 项。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                },
+                {
+                  "evidence_id": "ev_28b0eb47af37a58372f183eb",
+                  "location": "docs/solver/index.rst:25-41",
+                  "summary": "快照文档将 z 投影参数写为前次 ztilde 加 rho 逆乘 y，未列松弛项。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "读取正式版相应算法步骤，确认该文档偏差与指定论文版本的关系。"
+              ]
+            },
+            "documentation_vs_implementation": {
+              "status": "fail",
+              "scope": "当前基准所依赖 OSQP 核心 z 投影步骤的快照文档与实现",
+              "reason": "文档写前次 ztilde 且未列 alpha；代码使用当前 ztilde、alpha 和前次 z。这是同一更新步骤的明确静态不一致，影响按仓库文档理解所比较求解器的方法；尚无证据表明基准实际执行了文档公式。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_dfb9a11b2e13b41db661add6",
+                  "location": "docs/solver/index.rst:25-41",
+                  "summary": "文档的 z 更新投影写为前次 ztilde 与 rho 逆乘 y 的和。",
+                  "basis": "observed",
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "ev_2a5b6daa35e6b2c36804693c",
+                  "location": "src/auxil.c:186-229",
+                  "summary": "实现对当前 ztilde、alpha、前次 z 和 rho 逆乘 y 的组合做区间投影。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "method_rigor": {
+              "status": "unknown",
+              "scope": "支撑所选比较的 OSQP 方法假设、更新依据及比较条件",
+              "reason": "相关作者稿给出凸 QP 假设、准定线性系统、ADMM 更新及收敛论述；尚未完成正式版关键推导核对，也未确认基准输入和求解设置满足比较前提。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_fda200b5326e3725985cb386",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §2–3、§8",
+                  "summary": "相关作者稿列出凸 QP 条件、Algorithm 1、残差停止准则和比较实验条件。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "核对正式版关键推导、适用条件及各问题类的实际基准配置。"
+              ]
+            },
+            "inconsistent_experiment_steps": [
+              {
+                "check_name": "documentation_vs_implementation",
+                "left": {
+                  "step_id": "exp_1.step_2",
+                  "aspect": "computational_algorithm",
+                  "statement": "仓库求解器文档的 z 投影式使用前次 ztilde，且未显示 alpha 松弛项。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_b2d5eee1f3f536772dbd83c2",
+                      "location": "docs/solver/index.rst:25-41",
+                      "summary": "文档给出的 z 更新投影参数为前次 ztilde 与 rho 逆乘 y 的和。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                "right": {
+                  "step_id": "exp_1.step_2",
+                  "aspect": "computational_algorithm",
+                  "statement": "代码的 z 投影使用当前 ztilde、alpha 松弛项及前次 z。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_e4dbed08f1d97f19216015d0",
+                      "location": "src/auxil.c:186-229",
+                      "summary": "update_z 使用当前 ztilde 和 alpha 计算投影输入，与文档所写迭代指标及松弛项不同。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                "reason": "两侧描述同一快照的同一 ADMM 投影更新，迭代指标和松弛项不同。"
+              }
+            ]
+          }
+        ],
+        "evaluations": [
+          {
+            "evaluation_id": "eval_1",
+            "description": "对 workflow_3 的逐实例解质量、失败状态及跨求解器计时作比较，以检验所选性能主张。",
+            "experiment_ids": [
+              "exp_1"
+            ],
+            "evaluation_method": [
+              {
+                "evaluation_step_id": "eval_1.step_1",
+                "description": "按原始问题的原始和对偶可行性容差判定各求解器结果是否有效，并记录失败。",
+                "experiment_step_ids": [
+                  "exp_1.step_2",
+                  "exp_1.step_3"
+                ],
+                "evaluation_inputs": [
+                  "逐实例原始 QP",
+                  "各求解器解、状态和两档容差"
+                ],
+                "expected_outputs": [
+                  "逐实例有效或失败标记",
+                  "各求解器失败率"
+                ],
+                "evaluation_state_action_pairs": [
+                  {
+                    "state": "求解器返回一个实例的候选解",
+                    "action": "在原始问题上计算可行性残差并判定是否达到设定容差"
+                  }
+                ],
+                "evaluation_assumptions": [
+                  "可将比较求解器的输出转换为同一原始问题的原始和对偶变量"
+                ],
+                "missing_information": [
+                  "固定基准脚本中各求解器输出转换和失败分类的实现",
+                  "正式版对此判定的精确表述"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "可访问 arXiv v4 中当前比较的解质量判定规则",
+                  "reason": "该版本明确给出两档容差、对原始问题检查原始和对偶条件，以及不满足时计为失败；结论限于所读版本的规则说明。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_f5787494361201cb6ce2162d",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+                      "summary": "相关作者稿规定 1e-3 和 1e-5 两档容差，并以原始问题的原始和对偶条件判断有效解。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对正式版与固定基准脚本的具体判定实现。"
+                  ]
+                },
+                "evaluation_step_rigor": {
+                  "status": "unknown",
+                  "scope": "该解质量判定对所选跨求解器速度比较的适用性",
+                  "reason": "统一检查原始问题残差有明确比较依据；相关作者稿同时说明未将互补松弛纳入检查，尚需核对这一选择及各求解器输出转换对结果的影响。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_cef222b741f97760323d0343",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+                      "summary": "作者说明用原始问题的原始与对偶条件复核解，并说明未纳入互补松弛检查的理由。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对正式版、各基准适配器及被排除检查对有效解和失败率的影响。"
+                  ]
+                }
+              },
+              {
+                "evaluation_step_id": "eval_1.step_2",
+                "description": "汇总时间与失败率，计算归一化平移几何均值和性能概况。",
+                "experiment_step_ids": [
+                  "exp_1.step_1",
+                  "exp_1.step_3"
+                ],
+                "evaluation_inputs": [
+                  "同一问题集上各求解器的逐实例计时和有效性标记",
+                  "问题类与准确度分组"
+                ],
+                "expected_outputs": [
+                  "每组的归一化平移几何均值、失败率和性能概况",
+                  "供比较论文报告结果的汇总表或图"
+                ],
+                "evaluation_state_action_pairs": [
+                  {
+                    "state": "已取得同一组问题的逐求解器计时与失败标记",
+                    "action": "按分组计算汇总指标并比较求解器"
+                  }
+                ],
+                "evaluation_assumptions": [
+                  "计时单位和边界可比",
+                  "失败案例按预设规则计入汇总"
+                ],
+                "missing_information": [
+                  "正式版汇总表和图的完整核对",
+                  "固定脚本实际的分组、计时和失败惩罚实现"
+                ],
+                "specification_check": {
+                  "status": "pass",
+                  "scope": "可访问 arXiv v4 中时间汇总与失败处理的指标定义",
+                  "reason": "该版本明确给出平移常数 1、按最快求解器归一化、失败时赋 1000 秒，以及性能概况定义；结论限于所读版本的指标说明。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_f34983f4fe8a9a8fe8a9de28",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Shifted geometric mean 与 Performance profiles",
+                      "summary": "相关作者稿定义平移几何均值、归一化比值、失败计时惩罚及性能概况。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对正式版及固定基准脚本的公式和分组实现。"
+                  ]
+                },
+                "evaluation_step_rigor": {
+                  "status": "unknown",
+                  "scope": "这些汇总指标能否支持 workflow_3 所选的总体速度主张",
+                  "reason": "指标可比较同一问题集内的相对计时，但摘要中的“通常快约十倍”涉及比较对象与问题总体；已读表格在类别和求解器之间差异较大，尚不能据此确认该概括的适用范围。",
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_771fd4fd0026912952f0893e",
+                      "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                      "summary": "正式版摘要报告 OSQP 相比竞争内点法通常约快十倍，这是作者主张。",
+                      "basis": "declared",
+                      "source_version": "Version of record"
+                    },
+                    {
+                      "evidence_id": "ev_b4f8e5b010582079ab0e19cd",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 Tables 1、3、5",
+                      "summary": "相关作者稿的分类结果随问题集、准确度和比较求解器而变化，不能直接当作正式版总体主张的独立验证。",
+                      "basis": "inferred",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ],
+                  "pending_checks": [
+                    "核对正式版图表、比较总体及“通常”的统计含义，并取得逐实例计时。"
+                  ]
+                }
+              }
+            ],
+            "design_specification": {
+              "status": "unknown",
+              "scope": "所选跨求解器比较的指标、求解器、真值、数据、设置与输出定义",
+              "reason": "arXiv v4 提供多数设计要素，但正式版正文、精确求解器版本、实例身份和基准脚本仍未绑定。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_0d63eecc35600f912a9f1380",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                  "summary": "相关作者稿描述比较对象、准确度、问题类、失败判定、时间汇总与表格。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "核对正式版完整实验协议、数据和软件版本，并定位固定比较脚本。"
+              ]
+            },
+            "evaluation_consistency": {
+              "status": "unknown",
+              "scope": "workflow_3 比较中有效解判定、失败处理、时间汇总和报告结果是否自洽",
+              "reason": "arXiv v4 对有效解、失败惩罚和汇总指标的文字定义可以串联，但正式版及脚本未核对；摘要总体速度表述与各分类表格的对应总体仍不清楚。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_f6fceb18fc03cf8d6441f162",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8、Tables 1、3、5",
+                  "summary": "相关作者稿提供失败判定、汇总公式及分类结果，可用于继续核对总体表述。",
+                  "basis": "observed",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "核对正式版的同名指标、表格和摘要主张，并以固定脚本检查分组与失败处理。"
+              ]
+            },
+            "design_rigor": {
+              "status": "unknown",
+              "scope": "所选多类 QP 比较是否足以检验正式版摘要中的相对速度主张",
+              "reason": "相关作者稿使用多类问题、两档容差及统一原始问题检查，提供了比较框架；实例与求解器版本、计时边界、重复测量和总体概括仍需核实。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_ec1f78a0f8fc760bab45f58b",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                  "summary": "相关作者稿列出不同问题类、容差、硬件、有效解检查和分类结果。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "核对正式版、固定数据和脚本，审查计时公平性、重复性及总体结论的适用范围。"
+              ]
+            },
+            "inconsistent_evaluation_steps": []
+          }
+        ],
+        "experiment_evaluation_alignments": [
+          {
+            "experiment_id": "exp_1",
+            "evaluation_id": "eval_1",
+            "assessment": {
+              "status": "unknown",
+              "scope": "exp_1 的逐实例解、状态与计时是否构成 eval_1 比较指标的适用输入",
+              "reason": "预期产物在定义上对应有效解检查和计时汇总；固定基准脚本、实例身份及各求解器输出转换尚未核对。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_2a69dffb63d54a6f691e1c03",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8",
+                  "summary": "相关作者稿将逐实例求解时间和原始问题解质量判定用于失败率、平移几何均值和性能概况。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "用固定基准脚本核对实例、状态、计时字段、失败赋值与评估输入的实际连接。"
+              ]
+            }
+          }
+        ],
+        "paper_code_alignment": {
+          "checks": [
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2",
+              "aspect": "mathematical_formulation",
+              "paper_statement": "相关作者稿把所比较问题表述为凸二次目标及线性区间约束 QP。",
+              "code_observation": "固定 OSQP API 接收 P、q、A、l、u；仓库 README 给出同类目标与约束形式。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_bb80935fd0a3f6303309a1b5",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §1.1",
+                  "summary": "相关作者稿给出正半定 P 的 QP 与区间约束表述。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_f0c954e834de13e9bd5c6b94",
+                  "location": "include/public/osqp_api_functions.h:251-276; README.md:15-22",
+                  "summary": "固定快照的 osqp_setup 接口接收 QP 矩阵和边界，README 陈述相应问题形式。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "可访问 arXiv v4 的基本 QP 输入形式与固定 OSQP API 的静态对应",
+                "reason": "输入字段和问题形式对应；该有限结论不确认正式版基准实例、转换或数值行为。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_20b7a2ea868e88d8b8f0a0e2",
+                    "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §1.1; include/public/osqp_api_functions.h:251-276",
+                    "summary": "相关作者稿的 QP 所需 P、q、A、l、u 与固定 API 的输入字段相对应。",
+                    "basis": "inferred",
+                    "source_version": "arXiv:1711.08013v4"
+                  }
+                ],
+                "pending_checks": [
+                  "核对正式版及基准脚本中的问题转换。"
+                ]
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2",
+              "aspect": "computational_algorithm",
+              "paper_statement": "arXiv v4 Algorithm 1 描述带 alpha 松弛的 OSQP 更新和准定线性系统求解。",
+              "code_observation": "固定快照具有相应求解循环和更新函数，论文时期版本尚未绑定。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_997c7122e78d376a69c352f4",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §3.2 Algorithm 1",
+                  "summary": "相关作者稿描述线性系统和带松弛参数的 ADMM 更新。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_9680a0e413421127760f7a2b",
+                  "location": "src/osqp_api.c:695-720; src/auxil.c:160-229",
+                  "summary": "固定快照调用线性系统求解及 x、z、y 更新。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "所选性能比较的论文算法与固定快照实现整体对应",
+                "reason": "核心步骤有相似性，正式版及基准实际使用的版本和设置未确定。",
+                "evidence": [],
+                "pending_checks": [
+                  "核对正式版算法、论文实验时期代码与独立基准调用。"
+                ]
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2",
+              "aspect": "assumption",
+              "paper_statement": "相关作者稿的主要方法针对凸 QP，实验设定了准确度与比较条件。",
+              "code_observation": "快照暴露收敛容差和求解状态设置；实际基准输入与设置未定位。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_94a741977aff6fb70a79f341",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §1.1、§8",
+                  "summary": "相关作者稿写明凸 QP 前提及两档实验容差。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_3cd10cbcb704d0aa775c9b02",
+                  "location": "include/public/osqp_api_types.h:83-125; src/osqp_api.c:315-326",
+                  "summary": "固定快照提供容差和终止条件设置字段。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "论文比较的凸性与准确度前提是否由实际基准输入和设置满足",
+                "reason": "接口支持相关参数，但未取得逐实例输入和基准配置。",
+                "evidence": [],
+                "pending_checks": [
+                  "核对固定基准数据的凸性及各求解器的实际容差设置。"
+                ]
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2",
+              "aspect": "experiment_setup",
+              "paper_statement": "arXiv v4 §8 描述比较求解器、两档准确度、1000 秒上限及实验硬件。",
+              "code_observation": "固定快照提供 OSQP 构建与求解器代码，README 指向独立基准仓库。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_009642eea31e35b1614a7cf8",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+                  "summary": "相关作者稿说明求解器名单、准确度、时限、QDLDL 和硬件。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_3af7eb79083d178928a3c662",
+                  "location": "CMakeLists.txt:59-99; README.md:40-41",
+                  "summary": "固定快照配置 OSQP 后端，但跨求解器基准指向独立仓库。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "论文跨求解器实验设置与固定快照及基准脚本对应",
+                "reason": "未绑定独立基准入口、版本及比较求解器配置。",
+                "evidence": [],
+                "pending_checks": [
+                  "取得固定基准提交并核对求解器版本、硬件、容差、时限和计时边界。"
+                ]
+              }
+            },
+            {
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_3",
+              "aspect": "output_definition",
+              "paper_statement": "相关作者稿的比较需要逐实例计时和有效解判定。",
+              "code_observation": "固定 OSQP API 提供状态、残差及 setup、solve、run_time 字段。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_64b59bf0087f26ea4e1e10d1",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8",
+                  "summary": "相关作者稿定义基于逐实例计时及有效性的比较指标。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_988197826a45316e1d459174",
+                  "location": "include/public/osqp_api_types.h:129-156",
+                  "summary": "固定 OSQPInfo 结构提供状态、残差与分阶段计时字段。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "pass",
+                "scope": "可访问 arXiv v4 所需逐实例输出在固定 OSQP API 中的字段可表达性",
+                "reason": "OSQP 侧具备所需状态、残差和计时字段；未据此推断基准脚本已使用正确字段或已生成结果。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_6618367138e961478ed6752e",
+                    "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8; include/public/osqp_api_types.h:129-156",
+                    "summary": "相关作者稿所需逐实例有效性和时间信息可由固定 API 字段表达。",
+                    "basis": "inferred",
+                    "source_version": "arXiv:1711.08013v4"
+                  }
+                ],
+                "pending_checks": [
+                  "核对正式版和固定基准脚本实际使用的输出字段。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2",
+              "aspect": "metric_definition",
+              "paper_statement": "arXiv v4 §8 定义失败率、归一化平移几何均值及性能概况。",
+              "code_observation": "固定快照中已定位 OSQP 计时字段；独立基准的汇总代码版本未绑定。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_4446c580e3399c9020254440",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Shifted geometric mean 与 Performance profiles",
+                  "summary": "相关作者稿给出比较指标公式及失败时间赋值。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_5109fa262f338af89f82f853",
+                  "location": "include/public/osqp_api_types.h:129-156; README.md:40-41",
+                  "summary": "固定快照提供 OSQP 计时字段并将跨求解器汇总材料指向独立仓库。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "论文评估指标与固定版本汇总代码的一致性",
+                "reason": "无法从当前快照确认独立基准脚本的公式、分组和失败赋值。",
+                "evidence": [],
+                "pending_checks": [
+                  "取得正式版指标定义及固定基准仓库的汇总代码。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2",
+              "aspect": "baseline_definition",
+              "paper_statement": "相关作者稿比较 OSQP 与 GUROBI、MOSEK、ECOS、qpOASES，具体问题集有所排除。",
+              "code_observation": "固定快照 README 只提供独立基准仓库链接。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_392bcc619c03d1249f778884",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                  "summary": "相关作者稿列出比较求解器，并说明部分问题集排除 ECOS 或 qpOASES。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_3b5e68e53b25a459e9124be0",
+                  "location": "README.md:40-41",
+                  "summary": "固定快照将与其他求解器的基准材料链接至独立仓库。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "论文比较对象与固定基准实现的对应关系",
+                "reason": "基准仓库及比较求解器版本未固定，不能核对适配器和排除规则。",
+                "evidence": [],
+                "pending_checks": [
+                  "取得固定基准提交及各比较求解器版本和适配器。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_1",
+              "aspect": "ground_truth",
+              "paper_statement": "相关作者稿以原始 QP 的原始和对偶条件复核候选解，并以容差决定是否失败。",
+              "code_observation": "固定 OSQP API 给出残差，但没有已绑定的跨求解器统一复核脚本。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_419a2ac38c56b943a4f704cb",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+                  "summary": "相关作者稿描述对原始问题进行原始和对偶条件检查。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_6e411b84ae85cfd2d88e7799",
+                  "location": "include/public/osqp_api_types.h:129-156; README.md:40-41",
+                  "summary": "固定快照暴露 OSQP 残差字段，但比较脚本位于未绑定版本的独立仓库。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "论文统一有效性判定与固定基准实现的对应关系",
+                "reason": "各求解器解的转换和原始问题复核代码未定位到固定材料。",
+                "evidence": [],
+                "pending_checks": [
+                  "核对固定基准适配器、残差计算及失败标记。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2",
+              "aspect": "experiment_setup",
+              "paper_statement": "相关作者稿按问题集和准确度比较，并报告统一硬件与时限。",
+              "code_observation": "固定快照含 OSQP 构建选项，跨求解器运行配置另有独立仓库线索。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_7405d6e23a73b2bc0ace2c5a",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8",
+                  "summary": "相关作者稿描述低、高准确度、硬件及 1000 秒上限。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_e4bfef8e5a72dd2c247cd831",
+                  "location": "CMakeLists.txt:59-99; README.md:40-41",
+                  "summary": "固定快照可配置 OSQP 后端，但 README 将比较材料导向独立仓库。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "评估分组、准确度与硬件时限设置的论文—代码关系",
+                "reason": "未绑定运行脚本及相应环境记录。",
+                "evidence": [],
+                "pending_checks": [
+                  "核对正式版与固定基准配置的分组、容差、硬件和时限。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2",
+              "aspect": "output_definition",
+              "paper_statement": "相关作者稿报告每组归一化时间比、失败率及性能概况。",
+              "code_observation": "固定快照只有 OSQP 逐次求解输出字段及基准仓库链接，汇总文件未绑定。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_906f163946a3b266d3c7dffd",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 Tables 1、3、5 与 Figures 3–5",
+                  "summary": "相关作者稿展示不同问题集的汇总时间比、失败率和性能概况。",
+                  "basis": "declared",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_9d2326a3852af7757a82f2b2",
+                  "location": "include/public/osqp_api_types.h:129-156; README.md:40-41",
+                  "summary": "固定快照定义逐次状态与时间字段，但未在 README 中给出固定汇总产物。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "论文评估产物与固定基准输出文件的对应关系",
+                "reason": "汇总脚本和结果文件的固定版本尚未取得。",
+                "evidence": [],
+                "pending_checks": [
+                  "定位固定基准结果文件及其表格、图生成脚本。"
+                ]
+              }
+            },
+            {
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2",
+              "aspect": "reported_result_traceability",
+              "paper_statement": "正式版摘要报告 OSQP 通常比竞争内点法快约十倍。",
+              "code_observation": "固定快照 README 链接独立基准仓库；当前没有绑定到该主张的固定结果文件。",
+              "paper_evidence": [
+                {
+                  "evidence_id": "ev_27b2c2612170f2c625ca8f61",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                  "summary": "正式版摘要作出相对内点法通常约快十倍的作者报告。",
+                  "basis": "declared",
+                  "source_version": "Version of record"
+                }
+              ],
+              "code_evidence": [
+                {
+                  "evidence_id": "ev_ecf4c137f01844996b326a33",
+                  "location": "README.md:40-41",
+                  "summary": "固定快照只将跨求解器基准指向独立仓库，未在该处绑定版本或结果。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "assessment": {
+                "status": "unknown",
+                "scope": "所选正式版速度主张到固定图表、原始输出和基准代码的追溯",
+                "reason": "正式版正文未取得；可访问 arXiv v4 表格属于另一版本，独立基准仓库和结果也未绑定。尚不能核验该总体主张的材料链。",
+                "evidence": [],
+                "pending_checks": [
+                  "取得正式版相关图表、逐实例结果、固定基准提交，并核对主张的比较对象和总体。"
+                ]
+              }
+            }
+          ],
+          "coverage": {
+            "status": "unknown",
+            "scope": "exp_1 五个必查方面及 eval_1 六个必查方面的论文—固定快照静态对应",
+            "reason": "已逐项记录 11 个必查方面，确认有限的 QP 输入与 OSQP 输出字段对应；正式版正文和独立基准固定版本缺失，使比较算法设置、指标实现及报告结果的关键关系仍未覆盖。",
+            "evidence": [
+              {
+                "evidence_id": "ev_163d798a92c68bf08d3245a9",
+                "location": "README.md:40-41; https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                "summary": "快照指向独立基准仓库，正式版当前可读摘要含速度主张，但两者之间的固定脚本和结果关系尚未确认。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得正式版正文及论文实验使用的独立基准仓库固定提交，完成各必查方面的双边核验。"
+            ]
+          }
+        },
+        "coverage": {
+          "status": "unknown",
+          "scope": "paper_1 在固定 workflow_3 中的来源、方法、数据、评估设计及论文—代码静态审查",
+          "reason": "已识别 1 个实验组件、1 个评估组件、3 个未登记的数据对象及 1 处仓库文档与实现的明确冲突。指定正式版论文材料仍为 needs_resolution，跨求解器基准没有固定入口、数据版本和结果链，当前范围的静态核验尚不完整。上游许可结论仍为 review；其对新增基准材料的许可覆盖不能由本分析扩展。",
+          "evidence": [
+            {
+              "evidence_id": "ev_7d9e391e72743e6172d6da51",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+              "summary": "正式版摘要提出当前 workflow 所选的跨求解器速度主张。",
+              "basis": "declared",
+              "source_version": "Version of record"
+            },
+            {
+              "evidence_id": "ev_371c4a165d9d25431b5751b7",
+              "location": "README.md:40-41; docs/solver/index.rst:25-41; src/auxil.c:186-229",
+              "summary": "固定快照将数值基准指向独立仓库，且求解器文档与 z 投影实现存在明确差异。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "解决正式版全文材料的 needs_resolution，核对方法、实验章节与逐项图表；不得将 arXiv v4 静默视为正式版。",
+            "由调用方绑定独立 osqp_benchmarks 的固定版本、入口、结果及数据身份，并按既有许可 review 结论处理新增材料和用途。",
+            "核对三类基准数据的实例清单、版本、生成或转换链，以及求解器版本、准确度、计时边界和失败判定。",
+            "在后续执行阶段取得实际结果后再比较数值；本轮未运行求解器或基准。"
+          ]
+        }
+      }
+    }
+  ],
+  "suitability_analysis": {
+    "schema_version": "0.1",
+    "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+    "execution": {
+      "requirements": [
+        {
+          "requirement_id": "exec_cpu",
+          "kind": "hardware",
+          "phase": "experiment",
+          "description": "在目标 CPU 环境中运行 OSQP 和论文比较所需的求解器；各比较求解器的固定版本及 CPU 路径仍须核实。",
+          "necessity": "required",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_6dc3e0936cf35261c835b436",
+              "location": "CMakeLists.txt:59-99",
+              "summary": "固定快照提供默认 builtin 后端；此事实仅支持 OSQP 侧的 CPU 路径。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "ev_873b668c64f692a2e870113c",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+              "summary": "相关作者稿列出比较求解器、QDLDL 和原实验使用的 16 核 Xeon；原实验硬件不是本轮 8 核预算的资源证明。",
+              "basis": "declared",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "requirement_id": "exec_acquisition",
+          "kind": "network",
+          "phase": "setup",
+          "description": "准备固定基准代码、QDLDL 和外部数据可能需要网络；若调用方预先提供完整材料，准备阶段可离线进行。",
+          "necessity": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_f46f02347a1ffb32128f8d0f",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21",
+              "summary": "默认构建配置从独立仓库获取 QDLDL v0.1.8。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "ev_e2a50a36074b14a48b084671",
+              "location": "README.md:40-41",
+              "summary": "固定快照将跨求解器基准指向独立仓库。",
+              "basis": "declared",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "requirement_id": "exec_solver_credentials",
+          "kind": "credential",
+          "phase": "experiment",
+          "description": "GUROBI、MOSEK 等比较求解器的拟用版本是否需要本地运行凭证、运行期登录或许可服务尚未确定。",
+          "necessity": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_079c11a7d562448f29acc6d2",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+              "summary": "相关作者稿将 GUROBI、MOSEK、ECOS、qpOASES 列为不同问题集上的比较对象；材料未确定本轮拟用版本的运行凭证方式。",
+              "basis": "declared",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "requirement_id": "exec_runtime_service",
+          "kind": "external_service",
+          "phase": "experiment",
+          "description": "比较求解器是否必须连接实时许可服务尚未确认；当前执行约束禁止这种运行期依赖。",
+          "necessity": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_0b451b0300299e6e54b2ff28",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+              "summary": "作者稿列出求解器，但所给材料没有拟用版本的许可服务配置。",
+              "basis": "inferred",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "requirement_id": "exec_grading_runtime",
+          "kind": "credential",
+          "phase": "grading",
+          "description": "若隐藏测试运行比较求解器，其评分期凭证条件须单独确认，不能从准备阶段可下载推断评分期可运行。",
+          "necessity": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_314a4e21d92081aef863975c",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+              "summary": "跨求解器有效性比较需要各求解器的结果；拟议隐藏运行是否调用它们及其凭证条件尚未确定。",
+              "basis": "inferred",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        }
+      ],
+      "resource_estimates": [
+        {
+          "phase": "setup",
+          "resource": "wall_time",
+          "unit": "seconds",
+          "lower_bound": null,
+          "upper_bound": null,
+          "basis": "目标预算为 1800 秒。固定基准提交、QDLDL、比较求解器和外部数据尚未提供；下载或预置方式、编译任务和目标机器耗时未知，无法给出端到端数值界。",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_1b154ecf873af8d6122004f1",
+              "location": "README.md:40-41; algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21",
+              "summary": "基准代码及默认构建获取的 QDLDL 位于固定快照之外。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "phase": "experiment",
+          "resource": "wall_time",
+          "unit": "seconds",
+          "lower_bound": null,
+          "upper_bound": null,
+          "basis": "目标预算为 14400 秒、最多 8 个 CPU 核。arXiv v4 报告 1400 个生成 QP、60 个 SuiteSparse 派生 QP 及 Maros–Mészáros 比较，并给出每次求解的 1000 秒上限；该上限不是实际耗时或整体下界。求解器与准确度组合、单任务核心和内存需求、并发限制、排队及预处理依赖未固定，不能把累计时间直接相加或除以 8。",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_3"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_97975990256abb33d0cdb56d",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+              "summary": "相关作者稿描述生成问题、SuiteSparse 派生问题、Maros–Mészáros 比较、两档准确度和单次求解时限。",
+              "basis": "declared",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "phase": "experiment",
+          "resource": "memory",
+          "unit": "GiB",
+          "lower_bound": null,
+          "upper_bound": null,
+          "basis": "目标上限为 16 GiB。缺少各求解器在目标 CPU 上的单任务峰值、数据载入方式和允许并发数；不同任务峰值不能简单相加。",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_812eb49693693bdf3e21baae",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+              "summary": "作者稿列出多类、不同规模的问题，但未提供适用于目标 8 核环境的求解器并发峰值内存。",
+              "basis": "inferred",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "phase": "experiment",
+          "resource": "disk",
+          "unit": "GiB",
+          "lower_bound": null,
+          "upper_bound": null,
+          "basis": "目标上限为 20 GiB。固定实例、外部矩阵、求解器安装物及逐实例原始结果的清单和大小尚未绑定。",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_3"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_550d4130b687357d6b8cdc4f",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+              "summary": "作者稿涉及生成实例及两类外部来源问题；所给材料没有固定下载物和结果文件大小。",
+              "basis": "inferred",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "phase": "grading",
+          "resource": "wall_time",
+          "unit": "seconds",
+          "lower_bound": null,
+          "upper_bound": null,
+          "basis": "目标预算为 300 秒。拟议评分包含配置检查、合成实例或记录的隐藏测试及聚合重算；隐藏输入数量、是否运行比较求解器及目标硬件耗时未定，无法给出评分端到端数值界。",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_801a5295c89b46fc3d8ae0c1",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Shifted geometric mean 与 Performance profiles",
+              "summary": "论文指标可提出独立重算检查；材料没有拟议评分过程的运行时间。",
+              "basis": "inferred",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        }
+      ],
+      "cpu_compatibility": {
+        "status": "unknown",
+        "scope": "完整 workflow_3 的实验与拟议评分在仅有 CPU 的环境中执行。",
+        "reason": "固定 OSQP 快照有 builtin CPU 后端；其他求解器的论文对应版本、适配器和隐藏评分路径未固定，无法确认全范围兼容。",
+        "evidence": [
+          {
+            "evidence_id": "ev_d77684573f32ad54482af28c",
+            "location": "CMakeLists.txt:59-99",
+            "summary": "OSQP 默认 builtin 后端提供 CPU 路径，不覆盖其他比较求解器。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "绑定基准提交与各比较求解器版本，逐一核验实验及评分的 CPU 构建和运行路径。"
+        ]
+      },
+      "code_only_compatibility": {
+        "status": "pass",
+        "scope": "固定跨求解器数值基准是否必须重新进行现实物理过程。",
+        "reason": "已识别的步骤是生成或读取 QP、软件求解和计算数值指标；这一静态范围没有必需的现实物理实验。",
+        "evidence": [
+          {
+            "evidence_id": "ev_b2adc9b189e1b8be1829f3b8",
+            "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+            "summary": "相关作者稿描述软件生成的问题及从已有问题集、矩阵构成的 QP 比较。",
+            "basis": "inferred",
+            "source_version": "arXiv:1711.08013v4"
+          }
+        ],
+        "pending_checks": [
+          "取得正式版完整协议后确认问题来源与该范围一致。"
+        ]
+      },
+      "runtime_accessibility": {
+        "status": "unknown",
+        "scope": "实验与评分在禁止运行期登录和实时外部服务的配置下完成。",
+        "reason": "准备阶段可考虑预置材料，但比较求解器的固定版本及其运行许可模式、评分期是否调用它们仍未知。",
+        "evidence": [
+          {
+            "evidence_id": "ev_93fe2102d0b646a2b96d221d",
+            "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+            "summary": "作者稿列出比较求解器，未给出本轮目标环境的运行期认证与服务条件。",
+            "basis": "inferred",
+            "source_version": "arXiv:1711.08013v4"
+          }
+        ],
+        "pending_checks": [
+          "核实每个拟用求解器在实验及评分期的登录、凭证和实时服务要求。",
+          "确认准备阶段能否预置全部必需运行材料。"
+        ]
+      },
+      "resource_feasibility": {
+        "status": "unknown",
+        "scope": "完整范围在 setup 1800 秒、experiment 14400 秒、grading 300 秒，且各阶段不超过 8 核、16 GiB 内存和 20 GiB 磁盘的目标预算内完成。",
+        "reason": "已知论文作者稿的任务规模和单次求解超时，但缺少固定任务清单、目标硬件单任务资源及可行调度；没有有效数值下界证明超限，也没有有依据的上界证明可完成。",
+        "evidence": [
+          {
+            "evidence_id": "ev_465a5e51e55f8ccdd00334b3",
+            "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+            "summary": "原实验规模及硬件条件可定位，但不能直接换算为目标 8 核机器上的端到端需求。",
+            "basis": "inferred",
+            "source_version": "arXiv:1711.08013v4"
+          }
+        ],
+        "pending_checks": [
+          "固定全部实例、求解器、准确度、重复次数和依赖关系。",
+          "在后续获准执行阶段测量单任务耗时与峰值资源，并按实际并发限制估算三个阶段。"
+        ]
+      }
+    },
+    "materials": {
+      "requirements": [
+        {
+          "material_id": "mat_osqp_snapshot",
+          "kind": "other",
+          "name": "固定快照中的 OSQP 源码",
+          "dataset_id": null,
+          "version_requirement": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "required_phases": [
+            "setup",
+            "experiment"
+          ],
+          "acquisition_method": "调用方提供的固定快照",
+          "availability": "available",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "论文实验所用 OSQP 版本、设置与此快照的对应关系未确认。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_21bd2aea33f22e12e0b06ccf",
+              "location": "src/osqp_api.c:695-720; CMakeLists.txt:59-99",
+              "summary": "快照包含求解循环及构建配置；不证明它就是论文基准使用的版本。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "mat_benchmark_repo",
+          "kind": "other",
+          "name": "osqp_benchmarks 基准代码与协议",
+          "dataset_id": null,
+          "version_requirement": "对应 paper_1 实验的固定提交，未知",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "需由调用方绑定并提供固定版本",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": null
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "missing_information": [
+            "缺少论文对应提交、入口、配置、原始结果及上游材料和用途覆盖。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_9c1794fea4d53d371ba48a15",
+              "location": "README.md:40-41",
+              "summary": "固定快照只给出独立基准仓库链接。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "mat_paper_fulltext",
+          "kind": "other",
+          "name": "paper_1 正式版完整实验章节与图表",
+          "dataset_id": null,
+          "version_requirement": "Version of record",
+          "required_phases": [
+            "setup",
+            "grading"
+          ],
+          "acquisition_method": "解析正式版全文或由调用方提供可用材料",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": null
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "missing_information": [
+            "所给 PaperMaterial 状态为 needs_resolution，尚无可用正式版正文。",
+            "上游正式版全文再分发权限仍为 unknown；arXiv v4 不等同于正式版。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_8954f5bdbe4fcd381ca12d8a",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+              "summary": "可访问的正式版摘要包含总体速度主张，不能替代完整实验协议和逐项图表。",
+              "basis": "inferred",
+              "source_version": "Version of record"
+            }
+          ]
+        },
+        {
+          "material_id": "mat_qdldl",
+          "kind": "package",
+          "name": "QDLDL 源码",
+          "dataset_id": null,
+          "version_requirement": "v0.1.8",
+          "required_phases": [
+            "setup",
+            "experiment"
+          ],
+          "acquisition_method": "CMake FetchContent 或调用方预置",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "源码不在固定快照；需确认固定内容、可获得性及上游许可覆盖。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_d41de63f123cb56b9109983d",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21",
+              "summary": "默认构建从独立仓库取得 QDLDL v0.1.8。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "mat_generated_qp",
+          "kind": "dataset",
+          "name": "七类生成 QP 的论文基准实例",
+          "dataset_id": null,
+          "version_requirement": "论文对应的生成脚本、参数、种子和实例清单，未知",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "取得固定生成脚本并生成，或由调用方预先提供实例",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "scope 的 dataset_ids 为空；调用方需补充此必要数据的上游身份、版本、用途及许可检查。",
+            "正式版与 arXiv v4 的具体实例对应尚未核实。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_75d4e2c763c17978b1e33b75",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1、附录 A",
+              "summary": "相关作者稿描述七类、共 1400 个生成 QP 及部分生成规则。",
+              "basis": "declared",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "material_id": "mat_suitesparse",
+          "kind": "dataset",
+          "name": "SuiteSparse 矩阵及 Lasso、Huber QP 转换结果",
+          "dataset_id": null,
+          "version_requirement": "论文使用的 30 个矩阵身份、版本与转换记录，未知",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "调用方绑定并提供固定矩阵及转换材料",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "scope 未登记此数据；需补充上游身份、版本、转换链、用途及许可检查。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_8df648748a4bde877e1e710e",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.2",
+              "summary": "相关作者稿称由 SuiteSparse Collection 的 30 个最小二乘问题构造 60 个 QP。",
+              "basis": "declared",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "material_id": "mat_maros",
+          "kind": "dataset",
+          "name": "论文比较使用的 Maros–Mészáros 完整问题集",
+          "dataset_id": null,
+          "version_requirement": "原始版本、论文实例清单和转换链，未知",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "调用方绑定并提供固定问题集与转换材料",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": "eval_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "scope 未登记此全集；workflow_2 的 data_1 仅指快照内嵌示例子集，不能复用其 ID。",
+            "需补充上游身份、版本、转换链、用途及许可检查。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_bdc0d7d9994089f62203eee7",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.3",
+              "summary": "相关作者稿描述以 Maros–Mészáros 硬 QP 问题集进行跨求解器比较。",
+              "basis": "declared",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "material_id": "mat_solvers",
+          "kind": "package",
+          "name": "GUROBI、MOSEK、ECOS、qpOASES 及其适配接口",
+          "dataset_id": null,
+          "version_requirement": "论文对应的逐问题集求解器及接口版本，未知",
+          "required_phases": [
+            "setup",
+            "experiment"
+          ],
+          "acquisition_method": "调用方提供或在准备阶段安装并核实运行条件",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "各问题集实际比较对象、版本、CPU 支持、安装物与运行许可模式未确定。",
+            "若评分运行求解器，还需单独确认 grading 阶段的材料需求。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_4ae1578b307b27807b270ab7",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+              "summary": "相关作者稿列出比较求解器及部分问题集的排除规则。",
+              "basis": "declared",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ]
+        },
+        {
+          "material_id": "mat_runtime",
+          "kind": "runtime",
+          "name": "固定基准脚本所需的 Python 运行环境及软件依赖",
+          "dataset_id": null,
+          "version_requirement": "与论文对应的基准提交匹配，未知",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "acquisition_method": "核对固定基准提交后由调用方预置",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": null
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "missing_information": [
+            "固定基准提交及完整依赖和版本未取得；静态依赖声明不证明已安装。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_6bf45987f7ea16efbc9339d5",
+              "location": "README.md:40-41",
+              "summary": "本快照将基准代码指向独立仓库，不能由此确定其完整运行依赖。",
+              "basis": "inferred",
+              "source_version": null
+            }
+          ]
+        },
+        {
+          "material_id": "mat_build",
+          "kind": "build_tool",
+          "name": "CMake 与 C/C++ 编译工具链",
+          "dataset_id": null,
+          "version_requirement": "CMake 至少 3.18；具体编译器版本待核实",
+          "required_phases": [
+            "setup"
+          ],
+          "acquisition_method": "目标 CPU 环境预装或由调用方提供",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "missing_information": [
+            "目标环境的安装状态和固定快照构建可行性未核实。"
+          ],
+          "evidence": [
+            {
+              "evidence_id": "ev_b504862de90418654d924714",
+              "location": "CMakeLists.txt:1-2,59-99",
+              "summary": "固定快照声明最低 CMake 版本并配置后端构建。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ]
+        }
+      ],
+      "data_availability": {
+        "status": "unknown",
+        "scope": "workflow_3 的全部实验实例及评分所需输入是否可获得。",
+        "reason": "质量分析已识别生成 QP、SuiteSparse 派生 QP 和 Maros–Mészáros 全集三个必要对象；scope 的 dataset_ids 为空，三者均无固定实例版本和已确认获取状态。",
+        "evidence": [
+          {
+            "evidence_id": "ev_e92c764b8582c0f5d8bdae40",
+            "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+            "summary": "相关作者稿分别描述三类数据来源；其描述不足以证明当前材料可获得或与正式版一致。",
+            "basis": "inferred",
+            "source_version": "arXiv:1711.08013v4"
+          }
+        ],
+        "pending_checks": [
+          "绑定正式版实验清单、固定基准提交、生成参数、外部数据版本及转换结果。",
+          "由调用方为三个新发现的必要数据对象补充上游身份、用途与许可检查。"
+        ]
+      },
+      "dependency_feasibility": {
+        "status": "unknown",
+        "scope": "在目标 CPU 环境中准备并运行 OSQP、独立基准、比较求解器及评分依赖。",
+        "reason": "OSQP 源码可读，但 QDLDL、固定基准提交、比较求解器、运行环境及可能的凭证条件未落实；未安装或运行任何依赖。",
+        "evidence": [
+          {
+            "evidence_id": "ev_9dfe8e6b458ba084dee7c692",
+            "location": "README.md:40-41; algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21",
+            "summary": "基准代码和默认构建的 QDLDL 分别位于固定快照之外。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "提供固定基准提交、QDLDL v0.1.8 和比较求解器安装材料。",
+          "核实目标 CPU 环境中的构建、准备耗时及实验和评分的运行许可条件。"
+        ]
+      }
+    },
+    "task_construction": {
+      "sequential_milestone_candidates": [
+        {
+          "sequence_id": "seq_1",
+          "objective": "围绕 paper_1 的多类 QP 跨求解器性能比较，构建可追溯协议和运行实现，取得逐实例结果并计算比较指标；保留正式版摘要的相对速度主张作为需分析的目标。",
+          "component_refs": [
+            {
+              "paper_id": "paper_1",
+              "component_kind": "experiment",
+              "component_id": "exp_1",
+              "step_id": null
+            },
+            {
+              "paper_id": "paper_1",
+              "component_kind": "evaluation",
+              "component_id": "eval_1",
+              "step_id": null
+            }
+          ],
+          "milestones": [
+            {
+              "milestone_id": "seq_1.m1",
+              "objective": "依据待确认的正式版协议，构造或载入各类 QP，实现各求解器的等价输入适配与统一记录接口，并形成固定实例清单。",
+              "component_refs": [
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_1"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_2"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_3"
+                }
+              ],
+              "depends_on": [],
+              "inputs": [
+                {
+                  "description": "调用方提供的固定 OSQP 快照及其 QP 接口和构建配置。",
+                  "origin": "provided",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_2"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_3331597348396b2583d2f8a7",
+                      "location": "README.md:15-22; CMakeLists.txt:59-99; src/osqp_api.c:695-720",
+                      "summary": "快照给出 QP 输入形式、后端配置和求解循环。",
+                      "basis": "observed",
+                      "source_version": null
+                    }
+                  ]
+                },
+                {
+                  "description": "正式版完整实验协议、固定基准提交、三类数据的实例身份和比较求解器配置尚未提供。",
+                  "origin": "unknown",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_2"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_13891eaa1edb4ebbe9dc3155",
+                      "location": "README.md:40-41",
+                      "summary": "快照仅链接独立基准仓库，未绑定论文对应提交和输入清单。",
+                      "basis": "inferred",
+                      "source_version": null
+                    }
+                  ]
+                }
+              ],
+              "expected_outputs": [
+                {
+                  "artifact_id": "protocol",
+                  "kind": "configuration",
+                  "description": "可机读的比较协议，列明问题类、实例来源、求解器版本、容差、超时、重复次数、计时边界和失败处理。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_2"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_2"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_275d7e1999f2727688e1ad75",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8",
+                      "summary": "相关作者稿描述比较对象、两档容差、时限和指标；正式版对应内容待核。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ]
+                },
+                {
+                  "artifact_id": "harness",
+                  "kind": "code",
+                  "description": "生成或读取 QP、适配各求解器等价输入并统一记录状态、残差、目标值和计时的 CPU 基准实现。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_2"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_3"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_b289817b09b8f999fca9779f",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                      "summary": "多类问题和不同求解器的比较需要等价输入及逐实例记录。",
+                      "basis": "inferred",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ]
+                },
+                {
+                  "artifact_id": "instances",
+                  "kind": "dataset",
+                  "description": "与协议绑定的全部当前范围实例、生成种子或固定数据及来源和转换记录。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_3c878f15b4b86aa7d03343e8",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                      "summary": "相关作者稿分别描述生成实例、SuiteSparse 派生 QP 和 Maros–Mészáros 问题。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ]
+                }
+              ],
+              "editable_targets": [
+                "拟新建的协议配置、实例生成或读取、求解器适配及统一记录模块；具体文件名待任务构造时确定。"
+              ],
+              "task_boundary_clarity": {
+                "status": "pass",
+                "scope": "seq_1.m1 的工作对象、可编辑边界及三个必要输出。",
+                "reason": "协议、实现和实例清单各有明确内容并直接供下一里程碑使用；完整参数和材料可获得性另保留未知。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_9553187b0585e607e66f786a",
+                    "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                    "summary": "作者稿的问题类、求解器和指标说明支持划定实例、协议和运行实现三个工作对象。",
+                    "basis": "inferred",
+                    "source_version": "arXiv:1711.08013v4"
+                  }
+                ],
+                "pending_checks": [
+                  "取得正式版与固定基准提交后细化各问题类和求解器的验收参数。"
+                ]
+              }
+            },
+            {
+              "milestone_id": "seq_1.m2",
+              "objective": "使用 m1 的协议、实现和实例完成 CPU 跨求解器比较，保存逐实例记录，统一检查解质量，并计算论文对应指标和主张的适用范围。",
+              "component_refs": [
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_2"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "experiment",
+                  "component_id": "exp_1",
+                  "step_id": "exp_1.step_3"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "evaluation",
+                  "component_id": "eval_1",
+                  "step_id": "eval_1.step_1"
+                },
+                {
+                  "paper_id": "paper_1",
+                  "component_kind": "evaluation",
+                  "component_id": "eval_1",
+                  "step_id": "eval_1.step_2"
+                }
+              ],
+              "depends_on": [
+                "seq_1.m1"
+              ],
+              "inputs": [
+                {
+                  "description": "m1 形成的固定比较协议。",
+                  "origin": "milestone_output",
+                  "upstream_output": {
+                    "milestone_id": "seq_1.m1",
+                    "artifact_id": "protocol"
+                  },
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_2"
+                    }
+                  ],
+                  "evidence": []
+                },
+                {
+                  "description": "m1 形成的基准实现。",
+                  "origin": "milestone_output",
+                  "upstream_output": {
+                    "milestone_id": "seq_1.m1",
+                    "artifact_id": "harness"
+                  },
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_2"
+                    }
+                  ],
+                  "evidence": []
+                },
+                {
+                  "description": "m1 形成的固定实例清单和数据。",
+                  "origin": "milestone_output",
+                  "upstream_output": {
+                    "milestone_id": "seq_1.m1",
+                    "artifact_id": "instances"
+                  },
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "evidence": []
+                },
+                {
+                  "description": "比较求解器及其可在无运行期登录和实时服务条件下使用的许可材料尚未确认。",
+                  "origin": "unknown",
+                  "upstream_output": null,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_2"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_e26538bd7c23546d821d4a85",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+                      "summary": "作者稿列出比较求解器，但未确定本轮拟用版本的安装与运行许可条件。",
+                      "basis": "inferred",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ]
+                }
+              ],
+              "expected_outputs": [
+                {
+                  "artifact_id": "raw_results",
+                  "kind": "dataset",
+                  "description": "按实例、求解器、设置和重复次数记录状态、原始问题残差、计时及失败原因的原始结果。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "experiment",
+                      "component_id": "exp_1",
+                      "step_id": "exp_1.step_3"
+                    },
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_1"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_53a51bbaa4dd95133bddc0db",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8 开头",
+                      "summary": "解质量和时间比较需要逐实例求解结果及有效性判定。",
+                      "basis": "inferred",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ]
+                },
+                {
+                  "artifact_id": "comparison",
+                  "kind": "numerical_result",
+                  "description": "按确认后的论文协议计算失败率、归一化平移几何均值、性能概况及问题类和准确度分组结果。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_2"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_4da05cff0748ec9482915dc0",
+                      "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Shifted geometric mean 与 Performance profiles",
+                      "summary": "相关作者稿定义失败处理、平移几何均值及性能概况。",
+                      "basis": "declared",
+                      "source_version": "arXiv:1711.08013v4"
+                    }
+                  ]
+                },
+                {
+                  "artifact_id": "analysis_report",
+                  "kind": "report",
+                  "description": "说明硬件、版本、实例、失败处理、统计方法、各类比较及与正式版总体速度主张的可比性限制。",
+                  "required_for_acceptance": true,
+                  "component_refs": [
+                    {
+                      "paper_id": "paper_1",
+                      "component_kind": "evaluation",
+                      "component_id": "eval_1",
+                      "step_id": "eval_1.step_2"
+                    }
+                  ],
+                  "evidence": [
+                    {
+                      "evidence_id": "ev_67d5b5b85b41d3568f7b383c",
+                      "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                      "summary": "正式版摘要报告通常约十倍的相对速度优势；新测量须说明比较条件和适用总体。",
+                      "basis": "inferred",
+                      "source_version": "Version of record"
+                    }
+                  ]
+                }
+              ],
+              "editable_targets": [
+                "拟新建的运行控制、有效性检查、结果聚合及分析报告模块；隐藏输入与参考结果不属于可编辑目标。"
+              ],
+              "task_boundary_clarity": {
+                "status": "pass",
+                "scope": "seq_1.m2 的上游输入、运行工作及三个必要结果产物。",
+                "reason": "原始记录承载测量，聚合产物承载数值比较，报告承载条件和主张适用性；具体数值标准仍待正式协议确认。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_d88f336e21588f89c62bd79f",
+                    "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8、Tables 1、3、5",
+                    "summary": "作者稿的逐实例判定与分类汇总支持这些产物边界。",
+                    "basis": "inferred",
+                    "source_version": "arXiv:1711.08013v4"
+                  }
+                ],
+                "pending_checks": [
+                  "核对正式版的计时边界、失败赋值、指标公式和总体速度表述。"
+                ]
+              }
+            }
+          ],
+          "final_outputs": [
+            {
+              "milestone_id": "seq_1.m2",
+              "artifact_id": "raw_results"
+            },
+            {
+              "milestone_id": "seq_1.m2",
+              "artifact_id": "comparison"
+            },
+            {
+              "milestone_id": "seq_1.m2",
+              "artifact_id": "analysis_report"
+            }
+          ],
+          "completion_criteria": [
+            "协议和实例清单覆盖正式版及固定基准版本确认的全部当前范围问题类、准确度和比较求解器。",
+            "每条计入比较的记录可追溯到实例、求解器、设置、有效性检查及计时；失败和超时按确认后的协议处理。",
+            "全部聚合指标能由原始记录独立重算；报告分析各类结果与正式版总体速度主张的关系，并说明硬件和版本差异，不预设新实验必须重现约十倍比值。"
+          ],
+          "variant_probes": [
+            {
+              "variant_id": "seq_1.v1",
+              "axis": "evaluation_metric",
+              "milestone_ids": [
+                "seq_1.m2"
+              ],
+              "proposed_change": "草稿提议额外计算按每实例最快有效求解器归一化的性能分布曲线。",
+              "expected_agent_work": "从逐实例有效计时计算不同倍率下各求解器达到阈值的比例。",
+              "validity_requirements": [
+                "保留原始跨求解器比较及论文指标。",
+                "只使用本范围的实例和计时。",
+                "遵守 CPU、运行期访问及预算约束。"
+              ],
+              "verification_idea": "以合成计时表检查倍率累计比例及失败处理。",
+              "feasibility": {
+                "status": "fail",
+                "scope": "seq_1.v1 能否作为相对于固定目标有实质变化的新增评价指标。",
+                "reason": "质量分析确认 arXiv v4 §8 已把性能概况列为原比较指标；该提议重复当前范围的必要工作，不能作为新增变体。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_ef740a1102ef33b2bf514458",
+                    "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Performance profiles",
+                    "summary": "相关作者稿已经定义按逐实例最快求解器归一化的性能概况。",
+                    "basis": "declared",
+                    "source_version": "arXiv:1711.08013v4"
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "variant_id": "seq_1.v2",
+              "axis": "evaluation_metric",
+              "milestone_ids": [
+                "seq_1.m2"
+              ],
+              "proposed_change": "在保留论文所有原指标的同时，新增各问题类中共同取得有效解的实例上的成对中位速度比，并单独报告共同有效实例覆盖率。",
+              "expected_agent_work": "按同一实例配对 OSQP 与每个比较求解器的有效计时，计算中位速度比和覆盖率，显式处理零时间、失败及空配对组，避免将只在成功子集上的统计量冒充总体速度结论。",
+              "validity_requirements": [
+                "完整保留正式版确认的原始指标、问题类和比较对象。",
+                "仅使用 m2 已产生的逐实例记录，不增加数据或求解器。",
+                "必须把共同有效实例覆盖率与速度比分开报告；新增指标不替代失败率。",
+                "在既定 CPU、无运行期登录或实时服务及评分预算下核验。"
+              ],
+              "verification_idea": "用隐藏的合成配对计时表独立计算中位比和覆盖率，覆盖奇偶样本数、并列、失败、空组和零附近时间；对实际输出从原始记录重算，并分别验收原论文指标。",
+              "feasibility": {
+                "status": "pass",
+                "scope": "已有逐实例有效性和计时记录条件下，seq_1.v2 新增成对统计量的静态可计算性与可检验性。",
+                "reason": "该指标与论文已有平移几何均值及性能概况不同，所需字段来自本序列必要原始记录，可由独立算术和合成表检查；不据此声称完整实验可运行或 agent 难度已增加。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_4d9b59934ebe95aea8587319",
+                    "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Shifted geometric mean 与 Performance profiles",
+                    "summary": "作者稿以逐实例有效性和计时构造原指标；同一记录可支持额外成对统计量的静态推断。",
+                    "basis": "inferred",
+                    "source_version": "arXiv:1711.08013v4"
+                  }
+                ],
+                "pending_checks": [
+                  "任务构造时核对原始记录保留逐实例有效计时和失败标志。",
+                  "后续核验新增评分在 grading 300 秒预算内完成。"
+                ]
+              }
+            }
+          ],
+          "scope_alignment": {
+            "status": "unknown",
+            "scope": "seq_1 是否完整对应正式版 workflow_3 的多类 QP 跨求解器比较及总体速度主张。",
+            "reason": "方案明确包含质量分析识别的 exp_1 和 eval_1、三类数据、解质量判定及论文指标；正式版全文、固定基准提交和结果链缺失，尚不能确认实例、设置与总体主张无遗漏。质量分析中的仓库文档与 z 投影实现不一致仍是已确认事实。",
+            "evidence": [
+              {
+                "evidence_id": "ev_0e3a7d446cd94231a53eed98",
+                "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                "summary": "相关作者稿给出多类问题与比较指标，可支持方案覆盖意图，但不是正式版完整范围证明。",
+                "basis": "inferred",
+                "source_version": "arXiv:1711.08013v4"
+              },
+              {
+                "evidence_id": "ev_b017c772152a5614fa252bba",
+                "location": "docs/solver/index.rst:25-41; src/auxil.c:186-229",
+                "summary": "固定快照的 z 投影文档与实现使用不同迭代量和松弛项，质量分析对此给出 fail。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得正式版实验章节及论文对应基准提交，逐项核对实例、求解器、设置、输出和摘要主张。",
+              "核对论文实验实际执行的 OSQP 版本与设置；不得用文档公式替代代码行为。"
+            ]
+          },
+          "sequence_boundary_clarity": {
+            "status": "pass",
+            "scope": "seq_1 的拟议起点、最终产物和完成标准。",
+            "reason": "序列从固定协议、运行实现和实例清单开始，以逐实例记录、聚合结果及条件报告结束，完成标准要求全范围覆盖和独立重算。",
+            "evidence": [
+              {
+                "evidence_id": "ev_a5a2c2a83c5503f18830e465",
+                "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8",
+                "summary": "作者稿将实例、求解、有效性检查及统计比较连接为同一流程。",
+                "basis": "inferred",
+                "source_version": "arXiv:1711.08013v4"
+              }
+            ],
+            "pending_checks": [
+              "固定正式版协议后细化实例清单及数值标准。"
+            ]
+          },
+          "sequential_dependency_clarity": {
+            "status": "pass",
+            "scope": "seq_1.m1 到 seq_1.m2 的产物依赖。",
+            "reason": "m2 明确消费 m1 的协议、运行实现和实例清单，才能生成可对应的逐实例结果及汇总。",
+            "evidence": [
+              {
+                "evidence_id": "ev_25b288bf52104f5596482c42",
+                "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                "summary": "问题准备、求解记录及指标计算在方法上具有先后输入关系。",
+                "basis": "inferred",
+                "source_version": "arXiv:1711.08013v4"
+              }
+            ],
+            "pending_checks": []
+          },
+          "substantive_work_potential": {
+            "status": "pass",
+            "scope": "seq_1 拟议实现与实验设计工作的实质性。",
+            "reason": "多类实例构造、异构求解器等价适配、统一原问题残差检查、计时边界和可重算统计需要设计与实现；这一静态判断不表示已测得 agent 难度。",
+            "evidence": [
+              {
+                "evidence_id": "ev_118489de456281d37294302b",
+                "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                "summary": "相关作者稿覆盖不同问题来源、比较对象和指标，支持所列工作具有实质内容。",
+                "basis": "inferred",
+                "source_version": "arXiv:1711.08013v4"
+              }
+            ],
+            "pending_checks": [
+              "确定 agent 可读的起始材料，检查是否已经暴露完整目标实现。"
+            ]
+          },
+          "variant_potential": {
+            "status": "pass",
+            "scope": "seq_1 中允许的 evaluation_metric 轴是否存在至少一个具体且可静态核验的变体。",
+            "reason": "v1 与论文原性能概况重复，已保留为 fail；v2 新增共同有效实例上的成对中位速度比及覆盖率，可从必要原始记录独立重算。",
+            "evidence": [
+              {
+                "evidence_id": "ev_1c1f10e4d335e8d392b84f67",
+                "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Shifted geometric mean 与 Performance profiles",
+                "summary": "原论文指标使用逐实例有效性及计时；这些字段支持 v2 的额外成对统计检查。",
+                "basis": "inferred",
+                "source_version": "arXiv:1711.08013v4"
+              }
+            ],
+            "pending_checks": [
+              "后续核验原始记录字段和 grading 预算；不将新增指标当作原论文结论的真值。"
+            ]
+          }
+        }
+      ]
+    },
+    "task_verification": [
+      {
+        "sequence_id": "seq_1",
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "target_artifact_ids": [
+              "protocol",
+              "harness",
+              "instances"
+            ],
+            "proposed_grading_mode": "hard",
+            "oracle_candidates": [
+              {
+                "oracle_id": "m1_math",
+                "kind": "mathematical_property",
+                "description": "在独立构造的小型正半定 QP 上比较适配前后目标值、约束和原始与对偶残差，检查求解器输入转换的等价性。",
+                "limitations": [
+                  "小型数学检查不能证明正式版的全部问题类、实例身份、求解器设置和性能协议一致。",
+                  "正式版全文和固定基准提交未取得。"
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "ev_665f454dc29d374a4e25720d",
+                    "location": "README.md:15-22; docs/solver/index.rst:71-94",
+                    "summary": "快照给出 QP 形式和残差量，可支持局部独立数学检查。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "hard_verification_ideas": [
+              "在隐藏的小型正半定 QP 上比较适配前后 P、q、A、l、u 的目标值与可行性，并独立计算残差；以确认后的正式版协议检查配置和实例清单覆盖。",
+              "用合成成功、失败、超时和数值无效返回检查统一记录字段及分类；数值容差须来自确认后的协议及问题尺度。"
+            ],
+            "llm_judge_criteria": [],
+            "hybrid_aggregation_idea": null,
+            "hidden_test_ideas": [
+              "隔离生成确定性的小型凸 QP，预先独立计算可行点、目标与残差关系；对各求解器适配器和记录接口检查等价性。完整类别覆盖须待正式协议固定。"
+            ],
+            "grading_mode_compatibility": {
+              "status": "pass",
+              "scope": "seq_1.m1 选用 hard 模式与 policy 允许模式的兼容性。",
+              "reason": "policy 允许 hard，QP 输入和数学残差提供客观检查对象；此检查不声称完整评分器可行。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_4bcc1dd8ec580c612bdcf381",
+                  "location": "README.md:15-22; docs/solver/index.rst:71-94",
+                  "summary": "问题形式和残差定义支持选择客观判定方式。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            },
+            "hard_verifier_feasibility": {
+              "status": "unknown",
+              "scope": "m1 的协议、基准实现和全部实例清单的核心正确性硬验证。",
+              "reason": "局部等价性可检验，但正式版问题类、实例、求解器设置和容差未绑定，尚不能证明三个必要产物均有完整判定依据。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_8121f31303fed9459d162e3b",
+                  "location": "README.md:40-41",
+                  "summary": "固定快照只链接独立基准仓库，未提供论文对应协议或实例清单。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得正式版及固定基准提交，制定问题类、实例身份、等价输入和求解器设置的独立检查规则。"
+              ]
+            },
+            "llm_judge_feasibility": {
+              "status": "not_applicable",
+              "scope": "seq_1.m1 的 hard 模式是否使用 LLM 评分。",
+              "reason": "拟议评分模式为 hard。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "hybrid_aggregation_clarity": {
+              "status": "not_applicable",
+              "scope": "seq_1.m1 的 hard 模式是否需要混合合并规则。",
+              "reason": "拟议评分模式为 hard。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "oracle_feasibility": {
+              "status": "unknown",
+              "scope": "m1 三个必要产物的完整正确性依据。",
+              "reason": "数学性质只覆盖局部实例等价性；协议和完整实例清单尚缺正式版及固定基准依据。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_8e77d99072b7ca7ab33a2791",
+                  "location": "README.md:15-22; README.md:40-41",
+                  "summary": "QP 形式可用于局部检查，完整跨求解器协议在快照外。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "固定正式版协议与基准版本后，为协议、实现和实例清单分别确认独立 oracle。"
+              ]
+            },
+            "reference_material_sufficiency": {
+              "status": "unknown",
+              "scope": "m1 的协议和实例覆盖检查所需参考材料。",
+              "reason": "正式版全文状态为 needs_resolution；独立基准仓库没有与论文绑定的固定提交。arXiv v4 只能作为标注版本的补充。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_441eff2fe24b6bfa664fd4c9",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; README.md:40-41",
+                  "summary": "正式版可见摘要及快照基准链接不足以定义全部参考协议。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得正式版完整实验章节和对应的固定基准提交。"
+              ]
+            },
+            "hidden_test_feasibility": {
+              "status": "unknown",
+              "scope": "m1 隐藏测试对全部问题类与求解器适配的覆盖。",
+              "reason": "小型 QP 可独立构造，但完整类别和各适配器有效输入条件未固定。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_b9709b67a129d0decd943291",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+                  "summary": "相关作者稿列出多种问题类，当前材料尚不足以固定各类完整隐藏输入边界。",
+                  "basis": "inferred",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "核对正式版和基准提交后，为每类问题及适配器构造有数学依据的隐藏实例。"
+              ]
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "target_artifact_ids": [
+              "raw_results",
+              "comparison",
+              "analysis_report"
+            ],
+            "proposed_grading_mode": "hard",
+            "oracle_candidates": [
+              {
+                "oracle_id": "m2_recompute",
+                "kind": "mathematical_property",
+                "description": "从逐实例记录独立重算有效性标记、失败率、归一化平移几何均值及性能概况，并以原始 QP 检查可行性和对偶残差。",
+                "limitations": [
+                  "重算一致性不能独自证明计时真实、目标硬件与论文可比或完整实验已经执行。",
+                  "正式版公式、失败赋值、计时边界和各求解器解转换仍须核对。"
+                ],
+                "evidence": [
+                  {
+                    "evidence_id": "ev_f00297ed413627ac18e9bc86",
+                    "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Shifted geometric mean 与 Performance profiles",
+                    "summary": "相关作者稿给出解质量检查、失败处理及汇总指标，可作为标注版本的重算依据。",
+                    "basis": "declared",
+                    "source_version": "arXiv:1711.08013v4"
+                  }
+                ]
+              }
+            ],
+            "hard_verification_ideas": [
+              "用隐藏合成逐实例记录独立计算失败率、平移几何均值和性能概况，覆盖失败、超时、并列及计时单位；再从提交的原始记录重算比较结果。",
+              "逐条检查实例、求解器、版本、设置、状态、原始问题残差与计时字段；按确认后的协议核验覆盖、容差和计时边界。正式版摘要的约十倍主张不作为新硬件的固定通过阈值。",
+              "检查报告引用的统计量和问题总体均能追溯到原始记录，并明确硬件、版本和失败处理差异。"
+            ],
+            "llm_judge_criteria": [],
+            "hybrid_aggregation_idea": null,
+            "hidden_test_ideas": [
+              "保留一组带失败、超时、并列和边界值的合成状态与计时表，以确认后的公式生成独立预期聚合值；少量隐藏 QP 用于检查原始问题残差和记录路径。"
+            ],
+            "grading_mode_compatibility": {
+              "status": "pass",
+              "scope": "seq_1.m2 选用 hard 模式与 policy 允许模式的兼容性。",
+              "reason": "policy 允许 hard，逐实例记录与聚合指标存在可客观重算的关系；不代表完整评分器已实现。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_42f2c43cddcac1fe797fa86f",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8，Shifted geometric mean 与 Performance profiles",
+                  "summary": "指标公式支持对聚合数值进行确定性的独立计算。",
+                  "basis": "inferred",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": []
+            },
+            "hard_verifier_feasibility": {
+              "status": "unknown",
+              "scope": "m2 的原始测量、完整比较与条件报告的核心正确性硬验证。",
+              "reason": "聚合算术可设计检查，但记录真实性、完整问题覆盖、正式版计时规则和 300 秒评分预算缺少充分依据。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_6410fddfb5c10d0cdaff811c",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8; README.md:40-41",
+                  "summary": "作者稿给出指标，快照未绑定实际基准脚本、记录格式或结果。",
+                  "basis": "inferred",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "确认正式版公式、重复次数、失败处理、计时边界和数值容差。",
+                "证明隐藏检查和记录核验可在 grading 300 秒内完成。"
+              ]
+            },
+            "llm_judge_feasibility": {
+              "status": "not_applicable",
+              "scope": "seq_1.m2 的 hard 模式是否使用 LLM 评分。",
+              "reason": "拟议评分模式为 hard。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "hybrid_aggregation_clarity": {
+              "status": "not_applicable",
+              "scope": "seq_1.m2 的 hard 模式是否需要混合合并规则。",
+              "reason": "拟议评分模式为 hard。",
+              "evidence": [],
+              "pending_checks": []
+            },
+            "oracle_feasibility": {
+              "status": "unknown",
+              "scope": "m2 三个必要产物的完整正确性依据。",
+              "reason": "原始记录可支持独立重算，数学残差可检查部分解质量；计时真实性、正式版总体主张的适用性和完整范围尚无充分 oracle。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_e5a71f1ff6b0641325dc2ba9",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                  "summary": "正式版摘要提供作者报告的总体速度主张，不是新硬件、新实例或新运行结果的固定真值。",
+                  "basis": "inferred",
+                  "source_version": "Version of record"
+                }
+              ],
+              "pending_checks": [
+                "取得正式版和固定基准结果，建立独立聚合实现及记录来源核验方法。"
+              ]
+            },
+            "reference_material_sufficiency": {
+              "status": "unknown",
+              "scope": "m2 指标和论文可比性核查所需参考材料。",
+              "reason": "正式版完整图表、论文时期基准提交和原始结果未提供；arXiv v4 的分类表格不能静默充当正式版答案。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_8af76a005c253e6969ba58ed",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 Tables 1、3、5",
+                  "summary": "相关作者稿的分类结果随问题集、准确度和求解器变化，仅适用于其报告设置。",
+                  "basis": "inferred",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "取得正式版完整实验章节、逐项结果及论文对应原始记录。"
+              ]
+            },
+            "hidden_test_feasibility": {
+              "status": "unknown",
+              "scope": "m2 隐藏聚合与数值检查对完整比较目标的覆盖。",
+              "reason": "合成记录可验证指标计算，但真实运行条件、全部问题类、记录真实性及评分耗时尚未固定。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_f1ab7d9d66db52dbfa7f76d7",
+                  "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8",
+                  "summary": "指标和失败规则提供隐藏合成表的依据，不能单独覆盖真实实验。",
+                  "basis": "inferred",
+                  "source_version": "arXiv:1711.08013v4"
+                }
+              ],
+              "pending_checks": [
+                "固定协议后构造覆盖全部指标和失败情形的独立隐藏表，并核验实际评分耗时。"
+              ]
+            }
+          }
+        ],
+        "protected_artifacts": [
+          "论文对应固定版本的完整 osqp_benchmarks 参考实现、原始结果及据此制作的参考答案；agent 可获得经核准的协议和实验输入。",
+          "隐藏 QP、合成计时与状态表、预期聚合值及 grader 实现。"
+        ],
+        "randomness_controls": [
+          "固定问题生成种子、实例顺序、求解器版本、容差和运行配置，记录每次重复的原始计时。",
+          "确认正式版协议后确定重复次数与统计方式；在目标机器上评估计时波动及并发竞争。"
+        ],
+        "grading_repeatability": {
+          "status": "unknown",
+          "scope": "seq_1 在目标 CPU 环境中硬评分的可重复性。",
+          "reason": "合成表的算术重算可设计为确定性，但真实求解计时、并发竞争、数值波动和可能的求解器运行许可条件尚未实测。",
+          "evidence": [
+            {
+              "evidence_id": "ev_c0fa85793b11c89bb941a6ae",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8",
+              "summary": "论文比较依赖求解计时及有效性判定；固定种子和指标定义本身不能证明目标环境的评分稳定性。",
+              "basis": "inferred",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ],
+          "pending_checks": [
+            "在固定机器、并发和求解器版本下重复代表性运行，测量计时及残差波动。",
+            "核实评分是否运行比较求解器及其 300 秒预算和运行期许可条件。"
+          ]
+        },
+        "answer_isolation_feasibility": {
+          "status": "unknown",
+          "scope": "seq_1 的完整参考实现、原始答案和隐藏评分材料与 agent 可读工作区的隔离。",
+          "reason": "保护对象已识别，但独立基准仓库同时可能含任务协议、完整目标实现和结果；尚未形成经核准的可提供材料清单及实际访问控制。",
+          "evidence": [
+            {
+              "evidence_id": "ev_cbf19377f67cf5a8136c3041",
+              "location": "README.md:40-41",
+              "summary": "固定快照公开链接独立基准仓库，需核定 agent 可读内容与评分侧参考内容的边界。",
+              "basis": "inferred",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "绑定基准固定版本后确定可提供的协议和输入，隔离完整参考实现及原始结果。",
+            "核验执行环境对隐藏输入、预期值与 grader 的实际访问控制。"
+          ]
+        },
+        "coverage": {
+          "status": "pass",
+          "scope": "seq_1 两个已声明里程碑及其全部 required_for_acceptance 输出的评分分析记录覆盖。",
+          "reason": "m1 的 protocol、harness、instances 和 m2 的 raw_results、comparison、analysis_report 均在各自评分目标中；该结构性覆盖不表示未知的评分可行性已解决。",
+          "evidence": [
+            {
+              "evidence_id": "ev_619f18a3962dcf9ac2481496",
+              "location": "https://arxiv.org/pdf/1711.08013，arXiv v4 §8.1–8.3",
+              "summary": "实例构造、求解记录、有效性判定及指标计算对应两阶段的评分对象。",
+              "basis": "inferred",
+              "source_version": "arXiv:1711.08013v4"
+            }
+          ],
+          "pending_checks": [
+            "取得正式版和固定基准材料后复核评分对象是否覆盖其全部必要实例及比较条件。"
+          ]
+        }
+      }
+    ],
+    "coverage": {
+      "status": "unknown",
+      "scope": "固定 workflow_3 的执行、材料、质量组件绑定、候选和评分静态分析覆盖。",
+      "reason": "已按 paper_1 绑定质量分析中的 exp_1、eval_1 及相关步骤，并保留其正式版与基准关系的 unknown 以及仓库文档和 z 投影实现不一致的 fail。唯一备选保留完整跨求解器目标，但正式版全文、基准固定提交、三类未登记数据、比较求解器及资源和评分条件仍缺失。上游许可结论仍为 review，不能由本分析扩展至新增材料或用途。",
+      "evidence": [
+        {
+          "evidence_id": "ev_2ba8e72b1d5d496e2de972d6",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+          "summary": "正式版摘要提出当前范围的跨求解器速度主张。",
+          "basis": "declared",
+          "source_version": "Version of record"
+        },
+        {
+          "evidence_id": "ev_d758854e92b24e00bd3b8b48",
+          "location": "README.md:40-41; algebra/_common/lin_sys/qdldl/qdldl.cmake:1-21",
+          "summary": "固定快照未绑定跨求解器基准入口，默认构建还需独立获取 QDLDL。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "ev_f6cbbd6e36c15369c9001cf2",
+          "location": "docs/solver/index.rst:25-41; src/auxil.c:186-229",
+          "summary": "质量分析确认同一 z 投影步骤的仓库文档与实现不一致，不能视为已修复。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "解决 paper_1 正式版全文的 needs_resolution，核对完整实验协议、图表和总体速度主张；arXiv v4 仅作为标注版本的补充。",
+        "由调用方绑定论文对应的 osqp_benchmarks 固定提交、入口、原始结果及其材料和用途检查。",
+        "为生成 QP、SuiteSparse 派生 QP 和 Maros–Mészáros 全集补充上游数据身份、版本、转换链及许可用途检查；不得复用 workflow_2 内嵌子集的 data_1 身份。",
+        "保留上游 license review：核实基准代码、QDLDL、数据及实际运行用途的覆盖，必要时补充 repo execute 检查。",
+        "核实比较求解器的 CPU 与无运行期登录或实时服务条件，并取得目标硬件上 setup、experiment 和 grading 的资源依据。",
+        "核对论文时期 OSQP 与固定快照的设置和 z 投影文档差异，继续评估其对当前比较和评分依据的影响。"
+      ]
+    }
+  },
+  "sequence_decisions": [
+    {
+      "sequence_id": "seq_1",
+      "decision": "review",
+      "reason_summary": "review: unknown: seq_1 是否完整对应正式版 workflow_3 的多类 QP 跨求解器比较及总体速度主张。: 方案明确包含质量分析识别的 exp_1 和 eval_1、三类数据、解质量判定及论文指标；正式版全文、固定基准提交和结果链缺失，尚不能确认实例、设置与总体主张无遗漏。质量分析中的仓库文档与 z 投影实现不一致仍是已确认事实。; unknown: m1 的协议、基准实现和全部实例清单的核心正确性硬验证。: 局部等价性可检验，但正式版问题类、实例、求解器设置和容差未绑定，尚不能证明三个必要产物均有完整判定依据。; unknown: m2 的原始测量、完整比较与条件报告的核心正确性硬验证。: 聚合算术可设计检查，但记录真实性、完整问题覆盖、正式版计时规则和 300 秒评分预算缺少充分依据。; unknown: m1 三个必要产物的完整正确性依据。: 数学性质只覆盖局部实例等价性；协议和完整实例清单尚缺正式版及固定基准依据。; unknown: m2 三个必要产物的完整正确性依据。: 原始记录可支持独立重算，数学残差可检查部分解质量；计时真实性、正式版总体主张的适用性和完整范围尚无充分 oracle。; unknown: m1 隐藏测试对全部问题类与求解器适配的覆盖。: 小型 QP 可独立构造，但完整类别和各适配器有效输入条件未固定。; unknown: m2 隐藏聚合与数值检查对完整比较目标的覆盖。: 合成记录可验证指标计算，但真实运行条件、全部问题类、记录真实性及评分耗时尚未固定。; unknown: seq_1 的完整参考实现、原始答案和隐藏评分材料与 agent 可读工作区的隔离。: 保护对象已识别，但独立基准仓库同时可能含任务协议、完整目标实现和结果；尚未形成经核准的可提供材料清单及实际访问控制。",
+      "decision_reasons": [
+        {
+          "policy_path": "suitability.task_construction.scope_alignment",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1"
+          ],
+          "action": "review",
+          "reason": "unknown: seq_1 是否完整对应正式版 workflow_3 的多类 QP 跨求解器比较及总体速度主张。: 方案明确包含质量分析识别的 exp_1 和 eval_1、三类数据、解质量判定及论文指标；正式版全文、固定基准提交和结果链缺失，尚不能确认实例、设置与总体主张无遗漏。质量分析中的仓库文档与 z 投影实现不一致仍是已确认事实。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m1"
+          ],
+          "action": "review",
+          "reason": "unknown: m1 的协议、基准实现和全部实例清单的核心正确性硬验证。: 局部等价性可检验，但正式版问题类、实例、求解器设置和容差未绑定，尚不能证明三个必要产物均有完整判定依据。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m2"
+          ],
+          "action": "review",
+          "reason": "unknown: m2 的原始测量、完整比较与条件报告的核心正确性硬验证。: 聚合算术可设计检查，但记录真实性、完整问题覆盖、正式版计时规则和 300 秒评分预算缺少充分依据。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.oracle_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m1"
+          ],
+          "action": "review",
+          "reason": "unknown: m1 三个必要产物的完整正确性依据。: 数学性质只覆盖局部实例等价性；协议和完整实例清单尚缺正式版及固定基准依据。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.oracle_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m2"
+          ],
+          "action": "review",
+          "reason": "unknown: m2 三个必要产物的完整正确性依据。: 原始记录可支持独立重算，数学残差可检查部分解质量；计时真实性、正式版总体主张的适用性和完整范围尚无充分 oracle。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.hidden_test_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m1"
+          ],
+          "action": "review",
+          "reason": "unknown: m1 隐藏测试对全部问题类与求解器适配的覆盖。: 小型 QP 可独立构造，但完整类别和各适配器有效输入条件未固定。"
+        },
+        {
+          "policy_path": "suitability.task_verification.milestones.hidden_test_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1.m2"
+          ],
+          "action": "review",
+          "reason": "unknown: m2 隐藏聚合与数值检查对完整比较目标的覆盖。: 合成记录可验证指标计算，但真实运行条件、全部问题类、记录真实性及评分耗时尚未固定。"
+        },
+        {
+          "policy_path": "suitability.task_verification.answer_isolation_feasibility",
+          "paper_id": null,
+          "object_ids": [
+            "seq_1"
+          ],
+          "action": "review",
+          "reason": "unknown: seq_1 的完整参考实现、原始答案和隐藏评分材料与 agent 可读工作区的隔离。: 保护对象已识别，但独立基准仓库同时可能含任务协议、完整目标实现和结果；尚未形成经核准的可提供材料清单及实际访问控制。"
+        }
+      ]
+    }
+  ],
+  "viable_sequence_ids": [],
+  "decision": "review",
+  "reason_summary": "Triage review: 0/1 candidate sequences allowed; 8 checks deferred. Upstream license decision remains review. unknown: workflow_3 中指定论文、固定 OSQP 核心求解器及跨求解器基准的关系: 论文摘要、仓库引用文件和求解循环支持核心方法的关联；本快照的 README 将比较脚本指向未绑定版本的独立仓库，尚不能确认此快照对应论文所用基准实现及设置。; unknown: workflow_3 所需生成实例、SuiteSparse 矩阵和 Maros–Mészáros 全集的数据依赖识别: 已识别三个必要数据对象，但本 scope 的上游 dataset_ids 为空，三者均无绑定版本；不能宣称数据覆盖完成。; unknown: workflow_3 比较实验的方法输入、求解步骤、设置和预期记录: 相关作者稿描述问题类和比较协议，固定快照实现 OSQP 核心；正式版及基准实现版本未绑定，仍不足以完整指定所选结果。; unknown: 所选性能比较中论文 OSQP 算法、设置与固定快照实现的对应关系: arXiv v4 Algorithm 1 的核心 x、z、y 更新可在快照中定位；正式版、论文实验时期版本和基准设置未核对，不能判断整个比较实现一致。; unknown: 所选比较依赖的 OSQP 更新式在指定论文与快照求解器文档中的一致性: arXiv v4 Algorithm 1 使用当前迭代的 ztilde 和 alpha，而快照文档的投影式写成前次 ztilde 且未列 alpha；正式版对应公式尚未读取，因此对指定正式版的关系保留待查。; fail: 当前基准所依赖 OSQP 核心 z 投影步骤的快照文档与实现: 文档写前次 ztilde 且未列 alpha；代码使用当前 ztilde、alpha 和前次 z。这是同一更新步骤的明确静态不一致，影响按仓库文档理解所比较求解器的方法；尚无证据表明基准实际执行了文档公式。; unknown: 支撑所选比较的 OSQP 方法假设、更新依据及比较条件: 相关作者稿给出凸 QP 假设、准定线性系统、ADMM 更新及收敛论述；尚未完成正式版关键推导核对，也未确认基准输入和求解设置满足比较前提。; unknown: 选定比较所需问题实例的完整静态说明: arXiv v4 给出类别、总数和部分生成式，但正式版、随机实例及外部数据的精确身份尚未确认。; unknown: 选定跨求解器实验的算法、设置及版本说明: arXiv v4 §8 记载准确度、时限和硬件，固定快照含 OSQP 求解循环；正式版协议及执行脚本版本尚未绑定。; unknown: 论文比较所需的逐实例输出记录定义: 固定 OSQP API 提供状态、残差、setup_time、solve_time 和 run_time；无法确认论文基准脚本具体记录和使用哪些字段。; unknown: 所选跨求解器比较的指标、求解器、真值、数据、设置与输出定义: arXiv v4 提供多数设计要素，但正式版正文、精确求解器版本、实例身份和基准脚本仍未绑定。; unknown: workflow_3 比较中有效解判定、失败处理、时间汇总和报告结果是否自洽: arXiv v4 对有效解、失败惩罚和汇总指标的文字定义可以串联，但正式版及脚本未核对；摘要总体速度表述与各分类表格的对应总体仍不清楚。; unknown: 所选多类 QP 比较是否足以检验正式版摘要中的相对速度主张: 相关作者稿使用多类问题、两档容差及统一原始问题检查，提供了比较框架；实例与求解器版本、计时边界、重复测量和总体概括仍需核实。; unknown: 该解质量判定对所选跨求解器速度比较的适用性: 统一检查原始问题残差有明确比较依据；相关作者稿同时说明未将互补松弛纳入检查，尚需核对这一选择及各求解器输出转换对结果的影响。; unknown: 这些汇总指标能否支持 workflow_3 所选的总体速度主张: 指标可比较同一问题集内的相对计时，但摘要中的“通常快约十倍”涉及比较对象与问题总体；已读表格在类别和求解器之间差异较大，尚不能据此确认该概括的适用范围。; unknown: exp_1 的逐实例解、状态与计时是否构成 eval_1 比较指标的适用输入: 预期产物在定义上对应有效解检查和计时汇总；固定基准脚本、实例身份及各求解器输出转换尚未核对。; unknown: 所选性能比较的论文算法与固定快照实现整体对应: 核心步骤有相似性，正式版及基准实际使用的版本和设置未确定。; unknown: 论文比较的凸性与准确度前提是否由实际基准输入和设置满足: 接口支持相关参数，但未取得逐实例输入和基准配置。; unknown: 论文跨求解器实验设置与固定快照及基准脚本对应: 未绑定独立基准入口、版本及比较求解器配置。; unknown: 论文评估指标与固定版本汇总代码的一致性: 无法从当前快照确认独立基准脚本的公式、分组和失败赋值。; unknown: 论文比较对象与固定基准实现的对应关系: 基准仓库及比较求解器版本未固定，不能核对适配器和排除规则。; unknown: 论文统一有效性判定与固定基准实现的对应关系: 各求解器解的转换和原始问题复核代码未定位到固定材料。; unknown: 评估分组、准确度与硬件时限设置的论文—代码关系: 未绑定运行脚本及相应环境记录。; unknown: 论文评估产物与固定基准输出文件的对应关系: 汇总脚本和结果文件的固定版本尚未取得。; unknown: 所选正式版速度主张到固定图表、原始输出和基准代码的追溯: 正式版正文未取得；可访问 arXiv v4 表格属于另一版本，独立基准仓库和结果也未绑定。尚不能核验该总体主张的材料链。; unknown: exp_1 五个必查方面及 eval_1 六个必查方面的论文—固定快照静态对应: 已逐项记录 11 个必查方面，确认有限的 QP 输入与 OSQP 输出字段对应；正式版正文和独立基准固定版本缺失，使比较算法设置、指标实现及报告结果的关键关系仍未覆盖。; unknown: paper_1 在固定 workflow_3 中的来源、方法、数据、评估设计及论文—代码静态审查: 已识别 1 个实验组件、1 个评估组件、3 个未登记的数据对象及 1 处仓库文档与实现的明确冲突。指定正式版论文材料仍为 needs_resolution，跨求解器基准没有固定入口、数据版本和结果链，当前范围的静态核验尚不完整。上游许可结论仍为 review；其对新增基准材料的许可覆盖不能由本分析扩展。; unknown: 固定 workflow_3 的执行、材料、质量组件绑定、候选和评分静态分析覆盖。: 已按 paper_1 绑定质量分析中的 exp_1、eval_1 及相关步骤，并保留其正式版与基准关系的 unknown 以及仓库文档和 z 投影实现不一致的 fail。唯一备选保留完整跨求解器目标，但正式版全文、基准固定提交、三类未登记数据、比较求解器及资源和评分条件仍缺失。上游许可结论仍为 review，不能由本分析扩展至新增材料或用途。; Quality analysis reports dataset material without a registered dataset_id.; Missing component-level paper/code checks for aspects: ['mathematical_formulation', 'computational_algorithm', 'assumption', 'experiment_setup', 'output_definition'].; Missing component-level paper/code checks for aspects: ['metric_definition', 'baseline_definition', 'ground_truth', 'experiment_setup', 'output_definition', 'reported_result_traceability'].; New dataset material has not been bound to the fixed upstream scope.; Only 0 viable sequences; at least 1 required.",
+  "decision_reasons": [
+    {
+      "policy_path": "quality.source_reliability.source_traceability.paper_repo_alignment",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "unknown: workflow_3 中指定论文、固定 OSQP 核心求解器及跨求解器基准的关系: 论文摘要、仓库引用文件和求解循环支持核心方法的关联；本快照的 README 将比较脚本指向未绑定版本的独立仓库，尚不能确认此快照对应论文所用基准实现及设置。"
+    },
+    {
+      "policy_path": "quality.source_reliability.source_traceability.dataset_coverage",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "unknown: workflow_3 所需生成实例、SuiteSparse 矩阵和 Maros–Mészáros 全集的数据依赖识别: 已识别三个必要数据对象，但本 scope 的上游 dataset_ids 为空，三者均无绑定版本；不能宣称数据覆盖完成。"
+    },
+    {
+      "policy_path": "quality.experiments.method_specification",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "unknown: workflow_3 比较实验的方法输入、求解步骤、设置和预期记录: 相关作者稿描述问题类和比较协议，固定快照实现 OSQP 核心；正式版及基准实现版本未绑定，仍不足以完整指定所选结果。"
+    },
+    {
+      "policy_path": "quality.experiments.paper_method_vs_implementation",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 所选性能比较中论文 OSQP 算法、设置与固定快照实现的对应关系: arXiv v4 Algorithm 1 的核心 x、z、y 更新可在快照中定位；正式版、论文实验时期版本和基准设置未核对，不能判断整个比较实现一致。"
+    },
+    {
+      "policy_path": "quality.experiments.paper_method_vs_documentation",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 所选比较依赖的 OSQP 更新式在指定论文与快照求解器文档中的一致性: arXiv v4 Algorithm 1 使用当前迭代的 ztilde 和 alpha，而快照文档的投影式写成前次 ztilde 且未列 alpha；正式版对应公式尚未读取，因此对指定正式版的关系保留待查。"
+    },
+    {
+      "policy_path": "quality.experiments.documentation_vs_implementation",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "fail: 当前基准所依赖 OSQP 核心 z 投影步骤的快照文档与实现: 文档写前次 ztilde 且未列 alpha；代码使用当前 ztilde、alpha 和前次 z。这是同一更新步骤的明确静态不一致，影响按仓库文档理解所比较求解器的方法；尚无证据表明基准实际执行了文档公式。"
+    },
+    {
+      "policy_path": "quality.experiments.method_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 支撑所选比较的 OSQP 方法假设、更新依据及比较条件: 相关作者稿给出凸 QP 假设、准定线性系统、ADMM 更新及收敛论述；尚未完成正式版关键推导核对，也未确认基准输入和求解设置满足比较前提。"
+    },
+    {
+      "policy_path": "quality.experiments.experiment_method.specification_check",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 选定比较所需问题实例的完整静态说明: arXiv v4 给出类别、总数和部分生成式，但正式版、随机实例及外部数据的精确身份尚未确认。"
+    },
+    {
+      "policy_path": "quality.experiments.experiment_method.specification_check",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 选定跨求解器实验的算法、设置及版本说明: arXiv v4 §8 记载准确度、时限和硬件，固定快照含 OSQP 求解循环；正式版协议及执行脚本版本尚未绑定。"
+    },
+    {
+      "policy_path": "quality.experiments.experiment_method.specification_check",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1.step_3"
+      ],
+      "action": "review",
+      "reason": "unknown: 论文比较所需的逐实例输出记录定义: 固定 OSQP API 提供状态、残差、setup_time、solve_time 和 run_time；无法确认论文基准脚本具体记录和使用哪些字段。"
+    },
+    {
+      "policy_path": "quality.evaluations.design_specification",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 所选跨求解器比较的指标、求解器、真值、数据、设置与输出定义: arXiv v4 提供多数设计要素，但正式版正文、精确求解器版本、实例身份和基准脚本仍未绑定。"
+    },
+    {
+      "policy_path": "quality.evaluations.evaluation_consistency",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: workflow_3 比较中有效解判定、失败处理、时间汇总和报告结果是否自洽: arXiv v4 对有效解、失败惩罚和汇总指标的文字定义可以串联，但正式版及脚本未核对；摘要总体速度表述与各分类表格的对应总体仍不清楚。"
+    },
+    {
+      "policy_path": "quality.evaluations.design_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 所选多类 QP 比较是否足以检验正式版摘要中的相对速度主张: 相关作者稿使用多类问题、两档容差及统一原始问题检查，提供了比较框架；实例与求解器版本、计时边界、重复测量和总体概括仍需核实。"
+    },
+    {
+      "policy_path": "quality.evaluations.evaluation_method.evaluation_step_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 该解质量判定对所选跨求解器速度比较的适用性: 统一检查原始问题残差有明确比较依据；相关作者稿同时说明未将互补松弛纳入检查，尚需核对这一选择及各求解器输出转换对结果的影响。"
+    },
+    {
+      "policy_path": "quality.evaluations.evaluation_method.evaluation_step_rigor",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 这些汇总指标能否支持 workflow_3 所选的总体速度主张: 指标可比较同一问题集内的相对计时，但摘要中的“通常快约十倍”涉及比较对象与问题总体；已读表格在类别和求解器之间差异较大，尚不能据此确认该概括的适用范围。"
+    },
+    {
+      "policy_path": "quality.experiment_evaluation_alignments",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "unknown: exp_1 的逐实例解、状态与计时是否构成 eval_1 比较指标的适用输入: 预期产物在定义上对应有效解检查和计时汇总；固定基准脚本、实例身份及各求解器输出转换尚未核对。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 所选性能比较的论文算法与固定快照实现整体对应: 核心步骤有相似性，正式版及基准实际使用的版本和设置未确定。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 论文比较的凸性与准确度前提是否由实际基准输入和设置满足: 接口支持相关参数，但未取得逐实例输入和基准配置。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 论文跨求解器实验设置与固定快照及基准脚本对应: 未绑定独立基准入口、版本及比较求解器配置。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 论文评估指标与固定版本汇总代码的一致性: 无法从当前快照确认独立基准脚本的公式、分组和失败赋值。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 论文比较对象与固定基准实现的对应关系: 基准仓库及比较求解器版本未固定，不能核对适配器和排除规则。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_1"
+      ],
+      "action": "review",
+      "reason": "unknown: 论文统一有效性判定与固定基准实现的对应关系: 各求解器解的转换和原始问题复核代码未定位到固定材料。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 评估分组、准确度与硬件时限设置的论文—代码关系: 未绑定运行脚本及相应环境记录。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 论文评估产物与固定基准输出文件的对应关系: 汇总脚本和结果文件的固定版本尚未取得。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.checks",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_2"
+      ],
+      "action": "review",
+      "reason": "unknown: 所选正式版速度主张到固定图表、原始输出和基准代码的追溯: 正式版正文未取得；可访问 arXiv v4 表格属于另一版本，独立基准仓库和结果也未绑定。尚不能核验该总体主张的材料链。"
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.coverage",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "unknown: exp_1 五个必查方面及 eval_1 六个必查方面的论文—固定快照静态对应: 已逐项记录 11 个必查方面，确认有限的 QP 输入与 OSQP 输出字段对应；正式版正文和独立基准固定版本缺失，使比较算法设置、指标实现及报告结果的关键关系仍未覆盖。"
+    },
+    {
+      "policy_path": "quality.coverage",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "unknown: paper_1 在固定 workflow_3 中的来源、方法、数据、评估设计及论文—代码静态审查: 已识别 1 个实验组件、1 个评估组件、3 个未登记的数据对象及 1 处仓库文档与实现的明确冲突。指定正式版论文材料仍为 needs_resolution，跨求解器基准没有固定入口、数据版本和结果链，当前范围的静态核验尚不完整。上游许可结论仍为 review；其对新增基准材料的许可覆盖不能由本分析扩展。"
+    },
+    {
+      "policy_path": "suitability.coverage",
+      "paper_id": null,
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0003"
+      ],
+      "action": "review",
+      "reason": "unknown: 固定 workflow_3 的执行、材料、质量组件绑定、候选和评分静态分析覆盖。: 已按 paper_1 绑定质量分析中的 exp_1、eval_1 及相关步骤，并保留其正式版与基准关系的 unknown 以及仓库文档和 z 投影实现不一致的 fail。唯一备选保留完整跨求解器目标，但正式版全文、基准固定提交、三类未登记数据、比较求解器及资源和评分条件仍缺失。上游许可结论仍为 review，不能由本分析扩展至新增材料或用途。"
+    },
+    {
+      "policy_path": "on_incomplete",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "paper_1"
+      ],
+      "action": "review",
+      "reason": "Quality analysis reports dataset material without a registered dataset_id."
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.required_aspects.experiment",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "exp_1"
+      ],
+      "action": "review",
+      "reason": "Missing component-level paper/code checks for aspects: ['mathematical_formulation', 'computational_algorithm', 'assumption', 'experiment_setup', 'output_definition']."
+    },
+    {
+      "policy_path": "quality.paper_code_alignment.required_aspects.evaluation",
+      "paper_id": "paper_1",
+      "object_ids": [
+        "eval_1"
+      ],
+      "action": "review",
+      "reason": "Missing component-level paper/code checks for aspects: ['metric_definition', 'baseline_definition', 'ground_truth', 'experiment_setup', 'output_definition', 'reported_result_traceability']."
+    },
+    {
+      "policy_path": "on_incomplete",
+      "paper_id": null,
+      "object_ids": [],
+      "action": "review",
+      "reason": "New dataset material has not been bound to the fixed upstream scope."
+    },
+    {
+      "policy_path": "suitability.min_viable_sequences",
+      "paper_id": null,
+      "object_ids": [],
+      "action": "review",
+      "reason": "Only 0 viable sequences; at least 1 required."
+    }
+  ],
+  "deferred_checks": [
+    {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "check_path": "suitability.execution.cpu_compatibility",
+      "paper_id": null,
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0003"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "完整 workflow_3 的实验与拟议评分在仅有 CPU 的环境中执行。: 固定 OSQP 快照有 builtin CPU 后端；其他求解器的论文对应版本、适配器和隐藏评分路径未固定，无法确认全范围兼容。",
+      "required_evidence": [
+        "绑定基准提交与各比较求解器版本，逐一核验实验及评分的 CPU 构建和运行路径。"
+      ]
+    },
+    {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "check_path": "suitability.execution.runtime_accessibility",
+      "paper_id": null,
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0003"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "实验与评分在禁止运行期登录和实时外部服务的配置下完成。: 准备阶段可考虑预置材料，但比较求解器的固定版本及其运行许可模式、评分期是否调用它们仍未知。",
+      "required_evidence": [
+        "核实每个拟用求解器在实验及评分期的登录、凭证和实时服务要求。",
+        "确认准备阶段能否预置全部必需运行材料。"
+      ]
+    },
+    {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "check_path": "suitability.execution.resource_feasibility",
+      "paper_id": null,
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0003"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "完整范围在 setup 1800 秒、experiment 14400 秒、grading 300 秒，且各阶段不超过 8 核、16 GiB 内存和 20 GiB 磁盘的目标预算内完成。: 已知论文作者稿的任务规模和单次求解超时，但缺少固定任务清单、目标硬件单任务资源及可行调度；没有有效数值下界证明超限，也没有有依据的上界证明可完成。",
+      "required_evidence": [
+        "固定全部实例、求解器、准确度、重复次数和依赖关系。",
+        "在后续获准执行阶段测量单任务耗时与峰值资源，并按实际并发限制估算三个阶段。"
+      ]
+    },
+    {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "check_path": "suitability.materials.data_availability",
+      "paper_id": null,
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0003"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "workflow_3 的全部实验实例及评分所需输入是否可获得。: 质量分析已识别生成 QP、SuiteSparse 派生 QP 和 Maros–Mészáros 全集三个必要对象；scope 的 dataset_ids 为空，三者均无固定实例版本和已确认获取状态。",
+      "required_evidence": [
+        "绑定正式版实验清单、固定基准提交、生成参数、外部数据版本及转换结果。",
+        "由调用方为三个新发现的必要数据对象补充上游身份、用途与许可检查。"
+      ]
+    },
+    {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "check_path": "suitability.materials.dependency_feasibility",
+      "paper_id": null,
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0003"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "在目标 CPU 环境中准备并运行 OSQP、独立基准、比较求解器及评分依赖。: OSQP 源码可读，但 QDLDL、固定基准提交、比较求解器、运行环境及可能的凭证条件未落实；未安装或运行任何依赖。",
+      "required_evidence": [
+        "提供固定基准提交、QDLDL v0.1.8 和比较求解器安装材料。",
+        "核实目标 CPU 环境中的构建、准备耗时及实验和评分的运行许可条件。"
+      ]
+    },
+    {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "check_path": "suitability.task_verification.milestones.reference_material_sufficiency",
+      "paper_id": null,
+      "object_ids": [
+        "seq_1.m1"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "m1 的协议和实例覆盖检查所需参考材料。: 正式版全文状态为 needs_resolution；独立基准仓库没有与论文绑定的固定提交。arXiv v4 只能作为标注版本的补充。",
+      "required_evidence": [
+        "取得正式版完整实验章节和对应的固定基准提交。"
+      ]
+    },
+    {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "check_path": "suitability.task_verification.milestones.reference_material_sufficiency",
+      "paper_id": null,
+      "object_ids": [
+        "seq_1.m2"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "m2 指标和论文可比性核查所需参考材料。: 正式版完整图表、论文时期基准提交和原始结果未提供；arXiv v4 的分类表格不能静默充当正式版答案。",
+      "required_evidence": [
+        "取得正式版完整实验章节、逐项结果及论文对应原始记录。"
+      ]
+    },
+    {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "check_path": "suitability.task_verification.grading_repeatability",
+      "paper_id": null,
+      "object_ids": [
+        "seq_1"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "reason": "seq_1 在目标 CPU 环境中硬评分的可重复性。: 合成表的算术重算可设计为确定性，但真实求解计时、并发竞争、数值波动和可能的求解器运行许可条件尚未实测。",
+      "required_evidence": [
+        "在固定机器、并发和求解器版本下重复代表性运行，测量计时及残差波动。",
+        "核实评分是否运行比较求解器及其 300 秒预算和运行期许可条件。"
+      ]
+    }
+  ]
+}

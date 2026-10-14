@@ -1,0 +1,83 @@
+{
+  "total_timeout_s": 14400,
+  "attempt_limit": 8,
+  "router_call_limit": 16,
+  "max_finalise_calls": 2,
+  "finalise_reserve_s": 1800,
+  "capture_timeout_s": 120,
+  "lock_timeout_s": 30,
+  "fork_wait_timeout_s": 180,
+  "clone_timeout_s": 600,
+  "no_progress_limit": 3,
+  "repeated_attempt_limit": 3,
+  "max_total_tokens": null,
+  "required_extra_paths": [],
+  "agents": {
+    "inspection": {
+      "timeout_s": 600,
+      "model": "gpt-6-sol",
+      "reasoning_effort": "high",
+      "web_search": "live",
+      "profile": null,
+      "codex_bin": "codex"
+    },
+    "build": {
+      "timeout_s": 600,
+      "model": "gpt-6-sol",
+      "reasoning_effort": "xhigh",
+      "web_search": "live",
+      "profile": null,
+      "codex_bin": "codex"
+    },
+    "router": {
+      "timeout_s": 300,
+      "model": "gpt-6-sol",
+      "reasoning_effort": "high",
+      "web_search": "disabled",
+      "profile": null,
+      "codex_bin": "codex"
+    },
+    "workers": {
+      "reproduce_milestone": {
+        "timeout_s": 2400,
+        "model": "gpt-6-sol",
+        "reasoning_effort": "xhigh",
+        "web_search": "live",
+        "profile": null,
+        "codex_bin": "codex"
+      },
+      "repair_milestone": {
+        "timeout_s": 2400,
+        "model": "gpt-6-sol",
+        "reasoning_effort": "xhigh",
+        "web_search": "live",
+        "profile": null,
+        "codex_bin": "codex"
+      },
+      "reproduce_sequence": {
+        "timeout_s": 3600,
+        "model": "gpt-6-sol",
+        "reasoning_effort": "max",
+        "web_search": "live",
+        "profile": null,
+        "codex_bin": "codex"
+      },
+      "repair_sequence": {
+        "timeout_s": 3600,
+        "model": "gpt-6-sol",
+        "reasoning_effort": "max",
+        "web_search": "live",
+        "profile": null,
+        "codex_bin": "codex"
+      }
+    },
+    "finalise": {
+      "timeout_s": 900,
+      "model": "gpt-6-sol",
+      "reasoning_effort": "xhigh",
+      "web_search": "disabled",
+      "profile": null,
+      "codex_bin": "codex"
+    }
+  }
+}

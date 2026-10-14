@@ -1,0 +1,53 @@
+{
+  "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0001/worker/output.json",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0001/worker/output.json",
+      "sha256": "3196f768ec95c8f4075de748ed91b6c5ac1367d69ab7e5c343270cf2ec097a2c"
+    },
+    "result_type": "sequence",
+    "revision_of_request_id": null,
+    "status": "rejected",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0001/worker/validation.json",
+      "sha256": "088ed8300b0b8653f40e39d8d16649cd9a63dee1fbca655870c36631db61af32"
+    },
+    "validation_status": "rejected"
+  },
+  "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0002": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0002/worker/output.json",
+    "reason": "revise: 沿用候选的完整序列和合法对象 ID，补上 workflow 级目标与计划验收引用、单序列必需组，以及 i_paper 的组件级覆盖交回义务。可选 q 探针仅保留独立数学依据和条件性后续要求，不加入固定实例的必需执行路径。候选的未决状态未关闭。",
+    "resolved_by": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0003",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0002/worker/output.json",
+      "sha256": "048c553299ed2f92b1655177c105453d3a80ea288efb2d82feab89282c84f6b5"
+    },
+    "result_type": "sequence",
+    "revision_of_request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001",
+    "semantic_key": "ca3ec819a18a011c63f73aa7c02d2f8ec1146ec4e2a7ae79393851ea5f8aa2da",
+    "status": "superseded",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0002/worker/validation.json",
+      "sha256": "d34f29f7145db761744df9152c4c153c4a9d01fd8f13be8e45367267954c254f"
+    },
+    "validation_status": "accepted"
+  },
+  "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0003": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0003/worker/output.json",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0003/worker/output.json",
+      "sha256": "040939d29beca5a7b045b980d8cd4883b28d551b47da24e6b648287eeb26d434"
+    },
+    "result_type": "analysis",
+    "revision_of_request_id": null,
+    "status": "draft",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/rounds/0003/worker/validation.json",
+      "sha256": "6317ed13aded07e48c22c354135f0253f888b9a103fd0f65f6c93e9455746e43"
+    },
+    "validation_status": "accepted"
+  }
+}

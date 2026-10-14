@@ -1,0 +1,106 @@
+{
+  "workspace": {
+    "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-c4f88806f7b46ab4715ff152417b381a",
+    "workflow": {
+      "workflow_id": "workflow_3",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/handoffs/c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb/workflow.json",
+        "sha256": "73be0135390876f174ad0bb20781fdf95e10dd57d43663044cc5fa973752ad9e"
+      },
+      "paper_ids": [
+        "paper_1"
+      ]
+    },
+    "repositories": [
+      {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      }
+    ],
+    "parent_state_ref": null
+  },
+  "input_state_ref": {
+    "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+    "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+  },
+  "output_state_ref": {
+    "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+    "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+  },
+  "repository_states": [
+    {
+      "repository": {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      },
+      "input_state_ref": {
+        "workspace_state_ref": {
+          "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+          "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+          "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+        },
+        "repo_id": "source"
+      },
+      "output_state_ref": {
+        "workspace_state_ref": {
+          "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+          "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+          "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+        },
+        "repo_id": "source"
+      },
+      "environment": null,
+      "capture_gaps": [
+        "取得交付状态引用后复核入口身份及此检查的适用性。",
+        "取得获准的 CMake 和 QDLDL 固定内容，实际配置并核对解析版本。",
+        "用固定依赖实际配置并编译库及 C demo，保存完整输出。",
+        "构建并定位本地 OSQP 入口；另由调用方绑定独立基准版本与入口。",
+        "构建完成后以明确的小型 QP 运行，并记录输入、状态、输出和限制。",
+        "由材料负责阶段绑定正式版正文、固定基准和三类数据的版本、内容与用途，再核对实际访问。",
+        "由 stage 采集终态后核对忽略目录内必要记录的保留范围。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c02: 系统中未找到 CMake；向当前 repo 的 venv 安装兼容 CMake 的尝试因包索引域名解析失败而退出码为 1。QDLDL v0.1.8 的固定内容亦未取得，尚未运行 FetchContent 配置。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c03: CMake 与外部 QDLDL 尚不可用，未执行配置或编译；GCC 存在不能证明 OSQP 可编译。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c04: 本地 C demo 未构建；独立 osqp_benchmarks 的固定提交及比较入口未绑定。已核对的 venv Python 入口只证明该解释器可启动。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c05: 没有可运行的本地 C demo 或经固定的跨求解器入口，未执行求解 smoke test。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:c06: runtime_context 将 paper_1 标记为 needs_resolution，当前论文目录中未观察到文件；固定基准及三类数据的身份与内容没有绑定。本轮没有据此生成替代数据。",
+        "必要的 CMake 当前不可用，目标 venv 安装尝试因包索引 DNS 失败；OSQP 编译、实际入口和 smoke test 未完成。固定基准及数据仍待绑定，且 runtime 未提供本次整体 output_state_ref 或 environment_id。已验证的 venv 和 Git 忽略规则仅覆盖部分基础能力。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue01: 独立 osqp_benchmarks 的论文对应固定版本、依赖和比较入口未绑定，阻止核验本序列的完整入口。 需由调用方登记并单独检查该仓库的固定版本、入口及与本 OSQP 提交的关系；当前本 repo 的 demo 不能关闭此问题。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue02: QDLDL v0.1.8 固定源码未预置或解析，默认 builtin 后端的离线构建未验证。 取得获准的固定 QDLDL 内容后核对 revision、FetchContent 解析及实际编译，方可关闭。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue03: 可选 OSQP 单元测试的 numpy、scipy、Catch2 与配置期 Python import 未执行核验。 本轮未选择可选单元测试方案。若后续将其列为必要能力，须单独解析这些依赖并运行配置与测试；责任归属届时按任务范围确定。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue04: z 投影的文档与实现冲突仍在；正式版公式和论文基准实际使用的 OSQP 版本未核对。 保留现有代码行为和原冲突；待取得正式版与固定基准后进行公式、版本和调用设置对照。本轮未获授权改变算法。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue05: 可写仓库 HEAD 与固定来源 SHA 一致，但只读 snapshot 目录缺少 Git 元数据，尚不能独立证明 snapshot 字节与该提交对应。 由持有 snapshot 生成记录的 stage/runtime 核对内容绑定；当前 HEAD 检查只覆盖可写仓库。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue06: CMake 不可用；向 repo 专属 venv 安装时包索引 DNS 解析失败，OSQP 源码构建未开始。 预置获准且版本兼容的 CMake 工具，并核对目标入口；随后结合固定 QDLDL 执行源码配置和编译。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue07: 本次没有可调用的整体 workspace 终态采集接口或 runtime 分配的 environment_id；局部日志和清单已保存，但不能充当 WorkspaceStateRef。 stage/runtime 应在本轮写入进程结束后采集整个已登记 workspace，绑定当前 repo 的终态、环境身份及材料范围，并复核检查适用性。",
+        "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:build:issue08: paper_1 正式版材料仍为 needs_resolution，且比较基准与三类数据未固定；这些是本序列后续准备的前置缺口。 材料负责阶段须固定正文、基准和数据的内容、身份与用途，再进行实际访问检查；本轮未以其他版本或合成数据代替。",
+        "The repository environment build did not capture an environment.",
+        "The repository environment build did not capture an output state.",
+        "Current repository environment is unavailable or was not observed."
+      ]
+    }
+  ],
+  "execution_status": "blocked",
+  "stop_reason": "Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。",
+  "execution_log_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00013-execution-index.json",
+    "sha256": "f7e3e7d059eda4eb477c58d32c6379b2ebde4ad0b14066be2cb3826a7ad6c55e"
+  }
+}

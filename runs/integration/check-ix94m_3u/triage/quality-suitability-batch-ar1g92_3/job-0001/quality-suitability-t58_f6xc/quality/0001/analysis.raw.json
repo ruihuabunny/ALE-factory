@@ -1,0 +1,960 @@
+{
+  "schema_version": "0.1",
+  "assessment_scope": "仅分析 paper_1 对固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29 中 workflow_1 的方法依据：tests/basic_qp/test_basic_qp.cpp 对一个预设小型凸二次规划的求解状态、原始解、对偶解和目标值的检查。本轮静态核验问题定义、OSQP 方法、测试设计及论文—代码关系；该 workflow 未选定论文的跨求解器性能结果。",
+  "source_reliability": {
+    "source_traceability": {
+      "paper": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "Version of record",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "repo": {
+        "source_id": "github:69313892",
+        "repo_url": "https://github.com/osqp/osqp",
+        "owner": "osqp",
+        "name": "osqp"
+      },
+      "datasets": [],
+      "paper_repo_alignment": {
+        "status": "pass",
+        "scope": "核验 workflow_1 所用 OSQP 求解器与 paper_1 的身份及高层方法关联；不涵盖逐式实现一致性或论文发表时的代码版本。",
+        "reason": "快照将该论文列为主算法引用；论文摘要描述基于 ADMM 的凸 QP C 求解器，快照具有相应求解循环和测试入口。逐式比较另见实验检查。",
+        "evidence": [
+          {
+            "evidence_id": "pr1",
+            "location": "CITATION.cff:17-39",
+            "summary": "快照将所选 DOI、标题和作者的论文列为 OSQP 主算法引用。",
+            "basis": "declared",
+            "source_version": null
+          },
+          {
+            "evidence_id": "pr2",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+            "summary": "正式版摘要描述基于 ADMM 的凸 QP 求解器及开源 C 实现；这是论文声明。",
+            "basis": "declared",
+            "source_version": "Version of record"
+          },
+          {
+            "evidence_id": "pr3",
+            "location": "src/osqp_api.c:695-724",
+            "summary": "固定快照的主求解循环调用线性系统及 ADMM 变量更新。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "dataset_coverage": {
+        "status": "not_applicable",
+        "scope": "识别 workflow_1 对独立数据集的依赖。",
+        "reason": "该范围使用 generate_problem.py 中直接定义的单个测试矩阵、边界和预期值，没有外部或上游登记的数据集依赖；data_1 属于未选定的 workflow_2。",
+        "evidence": [
+          {
+            "evidence_id": "ds1",
+            "location": "tests/basic_qp/generate_problem.py:5-30",
+            "summary": "测试脚本直接定义 P、q、A、l、u 及预期解和目标值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    },
+    "implementation_origin": "author",
+    "implementation_origin_check": {
+      "status": "pass",
+      "scope": "判断 workflow_1 所调用 OSQP 核心实现的项目来源；不逐人认定测试文件每一行的作者。",
+      "reason": "项目 NOTICE 将 OSQP 归于多位论文作者，快照主引用指向该论文，论文摘要声明其 C 实现。",
+      "evidence": [
+        {
+          "evidence_id": "or1",
+          "location": "NOTICE:1-13",
+          "summary": "OSQP 版权行列出 Stellato、Banjac、Goulart、Boyd，并另列外部模块。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "or2",
+          "location": "CITATION.cff:17-39",
+          "summary": "项目主引用列出论文作者、题名和 DOI。",
+          "basis": "declared",
+          "source_version": null
+        },
+        {
+          "evidence_id": "or3",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+          "summary": "作者声明 OSQP 是其开源 C 实现。",
+          "basis": "declared",
+          "source_version": "Version of record"
+        }
+      ],
+      "pending_checks": []
+    }
+  },
+  "experiments": [
+    {
+      "experiment_id": "exp_1",
+      "description": "以论文的凸 QP 与 ADMM 求解方法为依据，构造并求解 workflow_1 的一个预设小型 QP。",
+      "experiment_method": [
+        {
+          "experiment_step_id": "exp_1.step_1",
+          "description": "定义二变量、四个区间约束行的凸 QP 和预期解。",
+          "experiment_inputs": [
+            "P=[[4,1],[1,2]] 的上三角 CSC 表示、q=[1,1]",
+            "A=[[1,1],[1,0],[0,1],[0,1]]、l=[1,0,0,-∞]、u=[1,0.7,0.7,+∞]"
+          ],
+          "expected_outputs": [
+            "供测试构建使用的问题数据；脚本声明预期 x=[0.3,0.7]、y=[-2.9,0,0.2,0]、目标值 1.88、optimal 状态"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "脚本中已有 P、q、A、l、u 和预期值",
+              "action": "调用 generate_problem_data 生成 basic_qp 测试数据"
+            }
+          ],
+          "experiment_assumptions": [
+            "P 为正定矩阵，因而满足凸 QP 的半正定前提；静态计算得其行列式为 7。"
+          ],
+          "missing_information": [],
+          "specification_check": {
+            "status": "pass",
+            "scope": "核验当前单个 QP 的输入、约束及预期产物是否可从快照确定。",
+            "reason": "脚本给出全部矩阵、边界及参考值；参考值是测试预设，不是本轮运行结果。",
+            "evidence": [
+              {
+                "evidence_id": "es1",
+                "location": "tests/basic_qp/generate_problem.py:5-30",
+                "summary": "直接定义该 QP 及预期 x、y、目标值和状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "experiment_step_id": "exp_1.step_2",
+          "description": "设置求解器，调用线性系统求解和 ADMM 更新，随后按条件进行 polishing。",
+          "experiment_inputs": [
+            "exp_1.step_1 的 QP 数据",
+            "测试设置：polishing=1、scaling=0、warm_starting=0；选择受当前后端支持的直接或间接线性系统求解器"
+          ],
+          "expected_outputs": [
+            "求解器状态、原始解、对偶解和目标值字段"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "求解器完成 setup 且未启用 warm start",
+              "action": "冷启动并循环执行线性系统求解、x/z/y 更新及终止检查"
+            }
+          ],
+          "experiment_assumptions": [
+            "所选后端支持测试实际使用的线性系统求解器。",
+            "论文方法适用于该凸 QP。"
+          ],
+          "missing_information": [
+            "正式版论文的完整更新公式与论证正文未取得，尚不能逐式核对该快照。"
+          ],
+          "specification_check": {
+            "status": "unknown",
+            "scope": "核验作为 workflow_1 方法依据的完整 ADMM 更新说明与当前实现所用设置。",
+            "reason": "代码路径和主要设置可定位；仓库文档的投影公式存在迭代下标偏差，正式版论文正文又未取得，完整方法说明尚不能确认。",
+            "evidence": [
+              {
+                "evidence_id": "es2",
+                "location": "tests/basic_qp/test_basic_qp.cpp:14-34; src/osqp_api.c:691-724",
+                "summary": "测试设置求解器并调用 osqp_solve；主循环执行 ADMM 更新。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "es3",
+                "location": "docs/solver/index.rst:25-35",
+                "summary": "文档列出 ADMM 更新，但投影行使用了前次迭代的 tilde z 下标。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得 paper_1 正式版方法正文，核对线性系统、松弛投影和对偶更新公式及适用假设。"
+            ]
+          }
+        },
+        {
+          "experiment_step_id": "exp_1.step_3",
+          "description": "从求解器读取状态、原始解、对偶解及目标值，供局部测试比较。",
+          "experiment_inputs": [
+            "exp_1.step_2 的求解器状态与数值字段"
+          ],
+          "expected_outputs": [
+            "状态值、x、y、obj_val；成功求解时 x 和 y 为数值解"
+          ],
+          "experiment_state_action_pairs": [
+            {
+              "state": "求解循环结束并确定状态",
+              "action": "将求解状态及相应解写入 info 和 solution 字段"
+            }
+          ],
+          "experiment_assumptions": [
+            "当前测试预期状态为 OSQP_SOLVED，因而读取成功求解的数值解。"
+          ],
+          "missing_information": [],
+          "specification_check": {
+            "status": "pass",
+            "scope": "核验当前测试所读取的求解器输出字段及状态条件。",
+            "reason": "状态枚举、解填充和测试读取位置均可定位；这是静态接口检查。",
+            "evidence": [
+              {
+                "evidence_id": "es4",
+                "location": "include/public/osqp_api_constants.h:25-40; src/auxil.c:613-640; tests/basic_qp/test_basic_qp.cpp:36-54",
+                "summary": "代码定义 solved 状态，按状态填充 x、y，并在测试中读取状态、解和目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "method_specification": {
+        "status": "unknown",
+        "scope": "核验 workflow_1 采用的论文 QP/ADMM 方法在问题形式、更新公式、设置和输出上的说明充分性。",
+        "reason": "QP 形式及本地输入输出充分可定位；正式版方法正文缺失，且仓库算法文档的投影下标与实现冲突。",
+        "evidence": [
+          {
+            "evidence_id": "ms1",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+            "summary": "正式版页面提供 ADMM 求解器声明和凸 QP 数学形式，但未提供可读取的方法正文。",
+            "basis": "observed",
+            "source_version": "Version of record"
+          },
+          {
+            "evidence_id": "ms2",
+            "location": "docs/solver/index.rst:25-35; src/auxil.c:186-207",
+            "summary": "仓库文档的投影迭代下标与当前实现使用的 tilde z 不同。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "取得正式版论文方法正文，核对当前目标所需的完整 ADMM 更新及参数条件。"
+        ]
+      },
+      "paper_method_vs_implementation": {
+        "status": "unknown",
+        "scope": "比较 paper_1 正式版中 workflow_1 所依赖的 ADMM 公式与固定快照的求解循环。",
+        "reason": "摘要的 ADMM 和 C 实现描述与代码高层结构相符，但正式版公式未取得，逐式关系不能判断。",
+        "evidence": [
+          {
+            "evidence_id": "pi1",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+            "summary": "论文声明采用 ADMM 和准定线性系统。",
+            "basis": "declared",
+            "source_version": "Version of record"
+          },
+          {
+            "evidence_id": "pi2",
+            "location": "src/osqp_api.c:695-724; src/auxil.c:136-227",
+            "summary": "代码执行线性系统求解及 x、z、y 更新。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "对照正式版论文的更新公式、松弛参数和终止条件，逐项检查当前代码路径。"
+        ]
+      },
+      "paper_method_vs_documentation": {
+        "status": "unknown",
+        "scope": "比较 paper_1 正式版的当前方法公式与快照 docs/solver/index.rst。",
+        "reason": "仓库文档可读，但正式版方法正文缺失；已见文档下标疑点不能自动归为论文与文档的偏差。",
+        "evidence": [
+          {
+            "evidence_id": "pd1",
+            "location": "docs/solver/index.rst:25-35",
+            "summary": "文档列有线性系统、投影和对偶更新公式。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "取得正式版论文的 ADMM 更新公式，核对文档投影行的迭代下标。"
+        ]
+      },
+      "documentation_vs_implementation": {
+        "status": "fail",
+        "scope": "比较 workflow_1 所用 ADMM 投影更新在快照文档与实现中的迭代下标。",
+        "reason": "文档写为对 tilde z 的第 k 次迭代值投影；实现使用本轮线性系统刚求得的 tilde z 值。此结论限于文档—代码表述偏差，不证明求解结果错误。",
+        "evidence": [
+          {
+            "evidence_id": "di1",
+            "location": "docs/solver/index.rst:28-35",
+            "summary": "文档的 z^(k+1) 投影行写入 tilde z^k。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "di2",
+            "location": "src/osqp_api.c:705-719; src/auxil.c:186-207",
+            "summary": "当前迭代先更新 tilde z，再由 update_z 使用 ztilde_view 构造并投影 z。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "method_rigor": {
+        "status": "unknown",
+        "scope": "评价 paper_1 的凸 QP、ADMM 更新和终止依据是否足以支持 workflow_1 的局部求解方法。",
+        "reason": "测试 QP 满足凸性条件，仓库列出残差和停止容差；但正式版推导与关键假设尚未审查，不能据摘要或仓库自述确认论文方法论证。",
+        "evidence": [
+          {
+            "evidence_id": "mr1",
+            "location": "tests/basic_qp/generate_problem.py:5-10; docs/solver/index.rst:7-19,62-90",
+            "summary": "测试问题满足文档的凸 QP 形式，文档给出原始与对偶残差及停止容差。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "读取正式版论文当前算法的推导、收敛前提及数值条件，并与测试设置对照。"
+        ]
+      },
+      "inconsistent_experiment_steps": [
+        {
+          "check_name": "documentation_vs_implementation",
+          "left": {
+            "step_id": "exp_1.step_2",
+            "aspect": "computational_algorithm",
+            "statement": "文档将 z^(k+1) 写为对 tilde z^k 加对偶项后的投影。",
+            "evidence": [
+              {
+                "evidence_id": "inc1",
+                "location": "docs/solver/index.rst:28-35",
+                "summary": "投影公式使用 tilde z^k 下标。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          "right": {
+            "step_id": "exp_1.step_2",
+            "aspect": "computational_algorithm",
+            "statement": "实现先求当前迭代的 tilde z，再以该 ztilde_view 更新并投影 z。",
+            "evidence": [
+              {
+                "evidence_id": "inc2",
+                "location": "src/osqp_api.c:705-719; src/auxil.c:186-207",
+                "summary": "update_xz_tilde 在 update_z 前调用，后者读取当前 ztilde_view。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          "reason": "两侧描述同一次 ADMM 迭代的投影输入，下标不同。"
+        }
+      ]
+    }
+  ],
+  "evaluations": [
+    {
+      "evaluation_id": "eval_1",
+      "description": "以预设状态和参考解检查单个小型 QP 的局部求解输出。",
+      "experiment_ids": [
+        "exp_1"
+      ],
+      "evaluation_method": [
+        {
+          "evaluation_step_id": "eval_1.step_1",
+          "description": "检查 setup 成功且求解状态等于预设 optimal 对应的 OSQP_SOLVED。",
+          "experiment_step_ids": [
+            "exp_1.step_1",
+            "exp_1.step_2",
+            "exp_1.step_3"
+          ],
+          "evaluation_inputs": [
+            "osqp_setup 的返回值",
+            "solver->info->status_val",
+            "脚本预设的 optimal 状态"
+          ],
+          "expected_outputs": [
+            "setup 返回 0，状态断言成立"
+          ],
+          "evaluation_state_action_pairs": [
+            {
+              "state": "测试调用 setup 和 solve 后",
+              "action": "断言 setup 返回值及状态值"
+            }
+          ],
+          "evaluation_assumptions": [
+            "脚本中的 optimal 经生成器映射为 OSQP_SOLVED。"
+          ],
+          "missing_information": [],
+          "specification_check": {
+            "status": "pass",
+            "scope": "核验 workflow_1 的成功状态检查定义。",
+            "reason": "预设状态、枚举映射及断言对象均可定位。",
+            "evidence": [
+              {
+                "evidence_id": "evs1",
+                "location": "tests/basic_qp/generate_problem.py:20-27; tests/utils/codegen_utils.py:289-295; tests/basic_qp/test_basic_qp.cpp:24-38",
+                "summary": "optimal 被映射为 OSQP_SOLVED，测试分别断言 setup 与求解状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_step_rigor": {
+            "status": "pass",
+            "scope": "判断成功状态断言是否适用于当前预设可行 QP。",
+            "reason": "该 QP 有明确可行参考点；状态比较能区分成功与失败状态，但不单独证明数值解正确。",
+            "evidence": [
+              {
+                "evidence_id": "evr1",
+                "location": "tests/basic_qp/generate_problem.py:5-24; tests/basic_qp/test_basic_qp.cpp:30-38",
+                "summary": "预设 x=[0.3,0.7] 满足脚本的边界，测试要求成功求解状态。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "evaluation_step_id": "eval_1.step_2",
+          "description": "以无穷范数误差和绝对目标值误差比较原始解、对偶解及目标值。",
+          "experiment_step_ids": [
+            "exp_1.step_1",
+            "exp_1.step_3"
+          ],
+          "evaluation_inputs": [
+            "solver->solution->x 和 y、solver->info->obj_val",
+            "脚本预设 x=[0.3,0.7]、y=[-2.9,0,0.2,0]、目标值 1.88",
+            "TESTS_TOL：双精度 1e-4，单精度 1e-3"
+          ],
+          "expected_outputs": [
+            "三项误差断言各自小于 TESTS_TOL"
+          ],
+          "evaluation_state_action_pairs": [
+            {
+              "state": "状态已按 eval_1.step_1 检查",
+              "action": "分别计算 x、y 的无穷范数差及目标值绝对差并断言"
+            }
+          ],
+          "evaluation_assumptions": [
+            "参考值对应同一个未缩放的 QP；本测试显式设置 scaling=0。"
+          ],
+          "missing_information": [],
+          "specification_check": {
+            "status": "pass",
+            "scope": "核验当前三个数值比较的输入、误差形式和阈值。",
+            "reason": "脚本、测试断言和容差宏给出完整局部定义。",
+            "evidence": [
+              {
+                "evidence_id": "evs2",
+                "location": "tests/basic_qp/generate_problem.py:20-27; tests/basic_qp/test_basic_qp.cpp:40-54; tests/osqp_tester.h:11-16",
+                "summary": "定义参考 x、y、目标值，无穷范数及绝对差断言，并按精度给出阈值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_step_rigor": {
+            "status": "pass",
+            "scope": "判断参考值和误差比较是否足以评价这一个预设 QP 的局部输出。",
+            "reason": "静态代入可验证参考点满足约束和驻点条件，P 正定，目标值为 1.88；分别比较 x、y、目标值适用于当前局部目标。",
+            "evidence": [
+              {
+                "evidence_id": "evr2",
+                "location": "tests/basic_qp/generate_problem.py:5-24",
+                "summary": "由脚本数值可算得 P 正定，参考 x 可行，Px+q+Aᵀy=0，且目标值为 1.88；这是静态推断。",
+                "basis": "inferred",
+                "source_version": null
+              },
+              {
+                "evidence_id": "evr3",
+                "location": "tests/basic_qp/test_basic_qp.cpp:36-54",
+                "summary": "状态检查之后分别比较原始解、对偶解和目标值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        }
+      ],
+      "design_specification": {
+        "status": "pass",
+        "scope": "核验 workflow_1 的单实例评估对象、参考值、比较方式、设置和输出是否明确。",
+        "reason": "测试明确给出实例、求解设置、成功状态、三个参考量和误差阈值；该设计没有选定论文跨求解器结果。",
+        "evidence": [
+          {
+            "evidence_id": "ed1",
+            "location": "tests/basic_qp/generate_problem.py:5-30; tests/basic_qp/test_basic_qp.cpp:10-54; tests/osqp_tester.h:11-16",
+            "summary": "问题、参考值、设置、状态和数值断言均在快照中定义。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "evaluation_consistency": {
+        "status": "pass",
+        "scope": "核验该单实例评估的参考值、状态映射和各断言之间是否自洽。",
+        "reason": "参考值符合脚本所定义的 QP；optimal 映射到测试所要求的 solved 状态，各数值断言使用同一组参考值。",
+        "evidence": [
+          {
+            "evidence_id": "ec1",
+            "location": "tests/basic_qp/generate_problem.py:5-27; tests/utils/codegen_utils.py:289-295; tests/basic_qp/test_basic_qp.cpp:36-54",
+            "summary": "脚本参考值满足该 QP 的 KKT 条件，状态映射和测试读取字段相对应。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "design_rigor": {
+        "status": "pass",
+        "scope": "判断该评估设计能否检验固定目标：一个预设小型凸 QP 的状态、原始解、对偶解及目标值。",
+        "reason": "状态与三类数值输出均分别检查，参考数值可由当前 QP 静态核算；结论仅限该单实例设计的适用性。",
+        "evidence": [
+          {
+            "evidence_id": "edr1",
+            "location": "tests/basic_qp/generate_problem.py:5-24; tests/basic_qp/test_basic_qp.cpp:30-54",
+            "summary": "参考点和目标值可按脚本验证，测试逐项断言固定目标要求的四类输出。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      },
+      "inconsistent_evaluation_steps": []
+    }
+  ],
+  "experiment_evaluation_alignments": [
+    {
+      "experiment_id": "exp_1",
+      "evaluation_id": "eval_1",
+      "assessment": {
+        "status": "pass",
+        "scope": "核验 eval_1 的输入和断言是否对应 exp_1 的同一小型 QP 及其预期输出。",
+        "reason": "评估读取该测试所构造求解器的状态、x、y、obj_val，并与同一生成脚本的参考值比较。",
+        "evidence": [
+          {
+            "evidence_id": "ea1",
+            "location": "tests/basic_qp/generate_problem.py:5-30; tests/basic_qp/test_basic_qp.cpp:24-54",
+            "summary": "问题生成、求解调用和四类输出断言通过同一 basic_qp 数据关联。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "paper_code_alignment": {
+    "checks": [
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_1",
+        "aspect": "mathematical_formulation",
+        "paper_statement": "论文正式版页面将凸 QP 写为最小化 0.5xᵀPx+qᵀx，约束 l≤Ax≤u。",
+        "code_observation": "测试脚本直接构造 P、q、A、l、u；P 正定，属于该问题形式。",
+        "paper_evidence": [
+          {
+            "evidence_id": "pc1p",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Problem classes §1.1",
+            "summary": "正式版页面列出二次目标及区间线性约束。",
+            "basis": "observed",
+            "source_version": "Version of record"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "pc1c",
+            "location": "tests/basic_qp/generate_problem.py:5-13",
+            "summary": "脚本定义相同形式的 P、q、A、l、u；P 的正定性可由数值计算验证。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "pass",
+          "scope": "比较当前小型 QP 与论文给出的问题形式。",
+          "reason": "变量、二次目标和线性区间约束的形式一致。",
+          "evidence": [
+            {
+              "evidence_id": "pc1a",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Problem classes §1.1; tests/basic_qp/generate_problem.py:5-13",
+              "summary": "论文问题形式与测试输入的静态对应。",
+              "basis": "inferred",
+              "source_version": "Version of record"
+            }
+          ],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_2",
+        "aspect": "computational_algorithm",
+        "paper_statement": "摘要称采用 ADMM，并在迭代中求解准定线性系统；正式版逐式算法未取得。",
+        "code_observation": "主循环求解线性系统并更新 x、z、y；仓库文档与代码的投影下标另有明确偏差。",
+        "paper_evidence": [
+          {
+            "evidence_id": "pc2p",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+            "summary": "论文摘要声明 ADMM 和准定线性系统。",
+            "basis": "declared",
+            "source_version": "Version of record"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "pc2c",
+            "location": "src/osqp_api.c:695-724; src/auxil.c:136-227",
+            "summary": "当前求解路径包含线性系统求解及 x、z、y 更新。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "unknown",
+          "scope": "核验 workflow_1 所用 ADMM 更新与 paper_1 正式版算法的逐式对应。",
+          "reason": "高层算法相符，但摘要不足以核验更新公式、松弛和参数细节。",
+          "evidence": [
+            {
+              "evidence_id": "pc2a",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; src/osqp_api.c:695-724",
+              "summary": "论文 ADMM 声明与代码高层循环相符，逐式关系仍缺正文。",
+              "basis": "inferred",
+              "source_version": "Version of record"
+            }
+          ],
+          "pending_checks": [
+            "取得正式版方法正文并逐式比较本快照的线性系统、投影及对偶更新。"
+          ]
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_1",
+        "aspect": "assumption",
+        "paper_statement": "论文研究凸 QP，摘要说明不要求目标矩阵严格正定。",
+        "code_observation": "测试矩阵 P 的行列式为 7 且首个顺序主子式为 4，故为正定矩阵。",
+        "paper_evidence": [
+          {
+            "evidence_id": "pc3p",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+            "summary": "摘要说明方法面向凸 QP，并不要求目标严格正定。",
+            "basis": "declared",
+            "source_version": "Version of record"
+          }
+        ],
+        "code_evidence": [
+          {
+            "evidence_id": "pc3c",
+            "location": "tests/basic_qp/generate_problem.py:5-10",
+            "summary": "由脚本矩阵可静态验证 P 正定，属于论文所述凸 QP 范围。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "pass",
+          "scope": "核验当前测试问题是否满足论文方法的凸性前提。",
+          "reason": "该正定实例满足凸 QP 条件；这不检验论文关于更广问题类的主张。",
+          "evidence": [
+            {
+              "evidence_id": "pc3a",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; tests/basic_qp/generate_problem.py:5-10",
+              "summary": "论文的凸 QP 适用声明与当前正定实例相容。",
+              "basis": "inferred",
+              "source_version": "Version of record"
+            }
+          ],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_1",
+        "aspect": "experiment_setup",
+        "paper_statement": null,
+        "code_observation": "当前 workflow 使用自行定义的单个小型 QP 和测试设置。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "pc4c",
+            "location": "tests/basic_qp/generate_problem.py:5-30; tests/basic_qp/test_basic_qp.cpp:10-27",
+            "summary": "当前实例及设置由测试代码定义。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "判断当前局部测试是否承担与论文某一指定实验设置逐项相同的目标。",
+          "reason": "固定 workflow 仅采用论文方法作为依据，没有选定论文实验或图表；其自定义测试设置没有需逐项配对的论文设置。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "experiment",
+        "component_id": "exp_1",
+        "step_id": "exp_1.step_3",
+        "aspect": "output_definition",
+        "paper_statement": null,
+        "code_observation": "代码输出状态、原始解 x、对偶解 y 和目标值。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "pc5c",
+            "location": "src/auxil.c:613-640; tests/basic_qp/test_basic_qp.cpp:36-54",
+            "summary": "求解器填充并由测试读取四类输出。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "unknown",
+          "scope": "核验当前所用状态、原始和对偶解及目标值定义与论文正式版方法说明的对应。",
+          "reason": "代码字段明确；当前可读的正式版摘要及问题类别不足以定位完整输出定义。",
+          "evidence": [
+            {
+              "evidence_id": "pc5a",
+              "location": "tests/basic_qp/test_basic_qp.cpp:36-54",
+              "summary": "测试读取状态、x、y、obj_val；论文一侧尚缺方法正文。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "取得正式版论文对原始解、对偶变量、目标值和成功状态的定义并对照代码字段。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_2",
+        "aspect": "metric_definition",
+        "paper_statement": null,
+        "code_observation": "本地测试使用 x、y 的无穷范数差及目标值绝对差。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "pc6c",
+            "location": "tests/basic_qp/test_basic_qp.cpp:40-54; tests/osqp_tester.h:11-16",
+            "summary": "局部断言定义误差形式及 TESTS_TOL。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "判断该单实例误差指标是否需对齐论文的某项选定评估指标。",
+          "reason": "当前评估是仓库自定义的功能测试，未选定论文比较指标；其自身指标定义已在 eval_1 审查。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "baseline_definition",
+        "paper_statement": null,
+        "code_observation": "当前测试比较固定参考值，没有跨求解器 baseline。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "pc7c",
+            "location": "tests/basic_qp/test_basic_qp.cpp:36-54",
+            "summary": "测试仅将本求解器输出与预设状态及数值参考值比较。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "判断该局部功能检查是否需要与论文跨求解器 baseline 对齐。",
+          "reason": "固定目标不包含跨求解器性能比较。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_2",
+        "aspect": "ground_truth",
+        "paper_statement": null,
+        "code_observation": "参考 x、y、目标值由测试脚本给出，可按该实例的 KKT 条件静态核算。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "pc8c",
+            "location": "tests/basic_qp/generate_problem.py:5-24",
+            "summary": "脚本参考值对应当前自定义 QP，静态代入符合可行性、驻点和目标值。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "判断当前自定义实例的参考真值是否有选定论文结果需逐项对齐。",
+          "reason": "当前 workflow 没有选定论文的该实例参考结果；本地参考值的适用性已在评估严谨性中审查。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "experiment_setup",
+        "paper_statement": null,
+        "code_observation": "测试使用 polishing=1、scaling=0、warm_starting=0，并筛选当前后端支持的线性系统求解器。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "pc9c",
+            "location": "tests/basic_qp/test_basic_qp.cpp:14-27",
+            "summary": "局部测试设置由快照代码明确指定。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "判断该测试配置是否承担复现论文某项评估设置的目标。",
+          "reason": "当前目标只要求预设 QP 的局部输出检查，没有指定论文实验设置。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": "eval_1.step_2",
+        "aspect": "output_definition",
+        "paper_statement": null,
+        "code_observation": "评估断言状态、x、y 和 obj_val。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "pc10c",
+            "location": "tests/basic_qp/test_basic_qp.cpp:36-54",
+            "summary": "测试的四类输出断言可直接定位。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "unknown",
+          "scope": "核验当前评估的状态、原始解、对偶解和目标值语义与论文正式版的对应关系。",
+          "reason": "本地输出定义明确，但正式版论文相关正文未取得。",
+          "evidence": [
+            {
+              "evidence_id": "pc10a",
+              "location": "tests/basic_qp/test_basic_qp.cpp:36-54",
+              "summary": "代码一侧的评估输出已定位，论文一侧尚待核对。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "取得正式版论文相关输出定义，核对 x、y、目标值及状态语义。"
+          ]
+        }
+      },
+      {
+        "component_kind": "evaluation",
+        "component_id": "eval_1",
+        "step_id": null,
+        "aspect": "reported_result_traceability",
+        "paper_statement": null,
+        "code_observation": "测试脚本写有预期目标值 1.88；这是测试参考值。",
+        "paper_evidence": [],
+        "code_evidence": [
+          {
+            "evidence_id": "pc11c",
+            "location": "tests/basic_qp/generate_problem.py:20-27",
+            "summary": "1.88 是脚本声明的该实例预期目标值。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "assessment": {
+          "status": "not_applicable",
+          "scope": "追溯当前固定目标是否包含论文已报告结果。",
+          "reason": "workflow_1 未选定论文图表或性能数值；脚本中的 1.88 是本地测试参考值。",
+          "evidence": [],
+          "pending_checks": []
+        }
+      }
+    ],
+    "coverage": {
+      "status": "unknown",
+      "scope": "覆盖 exp_1 的五个必查方面与 eval_1 的六个必查方面，并评估各方面在 workflow_1 中的适用性。",
+      "reason": "已逐项定位本地测试与求解路径；正式版方法和输出正文缺失，算法及输出语义的双边核验仍不完整。仓库文档与代码的投影下标偏差已单独记录。",
+      "evidence": [
+        {
+          "evidence_id": "pcc1",
+          "location": "tests/basic_qp/test_basic_qp.cpp:10-54; src/osqp_api.c:695-724",
+          "summary": "当前实验和评估的入口、主要求解步骤及断言均已检查。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "取得 paper_1 正式版方法正文，完成算法公式和输出定义的双边核验。"
+      ]
+    }
+  },
+  "coverage": {
+    "status": "unknown",
+    "scope": "覆盖 paper_1 在固定 workflow_1 中承担的方法依据、一个小型 QP 实验、一个局部评估及其论文—代码关系的静态审查。",
+    "reason": "实验与评估组件、测试参考值及实现路径已定位，并确认一处文档—实现公式下标偏差；正式版论文方法正文未取得，故方法论证和逐式对应尚不完整。上游许可结论仍为 review，本质量分析不改变其适用范围。",
+    "evidence": [
+      {
+        "evidence_id": "cov1",
+        "location": "tests/basic_qp/generate_problem.py:5-30; tests/basic_qp/test_basic_qp.cpp:10-54; docs/solver/index.rst:25-90",
+        "summary": "已定位当前 QP、求解测试、参考值和仓库方法说明。",
+        "basis": "observed",
+        "source_version": null
+      },
+      {
+        "evidence_id": "cov2",
+        "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+        "summary": "正式版可读页面支持高层方法和问题形式，但不足以完成逐式及论证核验。",
+        "basis": "observed",
+        "source_version": "Version of record"
+      }
+    ],
+    "pending_checks": [
+      "取得 paper_1 正式版完整方法正文，核验当前采用的更新公式、假设、论证和输出定义；已尝试的作者托管 PDF 未能读取，不能将其视为正式版正文。",
+      "后续执行阶段运行该测试并保存实际状态与数值输出；本轮的 1.88 仅为脚本参考值。",
+      "调用方需保留上游 license review：workflow_1 默认构建涉及快照外 QDLDL v0.1.8，repo execute 用途尚未由现有许可检查覆盖，正式版论文全文再分发条款仍待核验。"
+    ]
+  }
+}

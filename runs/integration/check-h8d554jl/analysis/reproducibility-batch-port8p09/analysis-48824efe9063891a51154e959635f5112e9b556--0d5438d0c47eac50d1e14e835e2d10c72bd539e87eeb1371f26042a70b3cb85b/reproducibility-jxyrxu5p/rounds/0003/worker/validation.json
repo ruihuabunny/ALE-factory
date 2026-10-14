@@ -1,0 +1,14 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [],
+  "resolved_feedback": {
+    "feedback-0004": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0005": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0006": "This module rechecked the full current plan; the prior diagnostic no longer applies."
+  },
+  "semantic_key": "09e6fd03ba7db603554e5c63c1e11c83f119acae889f420c8004c797d27dc95b",
+  "superseded_results": {
+    "plan-f29feadcbfdb4b5f8cf54b0e4396fc3c:worker:0001": "revise: 修订所选 worker:0001 序列的实验及评分期离线要求，并保留三类数据身份和用途、参考答案隔离等未决义务。对最新全局候选 worker:0002 的 acceptance_timing 诊断，移除 m0 对 c6 的本步验收引用：c6 还需 m1 产出的 a7，仅在 a7 形成后作为 m2 和 m4 的前置条件核验；m0 仍按 c1 验收其来源清单。上游 review 和文档—实现 fail 均保持原状。"
+  }
+}

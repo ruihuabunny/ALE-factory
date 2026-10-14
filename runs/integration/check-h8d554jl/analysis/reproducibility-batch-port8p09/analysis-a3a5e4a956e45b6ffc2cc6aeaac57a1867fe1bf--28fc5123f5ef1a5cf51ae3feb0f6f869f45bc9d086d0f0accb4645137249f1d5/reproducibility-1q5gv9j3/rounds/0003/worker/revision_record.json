@@ -1,0 +1,37 @@
+{
+  "id_namespace": "plan-36230752da5349578d1a8db434ecb8bc:worker:0003:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0003/worker/request.json",
+    "sha256": "fde401f659bd5bbeb130cbc56c25ef4c2e90d7ec6bc072a7b187bce7807ec072"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0003/worker/output.json",
+    "sha256": "486a961991b7b910facaeaef72265e183841b4f120c5372924b464159f4ef67e"
+  },
+  "revision_of_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0002",
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+    "plan_id": "plan-36230752da5349578d1a8db434ecb8bc",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "以同范围 worker:0002 完整候选为修订底稿，保留其合法 ID、240 实例、双方 600 秒、基线修复、状态接口、配对记录和离线 Figure 5/6。针对该版唯一的 repair_action 诊断，将 m3 明确为 repair，增加含 CDN 的原始报告源码 a1 输入，并规定产出新离线代码 a13 与报告 a14 后由 c9 断网验收；i12 仍 open。m2b 的解阻依赖及启动前 c0/c1/c2/c3/c5/c6 检查保持不变。数据、许可、资源、FJ、原图表、评分及隔离义务仍 open；worker:0002 的 rejected、上游 reject 和 license review 均未改写。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0003/worker/validation.json",
+    "sha256": "9c96cd8160add49b06d8b0eb26ce9eb171f5a4b8334bfb8cc18a8ed2ad1d5514"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0003"
+}

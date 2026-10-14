@@ -1,0 +1,37 @@
+{
+  "id_namespace": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0002:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0002/worker/request.json",
+    "sha256": "10f6fa8bdc61b8178f4a7b0b62bd8bd545616886619ac9bd5bf5717705fe4a15"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0002/worker/output.json",
+    "sha256": "53c96640fcf37e22421b0d453132c9833bb50bfeb78bc7cc36c18b5a43479e94"
+  },
+  "revision_of_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0001",
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+    "plan_id": "plan-bcccafe6ed754327ab85ab7edd4c880f",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "以 worker:0001 的五步候选为底稿修订。协议输入限于起点已有的源码和论文；未提供的 MPS 与 Xpress 环境改由 m_contract 产出并核验，m_verify、m_execute 和 m_audit 引用其真实生产者。事件 oracle 不再提前引用完整运行记录；c_repeat、c_records、c_summary 的局部验收不再依赖后续审计。Xpress 许可在准备阶段配置，实验及条件性评分均须证明离线免登录；隔离问题交 task_packaging。方法身份仍需 workflow 决定，其余材料和执行问题保持 open。无固定草稿序列或 eligible 旧候选需退休、处置。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0002/worker/validation.json",
+    "sha256": "275c1feabd618dd5a6966d1cce0f665b2e70c55f6fba3f0486c90a0ceacb037f"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0002"
+}

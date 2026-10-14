@@ -1,0 +1,13 @@
+{
+  "decision": "stop",
+  "reason": "Router selected stop: 当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。",
+  "no_progress": 0,
+  "repeated_attempts": 0,
+  "progress_keys": [],
+  "previous_request_key": null,
+  "ledger_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00010-budget.json",
+    "sha256": "4feded12da190350b67e36e275cdc7f65bba421062e4112e59fe0814486bcc79"
+  },
+  "complete_attempt_ids": []
+}

@@ -1,0 +1,7 @@
+CMakeFiles/osqp_demo.dir/examples/problems/primalc1.c.o: \
+ /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/examples/problems/primalc1.c \
+ /usr/include/stdc-predef.h \
+ /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/examples/problems/primalc1.h \
+ /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/include/public/osqp_api_types.h \
+ /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/include/public/osqp_api_constants.h \
+ /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/.ale-env-build/build/include/public/osqp_configure.h

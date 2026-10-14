@@ -1,0 +1,100 @@
+{
+  "status": "blocked",
+  "stop_reason": "Router selected stop: 虽有剩余预算且循环允许继续，固定计划仍标记阻止执行；source 仓库没有保留的环境构建结果，当前环境未确认。本次授权为只读且无可写目录，无法分发执行或修复 worker。须由相应阶段处理规划阻塞、核实环境和写入授权，并保留许可、论文正文及其他未闭合判据。",
+  "stage_input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/stage_input.json",
+    "sha256": "15598bc8c1d23a5e7a4010017b171c1309a388b3aeb39749c69a70a82eee0e6e"
+  },
+  "registry_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/registry/revisions/00000003.json",
+    "sha256": "d5d0cc6de60c5aae59324938be66ed2f48f8b3c68254741bb2460a9aff6c0f74"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/finalise/result.json",
+    "sha256": "b972a701435e9b2441ca8618c6197dd664a430d9a9a6e10cb647d2147817be38"
+  },
+  "materials_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00015-materials.json",
+    "sha256": "c93c524aa2ed94db8b71c98ed9573aa15805faa5adbf354ca3dd9e4ed6a6d200"
+  },
+  "finalisation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/finalise/record.json",
+    "sha256": "c1e7438ff6911631c65176b300142701c79ca412d145cd32029362bde13dd5fb"
+  },
+  "events": [
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00001-materials.json",
+      "sha256": "c93c524aa2ed94db8b71c98ed9573aa15805faa5adbf354ca3dd9e4ed6a6d200"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/creation/run.json",
+      "sha256": "0028229727f66524bd6436483ec1891920c8160f8f0a5a32df7b2ec7f0cd0f4f"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/environment/run.json",
+      "sha256": "2aa9e51c766e53938686cd683ccfe99864369241a815105b807342f442b3708c"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00002-materials.json",
+      "sha256": "c93c524aa2ed94db8b71c98ed9573aa15805faa5adbf354ca3dd9e4ed6a6d200"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00003-environment-handoff.json",
+      "sha256": "b43a6c81bbbc6099c8c74655f7ff4c9c06c9f2dcf0075b78297f0ee80870ae01"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00004-budget.json",
+      "sha256": "2a1eda1539562e4095a6894dc9dd7d4b2e0bc386837c577e7af7abf0f4101590"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00005-control.json",
+      "sha256": "e963c8660a9a02ec515dab7685d30e62a40e557c92a2a827b08be78dad817e94"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00006-history.json",
+      "sha256": "91f75f960d59d4e16f5ed85bfc51783e8b25770caa6773e93bab5345a0bb7354"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00007-routing-input.json",
+      "sha256": "785ed45db62cbf7b984cabceb97d3cbb201d870e310e5b0b56af470616ac4209"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00008-route-call.json",
+      "sha256": "22a2e7f8a33f167ac1462399d8eaab2b05053e1e59139f1dc99938466e79d2dc"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00009-routing-result.json",
+      "sha256": "e9519de3c0ec255e2c9272ad90ed65985b1631e778f1d19a3235d6c1221985db"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00010-budget.json",
+      "sha256": "6e92ba9d565ed31596355af89e31f0d51a7748c807bef10ee6334645319f69e8"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00011-control.json",
+      "sha256": "49db107ab714ed6e95f3a07f07ccda2a3061800e438fb2863b156e39cc330843"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00012-history.json",
+      "sha256": "45e8226028717d9f8333a50f5084b2391968192570c16ba1c81eddfe2012edf3"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00013-execution-index.json",
+      "sha256": "bcf12abee6323b101273c0fc540670753540c58c8eb614c45bd7823df12cc185"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00014-terminal.json",
+      "sha256": "69f3314af9debaab6c7fb8e0a6c5ecc417649cf2ff96aa65de4f67403802304d"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/finalise/record.json",
+      "sha256": "c1e7438ff6911631c65176b300142701c79ca412d145cd32029362bde13dd5fb"
+    },
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/events/00015-materials.json",
+      "sha256": "c93c524aa2ed94db8b71c98ed9573aa15805faa5adbf354ca3dd9e4ed6a6d200"
+    }
+  ],
+  "elapsed_s": 1369.8815603229996,
+  "finished_at": "2026-10-12T10:01:27.368769+00:00"
+}

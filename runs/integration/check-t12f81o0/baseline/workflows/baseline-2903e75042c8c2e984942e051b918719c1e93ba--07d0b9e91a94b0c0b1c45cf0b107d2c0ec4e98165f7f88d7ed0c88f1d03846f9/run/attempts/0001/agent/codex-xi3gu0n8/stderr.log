@@ -1,0 +1,25 @@
+2026-10-12T15:49:52.180140Z ERROR codex_core::tools::router: error=apply_patch verification failed: Failed to find expected lines in /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-2903e75042c8c2e984942e051b918719/repos/source/examples/osqp_demo.c:
+                              settings = & name ## _settings;            \
+                              settings->verbose = 1;
+
+int main(int argc, char *argv[]) {
+
+  /* Problem data for a simple problem */
+  OSQPFloat P_x[3] = { 4.0, 1.0, 2.0, };
+  OSQPInt   P_nnz  = 3;
+  OSQPInt   P_i[3] = { 0, 0, 1, };
+  OSQPInt   P_p[3] = { 0, 1, 3, };
+  OSQPFloat q[2]   = { 1.0, 1.0, };
+  OSQPFloat A_x[4] = { 1.0, 1.0, 1.0, 1.0, };
+  OSQPInt   A_nnz  = 4;
+  OSQPInt   A_i[4] = { 0, 1, 0, 2, };
+  OSQPFloat l[3]   = { 1.0, 0.0, 0.0, };
+  OSQPFloat u[3]   = { 1.0, 0.7, 0.7, };
+  OSQPInt   n = 2;
+  OSQPInt   m = 3;
+
+  /* Exitflag */
+  OSQPInt exitflag;
+  OSQPInt dynamic_matrices = 0;
+  OSQPInt dynamic_settings = 0;
+2026-10-12T15:51:24.225937Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"`/bin/bash -lc 'scratch=$(mktemp -d /tmp/osqp-static-XXXXXX)\\nprintf '\\\"'#ifndef OSQP_CONFIGURE_H\\\\\\\\n#define OSQP_CONFIGURE_H\\\\\\\\n#endif\\\\\\\\n' > \\\\\\\"\\\"'$scratch/osqp_configure.h\\\"\\nprintf '\\\"'#ifndef OSQP_EXPORT_DEFINE_H\\\\\\\\n#define OSQP_EXPORT_DEFINE_H\\\\\\\\n#define OSQP_API\\\\\\\\n#endif\\\\\\\\n' > \\\\\\\"\\\"'$scratch/osqp_export_define.h\\\"\\ngcc -s…174 chars truncated…ntax-only -DOSQP_USE_FLOAT -DOSQP_USE_LONG -I \\\"$scratch\\\" -I include/public -I examples examples/osqp_demo.c\\nresult_float_long=$?\\nprintf '\\\"'syntax_double_exit=%s syntax_float_long_exit=%s\\\\\\\\n' \\\\\\\"\\\"'$result_double\\\" \\\"$result_float_long\\\"\\nrm -rf \\\"$scratch\\\"\\ntest \\\"$result_double\\\" -eq 0 && test \\\"$result_float_long\\\" -eq 0'` rejected: rm -f style commands are not permitted. Use a safer approach\")" }

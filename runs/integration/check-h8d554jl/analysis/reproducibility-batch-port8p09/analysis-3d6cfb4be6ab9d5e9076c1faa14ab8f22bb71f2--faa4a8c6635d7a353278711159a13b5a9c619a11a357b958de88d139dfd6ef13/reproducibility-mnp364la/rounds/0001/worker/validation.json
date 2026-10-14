@@ -1,0 +1,69 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "missing_source",
+        "path": "plan.artifacts[4]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.artifacts[4]: Provided artifact has no source locator."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "oracle_gap",
+        "path": "plan.oracles[1]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.oracles[1]: Unconfirmed/proposed oracle needs a tracked issue or a planned construction artifact."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_2' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_3' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_4' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[7]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[7]: In-plan actions need a resolving milestone; use handoff for another stage."
+    }
+  ],
+  "resolved_feedback": {},
+  "semantic_key": "216677d8f29762780e5621289cf6bdea24d523052721d0ae69230b5eb82702d2",
+  "superseded_results": {}
+}

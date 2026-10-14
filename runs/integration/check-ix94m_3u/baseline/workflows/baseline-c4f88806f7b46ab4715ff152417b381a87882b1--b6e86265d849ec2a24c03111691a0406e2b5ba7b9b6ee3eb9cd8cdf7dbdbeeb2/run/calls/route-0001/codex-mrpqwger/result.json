@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.3",
+  "stage_input_id": "baseline-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb",
+  "reproduction_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb",
+  "request_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:route:1",
+  "context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+    "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+  },
+  "history_context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/events/00006-history.json",
+    "sha256": "d22d60cac9e340050455db18b372f392266c099ee9853c3977c4c85e5cecd352"
+  },
+  "action": "stop",
+  "sequence_ids": [],
+  "milestone_refs": [],
+  "work_ids": [],
+  "instructions": [],
+  "expected_progress": null,
+  "reason": "当前调用无可写授权；固定规划仍有 blocks_execution 的未闭合事项。source 仓库虽已绑定整体状态，但环境未捕获，CMake、固定 QDLDL、正式版正文、基准提交及三类数据仍缺失，m_sources 的 c_sources 无法验收，后续步骤不能启动。收尾授权及 finalise 可用预算也未明确；交由 stage 记录这些缺口并确定最终结果。",
+  "stop_reason": "blocked"
+}

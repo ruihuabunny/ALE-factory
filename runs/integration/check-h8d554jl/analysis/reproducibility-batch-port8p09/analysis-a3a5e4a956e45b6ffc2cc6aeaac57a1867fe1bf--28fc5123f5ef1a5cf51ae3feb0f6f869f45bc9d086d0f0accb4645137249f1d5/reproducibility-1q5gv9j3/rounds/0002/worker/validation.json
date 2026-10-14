@@ -1,0 +1,19 @@
+{
+  "accepted": false,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "repair_action",
+        "path": "plan.issue_resolutions[12]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[12]: A repair issue needs a repair-kind resolving milestone."
+    }
+  ],
+  "resolved_feedback": {},
+  "semantic_key": null,
+  "superseded_results": {}
+}

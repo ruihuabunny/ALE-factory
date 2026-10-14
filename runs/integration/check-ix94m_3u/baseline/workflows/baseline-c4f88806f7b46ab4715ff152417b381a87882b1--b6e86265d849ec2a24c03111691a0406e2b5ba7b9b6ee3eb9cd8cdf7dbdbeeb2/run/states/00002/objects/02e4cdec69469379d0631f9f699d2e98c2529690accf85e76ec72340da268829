@@ -1,0 +1,47 @@
+{
+  "scope": "partial repo-local build environment, no OSQP binary built",
+  "repo_path": "repos/source",
+  "environment_ref": "repos/source/.venv",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "architecture": "x86_64",
+  "base_python": "/usr/bin/python3 3.12.3",
+  "venv_python": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-c4f88806f7b46ab4715ff152417b381a/repos/source/.venv/bin/python",
+  "venv_include_system_site_packages": false,
+  "installed_python_packages": [
+    {
+      "name": "pip",
+      "version": "24.0"
+    }
+  ],
+  "system_tools": {
+    "gcc": "13.3.0",
+    "cmake": "unavailable"
+  },
+  "source_head": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "selected_backend": "builtin intended, not configured",
+  "declared_external_dependency": "QDLDL v0.1.8 via FetchContent; contents unavailable",
+  "start_configuration": {
+    "cwd": "repos/source",
+    "cpu_only": true,
+    "pythonpath_inherited": false,
+    "pythonhome_inherited": false
+  },
+  "capture_scope": [
+    "venv identity",
+    "pip list",
+    "GCC version",
+    "missing CMake",
+    "local Git ignore checks"
+  ],
+  "capture_gaps": [
+    "venv installed files excluded from this manifest",
+    "no CMake or QDLDL installed",
+    "no C OSQP executable",
+    "no stage-assigned environment_id",
+    "no fixed output workspace state"
+  ],
+  "source_refs": [
+    ".ale-env-build/commands.jsonl",
+    ".ale-env-build/venv_gitignore.patch"
+  ]
+}

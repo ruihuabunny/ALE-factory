@@ -1,0 +1,11 @@
+{
+  "attempt_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:2",
+  "input_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:2:input",
+  "attempt_index": 2,
+  "input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0002/input.json",
+    "sha256": "7fbb4d288e8f5843458fae1f26c66ce63f7b9b2da3b22f196411c9dc9d92f54f"
+  },
+  "request_pointer": "/worker_request",
+  "action": "repair_sequence"
+}

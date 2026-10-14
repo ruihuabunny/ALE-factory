@@ -1,0 +1,53 @@
+{
+  "id_namespace": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0003:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0003/worker/request.json",
+    "sha256": "4b22c5c8eefd4d73088cdef4b5d1d47c9012f21280b74655ef74906d0538daf2"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0003/worker/output.json",
+    "sha256": "ddde795ccea65e2d1bb4820a1c1bcebf5b9437d771d1a43dcb7c3955a4d790dd"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+    "plan_id": "plan-2b8e1bde450949e5a91f7342799b9929",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": []
+  },
+  "summary": "采用 worker:0002 的完整四步序列，并修订方法边界为固定快照观察；唯一序列构成单一必需组。运行器、逐实例记录和首次已验证解报告保持同序列依赖。许可 review、数据与 Xpress、停止窗口、真实事件关联、预算、评分及隔离均保持未结；论文式 (8) 差异如实保留。",
+  "validation_issues": [
+    {
+      "blocks_planning": true,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": true,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+    }
+  ],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-ib46wnij/rounds/0003/worker/validation.json",
+    "sha256": "a0439ba47dd5ab7b5c577d1c3f26d5998979a6c0d2aef852aff9f5cb6da6e3a8"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-2b8e1bde450949e5a91f7342799b9929:worker:0003"
+}

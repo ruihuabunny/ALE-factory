@@ -1,0 +1,226 @@
+[
+  {
+    "schema_version": "0.1",
+    "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+    "upstream_triage": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/job-0001/quality-suitability-t58_f6xc/triage_report.json",
+      "sha256": "5bb48b582a1420f9a125fae493380a326d0449fe71a14f35012e18d595602761",
+      "report_id": "triage-da58eae0f8514e8abb24943cae426cb9",
+      "decision": "review"
+    },
+    "source_id": "github:69313892",
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+    "scope": {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0001",
+      "workflow_id": "workflow_1",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [],
+      "description": "在预设的小型凸二次规划上检查 OSQP 的求解状态、原始和对偶解及目标值。"
+    },
+    "selected_source_sequence_ids": [
+      "seq_1"
+    ],
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    },
+    "budget_profile": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/planning_budget.json",
+      "sha256": "a84bc3c7a906a3a21bc4a498efc96a32d31e27de89e7cfc4e6a1f00e022c7348"
+    },
+    "analysis_instructions": []
+  },
+  {
+    "schema_version": "0.1",
+    "input_id": "analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca518a81af8d3ec423ed88b25ac",
+    "upstream_triage": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/job-0002/quality-suitability-2lkz9zdz/triage_report.json",
+      "sha256": "d942990f4a4f631af797df106d93a80e2951ff7667df3f5fa65dba3975cb7b1a",
+      "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+      "decision": "review"
+    },
+    "source_id": "github:69313892",
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+    "scope": {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0002",
+      "workflow_id": "workflow_2",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [
+        "data_1"
+      ],
+      "description": "用 OSQP 示例程序求解仓库内嵌的命名凸二次规划实例，观察求解状态和数值输出。"
+    },
+    "selected_source_sequence_ids": [
+      "seq_1"
+    ],
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    },
+    "budget_profile": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/planning_budget.json",
+      "sha256": "a84bc3c7a906a3a21bc4a498efc96a32d31e27de89e7cfc4e6a1f00e022c7348"
+    },
+    "analysis_instructions": []
+  },
+  {
+    "schema_version": "0.1",
+    "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+    "upstream_triage": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/job-0003/quality-suitability-i6cuv0cq/triage_report.json",
+      "sha256": "743116f7cfc64081a53481d07a21344e7fd6b0eeb92008e9fd21a4cd9660a6e1",
+      "report_id": "triage-0b217f75755448368b5d44d87cabd8bd",
+      "decision": "review"
+    },
+    "source_id": "github:69313892",
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+    "scope": {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0003",
+      "workflow_id": "workflow_3",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [],
+      "description": "论文报告 OSQP 与其他求解器在多类二次规划上的性能比较；本快照的 README 将基准材料指向独立仓库。"
+    },
+    "selected_source_sequence_ids": [
+      "seq_1"
+    ],
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    },
+    "budget_profile": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/planning_budget.json",
+      "sha256": "a84bc3c7a906a3a21bc4a498efc96a32d31e27de89e7cfc4e6a1f00e022c7348"
+    },
+    "analysis_instructions": []
+  },
+  {
+    "schema_version": "0.1",
+    "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+    "upstream_triage": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/job-0004/quality-suitability-mf952g3f/triage_report.json",
+      "sha256": "1045861bba47d80a272a4e70e3c594d65060c96ba7b310e157c2c84a6eaeb174",
+      "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+      "decision": "review"
+    },
+    "source_id": "github:550769665",
+    "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+    "scope": {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0004",
+      "workflow_id": "workflow_1",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [
+        "data_1"
+      ],
+      "description": "在 MPS 混合整数问题上运行 FJ 启发式，考察是否找到可行解及首次找到解的时间。"
+    },
+    "selected_source_sequence_ids": [
+      "seq_1"
+    ],
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    },
+    "budget_profile": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/planning_budget.json",
+      "sha256": "a84bc3c7a906a3a21bc4a498efc96a32d31e27de89e7cfc4e6a1f00e022c7348"
+    },
+    "analysis_instructions": []
+  },
+  {
+    "schema_version": "0.1",
+    "input_id": "analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f286dfb094e605896ac1358a9fd",
+    "upstream_triage": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/job-0005/quality-suitability-sz_d4air/triage_report.json",
+      "sha256": "9a1a2c685439a1b81da8750a37d850e1278dbd02c1e160489f19a52f66cf9c1e",
+      "report_id": "triage-6954944a9d994b54a1d64c0c370427e8",
+      "decision": "review"
+    },
+    "source_id": "github:550769665",
+    "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+    "scope": {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0005",
+      "workflow_id": "workflow_2",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [
+        "data_1"
+      ],
+      "description": "在 240 个 MIPLIB 2017 基准实例上，以 60 秒时限比较 Xpress 基线与集成 FJ 的 Xpress，并汇总首次可行解时间。"
+    },
+    "selected_source_sequence_ids": [
+      "seq_1"
+    ],
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    },
+    "budget_profile": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/planning_budget.json",
+      "sha256": "a84bc3c7a906a3a21bc4a498efc96a32d31e27de89e7cfc4e6a1f00e022c7348"
+    },
+    "analysis_instructions": []
+  },
+  {
+    "schema_version": "0.1",
+    "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+    "upstream_triage": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/job-0006/quality-suitability-a7zukit8/triage_report.json",
+      "sha256": "d195967671e26e1ce11218e25cb61477e7f0f7278978355f1ef9f0c25f03817f",
+      "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+      "decision": "reject"
+    },
+    "source_id": "github:550769665",
+    "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+    "scope": {
+      "scope_id": "quality-suitability-batch-ar1g92_3-0006",
+      "workflow_id": "workflow_3",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "dataset_ids": [
+        "data_1"
+      ],
+      "description": "以 600 秒时限比较 Xpress 基线与集成 FJ 版本证明最优性的时间；当前快照的基线时限实现与此目标冲突。"
+    },
+    "selected_source_sequence_ids": [
+      "seq_1"
+    ],
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    },
+    "budget_profile": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/planning_budget.json",
+      "sha256": "a84bc3c7a906a3a21bc4a498efc96a32d31e27de89e7cfc4e6a1f00e022c7348"
+    },
+    "analysis_instructions": []
+  }
+]

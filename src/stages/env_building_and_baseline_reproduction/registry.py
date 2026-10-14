@@ -39,7 +39,7 @@ import json
 import os
 from pathlib import Path
 import re
-from typing import Any
+from typing import Any, cast
 
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
@@ -59,7 +59,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.result_sema
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     read_verified, validate_directory_manifest, validate_environment_catalog,
-    validate_manifest_references, validate_workspace_state,
+    validate_manifest_references, validate_workspace_state, validate_saved_attempt_result,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import validate_workspace
 from .stage_records import local_reader, record_lock, require_separate, write_bytes
@@ -582,12 +582,7 @@ def register_attempt_end(
     if actual.contract_status == "valid":
         if candidate is None or actual.validation_ref is None:
             raise ValueError("A valid record requires a parseable result and a saved validation report.")
-        for key in ("attempt_index", "attempt_id", "input_id", "stage_input_id", "reproduction_id",
-                    "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref"):
-            if getattr(actual, key) != getattr(candidate, key):
-                raise ValueError(f"Validated candidate differs from runtime record: {key}.")
-        if candidate.workspace != owner:
-            raise ValueError("Validated candidate differs from registered workspace.")
+        validate_saved_attempt_result(candidate, actual, workspace=owner, read_document=reader)
     value = json_value(actual)
     states = []
     for state in (actual.input_state_ref, actual.output_state_ref):
@@ -622,7 +617,7 @@ def register_attempt_end(
             raise RegistryConflictError("No saved request for this validated result.")
         start = _document(snapshot["starts"][actual.attempt_index - 1], reader)
         request = resolve_pointer(_document(actual.input_ref, reader), start["request_pointer"], "request_pointer")
-        validate_attempt_context(candidate, context, stage_input_id=actual.stage_input_id,
+        validate_attempt_context(cast(BaselineReproductionAttemptResult, candidate), context, stage_input_id=actual.stage_input_id,
             reproduction_id=actual.reproduction_id, context_ref=DocumentRef.model_validate(fixed["context_ref"]),
             env_build_ref=DocumentRef.model_validate(fixed["env_build_ref"]), sequence_ids=request["sequence_ids"],
             reference_criteria_refs=fixed["reference_criteria_refs"])

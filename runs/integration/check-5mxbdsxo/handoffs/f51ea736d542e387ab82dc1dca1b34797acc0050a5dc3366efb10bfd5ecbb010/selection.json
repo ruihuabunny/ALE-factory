@@ -1,0 +1,98 @@
+{
+  "stage_input_id": "baseline-f51ea736d542e387ab82dc1dca1b34797acc0050a5dc3366efb10bfd5ecbb010",
+  "reproduction_id": "reproduction-f51ea736d542e387ab82dc1dca1b34797acc0050a5dc3366efb10bfd5ecbb010",
+  "workspace_id": "manual-f51ea736d542e387ab82dc1dca1b3479",
+  "workflow": {
+    "workflow_id": "workflow_2",
+    "definition_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/f51ea736d542e387ab82dc1dca1b34797acc0050a5dc3366efb10bfd5ecbb010/workflow.json",
+      "sha256": "d0a413f8f60a4e4dc865579dbb19ef8428c6f6b891a9009c28c15c25a677a512"
+    },
+    "paper_ids": [
+      "paper_1"
+    ]
+  },
+  "repositories": [
+    {
+      "source_id": "github:69313892",
+      "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+      "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+      "repo_id": "source",
+      "repo_path": "repos/source",
+      "paper_ids": [
+        "paper_1"
+      ]
+    }
+  ],
+  "sequence_repository_bindings": [
+    {
+      "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+      "repositories": [
+        {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        }
+      ]
+    }
+  ],
+  "sequence_ids": [
+    "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s"
+  ],
+  "reference_criteria_refs": {
+    "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s": [
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_license",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_offline",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_records",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_kkt",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_audit",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_lineage",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_budget",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_dataset",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_doc",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_paper",
+      "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:c_isolation"
+    ]
+  },
+  "verification_requirements": {
+    "source": [
+      {
+        "requirement_id": "source-1-runtime",
+        "kind": "runtime",
+        "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+        "requirement_ids": [],
+        "allow_not_applicable": false
+      },
+      {
+        "requirement_id": "source-1-dependency",
+        "kind": "dependency",
+        "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+        "requirement_ids": [],
+        "allow_not_applicable": true
+      },
+      {
+        "requirement_id": "source-1-entrypoint",
+        "kind": "entrypoint",
+        "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+        "requirement_ids": [],
+        "allow_not_applicable": false
+      },
+      {
+        "requirement_id": "source-1-smoke_test",
+        "kind": "smoke_test",
+        "sequence_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new:s",
+        "requirement_ids": [],
+        "allow_not_applicable": false
+      }
+    ]
+  },
+  "source_report_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/reproducibility_report.json",
+    "sha256": "e87169aff6f39bf3c4bfb49fe6a66bb50b3e5b1fd71d8068049d9752c2dbdaca"
+  }
+}

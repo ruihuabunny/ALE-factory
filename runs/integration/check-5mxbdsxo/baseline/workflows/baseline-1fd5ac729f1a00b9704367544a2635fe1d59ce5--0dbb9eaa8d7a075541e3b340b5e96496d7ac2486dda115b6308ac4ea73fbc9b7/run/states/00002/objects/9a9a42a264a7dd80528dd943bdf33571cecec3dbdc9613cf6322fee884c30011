@@ -1,0 +1,6 @@
+#include <stdio.h>
+
+int main(void) {
+    puts("CPU C compiler smoke passed");
+    return 0;
+}

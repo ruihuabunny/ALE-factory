@@ -1,0 +1,179 @@
+[
+  {
+    "id_namespace": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0001/worker/request.json",
+      "sha256": "2ea6ce91406c373867ef6f0e0e5cf102dbd693152a26e61bf2b540a3be54e78f"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0001/worker/output.json",
+      "sha256": "dbc0a550bdf084ee4550830e71adef232d84897ed5213086f97b9dd1743fe077"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca518a81af8d3ec423ed88b25ac",
+      "plan_id": "plan-96195d7f43454ff8a361baa11b5dd3e4",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "以 seq_1 的两项相依工作为核心，增加离线构建准备步骤；六例范围和采集代码、六例记录、审查代码、审查报告四项必要交付物均保留。正式论文缺失、数据来源、文档与实现差异及执行和评分证据继续开放；可选 JSON Lines 变体交由 workflow 统筹。",
+    "validation_issues": [
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "source_identity",
+          "path": "followups[2].source_object_refs",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "followups[2].source_object_refs: A source object's existing typed ID must not be replaced with null."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_resolution_plan",
+          "path": "plan.issue_resolutions[2]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[2]: In-plan actions need a resolving milestone; use handoff for another stage."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_resolution_plan",
+          "path": "plan.issue_resolutions[3]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[3]: In-plan actions need a resolving milestone; use handoff for another stage."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "self_handoff",
+          "path": "plan.issue_resolutions[5]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[5]: Unresolved handoff to this same stage is not complete."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_resolution_plan",
+          "path": "plan.issue_resolutions[6]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[6]: In-plan actions need a resolving milestone; use handoff for another stage."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_resolution_plan",
+          "path": "plan.issue_resolutions[7]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[7]: In-plan actions need a resolving milestone; use handoff for another stage."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_resolution_plan",
+          "path": "plan.issue_resolutions[8]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[8]: In-plan actions need a resolving milestone; use handoff for another stage."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0001/worker/validation.json",
+      "sha256": "cae4ef122871a148b764ae9919356a1371ef63291c6cd1eeb09d21edbdf88d08"
+    },
+    "validation_status": "rejected",
+    "worker_request_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001"
+  },
+  {
+    "id_namespace": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0002:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0002/worker/request.json",
+      "sha256": "9d3f067af28317e11f6513fe144bbe9df765da65b4647f9898c93532ebcccb4d"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0002/worker/output.json",
+      "sha256": "15ec10c57d629b4be784a66c3700659633770e9322b049d2d7e11e7c805ec49f"
+    },
+    "revision_of_request_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0001",
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca518a81af8d3ec423ed88b25ac",
+      "plan_id": "plan-96195d7f43454ff8a361baa11b5dd3e4",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "以 worker:0001 的兼容候选为底稿，保留六例与三步依赖图及四项必要产物；修正上游验证序列身份，并将需实测、评分构建、打包隔离或补充外部材料的问题交给实际责任阶段。论文、数据来源、文档冲突、许可、QDLDL、资源和评分义务仍开放。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0002/worker/validation.json",
+      "sha256": "cc072f0d53455bd928c27c9faa0e1f7fa0bd420d4e73ded07998ba41599d1b9b"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0002"
+  },
+  {
+    "id_namespace": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0003:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0003/worker/request.json",
+      "sha256": "c940073d2ca28d1db4365448f2b2f06c856eeaaa2f79f6117a1a1bdac91ab1a3"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0003/worker/output.json",
+      "sha256": "1adba0dbf9a3b08e25db232fddfb773205e7698b5119f4b1c28c21035580ae9d"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca518a81af8d3ec423ed88b25ac",
+      "plan_id": "plan-96195d7f43454ff8a361baa11b5dd3e4",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "归并 worker:0002 的单条完整序列，保留六例、prep→m1→m2 及四项必要产物；单序列 all 组覆盖固定 workflow。将数学 oracle 的独立性改为待确认，QDLDL 仍是未取得的外部输入。上游 review、文档与实现不一致的 fail，以及论文、数据、许可、离线构建、资源、评分和隔离问题继续开放。JSON Lines 是可选 interface_contract 探针；因 variants_required=false 且本轮无已校准的格式、精度与评分证据，未纳入必需计划或另设备选序列。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0003/worker/validation.json",
+      "sha256": "32d2c265afca5677a4df596efbc6a51dd5601aa855f7a1a9c05e2aa298106e23"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0003"
+  }
+]

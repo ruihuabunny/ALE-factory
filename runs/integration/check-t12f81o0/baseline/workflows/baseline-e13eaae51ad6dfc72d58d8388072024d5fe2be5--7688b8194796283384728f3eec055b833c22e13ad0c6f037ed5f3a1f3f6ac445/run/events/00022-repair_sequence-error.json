@@ -1,0 +1,8 @@
+{
+  "chain": [
+    {
+      "type": "CodexRunCancelled",
+      "message": "Codex run cancelled by caller"
+    }
+  ]
+}

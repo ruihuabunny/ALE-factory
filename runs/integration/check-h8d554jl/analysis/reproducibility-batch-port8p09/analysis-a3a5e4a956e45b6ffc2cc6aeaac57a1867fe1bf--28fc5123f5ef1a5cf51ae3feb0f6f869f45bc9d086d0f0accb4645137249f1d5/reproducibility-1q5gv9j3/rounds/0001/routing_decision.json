@@ -1,0 +1,29 @@
+{
+  "action": "plan_sequence",
+  "base_milestone_ids": [],
+  "base_plan_ref": null,
+  "base_sequence_ids": [],
+  "expected_progress": "形成覆盖基线修复、配对记录和 Figure 5/6 评估的完整序列，明确产物依赖、独立验收及缺失材料的前置门槛和关闭证据。",
+  "feedback_ids": [],
+  "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+  "instructions": [
+    "以固定上游 seq_1 为依据，规划 m1→m2→m3 的完整依赖、产物接口和端到端验收。保留上游 reject 的事实：当前基线将传入的 600 秒覆写为约 60 秒；先规划该缺陷的修复与时限核验，再允许其记录进入比较。",
+    "规定双方使用同一批 240 个 MIPLIB 2017 实例和共同的 600 秒预算；逐实例保存经求解器状态支持的最优性判定、有效证明时间、未完成或失败原因。TO 不得由普通终止时间或上下界字符串推断。规划 Figure 5/6 的聚合、单侧完成处理及离线报告验收，并保留集成版本额外使用两个 FJ 线程的解释条件。",
+    "明确 data_1 版本与清单、论文及实验代码版本、Xpress 版本和离线许可、完整 FJ 算法对照、原始图表记录、真实记录核验、资源与评分可行性的责任、前置条件和关闭证据。纸本 PDF 的哈希匹配仅证明本地文件一致，仍需核验正文身份与版本；保留上游许可 review。",
+    "将 8 核、16 GiB、20 GiB，以及准备 1800 秒、实验 14400 秒、评分 300 秒分别纳入有界调度和验收安排；未知资源或许可条件应成为显式前置门槛，不得缩减固定实例范围或放宽验收。遵守仅 CPU、仅代码、运行期无登录及无实时服务的约束，并规划离线报告与隐藏评分材料的隔离。"
+  ],
+  "reason": "尚无草稿或局部结果；固定上游 seq_1 已给出可定位的三步骨架，适合首次形成完整序列，并承接 reject 所指的基线时限冲突及其后续验收义务。",
+  "request_id": "plan-36230752da5349578d1a8db434ecb8bc:router:0001",
+  "schema_version": "0.1",
+  "selected_result_request_ids": [],
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "source_sequence_refs": [
+    {
+      "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "stop_reason": null,
+  "writable_objects": []
+}

@@ -1,0 +1,13 @@
+{
+  "decision": "stop",
+  "reason": "Router selected stop: 当前调用仅有只读权限，未授权写入 source 仓库或共享路径。固定计划仍有 blocks_execution 的未闭合事项，许可决定仍为 review；环境构建超时，source 仓库没有保留的构建结果，当前环境为 null。现有授权和材料不足以分发 prep 或后续执行；stage 应保留这些缺口及未满足判据。",
+  "no_progress": 0,
+  "repeated_attempts": 0,
+  "progress_keys": [],
+  "previous_request_key": null,
+  "ledger_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-1c30d8340b160a3a94ededa2bbfa493187dac74--830a02247d3138e9adfc0375a1b2a68fea9f351d40ab27b3df3f31a9dfc9f96a/run/events/00010-budget.json",
+    "sha256": "173a53fb6e34eb99f8b1d3c2cf4c3968a376b3dc3d6c3eb1ac6022612a0e6b7e"
+  },
+  "complete_attempt_ids": []
+}

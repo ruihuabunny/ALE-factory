@@ -214,7 +214,8 @@ def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryMa
                             repo_id: str, repo_path: str) -> dict:
     """Compare represented repo material, not a whole checkpoint ID or timestamp.
 
-    Capture gaps remain in the signature; equality is not proof of a complete
+    Capture-gap presence remains in the signature; wording is not material.
+    Equality is not proof of a complete
     backup or of live process isolation. Git retained-ref names and capture log
     locations may differ without changing the represented repo content.
     """
@@ -230,11 +231,11 @@ def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryMa
                         status=inventory.status, untracked=sorted(inventory.untracked_paths),
                         ignored=sorted(inventory.ignored_paths), deleted=sorted(inventory.deleted_tracked_paths),
                         rules=[(rule.kind, rule.location, rule.content_ref.sha256) for rule in inventory.ignore_sources],
-                        gaps=inventory.capture_gaps))
+                        gaps=bool(inventory.capture_gaps)))
     entries = {} if files is None else {entry.path: dict(kind=entry.kind, mode=entry.mode,
         content=None if entry.content_ref is None else entry.content_ref.sha256, target=entry.symlink_target)
         for entry in files.entries if _under(entry.path, repo_path)}
-    omitted = {} if files is None else {path: reason for path, reason in files.omitted_paths.items()
-        if _under(path, repo_path) or _under(repo_path, path)}
+    omitted = [] if files is None else sorted(path for path in files.omitted_paths
+        if _under(path, repo_path) or _under(repo_path, path))
     return dict(git=code, environment=None if row.environment_manifest_ref is None else row.environment_manifest_ref.sha256,
-                entries=entries, omitted=omitted, files_captured=files is not None, gaps=row.capture_gaps)
+                entries=entries, omitted=omitted, files_captured=files is not None, gaps=bool(row.capture_gaps))

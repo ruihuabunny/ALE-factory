@@ -1,0 +1,31 @@
+# m1 capture boundary, attempt 1
+
+Scope: `examples/osqp_demo.c` only; fixed `examples/problems/*.c` and `*.h` arrays were not edited. The current source HEAD was `1572ae068e9ce9ca723cf8223548ade1ff7acc29`. Before this attempt, `.gitignore` already had a local `/.ale-papers/` addition and `.ale-papers/` was an ignored directory. This attempt did not change either.
+
+## Code and field mapping
+
+`osqp_demo` requires exactly one argument matching `cvxqp2_s`, `qpcblend`, `qptest`, `hs21`, `hs35`, or `primalc1`. Missing, empty, extra, and unrecognized arguments return 2 before setup. The original named problem pointers and settings overrides remain in use. `osqp_setup` and, on successful setup, `osqp_solve` remain the API path.
+
+The capture line starts with `OSQP_RECORD_JSON ` and contains one JSON object. It is emitted before `osqp_cleanup` and after the solve call when available. It is a capture record, never an optimality certificate. Verbose solver output may appear on other stdout lines.
+
+| JSON path | Source / interpretation |
+| --- | --- |
+| `instance_name`, `n`, `m` | Exact validated argument and selected fixed problem dimensions. |
+| `osqp_version`, `osqp_float_bytes`, `osqp_int_bytes` | Runtime API version and compiled type widths; these alone are not a full build fingerprint. |
+| `setup_return_code`, `solve_return_code` | Direct return values of `osqp_setup` and `osqp_solve`; absent solve is `null` with `solve_unavailable_reason`. |
+| `settings`, `settings_source` | All public `OSQPSettings` fields from `solver->settings` after successful setup, otherwise the requested pre-setup settings. |
+| `info.status`, `status_val`, `status_polish`, `iter`, `obj_val`, `dual_obj_val`, `prim_res`, `dual_res`, `duality_gap`, timing and rho fields | Public `OSQPInfo` when setup completed and pointer exists. Absent info is `null` with reason. |
+| `solution.x`, `solution.y` | Public `OSQPSolution` pointers copied as length `n` and `m` arrays; missing pointers are `null` with reason. |
+| `*_nonfinite_reason`, `*_nonfinite_indices` | Non-finite API scalar/vector values become JSON `null` with location and reason. |
+| `numerically_certified` | Always `false`; mathematical certification requires the later independent audit. |
+
+The raw API objective/residual fields can exist for statuses other than solved. Consumers must use `status_val` and availability, and must not treat raw fields as certified optimal values. The six runtime records, a complete build/QDLDL fingerprint, and checks of status-specific semantics remain pending.
+
+## Static checks and limits
+
+- `gcc -std=c99 -Wall -Wextra -Werror -fsyntax-only` passed for default double/int and `OSQP_USE_FLOAT` plus `OSQP_USE_LONG`, using temporary placeholder generated headers in `/tmp/osqp-static-osiQxW`. This checks C syntax and public field names only; it is not an OSQP build.
+- `git --no-optional-locks diff --check` passed after the source edit.
+- License remains `review`; CMake, fixed QDLDL v0.1.8, and executable demo are absent in the provided environment record. No configure, link, demo execution, six-case output, or `c_schema` runtime acceptance was performed.
+- `m0` input and license/environment criteria remain prerequisites. `m2` and `m3` require the six actual records and their own checks. A runtime capture must save command, full stdout/stderr, exit code, build fingerprint, and six parsed records before checking `c_schema`.
+
+The sibling patch file `examples/osqp_demo_capture.patch` is the HEAD-relative source diff for this attempt; the pre-existing `.gitignore` change is intentionally excluded.

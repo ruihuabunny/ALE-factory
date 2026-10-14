@@ -55,6 +55,7 @@ from pydantic import Field
 from .acceptance import AcceptanceCriterion, OracleSpec
 from .artifact import ArtifactSpec
 from .changes import PlanChangeOperation, SourcePlanObjectRef
+from .candidate_disposition import CandidateDisposition
 from .common import (
     SCHEMA_VERSION,
     CheckResult,
@@ -231,6 +232,10 @@ class _PlanningResultBase(ContractModel):
     )
     followups: list[PlanningFollowup] = Field(
         description="越过当前处理边界的协调需求；不可静默修改未授权对象，无需求时显式 []。",
+    )
+    candidate_dispositions: list[CandidateDisposition] = Field(
+        default_factory=list,
+        description="对本轮选中或修订上下文内仍 eligible 的旧候选作明确修订/撤回；原样吸收时 []。不复制历史处置记录，不改写历史原文或关闭未解决 followup。",
     )
     coverage: CheckResult = Field(
         description="仅评价本次局部规划的分析覆盖；不表示全局 coverage、计划可执行、修复成功或完成复现。",

@@ -2,7 +2,7 @@
 from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import fields
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from ...models.reproducibility_analysis.agent_context import (
     ReproducibilityMaterials, MilestonePlanningRequest, SequencePlanningRequest,
     SequenceInput, LocalResult,
@@ -176,8 +176,8 @@ def prepare_local_call(
         raise TypeError(f"This entry requires {request_type.__name__}.")
     validate_materials(context, materials)
     payload = validate_planning_request(request, mode, context, materials)
-    selection = (validate_milestone_selection(sequence, current_milestone, request, context, materials)
-                 if level == "milestone" else validate_sequence_selection(sequence, request, context, materials))
+    selection = (validate_milestone_selection(sequence, current_milestone, cast(MilestonePlanningRequest, request), context, materials)
+                 if level == "milestone" else validate_sequence_selection(sequence, cast(SequencePlanningRequest, request), context, materials))
     results = typed_items(milestone_results, (MilestonePlanningResult,), "milestone_results")
     if level == "milestone" and results:
         raise ValueError("milestone_results are absorbed by a sequence call, not a milestone call.")

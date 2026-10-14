@@ -1,0 +1,57 @@
+{
+  "schema_version": "0.2",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/discovery/candidates/0001/repo_manifest.json",
+  "manifest_sha256": "e950965d9c548eda70241917e3cc0948728cb843c8e059c1441e3d8c48ae0c9c",
+  "workflow_ids": [
+    "workflow_1",
+    "workflow_2",
+    "workflow_3"
+  ],
+  "repo_identity": {
+    "source_id": "github:69313892",
+    "repo_url": "https://github.com/osqp/osqp",
+    "owner": "osqp",
+    "name": "osqp"
+  },
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "repo_licenses": [],
+  "papers": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "Version of record",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "paper_licenses": []
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "Maros–Mészáros convex quadratic programming problem set（仓库内嵌示例子集）",
+        "url": null,
+        "persistent_id": null,
+        "version": null
+      },
+      "dataset_licenses": []
+    }
+  ],
+  "coverage_status": "incomplete",
+  "checked_scope": [],
+  "pending_checks": [
+    "尚未核验所选 workflows 的材料覆盖、材料版本及许可情况。"
+  ]
+}

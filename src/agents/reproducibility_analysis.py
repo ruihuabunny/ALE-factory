@@ -64,6 +64,8 @@ def _routing_sections(routing: RoutingHandoff | None) -> list[tuple[str, Any]]:
         return []
     selected = set(routing.decision.feedback_ids)
     return [("已校验的路由决定（request_id 仅为路由来源，不覆盖本次 worker 绑定）", routing.decision),
+            ("本轮仍 eligible 的候选 request_id（处置还须有选中或修订上下文中的正文）",
+             tuple(item.request_id for item in routing.request.available_results)),
             ("本次路由引用的反馈正文", tuple(item for item in routing.request.feedback if item.feedback_id in selected))]
 
 

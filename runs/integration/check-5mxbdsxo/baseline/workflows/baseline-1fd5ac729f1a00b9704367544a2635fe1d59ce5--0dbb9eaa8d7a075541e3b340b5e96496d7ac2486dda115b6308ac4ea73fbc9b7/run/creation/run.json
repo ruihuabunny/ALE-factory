@@ -1,0 +1,82 @@
+{
+  "workspace": {
+    "workspace_id": "manual-1fd5ac729f1a00b9704367544a2635fe",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-1fd5ac729f1a00b9704367544a2635fe",
+    "workflow": {
+      "workflow_id": "workflow_1",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058/workflow.json",
+        "sha256": "5f438d80ff49d8aa6f81e8a029910b1f5cbf0007f8359b5884eb9c990397a3c9"
+      },
+      "paper_ids": [
+        "paper_1"
+      ]
+    },
+    "repositories": [
+      {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      }
+    ],
+    "parent_state_ref": null
+  },
+  "workspace_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/creation/workspace.json",
+    "sha256": "7aea5012298da1bfdfd8de449bd131fe3a348121be090baa830b8847d0bc3b61"
+  },
+  "requested": [
+    {
+      "scope": {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ],
+        "workflow": {
+          "workflow_id": "workflow_1",
+          "definition_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/1fd5ac729f1a00b9704367544a2635fe1d59ce56301d7677c1e3f1be9702f058/workflow.json",
+            "sha256": "5f438d80ff49d8aa6f81e8a029910b1f5cbf0007f8359b5884eb9c990397a3c9"
+          },
+          "paper_ids": [
+            "paper_1"
+          ]
+        },
+        "sequence_ids": [
+          "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1"
+        ],
+        "inspection_scope": "Verify this fixed workflow's repo-local runtime, dependencies and executable entrypoints."
+      }
+    }
+  ],
+  "created": [
+    {
+      "repository": {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      },
+      "creation_record_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-1fd5ac729f1a00b9704367544a2635fe1d59ce5--0dbb9eaa8d7a075541e3b340b5e96496d7ac2486dda115b6308ac4ea73fbc9b7/run/creation/repo-0001/creation.json",
+        "sha256": "c9cd92d2cf86949d133136435d44732e10b7693d1ad9b1d8365ec1586827c23f"
+      }
+    }
+  ],
+  "failures": [],
+  "elapsed_s": 22.31421119100014,
+  "finished_at": "2026-10-12T09:37:28.400095+00:00"
+}

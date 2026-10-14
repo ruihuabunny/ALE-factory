@@ -1,0 +1,37 @@
+{
+  "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0001/worker/output.json",
+    "reason": "revise: 保留选中候选的原固定 QP、六步依赖图和开放执行义务；强化目标级与全局验收引用，把许可结论接到材料准备准入，并按固定材料索引将未经核验的作者托管 PDF 排除为正式版依据。文档下标问题按已确认缺陷记录。q 变体只保留为未选用探针，不构成基础结果。",
+    "resolved_by": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0002",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0001/worker/output.json",
+      "sha256": "357350050276bcb5869566a8c33c9d43bf3111845adc0c89686b51edcb4cf723"
+    },
+    "result_type": "sequence",
+    "revision_of_request_id": null,
+    "semantic_key": "2b1ee5aa419b47e198bafc46c3b554f73fa831e9a78f6fd8d4cbc4a40c081835",
+    "status": "superseded",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0001/worker/validation.json",
+      "sha256": "465ce26766316e3a6b3ba10d033336aa76fab51ab7b5dc37d6b23d108bdde2bf"
+    },
+    "validation_status": "accepted"
+  },
+  "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0002": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0002/worker/output.json",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0002/worker/output.json",
+      "sha256": "743cbcd1ee7e0eb808b0fc95763da6d0038f7b25e741fa4a68d07fc4a6dbd93a"
+    },
+    "result_type": "analysis",
+    "revision_of_request_id": null,
+    "status": "draft",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0002/worker/validation.json",
+      "sha256": "1409c56492c0ece71fcdd100e988cac1cf6ced1e3473456ec6b850a451185997"
+    },
+    "validation_status": "accepted"
+  }
+}

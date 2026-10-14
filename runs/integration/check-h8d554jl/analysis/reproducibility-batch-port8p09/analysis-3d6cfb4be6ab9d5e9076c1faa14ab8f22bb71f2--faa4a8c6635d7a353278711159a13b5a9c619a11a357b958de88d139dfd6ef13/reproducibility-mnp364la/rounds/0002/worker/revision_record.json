@@ -1,0 +1,32 @@
+{
+  "id_namespace": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0002:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0002/worker/request.json",
+    "sha256": "ed55a27a1bd292d255e7bce6d22c909ab5f5d51e68416d3e341b5a958b417ab7"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0002/worker/output.json",
+    "sha256": "d930d4481659fe7ea6546d758b59bfd76bbe73587c7a1ff449d9796ba62441ff"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f286dfb094e605896ac1358a9fd",
+    "plan_id": "plan-785fdc648dfb41849ef20e8c9a2813a3",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": []
+  },
+  "summary": "采用worker:0001的完整seq_1候选并定向修订：保留240实例、两种60秒方案及六步DAG；Xpress作为未取得的外部材料由启动核验承接，结构oracle和重复性核验交给verifier_building，许可及私有材料隔离分别交给license_gate与task_packaging。固定上游review未改写。PDF身份和论文25%主张的完整来源规则仍缺，故全局规划coverage为unknown；所有运行、修复及评分义务仍待执行。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0002/worker/validation.json",
+    "sha256": "d46bdfd7fa95d4ca34dc4d6d5254b56cae1b864a3ae769b6f5ce00caa4d7413b"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0002"
+}

@@ -12,7 +12,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import PurePosixPath, PureWindowsPath
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel
 
@@ -34,10 +34,11 @@ from ...models.quality_suitability_triage.common import CheckResult, EvidenceRef
 from ...models.reproducibility_analysis.common import (
     ComponentRef, DocumentRef, SourceCheckRef, SourceMilestoneRef, SourceSequenceRef,
 )
-from ...models.reproducibility_analysis.report import ReproducibilityReport
+from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
 from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
 from .workspace_semantics import (validate_workspace, validate_state_owner, validate_repo_state,
     validate_repository_catalog, repository_data, path_repository)
+from .common import repository_observation_data
 
 
 def require(condition: Any, path: str, message: str) -> None:
@@ -109,18 +110,13 @@ def _walk(value: Any, path: str = "output"):
 
 def validate_record_integrity(result: BaseModel) -> None:
     """An identity cannot change meaning inside one result, even in nested records."""
-    evidence = {}
     states = {}
     workspaces = {}
-    scopes = [path for path, value in _walk(result) if path != "output"
-              and isinstance(value, (EnvInspectionResult, EnvBuildResult))]
     for path, value in _walk(result):
         if isinstance(value, EvidenceRef):
-            scope = max((prefix for prefix in scopes if path.startswith(prefix + ".")), key=len, default="output")
-            evidence_key = (scope, value.evidence_id)
-            require(evidence_key not in evidence or evidence[evidence_key] == value,
-                    path, "one evidence_id has conflicting content")
-            evidence[evidence_key] = value
+            # Repeated evidence may be summarized differently. Its text is not
+            # an identity key; reference/material checks establish availability.
+            continue
         elif isinstance(value, WorkspaceRef):
             validate_workspace(value)
             require(value.workspace_id not in workspaces or workspaces[value.workspace_id] == value,
@@ -384,7 +380,7 @@ def validate_provenance(result: BaselineReproductionResult) -> None:
         require(item.result_pointer not in seen, "provenance", "merge sources for the same target pointer")
         seen.add(item.result_pointer)
     require(expected <= seen, "provenance", f"missing record mappings {sorted(expected - seen)}")
-    unique([(ref.ref, ref.sha256) for ref in result.source_attempt_refs], "source_attempt_refs")
+    # Multiple adopted records/rounds may cite the same saved source document.
 
 
 def validate_result_semantics(result: BaseModel) -> None:
@@ -493,10 +489,10 @@ def validate_context(context: ReproductionContext) -> None:
                 if value.paper_id is not None:
                     require(value.paper_id in paper_ids, path + ".paper_id", "paper is outside the fixed workflow scope")
         if isinstance(value, BaseModel) and "evidence_refs" in type(value).model_fields:
-            references(value.evidence_refs, evidence, path + ".evidence_refs")
+            references(getattr(value, "evidence_refs"), evidence, path + ".evidence_refs")
         if isinstance(value, BaseModel) and "pending_issue_refs" in type(value).model_fields:
             # Includes protocol assumptions, not just top-level definitions.
-            references(value.pending_issue_refs, issue_ids, path + ".pending_issue_refs")
+            references(getattr(value, "pending_issue_refs"), issue_ids, path + ".pending_issue_refs")
 
 
 def validate_context_projection(
@@ -513,7 +509,7 @@ def validate_context_projection(
     """
     validate_context(context)
     require(report.analysis is not None, "projection.report", "no accepted analysis.plan")
-    analysis = report.analysis
+    analysis = cast(ReproducibilityAnalysis, report.analysis)
     require(analysis.input_id == report.input.input_id, "projection.report", "analysis belongs to another input")
     plan = analysis.plan
     source = context.source
@@ -560,12 +556,12 @@ def validate_context_projection(
         for name in type(projected).model_fields:
             if name == "milestones":
                 continue  # Checked below with sequence-local milestone identities.
-            expected = (list(dict.fromkeys(item.evidence_id for item in original.evidence))
+            expected = (list(dict.fromkeys(item.evidence_id for item in getattr(original, "evidence")))
                         if name == "evidence_refs" else getattr(original, name))
             require(getattr(projected, name) == expected, path + "." + name,
                     "differs from the original object; paper/source/criterion bindings must be preserved")
         if "evidence_refs" in type(projected).model_fields:
-            for item in original.evidence:
+            for item in getattr(original, "evidence"):
                 require(item.evidence_id not in source_evidence or source_evidence[item.evidence_id] == item,
                         path + ".evidence_refs", "source evidence ID has conflicting content")
                 source_evidence[item.evidence_id] = item
@@ -600,7 +596,7 @@ def validate_context_projection(
     require(open_ids <= {item.issue_id for item in context.issues},
             "projection.issues", "dropped a reported open issue")
     referenced_issues = {key for _, value in _walk(context) if "pending_issue_refs" in type(value).model_fields
-                         for key in value.pending_issue_refs}
+                         for key in getattr(value, "pending_issue_refs")}
     expected_resolved = [key for key, item in plan_issues.items()
                          if key in referenced_issues and item.disposition == "resolved_by_analysis"]
     require(context.resolved_issue_refs == expected_resolved, "projection.resolved_issue_refs",
@@ -720,6 +716,66 @@ def validate_attempt_context(
                             reference_criteria_refs=reference_criteria_refs)
 
 
+def validate_attempt_output_state_binding(
+    original: BaselineReproductionAttemptResult,
+    assembled: BaselineReproductionAttemptResult,
+) -> None:
+    """Allow stage to fill only the call's terminal checkpoint and repo selectors.
+
+    The raw agent output predates post-call capture. Null output references may
+    therefore be filled from one actual whole-workspace checkpoint. Existing
+    non-null declarations must agree; identity, input state, environments, gaps,
+    observations and every nested execution/evaluation/artifact stay unchanged.
+    This is a transformation check, not acceptance or proof of saved state bytes.
+    Invalid scientific candidates can still be retained for repair.
+    """
+    before = original.model_dump(mode="json")
+    after = assembled.model_dump(mode="json")
+    if before == after:
+        return
+    workspace, state = assembled.workspace, assembled.output_state_ref
+    if workspace is None or state is None:
+        raise ValueError("attempt.output_state_binding: binding requires a workspace and an actual terminal checkpoint")
+    catalog = validate_workspace(workspace)
+    validate_state_owner(state, workspace, "attempt.output_state_ref")
+    require(original.output_state_ref is None or original.output_state_ref == assembled.output_state_ref,
+            "attempt.output_state_ref", "cannot replace an existing agent checkpoint declaration")
+    old_rows, new_rows = original.repository_states, assembled.repository_states
+    require(len(old_rows) == len(new_rows), "attempt.repository_states", "binding cannot change the repo catalog")
+    ids = [row.repository.repo_id for row in new_rows]
+    unique(ids, "attempt.repository_states.repo_id")
+    require(set(ids) == set(catalog), "attempt.repository_states", "binding must retain every registered repo")
+    before["output_state_ref"] = after["output_state_ref"]
+    for number, (old, new) in enumerate(zip(old_rows, new_rows)):
+        label = f"attempt.repository_states[{number}].output_state_ref"
+        require(repository_data(new.repository) == repository_data(catalog[new.repository.repo_id]),
+                label, "repository differs from the registered workspace")
+        require(old.output_state_ref is None or old.output_state_ref == new.output_state_ref,
+                label, "cannot replace an existing agent repo checkpoint declaration")
+        validate_repo_state(new.output_state_ref, workspace, new.repository.repo_id, label,
+                            checkpoint=state, match_checkpoint=True)
+        require(new.output_state_ref is not None, label, "terminal binding must cover every repo selector")
+        before["repository_states"][number]["output_state_ref"] = after["repository_states"][number]["output_state_ref"]
+    require(before == after, "attempt.output_state_binding",
+            "stage may fill only root/repo output_state_ref; all other agent content must remain unchanged")
+
+
+def validate_attempt_runtime_binding(
+    result: BaselineReproductionAttemptResult, record: ReproductionAttemptRecord,
+    *, workspace: WorkspaceRef | None,
+) -> None:
+    """Strictly bind an assembled result to stage facts, never the raw candidate."""
+    for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id",
+                "input_state_ref", "output_state_ref", "execution_status"):
+        require(getattr(result, key) == getattr(record, key), "attempt.runtime_binding." + key,
+                "assembled result differs from its runtime record")
+    require(repository_observation_data(result.repository_states)
+            == repository_observation_data(record.repository_states), "attempt.runtime_binding.repository_states",
+            "assembled result differs from runtime endpoint/environment facts")
+    require(result.workspace == workspace, "attempt.runtime_binding.workspace",
+            "assembled result differs from the registered workspace")
+
+
 def validate_history_attempt(
     result: BaselineReproductionAttemptResult, record: ReproductionAttemptRecord,
     history: BaselineReproductionHistoryContext, context: ReproductionContext, *,
@@ -730,7 +786,8 @@ def validate_history_attempt(
 
     The record is runtime-owned. A needs_revision/unavailable candidate may have
     wrong identity, references or result semantics; retain it unchanged. The
-    document gate separately proves that it is the original stored candidate.
+    document gate separately verifies the stored candidate and any stage-only
+    terminal binding against its immutable raw output.
     Historical requests, when available, are that attempt's requests, never the
     current worker selection. Without one, only the declared historical scope
     and the fixed stage criterion mapping can be checked.
@@ -739,10 +796,7 @@ def validate_history_attempt(
         return
     require(record.result_ref is not None and record.validation_ref is not None,
             "history.records", "valid requires a saved result and validation record")
-    for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id",
-                "input_state_ref", "output_state_ref", "repository_states", "execution_status", "execution_log_ref"):
-        require(getattr(result, key) == getattr(record, key), "history.inline_result." + key,
-                "validated result differs from its runtime record")
+    validate_attempt_runtime_binding(result, record, workspace=history.resume.workspace)
     selected = [item.sequence_id for item in result.sequences]
     if request is not None:
         for key in ("input_id", "attempt_id", "attempt_index"):
@@ -751,6 +805,7 @@ def validate_history_attempt(
         selected = request.get("sequence_ids")
         require(isinstance(selected, list) and all(isinstance(item, str) for item in selected),
                 "history.request.sequence_ids", "original request must provide sequence IDs")
+        selected = cast(list[str], selected)
         unique(selected, "history.request.sequence_ids")
     criteria = (reference_criteria_refs if reference_criteria_refs is not None else
                 {item.sequence_id: item.reference_criteria_refs for item in result.sequences})
@@ -838,7 +893,7 @@ def validate_history(
     inline = dict(history.history_results)
     references(list(inline), {item.attempt_id for item in history.history}, "history.history_results")
     if history.latest_result is not None:
-        inline[history.latest.attempt_id] = history.latest_result
+        inline[cast(ReproductionAttemptRecord, history.latest).attempt_id] = history.latest_result
     for identifier, result in inline.items():
         record = record_map[identifier]
         require(record.result_ref is not None, "history.inline_result", "record has no saved result")
@@ -850,9 +905,11 @@ def validate_history(
         for path in binding.workspace_paths:
             relative_path(path, "history.artifact_bindings.workspace_paths")
         if binding.availability == "present":
-            require(binding.checked_state_ref is not None and binding.checked_state_ref == history.resume.state_ref
-                    and binding.workspace_paths and binding.evidence,
-                    "history.artifact_bindings", "present requires verified placement in the current whole workspace state")
+            require(binding.checked_state_ref is not None and binding.workspace_paths and binding.evidence,
+                    "history.artifact_bindings", "present requires a recorded placement check")
+            # A retained artifact can keep an earlier checked snapshot. Reading
+            # its source/content, rather than checkpoint equality, validates its
+            # availability; scientific reuse applicability is a separate judgment.
         if binding.availability == "stored":
             require(binding.evidence, "history.artifact_bindings", "stored requires material verification evidence")
     criteria = {item.criterion_id for item in context.acceptance_criteria}
@@ -894,4 +951,3 @@ __all__ = ["validate_result_semantics", "validate_build_context", "validate_cont
            "validate_result_context", "validate_history", "validate_routing_context",
            "validate_attempt_context", "validate_history_attempt", "validate_attempt_history",
            "resolve_pointer", "pointer_tokens", "references", "require"]
-

@@ -1,0 +1,24 @@
+{
+  "action": "stop",
+  "base_milestone_ids": [],
+  "base_plan_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0004/worker/reproduction_plan.json",
+    "sha256": "1b80a41dd7cbedf595a099460acfade7910ce5043e13c211b9bd8f61e8b40d78"
+  },
+  "base_sequence_ids": [],
+  "expected_progress": null,
+  "feedback_ids": [
+    "feedback-0001"
+  ],
+  "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+  "instructions": [],
+  "reason": "现有草稿已安排固定范围的来源核验、比较及验收，最新全局修订没有校验问题；但当前没有通过全局验证的 analysis，正式版全文的准备缺口仍未解决。需由调用方提供并核验正式版正文，绑定论文对应的基准提交、三类数据身份及用途处置后，才能恢复受阻规划。现有材料下没有新的有依据的规划修订任务。",
+  "request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:router:0005",
+  "schema_version": "0.1",
+  "selected_result_request_ids": [],
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "source_sequence_refs": [],
+  "stop_reason": "blocked",
+  "writable_objects": []
+}

@@ -1,0 +1,25 @@
+{
+  "call_index": 2,
+  "input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/finalise/calls/0002/input.json",
+    "sha256": "1c45a80eb58240ad9e828c3c40c57defe722075459e7c91d90fa11ef0375d1af"
+  },
+  "dispatched": true,
+  "status": "timed_out",
+  "diagnostic_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/finalise/calls/0002/diagnostics.json",
+    "sha256": "e8038314f812ea84e1f7508e8ec142512d3ac0a86a3eae56a5c909d86dee6833"
+  },
+  "runtime_receipts": [
+    {
+      "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/finalise/calls/0002/codex-5wjb116o/run.json",
+      "usage": null,
+      "elapsed_s": 900.016,
+      "status": "failed",
+      "run_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-e15e90f17fc67edd88a1d300c4897c9736cb02f--593a979b6edc583ea4b4c2dd385fb8f9d2b6afe5cc0db98228d5cb5c253da343/run/finalise/calls/0002/codex-5wjb116o/run.json",
+        "sha256": "0b4ff679ff7b207a76b46b9e840ef06e57c36b9cc13288bf1e6eb20517d19687"
+      }
+    }
+  ]
+}

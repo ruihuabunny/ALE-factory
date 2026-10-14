@@ -1,0 +1,40 @@
+{
+  "action": "repair_sequence",
+  "base_milestone_ids": [],
+  "base_plan_ref": null,
+  "base_sequence_ids": [],
+  "expected_progress": "修订后的序列候选将所列 issue_resolutions 正确绑定到修复步骤或外部交接，并消除协议与运行期访问约束的冲突，供局部语义校验核对。",
+  "feedback_ids": [
+    "feedback-0001",
+    "feedback-0002",
+    "feedback-0003",
+    "feedback-0004",
+    "feedback-0005",
+    "feedback-0006",
+    "feedback-0007",
+    "feedback-0008",
+    "feedback-0009",
+    "feedback-0010"
+  ],
+  "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+  "instructions": [
+    "以本任务最新兼容的被拒候选及其诊断为修订底稿，定向处理 plan.issue_resolutions[2]、[3]、[4]、[5]、[6]、[8]、[10]、[11] 和 plan.protocols[0]；保留未受影响的 m1→m2→m3 依赖、共同 600 秒目标与有效验收设计。",
+    "对 repair_action：将对应修复问题绑定到实际承担修复的 repair-kind 里程碑。对 issue_resolution_plan：逐项绑定实际负责的计划内里程碑；确属其他阶段职责的事项改为明确的外部 handoff。对 self_handoff：在本阶段安排有界处理步骤，或明确所需外部材料与接收阶段，不以交回本阶段的未解决 handoff 宣称完成。",
+    "修订 plan.protocols[0] 中 exec_xpress_license 和 exec_xpress_grading 的约束冲突：将 Xpress 版本、离线许可及评分期可用性设为须核验的前置条件；运行期不得要求登录或实时服务。条件未满足时保留真实求解与求解器级评分的未解决义务，不能用静态或合成检查替代全量结果验收。",
+    "保留上游 reject 的基线时限缺陷及 license review、data_1 版本与 240 个实例清单、真实最优性状态和证明时间、Figure 5/6 来源、资源预算、FJ 细节和评分隔离义务；为未完成事项写明责任、前置条件及关闭证据，不宣称实验或修复已经成功。"
+  ],
+  "reason": "上游 seq_1 可定位，最新同范围候选虽被拒，但本版诊断给出了可有界修订的具体路径；预算仍允许继续。",
+  "request_id": "plan-9f6e426a35d24b9f887f32f794c1046b:router:0002",
+  "schema_version": "0.1",
+  "selected_result_request_ids": [],
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "source_sequence_refs": [
+    {
+      "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "stop_reason": null,
+  "writable_objects": []
+}

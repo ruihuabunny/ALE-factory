@@ -40,10 +40,10 @@ class DiscoveryStageTests(unittest.TestCase):
     def setUp(self):
         self.temp = Path(self.enterContext(TemporaryDirectory())).resolve()
         self.spec = DiscoverySpec(venues=["Example venue"], max_candidates=2)
-        self.analysis = RepoDiscoveryAnalysis(
+        self.analysis = RepoDiscoveryAnalysis.model_validate(dict(
             schema_version="0.2", repo_probe={}, candidate_workflows=[], paper_hints=[],
             dataset_hints=[], scan_scope=["README.md"], pending_checks=[],
-        )
+        ))
         self.counter = 0
 
     def search_result(self, *urls):

@@ -41,6 +41,17 @@
 
 本次仍返回原 schema 规定的完整局部结果。根级 `request_id`、`mode`、`base_plan_ref` 和 source/base 选择回显本轮请求，不能照抄 `latest_result` 的旧请求身份；`mode` 由本轮调用决定，不能因携带修订历史而自行改派 agent。
 
+## 候选修订与撤回 `candidate_dispositions`
+
+旧候选是待评估材料；通过局部校验不证明其证据正确。允许纠正、替换、补充或舍弃旧证据，重新判断受影响的计划。不同 attempt 与最终输出的证据 ID 无须一致；同一输出内相同 ID 必须对应同一完整证据记录。历史原文及其原校验状态保持不变。
+
+- 原样采用的候选可直接吸收。修改或撤回本轮选中的候选时，填写根级 `candidate_dispositions`，每个旧 `request_id` 最多一项；不需要处置时显式 `[]`。不能靠复制旧错误消除 `candidate_absorption`。
+- 每项含 `request_id`、`action`、`replacement_refs`、`reason`、非空 `evidence`。`action=revise` 指向本次完整返回的替代对象；序列候选至少指向实际 sequence，步骤候选至少指向实际 milestone。引用含 `object_kind/object_id/sequence_id`，仅 milestone 的 `sequence_id` 非 null。`action=discard` 时 `replacement_refs=[]`，说明舍弃依据及义务去向。
+- 除本轮选中结果外，局部修订还可处置 `revision_context` 实际提供正文、且仍在本轮 eligible request_id 列表中的旧候选；未提供正文、被拒收、已吸收或已替换的记录不属于可处置对象。不要照抄上一轮的 `candidate_dispositions`。
+- finalizer 也可处置本次路由通过 `feedback_ids` 明确提供全文的 `stale_result`；引用其原 `request_id`，在当前计划内建立并校验替代对象，不能把旧基线材料重新标成当前 eligible 候选。
+- 处置候选不扩大局部写入权限，不免除固定上游目标、验收、引用、DAG 和预算检查。未解决的 followup 必须继续保留/升级或有实际 issue 处置；舍弃提案不表示关闭问题。若旧 followup 判断错误，用有证据的静态问题处置解释，不能静默删除。
+- `candidate_dispositions` 记录本轮候选取舍；`change_proposals/plan_changes` 仍描述相对固定上游的净变化。校验通过后由 stage 更新候选状态并记录新旧请求关系，agent 不输出 `absorbed/superseded` 的校验结论。
+
 ## 使用 `TriageContext`
 
 - `sequences` 中的 `milestones` 已内嵌 `verification`；序列共享评分信息在同一 `SequenceContext` 的 `verification_source`、`protected_artifacts`、`randomness_controls` 等字段中。不另造 `VerifySequenceContext`，不按数组位置连接 construction 与 verification。
@@ -141,17 +152,25 @@
 
 每项提案说明实质差异、依据及影响范围，`proposal_id` 在结果内唯一。`reason` 解释变更，候选的 `rationale` 解释当前设计。提案不是可执行 patch，最终归并方重新整理相对同一上游的净变化，不按轮次拼接成 `PlanChange`。
 
-`followups` 只表达超出本次边界的协调需求，不代替本轮负责范围内的工作或问题处置。每项填写 `target_scope`、`reason`、具体 `required_action`、`related_issue_refs`、`affected_object_refs`、`source_object_refs`、`blocks_integration`；未知对象用允许的空列表，不造 ID。影响候选整合的未解决事项设 `blocks_integration=true`。交接不自动改变 issue 的 disposition，局部 `coverage=pass` 也不消除 followup。
+`followups` 只表达超出本次边界的协调需求，不代替本轮负责范围内的工作或问题处置。每项填写 `target_scope`、`reason`、具体 `required_action`、`related_issue_refs`、`affected_object_refs`、`source_object_refs`、`blocks_integration`；未知对象用允许的空列表，不造 ID。只有缺少跨对象的规划决定、引用、依赖或验收定义，确实妨碍候选整合时，才设 `blocks_integration=true`，并说明缺少什么决定、影响哪些对象、怎样完成协调。未来执行尚未发生不构成整合阻塞；已安排的执行义务放在 issue 中，若仍有非阻塞协调需求，其 followup 使用 `blocks_integration=false`。交接不自动改变 issue 的 disposition，局部 `coverage=pass` 也不消除真正的规划 followup。
 
 ## 输出结构
 
-根级字段为 `schema_version`、`input_id`、`request_id`、`mode`、`base_plan_ref`、`definitions`、`change_proposals`、`followups`、`coverage`、`summary`，以及 `base_sequence_ids`、`source_sequence_refs`、`sequences`、`retired_base_sequence_ids`。`schema_version="0.1"`；所有列表显式给出。不输出根级 `sequence_id`、`milestones`、`sequence_groups`、最终 `plan`、`plan_changes` 或 `ReproducibilityAnalysis`。
+根级字段为 `schema_version`、`input_id`、`request_id`、`mode`、`base_plan_ref`、`definitions`、`change_proposals`、`followups`、`candidate_dispositions`、`coverage`、`summary`，以及 `base_sequence_ids`、`source_sequence_refs`、`sequences`、`retired_base_sequence_ids`。`schema_version="0.1"`；所有列表显式给出。不输出根级 `sequence_id`、`milestones`、`sequence_groups`、最终 `plan`、`plan_changes` 或 `ReproducibilityAnalysis`。
 
 `summary` 简要说明本次候选、依据、未解决事项和相对当前草稿的调整，包括纯草稿对象撤回理由；不重复整份计划。
 
 ## 局部覆盖与输出前复核
 
 `coverage` 是 `CheckResult`，显式给出 `status`、`scope`、`reason`、`evidence`、`pending_checks`。它只评价本次分配范围的静态规划分析，不是全局覆盖、可执行性、修复成功或已完成复现。
+先逐项区分两类未完成事项：
+
+- **规划缺口**：尚不能定义目标、输入来源、步骤依赖、必要约束或验收办法，或者责任、处理路径与关闭条件仍不明确。在本轮权限内补齐；不能补齐的具体缺口进入 `coverage.pending_checks` 或对应的协调 followup。
+- **未来执行义务**：处理路径、责任、前置条件和关闭证据已定义，只等后续实际安装、修复、运行、资源测量、评分校准或隔离验证。保留 `disposition=open`，通过真实的 `resolving_milestone_refs`、`closure_criteria_refs`、`required_evidence` 及相应定义的 `pending_issue_refs` 承接；属于其他阶段的工作使用 `action=handoff` 和实际 `owner_stage`。不因尚无执行结果而把本次 coverage 改成 `unknown`，也不把这些执行待办复制到 `coverage.pending_checks`。
+
+同一事项混合两类缺口时拆开描述；例如“尚未定义资源测量规模/预算判据”是规划缺口，“已定义测量方案但尚无实测值”是执行义务。保留上游原始检查状态，不把其 `unknown/pending` 原样移作本次规划 coverage。已有具体执行承接且本轮规划无缺口时，`coverage=pass` 与 `pending_checks=[]` 可以和 open issues 同时成立。若结果本身决定能否形成合法方案，又没有有依据的处理路径，则仍是规划缺口。
+
+`blocked_milestone_refs` 只列出确实依赖该问题关闭的步骤，并说明依赖；不能因为 issue 为 open 就阻断全部序列或解决该问题的步骤。无明确阻塞步骤时可用 `[]`，同时保留问题及执行前置条件；这不授予许可，也不允许绕过固定约束。
 
 - `pass`：证据足以支持该局部分析命题，已处理本次责任内的材料与问题映射；给出非空证据。计划中的未来执行问题可仍为 `open`，但决定当前规划有效性的关键缺口不能藏在 scope 外。
 - `unknown`：科学材料、参数或必要关联仍不足，写明具体对象、影响和下一步所需材料，`pending_checks` 非空。

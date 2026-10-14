@@ -1,0 +1,43 @@
+{
+  "schema_version": "1",
+  "revision": 3,
+  "registration_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/registry/registration.json",
+    "sha256": "f43cb29832e7042c1b4fb2013245ecc6415c9f27511ea35bd8d1513296d150e7"
+  },
+  "previous_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/registry/revisions/00000002.json",
+    "sha256": "13335fd772bf718cdcaf99650b245c4c427cc405dd8096d9103f380ce3822693"
+  },
+  "history_index_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/registry/history/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.json",
+    "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "starts": [],
+  "attempt_record_refs": [],
+  "workspace_states": [
+    {
+      "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+      "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:1",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00001/workspace_state_manifest.json",
+      "manifest_sha256": "466a4f1003175c4026f140e978e07ba3a504c5da4c090f30b4fd1b6707df203f"
+    },
+    {
+      "workspace_id": "manual-c4f88806f7b46ab4715ff152417b381a",
+      "state_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:state:2",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/states/00002/workspace_state_manifest.json",
+      "manifest_sha256": "9090e491471caaecd93ac6d7542fc01d79d08523379a21be024b8d2a2974f9dc"
+    }
+  ],
+  "artifacts": [],
+  "final_result": {
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/finalise/result.json",
+      "sha256": "e90d55a5fcc3e88ca797e456d2322183675615c844f055138ab0c5abeb049b2f"
+    },
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/finalise/validation.json",
+      "sha256": "0da96541ec600de71c32c0dad6416ee5210731b41a69f2a38128eb89633345a9"
+    }
+  }
+}

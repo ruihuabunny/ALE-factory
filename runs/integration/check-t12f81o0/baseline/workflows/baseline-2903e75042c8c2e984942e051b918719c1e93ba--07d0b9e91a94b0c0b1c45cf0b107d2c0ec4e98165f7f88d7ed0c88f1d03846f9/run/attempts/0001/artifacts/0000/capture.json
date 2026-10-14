@@ -1,0 +1,29 @@
+{
+  "workspace_id": "manual-2903e75042c8c2e984942e051b918719",
+  "started_at": "2026-10-12T15:57:00.059404+00:00",
+  "finished_at": "2026-10-12T15:57:00.066028+00:00",
+  "selection": {
+    "workspace_path": "repos/source/examples/osqp_demo.c"
+  },
+  "artifact": {
+    "instance_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:attempt:1:capture:0",
+    "artifact_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:a_demo",
+    "content_kind": "file",
+    "content_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/attempts/0001/artifacts/0000/objects/4c1ee68dfd273172a424d47be04674c61bc898b43c4867d89b493e36744c6dc7",
+      "sha256": "4c1ee68dfd273172a424d47be04674c61bc898b43c4867d89b493e36744c6dc7"
+    },
+    "repository_ids": [
+      "source"
+    ],
+    "captured_state_ref": {
+      "workspace_id": "manual-2903e75042c8c2e984942e051b918719",
+      "state_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:state:3",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/states/00003/workspace_state_manifest.json",
+      "manifest_sha256": "cb4641c4805159aec7d1d14222a51d9739422d2217531f38efd343e8cf984f47"
+    },
+    "source_record_ref": null,
+    "description": "Stage copy of declared artifact bytes. [Captured selection: {'workspace_path': 'repos/source/examples/osqp_demo.c'}.]"
+  },
+  "capture_gaps": []
+}

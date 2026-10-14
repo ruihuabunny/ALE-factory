@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import PurePosixPath, PureWindowsPath
 import re
-from typing import Any
+from typing import Any, cast
 
 from ...models.env_building_and_baseline_reproduction.env_build import (
     EnvBuildResult, WorkflowEnvBuildResult,
@@ -51,7 +51,7 @@ def validate_repository_environment(workspace: Any, repository: Any, environment
         require(expected_repo is not None and actual.is_relative_to(expected_repo),
                 "environment.environment_ref", "local environment must belong to its repo")
         if venv:
-            require(_path_key(actual) == _path_key(expected), "environment.environment_ref",
+            require(_path_key(actual) == _path_key(cast(PurePosixPath | PureWindowsPath, expected)), "environment.environment_ref",
                     "venv must be the registered repo's .venv")
     elif is_reference:
         require(not venv, "environment.environment_ref", "a venv needs its explicit local repo path")
@@ -75,6 +75,8 @@ def validate_repository_environment(workspace: Any, repository: Any, environment
             require(executable is not None and expected is not None
                     and ".." not in executable.parts and executable.is_relative_to(expected),
                     "environment.runtimes.argv_prefix", "entrypoint must use this repo's explicit absolute venv")
+            executable = cast(PurePosixPath | PureWindowsPath, executable)
+            expected = cast(PurePosixPath | PureWindowsPath, expected)
             if python:
                 require(executable.parent in (expected / "bin", expected / "Scripts"),
                         "environment.runtimes.argv_prefix", "Python must use the venv bin/Scripts entrypoint")

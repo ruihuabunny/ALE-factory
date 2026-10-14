@@ -8,6 +8,7 @@ path isolation or semantic validation. Those gates remain a separate migration.
 """
 from __future__ import annotations
 
+from typing import Any
 import hashlib
 import json
 from pathlib import Path
@@ -82,7 +83,7 @@ def rows(repos, before=0, after=1):
                  capture_gaps=[]) for repo in repos]
 
 
-def attempt(index=1):
+def attempt(index=1) -> dict[str, Any]:
     _, repos, workspace = fixture()
     return dict(schema_version="0.3", stage_input_id="stage_input_1", reproduction_id="repro_1",
                 input_id=f"input_{index}", attempt_id=f"attempt_{index}", attempt_index=index,
@@ -94,7 +95,7 @@ def attempt(index=1):
                 checkers=[], changes=[], issues=[], plan_progress=None, summary="Structural fixture")
 
 
-def attempt_record(index):
+def attempt_record(index) -> dict[str, Any]:
     result = attempt(index)
     return dict(attempt_index=index, reproduction_id=result["reproduction_id"],
                 stage_input_id=result["stage_input_id"], attempt_id=result["attempt_id"],
@@ -106,7 +107,7 @@ def attempt_record(index):
                 execution_log_ref=None, summary="Structural fixture; not semantically validated")
 
 
-def resume(index):
+def resume(index) -> dict[str, Any]:
     _, repos, workspace = fixture()
     return dict(workspace=workspace, state_ref=state(index), source_state_refs=[state(index)],
                 preparation_log_ref=None, effective_spec_sources=[], pending_checks=["Validate fixture semantics"],
@@ -115,7 +116,7 @@ def resume(index):
                     preparation_log_ref=None, pending_checks=[]) for repo in repos])
 
 
-def context():
+def context() -> dict[str, Any]:
     workflow, repos, _ = fixture()
     milestone = dict(milestone_id="prepare", source_milestone_refs=[], objective="Prepare both implementations",
         kind="prepare", purpose="reference_preparation", rationale="Multi-paper fixture", target_refs=[],
@@ -172,6 +173,8 @@ class WorkflowWorkspaceContractChecks(unittest.TestCase):
             files_manifest_ref=ref("files.json"), deleted_paths=[dict(path="repos/model_a/old-output.json",
             previous_state_ref=state(0), evidence_ref=ref("deletion.json"))],
             capture_gaps=["Inventory not captured", "helper clone failed"]))
+        assert manifest.repositories[0].git is not None
+        assert manifest.repositories[1].git is not None
         self.assertNotEqual(manifest.repositories[0].git.head_commit_sha, manifest.repositories[1].git.head_commit_sha)
         self.assertNotEqual(manifest.repositories[0].environment_manifest_ref, manifest.repositories[1].environment_manifest_ref)
         self.assertIsNone(manifest.repositories[2].git)
@@ -219,8 +222,13 @@ class WorkflowWorkspaceContractChecks(unittest.TestCase):
             inspection_ref=ref("inspect_all.json"), workspace=workspace, input_state_ref=state(0), output_state_ref=state(1),
             builds=builds, readiness=[], execution_status="blocked", execution_log_ref=None, summary="Fixture"))
         self.assertEqual(len(inspected.inspections), 2)
-        self.assertEqual({b.result.workspace.workspace_id for b in built.builds}, {"ws_1"})
-        self.assertEqual(len({b.result.environment.environment_ref for b in built.builds}), 2)
+        environment_refs = set()
+        for build in built.builds:
+            assert build.result.workspace is not None
+            assert build.result.environment is not None
+            self.assertEqual(build.result.workspace.workspace_id, "ws_1")
+            environment_refs.add(build.result.environment.environment_ref)
+        self.assertEqual(len(environment_refs), 2)
 
     def test_two_attempts_and_final_result_keep_whole_state_trajectory(self):
         first, second = [BaselineReproductionAttemptResult.model_validate(attempt(i)) for i in (1, 2)]
@@ -239,6 +247,7 @@ class WorkflowWorkspaceContractChecks(unittest.TestCase):
         self.assertEqual(first.output_state_ref, second.input_state_ref)
         self.assertEqual(history.resume.state_ref, second.output_state_ref)
         for repo in handoff.repository_resumes:
+            assert repo.state_ref is not None
             self.assertEqual(repo.state_ref.workspace_state_ref, handoff.state_ref)
         final = attempt(2)
         for key in ("stage_input_id", "attempt_id", "attempt_index", "plan_progress"):
@@ -323,6 +332,7 @@ class WorkflowWorkspaceContractChecks(unittest.TestCase):
                                 walk(value)
                     walk(schema)
             parsed = validate_json("workspace_ref", json.dumps(fixture()[2]))
+            assert isinstance(parsed, WorkspaceRef)
             self.assertEqual(len(parsed.repositories), 3)
 
 

@@ -1,0 +1,19 @@
+{
+  "registry_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-f51ea736d542e387ab82dc1dca1b34797acc005--f567e5bac204c59325f75b6bc52a0c54a7f2fde7cb868f4745e8a0ea4a381494/run/registry/revisions/00000002.json",
+    "sha256": "2dba6287f548ed416e1773a1eb159975d8beaf49774d2e50db327cb98d9dae6d"
+  },
+  "history_context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-f51ea736d542e387ab82dc1dca1b34797acc005--f567e5bac204c59325f75b6bc52a0c54a7f2fde7cb868f4745e8a0ea4a381494/run/events/00006-history.json",
+    "sha256": "2027998ea3e906c5151c15c561de0bce8260d21a962848c8c6d9e5f675339b0a"
+  },
+  "terminal_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-f51ea736d542e387ab82dc1dca1b34797acc005--f567e5bac204c59325f75b6bc52a0c54a7f2fde7cb868f4745e8a0ea4a381494/run/events/00008-terminal.json",
+    "sha256": "61781c842357c73e92360a847fcaf80fc617bd11b26daae27eedfbbef3a5e1ae"
+  },
+  "max_finalise_calls": 2,
+  "timeout_s": 900,
+  "remaining_time_s": 14395.812453135,
+  "model": "gpt-6-sol",
+  "reasoning_effort": "xhigh"
+}

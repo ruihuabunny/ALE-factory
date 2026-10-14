@@ -1,0 +1,14 @@
+{
+  "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+  "status": "stopped",
+  "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b",
+  "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia",
+  "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/reproducibility_report.json",
+  "stop_reason": "blocked",
+  "calls": 9,
+  "rounds": 5,
+  "error": null,
+  "elapsed_seconds": 2956.464256336999,
+  "started_at": "2026-10-12T06:33:18.941818+00:00",
+  "finished_at": "2026-10-12T07:26:15.502406+00:00"
+}

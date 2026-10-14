@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack, nullcontext
 from copy import deepcopy
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import file_digest
@@ -33,6 +33,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
 from src.integrations import git
 from src.integrations.github import GitHubClient
 from src.integrations.papers import PaperClient
+from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl
 from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput,
     environment_fixed_parameters, repository_snapshot_roots)
 from .stage_records import (
@@ -139,7 +140,7 @@ def _validate_request(item: WorkspaceCreationRequest) -> None:
 
 
 def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Path,
-                    client: PaperClient) -> tuple[dict[str, Any], ...]:
+                    client: PaperClient, *, check_allocation: Callable[[], None] | None = None) -> tuple[dict[str, Any], ...]:
     """Reuse hash-checked local PDFs, otherwise resolve/download indexed URLs.
 
     Only existing paper IDs/URL/version hints are used; no paper search or
@@ -166,6 +167,8 @@ def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Pat
     local_access = {row["paper_id"]: row for row in prepared.source_materials.get("paper_access", [])}
     materials = []
     for paper_id in prepared.inspection_scope.paper_ids:
+        if check_allocation is not None:
+            check_allocation()
         record = indexed.get(paper_id)
         if record is None:
             materials.append(dict(paper_id=paper_id, status="missing_record", local_path=None,
@@ -174,7 +177,7 @@ def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Pat
         urls = list(dict.fromkeys(url for url in (record.get("requested_url"), record.get("resolved_url"))
                                   if isinstance(url, str) and urlsplit(url).scheme in {"http", "https"}))
         candidate = CandidatePaper(paper_id=paper_id,
-            paper_identity=PaperIdentity(url=urls[0] if urls else None, version=record.get("requested_version")),
+            paper_identity=PaperIdentity.model_validate(dict(url=urls[0] if urls else None, version=record.get("requested_version"))),
             pending_checks=list(record.get("pending_checks", [])))
         access = local_access.get(paper_id, {})
         local = None
@@ -203,7 +206,8 @@ def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Pat
 def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRef,
                        access: WorkspaceAccess,
                        workspace_ref: DocumentRef, github: GitHubClient, paper_client: PaperClient,
-                       logs: Path, fork_wait_timeout_s: float, clone_timeout_s: float) -> CreatedWorkspace:
+                       logs: Path, fork_wait_timeout_s: float, clone_timeout_s: float,
+                       allocation: Callable[[float], float] | None = None) -> CreatedWorkspace:
     access.require(workspace, exclusive_workspace=True)
     prepared, scope = item.prepared, item.prepared.inspection_scope
     root = Path(workspace.workspace_ref)
@@ -216,29 +220,36 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
         fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s), record_root=logs)
     step = "verify_source"
     source_record = fork_record = None
+    def allocate(timeout: float) -> float:
+        return timeout if allocation is None else allocation(timeout)
+    def checkpoint() -> None:
+        allocate(30.0)
     try:
+        checkpoint()
         source = github.get_repository(item.owner, item.repo)
         validate_github_source(scope, source)
         source_record = _repository_record(source)
         write_json(logs / "source.json", source_record, record_root=logs)
+        checkpoint()
         if github.resolve_commit(item.owner, item.repo, ref=scope.commit_sha) != scope.commit_sha:
             raise ValueError("GitHub did not resolve the exact discovery commit.")
         step = "ensure_fork"
         fork = github.ensure_fork(item.owner, item.repo, organization=item.fork_organization,
-            name=item.fork_name, wait_timeout_s=fork_wait_timeout_s)
+            name=item.fork_name, wait_timeout_s=allocate(fork_wait_timeout_s))
         validate_workspace_fork(source, fork)
         fork_record = _repository_record(fork)
         write_json(logs / "fork.json", fork_record, record_root=logs)
         step = "clone_fork"
         cloned = git.clone_pinned_repository(fork_url=fork["clone_url"], upstream_url=source["clone_url"],
-            source_commit_sha=scope.commit_sha, destination=destination, branch=item.branch, timeout_s=clone_timeout_s)
+            source_commit_sha=scope.commit_sha, destination=destination, branch=item.branch, timeout_s=allocate(clone_timeout_s))
         step = "verify_checkout"
         reject_escaping_links(destination)
         if (cloned.repository_path != destination or cloned.head_commit_sha != scope.commit_sha
-                or git.run_git(["rev-parse", "HEAD"], cwd=destination).stdout.strip() != scope.commit_sha):
+                or git.run_git(["rev-parse", "HEAD"], cwd=destination, timeout_s=allocate(30.0)).stdout.strip() != scope.commit_sha):
             raise ValueError("New repo HEAD differs from the discovery snapshot commit.")
         step = "prepare_papers"
-        papers = _prepare_papers(prepared, destination, paper_client)
+        checkpoint()
+        papers = _prepare_papers(prepared, destination, paper_client, check_allocation=checkpoint)
         papers_ref = write_json(logs / "paper_materials.json", list(papers), record_root=logs)
         record_ref = write_json(logs / "creation.json", dict(status="completed", request_ref=request_ref,
             workspace_ref=workspace_ref, repository=repository, scope=scope,
@@ -256,7 +267,8 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
             paper_materials_ref=papers_ref, paper_materials=papers)
     except BaseException as exc:
         write_json(logs / "failure.json", dict(
-            status="cancelled" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed",
+            status="cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)) else
+                   "timed_out" if isinstance(exc, TimeoutError) else "failed",
             step=step, error_type=type(exc).__name__, error=str(exc), request_ref=request_ref,
             command_failure=(dict(argv=exc.cmd, returncode=getattr(exc, "returncode", None),
                 stdout=getattr(exc, "stdout", None), stderr=getattr(exc, "stderr", None))
@@ -275,6 +287,7 @@ def create_workspaces(
     project_root: str | Path = PROJECT_ROOT,
     session: WorkspaceSession | None = None, access: WorkspaceAccess | None = None,
     lock_timeout_s: float = 0.0,
+    deadline: float | None = None, run_control: CodexRunControl | None = None,
 ) -> WorkspaceCreationRun:
     """Prepare the complete repo catalog in ONE new workflow workspace.
 
@@ -287,6 +300,10 @@ def create_workspaces(
     forks or clones. Supply either the owning run's session or an existing
     exclusive access handle; borrowed handles are checked, never reacquired or
     closed here. Without either, this call owns a temporary session.
+    deadline is an optional monotonic shared deadline. Check cancellation/time
+    between native operations and clip fork/clone timeouts to its remainder.
+    An in-flight GitHub/PaperClient request uses that caller-owned client's HTTP
+    timeout; the stage does not mutate shared client configuration to preempt it.
     """
     requests = deepcopy(tuple(requests))
     if not requests:
@@ -298,6 +315,17 @@ def create_workspaces(
     if (isinstance(lock_timeout_s, bool) or not isinstance(lock_timeout_s, (int, float))
             or not math.isfinite(lock_timeout_s) or lock_timeout_s < 0):
         raise ValueError("lock_timeout_s must be finite and nonnegative.")
+    if deadline is not None and (isinstance(deadline, bool) or not isinstance(deadline, (int, float)) or not math.isfinite(deadline)):
+        raise ValueError("deadline must be a finite monotonic timestamp.")
+    def allocation(timeout: float) -> float:
+        if run_control is not None:
+            run_control.raise_if_cancelled()
+        if deadline is None:
+            return timeout
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Workspace creation exceeded the shared allocation.")
+        return min(timeout, remaining)
     for label, value in (("fork_wait_timeout_s", fork_wait_timeout_s), ("clone_timeout_s", clone_timeout_s)):
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
             raise ValueError(f"{label} must be finite and positive.")
@@ -308,15 +336,16 @@ def create_workspaces(
     for path in (root, logs):
         if path.exists() or path.is_symlink():
             raise FileExistsError(f"Refusing to reuse or overwrite {path}")
-    workspace = WorkspaceRef(workspace_id=first.workspace_id, workspace_ref=str(root),
+    workspace = WorkspaceRef.model_validate(dict(workspace_id=first.workspace_id, workspace_ref=str(root),
         workflow=first.prepared.reproduction_context.workflow,
         repositories=[repo.model_dump(mode="json") for repo in first.prepared.reproduction_context.repositories],
-        parent_state_ref=None)
+        parent_state_ref=None))
     validate_workspace(workspace)
     require_separate(root, project, "Workspace/factory")
     require_separate(logs, root, "Records/workspace")
     seen = set()
     for item in requests:
+        allocation(30.0)
         _validate_request(item)
         if item.workspace_id != workspace.workspace_id or item.prepared.inspection_scope.repo_id in seen:
             raise ValueError("Repo requests must use one workspace ID and distinct repo IDs.")
@@ -351,7 +380,8 @@ def create_workspaces(
                     try:
                         created.append(_create_repository(item, workspace=workspace, access=access,
                             workspace_ref=workspace_ref, github=github, paper_client=client, logs=call_dir,
-                            fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s))
+                            fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s,
+                            allocation=allocation))
                     except Exception as exc:
                         failures.append(WorkspaceCreationFailure(item.prepared.inspection_scope.model_copy(deep=True),
                             item.workspace_id, type(exc).__name__, str(exc), call_dir))

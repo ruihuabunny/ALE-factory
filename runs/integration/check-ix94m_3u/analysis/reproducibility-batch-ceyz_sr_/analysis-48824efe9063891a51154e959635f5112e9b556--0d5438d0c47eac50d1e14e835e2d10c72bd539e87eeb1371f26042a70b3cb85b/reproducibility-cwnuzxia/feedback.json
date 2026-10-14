@@ -1,0 +1,347 @@
+[
+  {
+    "blocks_planning": true,
+    "details": {
+      "gap": {
+        "description": "Upstream paper material 'paper_1' has status='needs_resolution'; see its preserved error/pending_checks.",
+        "kind": "unresolved_reference",
+        "source_refs": [
+          {
+            "result_pointer": "/triage_input/scope/paper_ids/0"
+          }
+        ]
+      },
+      "pointer": "/preparation_gaps/0",
+      "required_action": "Assess the source gap's effect on the fixed scope. Use available evidence for bounded planning and retain unresolved obligations in the plan. This feedback blocks declaring planning complete, not every planning call. If required information cannot be obtained by an allowed planning call, identify the missing material or external action before stopping."
+    },
+    "feedback_id": "feedback-0001",
+    "message": "Upstream paper material 'paper_1' has status='needs_resolution'; see its preserved error/pending_checks.",
+    "resolved": false,
+    "source": "preparation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_closure_timing",
+      "path": "plan.issue_resolutions[0]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0002",
+    "message": "plan.issue_resolutions[0]: Closure conditions must be checked before the blocked milestone starts.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_closure_timing",
+      "path": "plan.issue_resolutions[1]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0003",
+    "message": "plan.issue_resolutions[1]: Closure conditions must be checked before the blocked milestone starts.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_closure_timing",
+      "path": "plan.issue_resolutions[2]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0004",
+    "message": "plan.issue_resolutions[2]: Closure conditions must be checked before the blocked milestone starts.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_closure_timing",
+      "path": "plan.issue_resolutions[3]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0005",
+    "message": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_closure_timing",
+      "path": "plan.issue_resolutions[4]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0006",
+    "message": "plan.issue_resolutions[4]: Closure conditions must be checked before the blocked milestone starts.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_closure_timing",
+      "path": "plan.issue_resolutions[5]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0007",
+    "message": "plan.issue_resolutions[5]: Closure conditions must be checked before the blocked milestone starts.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "missing_source",
+      "path": "plan.artifacts[2]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0008",
+    "message": "plan.artifacts[2]: Provided artifact has no source locator.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "missing_source",
+      "path": "plan.artifacts[4]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0009",
+    "message": "plan.artifacts[4]: Provided artifact has no source locator.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "missing_source",
+      "path": "plan.artifacts[5]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0010",
+    "message": "plan.artifacts[5]: Provided artifact has no source locator.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "missing_source",
+      "path": "plan.artifacts[6]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0011",
+    "message": "plan.artifacts[6]: Provided artifact has no source locator.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "missing_source",
+      "path": "plan.artifacts[7]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0012",
+    "message": "plan.artifacts[7]: Provided artifact has no source locator.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0013",
+    "message": "plan.protocols[0]: Requirement 'exec_solver_credentials' conflicts with a fixed constraint.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0014",
+    "message": "plan.protocols[0]: Requirement 'exec_runtime_service' conflicts with a fixed constraint.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+    },
+    "feedback_id": "feedback-0015",
+    "message": "plan.protocols[0]: Requirement 'exec_grading_runtime' conflicts with a fixed constraint.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": true,
+        "reason": "正式版、固定基准、三类未登记数据及新增材料用途需要调用方和上游材料阶段绑定。",
+        "related_issue_refs": [
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_paper",
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_benchmark",
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_generated",
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_suitesparse",
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_maros",
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_license"
+        ],
+        "required_action": "提供正式版可读正文、论文对应基准固定提交与结果；为三类数据登记身份、版本、转换及用途，处理新增基准、QDLDL、数据和求解器的许可 review。m_sources 无法取得或验收时保持 m_prepare 阻塞。",
+        "source_object_refs": [
+          {
+            "object_id": "seq_1",
+            "object_kind": "sequence",
+            "report_id": "triage-0b217f75755448368b5d44d87cabd8bd",
+            "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0"
+          }
+        ],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/0",
+      "request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0002",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0003"
+    },
+    "feedback_id": "feedback-0016",
+    "message": "提供正式版可读正文、论文对应基准固定提交与结果；为三类数据登记身份、版本、转换及用途，处理新增基准、QDLDL、数据和求解器的许可 review。m_sources 无法取得或验收时保持 m_prepare 阻塞。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": true,
+        "reason": "任务包装、答案隔离和实际评分访问控制超出本序列的静态规划权限。",
+        "related_issue_refs": [
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_isolation",
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_grading",
+          "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:i_solvers"
+        ],
+        "required_action": "固定 agent 可读清单，隔离完整参考实现、结果及隐藏测试，实施访问测试；核对评分路径、300 秒预算及求解器的 CPU 离线条件。必要比较对象不能合法离线运行时保持实验和评分阻塞，决定固定 scope 的处理，不删去比较对象。",
+        "source_object_refs": [
+          {
+            "object_id": "seq_1",
+            "object_kind": "sequence",
+            "report_id": "triage-0b217f75755448368b5d44d87cabd8bd",
+            "result_pointer": "/suitability_analysis/task_verification/0"
+          }
+        ],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/1",
+      "request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0002",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0003"
+    },
+    "feedback_id": "feedback-0017",
+    "message": "固定 agent 可读清单，隔离完整参考实现、结果及隐藏测试，实施访问测试；核对评分路径、300 秒预算及求解器的 CPU 离线条件。必要比较对象不能合法离线运行时保持实验和评分阻塞，决定固定 scope 的处理，不删去比较对象。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0004",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0003"
+    },
+    "feedback_id": "feedback-0018",
+    "message": "plan.protocols[0]: Requirement 'exec_solver_credentials' conflicts with a fixed constraint.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0004",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0003"
+    },
+    "feedback_id": "feedback-0019",
+    "message": "plan.protocols[0]: Requirement 'exec_runtime_service' conflicts with a fixed constraint.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0004",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0003"
+    },
+    "feedback_id": "feedback-0020",
+    "message": "plan.protocols[0]: Requirement 'exec_grading_runtime' conflicts with a fixed constraint.",
+    "resolved": true,
+    "source": "validation"
+  }
+]

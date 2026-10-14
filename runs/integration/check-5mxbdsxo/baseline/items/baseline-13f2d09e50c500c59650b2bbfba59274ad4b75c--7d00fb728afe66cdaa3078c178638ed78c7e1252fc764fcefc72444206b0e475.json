@@ -1,0 +1,55 @@
+{
+  "stage_input_id": "baseline-13f2d09e50c500c59650b2bbfba59274ad4b75cb06b63f6e0b6e335d5a1de689",
+  "reproduction_id": "reproduction-13f2d09e50c500c59650b2bbfba59274ad4b75cb06b63f6e0b6e335d5a1de689",
+  "workflow_id": "workflow_3",
+  "workspace_id": "manual-13f2d09e50c500c59650b2bbfba59274",
+  "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274",
+  "repo_ids": [
+    "source"
+  ],
+  "sequence_ids": [
+    "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0001:new:s1"
+  ],
+  "source_report_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/reproducibility_report.json",
+    "sha256": "43ba8e6ef1f1ac658f07f9c01f5b2d90d434f22fa171dd8625bfb7b226244a91"
+  },
+  "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475",
+  "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run",
+  "status": "blocked",
+  "execution_status": "blocked",
+  "stop_reason": "Router selected stop: 固定 context 的 deferred-0001 明确标记 blocks_execution=true：上游规划以 no_progress 结束，尚缺覆盖固定范围且全局验证通过的当前计划。source 仓库的 Xpress SDK、离线许可和目标 240 个 MPS 也未取得或核验；当前 environment=null。须先由相应阶段闭合规划阻塞并提供必需材料，才能分发受影响的执行任务。预算可用及 loop=continue 不解除该阻塞；尚无 Attempt，目标仍未满足。",
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/finalise/result.json",
+    "sha256": "71b9a6ec8a50f765415d39493f594adbe546291799dfa30148deba09d7d6316c"
+  },
+  "stage_input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/stage_input.json",
+    "sha256": "59cd2619dd8dc9077b6e59d2717ccffc4f89f4d00e520264ff12ad0c1bfa65dd"
+  },
+  "registry_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/registry/revisions/00000003.json",
+    "sha256": "3732331db811ffc93621cdaae4c139039e601f11da6f14121e90ae6f8f42d5dc"
+  },
+  "materials_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/events/00015-materials.json",
+    "sha256": "6434b552f60fe270c67df1c6ea6618f1c43870bfd1534976e3939da5cd3b5f17"
+  },
+  "record_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-13f2d09e50c500c59650b2bbfba59274ad4b75c--7d00fb728afe66cdaa3078c178638ed78c7e1252fc764fcefc72444206b0e475/run/run.json",
+    "sha256": "6cfd538ddc895490b4cc09022928993d112b5f855abc486c77e5616c0c8c0dd8"
+  },
+  "sequence_assessments": [
+    {
+      "sequence_id": "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0001:new:s1",
+      "reproduction": "unknown",
+      "completion": "unknown"
+    }
+  ],
+  "plan_completion": "unknown",
+  "error": null,
+  "submitted_at": "2026-10-12T10:23:28.399417+00:00",
+  "started_at": "2026-10-12T10:23:28.399903+00:00",
+  "finished_at": "2026-10-12T10:40:55.557686+00:00",
+  "elapsed_seconds": 1047.1578055620012
+}

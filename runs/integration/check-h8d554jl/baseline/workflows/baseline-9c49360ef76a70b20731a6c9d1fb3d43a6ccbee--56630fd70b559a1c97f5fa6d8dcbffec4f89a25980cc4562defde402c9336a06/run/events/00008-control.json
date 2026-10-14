@@ -1,0 +1,13 @@
+{
+  "decision": "stop",
+  "reason": "Caller cancelled the workflow.",
+  "no_progress": 0,
+  "repeated_attempts": 0,
+  "progress_keys": [],
+  "previous_request_key": null,
+  "ledger_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/baseline/workflows/baseline-9c49360ef76a70b20731a6c9d1fb3d43a6ccbee--56630fd70b559a1c97f5fa6d8dcbffec4f89a25980cc4562defde402c9336a06/run/events/00007-budget.json",
+    "sha256": "b396ac74f564404ac127a3cfdb0b548bd29f8e7c7cd91c8d58ead15176382128"
+  },
+  "complete_attempt_ids": []
+}

@@ -1,0 +1,92 @@
+{
+  "request": {
+    "request_id": "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:route:2",
+    "history_context_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/events/00015-history.json",
+      "sha256": "3a7e09f8f10b7a6d8c01a3b121f0e4f58efb498620ee81f869ff0d2ae71b188c"
+    },
+    "allowed_actions": [
+      "reproduce_milestone",
+      "repair_milestone",
+      "reproduce_sequence",
+      "repair_sequence",
+      "finalise",
+      "stop"
+    ],
+    "stage_control": {
+      "consecutive_no_progress": 0,
+      "no_progress_limit": 3,
+      "consecutive_repeated_attempts": 1,
+      "repeated_attempt_limit": 3,
+      "decision": "continue",
+      "reason": "Worker allocation is available.",
+      "decision_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/events/00014-control.json",
+        "sha256": "082fdf11c9d6f0c99d5a5bdc9ad0aa6d8a700c8d168a56916e64d4c12c2f890a"
+      }
+    },
+    "finalisation_conditions": {
+      "partial_results_allowed": true,
+      "unchanged_acceptance_required": true
+    },
+    "authorizations": {
+      "scope": "stage_dispatched_workers",
+      "workspace_id": "manual-2903e75042c8c2e984942e051b918719",
+      "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-2903e75042c8c2e984942e051b918719",
+      "sequence_ids": [
+        "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s"
+      ],
+      "repo_catalog": [
+        {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        }
+      ],
+      "sequence_repository_bindings": [
+        {
+          "sequence_id": "plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s",
+          "repositories": [
+            {
+              "source_id": "github:69313892",
+              "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+              "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+              "repo_id": "source",
+              "repo_path": "repos/source",
+              "paper_ids": [
+                "paper_1"
+              ]
+            }
+          ]
+        }
+      ],
+      "sandbox": "workspace-write",
+      "operations": [
+        "execute_fixed_plan",
+        "bounded_local_repair",
+        "verify_results"
+      ],
+      "shared_writable_paths": [],
+      "write_scope_rule": "On worker dispatch, stage grants write access only to repositories bound to the selected sequence_ids, including their per-repository environments. Other repositories and source snapshots remain read-only; the workspace root is not a writable output location. An empty shared_writable_paths list does not remove selected-repository write access.",
+      "dispatch_conditions": "These are future worker permissions, not the current router lock/sandbox. Stage rechecks budget, loop, actual resume and repository locks before dispatch. Fixed execution constraints still apply; this does not assert that dependencies, network, data or licenses are available."
+    },
+    "previous_routing_error_ref": null
+  },
+  "history_context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/events/00015-history.json",
+    "sha256": "3a7e09f8f10b7a6d8c01a3b121f0e4f58efb498620ee81f869ff0d2ae71b188c"
+  },
+  "stage_input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/stage_input.json",
+    "sha256": "1276cd6ad7c180673640c658e933f2225bab25460c7eab2648439cdb8ad1ddbd"
+  },
+  "registry_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/registry/revisions/00000011.json",
+    "sha256": "46eceaeaf1a53b016c9b87016fe832552d51b58f07fff979a2e31b8c6af1522a"
+  }
+}

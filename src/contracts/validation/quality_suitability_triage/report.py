@@ -35,7 +35,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol, cast
 
 from pydantic import BaseModel
 
@@ -85,7 +85,7 @@ class _Target:
     rule: CheckRule
 
 
-def _field(root: BaseModel, path: str) -> object:
+def _field(root: BaseModel, path: str) -> Any:
     """只读取代码内声明的模型字段路径，不执行用户字符串。"""
     value: object = root
     for name in path.split("."):
@@ -127,10 +127,10 @@ def _quality_address(
         dataset_id = getattr(item, "dataset_id", None)
         return ((dataset_id,), False) if dataset_id is not None else None
     if path == "experiment_evaluation_alignments":
-        return (item.experiment_id, item.evaluation_id), False
+        return (getattr(item, "experiment_id"), getattr(item, "evaluation_id")), False
     if path == "paper_code_alignment.checks":
-        ids = (item.component_id,)
-        return (ids if item.step_id is None else (*ids, item.step_id)), False
+        ids = (getattr(item, "component_id"),)
+        return (ids if getattr(item, "step_id") is None else (*ids, getattr(item, "step_id"))), False
     if path.startswith("experiments."):
         id_field = "experiment_step_id" if ".experiment_method." in path else "experiment_id"
     elif path.startswith("evaluations."):
@@ -158,15 +158,15 @@ def _collect_targets(report: TriageReport, expected_input: TriageInput) -> list[
         if not isinstance(rule, CheckRule):
             raise TypeError(f"Expected CheckRule at suitability.{path}")
         for check, ancestors in _expand(report.suitability_analysis, result_path):
-            sequence_id = ancestors[0].sequence_id if ancestors else None
+            sequence_id = getattr(ancestors[0], "sequence_id") if ancestors else None
             if not ancestors:
                 ids, whole = (expected_input.scope.scope_id,), True
             elif path.startswith("task_construction.variants."):
-                ids, whole = (ancestors[-1].variant_id,), False
+                ids, whole = (getattr(ancestors[-1], "variant_id"),), False
             elif ".milestones." in path:
-                ids, whole = (ancestors[-1].milestone_id,), False
+                ids, whole = (getattr(ancestors[-1], "milestone_id"),), False
             else:
-                ids, whole = (sequence_id,), True
+                ids, whole = (cast(str, sequence_id),), True
             targets.append(_Target(f"suitability.{path}", None, sequence_id,
                                    ids, whole, check, rule))
     return targets
@@ -225,7 +225,7 @@ def _parameter_reason(
                     available.update(target.object_ids)
             valid = all(item in available for item in ids)
     elif key.startswith("quality."):
-        analysis = papers.get(paper_id)
+        analysis = papers.get(paper_id) if paper_id is not None else None
         valid = parent is None and analysis is not None and ids in ((), (paper_id,))
         if key == "quality.source_reliability.allowed_implementation_origins":
             origin = policy.quality.source_reliability

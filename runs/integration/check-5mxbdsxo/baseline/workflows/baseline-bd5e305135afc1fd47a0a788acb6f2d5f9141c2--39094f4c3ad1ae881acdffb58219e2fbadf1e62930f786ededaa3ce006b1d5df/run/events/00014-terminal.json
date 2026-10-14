@@ -1,0 +1,109 @@
+{
+  "workspace": {
+    "workspace_id": "manual-bd5e305135afc1fd47a0a788acb6f2d5",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-bd5e305135afc1fd47a0a788acb6f2d5",
+    "workflow": {
+      "workflow_id": "workflow_1",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/handoffs/bd5e305135afc1fd47a0a788acb6f2d5f9141c2bc987ece855f6a03194182519/workflow.json",
+        "sha256": "cb576fd25fdbdc5fc4b1d1f45639535d299a61d324952a7d1e39f97952ba16e2"
+      },
+      "paper_ids": [
+        "paper_1"
+      ]
+    },
+    "repositories": [
+      {
+        "source_id": "github:550769665",
+        "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      }
+    ],
+    "parent_state_ref": null
+  },
+  "input_state_ref": {
+    "workspace_id": "manual-bd5e305135afc1fd47a0a788acb6f2d5",
+    "state_id": "reproduction-bd5e305135afc1fd47a0a788acb6f2d5f9141c2bc987ece855f6a03194182519:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-bd5e305135afc1fd47a0a788acb6f2d5f9141c2--39094f4c3ad1ae881acdffb58219e2fbadf1e62930f786ededaa3ce006b1d5df/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "3fe97b190c8e207d988df3cdd186b4d4c9d43c80fa8029df361bcfc2fb3dc618"
+  },
+  "output_state_ref": {
+    "workspace_id": "manual-bd5e305135afc1fd47a0a788acb6f2d5",
+    "state_id": "reproduction-bd5e305135afc1fd47a0a788acb6f2d5f9141c2bc987ece855f6a03194182519:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-bd5e305135afc1fd47a0a788acb6f2d5f9141c2--39094f4c3ad1ae881acdffb58219e2fbadf1e62930f786ededaa3ce006b1d5df/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "3fe97b190c8e207d988df3cdd186b4d4c9d43c80fa8029df361bcfc2fb3dc618"
+  },
+  "repository_states": [
+    {
+      "repository": {
+        "source_id": "github:550769665",
+        "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      },
+      "input_state_ref": {
+        "workspace_state_ref": {
+          "workspace_id": "manual-bd5e305135afc1fd47a0a788acb6f2d5",
+          "state_id": "reproduction-bd5e305135afc1fd47a0a788acb6f2d5f9141c2bc987ece855f6a03194182519:state:2",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-bd5e305135afc1fd47a0a788acb6f2d5f9141c2--39094f4c3ad1ae881acdffb58219e2fbadf1e62930f786ededaa3ce006b1d5df/run/states/00002/workspace_state_manifest.json",
+          "manifest_sha256": "3fe97b190c8e207d988df3cdd186b4d4c9d43c80fa8029df361bcfc2fb3dc618"
+        },
+        "repo_id": "source"
+      },
+      "output_state_ref": {
+        "workspace_state_ref": {
+          "workspace_id": "manual-bd5e305135afc1fd47a0a788acb6f2d5",
+          "state_id": "reproduction-bd5e305135afc1fd47a0a788acb6f2d5f9141c2bc987ece855f6a03194182519:state:2",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-bd5e305135afc1fd47a0a788acb6f2d5f9141c2--39094f4c3ad1ae881acdffb58219e2fbadf1e62930f786ededaa3ce006b1d5df/run/states/00002/workspace_state_manifest.json",
+          "manifest_sha256": "3fe97b190c8e207d988df3cdd186b4d4c9d43c80fa8029df361bcfc2fb3dc618"
+        },
+        "repo_id": "source"
+      },
+      "environment": null,
+      "capture_gaps": [
+        "取得实际 Xpress 后，在禁网、免登录、无实时服务条件下检查版本、许可初始化和运行。",
+        "提供获准使用的 Xpress 头文件、库、版本与许可，并核对 XPRESSDIR、链接和运行期初始化。",
+        "提供 Xpress 后重建，并检查链接库版本及生成文件。",
+        "在更新许可决定后取得目标 MPS，核对逐实例清单、版本、摘要和论文实例关系。",
+        "成功构建后查询实际入口，并以该入口检查参数解析和启动配置。",
+        "满足许可、构建和数据前置条件后，在固定 CPU、禁网、免登录条件下执行代表性 MPS 读取与入口 smoke test。",
+        "由 license_gate 对实际材料版本、许可对象和用途作更新决定并保存义务履行证据。",
+        "由 stage/runtime 在本次 writer 退出后采集完整共享 workspace 终态、实际命令日志和 .gitignore 内容。",
+        "build:runtime: 观察到 Linux x86_64、GNU Make 4.3 和 g++ 13.3.0；C++11/pthread 语法检查通过。没有可执行文件，无法检查 XPRSinit、许可或离线运行条件。",
+        "build:dependency: XPRESSDIR 未设置；本次 make xpress_fj 使用 /include 并因找不到 xprs.h 退出。未取得 Xpress 版本、库或有效许可材料。",
+        "build:compilation: 系统编译器能解析最小 C++11/pthread 程序，但实际仓库构建因缺少 xprs.h 失败，未进入链接成功核验。",
+        "build:data: repo 的 benchmark/instances 仅有 .empty；未提供本次目标实例清单、文件版本或摘要。README 的示例文件名不能代替目标输入。",
+        "build:entrypoint: make 失败后检查确认 repo 内不存在 xpress_fj；没有可登记的实际 argv_prefix。",
+        "build:smoke: 没有 xpress_fj、获准的 Xpress 许可或目标 MPS，未执行 smoke test。",
+        "build:license_gate: 固定许可决定的 decision 仍为 review，且列有 Xpress 许可对象、MIPLIB 实例版本及条款等未结检查；尚无允许继续的更新决定。",
+        "build:recording: 输入状态 manifest 的实际字节哈希已核对；本次未提供可调用的终态采集或固定命令日志保存接口，故没有本次检查状态引用、output_state_ref 或 execution_log_ref。",
+        "当前 repo 的 Xpress 依赖缺失导致构建失败，xpress_fj 不存在，目标 MPS 也未提供；固定许可决定仍为 review。这些是本序列必要条件的实际阻塞。离线初始化、smoke test 及终态采集尚未完成。",
+        "build:issue:xpress: Xpress 实际版本、头文件、库、XPRESSDIR 和有效本地许可未就绪；当前构建因 xprs.h 缺失失败，阻塞入口与离线初始化。 取得获准使用的实际 Xpress 安装与许可材料后，在本 repo 范围重新构建，核验链接版本，并实测禁网、免登录、无实时服务条件下的 XPRSinit 与 MPS 读取。",
+        "build:issue:mps: 目标 MPS 版本、逐实例清单、文件及与论文实例集的关系仍缺失，阻塞读取测试和本序列运行。 待更新许可决定允许后，接收目标文件并逐项核对身份、发布版本、SHA-256、可读性和论文实例关系。",
+        "build:issue:timeout: 单独 FJ 模式的有限外部停止窗口和删失口径仍未固定；本次未改变科学协议。 在 m0 确定有依据的窗口、计时和删失规则，并在真实单独模式预检中验证；不得直接沿用整合求解示例的 60 秒。",
+        "build:issue:event: 当前 FJSOL 输出仍缺少与映射及原问题核验关联的唯一候选身份；本次环境构建未实施方法或运行器修复。 按计划 m1 建立事件身份与原问题核验关联，再在 m2 用真实 Xpress 路径验证同一候选的映射、赋值和发现时间；通过 c_event_gate 后方可用于完整运行。",
+        "build:issue:license: 固定许可决定仍为 review，不满足 m2 对实际 MPS、Xpress 和论文用途的前置条件。 license_gate 需对实际版本、许可对象、用途和义务作更新决定并保存证据；在此之前不能将材料准备或运行许可视为通过。",
+        "build:issue:capture: 本次未取得终态 WorkspaceStateManifest、固定命令日志或环境身份绑定；已发生的 .gitignore 修改尚待 stage 固定采集。 stage/runtime 应在 writer 退出后采集完整共享 workspace 状态和本次可用的执行材料；需核对 .gitignore 的实际内容及未跟踪分类。当前不能据此补写 output_state_ref、execution_log_ref 或 environment。",
+        "The repository environment build ended with blocked.",
+        "The repository environment build did not capture an environment.",
+        "The repository environment build did not capture an output state.",
+        "Current repository environment is unavailable or was not observed."
+      ]
+    }
+  ],
+  "execution_status": "blocked",
+  "stop_reason": "Router selected stop: deferred-0001 明确阻止执行：固定范围的规划尚未完成并通过全局验证。当前许可决定仍为 review，目标 MPS 和 Xpress 材料缺失，所需 repo 的 environment=null；本次也未授予写入路径。预算和循环允许分配，但这些固定前置条件尚未闭合，不能分发 worker。",
+  "execution_log_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-bd5e305135afc1fd47a0a788acb6f2d5f9141c2--39094f4c3ad1ae881acdffb58219e2fbadf1e62930f786ededaa3ce006b1d5df/run/events/00013-execution-index.json",
+    "sha256": "ff21169009a05b0155ab266e70e5773e2646dd91777e8edd1fc8de811f85324c"
+  }
+}

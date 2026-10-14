@@ -1,0 +1,25 @@
+# OSQP source environment recipe (observed build, 2026-10-12)
+
+Target: the registered `repos/source` directory in the shared workspace. Run each command with cwd at that repo root. Recreate `.venv` at this path after relocation; the current venv is not a portable artifact. Do not use the factory Python or inherited shell activation.
+
+Observed successful setup used `/usr/bin/python3.12 -m venv .venv`, then `.venv/bin/python -m pip install --no-cache-dir 'cmake>=3.21,<4'`, which installed CMake 3.31.10. Python 3.12.3, GCC 13.3.0, and CMake 3.31.10 were observed. The venv has `include-system-site-packages = false`; pip was invoked via the target interpreter. The source HEAD was 1572ae068e9ce9ca723cf8223548ade1ff7acc29.
+
+Initial observed CMake configuration, with setup network access for QDLDL, was:
+
+```
+.venv/bin/cmake -S . -B .ale-env-build/build -DOSQP_BUILD_UNITTESTS=OFF -DOSQP_ALGEBRA_BACKEND=builtin -DOSQP_USE_FLOAT=OFF
+CMAKE_BUILD_PARALLEL_LEVEL=8 .venv/bin/cmake --build .ale-env-build/build
+```
+
+QDLDL resolved to v0.1.8, commit 138fdac58b9cd1c4137ff1b99152c8108a6cff5b. Its Git archive was saved as `qdldl-v0.1.8.tar` next to this recipe, SHA-256 baab1965f3ff999a548f596f1ebb2d5eec4f3e0e50298e065998e95c86182596. Extract that archive to a repo-local source directory before an offline reconstruction. A proposed offline reconstruction uses `-DFETCHCONTENT_SOURCE_DIR_QDLDL=<absolute extracted directory> -DFETCHCONTENT_FULLY_DISCONNECTED=ON`; that independent clean reconstruction has not been executed.
+
+The existing build directory was successfully reconfigured with `-DFETCHCONTENT_FULLY_DISCONNECTED=ON` and built again. This confirms cache reuse without a new FetchContent download during that command, but is not a clean offline rebuild. CMake cache records builtin backend, double precision, OSQP_BUILD_UNITTESTS=OFF. Catch2, NumPy, and SciPy were not installed because the selected standalone C smoke path does not build the original C++ test suite; future use of that suite requires a separate setup and verification.
+
+Observed smoke build and invocation:
+
+```
+cc -I include/public -I .ale-env-build/build/include/public .ale-env-build/smoke_fixed_qp.c .ale-env-build/build/out/libosqpstatic.a -lm -lrt -ldl -o .ale-env-build/smoke_fixed_qp
+.ale-env-build/smoke_fixed_qp
+```
+
+The smoke fixture is the fixed n=2, m=4 QP from `tests/basic_qp/generate_problem.py` and reports setup, solve, status, x, y and objective. It is a bounded environment check, not the planned independent ValidatorFn integration or protected grading. The paper full text and license gate are unresolved. No clean-state rebuild, task identity access probe, peak resource measurement, or protected scoring was performed.

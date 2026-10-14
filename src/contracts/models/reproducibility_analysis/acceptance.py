@@ -40,7 +40,7 @@ class OracleSpec(ContractModel):
     )
     independence: Literal["independent", "shared_source", "unknown"] = Field(
         default="unknown",
-        description="相对于被核验实现和命题的独立性；unknown 表示尚未确认，不默认独立。",
+        description="相对于被核验实现和命题的独立性，由 independence_reason 说明依据；不凭 artifact ID 重合推断独立性。unknown 表示尚未确认。",
     )
     independence_reason: NonEmptyStr = Field(description="说明是否共享实现、数据或推导来源，不能仅用文件位置证明独立性。")
     limitations: list[NonEmptyStr] = Field(default_factory=list, description="已知的适用范围与限制；[] 不构成无局限的保证。")
@@ -70,7 +70,7 @@ class ExpectedOutcome(ContractModel):
     )
     reference_artifact_ref: NonEmptyStr | None = Field(
         default=None,
-        description="引用 plan.artifacts 的参考产物；null 表示未绑定。若引用计划产物，需待其生成与验收。",
+        description="非 null 时引用当前 plan.artifacts 中存在的非空 artifact_id；允许与 target_artifact_refs 重合，也允许沿用历史 attempt 保留到当前计划的产物。具体比较内容与版本由 description、comparison 和 verification_method 说明，不凭 ID 相同判定比较无效。null 表示未绑定；计划产物仍需生成与验收。",
     )
     derivation: NonEmptyStr | None = Field(
         default=None,
@@ -129,7 +129,7 @@ class AcceptanceCriterion(ContractModel):
     )
     target_artifact_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.artifacts 中被检查的对象；[] 表示未绑定具体产物，不表示验收已完整。",
+        description="引用当前 plan.artifacts 中被检查的产物；每个 ID 必须非空且可解析，允许与 expected.reference_artifact_ref 或 oracle.artifact_refs 重合。[] 表示未绑定具体产物，不表示验收已完整。",
     )
     observable: NonEmptyStr = Field(description="需要实际取得并检查的量、状态、结构或行为。")
     expected: ExpectedOutcome = Field(description="声明预期及确定程度；不保存执行后的观测值。")

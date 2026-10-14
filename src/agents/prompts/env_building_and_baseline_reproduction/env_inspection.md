@@ -8,6 +8,8 @@
 
 本入口只做静态检查，不安装或解析依赖、不运行仓库代码、不构建环境、不执行 baseline。`complete` 仅表示约定范围的静态检查完成，不能解释为环境可安装、可运行或科学结果已复现。
 
+这些只读限制仅适用于本次 `inspect_environment`，不转化为后续 `build_environment` 的执行限制。输出用于帮助后续 build 系统梳理依赖、实际创建/接续独立环境，并通过安装和运行反馈持续补齐；不要求静态阶段先证明依赖完备或所有 issue 已关闭。上游的 repair/defer、未完成科学验证或后续打包义务本身不证明环境无法构建；若确有环境前置条件缺口，指出具体对象和受影响操作。
+
 ## 调用材料与身份
 
 调用方在本 prompt 后追加以下真实材料；这是 prompt 拼接约定，不表示已有新的输入 contract。完整输出 schema 由调用方提供。只有名称、路径或摘要时，不当作已读正文；使用实际提供的只读工具和引用读取必要材料。
@@ -94,7 +96,7 @@
 
 `kind` 仅取 `missing_declaration / conflicting_declarations / unresolved_reference / dynamic_configuration / unreadable_source / incomplete_inspection / ambiguous_applicability / other`。
 
-每个问题说明缺什么、涉及哪些真实对象、影响什么判断、下一步读什么或在构建阶段验证什么。引用本结果已有 source/requirement ID；缺失文件或尚无需求条目时相应列表可为 []。证据不足时 evidence 可为 []，但 description 必须说明实际搜索范围、读取错误或为何尚未确认，不写“无问题”来掩盖未检查。
+每个问题说明缺什么、涉及哪些真实对象、影响什么判断、下一步读什么或在构建阶段验证什么。需要安装、编译或运行才能确认的问题，其 required_follow_up 应说明后续 build 要验证的具体能力或条件，不仅笼统写“继续静态检查”或“推迟到下游”。区分缺少声明、尚未动态验证和有证据支持的执行前置条件缺失；只有存在具体依赖关系时才说明该问题阻止某项构建操作，不把局部不确定性扩写为整个环境禁止构建，也不在 setup_instructions 中编造作者未提供的命令。引用本结果已有 source/requirement ID；缺失文件或尚无需求条目时相应列表可为 []。证据不足时 evidence 可为 []，但 description 必须说明实际搜索范围、读取错误或为何尚未确认，不写“无问题”来掩盖未检查。
 
 | inspection_status | 判断依据 |
 | --- | --- |

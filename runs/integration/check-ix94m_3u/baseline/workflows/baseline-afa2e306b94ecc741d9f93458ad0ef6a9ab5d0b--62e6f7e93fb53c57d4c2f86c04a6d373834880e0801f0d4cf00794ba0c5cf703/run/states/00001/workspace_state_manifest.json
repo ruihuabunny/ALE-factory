@@ -1,0 +1,26 @@
+{
+  "schema_version": "0.3",
+  "workspace_id": "manual-afa2e306b94ecc741d9f93458ad0ef6a",
+  "state_id": "reproduction-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b5872f3075fb559cfaa65bfe86:state:1",
+  "captured_at": "2026-10-12T09:02:05.048393Z",
+  "repositories": [
+    {
+      "repo_id": "source",
+      "git": null,
+      "environment_manifest_ref": null,
+      "capture_gaps": [
+        "No current, verified environment manifest supplied for this repository.",
+        "Git unavailable: Ordinary repository directory unavailable: [Errno 2] No such file or directory: 'repos'"
+      ]
+    }
+  ],
+  "files_manifest_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b--62e6f7e93fb53c57d4c2f86c04a6d373834880e0801f0d4cf00794ba0c5cf703/run/states/00001/files_manifest.json",
+    "sha256": "9dc131bbaa0842189241b877ed55e419cb22b2bb1819c7c380c053c64c21ac6e"
+  },
+  "deleted_paths": [],
+  "capture_gaps": [
+    "source: No current, verified environment manifest supplied for this repository.",
+    "source: Git unavailable: Ordinary repository directory unavailable: [Errno 2] No such file or directory: 'repos'"
+  ]
+}

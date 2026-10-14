@@ -1,0 +1,13 @@
+{
+  "accepted": true,
+  "complete": false,
+  "issues": [],
+  "resolved_feedback": {
+    "feedback-0002": "Referenced historical feedback was handed off to the validated current result.",
+    "feedback-0003": "Referenced historical feedback was handed off to the validated current result."
+  },
+  "semantic_key": "523abe9731a60632a4689f4fe5bf670d31eb8ea53036ff8ff61aa15d1b73aa15",
+  "superseded_results": {
+    "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001": "revise: 保留选中候选的原固定 QP、六步依赖图和开放执行义务；强化目标级与全局验收引用，把许可结论接到材料准备准入，并按固定材料索引将未经核验的作者托管 PDF 排除为正式版依据。文档下标问题按已确认缺陷记录。q 变体只保留为未选用探针，不构成基础结果。"
+  }
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pydantic import AwareDatetime, Field
 
 from .changes import PlanChange
+from .candidate_disposition import CandidateDisposition
 from .common import SCHEMA_VERSION, CheckResult, ContractModel, DocumentRef, NonEmptyStr
 from .handoff import DeferredWorkItem, PendingPlanningResult, StageError, StageStatus
 from .input import ReproducibilityInput
@@ -30,6 +31,10 @@ class ReproducibilityAnalysis(ContractModel):
     plan: ReproductionPlan = Field(description="本轮最终完整方案，包含保留和新增/修改对象；下游无需先应用 plan_changes 才能读取。")
     plan_changes: list[PlanChange] = Field(
         description="相对固定上游报告的计划净变换；无变更时必须显式填写 []。",
+    )
+    candidate_dispositions: list[CandidateDisposition] = Field(
+        default_factory=list,
+        description="本轮候选的修订/撤回及依据；引用已选局部结果或明确提供的 stale-result feedback。与相对固定上游的 plan_changes 分开，不改写历史。",
     )
     coverage: CheckResult = Field(description="限定范围的静态分析完整性检查；pass 不表示计划已执行、问题已修复或结果已复现。")
     summary: NonEmptyStr

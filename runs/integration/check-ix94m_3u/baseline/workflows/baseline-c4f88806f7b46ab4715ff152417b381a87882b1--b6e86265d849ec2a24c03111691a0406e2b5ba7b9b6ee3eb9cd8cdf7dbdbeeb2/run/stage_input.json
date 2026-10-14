@@ -1,0 +1,119 @@
+{
+  "stage_input_id": "baseline-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb",
+  "reproduction_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb",
+  "source_report_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/reproducibility_report.json",
+    "sha256": "ea0750acdb7360dea69f7f4d6617a69dcc9e46bab2c478e79d71f53031f10961"
+  },
+  "upstream_materials_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/terminal_materials.json",
+    "sha256": "7e6628cd1ab457f3085b518b83cc80ba8a9773eaa2db43508e33f61996c51b9b"
+  },
+  "sequence_ids": [
+    "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq"
+  ],
+  "reference_criteria_refs": {
+    "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq": [
+      "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:c_chain",
+      "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:c_claim"
+    ]
+  },
+  "execution_constraints": {
+    "require_cpu_only": true,
+    "require_code_only": true,
+    "allow_login_at_runtime": false,
+    "allow_live_service_at_runtime": false
+  },
+  "budget_profile": {
+    "limits": [
+      {
+        "maximum": 8,
+        "phase": "setup",
+        "resource": "cpu_cores",
+        "unit": "cores"
+      },
+      {
+        "maximum": 16,
+        "phase": "setup",
+        "resource": "memory",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 20,
+        "phase": "setup",
+        "resource": "disk",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 1800,
+        "phase": "setup",
+        "resource": "wall_time",
+        "unit": "seconds"
+      },
+      {
+        "maximum": 8,
+        "phase": "experiment",
+        "resource": "cpu_cores",
+        "unit": "cores"
+      },
+      {
+        "maximum": 16,
+        "phase": "experiment",
+        "resource": "memory",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 20,
+        "phase": "experiment",
+        "resource": "disk",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 14400,
+        "phase": "experiment",
+        "resource": "wall_time",
+        "unit": "seconds"
+      },
+      {
+        "maximum": 8,
+        "phase": "grading",
+        "resource": "cpu_cores",
+        "unit": "cores"
+      },
+      {
+        "maximum": 16,
+        "phase": "grading",
+        "resource": "memory",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 20,
+        "phase": "grading",
+        "resource": "disk",
+        "unit": "GiB"
+      },
+      {
+        "maximum": 300,
+        "phase": "grading",
+        "resource": "wall_time",
+        "unit": "seconds"
+      }
+    ],
+    "profile_ref": "ale-cpu-manual-v1"
+  },
+  "budget_source": {
+    "document_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/terminal_materials.json",
+      "sha256": "7e6628cd1ab457f3085b518b83cc80ba8a9773eaa2db43508e33f61996c51b9b"
+    },
+    "pointer": "/budget_profile"
+  },
+  "context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/context.json",
+    "sha256": "023f8cd54e46cd6d793de059a25422d0b71a510a4a02b1d5ce9df8807baee0c2"
+  },
+  "env_build_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/workflow_env_build_result.json",
+    "sha256": "b24d239ca775dbbdb7103c562dff0a9337b5c88dc70c6549bc54c03407d1bd6c"
+  }
+}

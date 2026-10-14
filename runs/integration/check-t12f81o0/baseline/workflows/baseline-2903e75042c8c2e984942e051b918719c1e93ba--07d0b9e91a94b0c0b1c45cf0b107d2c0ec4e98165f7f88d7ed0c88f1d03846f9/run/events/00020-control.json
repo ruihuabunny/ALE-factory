@@ -1,0 +1,18 @@
+{
+  "decision": "stop",
+  "reason": "Router selected stop: 唯一授权序列的 m0、m1 仍受未完成的 c_license 许可准入阻止；QDLDL、CMake 和可执行 demo 也未就绪。m1 已完成本轮可定位的源码静态修订，尚无新的修复诊断；m2 缺少 m1 真实记录，m3 依赖 m0–m2 的产物。固定范围内没有当前可推进的独立节点或报告修订。六例运行、审查、评分及来源核验仍未闭合。",
+  "no_progress": 0,
+  "repeated_attempts": 1,
+  "progress_keys": [
+    "{\"criterion\": \"plan-76900de1628a48baa988fdca150911f1:worker:0001:new:c_env\", \"material\": [], \"result\": \"fail\", \"scalar\": null, \"specification\": null}",
+    "{\"milestone\": {\"milestone_id\": \"plan-76900de1628a48baa988fdca150911f1:worker:0001:new:m1\", \"sequence_id\": \"plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s\"}, \"outputs\": [\"41d376ad28edd82d435ab88ff364d0c5e63908d32f89d333b4e7d5c46eca5d90\", \"4c1ee68dfd273172a424d47be04674c61bc898b43c4867d89b493e36744c6dc7\", \"71a3c840904eee091d9dc153d792833d8647a623c8ce7afc9084070a87303660\"]}"
+  ],
+  "previous_request_key": "{\"action\": \"repair_milestone\", \"established_progress\": [], \"milestones\": [[\"plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s\", \"plan-76900de1628a48baa988fdca150911f1:worker:0001:new:m1\"]], \"sequences\": [\"plan-76900de1628a48baa988fdca150911f1:worker:0001:new:s\"]}",
+  "ledger_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/events/00019-budget.json",
+    "sha256": "5f50b15b6750a68645554cc811ba330bd7d25425d2172d20bae0efd3260ce580"
+  },
+  "complete_attempt_ids": [
+    "reproduction-2903e75042c8c2e984942e051b918719c1e93bad88169c13513f4597d883f65e:attempt:1"
+  ]
+}

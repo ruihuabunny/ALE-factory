@@ -1,0 +1,168 @@
+[
+  {
+    "blocks_planning": true,
+    "details": {
+      "gap": {
+        "description": "Upstream paper material 'paper_1' has status='needs_resolution'; see its preserved error/pending_checks.",
+        "kind": "unresolved_reference",
+        "source_refs": [
+          {
+            "result_pointer": "/triage_input/scope/paper_ids/0"
+          }
+        ]
+      },
+      "pointer": "/preparation_gaps/0",
+      "required_action": "Assess the source gap's effect on the fixed scope. Use available evidence for bounded planning and retain unresolved obligations in the plan. This feedback blocks declaring planning complete, not every planning call. If required information cannot be obtained by an allowed planning call, identify the missing material or external action before stopping."
+    },
+    "feedback_id": "feedback-0001",
+    "message": "Upstream paper material 'paper_1' has status='needs_resolution'; see its preserved error/pending_checks.",
+    "resolved": false,
+    "source": "preparation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_closure_timing",
+      "path": "plan.issue_resolutions[0]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001"
+    },
+    "feedback_id": "feedback-0002",
+    "message": "plan.issue_resolutions[0]: Closure conditions must be checked before the blocked milestone starts.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": true,
+        "reason": "正式版 paper_1 正文仍为 needs_resolution，且上游报告另列组件级 paper/code 覆盖缺口；局部步骤不能改写上游质量决定。",
+        "related_issue_refs": [
+          "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:i_paper"
+        ],
+        "required_action": "取得有版本和摘要的正式版全文；待 m4 的逐式对照形成后，由工作流归并方交回相应质量检查核验组件级覆盖和原 review。",
+        "source_object_refs": [
+          {
+            "object_id": null,
+            "object_kind": "criterion",
+            "report_id": "triage-da58eae0f8514e8abb24943cae426cb9",
+            "result_pointer": "/quality_analyses/0/analysis/paper_code_alignment/coverage"
+          }
+        ],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/0",
+      "request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0002",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0003"
+    },
+    "feedback_id": "feedback-0003",
+    "message": "取得有版本和摘要的正式版全文；待 m4 的逐式对照形成后，由工作流归并方交回相应质量检查核验组件级覆盖和原 review。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": true,
+        "reason": "license_gate review 的实际决定及独立依赖、repo execute、论文正文再分发用途覆盖不在本次局部可写范围。",
+        "related_issue_refs": [
+          "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:i_license"
+        ],
+        "required_action": "由 license_gate 按实际固定材料和发布方式核对用途、许可证与义务；将正式决定和范围绑定到任务发布前置条件。",
+        "source_object_refs": [],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/1",
+      "request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0002",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0003"
+    },
+    "feedback_id": "feedback-0004",
+    "message": "由 license_gate 按实际固定材料和发布方式核对用途、许可证与义务；将正式决定和范围绑定到任务发布前置条件。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:a_package",
+            "object_kind": "artifact",
+            "sequence_id": null
+          },
+          {
+            "object_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:a_reference",
+            "object_kind": "artifact",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": true,
+        "reason": "agent 可见包和受保护参考材料的实际文件访问边界须由最终任务包装环境实施。",
+        "related_issue_refs": [
+          "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:i_isolation"
+        ],
+        "required_action": "用最终 agent 身份核验路径权限、答案副本、隐藏用例和 grader 的读写隔离；把检查记录绑定到 c_isolation。",
+        "source_object_refs": [],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/2",
+      "request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0002",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0003"
+    },
+    "feedback_id": "feedback-0005",
+    "message": "用最终 agent 身份核验路径权限、答案副本、隐藏用例和 grader 的读写隔离；把检查记录绑定到 c_isolation。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": false,
+        "reason": "上游 q=(0.5,1) 仅为可选变体探针，固定范围要求的基础实例不能被其替换；本 schema 无独立变体目录。",
+        "related_issue_refs": [
+          "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:i_tolerance"
+        ],
+        "required_action": "若全局包装选择该探针，另行定义变体输入、独立答案 x=(0.375,0.625)、y=(-2.625,0,0,0)、目标 1.71875、阈值、隔离和资源核验，并明确与基础序列的关系。",
+        "source_object_refs": [],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/3",
+      "request_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0002",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0003"
+    },
+    "feedback_id": "feedback-0006",
+    "message": "若全局包装选择该探针，另行定义变体输入、独立答案 x=(0.375,0.625)、y=(-2.625,0,0,0)、目标 1.71875、阈值、隔离和资源核验，并明确与基础序列的关系。",
+    "resolved": true,
+    "source": "followup"
+  }
+]

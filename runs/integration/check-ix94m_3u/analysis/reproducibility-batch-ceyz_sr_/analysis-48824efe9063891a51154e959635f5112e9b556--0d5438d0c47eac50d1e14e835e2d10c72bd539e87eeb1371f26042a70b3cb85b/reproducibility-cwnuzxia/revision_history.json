@@ -1,0 +1,321 @@
+[
+  {
+    "id_namespace": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0001/worker/request.json",
+      "sha256": "a1065d33fea71660187f3a4868acad22757b2bf5f30ec90b98c9cc23b5e6b2ec"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0001/worker/output.json",
+      "sha256": "241ed170fceb0de960cc380edd9409f0cd420bd6597bcc40dcd0261d6316e7af"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+      "plan_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-0b217f75755448368b5d44d87cabd8bd",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "基于唯一选中的上游 seq_1，新增来源前置核验，保留原 m1 的协议、实现、实例及原 m2 的原始记录、比较和报告；补充资源校准与端到端验收。正式版摘要速度主张仍为分析目标，约十倍不是新硬件阈值。v1 重复论文原性能概况，不作为新增指标；v2 仅可作为另列的可选成对统计。无固定草稿或局部步骤结果可吸收。上游 review、文档冲突 fail 与全部执行缺口保持开放，跨阶段材料、许可及答案隔离已交接 workflow。",
+    "validation_issues": [
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[0]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[1]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[1]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[2]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[2]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[3]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[4]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[4]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[5]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[5]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "missing_source",
+          "path": "plan.artifacts[2]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.artifacts[2]: Provided artifact has no source locator."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "missing_source",
+          "path": "plan.artifacts[4]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.artifacts[4]: Provided artifact has no source locator."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "missing_source",
+          "path": "plan.artifacts[5]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.artifacts[5]: Provided artifact has no source locator."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "missing_source",
+          "path": "plan.artifacts[6]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.artifacts[6]: Provided artifact has no source locator."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "missing_source",
+          "path": "plan.artifacts[7]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.artifacts[7]: Provided artifact has no source locator."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_solver_credentials' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_runtime_service' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_grading_runtime' conflicts with a fixed constraint."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0001/worker/validation.json",
+      "sha256": "fc59e5ba90b3b78cf2f5e3641234ba6dbb2f1b1a32f62d9c4c8f2c763f29a1f4"
+    },
+    "validation_status": "rejected",
+    "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+  },
+  {
+    "id_namespace": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0002:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0002/worker/request.json",
+      "sha256": "a0dcda2ac7eb2e4923a1e238f0419be3eaf4ec8c8c172ab8ac8cc248cdfe3de9"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0002/worker/output.json",
+      "sha256": "25f2d4f4cc2d984e19c7fad7de0e286fefea165914d3ff505288ee86ad44a090"
+    },
+    "revision_of_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001",
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+      "plan_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-0b217f75755448368b5d44d87cabd8bd",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "继承 worker:0001 的合法对象 ID 和来源核验→准备→比较设计。本轮将未取得的正式版、固定基准、三类数据和求解器定义为 m_sources 的计划产物；外部起点新增仅已定位的摘要及仓库链接。六项阻塞材料和条件由 c_sources 在 m_prepare 前验收，并在实验及评分前复核离线状态。原 m1、m2 六项必要产物、资源校准、端到端验收和摘要速度主张均保留；约十倍不作新硬件阈值。v1 重复原指标，v2 仅可选。上游 review、z 投影冲突及未来实测问题保持开放。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0002/worker/validation.json",
+      "sha256": "5addb1642587ba7f44579c2c598544ebcadc7932f10e90d67834dc25892b4ca2"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0002"
+  },
+  {
+    "id_namespace": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0003:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0003/worker/request.json",
+      "sha256": "513ffe498f3629a6e97dbb1e3a622555f1a6f28ebf3a7365f8e98d0f01b7820a"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0003/worker/output.json",
+      "sha256": "d23b015e2a0b763b31930f58dc22eb8ef42ac3f86c7e7f743587550a283fc521"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+      "plan_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "采用 worker:0002 的来源核验→准备→比较序列，保留固定跨求解器性能目标、原六项必要输出及正式版摘要速度主张；全局补全执行材料需求并建立唯一必需 sequence group。上游 v1 重复原性能概况，v2 只可作可选附加指标。正式版、基准、三类数据、许可、离线求解器、预算、评分与隔离义务仍开放，coverage 为 unknown；上游 review 和 z 投影 fail 未改写。",
+    "validation_issues": [
+      {
+        "blocks_planning": true,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_solver_credentials' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": true,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_runtime_service' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": true,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_grading_runtime' conflicts with a fixed constraint."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0003/worker/validation.json",
+      "sha256": "4906a2a171062627d39c03cb0f2d612dd70b7edc28c67260591f50d252a3d73a"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0003"
+  },
+  {
+    "id_namespace": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0004:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0004/worker/request.json",
+      "sha256": "3ef077795de6e18ce263905297783e59933ecd629710f138e94f980a6bf5e895"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0004/worker/output.json",
+      "sha256": "19c80c6b1d583ae70390cf70bd4a0319b6407903593250aa071eab9546bd4f8e"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0003/worker/reproduction_plan.json",
+        "sha256": "236df7b707d00346c6e488fe75fd17dec7aaf752b59f7384c8d745ba61c5ae9f"
+      },
+      "base_sequence_ids": [],
+      "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+      "plan_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": [
+        {
+          "object_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:protocol_science",
+          "object_kind": "protocol",
+          "sequence_id": null
+        }
+      ]
+    },
+    "summary": "沿用固定草稿的三步单序列、六项必要输出、单序列 all 组与端到端验收；共享协议只保留 CPU 与 setup 获取网络两项执行需求。实验和评分期间必须预先确认全部必要求解器合法、CPU、离线且无需运行期登录或实时服务；不满足时相关步骤与评分维持阻塞。正式版正文、固定基准、三类数据与用途、许可 review、z 投影冲突、预算实测、评分稳定性和答案隔离仍开放；coverage 为 unknown。本轮没有选中的局部候选，因此 candidate_dispositions 为空。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0004/worker/validation.json",
+      "sha256": "729bf1a9b1281121e8fd77ca1a816a490d2998eb3d2944b8b75874a27f4c2d3e"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0004"
+  }
+]

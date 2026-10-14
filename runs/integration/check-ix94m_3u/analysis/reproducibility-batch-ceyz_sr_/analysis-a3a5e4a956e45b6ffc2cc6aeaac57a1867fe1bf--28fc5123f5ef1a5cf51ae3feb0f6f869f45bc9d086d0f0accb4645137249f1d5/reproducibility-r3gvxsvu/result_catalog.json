@@ -1,0 +1,69 @@
+{
+  "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0001": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0001/worker/output.json",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0001/worker/output.json",
+      "sha256": "95c2ac04680de8fd54964ace56340c3fa3f3897e794cfed2b8e42baedd9e673e"
+    },
+    "result_type": "sequence",
+    "revision_of_request_id": null,
+    "status": "rejected",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0001/worker/validation.json",
+      "sha256": "d2c2c11728f35fe3d801eb60675983bff37e1481ad1fb441663e2b57c01b1e2e"
+    },
+    "validation_status": "rejected"
+  },
+  "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0002": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0002/worker/output.json",
+    "reason": "revise: 保留选中候选的 m1→m2→m3、共同 600 秒目标及逐实例状态验收。将候选标为 provided 的缺失 MPS 改为 m0 的未来产物，从协议初始输入中移除，使 m0、m1 启动时仅依赖固定源码和论文材料；m2 通过真实生产者和前置验收消费 MPS。setup 预置 Xpress 离线授权，实验和适用评分仅要求离线初始化，未核实时继续阻断。feedback-0011、feedback-0012 的数据、许可、资源、真实记录、评分及隔离义务保留为 open。",
+    "resolved_by": "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0004",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0002/worker/output.json",
+      "sha256": "bb7d2beab6752285f982bd839765489681be5d7ad11c1750f8eefcadd9d98d52"
+    },
+    "result_type": "sequence",
+    "revision_of_request_id": "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0001",
+    "semantic_key": "1ba162038c327f125c35220d81faca5ae3970e40e860e62240d6e26a4f8bd8c0",
+    "status": "superseded",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0002/worker/validation.json",
+      "sha256": "88f846aeab7b570737f950c0de9a47b8b6bc519bfa57918b0daa02c0e3e7f112"
+    },
+    "validation_status": "accepted"
+  },
+  "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0003": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0003/worker/output.json",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0003/worker/output.json",
+      "sha256": "0eef261e0ef049206d3d0e6bef1855078da9370109a1b3c638b430b7c5239af3"
+    },
+    "result_type": "analysis",
+    "revision_of_request_id": null,
+    "status": "rejected",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0003/worker/validation.json",
+      "sha256": "c49b3bf54febc0c52492ee065885123918e3490b7a4a4c55721e2b8404a77321"
+    },
+    "validation_status": "rejected"
+  },
+  "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0004": {
+    "base_plan_ref": null,
+    "path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0004/worker/output.json",
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0004/worker/output.json",
+      "sha256": "ede0869befcc11e9fd8babd58a1919e1225a4fef86999211dffe1a947f2f4916"
+    },
+    "result_type": "analysis",
+    "revision_of_request_id": "plan-9f6e426a35d24b9f887f32f794c1046b:worker:0003",
+    "status": "draft",
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-r3gvxsvu/rounds/0004/worker/validation.json",
+      "sha256": "5ce8b5d7c3ad8f6c12d96de2aaf3c4825982b4669de3a8dc06e691ce74c8f49b"
+    },
+    "validation_status": "accepted"
+  }
+}

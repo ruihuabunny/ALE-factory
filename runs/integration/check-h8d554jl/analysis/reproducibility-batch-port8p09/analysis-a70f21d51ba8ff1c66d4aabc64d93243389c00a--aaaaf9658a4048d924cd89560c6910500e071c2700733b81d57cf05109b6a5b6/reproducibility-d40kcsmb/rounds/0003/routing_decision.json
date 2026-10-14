@@ -1,0 +1,24 @@
+{
+  "action": "stop",
+  "base_milestone_ids": [],
+  "base_plan_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0002/worker/reproduction_plan.json",
+    "sha256": "a801c98c5790edb2fa94d1ae5d031ca8a6013de845bbdd3d00624cd25dcfea3d"
+  },
+  "base_sequence_ids": [],
+  "expected_progress": null,
+  "feedback_ids": [
+    "feedback-0001"
+  ],
+  "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+  "instructions": [],
+  "reason": "当前草稿已规划固定 QP 的校验、集成及其余缺口的处理，但 paper_1 缺少可核验版本的正式版全文，无法确定 ADMM 公式和输出语义与快照的逐项关系；该准备缺口仍阻止规划完成。现有规划调用无法取得或核验缺失正文，也没有新的有依据的归并任务。取得可读全文及 DOI、版本和内容摘要的核验记录后，可恢复规划。",
+  "request_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:router:0003",
+  "schema_version": "0.1",
+  "selected_result_request_ids": [],
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "source_sequence_refs": [],
+  "stop_reason": "blocked",
+  "writable_objects": []
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": "0.1",
+  "input_id": "analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f286dfb094e605896ac1358a9fd",
+  "request_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:router:0003",
+  "base_plan_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-mnp364la/rounds/0002/worker/reproduction_plan.json",
+    "sha256": "5c6264bcbaf4fddbcd3cda867cdc6c10a86f637c99490ad3e9dd6b823dc01c22"
+  },
+  "action": "repair_milestone",
+  "sequence_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:seq",
+  "source_milestone_refs": [],
+  "base_milestone_ids": [
+    "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:m4"
+  ],
+  "source_sequence_refs": [],
+  "base_sequence_ids": [],
+  "writable_objects": [
+    {
+      "object_kind": "artifact",
+      "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:a_paper",
+      "sequence_id": null
+    },
+    {
+      "object_kind": "artifact",
+      "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:a_claim_trace",
+      "sequence_id": null
+    },
+    {
+      "object_kind": "oracle",
+      "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:o_paper",
+      "sequence_id": null
+    },
+    {
+      "object_kind": "criterion",
+      "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:c_trace_record",
+      "sequence_id": null
+    },
+    {
+      "object_kind": "criterion",
+      "object_id": "plan-785fdc648dfb41849ef20e8c9a2813a3:worker:0001:new:c_formula",
+      "sequence_id": null
+    }
+  ],
+  "selected_result_request_ids": [],
+  "feedback_ids": [],
+  "instructions": [
+    "定向修订草稿步骤 m4：利用已提供的本地 PDF 核对正文题名、作者、DOI、版次及 Section 4.1 和 Figure 4；摘要匹配本身不算正文或版本核验。仅就本目标的实验文字，核对固定快照中预印本与该 PDF 的相关差异。",
+    "在已提供材料内定点追索平均25%改善的公式、分母、纳入实例、无解处理、原始实例结果及 Figure 4 来源。更新 a_claim_trace 和相应来源判据，逐项给出可核对位置；找不到的项目记录已查范围、所需材料和取得责任，保持 c_formula 待定，不反推或编造规则。",
+    "保留240个同批实例、两种60秒方案、原有步骤依赖和执行约束。明确 m4 的来源记录如何供后续比较步骤使用；论文命题是否得到实际运行支持仍须等待经验证的结果。"
+  ],
+  "reason": "当前全局候选已通过校验，但 PDF 正文身份及25%改善的来源规则仍是可定位的规划缺口；已提供本地 PDF，适合先对 m4 做有界修订。",
+  "expected_progress": "m4 的来源记录和验收定义逐项标明已核实的 PDF 身份与聚合依据，或明确仍缺的来源材料及后续比较的前置条件。",
+  "stop_reason": null
+}

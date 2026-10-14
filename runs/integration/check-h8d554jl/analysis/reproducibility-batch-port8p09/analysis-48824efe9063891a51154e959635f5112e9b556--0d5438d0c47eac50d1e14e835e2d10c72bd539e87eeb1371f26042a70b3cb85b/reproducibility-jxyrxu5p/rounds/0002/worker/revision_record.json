@@ -1,0 +1,43 @@
+{
+  "id_namespace": "plan-f29feadcbfdb4b5f8cf54b0e4396fc3c:worker:0002:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-jxyrxu5p/rounds/0002/worker/request.json",
+    "sha256": "ee2a5fef2e1d89193e354e75be8900af68f2ca841c360f1e1fcc715d42012c2b"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-jxyrxu5p/rounds/0002/worker/output.json",
+    "sha256": "15294feaea86c9f84a17df13594076d6ca5d48491f1da43ed3f5601d252c2ebb"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+    "plan_id": "plan-f29feadcbfdb4b5f8cf54b0e4396fc3c",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": []
+  },
+  "summary": "归并 worker:0001 的完整 seq_1 候选为唯一必需序列，保留三类 QP、原始记录到比较指标及报告的依赖和摘要速度主张。修订候选协议的实验及评分期访问条件，新增分阶段离线核验问题；数据身份与用途、可见材料及答案隔离的两个 workflow followup 分别由 i3/i4 和 i7 承接。正式版正文、固定基准、数据版本及必需求解器离线路径仍缺，故全局静态覆盖为 unknown；上游 review 和 z 投影 fail 未被改写。",
+  "validation_issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "acceptance_timing",
+        "path": "plan.sequences[0].milestones[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.sequences[0].milestones[0]: Acceptance needs a later or foreign artifact."
+    }
+  ],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-jxyrxu5p/rounds/0002/worker/validation.json",
+    "sha256": "0f01134eaaca96ba861620a5c2e7b0180c7bab1927af45d93d536ce059684a90"
+  },
+  "validation_status": "rejected",
+  "worker_request_id": "plan-f29feadcbfdb4b5f8cf54b0e4396fc3c:worker:0002"
+}

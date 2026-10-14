@@ -1,0 +1,52 @@
+"""Record bounded local build commands without relying on shell activation."""
+
+import datetime
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+import uuid
+
+
+def main():
+    if len(sys.argv) < 3 or sys.argv[1] != "--":
+        raise SystemExit("usage: run.py -- program [args...]")
+    here = pathlib.Path(__file__).resolve().parent
+    command = sys.argv[2:]
+    output_path = here / f"command-{uuid.uuid4().hex}.txt"
+    start = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    start_mono = time.monotonic()
+    env = os.environ.copy()
+    for name in ("PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV", "PIP_TARGET", "PIP_PREFIX", "PIP_USER"):
+        env.pop(name, None)
+    env["PIP_NO_CACHE_DIR"] = "1"
+    env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    try:
+        result = subprocess.run(command, cwd=os.getcwd(), env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, errors="replace", timeout=120)
+        output, returncode = result.stdout, result.returncode
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or b""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        output += "\nCommand exceeded the 120-second per-command limit.\n"
+        returncode = 124
+    except OSError as error:
+        output = f"{type(error).__name__}: {error}\n"
+        returncode = 127
+    output_path.write_text(output)
+    record = {"started_utc": start, "elapsed_seconds": time.monotonic() - start_mono,
+              "cwd": os.getcwd(), "argv": command, "exit_code": returncode,
+              "output_ref": output_path.name}
+    with (here / "commands.jsonl").open("a") as stream:
+        stream.write(json.dumps(record, sort_keys=True) + "\n")
+    print(output, end="")
+    print(f"[recorded exit={returncode} output={output_path.name}]")
+    return returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,43 @@
+{
+  "id_namespace": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0004:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0004/worker/request.json",
+    "sha256": "4de7dd90e2a7bbb2c5c5d784625e5b49c3c1e2a65a0bee3f4b55c90643a28578"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0004/worker/output.json",
+    "sha256": "1f66ea1b8bb5509dbabf14a33869bef53bf1877e619e8f1dc7adbad86b267038"
+  },
+  "revision_of_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0003",
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+    "plan_id": "plan-bcccafe6ed754327ab85ab7edd4c880f",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": []
+  },
+  "summary": "以 worker:0002 的五步序列为唯一必需路径，定向修订 worker:0003 被拒底稿的引用、审计时序、预算关闭时序、共同验收及 Xpress 执行前置条件；未将被拒结果视为已通过。方法身份和单独模式时间契约仍是规划缺口。license_gate 承接实际材料用途，task_packaging 承接隐藏答案隔离与 grader；固定报告 decision_reasons/17–19 的差异交质量与适宜性记录责任阶段核对，原 review 与零 viable 记录均未改写。",
+  "validation_issues": [
+    {
+      "blocks_planning": true,
+      "details": {
+        "code": "issue_basis",
+        "path": "plan.issue_resolutions[10]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[10]: New issues need their own evidence."
+    }
+  ],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-b1d540f1a076d5c31c3a920449ce16131e67051--e7fde22b8e74291a5ae89b2b325baacd22948879631464a0e6c9d490bad911b9/reproducibility-pxf029k7/rounds/0004/worker/validation.json",
+    "sha256": "22935a289713d863975359de3377c2f013b66e571843eadc8be7adf85f49a620"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0004"
+}

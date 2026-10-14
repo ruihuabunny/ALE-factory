@@ -1,0 +1,201 @@
+[
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_dependency",
+      "path": "plan.issue_resolutions[3]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001"
+    },
+    "feedback_id": "feedback-0001",
+    "message": "plan.issue_resolutions[3]: Blocked step must depend on its resolution steps.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "issue_closure_timing",
+      "path": "plan.issue_resolutions[3]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001"
+    },
+    "feedback_id": "feedback-0002",
+    "message": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001"
+    },
+    "feedback_id": "feedback-0003",
+    "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001"
+    },
+    "feedback_id": "feedback-0004",
+    "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "repair_action",
+      "path": "plan.issue_resolutions[12]",
+      "scope": "local",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0002"
+    },
+    "feedback_id": "feedback-0005",
+    "message": "plan.issue_resolutions[12]: A repair issue needs a repair-kind resolving milestone.",
+    "resolved": false,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:s",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": false,
+        "reason": "Xpress 及 data_1 实际版本和用途的上游 license_gate 仍为 review；序列仅定义前置门槛。",
+        "related_issue_refs": [
+          "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:i2",
+          "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:i3"
+        ],
+        "required_action": "license_gate 核定固定版本、取得方式、逐实例、实验和可能评分用途；将决定与预置离线许可证据绑定 c1，未通过时保持 m1v/m2b 受阻。",
+        "source_object_refs": [],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/0",
+      "request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0003",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-36230752da5349578d1a8db434ecb8bc:worker:0004"
+    },
+    "feedback_id": "feedback-0006",
+    "message": "license_gate 核定固定版本、取得方式、逐实例、实验和可能评分用途；将决定与预置离线许可证据绑定 c1，未通过时保持 m1v/m2b 受阻。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:s",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": false,
+        "reason": "局部序列不决定 SequenceGroup、其他序列覆盖或整个 workflow 准入。",
+        "related_issue_refs": [],
+        "required_action": "全局归并方核对其他已授权候选，定义 all/any 组关系及整体目标验收；保留上游 reject 和 open issues。",
+        "source_object_refs": [
+          {
+            "object_id": "seq_1",
+            "object_kind": "sequence",
+            "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+            "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0"
+          }
+        ],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/1",
+      "request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0003",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-36230752da5349578d1a8db434ecb8bc:worker:0004"
+    },
+    "feedback_id": "feedback-0007",
+    "message": "全局归并方核对其他已授权候选，定义 all/any 组关系及整体目标验收；保留上游 reject 和 open issues。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:s",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": false,
+        "reason": "评分器稳定性及隐藏材料隔离只能在实际 verifier 和任务包上核验。",
+        "related_issue_refs": [
+          "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:i10",
+          "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:i11"
+        ],
+        "required_action": "verifier_building 完成有界静态/合成 hard 检查；求解器级评分另需预置离线许可并满足 300 秒；task_packaging 执行 c12 访问探测。",
+        "source_object_refs": [],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/2",
+      "request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0003",
+      "resolution": "Referenced historical feedback was handed off to the validated current result.",
+      "resolved_by": "plan-36230752da5349578d1a8db434ecb8bc:worker:0004"
+    },
+    "feedback_id": "feedback-0008",
+    "message": "verifier_building 完成有界静态/合成 hard 检查；求解器级评分另需预置离线许可并满足 300 秒；task_packaging 执行 c12 访问探测。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-36230752da5349578d1a8db434ecb8bc:worker:0005",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0004"
+    },
+    "feedback_id": "feedback-0009",
+    "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": true,
+    "details": {
+      "code": "execution_constraint",
+      "path": "plan.protocols[0]",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-36230752da5349578d1a8db434ecb8bc:worker:0005",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0004"
+    },
+    "feedback_id": "feedback-0010",
+    "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint.",
+    "resolved": true,
+    "source": "validation"
+  }
+]

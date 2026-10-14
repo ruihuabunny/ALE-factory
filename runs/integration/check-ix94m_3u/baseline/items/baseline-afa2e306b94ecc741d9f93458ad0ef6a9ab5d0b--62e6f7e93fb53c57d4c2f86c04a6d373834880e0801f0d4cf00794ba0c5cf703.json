@@ -1,0 +1,55 @@
+{
+  "stage_input_id": "baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b5872f3075fb559cfaa65bfe86",
+  "reproduction_id": "reproduction-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b5872f3075fb559cfaa65bfe86",
+  "workflow_id": "workflow_1",
+  "workspace_id": "manual-afa2e306b94ecc741d9f93458ad0ef6a",
+  "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-afa2e306b94ecc741d9f93458ad0ef6a",
+  "repo_ids": [
+    "source"
+  ],
+  "sequence_ids": [
+    "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1"
+  ],
+  "source_report_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-9thed4l7/reproducibility_report.json",
+    "sha256": "497d3a6348ddbb8f13ea88a53acc47534d8a35acde4a505fe5664fc09134b0d9"
+  },
+  "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b--62e6f7e93fb53c57d4c2f86c04a6d373834880e0801f0d4cf00794ba0c5cf703",
+  "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b--62e6f7e93fb53c57d4c2f86c04a6d373834880e0801f0d4cf00794ba0c5cf703/run",
+  "status": "blocked",
+  "execution_status": "blocked",
+  "stop_reason": "Workspace preparation did not yield an observable executable workflow; finalise the retained gaps.",
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b--62e6f7e93fb53c57d4c2f86c04a6d373834880e0801f0d4cf00794ba0c5cf703/run/finalise/result.json",
+    "sha256": "f09ad7c4f72604ad18085e84500586bb05274a830f93ec1ca85c380ab2d80696"
+  },
+  "stage_input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b--62e6f7e93fb53c57d4c2f86c04a6d373834880e0801f0d4cf00794ba0c5cf703/run/stage_input.json",
+    "sha256": "db28e5e286516555146b6984dce8145bfabe82ec8ae8e9b222c7d7675d40f666"
+  },
+  "registry_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b--62e6f7e93fb53c57d4c2f86c04a6d373834880e0801f0d4cf00794ba0c5cf703/run/registry/revisions/00000003.json",
+    "sha256": "bab3dc97285aff09e18f2272496266aa2f3228d972cf1fcf25acb9c079474397"
+  },
+  "materials_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b--62e6f7e93fb53c57d4c2f86c04a6d373834880e0801f0d4cf00794ba0c5cf703/run/events/00009-materials.json",
+    "sha256": "c93c524aa2ed94db8b71c98ed9573aa15805faa5adbf354ca3dd9e4ed6a6d200"
+  },
+  "record_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-afa2e306b94ecc741d9f93458ad0ef6a9ab5d0b--62e6f7e93fb53c57d4c2f86c04a6d373834880e0801f0d4cf00794ba0c5cf703/run/run.json",
+    "sha256": "556f2d8b5fea9eb2e69097b9d0967e8b3881bfa10f436dca55a756bcc8dd3737"
+  },
+  "sequence_assessments": [
+    {
+      "sequence_id": "plan-7e6389ffb6844be6a9b5d4f758652070:worker:0001:new:seq_1",
+      "reproduction": "unknown",
+      "completion": "unknown"
+    }
+  ],
+  "plan_completion": "unknown",
+  "error": null,
+  "submitted_at": "2026-10-12T09:02:00.820023+00:00",
+  "started_at": "2026-10-12T09:02:00.820307+00:00",
+  "finished_at": "2026-10-12T09:09:14.656326+00:00",
+  "elapsed_seconds": 406.082934940001
+}

@@ -1,0 +1,376 @@
+{
+  "schema_version": "0.2",
+  "decision": "review",
+  "reason_summary": "LicenseInfo reports incomplete material coverage; Workflow material/version/use coverage not independently confirmed; Global pending check: workflow_1、workflow_2、workflow_3 均依赖外部 FICO Xpress；README.md:11-13 和 Makefile:3-5 证实构建及运行依赖，但当前材料清单没有其版本或许可对象。调用方需补充所用 Xpress 版本、许可及使用方式；现有 contract 也需能表示这一必要材料。; Global pending check: 三个 workflow 的 MIPLIB 实例未在固定快照中，输入 dataset_identity.version 为 null。调用方需固定实际基准集版本和实例清单，提供对应逐实例条款或提交元数据。; Global pending check: workflow_2 和 workflow_3 的报告模板在 benchmark/report.html:6 加载外部 D3 脚本；若本次使用包含加载该资源，需补充其固定版本、许可及相应材料范围。; Global pending check: 仓库内 feasibilityjump-preprint-2023-01-09.pdf 不是输入所指定的论文正式版，也不在已确认的仓库软件 MIT 范围内；若本次会修改或再分发该 PDF，调用方需明确该用途并补充其版本和许可检查要求。; repo_s1: license expression/path applicability not verified; repo_s1/academic/modify: policy requires review for conditional permission; paper_s1: license expression/path applicability not verified; paper_s1/academic/redistribute: policy requires review for conditional permission; dataset_s1: scope evidence check incomplete; dataset_s1: license expression/path applicability not verified; dataset_s1/academic/execute: unknown: 确定三个 workflow 实际使用的是 Benchmark Set 哪一版本，并核对 240 个实例清单。; 读取对应版本各实例的提交元数据或随包许可，确认学术实验使用权及其适用义务。",
+  "policy": {
+    "schema_version": "0.2",
+    "policy_id": "ale-academic",
+    "policy_version": "0.1",
+    "required_uses": [
+      {
+        "material_type": "repo",
+        "scenario": "academic",
+        "actions": [
+          "modify"
+        ]
+      },
+      {
+        "material_type": "dataset",
+        "scenario": "academic",
+        "actions": [
+          "execute"
+        ]
+      },
+      {
+        "material_type": "paper",
+        "scenario": "academic",
+        "actions": [
+          "redistribute"
+        ]
+      }
+    ],
+    "accepted_obligations": [],
+    "on_unknown": "review",
+    "on_incomplete": "review",
+    "on_conditional": "review"
+  },
+  "license_info": {
+    "schema_version": "0.2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/discovery/candidates/0002/repo_manifest.json",
+    "manifest_sha256": "964dc11dd3c267cb035a4ee794a034fc1f095bb5707e22e6ca742a620b294ec7",
+    "workflow_ids": [
+      "workflow_1",
+      "workflow_2",
+      "workflow_3"
+    ],
+    "repo_identity": {
+      "source_id": "github:550769665",
+      "repo_url": "https://github.com/SINTEF/feasibilityjump",
+      "owner": "SINTEF",
+      "name": "feasibilityjump"
+    },
+    "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+    "repo_licenses": [
+      {
+        "assessment_id": "repo_a1",
+        "license_name": "MIT License",
+        "license_expression": "MIT",
+        "selected_expression": "MIT",
+        "license_evidence": [
+          {
+            "evidence_id": "repo_license",
+            "location": "LICENSE:1-13",
+            "summary": "固定快照的根目录许可证声明 MIT，署名 SINTEF，并准许修改软件；所有软件副本或实质部分须包含版权和许可声明。",
+            "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+            "source_version": null
+          }
+        ],
+        "applicable_scope": {
+          "scope_id": "repo_s1",
+          "applicable_scope": "三个所选 workflow 使用的仓库自有源码、构建脚本、基准脚本及报告模板；不涵盖仓库内预印本 PDF、外部 Xpress、MIPLIB 实例或远程 D3 脚本。",
+          "locations": [
+            "feasibilityjump.hh",
+            "xpress_fj.cc",
+            "benchmark/baseline/xpress_baseline.cc",
+            "Makefile",
+            "benchmark/baseline/Makefile",
+            "run_benchmark.sh",
+            "benchmark/run.py",
+            "benchmark/report.py",
+            "benchmark/report.html",
+            "README.md"
+          ],
+          "applicable_evidence": [
+            {
+              "evidence_id": "repo_license",
+              "location": "LICENSE:1-13",
+              "summary": "固定快照的根目录许可证声明 MIT，署名 SINTEF，并准许修改软件；所有软件副本或实质部分须包含版权和许可声明。",
+              "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+              "source_version": null
+            },
+            {
+              "evidence_id": "repo_workflow",
+              "location": "README.md:9-52; Makefile:1-10; run_benchmark.sh:11-21",
+              "summary": "README 和构建、基准入口将这些仓库文件与所选 workflow 关联；README 明确要求另行安装 Xpress 并提供 MIPLIB 实例。",
+              "quote": null,
+              "source_version": null
+            }
+          ]
+        },
+        "permissions": [
+          {
+            "scenario": "academic",
+            "action": "modify",
+            "status": "conditional",
+            "reason_summary": "MIT 路径允许为学术用途修改范围内的仓库软件；修改副本仍须保留版权和许可声明。",
+            "evidence": [
+              {
+                "evidence_id": "repo_license",
+                "location": "LICENSE:1-13",
+                "summary": "固定快照的根目录许可证声明 MIT，署名 SINTEF，并准许修改软件；所有软件副本或实质部分须包含版权和许可声明。",
+                "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+                "source_version": null
+              }
+            ],
+            "obligations": [
+              {
+                "obligation_id": "repo_o1",
+                "obligation_type": "include_license",
+                "trigger_actions": [
+                  "modify"
+                ],
+                "obligation_trigger": "对范围内软件制作和修改副本时，MIT 要求所有副本或实质部分包含原版权及许可声明。",
+                "obligation_description": "在修改后的仓库软件副本或其实质部分中保留 SINTEF 版权行和 MIT 许可声明。",
+                "evidence": [
+                  {
+                    "evidence_id": "repo_license",
+                    "location": "LICENSE:1-13",
+                    "summary": "固定快照的根目录许可证声明 MIT，署名 SINTEF，并准许修改软件；所有软件副本或实质部分须包含版权和许可声明。",
+                    "quote": "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "pending_checks": []
+          }
+        ]
+      }
+    ],
+    "papers": [
+      {
+        "paper_id": "paper_1",
+        "paper_identity": {
+          "title": "Feasibility Jump: an LP-free Lagrangian MIP heuristic",
+          "url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+          "doi": "10.1007/s12532-023-00234-8",
+          "arxiv_id": null,
+          "version": "Version of record",
+          "authors": [
+            "Bjørnar Luteberget",
+            "Giorgio Sartor"
+          ],
+          "publication_venue": "Mathematical Programming Computation",
+          "publication_year": 2023
+        },
+        "paper_licenses": [
+          {
+            "assessment_id": "paper_a1",
+            "license_name": "Creative Commons Attribution 4.0 International",
+            "license_expression": "CC-BY-4.0",
+            "selected_expression": "CC-BY-4.0",
+            "license_evidence": [
+              {
+                "evidence_id": "paper_rights",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#rights-and-permissions",
+                "summary": "出版社正式版的 Rights and permissions 声明文章采用 CC BY 4.0，准许分享和分发，但要求署名、提供许可链接并注明改动；另行标注排除的第三方材料不自动涵盖。",
+                "quote": "This article is licensed under a Creative Commons Attribution 4.0 International License",
+                "source_version": "Version of record, 14 March 2023"
+              },
+              {
+                "evidence_id": "cc_legal",
+                "location": "https://creativecommons.org/licenses/by/4.0/legalcode.en#s3a",
+                "summary": "CC BY 4.0 法律文本第 2 节授予分享权，第 3(a) 节规定分享时保留所提供的作者、版权、许可及免责声明信息，提供许可文本或链接，并注明已有修改。",
+                "quote": null,
+                "source_version": "CC BY 4.0"
+              }
+            ],
+            "applicable_scope": {
+              "scope_id": "paper_s1",
+              "applicable_scope": "出版社 2023 年正式版论文中由其 CC BY 4.0 声明覆盖的文章内容；排除任何以单独署名行明确排除的第三方材料，以及仓库内的早期预印本 PDF。",
+              "locations": [
+                "https://link.springer.com/article/10.1007/s12532-023-00234-8#rights-and-permissions"
+              ],
+              "applicable_evidence": [
+                {
+                  "evidence_id": "paper_rights",
+                  "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#rights-and-permissions",
+                  "summary": "出版社正式版的 Rights and permissions 声明文章采用 CC BY 4.0，准许分享和分发，但要求署名、提供许可链接并注明改动；另行标注排除的第三方材料不自动涵盖。",
+                  "quote": "This article is licensed under a Creative Commons Attribution 4.0 International License",
+                  "source_version": "Version of record, 14 March 2023"
+                }
+              ]
+            },
+            "permissions": [
+              {
+                "scenario": "academic",
+                "action": "redistribute",
+                "status": "conditional",
+                "reason_summary": "正式版文章的 CC BY 4.0 路径准许学术再分发其许可覆盖的内容，并触发署名、保留所提供声明及提供许可链接的义务。",
+                "evidence": [
+                  {
+                    "evidence_id": "paper_rights",
+                    "location": "https://link.springer.com/article/10.1007/s12532-023-00234-8#rights-and-permissions",
+                    "summary": "出版社正式版的 Rights and permissions 声明文章采用 CC BY 4.0，准许分享和分发，但要求署名、提供许可链接并注明改动；另行标注排除的第三方材料不自动涵盖。",
+                    "quote": "This article is licensed under a Creative Commons Attribution 4.0 International License",
+                    "source_version": "Version of record, 14 March 2023"
+                  },
+                  {
+                    "evidence_id": "cc_legal",
+                    "location": "https://creativecommons.org/licenses/by/4.0/legalcode.en#s3a",
+                    "summary": "CC BY 4.0 法律文本第 2 节授予分享权，第 3(a) 节规定分享时保留所提供的作者、版权、许可及免责声明信息，提供许可文本或链接，并注明已有修改。",
+                    "quote": null,
+                    "source_version": "CC BY 4.0"
+                  }
+                ],
+                "obligations": [
+                  {
+                    "obligation_id": "paper_o1",
+                    "obligation_type": "attribution",
+                    "trigger_actions": [
+                      "redistribute"
+                    ],
+                    "obligation_trigger": "分享 CC BY 4.0 覆盖的正式版文章内容时。",
+                    "obligation_description": "合理署名 Bjørnar Luteberget 和 Giorgio Sartor，标明文章来源，并保留随文章提供的相关版权及免责声明信息。",
+                    "evidence": [
+                      {
+                        "evidence_id": "cc_legal",
+                        "location": "https://creativecommons.org/licenses/by/4.0/legalcode.en#s3a",
+                        "summary": "CC BY 4.0 法律文本第 2 节授予分享权，第 3(a) 节规定分享时保留所提供的作者、版权、许可及免责声明信息，提供许可文本或链接，并注明已有修改。",
+                        "quote": null,
+                        "source_version": "CC BY 4.0"
+                      }
+                    ]
+                  },
+                  {
+                    "obligation_id": "paper_o2",
+                    "obligation_type": "include_license",
+                    "trigger_actions": [
+                      "redistribute"
+                    ],
+                    "obligation_trigger": "分享 CC BY 4.0 覆盖的正式版文章内容时。",
+                    "obligation_description": "标明内容采用 CC BY 4.0，并提供该许可法律文本或其链接。",
+                    "evidence": [
+                      {
+                        "evidence_id": "cc_legal",
+                        "location": "https://creativecommons.org/licenses/by/4.0/legalcode.en#s3a",
+                        "summary": "CC BY 4.0 法律文本第 2 节授予分享权，第 3(a) 节规定分享时保留所提供的作者、版权、许可及免责声明信息，提供许可文本或链接，并注明已有修改。",
+                        "quote": null,
+                        "source_version": "CC BY 4.0"
+                      }
+                    ]
+                  }
+                ],
+                "pending_checks": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "datasets": [
+      {
+        "dataset_id": "data_1",
+        "dataset_identity": {
+          "name": "MIPLIB 2017 Benchmark Set",
+          "url": "https://miplib.zib.de/download.html",
+          "persistent_id": null,
+          "version": null
+        },
+        "dataset_licenses": [
+          {
+            "assessment_id": "dataset_a1",
+            "license_name": null,
+            "license_expression": null,
+            "selected_expression": null,
+            "license_evidence": [
+              {
+                "evidence_id": "dataset_origin",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3#Sec3",
+                "summary": "MIPLIB 2017 来源论文第 3.1 节称新提交实例默认采用 CC BY-SA 4.0，但提交者可指定不同许可；该叙述不能确定全部 240 个目标实例的实际条款。",
+                "quote": "it was possible to specify a different license if desired",
+                "source_version": "Version of record, 7 January 2021"
+              }
+            ],
+            "applicable_scope": {
+              "scope_id": "dataset_s1",
+              "applicable_scope": "三个所选 workflow 要求的 MIPLIB 2017 Benchmark Set 的 240 个 MPS 实例；实际使用的集合版本及逐实例授权尚未确定。",
+              "locations": [
+                "https://miplib.zib.de/download.html#instance-sets",
+                "benchmark/instances/miplib2017benchmark",
+                "README.md:39-52"
+              ],
+              "applicable_evidence": [
+                {
+                  "evidence_id": "dataset_listing",
+                  "location": "https://miplib.zib.de/download.html#instance-sets",
+                  "summary": "官方页列出 240 实例 benchmark.zip，标为 Benchmark Set version 2，并区分旧版清单；页面未给出适用于全部实例的统一许可。",
+                  "quote": "ZIP archive of all instances in the benchmark set, version 2.",
+                  "source_version": "网页所列 benchmark set version 2"
+                },
+                {
+                  "evidence_id": "dataset_workflow",
+                  "location": "README.md:39-52",
+                  "summary": "仓库要求将 240 个 MIPLIB 2017 MPS 实例另行放入 benchmark/instances/miplib2017benchmark；固定快照没有这些实例。",
+                  "quote": null,
+                  "source_version": null
+                }
+              ]
+            },
+            "permissions": [
+              {
+                "scenario": "academic",
+                "action": "execute",
+                "status": "unknown",
+                "reason_summary": "三个 workflow 均需把 MIPLIB 实例用于实验，但实际数据版本和逐实例许可未固定；来源论文所述默认许可不足以确认全部实例的学术实验使用权限。",
+                "evidence": [
+                  {
+                    "evidence_id": "dataset_listing",
+                    "location": "https://miplib.zib.de/download.html#instance-sets",
+                    "summary": "官方页列出 240 实例 benchmark.zip，标为 Benchmark Set version 2，并区分旧版清单；页面未给出适用于全部实例的统一许可。",
+                    "quote": "ZIP archive of all instances in the benchmark set, version 2.",
+                    "source_version": "网页所列 benchmark set version 2"
+                  },
+                  {
+                    "evidence_id": "dataset_origin",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00194-3#Sec3",
+                    "summary": "MIPLIB 2017 来源论文第 3.1 节称新提交实例默认采用 CC BY-SA 4.0，但提交者可指定不同许可；该叙述不能确定全部 240 个目标实例的实际条款。",
+                    "quote": "it was possible to specify a different license if desired",
+                    "source_version": "Version of record, 7 January 2021"
+                  }
+                ],
+                "obligations": [],
+                "pending_checks": [
+                  "确定三个 workflow 实际使用的是 Benchmark Set 哪一版本，并核对 240 个实例清单。",
+                  "读取对应版本各实例的提交元数据或随包许可，确认学术实验使用权及其适用义务。"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "coverage_status": "incomplete",
+    "checked_scope": [
+      "repo_s1",
+      "paper_s1"
+    ],
+    "pending_checks": [
+      "workflow_1、workflow_2、workflow_3 均依赖外部 FICO Xpress；README.md:11-13 和 Makefile:3-5 证实构建及运行依赖，但当前材料清单没有其版本或许可对象。调用方需补充所用 Xpress 版本、许可及使用方式；现有 contract 也需能表示这一必要材料。",
+      "三个 workflow 的 MIPLIB 实例未在固定快照中，输入 dataset_identity.version 为 null。调用方需固定实际基准集版本和实例清单，提供对应逐实例条款或提交元数据。",
+      "workflow_2 和 workflow_3 的报告模板在 benchmark/report.html:6 加载外部 D3 脚本；若本次使用包含加载该资源，需补充其固定版本、许可及相应材料范围。",
+      "仓库内 feasibilityjump-preprint-2023-01-09.pdf 不是输入所指定的论文正式版，也不在已确认的仓库软件 MIT 范围内；若本次会修改或再分发该 PDF，调用方需明确该用途并补充其版本和许可检查要求。"
+    ]
+  },
+  "evaluated_scope": [
+    "dataset_s1",
+    "paper_s1",
+    "repo_s1"
+  ],
+  "obligation_handling": [],
+  "pending_checks": [
+    "LicenseInfo reports incomplete material coverage",
+    "Workflow material/version/use coverage not independently confirmed",
+    "Global pending check: workflow_1、workflow_2、workflow_3 均依赖外部 FICO Xpress；README.md:11-13 和 Makefile:3-5 证实构建及运行依赖，但当前材料清单没有其版本或许可对象。调用方需补充所用 Xpress 版本、许可及使用方式；现有 contract 也需能表示这一必要材料。",
+    "Global pending check: 三个 workflow 的 MIPLIB 实例未在固定快照中，输入 dataset_identity.version 为 null。调用方需固定实际基准集版本和实例清单，提供对应逐实例条款或提交元数据。",
+    "Global pending check: workflow_2 和 workflow_3 的报告模板在 benchmark/report.html:6 加载外部 D3 脚本；若本次使用包含加载该资源，需补充其固定版本、许可及相应材料范围。",
+    "Global pending check: 仓库内 feasibilityjump-preprint-2023-01-09.pdf 不是输入所指定的论文正式版，也不在已确认的仓库软件 MIT 范围内；若本次会修改或再分发该 PDF，调用方需明确该用途并补充其版本和许可检查要求。",
+    "repo_s1: license expression/path applicability not verified",
+    "repo_s1/academic/modify: policy requires review for conditional permission",
+    "paper_s1: license expression/path applicability not verified",
+    "paper_s1/academic/redistribute: policy requires review for conditional permission",
+    "dataset_s1: scope evidence check incomplete",
+    "dataset_s1: license expression/path applicability not verified",
+    "dataset_s1/academic/execute: unknown: 确定三个 workflow 实际使用的是 Benchmark Set 哪一版本，并核对 240 个实例清单。; 读取对应版本各实例的提交元数据或随包许可，确认学术实验使用权及其适用义务。"
+  ]
+}

@@ -10,7 +10,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal, TypeVar, cast
 
 from pydantic import BaseModel
 
@@ -92,6 +92,39 @@ def match_bindings(actual: Mapping[str, Any], expected: Mapping[str, Any], label
             raise ValueError(f"{label}.{key} differs from the fixed call binding.")
 
 
+def environment_binding_data(value: Any) -> Any:
+    """Compare machine environment bindings, excluding descriptive observations."""
+    if value is None:
+        return None
+    data = json_value(value)
+    return {
+        **{key: data[key] for key in (
+            "environment_id", "workspace_id", "repo_id", "environment_ref", "manifest_ref")},
+        "managers": sorted(data["managers"]),
+        "runtimes": {row["name"]: {key: row[key] for key in (
+            "name", "version", "working_directory", "argv_prefix")} for row in data["runtimes"]},
+    }
+
+
+def repository_observation_data(rows: Any) -> dict[str, Any]:
+    """Keep endpoints/environment facts and gap presence, not gap wording."""
+    return {row["repository"]["repo_id"]: {
+        **{key: row[key] for key in ("repository", "input_state_ref", "output_state_ref")},
+        "environment": environment_binding_data(row["environment"]),
+        "has_capture_gaps": bool(row["capture_gaps"]),
+    } for row in json_value(rows)}
+
+
+def attempt_record_identity(value: Any) -> dict[str, Any]:
+    """Bind a history entry to its call without comparing prose/source copies."""
+    data = json_value(value)
+    identity = {key: data[key] for key in (
+        "attempt_id", "attempt_index", "input_id", "stage_input_id", "reproduction_id",
+        "contract_status", "execution_status", "input_state_ref", "output_state_ref")}
+    identity["repository_states"] = repository_observation_data(data["repository_states"])
+    return identity
+
+
 def _overlaps(left: Path, right: Path) -> bool:
     return left == right or left in right.parents or right in left.parents
 
@@ -145,6 +178,7 @@ def _repository_runtime_files(
     for row in rows:
         if not isinstance(row, Mapping):
             raise ValueError("repository_runtime entries must be objects.")
+        row = cast(dict[str, Any], row)  # snapshot_payload produces mutable JSON objects.
         require_keys(row, "repository", "workspace_id", "workspace_root", "snapshot_root")
         repo = WorkspaceRepositoryRef.model_validate(row["repository"])
         if repo.repo_id not in bound or repo.repo_id in seen or repository_data(repo) != repository_data(bound[repo.repo_id]):

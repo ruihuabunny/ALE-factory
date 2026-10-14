@@ -1,0 +1,1028 @@
+{
+  "schema_version": "0.3",
+  "reproduction_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5",
+  "stage_input_id": "baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5",
+  "stage_input_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/stage_input.json",
+    "sha256": "5656ff4ec9a07d755747ec66cb38291e7dd46520afd4259743afe57083402ff4"
+  },
+  "next_attempt_index": 2,
+  "context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+    "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+  },
+  "env_build_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/environment/workflow_env_build_result.json",
+    "sha256": "f1eebd668adbad37d97726469cc767223d704832097a2de6aa4de961b717570c"
+  },
+  "history_index_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/fd1a9bd5a7ebb59a1ae33f3f0f9a56b5bf53c86f6fbe9fcb9fc97cae6190795f.json",
+    "sha256": "fd1a9bd5a7ebb59a1ae33f3f0f9a56b5bf53c86f6fbe9fcb9fc97cae6190795f"
+  },
+  "latest": {
+    "attempt_index": 1,
+    "reproduction_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5",
+    "stage_input_id": "baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5",
+    "attempt_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1",
+    "input_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:input",
+    "input_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/input.json",
+      "sha256": "bc90bf16654dc40e46f062636fe29f93e68b91ab47872d05ee52a0774e525385"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+      "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+    },
+    "raw_output_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/output/raw_output.json",
+      "sha256": "f2ede9cbcfdef36177fbeefcf0e33cd4e90978abf5976e5ac0d23d4e1f58ee55"
+    },
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00015-attempt-validation.json",
+      "sha256": "bb58b82fecccdf98df10c114dc6d917d5e3385c129d8585516d12eaace83f5e2"
+    },
+    "contract_status": "needs_revision",
+    "diagnostics": [
+      {
+        "category": "semantics",
+        "source_ref": {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00010-repair_milestone-error.json",
+            "sha256": "503a7c394c259f9aefe23408be03e0dfc5528cc2cb5e0845876f1857e8bfacc6"
+          },
+          "pointer": ""
+        },
+        "message": "{\"chain\": [{\"type\": \"CodexRunError\", \"message\": \"Final response failed output_validator [kind=invalid_output; logs=/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/agent/codex-qh2a99wj]\", \"kind\": \"invalid_output\", \"attempt_dir\": \"/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/agent/codex-qh2a99wj\"}, {\"type\": \"FileNotFoundError\", \"message\": \"[Errno 2] No such file or directory: 'baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:input'\"}]}"
+      },
+      {
+        "category": "semantics",
+        "source_ref": {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00012-attempt-semantics.json",
+            "sha256": "f97161d14656f2ec4d1433758871cae7c9ad65aeef897ce5930bf4e0bd7c59c7"
+          },
+          "pointer": ""
+        },
+        "message": "document.hash at /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/index.rst: Actual bytes disagree with the fixed SHA-256."
+      },
+      {
+        "category": "semantics",
+        "source_ref": {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00013-attempt-semantics.json",
+            "sha256": "2854c1458c8bcabd49c3c580c7a38a62774e4f35c339fa4724d7b1703727fd73"
+          },
+          "pointer": ""
+        },
+        "message": "Captured artifact differs from the declared content hash."
+      }
+    ],
+    "execution_status": "failed",
+    "input_state_ref": {
+      "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+      "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:2",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00002/workspace_state_manifest.json",
+      "manifest_sha256": "ada341b6c98d362fea0142cd0a684bebec3deec45c01548be8425a3be005f1f6"
+    },
+    "output_state_ref": {
+      "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+      "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:3",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00003/workspace_state_manifest.json",
+      "manifest_sha256": "82c02041265627d6fd5e1f1cf0c0adac0c891e47544dfe75f5d2eeeea33778a0"
+    },
+    "repository_states": [
+      {
+        "repository": {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        },
+        "input_state_ref": {
+          "workspace_state_ref": {
+            "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+            "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:2",
+            "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00002/workspace_state_manifest.json",
+            "manifest_sha256": "ada341b6c98d362fea0142cd0a684bebec3deec45c01548be8425a3be005f1f6"
+          },
+          "repo_id": "source"
+        },
+        "output_state_ref": {
+          "workspace_state_ref": {
+            "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+            "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:3",
+            "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00003/workspace_state_manifest.json",
+            "manifest_sha256": "82c02041265627d6fd5e1f1cf0c0adac0c891e47544dfe75f5d2eeeea33778a0"
+          },
+          "repo_id": "source"
+        },
+        "environment": null,
+        "capture_gaps": [
+          "Current repository environment is unavailable."
+        ]
+      }
+    ],
+    "execution_log_ref": null,
+    "summary": "Worker repair_milestone ended; saved all available candidate bytes, captures and diagnostics."
+  },
+  "latest_result": {
+    "schema_version": "0.3",
+    "stage_input_id": "baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5",
+    "reproduction_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5",
+    "input_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:input",
+    "attempt_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1",
+    "attempt_index": 1,
+    "context_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+      "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+    },
+    "env_build_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/environment/workflow_env_build_result.json",
+      "sha256": "f1eebd668adbad37d97726469cc767223d704832097a2de6aa4de961b717570c"
+    },
+    "workspace": {
+      "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+      "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d",
+      "workflow": {
+        "workflow_id": "workflow_1",
+        "definition_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/handoffs/e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5/workflow.json",
+          "sha256": "cdd513c07528dea2563e4fb3f050712f0703ff5321c138bf49f428cc87efbc09"
+        },
+        "paper_ids": [
+          "paper_1"
+        ]
+      },
+      "repositories": [
+        {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        }
+      ],
+      "parent_state_ref": null
+    },
+    "input_state_ref": {
+      "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+      "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:2",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00002/workspace_state_manifest.json",
+      "manifest_sha256": "ada341b6c98d362fea0142cd0a684bebec3deec45c01548be8425a3be005f1f6"
+    },
+    "output_state_ref": {
+      "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+      "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:3",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00003/workspace_state_manifest.json",
+      "manifest_sha256": "82c02041265627d6fd5e1f1cf0c0adac0c891e47544dfe75f5d2eeeea33778a0"
+    },
+    "repository_states": [
+      {
+        "repository": {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        },
+        "input_state_ref": {
+          "workspace_state_ref": {
+            "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+            "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:2",
+            "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00002/workspace_state_manifest.json",
+            "manifest_sha256": "ada341b6c98d362fea0142cd0a684bebec3deec45c01548be8425a3be005f1f6"
+          },
+          "repo_id": "source"
+        },
+        "output_state_ref": {
+          "workspace_state_ref": {
+            "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+            "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:3",
+            "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00003/workspace_state_manifest.json",
+            "manifest_sha256": "82c02041265627d6fd5e1f1cf0c0adac0c891e47544dfe75f5d2eeeea33778a0"
+          },
+          "repo_id": "source"
+        },
+        "environment": null,
+        "capture_gaps": [
+          "Stage has not captured the post-repair whole-workspace state.",
+          "No retained, verified environment build result exists for source; an ignored .venv directory does not establish readiness.",
+          "The input state manifest records partial ignored-file inventory and no verified environment manifest."
+        ]
+      }
+    ],
+    "execution_status": "completed",
+    "stop_reason": "The selected m_doc repair, scoped verification and Git end self-check completed; stage capture of the final workspace state remains pending.",
+    "execution_log_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/m_doc_attempt1_verification.txt",
+      "sha256": "64604b101fdee6080ad0de4400e88f157794257f284b4c3ba9da4a5437f4b1e8"
+    },
+    "artifacts": [
+      {
+        "instance_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:docs_old",
+        "artifact_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:a_docs_old",
+        "content_kind": "file",
+        "content_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0/docs/solver/index.rst",
+          "sha256": "b54928ed5a9c06c6f7e500fdca9d62472b4a9d6835f757ee430575b376602170"
+        },
+        "repository_ids": [
+          "source"
+        ],
+        "captured_state_ref": null,
+        "source_record_ref": null,
+        "description": "Read-only original document. Its projection line uses the previous-iteration tilde z."
+      },
+      {
+        "instance_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:osqp_api",
+        "artifact_id": null,
+        "content_kind": "file",
+        "content_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/src/osqp_api.c",
+          "sha256": "f5921f7941581335f44622902ed21b9b6813db69d19c6879484d08a509b8d143"
+        },
+        "repository_ids": [
+          "source"
+        ],
+        "captured_state_ref": null,
+        "source_record_ref": null,
+        "description": "Inspected source file; lines 705–719 call update_xz_tilde before update_z. No edit was made to this file."
+      },
+      {
+        "instance_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:auxil",
+        "artifact_id": null,
+        "content_kind": "file",
+        "content_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/src/auxil.c",
+          "sha256": "b682e3fba83dc2aba7d39d08c1a0f3059d538d74814e464cffbefa6a35cc5591"
+        },
+        "repository_ids": [
+          "source"
+        ],
+        "captured_state_ref": null,
+        "source_record_ref": null,
+        "description": "Inspected source file; update_z uses ztilde_view in the argument it projects. No edit was made to this file."
+      },
+      {
+        "instance_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:docs_new",
+        "artifact_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:a_docs_new",
+        "content_kind": "file",
+        "content_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/index.rst",
+          "sha256": "7fc75f27abd828729a711781b9184f7c7c2f18d7b1c61ba1fae2d451cc7007f0"
+        },
+        "repository_ids": [
+          "source"
+        ],
+        "captured_state_ref": null,
+        "source_record_ref": null,
+        "description": "Revised working-copy document. The projection uses current-iteration tilde z and the adjacent explanation states the update order."
+      },
+      {
+        "instance_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:doc_patch",
+        "artifact_id": null,
+        "content_kind": "file",
+        "content_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/m_doc_attempt1.patch",
+          "sha256": "861f25976b7dc8d27e6d60243e2d48bb68afa9d15bbc2b0904229fd6cdcb44e0"
+        },
+        "repository_ids": [
+          "source"
+        ],
+        "captured_state_ref": null,
+        "source_record_ref": null,
+        "description": "HEAD-relative diff for the document correction, saved as a new untracked evidence file."
+      },
+      {
+        "instance_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:verification",
+        "artifact_id": null,
+        "content_kind": "file",
+        "content_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/m_doc_attempt1_verification.txt",
+          "sha256": "64604b101fdee6080ad0de4400e88f157794257f284b4c3ba9da4a5437f4b1e8"
+        },
+        "repository_ids": [
+          "source"
+        ],
+        "captured_state_ref": null,
+        "source_record_ref": null,
+        "description": "Saved command output, source locations, scoped verification and Git end self-check. The log is a new untracked file."
+      }
+    ],
+    "milestone_executions": [
+      {
+        "execution_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_doc",
+        "milestone_ref": {
+          "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+          "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_doc"
+        },
+        "attempt_index": 1,
+        "execution_status": "completed",
+        "repository_ids": [
+          "source"
+        ],
+        "input_state_ref": {
+          "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+          "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:2",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00002/workspace_state_manifest.json",
+          "manifest_sha256": "ada341b6c98d362fea0142cd0a684bebec3deec45c01548be8425a3be005f1f6"
+        },
+        "output_state_ref": null,
+        "input_artifact_instance_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:docs_old",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:osqp_api",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:auxil"
+        ],
+        "output_artifact_instance_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:docs_new",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:doc_patch",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:verification"
+        ],
+        "evaluation_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evaluation:c_doc"
+        ],
+        "execution_log_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/m_doc_attempt1_verification.txt",
+          "sha256": "64604b101fdee6080ad0de4400e88f157794257f284b4c3ba9da4a5437f4b1e8"
+        },
+        "reused_from": [],
+        "summary": "Changed the projection index and its adjacent explanation; saved the diff and verified the update order against the fixed source. No post-run workspace checkpoint was supplied."
+      },
+      {
+        "execution_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_prep",
+        "milestone_ref": {
+          "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+          "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_prep"
+        },
+        "attempt_index": null,
+        "execution_status": "blocked",
+        "repository_ids": [
+          "source"
+        ],
+        "input_state_ref": null,
+        "output_state_ref": null,
+        "input_artifact_instance_ids": [],
+        "output_artifact_instance_ids": [],
+        "evaluation_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evaluation:c_license"
+        ],
+        "execution_log_ref": null,
+        "reused_from": [],
+        "summary": "Outside this worker's selected milestone. Its license precondition remains unresolved, and source has no retained verified environment build."
+      },
+      {
+        "execution_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_paper",
+        "milestone_ref": {
+          "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+          "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_paper"
+        },
+        "attempt_index": null,
+        "execution_status": "not_run",
+        "repository_ids": [
+          "source"
+        ],
+        "input_state_ref": null,
+        "output_state_ref": null,
+        "input_artifact_instance_ids": [],
+        "output_artifact_instance_ids": [],
+        "evaluation_ids": [],
+        "execution_log_ref": null,
+        "reused_from": [],
+        "summary": "Not selected for this call; verified complete paper text remains unbound."
+      },
+      {
+        "execution_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_val",
+        "milestone_ref": {
+          "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+          "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_val"
+        },
+        "attempt_index": null,
+        "execution_status": "not_run",
+        "repository_ids": [
+          "source"
+        ],
+        "input_state_ref": null,
+        "output_state_ref": null,
+        "input_artifact_instance_ids": [],
+        "output_artifact_instance_ids": [],
+        "evaluation_ids": [],
+        "execution_log_ref": null,
+        "reused_from": [],
+        "summary": "Not selected; the required fixture and build outputs from m_prep were not obtained."
+      },
+      {
+        "execution_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_integrate",
+        "milestone_ref": {
+          "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+          "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_integrate"
+        },
+        "attempt_index": null,
+        "execution_status": "blocked",
+        "repository_ids": [
+          "source"
+        ],
+        "input_state_ref": null,
+        "output_state_ref": null,
+        "input_artifact_instance_ids": [],
+        "output_artifact_instance_ids": [],
+        "evaluation_ids": [],
+        "execution_log_ref": null,
+        "reused_from": [],
+        "summary": "Not started; required m_prep and m_val outputs and the license precondition are unavailable."
+      },
+      {
+        "execution_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_verify",
+        "milestone_ref": {
+          "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+          "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_verify"
+        },
+        "attempt_index": null,
+        "execution_status": "not_run",
+        "repository_ids": [
+          "source"
+        ],
+        "input_state_ref": null,
+        "output_state_ref": null,
+        "input_artifact_instance_ids": [],
+        "output_artifact_instance_ids": [],
+        "evaluation_ids": [],
+        "execution_log_ref": null,
+        "reused_from": [],
+        "summary": "Not selected; integration and its required output do not exist."
+      }
+    ],
+    "criterion_evaluations": [
+      {
+        "evaluation_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evaluation:c_doc",
+        "criterion_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_doc",
+        "effective_spec_ref": null,
+        "specification_reason": null,
+        "artifact_instance_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:docs_old",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:osqp_api",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:auxil",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:docs_new",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:doc_patch",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:verification"
+        ],
+        "repository_ids": [
+          "source"
+        ],
+        "checked_state_ref": null,
+        "execution_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_doc"
+        ],
+        "observation": {
+          "description": "The original projection used tilde z^k. The revised projection uses tilde z^(k+1), and the adjacent text identifies its same-iteration computation. Source inspection confirms update_xz_tilde precedes update_z and update_z reads ztilde_view.",
+          "scalar_value": null,
+          "unit": null,
+          "data_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/m_doc_attempt1_verification.txt",
+            "sha256": "64604b101fdee6080ad0de4400e88f157794257f284b4c3ba9da4a5437f4b1e8"
+          }
+        },
+        "result": {
+          "status": "pass",
+          "scope": "c_doc: working-copy projection index and directly related update-order explanation against the fixed implementation",
+          "reason": "The saved diff changes the identified previous-iteration index, source lines establish the update and read order, the old projection term is absent from the revised file, and git diff --check exited 0. Paper-level correspondence was not evaluated.",
+          "evidence": [
+            {
+              "evidence_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evidence:doc",
+              "location": "repos/source/docs/solver/index.rst:28-38; repos/source/docs/solver/m_doc_attempt1.patch",
+              "summary": "The working-copy formula now uses current-iteration tilde z; the patch preserves the original erroneous line.",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evidence:code",
+              "location": "repos/source/src/osqp_api.c:705-719; repos/source/src/auxil.c:160-170,186-207; repos/source/docs/solver/m_doc_attempt1_verification.txt",
+              "summary": "The solve loop updates tilde vectors before update_z, which consumes ztilde_view; the saved verification includes command exits and the Git self-check.",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "execution_log_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/m_doc_attempt1_verification.txt",
+          "sha256": "64604b101fdee6080ad0de4400e88f157794257f284b4c3ba9da4a5437f4b1e8"
+        },
+        "reused_from": null
+      },
+      {
+        "evaluation_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evaluation:c_license",
+        "criterion_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_license",
+        "effective_spec_ref": null,
+        "specification_reason": null,
+        "artifact_instance_ids": [],
+        "repository_ids": [
+          "source"
+        ],
+        "checked_state_ref": null,
+        "execution_ids": [],
+        "observation": null,
+        "result": {
+          "status": "unknown",
+          "scope": "c_license precondition for source repository execution and associated materials",
+          "reason": "The fixed context retains a review disposition; no version-and-use-specific license_gate conclusion was supplied or produced in this document repair.",
+          "evidence": [],
+          "pending_checks": [
+            "Obtain the license_gate decision for repo execute, QDLDL, conditional Catch2 and paper-material uses."
+          ]
+        },
+        "execution_log_ref": null,
+        "reused_from": null
+      }
+    ],
+    "sequences": [
+      {
+        "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "selected_execution_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_doc",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_prep",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_paper",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_val",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_integrate",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_verify"
+        ],
+        "reference_artifact_instance_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:docs_old",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:artifact:docs_new"
+        ],
+        "reference_criteria_refs": [
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_form",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_doc",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_pkg",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_tool",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_deps",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_license",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_paper_source",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_method",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_validator",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_iface",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_status",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_values",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_spy",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_cal",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_budget",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_repeat",
+          "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_chain"
+        ],
+        "evaluation_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evaluation:c_doc",
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evaluation:c_license"
+        ],
+        "reproduction": {
+          "status": "open",
+          "scope": "The fixed 17-criterion reference scope for the selected sequence",
+          "reason": "c_doc passed locally. The other reference obligations have not been established by this repair; c_license remains unknown, and preparation, paper comparison, solve, grading and resource checks were not completed.",
+          "evidence": [
+            {
+              "evidence_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evidence:doc",
+              "location": "repos/source/docs/solver/index.rst:28-38; repos/source/docs/solver/m_doc_attempt1.patch",
+              "summary": "The working-copy projection index was corrected and its original wording retained in the diff.",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "Verify the remaining fixed reference criteria using actual prepared materials and executions.",
+            "Capture the post-repair whole-workspace state and verify the source environment."
+          ]
+        },
+        "completion": {
+          "status": "open",
+          "scope": "All original milestones, outputs and completion criteria of the selected sequence",
+          "reason": "Only m_doc completed. m_prep, m_paper, m_val, m_integrate and m_verify remain blocked or unrun, so the sequence has neither the planned outputs nor complete acceptance evidence.",
+          "evidence": [],
+          "pending_checks": [
+            "Resolve the license, environment, paper, packaging, dependency, calibration, grader, resource and repeatability gaps.",
+            "Execute and evaluate the remaining DAG milestones within a separately authorized scope."
+          ]
+        }
+      }
+    ],
+    "checkers": [],
+    "changes": [
+      {
+        "change_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:change:doc",
+        "kind": "other",
+        "execution_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:execution:m_doc",
+        "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+        "repo_id": "source",
+        "description": "Corrected the projection's tilde-z iteration index and added its same-iteration update explanation; created a patch and verification log.",
+        "affected_paths": [
+          "repos/source/docs/solver/index.rst",
+          "repos/source/docs/solver/m_doc_attempt1.patch",
+          "repos/source/docs/solver/m_doc_attempt1_verification.txt"
+        ],
+        "patch_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/m_doc_attempt1.patch",
+          "sha256": "861f25976b7dc8d27e6d60243e2d48bb68afa9d15bbc2b0904229fd6cdcb44e0"
+        },
+        "method_impact": "none_identified",
+        "impact_reason": "Only documentation and evidence files were changed. The source algorithm, solve settings and acceptance specification were not edited. This local check does not establish paper-method equivalence.",
+        "evidence": [
+          {
+            "evidence_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evidence:git",
+            "location": "repos/source/docs/solver/m_doc_attempt1_verification.txt; repos/source/docs/solver/m_doc_attempt1.patch",
+            "summary": "The saved self-check distinguishes this document change and new evidence files from the pre-existing .gitignore and .ale-env-build materials; HEAD remained at the fixed commit.",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "issues": [
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:doc",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+              "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+            },
+            "pointer": "/issues/1"
+          }
+        ],
+        "status": "resolved",
+        "description": "The fixed snapshot's documentation uses previous-iteration tilde z in the projection, contrary to the inspected update order.",
+        "evaluation_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evaluation:c_doc"
+        ],
+        "disposition": "Corrected the working-copy line and adjacent explanation; the original snapshot discrepancy remains preserved in the patch and c_doc verification passed for this scope.",
+        "next_action": null,
+        "evidence": [
+          {
+            "evidence_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evidence:doc",
+            "location": "repos/source/docs/solver/index.rst:28-38; repos/source/docs/solver/m_doc_attempt1.patch",
+            "summary": "The revised formula uses current-iteration tilde z; the patch retains the original line.",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:paper",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+              "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+            },
+            "pointer": "/issues/0"
+          }
+        ],
+        "status": "open",
+        "description": "Verified complete Version of record text and line-by-line paper-to-code comparison remain unavailable.",
+        "evaluation_ids": [],
+        "disposition": "The document repair did not address paper identity or method agreement.",
+        "next_action": "If m_paper is selected later, bind full text and evaluate c_paper_source and c_method.",
+        "evidence": []
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:deps",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+              "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+            },
+            "pointer": "/issues/2"
+          }
+        ],
+        "status": "open",
+        "description": "Target toolchain and QDLDL, with conditional Catch2, still lack accepted version, digest and offline-build evidence.",
+        "evaluation_ids": [],
+        "disposition": "No dependency installation or build was performed in this document repair.",
+        "next_action": "Verify the selected dependencies and offline build before m_integrate.",
+        "evidence": []
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:package",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+              "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+            },
+            "pointer": "/issues/3"
+          }
+        ],
+        "status": "open",
+        "description": "Task-identity isolation from the published answers and protected grader is untested.",
+        "evaluation_ids": [],
+        "disposition": "No task package or access probe was created in this selected repair.",
+        "next_action": null,
+        "evidence": []
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:license",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+              "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+            },
+            "pointer": "/issues/4"
+          }
+        ],
+        "status": "open",
+        "description": "The fixed record has no applicable license_gate conclusion for the required material versions and uses.",
+        "evaluation_ids": [
+          "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:evaluation:c_license"
+        ],
+        "disposition": "c_license remains unknown and m_prep was not started.",
+        "next_action": "Check the version-and-use-specific license_gate conclusion before executing the dependent milestones.",
+        "evidence": []
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:grader",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+              "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+            },
+            "pointer": "/issues/5"
+          }
+        ],
+        "status": "open",
+        "description": "No protected spy, controlled injection or hidden grading execution establishes the integration call path.",
+        "evaluation_ids": [],
+        "disposition": "m_verify was not run; the document check supplies no grader evidence.",
+        "next_action": null,
+        "evidence": []
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:tol",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+              "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+            },
+            "pointer": "/issues/6"
+          }
+        ],
+        "status": "open",
+        "description": "Target-CPU numerical thresholds have not been publicly calibrated and frozen.",
+        "evaluation_ids": [],
+        "disposition": "No numerical threshold was chosen or changed in this repair.",
+        "next_action": null,
+        "evidence": []
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:resource",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+              "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+            },
+            "pointer": "/issues/7"
+          }
+        ],
+        "status": "open",
+        "description": "Complete setup, experiment and grading resource measurements are absent.",
+        "evaluation_ids": [],
+        "disposition": "The document-only repair does not close the three-phase budget criterion.",
+        "next_action": null,
+        "evidence": []
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:repeat",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:input",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "pointer": ""
+          }
+        ],
+        "status": "open",
+        "description": "The three planned complete grading repetitions were not performed.",
+        "evaluation_ids": [],
+        "disposition": "m_verify was not run.",
+        "next_action": null,
+        "evidence": []
+      },
+      {
+        "issue_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:issue:environment",
+        "sources": [
+          {
+            "document_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/environment/workflow_env_build_result.json",
+              "sha256": "f1eebd668adbad37d97726469cc767223d704832097a2de6aa4de961b717570c"
+            },
+            "pointer": "/readiness/0"
+          }
+        ],
+        "status": "open",
+        "description": "The required source repository has no retained verified environment build result or current environment manifest.",
+        "evaluation_ids": [],
+        "disposition": "No environment rebuild or installation occurred; the observed ignored .venv path was not treated as a verified runtime.",
+        "next_action": "If continuing this stage, verify the repository environment and retain its manifest before build or solve checks.",
+        "evidence": []
+      }
+    ],
+    "plan_progress": null,
+    "summary": "Corrected and verified the selected m_doc projection index against fixed source. Saved the revised document, original diff and Git self-check. The other sequence obligations remain open; no final workspace checkpoint or verified source environment was supplied."
+  },
+  "history": [],
+  "history_results": {},
+  "resume": {
+    "workspace": {
+      "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+      "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d",
+      "workflow": {
+        "workflow_id": "workflow_1",
+        "definition_ref": {
+          "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/handoffs/e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5/workflow.json",
+          "sha256": "cdd513c07528dea2563e4fb3f050712f0703ff5321c138bf49f428cc87efbc09"
+        },
+        "paper_ids": [
+          "paper_1"
+        ]
+      },
+      "repositories": [
+        {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        }
+      ],
+      "parent_state_ref": null
+    },
+    "state_ref": {
+      "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+      "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:3",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00003/workspace_state_manifest.json",
+      "manifest_sha256": "82c02041265627d6fd5e1f1cf0c0adac0c891e47544dfe75f5d2eeeea33778a0"
+    },
+    "source_state_refs": [
+      {
+        "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+        "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:3",
+        "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00003/workspace_state_manifest.json",
+        "manifest_sha256": "82c02041265627d6fd5e1f1cf0c0adac0c891e47544dfe75f5d2eeeea33778a0"
+      }
+    ],
+    "preparation_log_ref": null,
+    "effective_spec_sources": [],
+    "pending_checks": [],
+    "repository_resumes": [
+      {
+        "repository": {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        },
+        "state_ref": {
+          "workspace_state_ref": {
+            "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+            "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:3",
+            "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00003/workspace_state_manifest.json",
+            "manifest_sha256": "82c02041265627d6fd5e1f1cf0c0adac0c891e47544dfe75f5d2eeeea33778a0"
+          },
+          "repo_id": "source"
+        },
+        "environment": null,
+        "source_state_refs": [
+          {
+            "workspace_state_ref": {
+              "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+              "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:3",
+              "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00003/workspace_state_manifest.json",
+              "manifest_sha256": "82c02041265627d6fd5e1f1cf0c0adac0c891e47544dfe75f5d2eeeea33778a0"
+            },
+            "repo_id": "source"
+          }
+        ],
+        "preparation_log_ref": null,
+        "pending_checks": [
+          "Current repository environment is unavailable."
+        ]
+      }
+    ]
+  },
+  "artifact_bindings": [],
+  "repair_targets": [
+    {
+      "work_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:diagnostic:0",
+      "action": "correct_result",
+      "status": "open",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00010-repair_milestone-error.json",
+            "sha256": "503a7c394c259f9aefe23408be03e0dfc5528cc2cb5e0845876f1857e8bfacc6"
+          },
+          "pointer": ""
+        }
+      ],
+      "milestone_refs": [],
+      "artifact_binding_ids": [],
+      "requested_work": "{\"chain\": [{\"type\": \"CodexRunError\", \"message\": \"Final response failed output_validator [kind=invalid_output; logs=/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/agent/codex-qh2a99wj]\", \"kind\": \"invalid_output\", \"attempt_dir\": \"/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/agent/codex-qh2a99wj\"}, {\"type\": \"FileNotFoundError\", \"message\": \"[Errno 2] No such file or directory: 'baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:input'\"}]}",
+      "recheck_criteria_refs": [],
+      "completion_requirement": "Resolve the saved diagnostic and rerun the unchanged validation/acceptance requirements."
+    },
+    {
+      "work_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:diagnostic:1",
+      "action": "correct_result",
+      "status": "open",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00012-attempt-semantics.json",
+            "sha256": "f97161d14656f2ec4d1433758871cae7c9ad65aeef897ce5930bf4e0bd7c59c7"
+          },
+          "pointer": ""
+        }
+      ],
+      "milestone_refs": [],
+      "artifact_binding_ids": [],
+      "requested_work": "document.hash at /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/index.rst: Actual bytes disagree with the fixed SHA-256.",
+      "recheck_criteria_refs": [],
+      "completion_requirement": "Resolve the saved diagnostic and rerun the unchanged validation/acceptance requirements."
+    },
+    {
+      "work_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:diagnostic:2",
+      "action": "correct_result",
+      "status": "open",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00013-attempt-semantics.json",
+            "sha256": "2854c1458c8bcabd49c3c580c7a38a62774e4f35c339fa4724d7b1703727fd73"
+          },
+          "pointer": ""
+        }
+      ],
+      "milestone_refs": [],
+      "artifact_binding_ids": [],
+      "requested_work": "Captured artifact differs from the declared content hash.",
+      "recheck_criteria_refs": [],
+      "completion_requirement": "Resolve the saved diagnostic and rerun the unchanged validation/acceptance requirements."
+    }
+  ],
+  "budget": {
+    "constraints_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/constraints.json",
+      "sha256": "6a7890e14c85ac8c7fd53e862f659c7b6ab93690a91139cd0dc45e218b427d0a"
+    },
+    "ledger_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00016-budget.json",
+      "sha256": "e2fdc3407798cea53d9e1e7196bb727a3c203a4c0b5efbf509cb26bbbfffff11"
+    },
+    "snapshot_at": "2026-10-12T15:59:17.696537Z",
+    "attempt_limit": 8,
+    "attempts_started": 1,
+    "attempts_remaining": 7,
+    "resources": [
+      {
+        "metric": "wall_time_s",
+        "unit": "seconds",
+        "limit": 14400.0,
+        "consumed": 1159.9041452159945,
+        "remaining": 13240.095854784005
+      }
+    ],
+    "dispatch_status": "available",
+    "reason": "Worker allocation is available."
+  },
+  "loop": {
+    "consecutive_no_progress": 1,
+    "no_progress_limit": 3,
+    "consecutive_repeated_attempts": 1,
+    "repeated_attempt_limit": 3,
+    "decision": "continue",
+    "reason": "Worker allocation is available.",
+    "decision_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00017-control.json",
+      "sha256": "e55b29d3ea97071819b5d8569e884feeb7a3232aa2b1b8292d2b6f5f2d080396"
+    }
+  },
+  "summary": "Continue from the observed checkpoint and complete ledger; rejected candidates are diagnostic material only."
+}

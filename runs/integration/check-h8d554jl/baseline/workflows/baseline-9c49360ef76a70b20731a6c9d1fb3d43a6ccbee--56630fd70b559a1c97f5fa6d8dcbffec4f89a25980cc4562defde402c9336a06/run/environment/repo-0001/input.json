@@ -1,0 +1,219 @@
+{
+  "fixed_parameters": {
+    "stage_input_id": "baseline-9c49360ef76a70b20731a6c9d1fb3d43a6ccbeefc68f4b4a748e9e7595639cd8",
+    "reproduction_id": "reproduction-9c49360ef76a70b20731a6c9d1fb3d43a6ccbeefc68f4b4a748e9e7595639cd8",
+    "source_report_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/reproducibility_report.json",
+      "sha256": "cb890671f60a4faf55a9c5db328710912dce00eda8ee395afdf48b61445567a5"
+    },
+    "upstream_materials_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/terminal_materials.json",
+      "sha256": "38a8c9a9fa822b0e308f489b9c54eb98854eb2f201ddc7c9ca30cd1d2c2974f1"
+    },
+    "sequence_ids": [
+      "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s"
+    ],
+    "reference_criteria_refs": {
+      "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s": [
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_form",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_doc",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_pkg",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_tool",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_deps",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_license",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_paper_source",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_method",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_validator",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_iface",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_status",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_values",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_spy",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_cal",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_budget",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_repeat",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_chain"
+      ]
+    },
+    "execution_constraints": {
+      "require_cpu_only": true,
+      "require_code_only": true,
+      "allow_login_at_runtime": false,
+      "allow_live_service_at_runtime": false
+    },
+    "budget_profile": {
+      "limits": [
+        {
+          "maximum": 8,
+          "phase": "setup",
+          "resource": "cpu_cores",
+          "unit": "cores"
+        },
+        {
+          "maximum": 16,
+          "phase": "setup",
+          "resource": "memory",
+          "unit": "GiB"
+        },
+        {
+          "maximum": 20,
+          "phase": "setup",
+          "resource": "disk",
+          "unit": "GiB"
+        },
+        {
+          "maximum": 1800,
+          "phase": "setup",
+          "resource": "wall_time",
+          "unit": "seconds"
+        },
+        {
+          "maximum": 8,
+          "phase": "experiment",
+          "resource": "cpu_cores",
+          "unit": "cores"
+        },
+        {
+          "maximum": 16,
+          "phase": "experiment",
+          "resource": "memory",
+          "unit": "GiB"
+        },
+        {
+          "maximum": 20,
+          "phase": "experiment",
+          "resource": "disk",
+          "unit": "GiB"
+        },
+        {
+          "maximum": 14400,
+          "phase": "experiment",
+          "resource": "wall_time",
+          "unit": "seconds"
+        },
+        {
+          "maximum": 8,
+          "phase": "grading",
+          "resource": "cpu_cores",
+          "unit": "cores"
+        },
+        {
+          "maximum": 16,
+          "phase": "grading",
+          "resource": "memory",
+          "unit": "GiB"
+        },
+        {
+          "maximum": 20,
+          "phase": "grading",
+          "resource": "disk",
+          "unit": "GiB"
+        },
+        {
+          "maximum": 300,
+          "phase": "grading",
+          "resource": "wall_time",
+          "unit": "seconds"
+        }
+      ],
+      "profile_ref": "ale-cpu-manual-v1"
+    },
+    "budget_source": {
+      "document_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/terminal_materials.json",
+        "sha256": "38a8c9a9fa822b0e308f489b9c54eb98854eb2f201ddc7c9ca30cd1d2c2974f1"
+      },
+      "pointer": "/budget_profile"
+    }
+  },
+  "context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/baseline/workflows/baseline-9c49360ef76a70b20731a6c9d1fb3d43a6ccbee--56630fd70b559a1c97f5fa6d8dcbffec4f89a25980cc4562defde402c9336a06/run/environment/repo-0001/reproduction_context.json",
+    "sha256": "cf2a66d182d4e95cd94799478456d266e3ed600fab7cf5382e2df08e3e384170"
+  },
+  "workspace": {
+    "workspace_id": "manual-9c49360ef76a70b20731a6c9d1fb3d43",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-9c49360ef76a70b20731a6c9d1fb3d43",
+    "workflow": {
+      "workflow_id": "workflow_1",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/handoffs/9c49360ef76a70b20731a6c9d1fb3d43a6ccbeefc68f4b4a748e9e7595639cd8/workflow.json",
+        "sha256": "cdd513c07528dea2563e4fb3f050712f0703ff5321c138bf49f428cc87efbc09"
+      },
+      "paper_ids": [
+        "paper_1"
+      ]
+    },
+    "repositories": [
+      {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      }
+    ],
+    "parent_state_ref": null
+  },
+  "environment_id": "manual-9c49360ef76a70b20731a6c9d1fb3d43:environment:source",
+  "creation_record_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/baseline/workflows/baseline-9c49360ef76a70b20731a6c9d1fb3d43a6ccbee--56630fd70b559a1c97f5fa6d8dcbffec4f89a25980cc4562defde402c9336a06/run/creation/repo-0001/creation.json",
+    "sha256": "8cfbd74ba4ef3890b99698a28f7347bc9c1df866691c956e640a8636d09d688e"
+  },
+  "input_state_ref": {
+    "workspace_state_ref": {
+      "workspace_id": "manual-9c49360ef76a70b20731a6c9d1fb3d43",
+      "state_id": "reproduction-9c49360ef76a70b20731a6c9d1fb3d43a6ccbeefc68f4b4a748e9e7595639cd8:state:1",
+      "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/baseline/workflows/baseline-9c49360ef76a70b20731a6c9d1fb3d43a6ccbee--56630fd70b559a1c97f5fa6d8dcbffec4f89a25980cc4562defde402c9336a06/run/states/00001/workspace_state_manifest.json",
+      "manifest_sha256": "0135cd68280946d2e2de62a8ac31bd85f66dfc6b65f3ae0261874aed3a1fd832"
+    },
+    "repo_id": "source"
+  },
+  "verification_requirements": [
+    {
+      "requirement_id": "source-1-runtime",
+      "kind": "runtime",
+      "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+      "requirement_ids": [],
+      "allow_not_applicable": false
+    },
+    {
+      "requirement_id": "source-1-dependency",
+      "kind": "dependency",
+      "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+      "requirement_ids": [],
+      "allow_not_applicable": true
+    },
+    {
+      "requirement_id": "source-1-entrypoint",
+      "kind": "entrypoint",
+      "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+      "requirement_ids": [],
+      "allow_not_applicable": false
+    },
+    {
+      "requirement_id": "source-1-smoke_test",
+      "kind": "smoke_test",
+      "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+      "requirement_ids": [],
+      "allow_not_applicable": false
+    }
+  ],
+  "inspection_settings": {
+    "timeout_s": 600,
+    "model": "gpt-6-sol",
+    "reasoning_effort": "high",
+    "web_search": "live",
+    "profile": null,
+    "codex_bin": "codex"
+  },
+  "build_settings": {
+    "timeout_s": 600,
+    "model": "gpt-6-sol",
+    "reasoning_effort": "xhigh",
+    "web_search": "live",
+    "profile": null,
+    "codex_bin": "codex"
+  }
+}

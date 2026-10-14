@@ -1,0 +1,645 @@
+{
+  "schema_version": "0.3",
+  "input_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:workflow-inspection",
+  "workflow": {
+    "workflow_id": "workflow_3",
+    "definition_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/handoffs/c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb/workflow.json",
+      "sha256": "73be0135390876f174ad0bb20781fdf95e10dd57d43663044cc5fa973752ad9e"
+    },
+    "paper_ids": [
+      "paper_1"
+    ]
+  },
+  "sequence_ids": [
+    "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq"
+  ],
+  "repositories": [
+    {
+      "source_id": "github:69313892",
+      "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+      "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+      "repo_id": "source",
+      "repo_path": "repos/source",
+      "paper_ids": [
+        "paper_1"
+      ]
+    }
+  ],
+  "sequence_repository_bindings": [
+    {
+      "sequence_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq",
+      "repositories": [
+        {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ]
+        }
+      ]
+    }
+  ],
+  "inspections": [
+    {
+      "inspection_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/baseline/workflows/baseline-c4f88806f7b46ab4715ff152417b381a87882b1--b6e86265d849ec2a24c03111691a0406e2b5ba7b9b6ee3eb9cd8cdf7dbdbeeb2/run/environment/repo-0001/inspection_result.json",
+        "sha256": "749b0c3ca37a85a8a29f90b42bccd1589a6d49d65b70b585625f9fef6d960294"
+      },
+      "result": {
+        "schema_version": "0.3",
+        "input_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:inspect:1",
+        "scope": {
+          "source_id": "github:69313892",
+          "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+          "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+          "repo_id": "source",
+          "repo_path": "repos/source",
+          "paper_ids": [
+            "paper_1"
+          ],
+          "workflow": {
+            "workflow_id": "workflow_3",
+            "definition_ref": {
+              "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/handoffs/c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb/workflow.json",
+              "sha256": "73be0135390876f174ad0bb20781fdf95e10dd57d43663044cc5fa973752ad9e"
+            },
+            "paper_ids": [
+              "paper_1"
+            ]
+          },
+          "sequence_ids": [
+            "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new:seq"
+          ],
+          "inspection_scope": "Verify this fixed workflow's repo-local runtime, dependencies and executable entrypoints."
+        },
+        "inspection_status": "complete",
+        "sources": [
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s01",
+            "path": "README.md",
+            "kind": "documentation",
+            "ecosystem": null,
+            "read_status": "read",
+            "inspected_scope": "全文，尤其第15—22行的问题形式及第40—41行的数值基准链接。",
+            "referenced_paths": []
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s02",
+            "path": "CMakeLists.txt",
+            "kind": "build_script",
+            "ecosystem": "CMake",
+            "read_status": "partially_read",
+            "inspected_scope": "读取最低版本、构建选项、后端选择、CUDA 条件、子目录、库与 demo 目标及测试条件；未逐行审阅安装导出细节。",
+            "referenced_paths": [
+              "configure/cmake/Utils.cmake",
+              "configure/osqp_configure.h.in",
+              "include/CMakeLists.txt",
+              "src/CMakeLists.txt",
+              "algebra/CMakeLists.txt",
+              "tests/CMakeLists.txt",
+              "examples/osqp_simple_demo.c",
+              "examples/osqp_demo.c"
+            ]
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s03",
+            "path": "algebra/CMakeLists.txt",
+            "kind": "build_script",
+            "ecosystem": "CMake",
+            "read_status": "read",
+            "inspected_scope": "全文；按 OSQP_ALGEBRA_BACKEND 选择后端目录。",
+            "referenced_paths": [
+              "algebra/builtin/CMakeLists.txt",
+              "algebra/mkl/CMakeLists.txt",
+              "algebra/cuda/CMakeLists.txt"
+            ]
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s04",
+            "path": "algebra/builtin/CMakeLists.txt",
+            "kind": "build_script",
+            "ecosystem": "CMake",
+            "read_status": "read",
+            "inspected_scope": "全文；默认 builtin 后端包含 QDLDL 配置并使用其对象库。",
+            "referenced_paths": [
+              "algebra/_common/lin_sys/qdldl/qdldl.cmake"
+            ]
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s05",
+            "path": "algebra/_common/lin_sys/qdldl/qdldl.cmake",
+            "kind": "build_script",
+            "ecosystem": "CMake",
+            "read_status": "read",
+            "inspected_scope": "全文；读取 FetchContent 的仓库、tag、类型选项和本地源码路径。",
+            "referenced_paths": [
+              "algebra/_common/lin_sys/qdldl/amd/src",
+              "algebra/_common/lin_sys/qdldl/amd/include",
+              "algebra/_common/kkt.c",
+              "algebra/_common/lin_sys/qdldl/qdldl_interface.c"
+            ]
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s06",
+            "path": "CMakePresets.json",
+            "kind": "build_script",
+            "ecosystem": "CMake",
+            "read_status": "read",
+            "inspected_scope": "全文；读取 preset 最低 CMake 版本及 builtin、MKL、CUDA 配置。",
+            "referenced_paths": []
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s07",
+            "path": "configure/cmake/Utils.cmake",
+            "kind": "build_script",
+            "ecosystem": "CMake",
+            "read_status": "read",
+            "inspected_scope": "全文；测试配置所用 find_python_module 会在配置时执行 Python import。",
+            "referenced_paths": []
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s08",
+            "path": "docs/get_started/sources.rst",
+            "kind": "documentation",
+            "ecosystem": "CMake",
+            "read_status": "read",
+            "inspected_scope": "全文；读取源码构建前置条件、平台命令、配置、编译及可选单元测试说明。",
+            "referenced_paths": []
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s09",
+            "path": "examples/osqp_simple_demo.c",
+            "kind": "source_code",
+            "ecosystem": "C",
+            "read_status": "read",
+            "inspected_scope": "全文；确认本地示例调用 osqp_setup 和 osqp_solve。",
+            "referenced_paths": [
+              "include/public/osqp.h"
+            ]
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s10",
+            "path": "tests/CMakeLists.txt",
+            "kind": "build_script",
+            "ecosystem": "CMake",
+            "read_status": "partially_read",
+            "inspected_scope": "第1—100行及测试依赖和生成步骤；未逐行审阅后续覆盖率目标。",
+            "referenced_paths": [
+              "tests/generate_tests_data.py"
+            ]
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s11",
+            "path": "tests/testenv.yml",
+            "kind": "environment_file",
+            "ecosystem": "conda",
+            "read_status": "read",
+            "inspected_scope": "全文；仅适用于可选的仓库单元测试环境。",
+            "referenced_paths": []
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s12",
+            "path": ".github/workflows/algebra-builtin.yml",
+            "kind": "ci_config",
+            "ecosystem": "GitHub Actions",
+            "read_status": "partially_read",
+            "inspected_scope": "第1—132行；读取 builtin 后端的测试环境引用、配置与编译命令。",
+            "referenced_paths": [
+              "tests/testenv.yml"
+            ]
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s13",
+            "path": "docs/solver/index.rst",
+            "kind": "documentation",
+            "ecosystem": null,
+            "read_status": "partially_read",
+            "inspected_scope": "第20—48行的算法和 z 投影公式。",
+            "referenced_paths": []
+          },
+          {
+            "env_source_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s14",
+            "path": "src/auxil.c",
+            "kind": "source_code",
+            "ecosystem": "C",
+            "read_status": "partially_read",
+            "inspected_scope": "第186—229行的 update_z 和 update_y 实现。",
+            "referenced_paths": []
+          }
+        ],
+        "requirements": [
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r01",
+            "kind": "build_tool",
+            "role": "requirement",
+            "ecosystem": "CMake",
+            "specification": "cmake_minimum_required(VERSION 3.18)",
+            "basis": "declared",
+            "applicability": "从本源码构建 OSQP 的 CMake 项目；使用 CMakePresets.json 时另有更高的版本要求。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s02"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e01",
+                "location": "CMakeLists.txt:1-2",
+                "summary": "根 CMake 项目声明最低版本 3.18。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r02",
+            "kind": "build_tool",
+            "role": "requirement",
+            "ecosystem": "CMake",
+            "specification": "CMakePresets.json: cmakeMinimumRequired 3.21.0",
+            "basis": "declared",
+            "applicability": "仅在使用仓库提供的 CMake presets 时适用；普通 CMake 配置仍按根项目最低版本声明。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s06"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e02",
+                "location": "CMakePresets.json:1-7",
+                "summary": "preset 文件要求 CMake 3.21.0。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r03",
+            "kind": "build_tool",
+            "role": "requirement",
+            "ecosystem": "C",
+            "specification": "GCC compiler to build the binaries",
+            "basis": "declared",
+            "applicability": "文档中的源码构建方案；尚未核实论文基准是否使用该编译器及其版本。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s08"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e03",
+                "location": "docs/get_started/sources.rst:7-13",
+                "summary": "源码构建文档列出 GCC 编译器和 CMake。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r04",
+            "kind": "package",
+            "role": "requirement",
+            "ecosystem": "CMake FetchContent",
+            "specification": "qdldl: GIT_REPOSITORY https://github.com/osqp/qdldl.git; GIT_TAG v0.1.8",
+            "basis": "declared",
+            "applicability": "默认 builtin 后端构建；源码由 CMake FetchContent 获取，快照中的 AMD 与接口文件不等于完整 QDLDL 外部仓库。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s04",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s05"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e04",
+                "location": "algebra/builtin/CMakeLists.txt:1-2,19-21; algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20",
+                "summary": "builtin 后端包含 QDLDL 配置，FetchContent 指向独立仓库的 v0.1.8 tag。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r05",
+            "kind": "runtime",
+            "role": "requirement",
+            "ecosystem": "Python",
+            "specification": "Python interpreter required to generate unittests",
+            "basis": "declared",
+            "applicability": "仅 OSQP_BUILD_UNITTESTS=ON 的可选仓库单元测试构建；不是已确认的跨求解器基准运行时。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s10"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e05",
+                "location": "tests/CMakeLists.txt:1-11,69-78",
+                "summary": "测试配置要求 Python，并用其生成测试数据。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r06",
+            "kind": "package",
+            "role": "requirement",
+            "ecosystem": "conda",
+            "specification": "numpy",
+            "basis": "declared",
+            "applicability": "仅 tests/testenv.yml 中的可选仓库单元测试环境。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s10",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s11"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e06",
+                "location": "tests/testenv.yml:1-4; tests/CMakeLists.txt:13-19",
+                "summary": "测试环境声明 numpy，测试 CMake 配置检查该模块。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r07",
+            "kind": "package",
+            "role": "requirement",
+            "ecosystem": "conda",
+            "specification": "scipy>=0.17.0,!=1.12",
+            "basis": "declared",
+            "applicability": "仅 tests/testenv.yml 中的可选仓库单元测试环境；CMake 测试检查最低 0.17.0，environment 文件另排除 1.12。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s10",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s11"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e07",
+                "location": "tests/testenv.yml:4-8; tests/CMakeLists.txt:21-28",
+                "summary": "测试环境保留 SciPy 下界和 1.12 排除条件；CMake 只检查下界。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r08",
+            "kind": "package",
+            "role": "requirement",
+            "ecosystem": "CMake FetchContent",
+            "specification": "Catch2: GIT_REPOSITORY https://github.com/catchorg/Catch2.git; GIT_TAG v2.13.6",
+            "basis": "declared",
+            "applicability": "仅 OSQP_BUILD_UNITTESTS=ON 的可选仓库单元测试构建。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s10"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e08",
+                "location": "tests/CMakeLists.txt:35-45",
+                "summary": "可选单元测试通过 FetchContent 引入 Catch2 v2.13.6。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "requirement_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r09",
+            "kind": "build_tool",
+            "role": "requirement",
+            "ecosystem": "C++",
+            "specification": "CMAKE_CXX_STANDARD 14",
+            "basis": "declared",
+            "applicability": "仅可选仓库单元测试目标的 C++ 编译。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s10"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e09",
+                "location": "tests/CMakeLists.txt:30-33",
+                "summary": "测试构建将 C++ 标准设为 14。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          }
+        ],
+        "setup_instructions": [
+          {
+            "instruction_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:i01",
+            "recipe_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:source-build-unix",
+            "description": "在源码目录创建 build 目录。",
+            "command": "mkdir build",
+            "working_directory": ".",
+            "order": 1,
+            "applicability": "文档中的 Linux/macOS Unix Makefiles 源码构建方案；命令尚未执行。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s08"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e10",
+                "location": "docs/get_started/sources.rst:69-83",
+                "summary": "文档先在源码目录创建并进入 build，再从该目录配置。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "instruction_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:i02",
+            "recipe_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:source-build-unix",
+            "description": "进入 build 目录。",
+            "command": "cd build",
+            "working_directory": ".",
+            "order": 2,
+            "applicability": "文档中的 Linux/macOS Unix Makefiles 源码构建方案。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s08"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e10",
+                "location": "docs/get_started/sources.rst:69-83",
+                "summary": "文档先在源码目录创建并进入 build，再从该目录配置。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "instruction_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:i03",
+            "recipe_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:source-build-unix",
+            "description": "使用 Unix Makefiles 配置源码构建。",
+            "command": "cmake -G \"Unix Makefiles\" ..",
+            "working_directory": "build",
+            "order": 3,
+            "applicability": "文档中的 Linux/macOS 源码构建方案；默认后端由 CMakeLists.txt 设为 builtin。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s08"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e11",
+                "location": "docs/get_started/sources.rst:77-96",
+                "summary": "文档在 build 目录配置 Unix Makefiles，然后编译。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "instruction_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:i04",
+            "recipe_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:source-build-unix",
+            "description": "编译 OSQP 库及默认开启的本地 demo。",
+            "command": "cmake --build .",
+            "working_directory": "build",
+            "order": 4,
+            "applicability": "文档中的 Linux/macOS Unix Makefiles 源码构建方案；不是跨求解器数值基准命令。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s08"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e11",
+                "location": "docs/get_started/sources.rst:77-96",
+                "summary": "文档在 build 目录配置 Unix Makefiles，然后编译。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "instruction_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:i05",
+            "recipe_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:source-unittests-unix",
+            "description": "配置可选的 OSQP 单元测试构建。",
+            "command": "cmake -G \"Unix Makefiles\" -DOSQP_BUILD_UNITTESTS=ON ..",
+            "working_directory": "build",
+            "order": 1,
+            "applicability": "仅仓库单元测试；需要 Python、numpy、scipy，且测试配置另获取 Catch2。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s08"
+            ],
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e12",
+                "location": "docs/get_started/sources.rst:103-111",
+                "summary": "文档给出开启单元测试的配置命令，并说明 Python 模块前置条件。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          }
+        ],
+        "issues": [
+          {
+            "issue_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:issue01",
+            "kind": "unresolved_reference",
+            "description": "README.md 第40—41行只给出 https://github.com/osqp/osqp_benchmarks 链接。已检查快照根级构建配置、README、docs/get_started、examples 和 tests 的相关入口；未取得该独立基准的固定提交、环境声明、跨求解器适配及运行脚本。",
+            "impact": "无法由本 repo 的本地 demo 或测试配置确定 workflow_3 跨求解器比较的完整运行环境和可执行入口，也无法确认当前 OSQP 快照与论文时期基准的版本关系。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s01",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s02"
+            ],
+            "requirement_ids": [],
+            "required_follow_up": "由调用方固定并单独检查实际 osqp_benchmarks 仓库版本，读取其依赖、数据、求解器、许可运行条件和比较入口；核对与本快照及正式版论文的对应关系。",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e13",
+                "location": "README.md:40-41; CMakeLists.txt:457-484",
+                "summary": "README 将数值基准指向独立仓库；本地 CMake 列出的是 OSQP demo 目标。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:issue02",
+            "kind": "unresolved_reference",
+            "description": "默认 builtin 后端的 FetchContent 声明引用外部 QDLDL 仓库 v0.1.8；快照中可读的是本地 AMD 和接口源码，未包含可作为已读 EnvSource 登记的外部 QDLDL 仓库内容。",
+            "impact": "默认源码构建的依赖取得方式和离线可构建性尚未确认；tag 声明也未在本轮解析为实际内容。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s04",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s05"
+            ],
+            "requirement_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r04"
+            ],
+            "required_follow_up": "在构建阶段核对并预置允许使用的 QDLDL 固定内容，验证 FetchContent 解析、构建和所需离线条件。",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e04",
+                "location": "algebra/builtin/CMakeLists.txt:1-2,19-21; algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20",
+                "summary": "builtin 后端包含 QDLDL 配置，FetchContent 指向独立仓库的 v0.1.8 tag。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:issue03",
+            "kind": "dynamic_configuration",
+            "description": "可选测试构建在 CMake 配置时调用 find_python_module；该函数通过 execute_process 运行 Python import 来检测 numpy 和 scipy。静态检查未执行该检测，也未解析 Python 环境或 Catch2 下载。",
+            "impact": "可选单元测试环境是否满足声明、模块实际版本及测试生成是否成功仍未知；这些测试依赖不能直接当作跨求解器基准的已选依赖。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s07",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s10",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s11"
+            ],
+            "requirement_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r05",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r06",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r07",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:r08"
+            ],
+            "required_follow_up": "仅在后续确需仓库单元测试时，在获准构建环境解析这些依赖并运行配置与测试。",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e14",
+                "location": "configure/cmake/Utils.cmake:23-64; tests/CMakeLists.txt:13-44",
+                "summary": "CMake 的 Python 模块检查通过配置期子进程执行 import；Catch2 使用 FetchContent。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:issue04",
+            "kind": "other",
+            "description": "求解器文档的 z 投影公式使用前次 ztilde 且未列出 alpha；本快照的 update_z 使用当前 ztilde、alpha、前次 z 和 rho_inv。固定基准实际调用版本及正式版论文公式尚未在本 repo 静态材料中确定。",
+            "impact": "按文档公式重写比较适配或解释算法会与当前代码行为不一致；版本关系影响论文基准对齐。",
+            "source_ids": [
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s13",
+              "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:s14"
+            ],
+            "requirement_ids": [],
+            "required_follow_up": "核对正式版公式和实际固定基准使用的 OSQP 版本与设置，保留文档、代码和论文的逐项差异。",
+            "evidence": [
+              {
+                "evidence_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:e15",
+                "location": "docs/solver/index.rst:25-35; src/auxil.c:186-208",
+                "summary": "文档中的 z 投影量与 update_z 实现中的当前 ztilde 及 alpha 松弛不同。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ]
+          },
+          {
+            "issue_id": "reproduction-c4f88806f7b46ab4715ff152417b381a87882b146490579b082991e2c7d374bb:environment:1:inspect:issue05",
+            "kind": "other",
+            "description": "可读快照目录没有 .git 元数据；对该目录执行 git rev-parse HEAD 返回“not a git repository”。本轮没有发现文件内容与调用方绑定的 commit 明确不一致，但不能从目录独立复核该 commit。",
+            "impact": "源码版本身份仍依赖调用方的固定快照绑定；本轮静态发现不能单独证明目录内容对应所给 SHA。",
+            "source_ids": [],
+            "requirement_ids": [],
+            "required_follow_up": "由持有快照生成记录的调用方核对 commit 与内容绑定；后续构建仍使用其核实的固定来源。",
+            "evidence": []
+          }
+        ],
+        "summary": "已完成本 repo 约定范围的只读静态检查：源码构建采用 CMake，默认 builtin CPU 后端引用外部 QDLDL v0.1.8；定位到本地 C demo、可选单元测试环境及原始源码构建命令。README 将 workflow_3 所需跨求解器数值基准指向独立仓库，因此其固定版本、比较入口和完整运行依赖仍待单独检查。快照目录缺少 .git 元数据，无法在本轮独立复核 commit。未安装、构建或运行任何内容；complete 仅表示本 repo 的相关静态范围已检查。"
+      }
+    }
+  ],
+  "inspection_status": "complete",
+  "summary": "Recorded 1/1 required repo inspections; preserve missing/blocked coverage."
+}

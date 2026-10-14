@@ -1,0 +1,71 @@
+[
+  {
+    "id_namespace": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0001/worker/request.json",
+      "sha256": "68c9d9fa4b8a17fc3c5787572d7349cf8b373c0aa38cbbaf174957dc90b6cc61"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0001/worker/output.json",
+      "sha256": "357350050276bcb5869566a8c33c9d43bf3111845adc0c89686b51edcb4cf723"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+      "plan_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-da58eae0f8514e8abb24943cae426cb9",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "由固定 seq_1 构成单条完整序列：先修订文档工作副本并准备隔离输入与依赖，再实现独立校验器、接入真实 OSQP，最后用受保护注入与资源记录核验；论文对照为并行分支。保留 validator_code、integration_code、solve_report 三项必需产物及固定 QP；q 变体仅作独立探针。上游无草稿或局部候选可吸收。论文正式版材料绑定、许可用途与各项未来实测仍开放，原 review/fail 未改变。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0001/worker/validation.json",
+      "sha256": "465ce26766316e3a6b3ba10d033336aa76fab51ab7b5dc37d6b23d108bdde2bf"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001"
+  },
+  {
+    "id_namespace": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0002:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0002/worker/request.json",
+      "sha256": "07d3becc7f5337015423a64165e4d51c95410a4257c77b811142251f7e255977"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0002/worker/output.json",
+      "sha256": "743cbcd1ee7e0eb808b0fc95763da6d0038f7b25e741fa4a68d07fc4a6dbd93a"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00afbb2ac51466c6ffde330277bf",
+      "plan_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "选中 seq_1 组成一个必需的单序列 group，保留原固定 QP、独立校验器到真实求解的产物传递及四类输出验收。许可 followup 已接入材料准备和集成前置条件；隔离、依赖、评分、容差、资源与重复性保持 open。q=(0.5,1) 未纳入基础验收。对 worker:0001 作定向修订，排除未经正式版绑定的 PDF 依据并保留原 review 与文档下标 fail。论文全文及方法、输出语义的来源判断仍缺证据，因此全局 coverage 为 unknown。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a70f21d51ba8ff1c66d4aabc64d93243389c00a--aaaaf9658a4048d924cd89560c6910500e071c2700733b81d57cf05109b6a5b6/reproducibility-d40kcsmb/rounds/0002/worker/validation.json",
+      "sha256": "1409c56492c0ece71fcdd100e988cac1cf6ced1e3473456ec6b850a451185997"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0002"
+  }
+]

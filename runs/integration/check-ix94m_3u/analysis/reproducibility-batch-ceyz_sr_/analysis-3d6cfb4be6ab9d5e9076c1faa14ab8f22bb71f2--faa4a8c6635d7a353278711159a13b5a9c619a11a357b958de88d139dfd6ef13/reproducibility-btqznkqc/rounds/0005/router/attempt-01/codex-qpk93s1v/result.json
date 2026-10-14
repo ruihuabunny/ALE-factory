@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.1",
+  "input_id": "analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f286dfb094e605896ac1358a9fd",
+  "request_id": "plan-76a320cfc38743edaade3a69fa493aaf:router:0005",
+  "base_plan_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-3d6cfb4be6ab9d5e9076c1faa14ab8f22bb71f2--faa4a8c6635d7a353278711159a13b5a9c619a11a357b958de88d139dfd6ef13/reproducibility-btqznkqc/rounds/0004/worker/reproduction_plan.json",
+    "sha256": "9abdd7f5a9cc436513addfc90fb5e046f016eb5b4ab4e858b6e1271385179b0f"
+  },
+  "action": "stop",
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "base_milestone_ids": [],
+  "source_sequence_refs": [],
+  "base_sequence_ids": [],
+  "writable_objects": [],
+  "selected_result_request_ids": [],
+  "feedback_ids": [],
+  "instructions": [],
+  "reason": "当前草稿已安排固定范围内的配对实验、验收及未决义务，最新归并结果已通过所提供的校验；没有新结果或诊断支持再次规划。stage 未提供可据以判定 completed 的当前全局验证通过记录。继续核定完整比较仍需论文25%改善的聚合规则及原始结果，并需取得目标实例、离线Xpress环境和适用的许可决定；提供这些材料后可恢复路由。",
+  "expected_progress": null,
+  "stop_reason": "blocked"
+}

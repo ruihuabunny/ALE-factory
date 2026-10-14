@@ -22,7 +22,7 @@ def json_value(value: Any) -> Any:
     return value
 
 
-def validate_identifier(value: str, label: str) -> None:
+def validate_identifier(value: object, label: str) -> None:
     if not isinstance(value, str) or not value or value != value.strip():
         raise ValueError(f"{label} must be a non-empty, whitespace-trimmed string.")
 

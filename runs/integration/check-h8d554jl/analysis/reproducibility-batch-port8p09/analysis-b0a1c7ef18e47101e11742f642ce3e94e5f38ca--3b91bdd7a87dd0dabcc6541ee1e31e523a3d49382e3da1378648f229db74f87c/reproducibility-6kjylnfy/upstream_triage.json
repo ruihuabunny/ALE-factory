@@ -1,0 +1,2964 @@
+{
+  "created_at": "2026-10-12T05:39:08.070186Z",
+  "decision": "review",
+  "decision_reasons": [
+    {
+      "action": "review",
+      "object_ids": [
+        "data_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.source_reliability.source_traceability.datasets.paper_dataset_alignment",
+      "reason": "unknown: 核验 paper_1 与 workflow_2 所用 data_1 具名实例的关系。: 正式论文页面的参考文献列出 Maros–Mészáros 问题库，但可读内容不足以确认论文使用了示例中的具体实例或相同版本。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "data_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.source_reliability.source_traceability.datasets.repo_dataset_alignment",
+      "reason": "unknown: 核验 workflow_2 内嵌数组与登记的 Maros–Mészáros 子集在实例、版本及转换上的对应关系。: 示例注释声明问题来源，内嵌文件含矩阵与边界；原始发布版本和转换链未提供，不能确认数值同一性。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.experiments.method_specification",
+      "reason": "unknown: 核验 paper_1 为 workflow_2 采用的 OSQP 方法提供的输入、关键更新、参数和前提说明是否充分。: 正式论文页面可读部分给出凸 QP 形式和 ADMM 高层描述，仓库提供更多实现细节；论文正式版方法正文未取得，且仓库文档更新式存在已确认偏差。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.experiments.paper_method_vs_implementation",
+      "reason": "unknown: 逐项核验 paper_1 所述 OSQP 更新、参数及假设与 workflow_2 当前快照实现的对应。: 论文摘要和可读问题形式支持高层对应，但缺少正式论文方法正文，不能判断逐项算法一致性。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.experiments.paper_method_vs_documentation",
+      "reason": "unknown: 核验 paper_1 方法式与快照 docs/solver/index.rst 的对应。: 仓库文档可读，但正式论文的相应方法式尚未取得；已发现的文档与代码偏差不能自动归为论文与文档偏差。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.experiments.documentation_vs_implementation",
+      "reason": "fail: 核验 workflow_2 所用 ADMM 投影更新在仓库文档与当前代码中是否一致。: 文档写为使用上一轮的 tilde z；当前实现使用本轮的 tilde z，并按 alpha 混合上一轮 z。示例设置使用 alpha=1.6，故不能将差异直接视为同一式的省略写法。这是文档与当前实现偏差。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.experiments.method_rigor",
+      "reason": "unknown: 核验 paper_1 所述方法及 workflow_2 所选实例的凸性前提、更新依据和停止条件是否足以支持状态与数值观察的解释。: 快照说明残差和停止条件，但正式论文推导未取得，内嵌数据的原始来源与凸性也未核实；不能据高层摘要断定方法论证充分。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_2"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.checks",
+      "reason": "unknown: 核验 workflow_2 采用的完整论文算法与当前实现逐项对应。: 高层步骤可对应，但正式论文更新式不可读，尚不能判断完整算法的一致性。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.checks",
+      "reason": "unknown: 核验 workflow_2 内嵌实例满足所采用的凸性前提。: 论文与仓库都指向凸 QP，但缺少对内嵌数据的来源及凸性核验。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.checks",
+      "reason": "unknown: 核验当前具名实例与设置是否对应 paper_1 中明确描述的实验条件。: 正式论文正文未取得，不能确认其中是否有这些实例或同一设置；当前目标仍是示例输出观察。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1",
+        "exp_1.step_3"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.checks",
+      "reason": "unknown: 核验 paper_1 对当前采用方法的输出定义与示例输出是否对应。: 代码输出清楚，正式论文可读材料未给出足够具体的状态及数值输出定义。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.checks",
+      "reason": "unknown: 核验 eval_1 状态、目标值和残差的论文定义与代码定义。: 目标值形式已有高层对应，状态与残差的论文侧定义尚不可读。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.checks",
+      "reason": "unknown: 核验 eval_1 观察条件是否与 paper_1 的具体实验设置对应。: 代码侧设置已定位，正式论文正文未提供可核对的具名实例条件。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "eval_1",
+        "eval_1.step_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.checks",
+      "reason": "unknown: 核验 eval_1 当前状态及数值输出定义与论文说明的一致性。: 论文可读材料没有对应的逐实例状态及输出规则。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "paper_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.coverage",
+      "reason": "unknown: 覆盖 exp_1 和 eval_1 的 policy 必查论文—代码方面及其相关步骤。: 已逐项记录实验五个、评估六个必查方面；数学形式有局部双边对应，baseline、真值和已报告结果追溯有明确不适用理由。正式论文方法与输出正文缺失，多个方面仍无法完成双边核验。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "paper_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.coverage",
+      "reason": "unknown: paper_1 在固定 workflow_2 内的来源、一个实验组件、一个评估组件、数据关系及论文—代码静态核验覆盖。: 已核验快照中的示例入口、内嵌数据结构、求解更新及输出路径，并确认一处仓库文档与实现偏差。正式论文正文和 data_1 原始版本缺失，方法论证及若干双边对应仍未完成。上游许可结论保持 review；本分析不改变其适用范围或未决义务。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0002"
+      ],
+      "paper_id": null,
+      "policy_path": "suitability.coverage",
+      "reason": "unknown: 固定 workflow_2、paper_1、data_1 的执行、材料、质量组件、候选及评分静态分析覆盖。: 已按 paper_id 绑定 quality 中真实的 exp_1、eval_1 及步骤，并覆盖六个具名实例、一项两里程碑候选和逐里程碑评分。quality 对论文方法、论文与实例关系及原始数据同一性仍为 unknown，文档与实现的投影更新式不一致仍为 fail。QDLDL 是固定构建路径中的独立必要材料，尚无上游身份和完整许可覆盖；上游 license review 亦未解决。本分析未取得正式论文全文或运行结果。"
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "exp_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.required_aspects.experiment",
+      "reason": "Missing component-level paper/code checks for aspects: ['mathematical_formulation', 'computational_algorithm', 'assumption', 'experiment_setup', 'output_definition']."
+    },
+    {
+      "action": "review",
+      "object_ids": [
+        "eval_1"
+      ],
+      "paper_id": "paper_1",
+      "policy_path": "quality.paper_code_alignment.required_aspects.evaluation",
+      "reason": "Missing component-level paper/code checks for aspects: ['metric_definition', 'baseline_definition', 'ground_truth', 'experiment_setup', 'output_definition', 'reported_result_traceability']."
+    },
+    {
+      "action": "review",
+      "object_ids": [],
+      "paper_id": null,
+      "policy_path": "suitability.min_viable_sequences",
+      "reason": "Only 0 viable sequences; at least 1 required."
+    }
+  ],
+  "deferred_checks": [
+    {
+      "check_path": "suitability.execution.runtime_accessibility",
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0002"
+      ],
+      "paper_id": null,
+      "reason": "实验与评分在禁止运行期登录和实时服务的条件下能否完整本地执行。: 求解本身是本地调用；QDLDL 的准备方式及评分阶段是否重新触发 FetchContent 尚未确定。",
+      "required_evidence": [
+        "确认 QDLDL v0.1.8 在 setup 阶段的提供方式，并核验实验及评分构建不会在运行期联网或要求登录。"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "scope_id": "quality-suitability-batch-ar1g92_3-0002"
+    },
+    {
+      "check_path": "suitability.execution.resource_feasibility",
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0002"
+      ],
+      "paper_id": null,
+      "reason": "在 setup 8 核、16 GiB、20 GiB、1800 秒；experiment 8 核、16 GiB、20 GiB、14400 秒；grading 8 核、16 GiB、20 GiB、300 秒的预算内完成固定范围。: 没有目标 CPU 上的端到端耗时、峰值内存、磁盘占用及评分调度依据；当前无有效数值下界证明超限，也无上界证明可行。",
+      "required_evidence": [
+        "在预算对应硬件上测量 setup、六实例实验及评分的端到端时间、峰值内存和磁盘占用，并记录重建与并发限制。"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "scope_id": "quality-suitability-batch-ar1g92_3-0002"
+    },
+    {
+      "check_path": "suitability.materials.dependency_feasibility",
+      "object_ids": [
+        "quality-suitability-batch-ar1g92_3-0002"
+      ],
+      "paper_id": null,
+      "reason": "固定示例及拟议评分依赖能否在目标 setup 和 grading 条件下取得并构建。: QDLDL v0.1.8 不在快照内，目标 CMake 和 C 编译器可用性也未核验。",
+      "required_evidence": [
+        "确认 QDLDL v0.1.8 固定源码、CMake 和编译器可在 setup 阶段取得，并验证评分阶段可离线构建或复用。"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "scope_id": "quality-suitability-batch-ar1g92_3-0002"
+    },
+    {
+      "check_path": "suitability.task_verification.grading_repeatability",
+      "object_ids": [
+        "seq_1"
+      ],
+      "paper_id": null,
+      "reason": "固定 CPU 环境中六实例参考运行、数值审查及 300 秒评分窗口的重复性。: 未运行示例或评分器，缺少重复求解波动、构建差异和完整评分耗时证据。",
+      "required_evidence": [
+        "固定编译器、OSQP/QDLDL 版本和 CPU 条件，重复执行六实例及扰动检查，确定容差和评分时间分布。"
+      ],
+      "responsible_stage": "reproducibility_analysis",
+      "scope_id": "quality-suitability-batch-ar1g92_3-0002"
+    }
+  ],
+  "quality_analyses": [
+    {
+      "analysis": {
+        "assessment_scope": "仅分析 paper_1 对固定快照 1572ae068e9ce9ca723cf8223548ade1ff7acc29 中 workflow_2 的方法依据：examples/osqp_demo.c 读取内嵌 Maros–Mészáros 具名二次规划实例，调用 OSQP，并观察状态、迭代数、目标值和残差。该 workflow 未指定复现论文的跨求解器性能结果。本轮为静态材料核验；正式论文正文未取得，未运行示例。",
+        "coverage": {
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_98b5eaca0ccfcd20665efbab",
+              "location": "examples/osqp_demo.c:64-123,143-203; src/osqp_api.c:695-725; src/util.c:263-286",
+              "source_version": null,
+              "summary": "固定快照可定位具名实例选择、求解及状态和数值输出路径。"
+            },
+            {
+              "basis": "observed",
+              "evidence_id": "ev_c55842b162dfecbcb340a273",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+              "source_version": "Version of record",
+              "summary": "当前可读正式论文材料仅支持高层方法和通用问题形式核验。"
+            }
+          ],
+          "pending_checks": [
+            "取得 paper_1 正式版正文，核验当前采用的完整方法、假设及与代码和文档的对应。",
+            "取得 data_1 原始固定版本及转换记录，核对内嵌实例并确认其凸性。",
+            "上游 license gate 的 review 仍在：内嵌数据的学术执行许可、正式论文全文再分发条件及默认构建获取的 QDLDL v0.1.8 材料范围需由调用方按原许可流程处理。",
+            "后续执行阶段再取得逐实例实际状态与数值输出；这些结果不属于本轮静态观察。"
+          ],
+          "reason": "已核验快照中的示例入口、内嵌数据结构、求解更新及输出路径，并确认一处仓库文档与实现偏差。正式论文正文和 data_1 原始版本缺失，方法论证及若干双边对应仍未完成。上游许可结论保持 review；本分析不改变其适用范围或未决义务。",
+          "scope": "paper_1 在固定 workflow_2 内的来源、一个实验组件、一个评估组件、数据关系及论文—代码静态核验覆盖。",
+          "status": "unknown"
+        },
+        "evaluations": [
+          {
+            "description": "对具名内嵌实例观察求解器状态、迭代数及与状态相符的目标值和残差输出。",
+            "design_rigor": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_d8aaedf3dc01f81f2c9b873a",
+                  "location": "src/auxil.c:676-757,808-944; src/util.c:193-225,263-286",
+                  "source_version": null,
+                  "summary": "求解器计算残差与状态，并按状态输出可解释的数值字段。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "逐实例记录状态、迭代数、残差及条件性目标值足以描述当前求解器输出；不支持独立正确性验证或跨求解器性能结论，后两者不在固定目标内。",
+              "scope": "判断该设计能否支持固定 workflow 的逐实例状态和数值输出观察。",
+              "status": "pass"
+            },
+            "design_specification": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_404d7b01b93490c8075fb826",
+                  "location": "examples/osqp_demo.c:64-123,186-203; CMakeLists.txt:455-478",
+                  "source_version": null,
+                  "summary": "示例接受具名实例并调用求解器，构建目标包含相应数据文件。"
+                },
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_f94463435b133bf7eb9bdd85",
+                  "location": "src/util.c:40-53,193-225,263-294",
+                  "source_version": null,
+                  "summary": "控制台字段和最终状态输出路径明确。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "具名实例、调用入口、求解器状态及输出字段可定位；当前目标未指定 baseline、独立真值或论文数值复现。",
+              "scope": "核验逐实例观察状态、迭代及数值输出所需的输入和输出定义。",
+              "status": "pass"
+            },
+            "evaluation_consistency": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_97d812d6d24642f384f6d846",
+                  "location": "include/public/osqp_api_constants.h:25-40; src/util.c:263-286",
+                  "source_version": null,
+                  "summary": "状态枚举与最终输出的成功状态条件相对应。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "状态定义与打印逻辑一致，最优目标值有成功状态条件；未见本评估步骤内相互冲突的规则。",
+              "scope": "核验 workflow_2 静态观察设计中状态与目标值解释是否自洽。",
+              "status": "pass"
+            },
+            "evaluation_id": "eval_1",
+            "evaluation_method": [
+              {
+                "description": "读取最终状态和迭代摘要，按 solved、infeasible、达到迭代上限等状态解释数值字段。",
+                "evaluation_assumptions": [
+                  "启用打印且显式传入具名实例",
+                  "此评估目标是观察当前求解器输出，而非验证与独立参考解一致"
+                ],
+                "evaluation_inputs": [
+                  "exp_1 对具名实例产生的状态、迭代数、目标值、原始残差和对偶残差"
+                ],
+                "evaluation_state_action_pairs": [
+                  {
+                    "action": "读取最终打印的最优目标值及迭代和残差",
+                    "state": "最终状态为 solved 或 solved inaccurate"
+                  },
+                  {
+                    "action": "记录状态及可用迭代信息，不将目标值解释为已求得的最优值",
+                    "state": "最终状态为不可行或未成功求解"
+                  }
+                ],
+                "evaluation_step_id": "eval_1.step_1",
+                "evaluation_step_rigor": {
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_33d7f7d60a095696c122f15d",
+                      "location": "src/auxil.c:808-944; src/util.c:263-286",
+                      "source_version": null,
+                      "summary": "停止检查产生不同状态，页脚仅在成功状态下标注最优目标值。"
+                    }
+                  ],
+                  "pending_checks": [],
+                  "reason": "状态区分成功、不可行和未收敛；残差及目标值可描述求解器输出，且成功目标值有状态条件。该结论不验证状态或数值正确性。",
+                  "scope": "判断状态与数值字段是否适合 workflow_2 的逐实例输出观察目标。",
+                  "status": "pass"
+                },
+                "expected_outputs": [
+                  "逐实例的状态及可解释的数值观察记录"
+                ],
+                "experiment_step_ids": [
+                  "exp_1.step_2",
+                  "exp_1.step_3"
+                ],
+                "missing_information": [
+                  "未取得任何本轮实际运行输出",
+                  "未取得逐实例独立参考最优值"
+                ],
+                "specification_check": {
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_04f33f431904231ebe6eba5a",
+                      "location": "docs/interfaces/status_values.rst:8-38; include/public/osqp_api_constants.h:25-40",
+                      "source_version": null,
+                      "summary": "文档与源码列出 solved、infeasible、迭代上限等状态。"
+                    },
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_6f97e18d26985d57b7e5ddb2",
+                      "location": "src/auxil.c:231-275,308-331,371-409; src/util.c:193-225,263-286",
+                      "source_version": null,
+                      "summary": "源码计算目标值和残差；最终最优目标值只对成功状态打印。"
+                    }
+                  ],
+                  "pending_checks": [],
+                  "reason": "状态枚举、残差与目标值计算、按状态打印的字段均可定位；独立真值不是该观察目标的必要输入。",
+                  "scope": "核验 workflow_2 的状态及数值观察口径是否由快照材料定义。",
+                  "status": "pass"
+                }
+              }
+            ],
+            "experiment_ids": [
+              "exp_1"
+            ],
+            "inconsistent_evaluation_steps": []
+          }
+        ],
+        "experiment_evaluation_alignments": [
+          {
+            "assessment": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_8ff7b30a0da35d9efc928e94",
+                  "location": "examples/osqp_demo.c:17-28,82-123,186-203; src/osqp_api.c:1017-1023; src/util.c:263-286",
+                  "source_version": null,
+                  "summary": "内嵌实例进入求解调用，求解后的 info 字段进入最终输出。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "示例将所选实例交给 osqp_solve；求解器计算状态、迭代数、目标值及残差并打印。关系判断限于静态数据流。",
+              "scope": "核验 eval_1 使用的状态和数值字段是否来自 exp_1 的具名实例求解产物。",
+              "status": "pass"
+            },
+            "evaluation_id": "eval_1",
+            "experiment_id": "exp_1"
+          }
+        ],
+        "experiments": [
+          {
+            "description": "采用论文所述 OSQP 凸 QP 方法，对仓库内嵌具名实例执行示例求解。",
+            "documentation_vs_implementation": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_deae7a816877604027723c87",
+                  "location": "docs/solver/index.rst:25-35",
+                  "source_version": null,
+                  "summary": "文档称 z 的下一轮投影使用 tilde z 的上一轮值，且式中未出现 alpha。"
+                },
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_19ef9a1d049bc3b2e2aa1e91",
+                  "location": "src/auxil.c:186-208; examples/problems/cvxqp2_s.c:20-25",
+                  "source_version": null,
+                  "summary": "代码用本轮 ztilde_view、上一轮 z 及 alpha 投影；CVXQP2_S 的设置中 alpha 为 1.6。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "文档写为使用上一轮的 tilde z；当前实现使用本轮的 tilde z，并按 alpha 混合上一轮 z。示例设置使用 alpha=1.6，故不能将差异直接视为同一式的省略写法。这是文档与当前实现偏差。",
+              "scope": "核验 workflow_2 所用 ADMM 投影更新在仓库文档与当前代码中是否一致。",
+              "status": "fail"
+            },
+            "experiment_id": "exp_1",
+            "experiment_method": [
+              {
+                "description": "按传入的具名参数选择内嵌实例，将 P、q、A、l、u、维度与设置交给求解器。",
+                "expected_outputs": [
+                  "供 osqp_setup 使用的问题数据与设置"
+                ],
+                "experiment_assumptions": [
+                  "输入实例属于适合凸二次规划求解的问题",
+                  "显式传入一个问题名"
+                ],
+                "experiment_inputs": [
+                  "显式传入的实例名，例如 cvxqp2_s",
+                  "对应内嵌的 P、q、A、l、u 和 OSQPSettings"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "action": "PREMADE_PROBLEM 宏绑定对应的维度、矩阵、向量和设置",
+                    "state": "参数匹配 cvxqp2_s 等具名实例"
+                  }
+                ],
+                "experiment_step_id": "exp_1.step_1",
+                "missing_information": [
+                  "内嵌实例的原始版本、转换过程及凸性核验材料未取得"
+                ],
+                "specification_check": {
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_cd0805d194f81795304946e5",
+                      "location": "examples/osqp_demo.c:17-28,64-123",
+                      "source_version": null,
+                      "summary": "问题名分支与宏绑定内嵌 P、q、A、l、u、维度及设置。"
+                    },
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_0ea7423e78e387a42621bf40",
+                      "location": "examples/problems/cvxqp2_s.c:10-50,929-938,1393-1402,1504-1631",
+                      "source_version": null,
+                      "summary": "CVXQP2_S 文件给出设置、100 个变量、125 个约束及矩阵和向量数组。"
+                    }
+                  ],
+                  "pending_checks": [],
+                  "reason": "示例分支、宏和内嵌文件说明了局部操作与预期产物；原始数据真实性由数据关系检查另行保留。",
+                  "scope": "核验固定快照中具名实例的数据选择与求解输入是否可定位。",
+                  "status": "pass"
+                }
+              },
+              {
+                "description": "求解器建立问题并迭代更新变量、计算残差及停止状态。",
+                "expected_outputs": [
+                  "求解器状态、迭代数、目标值和原始及对偶残差字段"
+                ],
+                "experiment_assumptions": [
+                  "使用示例覆盖后的设置；示例固定关闭 adaptive_rho 并设置 rho=1.0"
+                ],
+                "experiment_inputs": [
+                  "步骤 exp_1.step_1 选择的实例数据和设置"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "action": "调用 osqp_solve，循环执行线性系统求解与 x、z、y 更新",
+                    "state": "osqp_setup 成功且求解器已初始化"
+                  },
+                  {
+                    "action": "计算残差并更新 solved、infeasible 或其他状态",
+                    "state": "达到停止检查时点"
+                  }
+                ],
+                "experiment_step_id": "exp_1.step_2",
+                "missing_information": [
+                  "正式论文的完整更新式和收敛论证不可读",
+                  "文档的投影更新式与当前实现不一致"
+                ],
+                "specification_check": {
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_be01acd17e95594b8c8b57be",
+                      "location": "examples/osqp_demo.c:143-167,186-203",
+                      "source_version": null,
+                      "summary": "示例覆盖设置后调用 osqp_setup 与 osqp_solve。"
+                    },
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_95945b44baa650aa27460377",
+                      "location": "src/osqp_api.c:695-725; src/auxil.c:136-229",
+                      "source_version": null,
+                      "summary": "源码给出迭代中的线性系统右端及 x、z、y 更新。"
+                    },
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_fbb733cc2651f44033f701fe",
+                      "location": "src/auxil.c:676-757,808-944",
+                      "source_version": null,
+                      "summary": "源码计算残差、目标值并依据停止条件设置求解状态。"
+                    }
+                  ],
+                  "pending_checks": [],
+                  "reason": "源码可定位调用、迭代、残差和状态；此项只判断步骤可描述性，文档与实现的矛盾另行记录。",
+                  "scope": "核验快照源码是否具体说明了局部求解步骤的输入、更新及输出字段。",
+                  "status": "pass"
+                }
+              },
+              {
+                "description": "由求解器的 verbose 输出显示迭代摘要和最终状态。",
+                "expected_outputs": [
+                  "控制台中的状态、迭代数、残差；求解成功时的目标值"
+                ],
+                "experiment_assumptions": [
+                  "控制台输出配置启用"
+                ],
+                "experiment_inputs": [
+                  "步骤 exp_1.step_2 的 OSQPInfo",
+                  "启用打印的构建选项和 verbose 设置"
+                ],
+                "experiment_state_action_pairs": [
+                  {
+                    "action": "打印迭代摘要及按状态区分的最终信息",
+                    "state": "求解完成且打印启用"
+                  }
+                ],
+                "experiment_step_id": "exp_1.step_3",
+                "missing_information": [
+                  "本轮未取得运行时输出"
+                ],
+                "specification_check": {
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_9a2922e44407c151a7ee1f3a",
+                      "location": "src/util.c:40-53,193-225,263-294",
+                      "source_version": null,
+                      "summary": "迭代摘要包含目标值和残差，最终页脚包含状态、迭代数，并仅对成功状态打印最优目标值。"
+                    },
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_2e70803561379d041ed31b90",
+                      "location": "CMakeLists.txt:77-82; examples/osqp_demo.c:17-28",
+                      "source_version": null,
+                      "summary": "快照默认启用打印，具名问题选择宏将 verbose 设为 1。"
+                    }
+                  ],
+                  "pending_checks": [],
+                  "reason": "打印函数明确区分状态、迭代数及仅在 solved 状态打印的最优目标值。",
+                  "scope": "核验 workflow_2 预期观察字段的静态输出路径。",
+                  "status": "pass"
+                }
+              }
+            ],
+            "inconsistent_experiment_steps": [
+              {
+                "check_name": "documentation_vs_implementation",
+                "left": {
+                  "aspect": "computational_algorithm",
+                  "evidence": [
+                    {
+                      "basis": "declared",
+                      "evidence_id": "ev_337f2dba37b83c411b4d2ca5",
+                      "location": "docs/solver/index.rst:30-35",
+                      "source_version": null,
+                      "summary": "投影式使用 tilde z 的 k 下标。"
+                    }
+                  ],
+                  "statement": "仓库文档写 z 的下一轮值为对上一轮 tilde z 加 rho 逆乘 y 的投影。",
+                  "step_id": "exp_1.step_2"
+                },
+                "reason": "同一求解更新步骤中的迭代下标和松弛项不同；这不直接证明论文或求解结果有误。",
+                "right": {
+                  "aspect": "computational_algorithm",
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_6a39741083795000d5225320",
+                      "location": "src/osqp_api.c:701-719; src/auxil.c:186-208",
+                      "source_version": null,
+                      "summary": "主循环先计算本轮 tilde 变量；update_z 使用该值及 alpha 执行投影。"
+                    }
+                  ],
+                  "statement": "当前代码用本轮 ztilde_view 与上一轮 z 按 alpha 加权，再加 rho 逆乘 y 后投影。",
+                  "step_id": "exp_1.step_2"
+                }
+              }
+            ],
+            "method_rigor": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_2a10dbbe5cbc543460647fb8",
+                  "location": "docs/solver/index.rst:7-19,62-90; docs/interfaces/status_values.rst:40-52",
+                  "source_version": null,
+                  "summary": "文档规定 P 应正半定、给出残差停止条件，并提醒非凸检测可能不完备。"
+                }
+              ],
+              "pending_checks": [
+                "读取正式论文的相关推导与适用前提。",
+                "核对所选内嵌实例的凸性及其数据转换记录。"
+              ],
+              "reason": "快照说明残差和停止条件，但正式论文推导未取得，内嵌数据的原始来源与凸性也未核实；不能据高层摘要断定方法论证充分。",
+              "scope": "核验 paper_1 所述方法及 workflow_2 所选实例的凸性前提、更新依据和停止条件是否足以支持状态与数值观察的解释。",
+              "status": "unknown"
+            },
+            "method_specification": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_2ac9550cb84bf360ac89d741",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Problem classes §1.1",
+                  "source_version": "Version of record",
+                  "summary": "可读页面给出二次目标与线性区间约束形式。"
+                },
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_59bff32b52781f0107683a6e",
+                  "location": "docs/solver/index.rst:4-48,62-90",
+                  "source_version": null,
+                  "summary": "仓库文档列出问题形式、ADMM 步骤、线性系统及停止残差。"
+                }
+              ],
+              "pending_checks": [
+                "取得 paper_1 正式版方法正文，核对完整更新式、参数与适用前提。",
+                "厘清仓库文档投影式的迭代下标及松弛项偏差。"
+              ],
+              "reason": "正式论文页面可读部分给出凸 QP 形式和 ADMM 高层描述，仓库提供更多实现细节；论文正式版方法正文未取得，且仓库文档更新式存在已确认偏差。",
+              "scope": "核验 paper_1 为 workflow_2 采用的 OSQP 方法提供的输入、关键更新、参数和前提说明是否充分。",
+              "status": "unknown"
+            },
+            "paper_method_vs_documentation": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_8d4c866755e554ff6ad4534a",
+                  "location": "docs/solver/index.rst:25-48",
+                  "source_version": null,
+                  "summary": "仓库文档给出 ADMM 投影更新和直接线性系统形式。"
+                }
+              ],
+              "pending_checks": [
+                "取得正式论文的 ADMM 更新式，核对文档所用迭代下标及松弛项。"
+              ],
+              "reason": "仓库文档可读，但正式论文的相应方法式尚未取得；已发现的文档与代码偏差不能自动归为论文与文档偏差。",
+              "scope": "核验 paper_1 方法式与快照 docs/solver/index.rst 的对应。",
+              "status": "unknown"
+            },
+            "paper_method_vs_implementation": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_b1d12c9f9d65277af09fed85",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+                  "source_version": "Version of record",
+                  "summary": "可读页面说明 ADMM、准定线性系统与凸 QP 形式。"
+                },
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_4a414a54bb53d04c9b4abfaf",
+                  "location": "src/osqp_api.c:695-725; src/auxil.c:136-229",
+                  "source_version": null,
+                  "summary": "当前快照实现线性系统求解及 x、z、y 更新。"
+                }
+              ],
+              "pending_checks": [
+                "读取正式论文更新式，并与当前代码的松弛、缩放、rho 和停止条件逐项比较。"
+              ],
+              "reason": "论文摘要和可读问题形式支持高层对应，但缺少正式论文方法正文，不能判断逐项算法一致性。",
+              "scope": "逐项核验 paper_1 所述 OSQP 更新、参数及假设与 workflow_2 当前快照实现的对应。",
+              "status": "unknown"
+            }
+          }
+        ],
+        "paper_code_alignment": {
+          "checks": [
+            {
+              "aspect": "mathematical_formulation",
+              "assessment": {
+                "evidence": [
+                  {
+                    "basis": "inferred",
+                    "evidence_id": "ev_79290fc329ff4fad3194171f",
+                    "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Problem classes §1.1; examples/osqp_demo.c:186-190; src/auxil.c:261-265",
+                    "source_version": "Version of record",
+                    "summary": "论文的 QP 形式与代码输入及目标值公式对应。"
+                  }
+                ],
+                "pending_checks": [],
+                "reason": "通用数学形式对应；未据此确认各内嵌实例的凸性或来源。",
+                "scope": "比较 workflow_2 采用的通用 QP 输入形式与当前代码接口及目标值公式。",
+                "status": "pass"
+              },
+              "code_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_82c82d4fda666ebbe2c35634",
+                  "location": "examples/osqp_demo.c:17-28,186-190; src/auxil.c:261-265",
+                  "source_version": null,
+                  "summary": "示例传入五项问题数据，源码按二次目标公式计算原始目标值。"
+                }
+              ],
+              "code_observation": "示例向 osqp_setup 传入内嵌 P、q、A、l、u；求解器计算 0.5 xᵀPx+qᵀx。",
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_a9f854f7e65e5777366e6f9d",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Problem classes §1.1",
+                  "source_version": "Version of record",
+                  "summary": "正式论文可读页面写出凸 QP 的二次目标与区间约束。"
+                }
+              ],
+              "paper_statement": "论文可读的问题类采用二次目标 0.5 xᵀPx+qᵀx 与线性区间约束 l≤Ax≤u。",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "aspect": "computational_algorithm",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [
+                  "取得正式论文方法式，核对线性系统、松弛、投影、缩放及停止规则。"
+                ],
+                "reason": "高层步骤可对应，但正式论文更新式不可读，尚不能判断完整算法的一致性。",
+                "scope": "核验 workflow_2 采用的完整论文算法与当前实现逐项对应。",
+                "status": "unknown"
+              },
+              "code_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_846ccd1a16f11cafec4383dc",
+                  "location": "src/osqp_api.c:695-725; src/auxil.c:136-229",
+                  "source_version": null,
+                  "summary": "当前快照的循环求解线性系统并更新 ADMM 变量。"
+                }
+              ],
+              "code_observation": "主循环执行线性系统求解和 x、z、y 更新。",
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_844be29588e42954599cdcf9",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                  "source_version": "Version of record",
+                  "summary": "摘要给出 ADMM 和准定线性系统的高层方法声明。"
+                }
+              ],
+              "paper_statement": "摘要称方法采用 ADMM，并在几乎每次迭代中求解准定线性系统。",
+              "step_id": "exp_1.step_2"
+            },
+            {
+              "aspect": "assumption",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [
+                  "核对具名实例原始定义及内嵌 P 的正半定性。"
+                ],
+                "reason": "论文与仓库都指向凸 QP，但缺少对内嵌数据的来源及凸性核验。",
+                "scope": "核验 workflow_2 内嵌实例满足所采用的凸性前提。",
+                "status": "unknown"
+              },
+              "code_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_527eed085015e4d966f00a0e",
+                  "location": "docs/solver/index.rst:7-19; examples/problems/cvxqp2_s.c:45-50",
+                  "source_version": null,
+                  "summary": "仓库文档规定 P 正半定；示例文件提供具体数据维度和数组。"
+                }
+              ],
+              "code_observation": "文档要求 P 正半定，具名实例由生成文件提供；其原始数据及凸性证明未定位。",
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_a85222ff4a073c0f80c076f5",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                  "source_version": "Version of record",
+                  "summary": "摘要将方法定位于凸 QP，并声明不要求目标函数正定。"
+                }
+              ],
+              "paper_statement": "论文研究凸 QP；摘要称无需目标矩阵正定。",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "aspect": "experiment_setup",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [
+                  "取得论文中有关 Maros–Mészáros 实例和求解设置的描述。"
+                ],
+                "reason": "正式论文正文未取得，不能确认其中是否有这些实例或同一设置；当前目标仍是示例输出观察。",
+                "scope": "核验当前具名实例与设置是否对应 paper_1 中明确描述的实验条件。",
+                "status": "unknown"
+              },
+              "code_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_e27106be1b8f121aed98eeaa",
+                  "location": "examples/osqp_demo.c:64-123,143-167; examples/problems/cvxqp2_s.c:10-43",
+                  "source_version": null,
+                  "summary": "当前示例的实例选择和设置覆盖可定位。"
+                }
+              ],
+              "code_observation": "示例按具名参数选择内嵌实例，覆盖 adaptive_rho 与 rho 设置。",
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_evidence": [],
+              "paper_statement": null,
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "aspect": "output_definition",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [
+                  "读取论文对状态、残差和目标值报告方式的相关正文。"
+                ],
+                "reason": "代码输出清楚，正式论文可读材料未给出足够具体的状态及数值输出定义。",
+                "scope": "核验 paper_1 对当前采用方法的输出定义与示例输出是否对应。",
+                "status": "unknown"
+              },
+              "code_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_69f3bad17129c6307804a19e",
+                  "location": "src/util.c:193-225,263-286",
+                  "source_version": null,
+                  "summary": "当前输出字段及成功状态条件可定位。"
+                }
+              ],
+              "code_observation": "示例由求解器打印状态、迭代数、残差，成功时打印最优目标值。",
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_evidence": [],
+              "paper_statement": null,
+              "step_id": "exp_1.step_3"
+            },
+            {
+              "aspect": "metric_definition",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [
+                  "取得论文关于停止状态、残差和数值报告的正文定义。"
+                ],
+                "reason": "目标值形式已有高层对应，状态与残差的论文侧定义尚不可读。",
+                "scope": "核验 eval_1 状态、目标值和残差的论文定义与代码定义。",
+                "status": "unknown"
+              },
+              "code_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_4de1acc402ac2f89781128d5",
+                  "location": "src/auxil.c:231-275,308-331,371-409; include/public/osqp_api_constants.h:25-40",
+                  "source_version": null,
+                  "summary": "代码计算目标值及残差，并枚举求解状态。"
+                }
+              ],
+              "code_observation": "源码计算目标值、原始及对偶残差并定义状态。",
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_6fea0bb64ded905b60ae1fd6",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Problem classes §1.1",
+                  "source_version": "Version of record",
+                  "summary": "论文可读部分定义二次目标值。"
+                }
+              ],
+              "paper_statement": "可读论文问题类定义二次规划目标值；当前可读材料未给出本评估所需的完整状态和残差定义。",
+              "step_id": "eval_1.step_1"
+            },
+            {
+              "aspect": "baseline_definition",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [],
+                "reason": "固定 workflow 只要求观察当前求解器状态与数值输出，没有选定跨求解器或其他 baseline 比较。",
+                "scope": "检查 eval_1 的逐实例输出观察是否需要比较基线。",
+                "status": "not_applicable"
+              },
+              "code_evidence": [],
+              "code_observation": null,
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_evidence": [],
+              "paper_statement": null,
+              "step_id": "eval_1.step_1"
+            },
+            {
+              "aspect": "ground_truth",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [],
+                "reason": "固定目标是记录示例求解器的状态和数值输出，未声明验证数值正确性或与参考最优值一致。",
+                "scope": "检查 eval_1 的输出观察是否要求独立参考解作真值。",
+                "status": "not_applicable"
+              },
+              "code_evidence": [],
+              "code_observation": null,
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_evidence": [],
+              "paper_statement": null,
+              "step_id": "eval_1.step_1"
+            },
+            {
+              "aspect": "experiment_setup",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [
+                  "取得论文相应实例及设置说明后比较。"
+                ],
+                "reason": "代码侧设置已定位，正式论文正文未提供可核对的具名实例条件。",
+                "scope": "核验 eval_1 观察条件是否与 paper_1 的具体实验设置对应。",
+                "status": "unknown"
+              },
+              "code_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_949fb18b15b8b7e24bf7eb97",
+                  "location": "examples/osqp_demo.c:64-123,143-167,186-203",
+                  "source_version": null,
+                  "summary": "示例选择实例、覆盖设置并调用求解器。"
+                }
+              ],
+              "code_observation": "当前示例使用内嵌具名实例及其设置，显式传入名称后调用求解。",
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_evidence": [],
+              "paper_statement": null,
+              "step_id": "eval_1.step_1"
+            },
+            {
+              "aspect": "output_definition",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [
+                  "取得论文中与状态和数值输出有关的正式定义。"
+                ],
+                "reason": "论文可读材料没有对应的逐实例状态及输出规则。",
+                "scope": "核验 eval_1 当前状态及数值输出定义与论文说明的一致性。",
+                "status": "unknown"
+              },
+              "code_evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_6501e0cce63f3d9d2e3e0e7f",
+                  "location": "src/util.c:263-286",
+                  "source_version": null,
+                  "summary": "最终输出按求解状态区分目标值字段。"
+                }
+              ],
+              "code_observation": "最终打印状态和迭代数；仅 solved 类状态打印最优目标值。",
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_evidence": [],
+              "paper_statement": null,
+              "step_id": "eval_1.step_1"
+            },
+            {
+              "aspect": "reported_result_traceability",
+              "assessment": {
+                "evidence": [],
+                "pending_checks": [],
+                "reason": "workflow_2 的 paper_result_refs 为空，固定目标没有选定论文表格、图或性能数值；本项不要求追溯论文其他实验结果。",
+                "scope": "检查 eval_1 是否承担 paper_1 已报告数值结果的追溯。",
+                "status": "not_applicable"
+              },
+              "code_evidence": [],
+              "code_observation": null,
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_evidence": [],
+              "paper_statement": null,
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "coverage": {
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_d2a9be9cd4a02f52b48a84a1",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract; Problem classes §1.1",
+                "source_version": "Version of record",
+                "summary": "当前可读正式论文材料覆盖摘要和部分问题形式，不能提供完整方法与当前实例的输出说明。"
+              }
+            ],
+            "pending_checks": [
+              "取得 paper_1 正式版方法及相关实验正文，完成算法、假设、设置、指标和输出方面的双边检查。"
+            ],
+            "reason": "已逐项记录实验五个、评估六个必查方面；数学形式有局部双边对应，baseline、真值和已报告结果追溯有明确不适用理由。正式论文方法与输出正文缺失，多个方面仍无法完成双边核验。",
+            "scope": "覆盖 exp_1 和 eval_1 的 policy 必查论文—代码方面及其相关步骤。",
+            "status": "unknown"
+          }
+        },
+        "schema_version": "0.1",
+        "source_reliability": {
+          "implementation_origin": "author",
+          "implementation_origin_check": {
+            "evidence": [
+              {
+                "basis": "declared",
+                "evidence_id": "ev_f744fc29e40fcf194a7e1285",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                "source_version": "Version of record",
+                "summary": "作者将 OSQP 称为其开源 C 实现。"
+              },
+              {
+                "basis": "declared",
+                "evidence_id": "ev_86d570047dd74aa084b0e671",
+                "location": "LICENSE:189-201; NOTICE:1-13",
+                "source_version": null,
+                "summary": "仓库版权声明列出多位论文作者，并在 NOTICE 中单列外部模块。"
+              }
+            ],
+            "pending_checks": [],
+            "reason": "论文自述 OSQP 为作者的 C 实现，仓库版权与论文作者有明确重合，引用文件将该论文列为主算法依据。NOTICE 另列 AMD 等外部模块，来源判断不覆盖这些模块的作者身份。",
+            "scope": "判断 workflow_2 所采用的 OSQP 求解器与示例入口的实现来源；不将外部数值后端算作论文作者独自实现。",
+            "status": "pass"
+          },
+          "source_traceability": {
+            "dataset_coverage": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_0e595f95d5fee61a9235e040",
+                  "location": "examples/osqp_demo.c:6-28,82-123",
+                  "source_version": null,
+                  "summary": "示例引用并选择六个标为 Maros–Mészáros 来源的具名实例数据。"
+                },
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_a5ab34de936384c814627675",
+                  "location": "CMakeLists.txt:455-478",
+                  "source_version": null,
+                  "summary": "osqp_demo 构建目标纳入对应的内嵌问题源文件。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "示例选择的六个具名实例均由 examples/problems 中的内嵌文件提供，已关联登记的 data_1；本项仅判断依赖是否识别，不确认数据来源真实性。",
+              "scope": "识别 workflow_2 的已知必要问题数据依赖。",
+              "status": "pass"
+            },
+            "datasets": [
+              {
+                "dataset": {
+                  "name": "Maros–Mészáros convex quadratic programming problem set（仓库内嵌示例子集）",
+                  "persistent_id": null,
+                  "url": null,
+                  "version": null
+                },
+                "dataset_id": "data_1",
+                "paper_dataset_alignment": {
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_32bee4eddc3ff3402ec30892",
+                      "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，References 68",
+                      "source_version": "Version of record",
+                      "summary": "正式论文页面引用 Maros 与 Mészáros 的凸二次规划问题库论文；引用本身不能确定具体实例对应关系。"
+                    }
+                  ],
+                  "pending_checks": [
+                    "取得 paper_1 正文，核对是否使用 CVXQP2_S 等具名实例、所用问题版本和处理方式。"
+                  ],
+                  "reason": "正式论文页面的参考文献列出 Maros–Mészáros 问题库，但可读内容不足以确认论文使用了示例中的具体实例或相同版本。",
+                  "scope": "核验 paper_1 与 workflow_2 所用 data_1 具名实例的关系。",
+                  "status": "unknown"
+                },
+                "repo_dataset_alignment": {
+                  "evidence": [
+                    {
+                      "basis": "declared",
+                      "evidence_id": "ev_1312ec87628565ea1678aa9e",
+                      "location": "examples/osqp_demo.c:82-123",
+                      "source_version": null,
+                      "summary": "示例将 CVXQP2_S、QPCBLEND、QPTEST、HS21、HS35、PRIMALC1 标为来自 Maros–Mészáros 问题集。"
+                    },
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_a34cd1866803c3afaf917491",
+                      "location": "examples/problems/cvxqp2_s.c:1-50,929-938,1393-1402,1504-1631",
+                      "source_version": null,
+                      "summary": "2024 年生成的文件包含 CVXQP2_S 的设置、维度、CSC 矩阵和向量数组。"
+                    }
+                  ],
+                  "pending_checks": [
+                    "取得原始问题集固定版本和转换记录，逐项核对内嵌 P、q、A、l、u。"
+                  ],
+                  "reason": "示例注释声明问题来源，内嵌文件含矩阵与边界；原始发布版本和转换链未提供，不能确认数值同一性。",
+                  "scope": "核验 workflow_2 内嵌数组与登记的 Maros–Mészáros 子集在实例、版本及转换上的对应关系。",
+                  "status": "unknown"
+                }
+              }
+            ],
+            "paper": {
+              "arxiv_id": null,
+              "authors": [
+                "Bartolomeo Stellato",
+                "Goran Banjac",
+                "Paul Goulart",
+                "Alberto Bemporad",
+                "Stephen Boyd"
+              ],
+              "doi": "10.1007/s12532-020-00179-2",
+              "publication_venue": "Mathematical Programming Computation",
+              "publication_year": 2020,
+              "title": "OSQP: an operator splitting solver for quadratic programs",
+              "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+              "version": "Version of record"
+            },
+            "paper_repo_alignment": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_5da3cda229bbde7da6f2210a",
+                  "location": "CITATION.cff:17-39",
+                  "source_version": null,
+                  "summary": "仓库将同标题、作者及 DOI 的论文列为 OSQP 主算法首选引用。"
+                },
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_c68d5a146e1b7fa29577c15f",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Abstract",
+                  "source_version": "Version of record",
+                  "summary": "论文摘要声明 ADMM 凸 QP 方法及其开源 C 实现 OSQP。"
+                },
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_973fba7e16d1da0a44424cb6",
+                  "location": "src/osqp_api.c:695-725",
+                  "source_version": null,
+                  "summary": "固定快照的主循环执行线性系统求解及 x、z、y 更新。"
+                }
+              ],
+              "pending_checks": [
+                "取得正式论文方法正文后核对逐项更新式及本快照相对论文发表时版本的差异。"
+              ],
+              "reason": "仓库引用文件指向同一论文，论文摘要称 OSQP 为其 C 实现；快照中可定位 ADMM 求解循环。此结论限于来源及高层方法关系，具体更新式另行检查。",
+              "scope": "核验 workflow_2 使用的 OSQP 核心求解器与 paper_1 的身份及摘要所述 ADMM 凸 QP 方法的可追溯关系。",
+              "status": "pass"
+            },
+            "repo": {
+              "name": "osqp",
+              "owner": "osqp",
+              "repo_url": "https://github.com/osqp/osqp",
+              "source_id": "github:69313892"
+            }
+          }
+        }
+      },
+      "paper_id": "paper_1"
+    }
+  ],
+  "reason_summary": "Triage review: 0/1 candidate sequences allowed; 4 checks deferred. Upstream license decision remains review. unknown: 核验 paper_1 与 workflow_2 所用 data_1 具名实例的关系。: 正式论文页面的参考文献列出 Maros–Mészáros 问题库，但可读内容不足以确认论文使用了示例中的具体实例或相同版本。; unknown: 核验 workflow_2 内嵌数组与登记的 Maros–Mészáros 子集在实例、版本及转换上的对应关系。: 示例注释声明问题来源，内嵌文件含矩阵与边界；原始发布版本和转换链未提供，不能确认数值同一性。; unknown: 核验 paper_1 为 workflow_2 采用的 OSQP 方法提供的输入、关键更新、参数和前提说明是否充分。: 正式论文页面可读部分给出凸 QP 形式和 ADMM 高层描述，仓库提供更多实现细节；论文正式版方法正文未取得，且仓库文档更新式存在已确认偏差。; unknown: 逐项核验 paper_1 所述 OSQP 更新、参数及假设与 workflow_2 当前快照实现的对应。: 论文摘要和可读问题形式支持高层对应，但缺少正式论文方法正文，不能判断逐项算法一致性。; unknown: 核验 paper_1 方法式与快照 docs/solver/index.rst 的对应。: 仓库文档可读，但正式论文的相应方法式尚未取得；已发现的文档与代码偏差不能自动归为论文与文档偏差。; fail: 核验 workflow_2 所用 ADMM 投影更新在仓库文档与当前代码中是否一致。: 文档写为使用上一轮的 tilde z；当前实现使用本轮的 tilde z，并按 alpha 混合上一轮 z。示例设置使用 alpha=1.6，故不能将差异直接视为同一式的省略写法。这是文档与当前实现偏差。; unknown: 核验 paper_1 所述方法及 workflow_2 所选实例的凸性前提、更新依据和停止条件是否足以支持状态与数值观察的解释。: 快照说明残差和停止条件，但正式论文推导未取得，内嵌数据的原始来源与凸性也未核实；不能据高层摘要断定方法论证充分。; unknown: 核验 workflow_2 采用的完整论文算法与当前实现逐项对应。: 高层步骤可对应，但正式论文更新式不可读，尚不能判断完整算法的一致性。; unknown: 核验 workflow_2 内嵌实例满足所采用的凸性前提。: 论文与仓库都指向凸 QP，但缺少对内嵌数据的来源及凸性核验。; unknown: 核验当前具名实例与设置是否对应 paper_1 中明确描述的实验条件。: 正式论文正文未取得，不能确认其中是否有这些实例或同一设置；当前目标仍是示例输出观察。; unknown: 核验 paper_1 对当前采用方法的输出定义与示例输出是否对应。: 代码输出清楚，正式论文可读材料未给出足够具体的状态及数值输出定义。; unknown: 核验 eval_1 状态、目标值和残差的论文定义与代码定义。: 目标值形式已有高层对应，状态与残差的论文侧定义尚不可读。; unknown: 核验 eval_1 观察条件是否与 paper_1 的具体实验设置对应。: 代码侧设置已定位，正式论文正文未提供可核对的具名实例条件。; unknown: 核验 eval_1 当前状态及数值输出定义与论文说明的一致性。: 论文可读材料没有对应的逐实例状态及输出规则。; unknown: 覆盖 exp_1 和 eval_1 的 policy 必查论文—代码方面及其相关步骤。: 已逐项记录实验五个、评估六个必查方面；数学形式有局部双边对应，baseline、真值和已报告结果追溯有明确不适用理由。正式论文方法与输出正文缺失，多个方面仍无法完成双边核验。; unknown: paper_1 在固定 workflow_2 内的来源、一个实验组件、一个评估组件、数据关系及论文—代码静态核验覆盖。: 已核验快照中的示例入口、内嵌数据结构、求解更新及输出路径，并确认一处仓库文档与实现偏差。正式论文正文和 data_1 原始版本缺失，方法论证及若干双边对应仍未完成。上游许可结论保持 review；本分析不改变其适用范围或未决义务。; unknown: 固定 workflow_2、paper_1、data_1 的执行、材料、质量组件、候选及评分静态分析覆盖。: 已按 paper_id 绑定 quality 中真实的 exp_1、eval_1 及步骤，并覆盖六个具名实例、一项两里程碑候选和逐里程碑评分。quality 对论文方法、论文与实例关系及原始数据同一性仍为 unknown，文档与实现的投影更新式不一致仍为 fail。QDLDL 是固定构建路径中的独立必要材料，尚无上游身份和完整许可覆盖；上游 license review 亦未解决。本分析未取得正式论文全文或运行结果。; Missing component-level paper/code checks for aspects: ['mathematical_formulation', 'computational_algorithm', 'assumption', 'experiment_setup', 'output_definition'].; Missing component-level paper/code checks for aspects: ['metric_definition', 'baseline_definition', 'ground_truth', 'experiment_setup', 'output_definition', 'reported_result_traceability'].; Only 0 viable sequences; at least 1 required.",
+  "report_id": "triage-bf8506d9300f4fe79cd1dcaca6912ff9",
+  "schema_version": "0.1",
+  "sequence_decisions": [
+    {
+      "decision": "review",
+      "decision_reasons": [
+        {
+          "action": "review",
+          "object_ids": [
+            "seq_1.m1"
+          ],
+          "paper_id": null,
+          "policy_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+          "reason": "unknown: m1 的硬验证能否可靠区分真实采集与错误记录，并在 300 秒评分预算内执行。: 参考字段可取得，但完整精度容差、重复运行波动、QDLDL 获取和评分耗时尚未核验。"
+        },
+        {
+          "action": "review",
+          "object_ids": [
+            "seq_1.m2"
+          ],
+          "paper_id": null,
+          "policy_path": "suitability.task_verification.milestones.hard_verifier_feasibility",
+          "reason": "unknown: m2 的数学硬验证能否在全部六个实例上可靠判定且符合评分预算。: 独立重算路径明确，但实例凸性、无穷边界、逐实例容差和 300 秒内的运行情况未核实。"
+        },
+        {
+          "action": "review",
+          "object_ids": [
+            "seq_1.m2"
+          ],
+          "paper_id": null,
+          "policy_path": "suitability.task_verification.milestones.oracle_feasibility",
+          "reason": "unknown: KKT 性质能否作为六个当前内嵌实例的充分数值认证依据。: 凸 QP 关系有文档依据，但具体 P 的正半定性和数据表示尚未逐项核实；非 solved 状态也不由该 oracle 认证。"
+        },
+        {
+          "action": "review",
+          "object_ids": [
+            "seq_1.m2"
+          ],
+          "paper_id": null,
+          "policy_path": "suitability.task_verification.milestones.hidden_test_feasibility",
+          "reason": "unknown: m2 对固定实例及扰动记录的隐藏测试能否形成已核实的正确判定。: 扰动类型和重算关系明确，但具体阈值及六实例 KKT 适用条件尚未核实。"
+        },
+        {
+          "action": "review",
+          "object_ids": [
+            "seq_1"
+          ],
+          "paper_id": null,
+          "policy_path": "suitability.task_verification.answer_isolation_feasibility",
+          "reason": "unknown: 保护参考输出、隐藏输入和评分代码，同时提供实现所需的公开 API 及固定实例。: 保护对象已明确，但调用方尚未给出任务工作区与评分端文件的实际访问边界；公开求解器本身也可产生参考字段，需具体界定所保护的是评分材料和未预告条件。"
+        }
+      ],
+      "reason_summary": "review: unknown: m1 的硬验证能否可靠区分真实采集与错误记录，并在 300 秒评分预算内执行。: 参考字段可取得，但完整精度容差、重复运行波动、QDLDL 获取和评分耗时尚未核验。; unknown: m2 的数学硬验证能否在全部六个实例上可靠判定且符合评分预算。: 独立重算路径明确，但实例凸性、无穷边界、逐实例容差和 300 秒内的运行情况未核实。; unknown: KKT 性质能否作为六个当前内嵌实例的充分数值认证依据。: 凸 QP 关系有文档依据，但具体 P 的正半定性和数据表示尚未逐项核实；非 solved 状态也不由该 oracle 认证。; unknown: m2 对固定实例及扰动记录的隐藏测试能否形成已核实的正确判定。: 扰动类型和重算关系明确，但具体阈值及六实例 KKT 适用条件尚未核实。; unknown: 保护参考输出、隐藏输入和评分代码，同时提供实现所需的公开 API 及固定实例。: 保护对象已明确，但调用方尚未给出任务工作区与评分端文件的实际访问边界；公开求解器本身也可产生参考字段，需具体界定所保护的是评分材料和未预告条件。",
+      "sequence_id": "seq_1"
+    }
+  ],
+  "suitability_analysis": {
+    "coverage": {
+      "evidence": [
+        {
+          "basis": "observed",
+          "evidence_id": "ev_9b97219727bec9efce527f16",
+          "location": "examples/osqp_demo.c:82-123,186-203; src/util.c:263-286",
+          "source_version": null,
+          "summary": "固定快照可定位具名实例选择、求解及状态和数值输出。"
+        },
+        {
+          "basis": "observed",
+          "evidence_id": "ev_510f9b56e0f912f73ea008e6",
+          "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+          "source_version": null,
+          "summary": "默认构建依赖快照外的 QDLDL v0.1.8。"
+        },
+        {
+          "basis": "inferred",
+          "evidence_id": "ev_da8996963dccf79830e5a086",
+          "location": "docs/solver/index.rst:25-35; src/auxil.c:186-208",
+          "source_version": null,
+          "summary": "已有质量分析确认文档投影更新式与当前实现的下标和松弛项不一致。"
+        }
+      ],
+      "pending_checks": [
+        "取得并核验 QDLDL v0.1.8 固定源码、离线提供方式及其上游材料和许可覆盖。",
+        "取得 data_1 的原始固定版本与转换链，核对内嵌数组、凸性及上游 dataset execute 用途；保留现有许可 unknown。",
+        "按上游 license review 补充拟议 repo execute 用途的检查；若需再分发论文正式版全文，核实相应授权。",
+        "取得 paper_1 正式版方法与相关实验正文，核对当前具名实例、方法和输出；保留 quality 的现有 unknown 及文档与实现偏差的 fail。",
+        "核实目标 CPU 环境、构建工具、资源需求、六实例数值条件、评分重复性与答案隔离方案。"
+      ],
+      "reason": "已按 paper_id 绑定 quality 中真实的 exp_1、eval_1 及步骤，并覆盖六个具名实例、一项两里程碑候选和逐里程碑评分。quality 对论文方法、论文与实例关系及原始数据同一性仍为 unknown，文档与实现的投影更新式不一致仍为 fail。QDLDL 是固定构建路径中的独立必要材料，尚无上游身份和完整许可覆盖；上游 license review 亦未解决。本分析未取得正式论文全文或运行结果。",
+      "scope": "固定 workflow_2、paper_1、data_1 的执行、材料、质量组件、候选及评分静态分析覆盖。",
+      "status": "unknown"
+    },
+    "execution": {
+      "code_only_compatibility": {
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_547118f230598ea59ee019ac",
+            "location": "examples/problems/cvxqp2_s.c:46-50,929-940,1393-1402; CMakeLists.txt:466-478",
+            "source_version": null,
+            "summary": "问题文件含内嵌矩阵，构建目标直接纳入问题数据。"
+          }
+        ],
+        "pending_checks": [],
+        "reason": "六个实例的数组位于快照内，示例通过本地 API 求解。",
+        "scope": "固定实例求解及拟议评分是否要求新增现实物理实验。",
+        "status": "pass"
+      },
+      "cpu_compatibility": {
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_43f938fcf99c3951bd85244d",
+            "location": "CMakeLists.txt:59-99,455-478",
+            "source_version": null,
+            "summary": "builtin 为默认后端，cuda 是单独选项；示例链接 OSQP 静态库。"
+          }
+        ],
+        "pending_checks": [],
+        "reason": "默认 builtin 后端和 C 示例不要求 CUDA，拟议评分也使用本地 CPU 数值计算。",
+        "scope": "固定示例的 builtin 路径及拟议本地硬验证能否按 CPU-only 约束设计；不判断构建已成功。",
+        "status": "pass"
+      },
+      "requirements": [
+        {
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "description": "在 CPU 上构建并运行 builtin 后端的 osqp_demo，逐一处理固定范围内六个具名实例。",
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_ab2da48941d943eda972f91d",
+              "location": "CMakeLists.txt:59-99,455-478",
+              "source_version": null,
+              "summary": "默认代数后端为 builtin；osqp_demo 构建目标包含六个具名问题文件。"
+            }
+          ],
+          "kind": "hardware",
+          "necessity": "required",
+          "phase": "experiment",
+          "requirement_id": "exec_cpu_experiment"
+        },
+        {
+          "component_refs": [
+            {
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_id": "paper_1",
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "description": "拟议硬验证在 CPU 上读取固定实例、运行候选程序并计算数值关系。",
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_a5597d1b21c357b316e57128",
+              "location": "include/public/osqp_api_types.h:130-170",
+              "source_version": null,
+              "summary": "公开结构提供状态、迭代数、目标值、残差及解向量，支持本地读取和检查。"
+            }
+          ],
+          "kind": "hardware",
+          "necessity": "required",
+          "phase": "grading",
+          "requirement_id": "exec_cpu_grading"
+        },
+        {
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "description": "默认 builtin 构建通过 FetchContent 获取 QDLDL v0.1.8；若预先提供固定源码，准备阶段可不联网。",
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_2a0da36abf53f73dcadd0ea6",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+              "source_version": null,
+              "summary": "构建脚本指定从独立 Git 仓库获取 QDLDL v0.1.8。"
+            }
+          ],
+          "kind": "network",
+          "necessity": "unknown",
+          "phase": "setup",
+          "requirement_id": "exec_setup_network"
+        },
+        {
+          "component_refs": [
+            {
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_id": "paper_1",
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "description": "若评分阶段重新配置构建而 QDLDL 未预先提供，FetchContent 可能联网；评分打包方式尚未确定。",
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_eee912aafdb09065316f59fb",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+              "source_version": null,
+              "summary": "builtin 构建使用 FetchContent_MakeAvailable(qdldl)。"
+            }
+          ],
+          "kind": "network",
+          "necessity": "unknown",
+          "phase": "grading",
+          "requirement_id": "exec_grading_network"
+        }
+      ],
+      "resource_estimates": [
+        {
+          "basis": "拟配置并构建一次 OSQP 示例及固定 QDLDL。目标 CPU 上的编译时间、QDLDL 提供方式、构建并发数和单任务资源需求均未知；无法给出端到端经过时间边界。",
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_2e1e46c07d3fc18cf65d87ec",
+              "location": "CMakeLists.txt:1-2,455-478; algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+              "source_version": null,
+              "summary": "项目声明 CMake 版本要求；示例链接 OSQP，builtin 构建获取 QDLDL。"
+            }
+          ],
+          "lower_bound": null,
+          "phase": "setup",
+          "resource": "wall_time",
+          "unit": "seconds",
+          "upper_bound": null
+        },
+        {
+          "basis": "基础方案拟顺序运行六个具名实例；每次运行的启动、设置、求解和记录耗时均无目标 CPU 测量。单次求解的 time_limit 不是整个实验的上界或下界；8 核预算也不等于可同时运行八个任务。",
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": null
+            }
+          ],
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_3d5c85d679e48f6148515d84",
+              "location": "examples/osqp_demo.c:65-123,186-203",
+              "source_version": null,
+              "summary": "入口按名称选择具名实例，调用 osqp_setup 和 osqp_solve。"
+            },
+            {
+              "basis": "observed",
+              "evidence_id": "ev_e53917eb02f17d70569ca46a",
+              "location": "include/public/osqp_api_types.h:112-121; examples/problems/primalc1.c:13-43",
+              "source_version": null,
+              "summary": "time_limit 是单个问题的求解设置；PRIMALC1 的生成设置含 3600 秒数值。"
+            }
+          ],
+          "lower_bound": null,
+          "phase": "experiment",
+          "resource": "wall_time",
+          "unit": "seconds",
+          "upper_bound": null
+        },
+        {
+          "basis": "拟检查六个实例及扰动记录；参考运行次数、评分阶段是否重建、任务依赖和单次 CPU 耗时均未知，无法与 300 秒预算作有据数值比较。",
+          "component_refs": [
+            {
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_id": "paper_1",
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_c61389510bc176837034cb11",
+              "location": "include/public/osqp_api_types.h:130-170",
+              "source_version": null,
+              "summary": "公开结构具有拟议验证所需字段，但不提供评分耗时。"
+            }
+          ],
+          "lower_bound": null,
+          "phase": "grading",
+          "resource": "wall_time",
+          "unit": "seconds",
+          "upper_bound": null
+        }
+      ],
+      "resource_feasibility": {
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_108020c7a7d9919815c4f242",
+            "location": "examples/osqp_demo.c:65-123,186-203; CMakeLists.txt:455-478",
+            "source_version": null,
+            "summary": "固定范围涉及六次具名实例调用及示例构建。"
+          }
+        ],
+        "pending_checks": [
+          "在预算对应硬件上测量 setup、六实例实验及评分的端到端时间、峰值内存和磁盘占用，并记录重建与并发限制。"
+        ],
+        "reason": "没有目标 CPU 上的端到端耗时、峰值内存、磁盘占用及评分调度依据；当前无有效数值下界证明超限，也无上界证明可行。",
+        "scope": "在 setup 8 核、16 GiB、20 GiB、1800 秒；experiment 8 核、16 GiB、20 GiB、14400 秒；grading 8 核、16 GiB、20 GiB、300 秒的预算内完成固定范围。",
+        "status": "unknown"
+      },
+      "runtime_accessibility": {
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_7b54f5781345d60f50fd8718",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+            "source_version": null,
+            "summary": "默认 builtin 构建可能从外部 Git 仓库获取 QDLDL。"
+          }
+        ],
+        "pending_checks": [
+          "确认 QDLDL v0.1.8 在 setup 阶段的提供方式，并核验实验及评分构建不会在运行期联网或要求登录。"
+        ],
+        "reason": "求解本身是本地调用；QDLDL 的准备方式及评分阶段是否重新触发 FetchContent 尚未确定。",
+        "scope": "实验与评分在禁止运行期登录和实时服务的条件下能否完整本地执行。",
+        "status": "unknown"
+      }
+    },
+    "materials": {
+      "data_availability": {
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_11720721d077b697fc983717",
+            "location": "CMakeLists.txt:466-478; examples/osqp_demo.c:82-123",
+            "source_version": null,
+            "summary": "构建目标与分支覆盖六个具名实例。"
+          }
+        ],
+        "pending_checks": [
+          "核对内嵌数据的原始版本和转换链；此项不改变快照内数据字节可定位的结论。"
+        ],
+        "reason": "六个问题文件列入 osqp_demo 的构建目标，具名分支可定位对应数组。",
+        "scope": "固定范围所需六个内嵌实例的数据字节在给定快照中是否可定位；不判断原始版本、转换正确性或使用授权。",
+        "status": "pass"
+      },
+      "dependency_feasibility": {
+        "evidence": [
+          {
+            "basis": "observed",
+            "evidence_id": "ev_9b108e85ac1a366c8263db6b",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20",
+            "source_version": null,
+            "summary": "默认构建需取得外部 QDLDL 固定标签。"
+          }
+        ],
+        "pending_checks": [
+          "确认 QDLDL v0.1.8 固定源码、CMake 和编译器可在 setup 阶段取得，并验证评分阶段可离线构建或复用。"
+        ],
+        "reason": "QDLDL v0.1.8 不在快照内，目标 CMake 和 C 编译器可用性也未核验。",
+        "scope": "固定示例及拟议评分依赖能否在目标 setup 和 grading 条件下取得并构建。",
+        "status": "unknown"
+      },
+      "requirements": [
+        {
+          "acquisition_method": "由固定快照预先提供六个问题文件。",
+          "availability": "available",
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_1"
+            },
+            {
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_id": "paper_1",
+              "step_id": "eval_1.step_1"
+            }
+          ],
+          "dataset_id": "data_1",
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_f18df8423fdf5cc960458d06",
+              "location": "CMakeLists.txt:466-478; examples/osqp_demo.c:82-123",
+              "source_version": null,
+              "summary": "构建目标包含六个具名问题文件，入口将其标注为问题集实例。"
+            }
+          ],
+          "kind": "dataset",
+          "material_id": "mat_embedded_cases",
+          "missing_information": [
+            "原始问题集版本、转换记录及内嵌实例的凸性尚未核实。",
+            "上游许可结论保留 dataset_scope_1 学术执行用途的 unknown。"
+          ],
+          "name": "Maros–Mészáros 具名实例的仓库内嵌子集",
+          "required_phases": [
+            "experiment",
+            "grading"
+          ],
+          "version_requirement": "固定 commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29 中的内嵌数组；原始问题集版本未知"
+        },
+        {
+          "acquisition_method": "调用方提供的 snapshot_root。",
+          "availability": "available",
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": null
+            },
+            {
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_id": "paper_1",
+              "step_id": null
+            }
+          ],
+          "dataset_id": null,
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_ac7c1ca7e47a2d4a7cc6d6c6",
+              "location": "include/public/osqp_api_types.h:130-170; examples/osqp_demo.c:186-203",
+              "source_version": null,
+              "summary": "快照提供求解入口及可读取状态、目标值、残差和解向量的结构。"
+            }
+          ],
+          "kind": "package",
+          "material_id": "mat_osqp_snapshot",
+          "missing_information": [
+            "上游许可结论尚未覆盖拟议运行仓库代码所需的 repo execute 用途。"
+          ],
+          "name": "固定快照中的 OSQP C 源码、示例和公开 API",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "version_requirement": "commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29"
+        },
+        {
+          "acquisition_method": "默认由 CMake FetchContent 从独立 Git 仓库获取；也可在 setup 阶段预先提供经核验的固定版本。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "dataset_id": null,
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_85e944167513607fdd3fcb53",
+              "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-20; algebra/builtin/CMakeLists.txt:1-3",
+              "source_version": null,
+              "summary": "builtin 后端引入 QDLDL，构建脚本指定外部仓库及 v0.1.8 标签。"
+            }
+          ],
+          "kind": "package",
+          "material_id": "mat_qdldl",
+          "missing_information": [
+            "固定版本源码不在给定快照内，尚未确认可在 setup 阶段取得并供离线评分使用。",
+            "该独立材料需要调用方补充上游身份及许可覆盖。"
+          ],
+          "name": "QDLDL 线性系统求解源码",
+          "required_phases": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "version_requirement": "v0.1.8"
+        },
+        {
+          "acquisition_method": "目标构建环境预装或由调用方在 setup 阶段提供。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "dataset_id": null,
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_88b5da04311a45e4c8817a3b",
+              "location": "CMakeLists.txt:1-2",
+              "source_version": null,
+              "summary": "项目声明最低 CMake 版本为 3.18。"
+            }
+          ],
+          "kind": "build_tool",
+          "material_id": "mat_cmake",
+          "missing_information": [
+            "未核验目标执行和评分环境中的 CMake 版本。"
+          ],
+          "name": "CMake",
+          "required_phases": [
+            "setup",
+            "grading"
+          ],
+          "version_requirement": ">=3.18"
+        },
+        {
+          "acquisition_method": "目标构建环境预装或由调用方在 setup 阶段提供。",
+          "availability": "unknown",
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": "exp_1.step_2"
+            }
+          ],
+          "dataset_id": null,
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_3b9e552e2b22c525f86ec978",
+              "location": "CMakeLists.txt:455-478",
+              "source_version": null,
+              "summary": "osqp_demo 由 C 源文件构建并链接 OSQP 静态库。"
+            }
+          ],
+          "kind": "build_tool",
+          "material_id": "mat_c_compiler",
+          "missing_information": [
+            "目标环境中的编译器种类、版本及与固定源码的兼容性未核验。"
+          ],
+          "name": "C 编译器",
+          "required_phases": [
+            "setup",
+            "grading"
+          ],
+          "version_requirement": null
+        }
+      ]
+    },
+    "schema_version": "0.1",
+    "scope_id": "quality-suitability-batch-ar1g92_3-0002",
+    "task_construction": {
+      "sequential_milestone_candidates": [
+        {
+          "completion_criteria": [
+            "六个固定具名实例各有与真实求解调用关联的状态、迭代及数值记录；不将其他实例或论文跨求解器基准计入范围。",
+            "审查器逐实例独立重算适用于该状态的数值关系；不凭程序退出码、非空输出或未核实的论文数值宣称最优。",
+            "报告、记录和必要代码均按实例身份关联，并可逐项接受硬验证。"
+          ],
+          "component_refs": [
+            {
+              "component_id": "exp_1",
+              "component_kind": "experiment",
+              "paper_id": "paper_1",
+              "step_id": null
+            },
+            {
+              "component_id": "eval_1",
+              "component_kind": "evaluation",
+              "paper_id": "paper_1",
+              "step_id": null
+            }
+          ],
+          "final_outputs": [
+            {
+              "artifact_id": "demo_instrumentation",
+              "milestone_id": "seq_1.m1"
+            },
+            {
+              "artifact_id": "case_records",
+              "milestone_id": "seq_1.m1"
+            },
+            {
+              "artifact_id": "numerical_auditor",
+              "milestone_id": "seq_1.m2"
+            },
+            {
+              "artifact_id": "audit_report",
+              "milestone_id": "seq_1.m2"
+            }
+          ],
+          "milestones": [
+            {
+              "component_refs": [
+                {
+                  "component_id": "exp_1",
+                  "component_kind": "experiment",
+                  "paper_id": "paper_1",
+                  "step_id": "exp_1.step_1"
+                },
+                {
+                  "component_id": "exp_1",
+                  "component_kind": "experiment",
+                  "paper_id": "paper_1",
+                  "step_id": "exp_1.step_2"
+                },
+                {
+                  "component_id": "exp_1",
+                  "component_kind": "experiment",
+                  "paper_id": "paper_1",
+                  "step_id": "exp_1.step_3"
+                },
+                {
+                  "component_id": "eval_1",
+                  "component_kind": "evaluation",
+                  "paper_id": "paper_1",
+                  "step_id": "eval_1.step_1"
+                }
+              ],
+              "depends_on": [],
+              "editable_targets": [
+                "examples/osqp_demo.c 或同一示例边界内的新采集模块",
+                "候选输出格式及调用脚本；六个固定实例的 P、q、A、l、u 保持为给定输入"
+              ],
+              "expected_outputs": [
+                {
+                  "artifact_id": "demo_instrumentation",
+                  "component_refs": [
+                    {
+                      "component_id": "exp_1",
+                      "component_kind": "experiment",
+                      "paper_id": "paper_1",
+                      "step_id": "exp_1.step_2"
+                    }
+                  ],
+                  "description": "可构建的示例改动或同一示例边界内的采集模块，确保六个具名分支执行真实 osqp_solve，并在释放 solver 前记录结果。",
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_4061a95972e1ead4e2b68fd1",
+                      "location": "examples/osqp_demo.c:82-123,186-203",
+                      "source_version": null,
+                      "summary": "示例已有六个具名分支和求解调用，形成可扩展的实现边界。"
+                    }
+                  ],
+                  "kind": "code",
+                  "required_for_acceptance": true
+                },
+                {
+                  "artifact_id": "case_records",
+                  "component_refs": [
+                    {
+                      "component_id": "exp_1",
+                      "component_kind": "experiment",
+                      "paper_id": "paper_1",
+                      "step_id": "exp_1.step_3"
+                    },
+                    {
+                      "component_id": "eval_1",
+                      "component_kind": "evaluation",
+                      "paper_id": "paper_1",
+                      "step_id": "eval_1.step_1"
+                    }
+                  ],
+                  "description": "六个实例逐项标识的结构化状态及数值记录；非 solved 状态须标记解字段不可用于最优性声明。",
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_d378b856eb596cbf5ba85997",
+                      "location": "src/util.c:265-295; include/public/osqp_api_types.h:130-170",
+                      "source_version": null,
+                      "summary": "控制台摘要含状态、迭代及目标值，公开结构还提供残差和解向量。"
+                    }
+                  ],
+                  "kind": "dataset",
+                  "required_for_acceptance": true
+                }
+              ],
+              "inputs": [
+                {
+                  "component_refs": [
+                    {
+                      "component_id": "exp_1",
+                      "component_kind": "experiment",
+                      "paper_id": "paper_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "description": "固定快照的 osqp_demo、六个内嵌问题文件及 OSQP 公开 API；调用须显式给出问题名，以避开无参数时 problem_name 未初始化的路径。",
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_9f4bcf9d2b308d19d40d94ad",
+                      "location": "examples/osqp_demo.c:65-127,186-203",
+                      "source_version": null,
+                      "summary": "入口按名称选择问题并调用 setup/solve；仅 argc 为 2 时初始化 problem_name。"
+                    },
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_8488369bbe2afc698d1f7900",
+                      "location": "include/public/osqp_api_types.h:130-170",
+                      "source_version": null,
+                      "summary": "公开结构暴露拟记录的状态、数值及解向量字段。"
+                    }
+                  ],
+                  "origin": "provided",
+                  "upstream_output": null
+                }
+              ],
+              "milestone_id": "seq_1.m1",
+              "objective": "扩展示例的显式具名调用，保留原求解路径，在清理 solver 前导出每个实例的身份、维度、设置、返回码、状态、迭代数、目标值、残差及可用的 x/y；逐一形成六份记录。",
+              "task_boundary_clarity": {
+                "evidence": [
+                  {
+                    "basis": "observed",
+                    "evidence_id": "ev_e9698b21f5f8b57010d5d8ff",
+                    "location": "examples/osqp_demo.c:65-123,186-203",
+                    "source_version": null,
+                    "summary": "具名分支和求解调用界定采集位置。"
+                  }
+                ],
+                "pending_checks": [],
+                "reason": "具名入口、可读取的 API 字段及两个必要产物均可定位；实际构建仍待执行。",
+                "scope": "m1 的输入、编辑边界、六实例记录及代码产物是否明确。",
+                "status": "pass"
+              }
+            },
+            {
+              "component_refs": [
+                {
+                  "component_id": "exp_1",
+                  "component_kind": "experiment",
+                  "paper_id": "paper_1",
+                  "step_id": "exp_1.step_1"
+                },
+                {
+                  "component_id": "eval_1",
+                  "component_kind": "evaluation",
+                  "paper_id": "paper_1",
+                  "step_id": "eval_1.step_1"
+                }
+              ],
+              "depends_on": [
+                "seq_1.m1"
+              ],
+              "editable_targets": [
+                "新增的本地数值审查模块及报告格式",
+                "不修改固定问题数组或以未核实的论文最优值替换计算依据"
+              ],
+              "expected_outputs": [
+                {
+                  "artifact_id": "numerical_auditor",
+                  "component_refs": [
+                    {
+                      "component_id": "eval_1",
+                      "component_kind": "evaluation",
+                      "paper_id": "paper_1",
+                      "step_id": "eval_1.step_1"
+                    }
+                  ],
+                  "description": "读取固定实例数组与 m1 记录，独立计算目标、边界、驻点及适用的对偶关系的本地审查程序；不以求解器自报残差代替重算。",
+                  "evidence": [
+                    {
+                      "basis": "declared",
+                      "evidence_id": "ev_addcc71a5859e72ab88c8e29",
+                      "location": "docs/solver/index.rst:4-20,67-91",
+                      "source_version": null,
+                      "summary": "目标函数和残差定义提供独立计算的数学依据。"
+                    }
+                  ],
+                  "kind": "code",
+                  "required_for_acceptance": true
+                },
+                {
+                  "artifact_id": "audit_report",
+                  "component_refs": [
+                    {
+                      "component_id": "eval_1",
+                      "component_kind": "evaluation",
+                      "paper_id": "paper_1",
+                      "step_id": "eval_1.step_1"
+                    }
+                  ],
+                  "description": "按六个实例逐项列出状态、迭代、目标和适用的独立误差检查；对未成功或未满足认证条件的结果如实标记，不宣称其最优。",
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_a629f1bece2e312932779764",
+                      "location": "include/public/osqp_api_constants.h:26-42",
+                      "source_version": null,
+                      "summary": "状态枚举区分 solved、inaccurate、不可行及迭代或时间上限。"
+                    }
+                  ],
+                  "kind": "report",
+                  "required_for_acceptance": true
+                }
+              ],
+              "inputs": [
+                {
+                  "component_refs": [
+                    {
+                      "component_id": "eval_1",
+                      "component_kind": "evaluation",
+                      "paper_id": "paper_1",
+                      "step_id": "eval_1.step_1"
+                    }
+                  ],
+                  "description": "m1 生成的六份带实例身份、状态、数值和可用 x/y 的记录，是审查器的直接输入。",
+                  "evidence": [
+                    {
+                      "basis": "observed",
+                      "evidence_id": "ev_af184bf8aa6efa706bb7a4d9",
+                      "location": "include/public/osqp_api_types.h:130-170",
+                      "source_version": null,
+                      "summary": "状态和解向量是后续数值审查须关联的字段。"
+                    }
+                  ],
+                  "origin": "milestone_output",
+                  "upstream_output": {
+                    "artifact_id": "case_records",
+                    "milestone_id": "seq_1.m1"
+                  }
+                },
+                {
+                  "component_refs": [
+                    {
+                      "component_id": "exp_1",
+                      "component_kind": "experiment",
+                      "paper_id": "paper_1",
+                      "step_id": "exp_1.step_1"
+                    }
+                  ],
+                  "description": "同一固定快照中的六个实例数组，以及凸 QP 的目标和残差定义；不得将仓库文档中已发现偏差的 ADMM 投影更新式用作判定真值。",
+                  "evidence": [
+                    {
+                      "basis": "declared",
+                      "evidence_id": "ev_29cdd26bb1c1afb0e58c0700",
+                      "location": "docs/solver/index.rst:4-20,67-91",
+                      "source_version": null,
+                      "summary": "文档定义凸 QP、原始和对偶残差及停止容差。"
+                    },
+                    {
+                      "basis": "inferred",
+                      "evidence_id": "ev_20b791bf524691b32bc210c9",
+                      "location": "docs/solver/index.rst:25-35; src/auxil.c:186-208",
+                      "source_version": null,
+                      "summary": "质量分析确认文档投影更新式与当前代码在迭代下标和 alpha 项上不一致。"
+                    }
+                  ],
+                  "origin": "provided",
+                  "upstream_output": null
+                }
+              ],
+              "milestone_id": "seq_1.m2",
+              "objective": "消费 m1 的六份记录和固定实例数组，独立重算目标、约束及驻点等数值关系，按状态区分可认证与未认证结果，生成逐实例观察汇总；不要求六个实例全部求得最优解。",
+              "task_boundary_clarity": {
+                "evidence": [
+                  {
+                    "basis": "inferred",
+                    "evidence_id": "ev_f8422aaa9618df6f64666715",
+                    "location": "docs/solver/index.rst:4-20,67-91; include/public/osqp_api_types.h:130-170",
+                    "source_version": null,
+                    "summary": "固定输入、求解字段和数值关系界定审查对象。"
+                  }
+                ],
+                "pending_checks": [],
+                "reason": "m2 明确消费 m1 的 case_records，并依据固定数组审查输出；认证仅在条件适用时作出。",
+                "scope": "m2 的上游记录依赖、计算内容及代码和报告产物是否明确。",
+                "status": "pass"
+              }
+            }
+          ],
+          "objective": "在固定 osqp_demo 和内嵌数据上，为六个 Maros–Mészáros 具名实例形成可核对的求解状态与数值记录，并独立审查记录的内部数值关系；不加入论文跨求解器基准或外部数据。",
+          "scope_alignment": {
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_000df9c8d90b5a0b9739e319",
+                "location": "examples/osqp_demo.c:82-123,186-203; src/util.c:263-286",
+                "source_version": null,
+                "summary": "固定示例选择六个实例、调用求解并按状态输出数值字段。"
+              }
+            ],
+            "pending_checks": [],
+            "reason": "两个里程碑覆盖六个固定实例及状态、迭代和数值输出；附加审查仅解释当前记录，不要求复现论文基准或取得每例独立最优值。quality 对论文方法、数据同一性仍为 unknown，文档与实现的投影更新式偏差仍为 fail；本项范围对应不消除这些事实。",
+            "scope": "seq_1 是否覆盖 quality 中 exp_1 的具名实例选择、求解和输出，以及 eval_1 的逐实例状态与数值观察。",
+            "status": "pass"
+          },
+          "sequence_boundary_clarity": {
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_64da6ef4b40ffbaa3f155271",
+                "location": "examples/osqp_demo.c:65-123,186-203",
+                "source_version": null,
+                "summary": "具名示例入口与求解调用确定任务起点。"
+              }
+            ],
+            "pending_checks": [],
+            "reason": "序列从六个具名示例开始，先生成记录，再生成审查器与报告，必要产物均列入最终输出。",
+            "scope": "seq_1 的固定起点、里程碑、最终产物和完成标准是否明确。",
+            "status": "pass"
+          },
+          "sequence_id": "seq_1",
+          "sequential_dependency_clarity": {
+            "evidence": [
+              {
+                "basis": "inferred",
+                "evidence_id": "ev_20246e10ff304435bf983173",
+                "location": "include/public/osqp_api_types.h:130-170",
+                "source_version": null,
+                "summary": "状态及解向量等字段形成采集和后续审查之间的数据接口。"
+              }
+            ],
+            "pending_checks": [],
+            "reason": "数值审查器须读取 m1 的逐实例状态、数值及可用 x/y，才能重算并汇总。",
+            "scope": "seq_1.m2 是否真实依赖 m1 的产物。",
+            "status": "pass"
+          },
+          "substantive_work_potential": {
+            "evidence": [
+              {
+                "basis": "inferred",
+                "evidence_id": "ev_84666fd425b9f626a6b7a408",
+                "location": "examples/osqp_demo.c:186-203; docs/solver/index.rst:4-20,67-91",
+                "source_version": null,
+                "summary": "示例求解后清理资源；目标与残差关系提供额外实现工作依据。"
+              }
+            ],
+            "pending_checks": [],
+            "reason": "现有示例未导出完整逐实例记录；候选需实现求解生命周期内的采集、实例关联及独立数值重算。",
+            "scope": "seq_1 是否静态体现有意义的实现及数值分析工作；不判断实际 agent 难度。",
+            "status": "pass"
+          },
+          "variant_potential": {
+            "evidence": [
+              {
+                "basis": "observed",
+                "evidence_id": "ev_c352c9beab3de3844307e38a",
+                "location": "include/public/osqp_api_types.h:130-170; examples/osqp_demo.c:82-123",
+                "source_version": null,
+                "summary": "API 字段和具名分支支持变体协议及检查。"
+              }
+            ],
+            "pending_checks": [],
+            "reason": "interface_contract 变体改变记录协议及解析和身份验证工作；现有 API 字段与固定实例支持该设想。",
+            "scope": "seq_1 是否有至少一个允许轴上的具体、可核验静态变体。",
+            "status": "pass"
+          },
+          "variant_probes": [
+            {
+              "axis": "interface_contract",
+              "expected_agent_work": "实现序列化、字段与维度检查、非 solved 状态的空值规则，并让审查器按实例身份而非输出顺序关联数据。",
+              "feasibility": {
+                "evidence": [
+                  {
+                    "basis": "observed",
+                    "evidence_id": "ev_5cbf347515469a74c3d4fbca",
+                    "location": "include/public/osqp_api_types.h:130-170; examples/osqp_demo.c:82-123",
+                    "source_version": null,
+                    "summary": "API 字段与具名分支支持构造及检查逐实例记录协议。"
+                  }
+                ],
+                "pending_checks": [
+                  "后续核验 JSON Lines 的数值序列化精度和完整评分耗时。"
+                ],
+                "reason": "公开结构提供所需字段，六个实例的名称和维度可定位；格式改变不要求新数据或在线服务。",
+                "scope": "接口格式单轴改动是否有字段、实例身份和本地验证依据；不声称已实现或已测得难度。",
+                "status": "pass"
+              },
+              "milestone_ids": [
+                "seq_1.m1",
+                "seq_1.m2"
+              ],
+              "proposed_change": "将基础方案的带标签文本记录改为逐实例 JSON Lines 协议，要求实例名、维度、设置、状态、目标、残差及长度正确的可用 x/y 字段。",
+              "validity_requirements": [
+                "仍仅处理固定快照中的同六个具名实例，不更换矩阵、求解器或数据用途。",
+                "保留 CPU-only、code-only、无运行期登录及无实时服务约束，并重新核对序列化与解析能否满足 300 秒评分预算。",
+                "数值正确性仍按固定数组与适用的数学关系判断；不能沿用旧文本格式解析测试作为新协议的充分验证。"
+              ],
+              "variant_id": "seq_1.v1",
+              "verification_idea": "打乱六个实例的输出顺序检查 JSON 解析和身份映射；缺字段、错维度、交换实例名及篡改目标的记录应被拒绝，数值仍独立重算。"
+            }
+          ]
+        }
+      ]
+    },
+    "task_verification": [
+      {
+        "answer_isolation_feasibility": {
+          "evidence": [
+            {
+              "basis": "inferred",
+              "evidence_id": "ev_1bccc649a8632b51c2c5cfe8",
+              "location": "examples/osqp_demo.c:82-123,186-203",
+              "source_version": null,
+              "summary": "agent 需要读取原示例及固定实例；评分端参考输出和隐藏记录可作为独立产物。"
+            }
+          ],
+          "pending_checks": [
+            "核验任务打包和运行器的文件访问控制，确保评分端参考输出、扰动记录、隐藏顺序及 grader 不在 agent 可读或可修改范围内。"
+          ],
+          "reason": "保护对象已明确，但调用方尚未给出任务工作区与评分端文件的实际访问边界；公开求解器本身也可产生参考字段，需具体界定所保护的是评分材料和未预告条件。",
+          "scope": "保护参考输出、隐藏输入和评分代码，同时提供实现所需的公开 API 及固定实例。",
+          "status": "unknown"
+        },
+        "coverage": {
+          "evidence": [
+            {
+              "basis": "inferred",
+              "evidence_id": "ev_445797ac73c6859dc26290e5",
+              "location": "include/public/osqp_api_types.h:130-170; docs/solver/index.rst:4-20,67-91",
+              "source_version": null,
+              "summary": "公开字段支持 m1 目标，凸 QP 关系支持 m2 的审查目标。"
+            }
+          ],
+          "pending_checks": [],
+          "reason": "m1 的代码与记录、m2 的代码与报告均列入对应 target_artifact_ids，并各有 oracle、硬验证和隐藏测试设想。",
+          "scope": "seq_1 两个里程碑的四项必要输出是否各有对应评分分析和目标 ID；不表示各评分检查已通过。",
+          "status": "pass"
+        },
+        "grading_repeatability": {
+          "evidence": [
+            {
+              "basis": "observed",
+              "evidence_id": "ev_455fdc08c83ac8f95582ec45",
+              "location": "src/util.c:265-295",
+              "source_version": null,
+              "summary": "源码定义可报告字段，但不提供重复运行稳定性。"
+            }
+          ],
+          "pending_checks": [
+            "固定编译器、OSQP/QDLDL 版本和 CPU 条件，重复执行六实例及扰动检查，确定容差和评分时间分布。"
+          ],
+          "reason": "未运行示例或评分器，缺少重复求解波动、构建差异和完整评分耗时证据。",
+          "scope": "固定 CPU 环境中六实例参考运行、数值审查及 300 秒评分窗口的重复性。",
+          "status": "unknown"
+        },
+        "milestones": [
+          {
+            "grading_mode_compatibility": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_9b828acc42f0f744734562be",
+                  "location": "include/public/osqp_api_types.h:130-170",
+                  "source_version": null,
+                  "summary": "状态和数值字段可由本地程序读取。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "policy 允许 hard；固定实例和公开结果字段形成硬检查对象。",
+              "scope": "m1 的 hard 模式是否被 policy 允许且有本地可检查输出。",
+              "status": "pass"
+            },
+            "hard_verification_ideas": [
+              "在固定快照、精度和设置下，分别运行六个显式名称；检查采集代码真实调用 osqp_solve，记录具有正确名称、维度、状态枚举、字段完整性及解向量长度。",
+              "将目标和可用 x/y 与同设置参考运行比较，并以固定 P、q 重算候选目标。容差须根据 OSQPFloat 精度、求和规模及重复运行波动在实施前确定；非 solved 状态不得强制比较不存在的最优解。"
+            ],
+            "hard_verifier_feasibility": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_3db85c61bbb30a3479f7176b",
+                  "location": "include/public/osqp_api_types.h:130-170",
+                  "source_version": null,
+                  "summary": "API 提供拟比较字段，但未给出跨运行稳定性或执行时间。"
+                }
+              ],
+              "pending_checks": [
+                "固定评分构建后测定同设置重复运行波动，制定容差，并验证六实例和隐藏检查可在 300 秒内完成。"
+              ],
+              "reason": "参考字段可取得，但完整精度容差、重复运行波动、QDLDL 获取和评分耗时尚未核验。",
+              "scope": "m1 的硬验证能否可靠区分真实采集与错误记录，并在 300 秒评分预算内执行。",
+              "status": "unknown"
+            },
+            "hidden_test_feasibility": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_5e31acecd051ea0a6bfec3b6",
+                  "location": "examples/osqp_demo.c:82-123",
+                  "source_version": null,
+                  "summary": "六个具名分支提供可重新排列的固定输入。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "六个实例名及其数组可定位，改变调用顺序和记录完整性不改变固定问题。",
+              "scope": "m1 是否可从固定范围设计有依据的未预告调用顺序和错误记录检查；实际隔离另行判断。",
+              "status": "pass"
+            },
+            "hidden_test_ideas": [
+              "评分端以未预告顺序调用范围内六个实例，按名称关联字段；交换标签、缺失实例、错维度或篡改字段的记录应被拒绝，预期关系来自固定 API 和数组。"
+            ],
+            "hybrid_aggregation_clarity": {
+              "evidence": [],
+              "pending_checks": [],
+              "reason": "该方案没有软评分分量。",
+              "scope": "m1 已选 hard 模式，是否需要 hybrid 合并规则。",
+              "status": "not_applicable"
+            },
+            "hybrid_aggregation_idea": null,
+            "llm_judge_criteria": [],
+            "llm_judge_feasibility": {
+              "evidence": [],
+              "pending_checks": [],
+              "reason": "该方案只使用硬性字段和数值关系检查。",
+              "scope": "m1 已选 hard 模式，是否需要 LLM judge。",
+              "status": "not_applicable"
+            },
+            "milestone_id": "seq_1.m1",
+            "oracle_candidates": [
+              {
+                "description": "评分端以相同固定数组和设置，经 OSQP 公开 API 独立读取求解字段，核对候选记录的实例身份、状态、迭代及数值字段；仅验证采集一致性。",
+                "evidence": [
+                  {
+                    "basis": "observed",
+                    "evidence_id": "ev_86daffe0165aad1f8d6bf692",
+                    "location": "include/public/osqp_api_types.h:130-170; examples/osqp_demo.c:82-123",
+                    "source_version": null,
+                    "summary": "公开结果字段和具名实例输入可用于参考采集。"
+                  }
+                ],
+                "kind": "reference_implementation",
+                "limitations": [
+                  "同一求解库不能独立证明 OSQP 的数学正确性。",
+                  "QDLDL、构建条件、数值容差及参考程序尚待固定和核验。"
+                ],
+                "oracle_id": "m1_api_reference"
+              }
+            ],
+            "oracle_feasibility": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_2f54640ac8681c178ad12355",
+                  "location": "examples/osqp_demo.c:82-123,186-203; include/public/osqp_api_types.h:130-170",
+                  "source_version": null,
+                  "summary": "固定调用输入和求解结果字段均可定位。"
+                }
+              ],
+              "pending_checks": [
+                "后续实现参考采集并核对其设置与候选调用一致。"
+              ],
+              "reason": "同一快照的实例数组、调用设置及公开 API 可定义候选记录应报告的字段。",
+              "scope": "固定实例的采集一致性是否有可定位的候选参考依据；不判断求解器本身正确。",
+              "status": "pass"
+            },
+            "proposed_grading_mode": "hard",
+            "reference_material_sufficiency": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_4398c79a11a4b0549b3dd70f",
+                  "location": "examples/osqp_demo.c:82-123,186-203; include/public/osqp_api_types.h:130-170",
+                  "source_version": null,
+                  "summary": "实例选择、调用及可读取字段足以定义采集参考。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "固定数组、求解入口和结果结构在快照中；参考程序尚未实现。",
+              "scope": "m1 设计采集一致性参考所需的技术定义是否可定位；不涉及论文数值真值或许可。",
+              "status": "pass"
+            },
+            "target_artifact_ids": [
+              "demo_instrumentation",
+              "case_records"
+            ]
+          },
+          {
+            "grading_mode_compatibility": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_891958c7d71f4df34b70b47f",
+                  "location": "docs/solver/index.rst:4-20,67-91",
+                  "source_version": null,
+                  "summary": "目标和残差关系可形成硬性数值检查。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "policy 允许 hard；固定数组和凸 QP 关系给出可计算的检查对象。",
+              "scope": "m2 的 hard 模式是否被 policy 允许且对应可计算的数值条件。",
+              "status": "pass"
+            },
+            "hard_verification_ideas": [
+              "对 solved 或 solved_inaccurate 记录，用固定数组独立计算 0.5xᵀPx+qᵀx、Ax 的边界违反量、Px+q+Aᵀy，以及适用的对偶符号和互补误差；等式约束不强加单侧符号。",
+              "按实例 eps_abs、eps_rel 所导出的尺度和浮点求和误差制定阈值，检查审查器及报告的数值和分类是否一致。对非 solved 状态只验收准确状态和未认证标记；先核实凸性、CSC 对称表示与无穷边界。"
+            ],
+            "hard_verifier_feasibility": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_6615b14726e149af3a790ba6",
+                  "location": "docs/solver/index.rst:4-20,67-91",
+                  "source_version": null,
+                  "summary": "文档给出所需数学形式及停止容差形式。"
+                }
+              ],
+              "pending_checks": [
+                "核实六个实例的凸性、矩阵和边界表示，确定逐实例容差，并测量完整评分时间。"
+              ],
+              "reason": "独立重算路径明确，但实例凸性、无穷边界、逐实例容差和 300 秒内的运行情况未核实。",
+              "scope": "m2 的数学硬验证能否在全部六个实例上可靠判定且符合评分预算。",
+              "status": "unknown"
+            },
+            "hidden_test_feasibility": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_ff6301a26b6ce23caeeb82ae",
+                  "location": "docs/solver/index.rst:4-20,67-91",
+                  "source_version": null,
+                  "summary": "目标和残差定义支持构造篡改检测关系。"
+                }
+              ],
+              "pending_checks": [
+                "核实六个实例的凸性、边界编码及容差后，计算各类扰动记录的预期判定并检查误报。"
+              ],
+              "reason": "扰动类型和重算关系明确，但具体阈值及六实例 KKT 适用条件尚未核实。",
+              "scope": "m2 对固定实例及扰动记录的隐藏测试能否形成已核实的正确判定。",
+              "status": "unknown"
+            },
+            "hidden_test_ideas": [
+              "对固定实例记录构造目标值篡改、x 越界、y 符号翻转、实例标签交换及非 solved 状态伪称最优等输入；预期判定依据固定数组和适用的重算关系。"
+            ],
+            "hybrid_aggregation_clarity": {
+              "evidence": [],
+              "pending_checks": [],
+              "reason": "该方案没有软评分分量。",
+              "scope": "m2 已选 hard 模式，是否需要 hybrid 合并规则。",
+              "status": "not_applicable"
+            },
+            "hybrid_aggregation_idea": null,
+            "llm_judge_criteria": [],
+            "llm_judge_feasibility": {
+              "evidence": [],
+              "pending_checks": [],
+              "reason": "必要正确性条件拟由数值硬验证判定。",
+              "scope": "m2 已选 hard 模式，是否需要 LLM judge。",
+              "status": "not_applicable"
+            },
+            "milestone_id": "seq_1.m2",
+            "oracle_candidates": [
+              {
+                "description": "对固定凸 QP 的 solved 记录，使用内嵌 P、q、A、l、u 重算目标、区间可行性、Px+q+Aᵀy 驻点残差及适用的对偶符号和互补关系；按条件解释是否得到数值认证。",
+                "evidence": [
+                  {
+                    "basis": "declared",
+                    "evidence_id": "ev_eba549d9fff8583c2c5e8acb",
+                    "location": "docs/solver/index.rst:4-20,67-91; CMakeLists.txt:466-478",
+                    "source_version": null,
+                    "summary": "文档给出凸 QP 形式和残差关系，快照提供固定实例数组。"
+                  }
+                ],
+                "kind": "mathematical_property",
+                "limitations": [
+                  "须核实各内嵌 P 的正半定性、CSC 对称约定及无穷边界处理。",
+                  "非 solved 状态不能仅凭 KKT 检查证明不可行或最优，只能如实分类或另查证书。",
+                  "数值容差须结合实例设置与浮点误差确定；仓库文档中已确认有偏差的 ADMM 投影更新式不得充当 oracle。"
+                ],
+                "oracle_id": "m2_kkt"
+              }
+            ],
+            "oracle_feasibility": {
+              "evidence": [
+                {
+                  "basis": "declared",
+                  "evidence_id": "ev_cbcb78d65af894f5dedda419",
+                  "location": "docs/solver/index.rst:4-20,67-91",
+                  "source_version": null,
+                  "summary": "文档将问题定义为 P 正半定的凸 QP 并给出残差关系。"
+                }
+              ],
+              "pending_checks": [
+                "核对每个实例的 P、CSC 对称约定和边界编码，确认 KKT 适用条件及数值容差。"
+              ],
+              "reason": "凸 QP 关系有文档依据，但具体 P 的正半定性和数据表示尚未逐项核实；非 solved 状态也不由该 oracle 认证。",
+              "scope": "KKT 性质能否作为六个当前内嵌实例的充分数值认证依据。",
+              "status": "unknown"
+            },
+            "proposed_grading_mode": "hard",
+            "reference_material_sufficiency": {
+              "evidence": [
+                {
+                  "basis": "observed",
+                  "evidence_id": "ev_6e445edcf155e33df8915278",
+                  "location": "docs/solver/index.rst:4-20,67-91; CMakeLists.txt:466-478",
+                  "source_version": null,
+                  "summary": "数值审查的基础关系和六个实例文件可定位。"
+                }
+              ],
+              "pending_checks": [],
+              "reason": "快照包含六个数组，文档给出目标和残差定义；设计不依赖尚未定位的论文逐实例数值。",
+              "scope": "m2 的审查设计是否有可定位的固定输入和基础公式；不判断原始数据来源、实例凸性或参考最优值。",
+              "status": "pass"
+            },
+            "target_artifact_ids": [
+              "numerical_auditor",
+              "audit_report"
+            ]
+          }
+        ],
+        "protected_artifacts": [
+          "评分端独立 API 采集程序及逐实例参考输出",
+          "硬验证实现、扰动记录、隐藏调用顺序和判定阈值配置"
+        ],
+        "randomness_controls": [
+          "六个基础实例固定；隐藏调用顺序由评分端固定种子生成并记录。",
+          "数值阈值须在重复运行及浮点误差检查后固定；固定种子的计划不代表已测得评分稳定。"
+        ],
+        "sequence_id": "seq_1"
+      }
+    ]
+  },
+  "triage_input": {
+    "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+    "license_decision_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/license/license-gate-batch-7p1gkxi9/job-0001/decision.json",
+    "license_decision_sha256": "d2b51536810e5cca04b09abf07d8d7e43626ebd7aec082e9b406ad401a2af8f5",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/discovery/candidates/0001/repo_manifest.json",
+    "manifest_sha256": "e950965d9c548eda70241917e3cc0948728cb843c8e059c1441e3d8c48ae0c9c",
+    "policy": {
+      "budget_profile_ref": "ale-cpu-manual-v1",
+      "execution_constraints": {
+        "allow_live_service_at_runtime": false,
+        "allow_login_at_runtime": false,
+        "require_code_only": true,
+        "require_cpu_only": true
+      },
+      "on_incomplete": "review",
+      "policy_id": "ale-cpu-code-triage",
+      "policy_version": "0.1",
+      "quality": {
+        "coverage": {
+          "allow_not_applicable": false,
+          "defer_to": null,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "required": true
+        },
+        "evaluations": {
+          "design_rigor": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "design_specification": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "required": true
+          },
+          "evaluation_consistency": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "evaluation_method": {
+            "evaluation_step_rigor": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "required": true
+            },
+            "specification_check": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "required": true
+            }
+          }
+        },
+        "experiment_evaluation_alignments": {
+          "allow_not_applicable": false,
+          "defer_to": null,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "required": true
+        },
+        "experiments": {
+          "documentation_vs_implementation": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "experiment_method": {
+            "specification_check": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "required": true
+            }
+          },
+          "method_rigor": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "method_specification": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "required": true
+          },
+          "paper_method_vs_documentation": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "paper_method_vs_implementation": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          }
+        },
+        "min_evaluations": 1,
+        "min_experiments": 1,
+        "paper_code_alignment": {
+          "checks": {
+            "allow_not_applicable": true,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "coverage": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "required_aspects": {
+            "evaluation": [
+              "metric_definition",
+              "baseline_definition",
+              "ground_truth",
+              "experiment_setup",
+              "output_definition",
+              "reported_result_traceability"
+            ],
+            "experiment": [
+              "mathematical_formulation",
+              "computational_algorithm",
+              "assumption",
+              "experiment_setup",
+              "output_definition"
+            ]
+          }
+        },
+        "source_reliability": {
+          "allowed_implementation_origins": [
+            "author",
+            "third_party",
+            "mixed"
+          ],
+          "implementation_origin_check": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "required": true
+          },
+          "on_disallowed_origin": "reject",
+          "source_traceability": {
+            "dataset_coverage": {
+              "allow_not_applicable": true,
+              "defer_to": null,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "required": true
+            },
+            "datasets": {
+              "paper_dataset_alignment": {
+                "allow_not_applicable": false,
+                "defer_to": null,
+                "on_fail": "reject",
+                "on_unknown": "review",
+                "required": true
+              },
+              "repo_dataset_alignment": {
+                "allow_not_applicable": false,
+                "defer_to": null,
+                "on_fail": "reject",
+                "on_unknown": "review",
+                "required": true
+              }
+            },
+            "paper_repo_alignment": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "required": true
+            }
+          }
+        }
+      },
+      "schema_version": "0.1",
+      "suitability": {
+        "coverage": {
+          "allow_not_applicable": false,
+          "defer_to": null,
+          "on_fail": "review",
+          "on_unknown": "review",
+          "required": true
+        },
+        "execution": {
+          "code_only_compatibility": {
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis",
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "required": true
+          },
+          "cpu_compatibility": {
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis",
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "required": true
+          },
+          "resource_feasibility": {
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis",
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "required": true
+          },
+          "runtime_accessibility": {
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis",
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "required": true
+          }
+        },
+        "materials": {
+          "data_availability": {
+            "allow_not_applicable": true,
+            "defer_to": "reproducibility_analysis",
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "required": true
+          },
+          "dependency_feasibility": {
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis",
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "required": true
+          }
+        },
+        "min_viable_sequences": 1,
+        "on_insufficient_viable_sequences": "review",
+        "task_construction": {
+          "milestones": {
+            "task_boundary_clarity": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "required": true
+            }
+          },
+          "min_milestones": 2,
+          "scope_alignment": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "required": true
+          },
+          "sequence_boundary_clarity": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "required": true
+          },
+          "sequential_dependency_clarity": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "required": true
+          },
+          "substantive_work_potential": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "variant_potential": {
+            "allow_not_applicable": true,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": false
+          },
+          "variants": {
+            "allowed_axes": [
+              "mathematical_assumptions",
+              "problem_formulation",
+              "problem_structure",
+              "problem_scale",
+              "numerical_regime",
+              "data_distribution",
+              "data_quality",
+              "algorithmic_component",
+              "implementation_state",
+              "resource_budget",
+              "accuracy_requirement",
+              "interface_contract",
+              "evaluation_metric",
+              "comparison_baseline",
+              "evaluation_protocol",
+              "boundary_initial_conditions"
+            ],
+            "feasibility": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "required": true
+            },
+            "min_feasible_variants": 1
+          }
+        },
+        "task_verification": {
+          "answer_isolation_feasibility": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "reject",
+            "on_unknown": "review",
+            "required": true
+          },
+          "coverage": {
+            "allow_not_applicable": false,
+            "defer_to": null,
+            "on_fail": "review",
+            "on_unknown": "review",
+            "required": true
+          },
+          "grading_repeatability": {
+            "allow_not_applicable": false,
+            "defer_to": "reproducibility_analysis",
+            "on_fail": "reject",
+            "on_unknown": "defer",
+            "required": true
+          },
+          "milestones": {
+            "allowed_grading_modes": [
+              "hard",
+              "hybrid"
+            ],
+            "grading_mode_compatibility": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "required": true
+            },
+            "hard_verifier_feasibility": {
+              "allow_not_applicable": true,
+              "defer_to": null,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "required": true
+            },
+            "hidden_test_feasibility": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "required": true
+            },
+            "hybrid_aggregation_clarity": {
+              "allow_not_applicable": true,
+              "defer_to": null,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "required": true
+            },
+            "llm_judge_feasibility": {
+              "allow_not_applicable": true,
+              "defer_to": null,
+              "on_fail": "review",
+              "on_unknown": "review",
+              "required": true
+            },
+            "oracle_feasibility": {
+              "allow_not_applicable": false,
+              "defer_to": null,
+              "on_fail": "reject",
+              "on_unknown": "review",
+              "required": true
+            },
+            "reference_material_sufficiency": {
+              "allow_not_applicable": true,
+              "defer_to": "reproducibility_analysis",
+              "on_fail": "review",
+              "on_unknown": "defer",
+              "required": false
+            }
+          }
+        }
+      }
+    },
+    "schema_version": "0.1",
+    "scope": {
+      "dataset_ids": [
+        "data_1"
+      ],
+      "description": "用 OSQP 示例程序求解仓库内嵌的命名凸二次规划实例，观察求解状态和数值输出。",
+      "paper_ids": [
+        "paper_1"
+      ],
+      "scope_id": "quality-suitability-batch-ar1g92_3-0002",
+      "workflow_id": "workflow_2"
+    },
+    "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+    "source_id": "github:69313892"
+  },
+  "viable_sequence_ids": []
+}

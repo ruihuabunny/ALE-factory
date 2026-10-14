@@ -1,0 +1,51 @@
+{
+  "schema": "local-rebuild-recipe-v1",
+  "target_repo": "repos/source",
+  "cwd": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274/repos/source",
+  "source_commit": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+  "steps": [
+    {
+      "status": "completed",
+      "argv": [
+        "/usr/bin/python3",
+        "-m",
+        "venv",
+        "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274/repos/source/.venv"
+      ],
+      "precondition": "repo .gitignore contains /.venv/"
+    },
+    {
+      "status": "completed",
+      "argv": [
+        "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274/repos/source/.venv/bin/python",
+        "-m",
+        "pip",
+        "--version"
+      ]
+    },
+    {
+      "status": "blocked",
+      "argv": [
+        "make"
+      ],
+      "reason": "requires authorized Xpress SDK headers/library and XPRESSDIR; target version/license unknown"
+    },
+    {
+      "status": "blocked",
+      "argv": [
+        "make"
+      ],
+      "cwd": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-13f2d09e50c500c59650b2bbfba59274/repos/source/benchmark/baseline",
+      "reason": "same Xpress prerequisite"
+    },
+    {
+      "status": "pending",
+      "action": "Provide and verify target 240 MPS, version and permitted uses before benchmark execution"
+    }
+  ],
+  "notes": [
+    "venv is path bound; rebuild at new path",
+    "use explicit venv python for Python scripts; run_benchmark.sh currently resolves python3 via PATH and is not a verified full entrypoint",
+    "no clean rebuild verification performed"
+  ]
+}

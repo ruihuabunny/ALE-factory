@@ -1,0 +1,178 @@
+{
+  "id_namespace": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0001/worker/request.json",
+    "sha256": "a1065d33fea71660187f3a4868acad22757b2bf5f30ec90b98c9cc23b5e6b2ec"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0001/worker/output.json",
+    "sha256": "241ed170fceb0de960cc380edd9409f0cd420bd6597bcc40dcd0261d6316e7af"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+    "plan_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-0b217f75755448368b5d44d87cabd8bd",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "基于唯一选中的上游 seq_1，新增来源前置核验，保留原 m1 的协议、实现、实例及原 m2 的原始记录、比较和报告；补充资源校准与端到端验收。正式版摘要速度主张仍为分析目标，约十倍不是新硬件阈值。v1 重复论文原性能概况，不作为新增指标；v2 仅可作为另列的可选成对统计。无固定草稿或局部步骤结果可吸收。上游 review、文档冲突 fail 与全部执行缺口保持开放，跨阶段材料、许可及答案隔离已交接 workflow。",
+  "validation_issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[0]: Closure conditions must be checked before the blocked milestone starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[1]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[1]: Closure conditions must be checked before the blocked milestone starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[2]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[2]: Closure conditions must be checked before the blocked milestone starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[3]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[4]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[4]: Closure conditions must be checked before the blocked milestone starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_closure_timing",
+        "path": "plan.issue_resolutions[5]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[5]: Closure conditions must be checked before the blocked milestone starts."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "missing_source",
+        "path": "plan.artifacts[2]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.artifacts[2]: Provided artifact has no source locator."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "missing_source",
+        "path": "plan.artifacts[4]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.artifacts[4]: Provided artifact has no source locator."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "missing_source",
+        "path": "plan.artifacts[5]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.artifacts[5]: Provided artifact has no source locator."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "missing_source",
+        "path": "plan.artifacts[6]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.artifacts[6]: Provided artifact has no source locator."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "missing_source",
+        "path": "plan.artifacts[7]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.artifacts[7]: Provided artifact has no source locator."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_solver_credentials' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_runtime_service' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "local",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_grading_runtime' conflicts with a fixed constraint."
+    }
+  ],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0001/worker/validation.json",
+    "sha256": "fc59e5ba90b3b78cf2f5e3641234ba6dbb2f1b1a32f62d9c4c8f2c763f29a1f4"
+  },
+  "validation_status": "rejected",
+  "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001"
+}

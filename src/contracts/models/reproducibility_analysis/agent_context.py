@@ -69,8 +69,10 @@ class SequencePlanningRequest(_LocalRequest):
 class RoutingFeedback:
     """Stage-assigned feedback identity and its actual content/source.
 
-    blocks_planning concerns this analysis stage, not future execution. Preserve
-    object/source pointers in details; message alone must not replace evidence.
+    blocks_planning prevents declaring this analysis complete while unresolved;
+    it does not itself prohibit a bounded planning/repair/finalization call.
+    The router must assess which work the actual gap prevents. Preserve object/
+    source pointers in details; message alone must not replace evidence.
     """
     feedback_id: str
     source: str

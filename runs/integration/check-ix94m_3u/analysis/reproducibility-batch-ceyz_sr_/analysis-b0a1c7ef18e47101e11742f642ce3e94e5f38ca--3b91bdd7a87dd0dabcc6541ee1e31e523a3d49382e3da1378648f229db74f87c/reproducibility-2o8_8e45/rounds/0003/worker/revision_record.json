@@ -1,0 +1,32 @@
+{
+  "id_namespace": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0003:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0003/worker/request.json",
+    "sha256": "c940073d2ca28d1db4365448f2b2f06c856eeaaa2f79f6117a1a1bdac91ab1a3"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0003/worker/output.json",
+    "sha256": "1adba0dbf9a3b08e25db232fddfb773205e7698b5119f4b1c28c21035580ae9d"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca518a81af8d3ec423ed88b25ac",
+    "plan_id": "plan-96195d7f43454ff8a361baa11b5dd3e4",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": []
+  },
+  "summary": "归并 worker:0002 的单条完整序列，保留六例、prep→m1→m2 及四项必要产物；单序列 all 组覆盖固定 workflow。将数学 oracle 的独立性改为待确认，QDLDL 仍是未取得的外部输入。上游 review、文档与实现不一致的 fail，以及论文、数据、许可、离线构建、资源、评分和隔离问题继续开放。JSON Lines 是可选 interface_contract 探针；因 variants_required=false 且本轮无已校准的格式、精度与评分证据，未纳入必需计划或另设备选序列。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0003/worker/validation.json",
+    "sha256": "32d2c265afca5677a4df596efbc6a51dd5601aa855f7a1a9c05e2aa298106e23"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-96195d7f43454ff8a361baa11b5dd3e4:worker:0003"
+}

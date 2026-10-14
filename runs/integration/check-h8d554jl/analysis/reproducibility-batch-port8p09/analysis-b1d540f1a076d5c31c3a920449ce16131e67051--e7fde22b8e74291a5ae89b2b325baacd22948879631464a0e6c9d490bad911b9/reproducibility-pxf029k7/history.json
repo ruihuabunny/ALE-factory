@@ -1,0 +1,87 @@
+[
+  {
+    "action": "repair_sequence",
+    "feedback_ids": [
+      "feedback-0001",
+      "feedback-0002",
+      "feedback-0003",
+      "feedback-0004",
+      "feedback-0005",
+      "feedback-0006",
+      "feedback-0007",
+      "feedback-0008",
+      "feedback-0009",
+      "feedback-0010"
+    ],
+    "made_progress": false,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 1,
+    "semantic_key": null,
+    "status": "rejected",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0001"
+  },
+  {
+    "action": "repair_sequence",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": "a68ebe2d470acb5c8656370e3ba0d992b07376e0a28035698e398524d198ba7b",
+    "revision_of_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0001",
+    "round": 2,
+    "semantic_key": "99ef6a622377f7b32fa09e1db52e0501ce7a94db41d06a8220abbc3bcfa1de33",
+    "status": "accepted",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0002"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [
+      "feedback-0015",
+      "feedback-0016",
+      "feedback-0017",
+      "feedback-0018",
+      "feedback-0019",
+      "feedback-0020",
+      "feedback-0021",
+      "feedback-0022",
+      "feedback-0023",
+      "feedback-0024",
+      "feedback-0025"
+    ],
+    "made_progress": false,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 3,
+    "semantic_key": null,
+    "status": "rejected",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0003"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [
+      "feedback-0026"
+    ],
+    "made_progress": true,
+    "revision_input_key": "8191e0d2a56e4d015dc25eea28aae5a82db2740f53be63abf9a601bbfb81fcf7",
+    "revision_of_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0003",
+    "round": 4,
+    "semantic_key": "c8fed64108ddd81032ee1273b1a720f0c77ccb59f616aad5a5889b692b4628ed",
+    "status": "accepted",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0004"
+  },
+  {
+    "action": "finalize",
+    "feedback_ids": [],
+    "made_progress": true,
+    "revision_input_key": null,
+    "revision_of_request_id": null,
+    "round": 5,
+    "semantic_key": "7ab9a32a8839ab6f37de8f94bc5da633375c83873e46fa331e68339c485e19e3",
+    "status": "accepted",
+    "worker_request_id": "plan-bcccafe6ed754327ab85ab7edd4c880f:worker:0005"
+  },
+  {
+    "action": "stop",
+    "reason": "blocked",
+    "round": 6
+  }
+]

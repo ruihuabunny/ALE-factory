@@ -1,0 +1,37 @@
+{
+  "id_namespace": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0002:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0002/worker/request.json",
+    "sha256": "a0dcda2ac7eb2e4923a1e238f0419be3eaf4ec8c8c172ab8ac8cc248cdfe3de9"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0002/worker/output.json",
+    "sha256": "25f2d4f4cc2d984e19c7fad7de0e286fefea165914d3ff505288ee86ad44a090"
+  },
+  "revision_of_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0001",
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "analysis-48824efe9063891a51154e959635f5112e9b556688f925af1eae2d141a0492c0",
+    "plan_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90",
+    "result_type": "sequence",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [
+      {
+        "report_id": "triage-0b217f75755448368b5d44d87cabd8bd",
+        "sequence_id": "seq_1"
+      }
+    ],
+    "writable_objects": []
+  },
+  "summary": "继承 worker:0001 的合法对象 ID 和来源核验→准备→比较设计。本轮将未取得的正式版、固定基准、三类数据和求解器定义为 m_sources 的计划产物；外部起点新增仅已定位的摘要及仓库链接。六项阻塞材料和条件由 c_sources 在 m_prepare 前验收，并在实验及评分前复核离线状态。原 m1、m2 六项必要产物、资源校准、端到端验收和摘要速度主张均保留；约十倍不作新硬件阈值。v1 重复原指标，v2 仅可选。上游 review、z 投影冲突及未来实测问题保持开放。",
+  "validation_issues": [],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-48824efe9063891a51154e959635f5112e9b556--0d5438d0c47eac50d1e14e835e2d10c72bd539e87eeb1371f26042a70b3cb85b/reproducibility-cwnuzxia/rounds/0002/worker/validation.json",
+    "sha256": "5addb1642587ba7f44579c2c598544ebcadc7932f10e90d67834dc25892b4ca2"
+  },
+  "validation_status": "accepted",
+  "worker_request_id": "plan-ac36a6ef2cc14901a5b44f0b9061ff90:worker:0002"
+}

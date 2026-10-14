@@ -3,6 +3,7 @@
 Run: python -m unittest discover -s tests -p test_baseline_multi_repo_agent.py -v
 The subprocess test uses a local CLI stub, never Codex or external services.
 """
+from typing import Any
 from copy import deepcopy
 import json
 import re
@@ -37,16 +38,16 @@ class MultiRepoAgentTests(unittest.TestCase):
             run.assert_called_once()
         return result, calls[0]
 
-    def common(self):
+    def common(self) -> dict[str, Any]:
         return dict(runtime_context=self.f.runtime(), workspace=self.f.workspace,
                     run_dir=self.f.root / "logs", timeout_s=7)
 
-    def baseline(self):
+    def baseline(self) -> dict[str, Any]:
         fixed, context, build, history = self.f.inputs()
         return dict(stage_input=fixed, reproduction_context=context,
                     env_build_result=build, history_context=history, **self.common())
 
-    def worker(self, action="reproduce_sequence", seq="s", **updates):
+    def worker(self, action="reproduce_sequence", seq="s", **updates) -> dict[str, Any]:
         request = self.f.request(seq)
         request["action"] = action
         if action.endswith("milestone"):
@@ -55,7 +56,7 @@ class MultiRepoAgentTests(unittest.TestCase):
         options.update(updates)
         return options
 
-    def unbound_runtime(self, repos):
+    def unbound_runtime(self, repos) -> dict[str, Any]:
         return dict(snapshot_root=repos[0]["snapshot_ref"], repository_runtime=[dict(
             repository=deepcopy(repo), workspace_id=None, workspace_root=None,
             snapshot_root=repo["snapshot_ref"]) for repo in repos])
@@ -100,7 +101,7 @@ class MultiRepoAgentTests(unittest.TestCase):
     def test_inspection_binds_full_scope_and_only_its_readonly_snapshot(self):
         raw = deepcopy(self.f.inspection["inspections"][1]["result"])
         request = dict(input_id=raw["input_id"], scope=raw["scope"], id_namespace="inspect")
-        options = dict(request=request, runtime_context=self.unbound_runtime([self.f.repos[1]]),
+        options: dict[str, Any] = dict(request=request, runtime_context=self.unbound_runtime([self.f.repos[1]]),
                        workspace=self.readonly, run_dir=self.f.root / "logs", timeout_s=7)
         result, call = self.invoke(agent.inspect_environment, raw, **options)
         self.assertEqual(result.scope.repo_id, "b")
@@ -124,6 +125,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(access["repository_bindings"], [{"repository": repo} for repo in self.f.repos])
         self.assertEqual(access["selected_repositories"], [self.f.repos[1]])
         self.assertEqual(access["writable_roots"], [str(self.f.workspace / "repos/b")])
+        assert result.input_state_ref is not None
+        assert result.environment is not None
         self.assertEqual(result.input_state_ref.repo_id, "b")
         self.assertEqual(result.environment.environment_ref, "repos/b/.venv")
         self.assertEqual(call["reasoning_effort"], "xhigh")
@@ -237,6 +240,7 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.f.retain(self.f.attempt(after=self.f.state("second", git_changes={"b": dict(head_commit_sha="e" * 40)})))
         result, call = self.invoke(agent.reproduce_sequence, self.f.attempt(), **self.worker(read_document=self.f.reader))
         self.assertEqual(result.attempt_index, 3)
+        assert result.input_state_ref is not None
         self.assertEqual(result.input_state_ref.state_id, "second")
         history = section(call["prompt"], "BaselineReproductionHistoryContext")
         self.assertEqual([item["attempt_index"] for item in history["history"]], [1])
@@ -315,9 +319,66 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(result.action, "stop")
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "high")
-        access = section(call["prompt"], "adapter_execution_context")
+        access = section(call["prompt"], "router_execution_context")
         self.assertEqual(access["writable_roots"], [])
         self.assertEqual(len(access["repository_bindings"]), 3)
+        self.assertNotIn("authorizations", section(call["prompt"], "routing_request"))
+        self.assertNotIn("### adapter_execution_context\n", call["prompt"])
+        self.assertNotIn("### runtime_context\n", call["prompt"])
+
+    def routing_worker_case(self):
+        ref = self.f.save(self.f.history)
+        request = dict(request_id="route-worker", history_context_ref=ref,
+            allowed_actions=["reproduce_milestone", "stop"],
+            authorizations=dict(scope="stage_dispatched_workers", workspace_id="ws",
+                sequence_ids=["t"], sequence_repository_bindings=[deepcopy(self.f.bindings[1])],
+                sandbox="workspace-write", shared_writable_paths=[]))
+        raw = dict(schema_version="0.3", stage_input_id="stage-input", reproduction_id="reproduction",
+            request_id=request["request_id"], context_ref=self.f.fixed["context_ref"], history_context_ref=ref,
+            action="reproduce_milestone", sequence_ids=["t"], milestone_refs=[dict(sequence_id="t", milestone_id="m")],
+            work_ids=[], instructions=["Execute the fixed preparation node in repo a; retain repo b's gaps."],
+            expected_progress="Retain preparation evidence for t/m.", reason="Independent preparation can proceed.",
+            stop_reason=None)
+        options = self.baseline()
+        options["runtime_context"]["stage_workspace_access"] = dict(
+            read_repo_ids=[repo["repo_id"] for repo in self.f.repos], write_repo_ids=[],
+            whole_workspace_capture_allowed=False)
+        return request, raw, options
+
+    def test_readonly_router_can_propose_independent_preparation_with_local_repo_gap(self):
+        (self.f.workspace / "repos/b").rmdir()
+        self.f.build["builds"][1]["result"]["environment"] = None
+        self.f.history["resume"]["repository_resumes"][1].update(
+            environment=None, pending_checks=["Repo b unavailable; sequence s cannot run."])
+        request, raw, options = self.routing_worker_case()
+        result, call = self.invoke(agent.route_baseline_reproduction, raw, **options, request=request)
+        self.assertEqual(result.sequence_ids, ["t"])
+        self.assertEqual(call["sandbox"], "read-only")
+        self.assertEqual(section(call["prompt"], "router_execution_context")["writable_roots"], [])
+        runtime = section(call["prompt"], "router_runtime_context")
+        self.assertEqual(runtime["stage_workspace_access"]["write_repo_ids"], [])
+        self.assertFalse(runtime["repository_runtime"][1]["repository_available"])
+        self.assertEqual(section(call["prompt"], "routing_request")["authorizations"], request["authorizations"])
+        resume = section(call["prompt"], "BaselineReproductionHistoryContext")["resume"]
+        self.assertEqual(resume["repository_resumes"][1]["pending_checks"],
+                         ["Repo b unavailable; sequence s cannot run."])
+        # Actual worker still receives only the selected repo's writable root.
+        candidate = self.f.attempt("t")
+        candidate["repository_states"][1].update(environment=None, capture_gaps=["Repo b unavailable"])
+        _, worker_call = self.invoke(agent.reproduce_milestone, candidate,
+                                    **self.worker(action="reproduce_milestone", seq="t"))
+        self.assertEqual(worker_call["sandbox"], "workspace-write")
+        self.assertEqual(section(worker_call["prompt"], "adapter_execution_context")["writable_roots"],
+                         [str(self.f.workspace / "repos/a")])
+
+    def test_worker_authorization_does_not_bypass_budget_or_loop_gates(self):
+        for dispatch, loop in (("exhausted", "stop"), ("unconfirmed", "reconcile"), ("available", "stop")):
+            with self.subTest(dispatch=dispatch, loop=loop):
+                self.f.history["budget"]["dispatch_status"] = dispatch
+                self.f.history["loop"]["decision"] = loop
+                request, raw, options = self.routing_worker_case()
+                with self.assertRaisesRegex(ValueError, "worker dispatch is not allowed"):
+                    self.invoke(agent.route_baseline_reproduction, raw, **options, request=request)
 
     def test_finaliser_preserves_stage_initial_and_terminal_states_after_multiple_rounds(self):
         records = [self.f.retain(self.f.attempt(after=self.f.state("first")))]
@@ -325,9 +386,13 @@ class MultiRepoAgentTests(unittest.TestCase):
         raw, options = self.final_call(records)
         result, call = self.invoke(agent.finalise_baseline_reproduction, raw, **options,
             read_document=self.f.reader, workspaces={"ws": model("workspace_ref", self.f.ws)})
+        assert result.input_state_ref is not None
         self.assertEqual(result.input_state_ref.state_id, "initial")
+        assert result.output_state_ref is not None
         self.assertEqual(result.output_state_ref.state_id, "terminal")
-        self.assertEqual({row.input_state_ref.workspace_state_ref.state_id for row in result.repository_states}, {"initial"})
+        for row in result.repository_states:
+            assert row.input_state_ref is not None
+            self.assertEqual(row.input_state_ref.workspace_state_ref.state_id, "initial")
         self.assertEqual(len(section(call["prompt"], "complete_attempt_index")), 2)
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "xhigh")

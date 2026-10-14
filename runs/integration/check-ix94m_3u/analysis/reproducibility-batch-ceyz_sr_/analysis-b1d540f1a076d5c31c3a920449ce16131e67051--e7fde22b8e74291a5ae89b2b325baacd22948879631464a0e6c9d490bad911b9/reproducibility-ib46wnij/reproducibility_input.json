@@ -1,0 +1,38 @@
+{
+  "analysis_instructions": [],
+  "budget_profile": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/planning_budget.json",
+    "sha256": "a84bc3c7a906a3a21bc4a498efc96a32d31e27de89e7cfc4e6a1f00e022c7348"
+  },
+  "commit_sha": "93f1c2ae4bb00fa333dd82c23d7d1abec7dd4fc5",
+  "execution_constraints": {
+    "allow_live_service_at_runtime": false,
+    "allow_login_at_runtime": false,
+    "require_code_only": true,
+    "require_cpu_only": true
+  },
+  "input_id": "analysis-b1d540f1a076d5c31c3a920449ce16131e67051e2f1bcd9dc4c91b2c0842f338",
+  "schema_version": "0.1",
+  "scope": {
+    "dataset_ids": [
+      "data_1"
+    ],
+    "description": "在 MPS 混合整数问题上运行 FJ 启发式，考察是否找到可行解及首次找到解的时间。",
+    "paper_ids": [
+      "paper_1"
+    ],
+    "scope_id": "quality-suitability-batch-ar1g92_3-0004",
+    "workflow_id": "workflow_1"
+  },
+  "selected_source_sequence_ids": [
+    "seq_1"
+  ],
+  "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0002/snapshot/SINTEF-feasibilityjump-93f1c2a",
+  "source_id": "github:550769665",
+  "upstream_triage": {
+    "decision": "review",
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/triage/quality-suitability-batch-ar1g92_3/job-0004/quality-suitability-mf952g3f/triage_report.json",
+    "report_id": "triage-a96cb46ca56946998d966062c9debed0",
+    "sha256": "1045861bba47d80a272a4e70e3c594d65060c96ba7b310e157c2c84a6eaeb174"
+  }
+}

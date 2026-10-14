@@ -1,0 +1,299 @@
+[
+  {
+    "id_namespace": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0001/worker/request.json",
+      "sha256": "0e21dbd6a1d6b3c01f402584afe0f46990beeedafa2a73b9d68cc3c2fb8d6761"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0001/worker/output.json",
+      "sha256": "59824cc9b55dc035522d3319290715c261b6cc297fd20fbfc7115c2d9319b233"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+      "plan_id": "plan-36230752da5349578d1a8db434ecb8bc",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "以固定上游 seq_1 形成一条完整候选：新增材料/环境/预算预检，把原 m2 拆成状态接口修复与全量运行，并在最终代码上加入时限及状态核验；原 m3 只读取经审计的配对记录。最终交付保留修复代码、240×2 记录、分析代码、离线报告与 Figure 5/6 图。数据版本、Xpress 离线许可、资源、FJ 对照、论文原始图表和评分隔离仍为 open issue；上游整体 reject 和许可 review 均未改写。无固定草稿、局部候选或历史修订可吸收。",
+    "validation_issues": [
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_dependency",
+          "path": "plan.issue_resolutions[3]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[3]: Blocked step must depend on its resolution steps."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "issue_closure_timing",
+          "path": "plan.issue_resolutions[3]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[3]: Closure conditions must be checked before the blocked milestone starts."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0001/worker/validation.json",
+      "sha256": "7d9d0b9b62dc4352ae35e8ec358b3ece3bb7797c43ce799ebd801776218439ee"
+    },
+    "validation_status": "rejected",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001"
+  },
+  {
+    "id_namespace": "plan-36230752da5349578d1a8db434ecb8bc:worker:0002:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0002/worker/request.json",
+      "sha256": "75e748e0a59fb132872f3f82bd4f8d3a00ba335b4063b8171196941e649d6ae8"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0002/worker/output.json",
+      "sha256": "49894156b1939f733538521f82a744ca202db7670a5176e652a8e15fdc01ea09"
+    },
+    "revision_of_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001",
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+      "plan_id": "plan-36230752da5349578d1a8db434ecb8bc",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "以 worker:0001 的完整候选为底稿，保留合法 ID、240 实例、双方 600 秒、基线修复、状态接口、配对记录和离线 Figure 5/6。针对该版被拒的四项诊断，本版从 i3 的解阻步骤及关闭条件中移出下游报告 m3/c9，另以新 issue i12 承接 CDN 缺陷；m2b 已依赖 m0、m1v，并在启动前检查 c1、c5。Xpress 实验与可选评分许可改为 setup 预置且经隔离网络核验，未具备时 m1/m2a 可进行静态及合成检查，m1v/m2b 保持受阻。数据、许可、资源、FJ、原图表、评分与隔离仍为 open；旧版 rejected、上游 reject 和 license review 均未改写。",
+    "validation_issues": [
+      {
+        "blocks_planning": false,
+        "details": {
+          "code": "repair_action",
+          "path": "plan.issue_resolutions[12]",
+          "scope": "local",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.issue_resolutions[12]: A repair issue needs a repair-kind resolving milestone."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0002/worker/validation.json",
+      "sha256": "6c966b900e237f4a8a7d86921d714f55ccb1f1c0ac4ddfe7c399064be3e33e7b"
+    },
+    "validation_status": "rejected",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0002"
+  },
+  {
+    "id_namespace": "plan-36230752da5349578d1a8db434ecb8bc:worker:0003:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0003/worker/request.json",
+      "sha256": "fde401f659bd5bbeb130cbc56c25ef4c2e90d7ec6bc072a7b187bce7807ec072"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0003/worker/output.json",
+      "sha256": "486a961991b7b910facaeaef72265e183841b4f120c5372924b464159f4ef67e"
+    },
+    "revision_of_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0002",
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+      "plan_id": "plan-36230752da5349578d1a8db434ecb8bc",
+      "result_type": "sequence",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [
+        {
+          "report_id": "triage-4c154597d582405f893ff7621bdcb346",
+          "sequence_id": "seq_1"
+        }
+      ],
+      "writable_objects": []
+    },
+    "summary": "以同范围 worker:0002 完整候选为修订底稿，保留其合法 ID、240 实例、双方 600 秒、基线修复、状态接口、配对记录和离线 Figure 5/6。针对该版唯一的 repair_action 诊断，将 m3 明确为 repair，增加含 CDN 的原始报告源码 a1 输入，并规定产出新离线代码 a13 与报告 a14 后由 c9 断网验收；i12 仍 open。m2b 的解阻依赖及启动前 c0/c1/c2/c3/c5/c6 检查保持不变。数据、许可、资源、FJ、原图表、评分及隔离义务仍 open；worker:0002 的 rejected、上游 reject 和 license review 均未改写。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0003/worker/validation.json",
+      "sha256": "9c96cd8160add49b06d8b0eb26ce9eb171f5a4b8334bfb8cc18a8ed2ad1d5514"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0003"
+  },
+  {
+    "id_namespace": "plan-36230752da5349578d1a8db434ecb8bc:worker:0004:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0004/worker/request.json",
+      "sha256": "83c73ce721679d33e30c2b095ff1bbd985f1cc269ea47347570d4ffcc913e97c"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0004/worker/output.json",
+      "sha256": "bb1e1a19f6e6f3ebb7499e9a79e1d070e05acb71d82b61eb57e5c28e5c6d0175"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": null,
+      "base_sequence_ids": [],
+      "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+      "plan_id": "plan-36230752da5349578d1a8db434ecb8bc",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "归并 worker:0003 的完整六步骤序列；唯一固定目标由单序列 all 组承接，最终代码、240×2 原始记录和 Figure 5/6 依同序列产物链传递。修订了已确认报告缺陷的 issue 动作，保留图表口径待核准项。license_gate、verifier_building 和 task_packaging 的三个 workflow followup 分别由 open issues i2/i3、i10、i11 承接；其余数据、FJ、资源及真实记录问题亦保持 open。上游 reject、约 60 秒覆写和结构化状态缺失未被改写。尚缺 Figure 5 与均值的必要统计口径，全局静态覆盖为 unknown；未执行任何修复或实验。",
+    "validation_issues": [
+      {
+        "blocks_planning": true,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_license' conflicts with a fixed constraint."
+      },
+      {
+        "blocks_planning": true,
+        "details": {
+          "code": "execution_constraint",
+          "path": "plan.protocols[0]",
+          "scope": "analysis",
+          "validator": "reproducibility-semantics-v1"
+        },
+        "message": "plan.protocols[0]: Requirement 'exec_xpress_grading' conflicts with a fixed constraint."
+      }
+    ],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0004/worker/validation.json",
+      "sha256": "8afb3eb7bdfafdf7148b0e60ddb5ecba2e8d5d1e45cf4efba64a661322121b81"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0004"
+  },
+  {
+    "id_namespace": "plan-36230752da5349578d1a8db434ecb8bc:worker:0005:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0005/worker/request.json",
+      "sha256": "6a34756f5d7a6e39e0f6a45e73ed542a9d7f9b7deb0d9ed2fafaed6fa2f9d75f"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0005/worker/output.json",
+      "sha256": "8659683ef0833d8baab8f54d7399fe5d2df0d2ca09ea16a0b22b326e8e18f4a6"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0004/worker/reproduction_plan.json",
+        "sha256": "4e6cd1fddf67b7dab303fb5c5fd49b1d0e6bd876042efde5aece4791ef4e1de6"
+      },
+      "base_sequence_ids": [],
+      "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+      "plan_id": "plan-36230752da5349578d1a8db434ecb8bc",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": [
+        {
+          "object_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:p",
+          "object_kind": "protocol",
+          "sequence_id": null
+        },
+        {
+          "object_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0001:new:c1",
+          "object_kind": "criterion",
+          "sequence_id": null
+        }
+      ]
+    },
+    "summary": "以固定草稿保留 worker:0003 已归并的完整六步骤序列及单序列 all 组；本轮无选中的新局部候选。针对 feedback-0009/0010，实验许可在 setup 预置并经正式用途及隔离网络核验，实验期仅允许本地 XPRSinit，未通过时阻断 m1v/m2b；评分期求解器测试另核准，否则使用静态及合成 hard 检查。全部 open issues、上游 reject、240 实例与双方 600 秒目标保留。Figure 5 分母、零 TO 和约 3% 均值口径仍待来源材料确认，coverage 为 unknown；未执行修复或实验。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0005/worker/validation.json",
+      "sha256": "19b02e528d8f49585571f0ac976267721272e4654b7f64b4547e325fd68b3965"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0005"
+  },
+  {
+    "id_namespace": "plan-36230752da5349578d1a8db434ecb8bc:worker:0006:new",
+    "request_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0006/worker/request.json",
+      "sha256": "8aa63533066557c63506477ecc7b09c086185bf6424b4fdff0eb47dd6d8a4fdd"
+    },
+    "result_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0006/worker/output.json",
+      "sha256": "99e63e86095325d959a5ef14ee141ffcfb54bdebce68bb7ace10ee6b8f8ad9d4"
+    },
+    "revision_of_request_id": null,
+    "scope": {
+      "base_milestone_ids": [],
+      "base_plan_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0005/worker/reproduction_plan.json",
+        "sha256": "8d7dca9817e59430bfa0dd86f675a80e68215e126785e1523826df54d520e1db"
+      },
+      "base_sequence_ids": [],
+      "input_id": "analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bff68f5ad4f35bd801976e9410d",
+      "plan_id": "plan-36230752da5349578d1a8db434ecb8bc",
+      "result_type": "analysis",
+      "sequence_id": null,
+      "source_milestone_refs": [],
+      "source_sequence_refs": [],
+      "writable_objects": []
+    },
+    "summary": "沿用固定草稿的六步骤单序列及 all 组；本轮没有新选中的局部候选。Figure 5 分母、零 TO 边界和约 3% 均值口径由 m0 定点核对来源，经 c3 核准后才能供 m3、c8 使用；若来源不足，图表验收保持待定，论文命题按 c10 记录不可判定。i1、i9 及其余执行问题均保持 open。静态规划覆盖为 pass；上游 reject、许可与数据门槛、三阶段预算、CPU/code-only 和禁止运行期登录及实时服务的约束不变。未执行修复、实验或评分。",
+    "validation_issues": [],
+    "validation_ref": {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-h8d554jl/analysis/reproducibility-batch-port8p09/analysis-a3a5e4a956e45b6ffc2cc6aeaac57a1867fe1bf--28fc5123f5ef1a5cf51ae3feb0f6f869f45bc9d086d0f0accb4645137249f1d5/reproducibility-1q5gv9j3/rounds/0006/worker/validation.json",
+      "sha256": "b68f1b2953dc892eea9602276aed626ff08899ca69a0175342094812eff50858"
+    },
+    "validation_status": "accepted",
+    "worker_request_id": "plan-36230752da5349578d1a8db434ecb8bc:worker:0006"
+  }
+]

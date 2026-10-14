@@ -1,0 +1,1328 @@
+{
+  "schema_version": "0.3",
+  "input_id": "baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5",
+  "reproduction_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5",
+  "context_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+    "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+  },
+  "env_build_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/environment/workflow_env_build_result.json",
+    "sha256": "f1eebd668adbad37d97726469cc767223d704832097a2de6aa4de961b717570c"
+  },
+  "attempt_index_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+    "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+  },
+  "source_attempt_refs": [
+    {
+      "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+      "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+    }
+  ],
+  "workspace": {
+    "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+    "workspace_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d",
+    "workflow": {
+      "workflow_id": "workflow_1",
+      "definition_ref": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/handoffs/e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5/workflow.json",
+        "sha256": "cdd513c07528dea2563e4fb3f050712f0703ff5321c138bf49f428cc87efbc09"
+      },
+      "paper_ids": [
+        "paper_1"
+      ]
+    },
+    "repositories": [
+      {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      }
+    ],
+    "parent_state_ref": null
+  },
+  "input_state_ref": {
+    "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+    "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:2",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00002/workspace_state_manifest.json",
+    "manifest_sha256": "ada341b6c98d362fea0142cd0a684bebec3deec45c01548be8425a3be005f1f6"
+  },
+  "output_state_ref": {
+    "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+    "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:4",
+    "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00004/workspace_state_manifest.json",
+    "manifest_sha256": "f34a73db10618c58b80dcb42793b58caaab8d4e0c490927b84d26938a215c707"
+  },
+  "repository_states": [
+    {
+      "repository": {
+        "source_id": "github:69313892",
+        "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "snapshot_ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-od2ugc6z/0001/snapshot/osqp-osqp-1572ae0",
+        "repo_id": "source",
+        "repo_path": "repos/source",
+        "paper_ids": [
+          "paper_1"
+        ]
+      },
+      "input_state_ref": {
+        "workspace_state_ref": {
+          "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+          "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:2",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00002/workspace_state_manifest.json",
+          "manifest_sha256": "ada341b6c98d362fea0142cd0a684bebec3deec45c01548be8425a3be005f1f6"
+        },
+        "repo_id": "source"
+      },
+      "output_state_ref": {
+        "workspace_state_ref": {
+          "workspace_id": "manual-e13eaae51ad6dfc72d58d8388072024d",
+          "state_id": "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:state:4",
+          "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/states/00004/workspace_state_manifest.json",
+          "manifest_sha256": "f34a73db10618c58b80dcb42793b58caaab8d4e0c490927b84d26938a215c707"
+        },
+        "repo_id": "source"
+      },
+      "environment": null,
+      "capture_gaps": [
+        "Current repository environment is unavailable."
+      ]
+    }
+  ],
+  "execution_status": "cancelled",
+  "stop_reason": "Worker was cancelled.",
+  "execution_log_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00029-execution-index.json",
+    "sha256": "f871eaefeb6949d5b2779749d5875cd388920f8bf6eab664192d86775fb12f0c"
+  },
+  "artifacts": [],
+  "milestone_executions": [
+    {
+      "execution_id": "execution_a42a6027ef72fa5538d8da9ba62f5c50d97564dcf8754206f0d5e35af806ecee",
+      "milestone_ref": {
+        "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_doc"
+      },
+      "attempt_index": null,
+      "execution_status": "blocked",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "Final assessment is blocked: no verified execution record is available; work may have occurred in the retained worker logs."
+    },
+    {
+      "execution_id": "execution_36b180491d933707cddd6a882a8ff224f633c2f1bb1c3b7e56782bb575ac73ad",
+      "milestone_ref": {
+        "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_prep"
+      },
+      "attempt_index": null,
+      "execution_status": "blocked",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "Final assessment is blocked: no verified execution record is available; work may have occurred in the retained worker logs."
+    },
+    {
+      "execution_id": "execution_5c47672ae1d36ae64699d1515d8abb4c8cdb8d7c20fa08610173c15985d50fa9",
+      "milestone_ref": {
+        "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_paper"
+      },
+      "attempt_index": null,
+      "execution_status": "blocked",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "Final assessment is blocked: no verified execution record is available; work may have occurred in the retained worker logs."
+    },
+    {
+      "execution_id": "execution_4249e996d8bd137264a3d26e3a2d3e59089b137b2131ea4460d513308dadc2a4",
+      "milestone_ref": {
+        "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_val"
+      },
+      "attempt_index": null,
+      "execution_status": "blocked",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "Final assessment is blocked: no verified execution record is available; work may have occurred in the retained worker logs."
+    },
+    {
+      "execution_id": "execution_68ce2774605aa5529a03383a520167ce7dae5385404f7f414387cd707c2ccc71",
+      "milestone_ref": {
+        "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_integrate"
+      },
+      "attempt_index": null,
+      "execution_status": "blocked",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "Final assessment is blocked: no verified execution record is available; work may have occurred in the retained worker logs."
+    },
+    {
+      "execution_id": "execution_8a21357555fcb70c0b72eaf92361eabccafa312b4d6e182341b8b59fcfa3bcb0",
+      "milestone_ref": {
+        "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "milestone_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:m_verify"
+      },
+      "attempt_index": null,
+      "execution_status": "blocked",
+      "repository_ids": [
+        "source"
+      ],
+      "input_state_ref": null,
+      "output_state_ref": null,
+      "input_artifact_instance_ids": [],
+      "output_artifact_instance_ids": [],
+      "evaluation_ids": [],
+      "execution_log_ref": null,
+      "reused_from": [],
+      "summary": "Final assessment is blocked: no verified execution record is available; work may have occurred in the retained worker logs."
+    }
+  ],
+  "criterion_evaluations": [],
+  "sequences": [
+    {
+      "sequence_id": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+      "selected_execution_ids": [
+        "execution_a42a6027ef72fa5538d8da9ba62f5c50d97564dcf8754206f0d5e35af806ecee",
+        "execution_36b180491d933707cddd6a882a8ff224f633c2f1bb1c3b7e56782bb575ac73ad",
+        "execution_5c47672ae1d36ae64699d1515d8abb4c8cdb8d7c20fa08610173c15985d50fa9",
+        "execution_4249e996d8bd137264a3d26e3a2d3e59089b137b2131ea4460d513308dadc2a4",
+        "execution_68ce2774605aa5529a03383a520167ce7dae5385404f7f414387cd707c2ccc71",
+        "execution_8a21357555fcb70c0b72eaf92361eabccafa312b4d6e182341b8b59fcfa3bcb0"
+      ],
+      "reference_artifact_instance_ids": [],
+      "reference_criteria_refs": [
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_form",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_doc",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_pkg",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_tool",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_deps",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_license",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_paper_source",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_method",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_validator",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_iface",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_status",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_values",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_spy",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_cal",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_budget",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_repeat",
+        "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:c_chain"
+      ],
+      "evaluation_ids": [],
+      "reproduction": {
+        "status": "unknown",
+        "scope": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "reason": "Final acceptance and cross-record applicability were not established by finalisation. Worker was cancelled.",
+        "evidence": [],
+        "unmet_requirements": [
+          "Final acceptance and cross-record applicability were not established by finalisation. Worker was cancelled."
+        ]
+      },
+      "completion": {
+        "status": "unknown",
+        "scope": "plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s",
+        "reason": "Final acceptance and cross-record applicability were not established by finalisation. Worker was cancelled.",
+        "evidence": [],
+        "unmet_requirements": [
+          "Final acceptance and cross-record applicability were not established by finalisation. Worker was cancelled."
+        ]
+      }
+    }
+  ],
+  "checkers": [],
+  "changes": [],
+  "issues": [
+    {
+      "issue_id": "issue_2618261019ec33022509d7f9f53f569ef5a4e4bfc7a6b0238a293454e393f38a",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_64bc9e1a5619d6d68d029b6d0dbb7b613254b7026ebd27347784f91625df3cd0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_e5eaf667f561f70f4b44cf39f52bdb76e8ebc7f25d7cefbde0d352e529a66a77",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_2aa06919949de257d1fce616b478972c35f5f7ba0e1a8114f2267b5120122ad1",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/3"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_e2a233e571c933b2585c4af43bab270c91e2f6d7e42733fdc8ce49312b9620d5",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/4"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_1f3e9452e78044d20fb8956b47ce61ac67d7a6a6f0901a310865efdaf1acb2a0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/5"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_25cf3229dd5c9dc4858752ecf24da56af1a68d496fe3643ed919571715aca2a5",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/6"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_672c3c3c17e52c64e7707fede659918e176ad6cbbf9626de38547ec12e83d7e4",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/7"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_a255e853ccc62b9961052d770cd12be195235f85d1c594563eb1839f154b2bc4",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/8"
+        }
+      ],
+      "status": "unknown",
+      "description": "open",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_c52483a041853111d24f566f92577f8671c5da0752aae25e7ae866510066ba4b",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/deferred_items/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "Stage ended with blocked; retained planning gaps: Planning coverage is unknown: 已建立唯一必需序列组，原固定 QP 的校验器、真实集成、四类输出及保护侧核验形成同序列依赖；许可、依赖、隔离、评分、阈值、资源和重复性均有开放责任及验收路径。paper_1 的正式版全文仍为 needs_resolution，方法逐式与输出语义缺少可信双边来源，不能宣布该来源目标的规划判断完整。上游 review 和文档—实现 fail 均保留。 paper_1／t_method：取得并绑定可读取的完整 Version of record 正文、内容摘要和版本证据；据此确定当前 ADMM 公式、停止条件及 status/x/y/目标值语义与固定代码的逐项关系，冲突时明确后续规划处置。 The current analysis has not passed global planning completion checks. feedback-0001: Upstream paper material 'paper_1' has status='needs_resolution'; see its preserved error/pending_checks.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_2152dee030910186ca00ea044bfe86f33530c58eb3a77d1697d72ea8477d575a",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/deferred_items/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "Upstream paper material 'paper_1' has status='needs_resolution'; see its preserved error/pending_checks.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_17bf09b3d86ca3071af2ac8673ed3c7dd2ce9c607a4ac575a7417881a5647250",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/planning_pending_checks/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "paper_1／t_method：取得并绑定可读取的完整 Version of record 正文、内容摘要和版本证据；据此确定当前 ADMM 公式、停止条件及 status/x/y/目标值语义与固定代码的逐项关系，冲突时明确后续规划处置。",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_8693dfd7f033ae21b0b4cb470d521fb1512d15d1f34ed7f2c009b1c0646c5c63",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": "/repository_states/0/capture_gaps/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "Current repository environment is unavailable.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_611fb64762aea4d9a6413c8ceda8a29eefcf509cc92a22f83e43e013a91e0625",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": "/stop_reason"
+        }
+      ],
+      "status": "unknown",
+      "description": "Worker was cancelled.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_2eb82c3be117f38a61cd86028cd04beccd2bad9df68625f997ea016253ff8a34",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/0/diagnostics/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "{\"chain\": [{\"type\": \"CodexRunError\", \"message\": \"Final response failed output_validator [kind=invalid_output; logs=/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/agent/codex-qh2a99wj]\", \"kind\": \"invalid_output\", \"attempt_dir\": \"/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/agent/codex-qh2a99wj\"}, {\"type\": \"FileNotFoundError\", \"message\": \"[Errno 2] No such file or directory: 'baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1:input'\"}]}",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_0d63d85dd6bb7f15ba59a1c0cb96284e7bc6517d12a6c9f50dedb9802c6aaf46",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/0/diagnostics/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "document.hash at /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/docs/solver/index.rst: Actual bytes disagree with the fixed SHA-256.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_e8dccc3552fb5b1c6f8927bc1d43c9d75a36d02a9484724092d1aca736d06c88",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/0/diagnostics/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "Captured artifact differs from the declared content hash.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_24bad3c3974c342e0cbe97ba1594c085c5fe705fe0282e0af34a0ecabefd3675",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "The fixed snapshot's documentation uses previous-iteration tilde z in the projection, contrary to the inspected update order.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_f8173ea90cae8fd4a209a6e443897e97a5bbf3e8e04f815e958859f68e771f3c",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "Verified complete Version of record text and line-by-line paper-to-code comparison remain unavailable.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_4dcdedc24a226ec181ea96e9a134ed8d1edeb04268edb8f28b9a8a6966e701df",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/2"
+        }
+      ],
+      "status": "unknown",
+      "description": "Target toolchain and QDLDL, with conditional Catch2, still lack accepted version, digest and offline-build evidence.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_7bb88db3ce5f6f57e183ad6750ba639d32d2671a773b96962ef6a4302baaf907",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/3"
+        }
+      ],
+      "status": "unknown",
+      "description": "Task-identity isolation from the published answers and protected grader is untested.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_69c5ff190cefabdca8a144550a56e8fd19dd615174acf9da920c512104f14bb6",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/4"
+        }
+      ],
+      "status": "unknown",
+      "description": "The fixed record has no applicable license_gate conclusion for the required material versions and uses.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_8a4d60c73447a69fa52b8c02465feea972d7978ac5239c0b1b2e6a380420d76b",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/5"
+        }
+      ],
+      "status": "unknown",
+      "description": "No protected spy, controlled injection or hidden grading execution establishes the integration call path.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_262ae62f96ed81b7b18feee155a75aa2da6f98e349d1870a07c998019fcd83c3",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/6"
+        }
+      ],
+      "status": "unknown",
+      "description": "Target-CPU numerical thresholds have not been publicly calibrated and frozen.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_f88070375a9431062d8470ae0c7f4ea77d38d36fd342f9a2e71f7d92358f36b6",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/7"
+        }
+      ],
+      "status": "unknown",
+      "description": "Complete setup, experiment and grading resource measurements are absent.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_5e459708b202d5922681e910a4cb1f4be8891d47669dce1a5f2bdf0966a02753",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/8"
+        }
+      ],
+      "status": "unknown",
+      "description": "The three planned complete grading repetitions were not performed.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_a4a1337d314192f4e791edc7f05fadc6edde28c6ae2fdc067ce22c1bbff5266c",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/9"
+        }
+      ],
+      "status": "unknown",
+      "description": "The required source repository has no retained verified environment build result or current environment manifest.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_33f084f7c9979f5d7985702a6cb22bfdcb1b17f261fda76a5d878d3d4def5263",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "Worker report requires verification: Worker repair_milestone ended; saved all available candidate bytes, captures and diagnostics.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_0e04cf59dfc22820b194723a9ce746e7030febc2891e3fac4c7899cffd9f4f08",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/1/diagnostics/0"
+        }
+      ],
+      "status": "unknown",
+      "description": "{\"chain\": [{\"type\": \"CodexRunCancelled\", \"message\": \"Codex run cancelled by caller\"}]}",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    },
+    {
+      "issue_id": "issue_c33c8f0fac2084813f3c1e2a6c7f7c97ba66388396777d40e578c4906f210358",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/1"
+        }
+      ],
+      "status": "unknown",
+      "description": "Worker ended without a parseable report: Worker repair_sequence ended; saved all available candidate bytes, captures and diagnostics.",
+      "evaluation_ids": [],
+      "disposition": "Closure was not established during finalisation; the complete source record is retained.",
+      "evidence": []
+    }
+  ],
+  "provenance": [
+    {
+      "result_pointer": "/milestone_executions/0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/sequences/0/milestones/0"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/milestone_executions/1",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/sequences/0/milestones/1"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/milestone_executions/2",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/sequences/0/milestones/2"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/milestone_executions/3",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/sequences/0/milestones/3"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/milestone_executions/4",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/sequences/0/milestones/4"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/milestone_executions/5",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/sequences/0/milestones/5"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Copied verified source with deterministic local IDs, or retained an explicit stage evidence gap."
+    },
+    {
+      "result_pointer": "/sequences/0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/sequences/0"
+        },
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": ""
+        }
+      ],
+      "transformation": "Conservative terminal assessment; original scope and verified observations are unchanged."
+    },
+    {
+      "result_pointer": "/issues/0",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/1",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/2",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/3",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/3"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/4",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/4"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/5",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/5"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/6",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/6"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/7",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/7"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/8",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/issues/8"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/9",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/deferred_items/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/10",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/deferred_items/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/11",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/context.json",
+            "sha256": "595d1324892184e2448bc0c615befed8b95bca0904c1dba3374b855db20524f5"
+          },
+          "pointer": "/planning_pending_checks/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/12",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": "/repository_states/0/capture_gaps/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/13",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00030-terminal.json",
+            "sha256": "f04eca2aee3189d84a81f0e3e16d04c08e1532a9013916eb3f5ac1e8d67f4f13"
+          },
+          "pointer": "/stop_reason"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/14",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/0/diagnostics/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/15",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/0/diagnostics/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/16",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/0/diagnostics/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/17",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/18",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/19",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/2"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/20",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/3"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/21",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/4"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/22",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/5"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/23",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/6"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/24",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/7"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/25",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/8"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/26",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/attempts/0001/assembled/assembled_result.json",
+            "sha256": "ab8762288da3f23099bc4fa2994dce16820a4089e95a1d860b446168764041fc"
+          },
+          "pointer": "/issues/9"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/27",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/28",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/1/diagnostics/0"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    },
+    {
+      "result_pointer": "/issues/29",
+      "sources": [
+        {
+          "document_ref": {
+            "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/registry/history/05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48.json",
+            "sha256": "05d5a172eb5a16aaeb54a18b9fafc6a3570106af1a9d21f83c650ce8c54ffd48"
+          },
+          "pointer": "/1"
+        }
+      ],
+      "transformation": "Retained source obligation without inferring closure."
+    }
+  ],
+  "plan_completion": null,
+  "summary": "Deterministic fallback: verified facts retained; final acceptance remains unknown. Worker was cancelled."
+}

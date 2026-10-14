@@ -1,0 +1,336 @@
+"""Offline integration of real grants/locks, adapters, collectors and state records.
+
+Only VM transport is substituted. Any local commands below run on synthetic test
+repositories. These tests do not assert real Docker mount/network enforcement.
+"""
+from contextlib import contextmanager
+from copy import deepcopy
+from dataclasses import replace
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import threading
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+from pydantic import BaseModel
+
+from workflow_workspace_fixtures import WorkflowFixture, model
+from src.agents import env_building_and_baseline_reproduction as agent
+from src.config.config_loader import load_baseline_reproduction_config, baseline_runtime_snapshot
+from src.config.sandbox_options import BaselineSandboxOptions
+from src.contracts.models.workspace import WorkspaceRef
+from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.runtime.codex_runner import CodexRunControl, CodexRunCancelled
+from src.sandbox.resources import SbxPathMapping
+from src.sandbox.runner import SandboxSession, SandboxCommandResult, SandboxCleanupError, SbxOptions
+from src.sandbox import workspace as files
+from src.stages.env_building_and_baseline_reproduction import sandbox_execution as sx, workspace_state
+from src.stages.env_building_and_baseline_reproduction.stage_records import (
+    workspace_session, workspace_exclusive, repository_access, LockUsageError,
+)
+
+
+class FixtureSession(SandboxSession):
+    def __init__(self, spec, directory, options):
+        self.spec, self.state_dir, self.options = spec, directory, options
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+        self.name = "fixture-" + directory.name
+        self.stopped = not options.workflow_lifetime
+        self.idle = True
+        self.stop_count = 0
+        self.fail_stop = False
+        self.calls = []
+
+    @property
+    def quiescent(self):
+        return self.idle or self.stopped
+
+    def stop(self):
+        if self.fail_stop:
+            raise SandboxCleanupError("fixture stop unconfirmed", name=self.name, state_dir=self.state_dir)
+        self.stop_count += 1
+        self.stopped = True
+        self.idle = True
+
+    def run(self, argv, *, cwd, timeout_s, stdin=None, cancel_check=None, check=False, **kwargs):
+        if cancel_check:
+            cancel_check()
+        self.stopped = False
+        self.idle = False
+        self.calls.append(tuple(argv))
+        assert self.options.paths.wsl_distribution is None, "Only native paths in synthetic local commands"
+        # This fixture must never be used against an external/user repository.
+        result = subprocess.run(argv, cwd=cwd, input=stdin, capture_output=True, timeout=timeout_s)
+        operation = self.state_dir / "operations" / uuid4().hex
+        operation.mkdir(parents=True)
+        stdout, stderr, record = operation / "stdout.bin", operation / "stderr.bin", operation / "command.json"
+        stdout.write_bytes(result.stdout)
+        stderr.write_bytes(result.stderr)
+        record.write_text("{}")
+        self.idle = self.options.workflow_lifetime
+        return SandboxCommandResult(sandbox_name=self.name, argv=tuple(argv), guest_cwd=str(cwd),
+            returncode=result.returncode, elapsed_s=0, stdout_path=stdout, stderr_path=stderr, record_path=record)
+
+
+class WiringTests(unittest.TestCase):
+    def setUp(self):
+        self.f = WorkflowFixture(self, count=2)
+        self.ws = WorkspaceRef.model_validate(self.f.ws)
+        self.manager = sx.WorkflowSandbox(self.ws, directory=self.f.root / "run" / "sandbox",
+            snapshots={r["repo_id"]: Path(r["snapshot_ref"]) for r in self.f.repos},
+            options=BaselineSandboxOptions(sbx_bin="sbx"), read_document=self.f.reader)
+        self.sessions = []
+        self.reused = []
+        self.fail_close = False
+        self.enterContext(patch.object(sx, "sandbox_session", self.session))
+        self.enterContext(patch.object(files, "sandbox_session", self.session))
+        self.owner = self.enterContext(workspace_session(self.ws, run_id="fixture"))
+        self.addCleanup(self.manager.close)
+
+    @contextmanager
+    def session(self, spec, *, state_dir, options=None, reuse=False):
+        execution = FixtureSession(spec, state_dir, options or SbxOptions())
+        self.sessions.append(execution)
+        self.reused.append(reuse)
+        try:
+            yield execution
+        finally:
+            execution.fail_stop = self.fail_close
+            execution.stop()
+
+    def test_one_workflow_vm_survives_grant_changes_until_owner_closes(self):
+        with repository_access(self.owner, read_repo_ids=["b"], write_repo_ids=["a"]) as access:
+            with self.manager.borrow(access, write_repo_ids=["a"]) as first:
+                grant = {m.host_path: m.mode for m in first.spec.mounts}
+                self.assertEqual(grant[self.f.workspace / "repos/a"], "rw")
+                self.assertEqual(grant[self.f.workspace / "repos/b"], "rw")
+                self.assertNotIn(self.f.workspace, grant)
+                self.assertNotIn(self.manager.directory.parent, grant)
+                self.assertEqual(grant[Path(self.f.repos[0]["snapshot_ref"])], "ro")
+            with self.manager.borrow(access, write_repo_ids=["a"]) as repeated:
+                self.assertIs(first, repeated)
+            with self.manager.borrow(access) as readonly:
+                self.assertIs(first, readonly)
+                self.assertFalse(readonly.stopped)
+        self.assertEqual(self.reused, [False])
+        self.assertEqual(first.stop_count, 0)
+        self.manager.close()
+        self.manager.close()
+        self.assertEqual(first.stop_count, 1)
+
+    def test_snapshot_grant_cannot_expose_factory_parent(self):
+        self.manager.snapshots["a"] = self.manager.factory_root
+        with workspace_exclusive(self.owner) as access:
+            with self.assertRaisesRegex(ValueError, "factory"), self.manager.borrow(access):
+                pass
+        self.assertEqual(self.sessions, [])
+
+    def test_stale_and_insufficient_locks_never_open_vm(self):
+        with repository_access(self.owner, read_repo_ids=["a"]) as access:
+            with self.assertRaises(LockUsageError), self.manager.borrow(access, write_repo_ids=["a"]):
+                pass
+        with self.assertRaises(LockUsageError), self.manager.borrow(access):
+            pass
+        self.assertEqual(self.sessions, [])
+
+    def test_unconfirmed_job_cleanup_blocks_capture_and_later_dispatch(self):
+        with workspace_exclusive(self.owner) as access:
+            with self.assertRaises(SandboxCleanupError), self.manager.borrow(access, write_repo_ids=["a"]) as execution:
+                execution.idle = False
+            with self.assertRaises(SandboxCleanupError), self.manager.git(access, timeout_s=10):
+                self.fail("collector must not start")
+            with self.assertRaises(SandboxCleanupError), self.manager.borrow(access):
+                self.fail("new dispatch must not start")
+        self.assertEqual(len(self.sessions), 1)
+        self.assertTrue(list(self.manager.directory.glob("quarantine-*.json")))
+
+    def test_input_documents_are_hash_verified_readonly_copies(self):
+        reference = self.f.save({"description": "immutable stage input"})
+        calls = []
+        def method(**arguments):
+            calls.append(arguments)
+            return "ok"
+        with workspace_exclusive(self.owner) as access:
+            result = self.manager.call(method, access=access, runtime_context={}, request={"document": reference})
+        self.assertEqual(result, "ok")
+        row = calls[0]["runtime_context"]["sandbox_execution"]["documents"][0]
+        self.assertEqual(row["ref"], reference["ref"])
+        self.assertEqual(sha256(Path(row["guest_path"]).read_bytes()).hexdigest(), reference["sha256"])
+        self.assertNotEqual(row["ref"], row["guest_path"])
+        mounts = {m.host_path: m.mode for m in calls[0]["execution"].spec.mounts}
+        self.assertEqual(mounts[self.manager.directory / "inputs"], "ro")
+
+    def test_generated_documents_are_published_after_job_idle_and_raw_output_survives(self):
+        class Result(BaseModel):
+            manifest_ref: DocumentRef
+        repo = self.f.workspace / "repos/a"
+        path = repo / "environment.json"
+        child = repo / "command.log"
+        child.write_bytes(b"captured command evidence")
+        child_ref = dict(ref=str(child), sha256=sha256(child.read_bytes()).hexdigest())
+        raw = json.dumps(dict(packages={"fixture": "1"}, log_ref=child_ref)).encode()
+        path.write_bytes(raw)
+        candidate = Result(manifest_ref=DocumentRef(ref=str(path), sha256=sha256(raw).hexdigest()))
+        logs = self.manager.directory.parent / "call"
+        def method(**arguments):
+            execution = arguments["execution"]
+            execution.stopped = False
+            target = logs / "codex-fixture"
+            target.mkdir(parents=True)
+            (target / "result.json").write_text(candidate.model_dump_json())
+            return candidate
+        with workspace_exclusive(self.owner) as access:
+            result = self.manager.call(method, access=access, write_repo_ids=["a"], runtime_context={}, run_dir=logs)
+        self.assertTrue(self.sessions[-1].quiescent)
+        self.assertFalse(Path(result.manifest_ref.ref).is_relative_to(self.f.workspace))
+        self.assertEqual(Path(result.manifest_ref.ref).read_bytes(), raw)
+        original = json.loads((logs / "codex-fixture/agent_result.json").read_text())
+        self.assertEqual(original["manifest_ref"]["ref"], str(path))
+        path.write_text("later mutation")
+        self.assertEqual(Path(result.manifest_ref.ref).read_bytes(), raw)
+        child.write_text("later log mutation")
+        preserved = self.manager.output_copies[(child_ref["ref"], child_ref["sha256"])]
+        self.assertEqual(Path(preserved.ref).read_bytes(), b"captured command evidence")
+
+    def test_build_adapter_separates_business_root_and_command_cwd_with_wsl_paths(self):
+        self.manager.controller = SbxOptions(sbx_bin="sbx.exe", paths=SbxPathMapping(wsl_distribution="Ubuntu"),
+            workflow_lifetime=True)
+        unit = deepcopy(self.f.build["builds"][0]["result"])
+        request = {key: deepcopy(unit[key]) for key in ("input_id", "build_id", "inspection_ref", "workspace", "input_state_ref")}
+        request["id_namespace"] = "fixture-build"
+        calls = []
+        def fake_codex(**arguments):
+            calls.append(arguments)
+            host = str(self.f.workspace / "repos/a/.venv/bin/python")
+            guest = "/wsl.localhost/Ubuntu" + host
+            output = deepcopy(unit)
+            output["environment"]["runtimes"][0]["argv_prefix"] = [guest]
+            transported = arguments["output_transformer"](json.dumps(output))
+            self.assertEqual(json.loads(transported)["environment"]["runtimes"][0]["argv_prefix"], [host])
+            arguments["output_validator"](transported)
+            return self.f.root / "already-parsed.json"
+        with workspace_exclusive(self.owner) as access, patch.object(agent, "run_codex", side_effect=fake_codex):
+            self.manager.call(agent.build_environment, access=access, write_repo_ids=["a"],
+                inspection_result=model("env_inspection_result", self.f.inspection["inspections"][0]["result"]),
+                request=request, runtime_context=self.f.runtime(), workspace=self.f.workspace,
+                run_dir=self.f.root / "agent-logs", timeout_s=10)
+        call = calls[0]
+        self.assertEqual(call["workspace"], call["execution"].spec.primary_workspace)
+        self.assertEqual(call["writable_roots"], [str(self.f.workspace / "repos/a")])
+        self.assertIn("guest_path", call["prompt"])
+        self.assertNotEqual(call["workspace"], self.f.workspace)
+
+    def test_normal_venv_links_are_guest_only_and_hardlinks_still_fail(self):
+        repo = self.f.workspace / "repos/a"
+        (repo / ".venv/bin").mkdir(parents=True)
+        (repo / ".venv/bin/python").symlink_to("/usr/bin/python3")
+        with self.assertRaises(files.WorkspaceSafetyError):
+            files.audit_workspace(repo)
+        files.audit_workspace(repo, guest_symlink_roots=(".venv",))
+        with self.assertRaises((OSError, files.WorkspaceSafetyError)):
+            files.read_workspace_file(repo, ".venv/bin/python")
+        with self.assertRaises(files.WorkspaceSafetyError):
+            files.snapshot_workspace(repo, paths=(".",))
+        secret = self.f.root / "unmounted"
+        secret.write_bytes(b"private")
+        os.link(secret, repo / ".venv/linked")
+        with self.assertRaises(files.WorkspaceSafetyError):
+            files.audit_workspace(repo, guest_symlink_roots=(".venv",))
+
+    def test_git_capture_retains_binary_diff_bundle_and_ignored_files(self):
+        for row in self.f.repos:
+            repo = self.f.workspace / row["repo_path"]
+            def git(*args):
+                return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+            git("init", "-q")
+            git("config", "user.email", "fixture@example.invalid")
+            git("config", "user.name", "Fixture")
+            (repo / "file.bin").write_bytes(b"\x00original")
+            (repo / ".gitignore").write_text(".venv/\nignored.txt\n")
+            git("add", ".")
+            git("commit", "-qm", "fixture")
+            (repo / "file.bin").write_bytes(b"\x00changed")
+            (repo / "ignored.txt").write_text("retained")
+            (repo / ".venv/bin").mkdir(parents=True)
+            (repo / ".venv/bin/python").symlink_to("/usr/bin/python3")
+        state_dir = self.manager.directory.parent / "state"
+        with workspace_exclusive(self.owner) as access, self.manager.git(access, timeout_s=30) as git_runner:
+            reference = workspace_state.capture_workspace_state(self.ws, access,
+                state_id="isolated", state_dir=state_dir,
+                environment_manifest_refs={r["repo_id"]: None for r in self.f.repos},
+                read_document=self.f.reader, git_runner=git_runner, timeout_s=30)
+        manifest = json.loads(Path(reference.manifest_ref).read_text())
+        for row in manifest["repositories"]:
+            self.assertEqual(row["git"]["tracked_changes"], "modified")
+            self.assertIsNotNone(row["git"]["history"]["bundle_ref"])
+            self.assertIn("ignored.txt", row["git"]["file_inventory"]["ignored_paths"])
+        self.assertTrue(all(s.quiescent for s in self.sessions))
+        self.assertEqual(len(self.sessions), 1)
+        self.assertFalse(self.sessions[0].stopped)
+        self.assertEqual(self.sessions[0].stop_count, 0)
+        self.assertGreater(len(self.sessions[0].calls), 8)
+
+    def test_collectors_never_spawn_host_git_from_state_layer(self):
+        records = []
+        state = self.f.root / "receipt"
+        state.mkdir()
+        (state / "objects").mkdir()
+        with patch.object(workspace_state.subprocess, "Popen", side_effect=AssertionError("host Git forbidden")):
+            result = workspace_state._git(self.f.workspace / "repos/a", ["rev-parse", "HEAD"],
+                state_dir=state, deadline=time.monotonic() + 10, records=records,
+                git_runner=lambda *a, **k: subprocess.CompletedProcess(["git", "rev-parse", "HEAD"], 0, b"fixture\n", b""))
+        self.assertEqual(result.stdout, b"fixture\n")
+        self.assertEqual(records[0]["backend"], "sbx")
+
+    def test_probe_uses_same_live_vm_and_no_host_python(self):
+        with workspace_exclusive(self.owner) as access:
+            with self.manager.borrow(access, write_repo_ids=["a"]):
+                pass
+            with patch.object(sx, "probe_python_environment", return_value=SimpleNamespace(succeeded=True,
+                failure=None, sandbox_name="fixture", expected_prefix="guest-prefix", record_path=Path("/receipt"), reported=None)) as probe:
+                self.manager.probe(access, repo_id="a", timeout_s=10)
+            self.assertEqual(probe.call_args.args[0].spec, self.sessions[0].spec)
+        self.assertEqual(self.reused, [False])
+        self.assertFalse(self.sessions[0].stopped)
+
+    def test_config_resolves_sandbox_without_credentials_or_host_side_effects(self):
+        result = load_baseline_reproduction_config("configs/baseline_reproduction.yaml")
+        self.assertEqual(result.max_codex_per_workflow, 1)
+        self.assertIsInstance(result.sandbox, BaselineSandboxOptions)
+        self.assertEqual(baseline_runtime_snapshot(result)["sandbox"]["template"], "docker.io/library/ale-codex-base:v1")
+
+    def test_config_rejects_overlapping_codex_calls_in_one_workflow(self):
+        with self.assertRaisesRegex(ValueError, "workflow attempts run serially"):
+            load_baseline_reproduction_config("configs/baseline_reproduction.yaml",
+                runtime_overrides={"max_codex_per_workflow": 2})
+
+
+class ConcurrencyTests(unittest.TestCase):
+    def test_local_queue_does_not_consume_global_slots_and_cancellation_releases(self):
+        global_control = CodexRunControl(2)
+        first = global_control.child(max_concurrent=1)
+        second = global_control.child(max_concurrent=1)
+        release, admitted, cancelled = threading.Event(), threading.Event(), threading.Event()
+        queued = first.child()
+        def wait_first():
+            try:
+                with queued.slot():
+                    self.fail("cancelled local queue was admitted")
+            except CodexRunCancelled:
+                cancelled.set()
+        with first.slot():
+            thread = threading.Thread(target=wait_first)
+            thread.start()
+            with second.slot():
+                admitted.set()
+            queued.cancel()
+            thread.join(2)
+            self.assertFalse(thread.is_alive())
+        self.assertTrue(admitted.is_set() and cancelled.is_set())
+        with first.slot(), second.slot():
+            pass

@@ -1,0 +1,1613 @@
+[
+  {
+    "paper_id": "paper_1",
+    "analysis": {
+      "schema_version": "0.1",
+      "assessment_scope": "仅分析 paper_1 对固定快照 workflow_3 的作用：依据论文第 3 节的 FJ—Xpress 集成方法，在 MIPLIB 2017 Benchmark Set 上比较 Xpress 基线与 Xpress+FJ 于 600 秒内证明最优性的时间，并核验论文第 4.2 节 Figure 5、Figure 6 所需的静态实验与评估材料。范围包含这两种运行、实例级最优性判定及图表指标；不扩展至论文的一分钟首次可行解实验。本轮未构建、运行或复现数值。",
+      "source_reliability": {
+        "source_traceability": {
+          "paper": {
+            "title": "Feasibility Jump: an LP-free Lagrangian MIP heuristic",
+            "url": "https://link.springer.com/article/10.1007/s12532-023-00234-8",
+            "doi": "10.1007/s12532-023-00234-8",
+            "arxiv_id": null,
+            "version": "Version of record",
+            "authors": [
+              "Bjørnar Luteberget",
+              "Giorgio Sartor"
+            ],
+            "publication_venue": "Mathematical Programming Computation",
+            "publication_year": 2023
+          },
+          "repo": {
+            "source_id": "github:550769665",
+            "repo_url": "https://github.com/SINTEF/feasibilityjump",
+            "owner": "SINTEF",
+            "name": "feasibilityjump"
+          },
+          "datasets": [
+            {
+              "dataset_id": "data_1",
+              "dataset": {
+                "name": "MIPLIB 2017 Benchmark Set",
+                "url": "https://miplib.zib.de/download.html",
+                "persistent_id": null,
+                "version": null
+              },
+              "paper_dataset_alignment": {
+                "status": "unknown",
+                "scope": "核验论文第 4.2 节所用 240 个 MIPLIB 2017 Benchmark Set 实例与登记数据集的具体版本和清单是否相同。",
+                "reason": "论文明确指定该基准集及 240 个实例，但输入数据集的版本为 null，现有材料不足以确认逐实例对应关系。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_288ff70c175a65bb13134b30",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15、18 页，Sections 4、4.2",
+                    "summary": "正式版论文声明使用 MIPLIB 2017 Benchmark Set 的 240 个实例，并据此报告十分钟最优性比较。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  }
+                ],
+                "pending_checks": [
+                  "取得论文实验使用的基准集版本及 240 个实例清单，与登记数据集逐项核对。"
+                ]
+              },
+              "repo_dataset_alignment": {
+                "status": "unknown",
+                "scope": "核验 workflow_3 的实例目录与论文第 4.2 节所用数据在版本、文件清单及 MPS 内容上是否一致。",
+                "reason": "README 指定同名的 240 个 MPS 实例，运行器读取该目录；固定快照仅含目录占位文件，无法确认实际输入。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_4f6b4974ae8079960fd4893e",
+                    "location": "README.md:39-51；run_benchmark.sh:11-18；benchmark/run.py:153-161；benchmark/instances/.empty",
+                    "summary": "仓库要求另行放置 MIPLIB 2017 实例；600 秒基准入口使用 miplib2017benchmark 组，快照没有实例文件。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "固定实际使用的数据版本，核对 240 个 MPS 文件名、内容及实例顺序。"
+                ]
+              }
+            }
+          ],
+          "paper_repo_alignment": {
+            "status": "pass",
+            "scope": "核验正式版论文的 FJ、Xpress 集成和十分钟比较能否定位到固定快照的实现与入口；此项仅判断来源关联。",
+            "reason": "论文描述 C++ 参考实现及 Xpress 集成，README 链接该论文，快照有相应 C++ 入口和 600 秒基准调用。具体设置和结果对应关系由下列检查分别判断。",
+            "evidence": [
+              {
+                "evidence_id": "ev_77d7819f817a558c1df3e4a8",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 14、18、22 页，Sections 3、4.2、Code availability",
+                "summary": "论文描述 FJ 的 C++ 参考实现、Xpress 集成及十分钟最优性比较，并提供代码可用性声明。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "ev_f3d3c9700286a05fd00d37ff",
+                "location": "README.md:1-7,39-52；run_benchmark.sh:11-21",
+                "summary": "README 指向指定论文并称仓库含 FJ 参考实现；基准脚本调用基线和集成程序的 600 秒运行。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确认论文实验实际使用的代码版本是否为此固定提交。"
+            ]
+          },
+          "dataset_coverage": {
+            "status": "pass",
+            "scope": "识别 workflow_3 两种运行所必需的数据集依赖。",
+            "reason": "当前目标所需的 MPS 基准输入已作为 data_1 登记；此结论仅涉及依赖识别，不确认版本、实例内容或使用许可。",
+            "evidence": [
+              {
+                "evidence_id": "ev_1d69766c4bed2521859eed50",
+                "location": "README.md:39-51；run_benchmark.sh:11-18",
+                "summary": "两种 600 秒运行均指向 miplib2017benchmark 实例组，README 指定 240 个 MIPLIB 2017 MPS 实例。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "调用方需固定数据版本和实例清单；上游许可结论仍为 review，且逐实例使用条件尚未确认。"
+            ]
+          }
+        },
+        "implementation_origin": "author",
+        "implementation_origin_check": {
+          "status": "pass",
+          "scope": "判断当前 FJ 参考实现及 Xpress 集成的来源类别，不判断固定提交是否就是论文实验版本。",
+          "reason": "论文作者称其开发 C++ 参考实现与 Xpress 集成；仓库自称该方法的参考实现并链接正式版论文。结合论文代码可用性声明，支持将来源归为作者实现；具体提交的实验版本仍待核对。",
+          "evidence": [
+            {
+              "evidence_id": "ev_cbea2d803be024e37c8e31ea",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 13-15、22 页，Section 3、Code availability",
+              "summary": "论文作者描述其 C++ 参考实现、Xpress 集成及实验代码来源。",
+              "basis": "declared",
+              "source_version": "Version of record"
+            },
+            {
+              "evidence_id": "ev_3578d05844759df8bcb7297e",
+              "location": "README.md:1-7；xpress_fj.cc:389-468",
+              "summary": "仓库声明提供 FJ 参考实现，源码包含论文描述的双线程 Xpress 集成路径。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对论文代码可用性条目对应的发布版本与当前固定提交。"
+          ]
+        }
+      },
+      "experiments": [
+        {
+          "experiment_id": "exp_xpr",
+          "description": "论文第 4.2 节十分钟最优性比较中的单线程 Xpress 8.14 基线。",
+          "experiment_method": [
+            {
+              "experiment_step_id": "exp_xpr.step_1",
+              "description": "从 MIPLIB 2017 Benchmark Set 读取 MPS，并以基线程序准备 Xpress 问题。",
+              "experiment_inputs": [
+                "data_1 的 MPS 实例",
+                "Xpress 安装与许可"
+              ],
+              "expected_outputs": [
+                "已载入的 Xpress MIP 问题"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "给定一个基准 MPS 实例",
+                  "action": "基线程序调用 XPRSreadprob，并设置单线程求解"
+                }
+              ],
+              "experiment_assumptions": [
+                "两组运行使用同一实例集合",
+                "Xpress 版本及默认参数与论文实验相符"
+              ],
+              "missing_information": [
+                "快照中没有 MPS 实例，无法核对实例版本和内容",
+                "运行环境中的 Xpress 版本未固定"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "核验基线输入、载入操作及预期问题对象是否在论文和快照中可定位。",
+                "reason": "论文说明基准集与 XPR 比较对象，代码明确读取 MPS 并设单线程；版本和实际数据内容另待核对。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_b4428f24243f8a58c3cf3b08",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15-16 页，Section 4；benchmark/baseline/xpress_baseline.cc:109-140",
+                    "summary": "论文指定 MIPLIB 2017 和单线程 XPR；基线源码读取 MPS 并设置 XPRS_THREADS 为 1。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "核对外部 Xpress 版本和实际 MPS 清单。"
+                ]
+              }
+            },
+            {
+              "experiment_step_id": "exp_xpr.step_2",
+              "description": "以论文要求的 600 秒预算运行基线并记录证明最优性的时间。",
+              "experiment_inputs": [
+                "已载入的 Xpress 问题",
+                "run_benchmark.sh 传入的 600 秒参数"
+              ],
+              "expected_outputs": [
+                "实例级最优性状态及证明时间",
+                "基线运行的实例级 JSON"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "脚本向基线程序传入 --timeout 600",
+                  "action": "基线程序在 XPRSmipoptimize 前将 timeout 改写为 ceil(60−已用时间)"
+                }
+              ],
+              "experiment_assumptions": [
+                "基线与集成版本均获得 600 秒预算",
+                "只有已证明最优的实例才有最优性时间"
+              ],
+              "missing_information": [
+                "基线实例级 JSON 没有显式最优性状态",
+                "论文实验所用基线代码版本尚未确认"
+              ],
+              "specification_check": {
+                "status": "fail",
+                "scope": "核验当前基线步骤是否按论文第 4.2 节的 600 秒条件规定实际求解预算。",
+                "reason": "论文要求十分钟，脚本也传入 600 秒，但基线源码在求解前无条件按约 60 秒重设时限；这是当前目标内可由静态材料确认的设置冲突。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_e1e0ba904029a3385d922e3b",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 17-18 页，Section 4.2",
+                    "summary": "论文声明 XPR 与 XPR+FJ 的最优性比较均采用十分钟时限。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  },
+                  {
+                    "evidence_id": "ev_ef60272a2cc4dcd05de850bc",
+                    "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:82-85,144-151",
+                    "summary": "脚本传入 600 秒；基线程序随后将 timeout 覆写为 ceil(60−已用时间)，再设置 XPRS_MAXTIME。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "核实论文实验使用的基线版本，并解释或修正当前固定快照中的时限覆写。"
+                ]
+              }
+            }
+          ],
+          "method_specification": {
+            "status": "pass",
+            "scope": "核验论文对当前 XPR 基线的实例、求解器版本、线程数、时限和预期输出的静态说明。",
+            "reason": "论文及仓库材料足以识别基线方法和目标条件；具体实现偏差由独立一致性检查记录。",
+            "evidence": [
+              {
+                "evidence_id": "ev_4632f85219b3b9a4ee8a3b46",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15-18 页，Sections 4、4.2；README.md:39-52",
+                "summary": "论文给出 240 个实例、Xpress 8.14、单线程及十分钟 TO 比较；README 说明两组程序及 600 秒基准运行。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对 Xpress 的实际安装版本与论文实验环境。"
+            ]
+          },
+          "paper_method_vs_implementation": {
+            "status": "fail",
+            "scope": "比较论文第 4.2 节的 XPR 十分钟时限与固定快照基线程序的实际参数设置。",
+            "reason": "基线程序覆写传入的 600 秒，不能按论文声明的同等十分钟条件执行此比较。",
+            "evidence": [
+              {
+                "evidence_id": "ev_380d315c86011f80c847b5bb",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文声明 XPR 和 XPR+FJ 均以十分钟为限。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "ev_e04d375e723fd453b5d501e7",
+                "location": "benchmark/baseline/xpress_baseline.cc:144-151",
+                "summary": "基线在求解前将 timeout 设置为 ceil(60−已用时间)。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确认论文运行是否使用另一基线代码版本。"
+            ]
+          },
+          "paper_method_vs_documentation": {
+            "status": "pass",
+            "scope": "比较论文与 README 对十分钟基线比较的文字说明。",
+            "reason": "两者均说明基线和集成版本采用 600 秒条件；此检查只涉及文字说明。",
+            "evidence": [
+              {
+                "evidence_id": "ev_6b00814e591823456e6f4717",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文描述两种求解器的十分钟最优性比较。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "ev_6a8fecc176ac817248eaa97a",
+                "location": "README.md:39-52",
+                "summary": "README 称两种求解器均使用 60 秒和 600 秒时限。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "documentation_vs_implementation": {
+            "status": "fail",
+            "scope": "比较 README 的 600 秒基线说明与固定快照的基线时限实现。",
+            "reason": "README 所述 600 秒运行在脚本中存在，但基线源码将该时限覆写为约 60 秒。",
+            "evidence": [
+              {
+                "evidence_id": "ev_77eb9c27f5afa134ce93cf0a",
+                "location": "README.md:39-52",
+                "summary": "README 声明基准脚本对两种求解器使用 600 秒时限。",
+                "basis": "declared",
+                "source_version": null
+              },
+              {
+                "evidence_id": "ev_29ea57cc1591869515f8c0ab",
+                "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151",
+                "summary": "脚本传入 600 秒，但基线实现覆写该参数。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "method_rigor": {
+            "status": "fail",
+            "scope": "核验固定快照的 XPR 基线设置能否作为论文十分钟最优性比较中的公平比较对象。",
+            "reason": "基线约 60 秒、集成程序按 600 秒设置主求解时限；不同预算直接影响超时和证明最优性的机会，因此当前快照的方法设置不能支持该比较。",
+            "evidence": [
+              {
+                "evidence_id": "ev_0b2be18e13cee30a8beb8660",
+                "location": "benchmark/baseline/xpress_baseline.cc:144-151；xpress_fj.cc:601-608；https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页",
+                "summary": "两种程序的静态时限设置不同，而论文比较要求相同的十分钟预算。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "解释代码版本差异后，重新审查双方实际参数和运行条件。"
+            ]
+          },
+          "inconsistent_experiment_steps": [
+            {
+              "check_name": "paper_method_vs_implementation",
+              "left": {
+                "step_id": "exp_xpr.step_2",
+                "aspect": "experiment_setup",
+                "statement": "论文第 4.2 节对 XPR 基线采用十分钟时限。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_a4a81c0d585ed45ab2f1795f",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                    "summary": "论文声明两种求解器均采用十分钟时限。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  }
+                ]
+              },
+              "right": {
+                "step_id": "exp_xpr.step_2",
+                "aspect": "experiment_setup",
+                "statement": "当前基线程序在求解前将时限设为 ceil(60−已用时间)。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_107e797cff3a8f5be50b5bc2",
+                    "location": "benchmark/baseline/xpress_baseline.cc:144-151",
+                    "summary": "源码无条件覆写命令行解析得到的 timeout。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              "reason": "两项陈述针对同一 600 秒基线运行，实际设置与论文条件冲突。"
+            },
+            {
+              "check_name": "documentation_vs_implementation",
+              "left": {
+                "step_id": "exp_xpr.step_2",
+                "aspect": "experiment_setup",
+                "statement": "README 声称基准脚本对基线使用 600 秒时限。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_61db71139c00a71550284264",
+                    "location": "README.md:39-52",
+                    "summary": "README 对基准脚本的 600 秒运行作出声明。",
+                    "basis": "declared",
+                    "source_version": null
+                  }
+                ]
+              },
+              "right": {
+                "step_id": "exp_xpr.step_2",
+                "aspect": "experiment_setup",
+                "statement": "当前基线程序在调用 Xpress 前改用约 60 秒时限。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_e2cbb4da2f690c78caeaea89",
+                    "location": "benchmark/baseline/xpress_baseline.cc:144-151",
+                    "summary": "timeout 被重赋值后传给 XPRS_MAXTIME。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              "reason": "仓库文字与其实现针对同一基线运行给出了不同的时限。"
+            }
+          ]
+        },
+        {
+          "experiment_id": "exp_fj",
+          "description": "论文第 4.2 节十分钟比较中的 Xpress+FJ 集成版本。",
+          "experiment_method": [
+            {
+              "experiment_step_id": "exp_fj.step_1",
+              "description": "从原始及 Xpress 预处理后的问题分别启动 FJ 搜索可行解。",
+              "experiment_inputs": [
+                "同一 MPS 实例的原始及预处理问题表示",
+                "FJ 的变量、约束及跳跃搜索参数"
+              ],
+              "expected_outputs": [
+                "可能找到的 FJ 可行解及其发现时间"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "Xpress 已载入 MIP 实例",
+                  "action": "复制问题数据并启动原始问题和预处理问题上的两个 FJ 线程"
+                }
+              ],
+              "experiment_assumptions": [
+                "FJ 是不保证找到可行解的启发式",
+                "FJ 的额外线程使集成版本获得额外计算资源"
+              ],
+              "missing_information": [
+                "未完成论文 Algorithm 1、Algorithm 2 与全部数值边界处理的逐项比对",
+                "实际 Xpress 版本及预处理结果未取得"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "核验当前目标采用的双线程 FJ 输入、核心操作和预期可行解产物是否明确。",
+                "reason": "论文第 3 节与源码均描述原始和预处理问题上的 FJ 搜索；启发式可能无解是方法允许的结果。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_03753abf553e9b4033ebd200",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 14、16 页，Sections 3、4；xpress_fj.cc:389-468",
+                    "summary": "论文描述两条 FJ 后台线程，源码按原始与预处理问题分别启动线程并处理发现的解。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "逐项比对 FJ 跳跃计算、容差及终止逻辑与论文算法。"
+                ]
+              }
+            },
+            {
+              "experiment_step_id": "exp_fj.step_2",
+              "description": "将 FJ 找到的解注入单线程 Xpress，并以 600 秒预算求解。",
+              "experiment_inputs": [
+                "FJ 的候选解",
+                "Xpress 主问题",
+                "600 秒命令行时限"
+              ],
+              "expected_outputs": [
+                "Xpress 实例级求解记录、最优性状态与证明时间"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "FJ 线程发现候选解且 Xpress 完成预处理",
+                  "action": "checktime 回调通过 XPRSaddmipsol 提交候选解，再由单线程 Xpress 继续求解"
+                }
+              ],
+              "experiment_assumptions": [
+                "Xpress 对候选解进行可行性处理",
+                "时限从程序载入实例后的起始时间计算"
+              ],
+              "missing_information": [
+                "运行器保存的实例级 JSON 没有显式最优性状态",
+                "论文实验的完整 Xpress 参数与当前安装版本尚未核对"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "核验 FJ 解注入、600 秒参数和预期求解记录的静态步骤说明。",
+                "reason": "论文描述注入机制，源码有相应回调及剩余时限计算；实际结果及状态保存是否足以评估由评估检查判断。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_50b0890639ee22253b702b8b",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 14 页，Section 3；xpress_fj.cc:122-154,588-619；run_benchmark.sh:16-18",
+                    "summary": "论文描述从 FJ 向 Xpress 注入解；源码安装回调、设单线程并由传入的 timeout 计算 Xpress 时限。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "核对 Xpress 对注入解的实际接受状态和版本相关行为。"
+                ]
+              }
+            }
+          ],
+          "method_specification": {
+            "status": "pass",
+            "scope": "核验当前最优性比较所采用的 FJ 双线程、解注入和 Xpress 主求解步骤是否有明确方法说明。",
+            "reason": "论文给出 FJ 搜索及集成流程，代码可定位相应入口、回调和时限；此项不认证全部算法细节实现忠实性。",
+            "evidence": [
+              {
+                "evidence_id": "ev_73b64b4c6c4e714970e3af42",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 4-14、16 页，Sections 2、3、4；xpress_fj.cc:389-468,588-619",
+                "summary": "论文定义加权违反惩罚、跳跃搜索及 Xpress 集成；源码包含双线程搜索、解注入和单线程主求解路径。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对 FJ 的全部变量类型、跳跃候选值、数值容差和终止细节。"
+            ]
+          },
+          "paper_method_vs_implementation": {
+            "status": "unknown",
+            "scope": "核验当前集成版本的完整 FJ 搜索算法与论文 Sections 2-3 的方法对应关系。",
+            "reason": "双线程、约束违反评分、局部极小值权重更新及解注入已有对应证据；尚未完成跳跃计算及数值条件的逐项核验，不能据局部对应认定完整方法一致。",
+            "evidence": [
+              {
+                "evidence_id": "ev_a989e744fe2d9cf92e083c2f",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 5-14 页，Sections 2.1-3",
+                "summary": "论文给出惩罚函数、跳跃值、局部搜索、权重更新和集成流程。",
+                "basis": "observed",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "ev_77bf0a0ccb71bcc711b67214",
+                "location": "feasibilityjump.hh:80-91,526-575,631-711；xpress_fj.cc:389-468,588-608",
+                "summary": "源码可定位评分、搜索循环、权重更新及 Xpress 集成的主要路径。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "逐项核对论文 Algorithm 1、Algorithm 2 与源码的跳跃值、边界、连续变量和终止处理。"
+            ]
+          },
+          "paper_method_vs_documentation": {
+            "status": "pass",
+            "scope": "比较论文与 README 对当前集成模式、MPS 输入及 600 秒基准运行的说明。",
+            "reason": "README 的集成求解器和基准入口与论文第 3、4.2 节的用途一致；README 未详细复述 FJ 算法。",
+            "evidence": [
+              {
+                "evidence_id": "ev_7855231b0658bca04e94b470",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 14、18 页，Sections 3、4.2",
+                "summary": "论文说明 FJ 集成 Xpress，并参与十分钟最优性比较。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "ev_2e7b923cd20bcccb3ae8ffd0",
+                "location": "README.md:19-36,39-52",
+                "summary": "README 说明 xpress_fj 处理 MPS、向 Xpress 集成 FJ，并由基准脚本使用 600 秒时限。",
+                "basis": "declared",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "documentation_vs_implementation": {
+            "status": "pass",
+            "scope": "核验 README 所述集成模式和 600 秒调用在当前入口中的对应关系。",
+            "reason": "脚本向 xpress_fj 传入 600 秒，源码将其用于计算主求解剩余时限并安装 FJ 注入回调；判断限于这些记录的路径。",
+            "evidence": [
+              {
+                "evidence_id": "ev_9f88c3868bfe36391a420ff4",
+                "location": "README.md:33-36,39-52",
+                "summary": "README 声明集成运行方式及 600 秒基准时限。",
+                "basis": "declared",
+                "source_version": null
+              },
+              {
+                "evidence_id": "ev_59ba1edd00b62a9391df06af",
+                "location": "run_benchmark.sh:16-18；xpress_fj.cc:588-608",
+                "summary": "脚本传入 600 秒；集成程序安装回调，并按 timeout 减去已用时间设置 XPRS_MAXTIME。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续核验 Xpress 对该负时限参数的实际解释。"
+            ]
+          },
+          "method_rigor": {
+            "status": "pass",
+            "scope": "审查论文中 FJ 作为当前最优性比较的启发式方法前提和论证范围。",
+            "reason": "论文明确 FJ 不保证找到可行解或证明最优性，解释加权违反惩罚、局部搜索与解注入的作用；它将最优性证明交给 Xpress，并承认集成版本使用额外 FJ 线程。这足以支撑把该方法作为待比较方案，不证明性能增益。",
+            "evidence": [
+              {
+                "evidence_id": "ev_82d90dbca97d9a60ed8bba93",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 3、10-14、16 页，Sections 2.4-3、4",
+                "summary": "论文给出启发式机制、无完备保证的限制、Xpress 集成路径及额外线程的比较限制。",
+                "basis": "observed",
+                "source_version": "Version of record"
+              }
+            ],
+            "pending_checks": [
+              "实际性能和数值正确性须在后续执行阶段核验。"
+            ]
+          },
+          "inconsistent_experiment_steps": []
+        }
+      ],
+      "evaluations": [
+        {
+          "evaluation_id": "eval_to",
+          "description": "按论文第 4.2 节对同一批 MIPLIB 实例比较 XPR 与 XPR+FJ 在 600 秒内证明最优性的时间，并形成 Figure 5、Figure 6 的性能概况与时间比。",
+          "experiment_ids": [
+            "exp_xpr",
+            "exp_fj"
+          ],
+          "evaluation_method": [
+            {
+              "evaluation_step_id": "eval_to.step_1",
+              "description": "逐实例判定两方案是否在 600 秒内证明最优，并记录有效的证明时间。",
+              "experiment_step_ids": [
+                "exp_xpr.step_2",
+                "exp_fj.step_2"
+              ],
+              "evaluation_inputs": [
+                "两方案在同一 MPS 实例上的求解状态与时间记录"
+              ],
+              "expected_outputs": [
+                "逐实例的最优性状态及证明时间",
+                "未在时限内完成的实例标记"
+              ],
+              "evaluation_state_action_pairs": [
+                {
+                  "state": "同一实例的两方案运行结束",
+                  "action": "按是否在共同的 600 秒预算内证明最优来确定有效 TO 或未完成状态"
+                }
+              ],
+              "evaluation_assumptions": [
+                "两方案使用相同实例及相同时限",
+                "终止时间只有在已证明最优时才能作为 TO"
+              ],
+              "missing_information": [
+                "当前基线实际时限与共同预算冲突",
+                "run.py 保存的实例级 JSON 未保留明确最优性状态"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "核验论文对逐实例 TO 和 600 秒未完成情形的定义。",
+                "reason": "论文明确比较证明最优性的时间，并区分仅一方在时限内完成的实例。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_de350fa2b6f33aa55de2f532",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 17-18 页，Section 4.2、Figures 5-6",
+                    "summary": "论文定义十分钟内的 TO 比较，并将只有一方完成的实例作为特殊比值情形。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  }
+                ],
+                "pending_checks": []
+              },
+              "evaluation_step_rigor": {
+                "status": "fail",
+                "scope": "核验固定快照的实例级记录能否在相同 600 秒条件下可靠判定 TO。",
+                "reason": "基线时限被改为约 60 秒；两程序的 JSON 仅输出 exit_time 和上下界，run.py 未保存显式最优性状态。当前产物不能直接把所有终止时间判为证明最优性的时间。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_4ac431eeda67ba15c6046f78",
+                    "location": "benchmark/baseline/xpress_baseline.cc:144-161；xpress_fj.cc:610-632；benchmark/run.py:98-121,163-177",
+                    "summary": "基线预算被覆写；两程序的 JSON 不含状态字段，集成程序打印的文本状态未作为结构化实例结果保存。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "确定用于判定最优的求解器状态、容差和计时规则，并保存逐实例状态。"
+                ]
+              }
+            },
+            {
+              "evaluation_step_id": "eval_to.step_2",
+              "description": "由逐实例 TO 形成 Figure 5 的性能概况和 Figure 6 的 XPR/XPR+FJ 时间比。",
+              "experiment_step_ids": [
+                "exp_xpr.step_2",
+                "exp_fj.step_2"
+              ],
+              "evaluation_inputs": [
+                "两方案逐实例的 TO 或未完成标记"
+              ],
+              "expected_outputs": [
+                "Figure 5 类型的最优性时间性能概况",
+                "Figure 6 类型的对数尺度时间比及单侧完成标记"
+              ],
+              "evaluation_state_action_pairs": [
+                {
+                  "state": "已获得同一实例两方案的有效 TO 或未完成标记",
+                  "action": "计算性能概况及两方案 TO 比，并单独处理只有一方完成的实例"
+                }
+              ],
+              "evaluation_assumptions": [
+                "单侧完成与双方完成的实例不能混作普通有限时间比"
+              ],
+              "missing_information": [
+                "快照报告程序未给出 Figure 5、Figure 6 的计算规则或成图程序",
+                "快照没有可供核对的实例级结果"
+              ],
+              "specification_check": {
+                "status": "pass",
+                "scope": "核验论文对 Figure 5、Figure 6 指标和单侧完成情形的说明。",
+                "reason": "论文说明性能概况、两方案 TO 比，以及只有一方在时限内完成时的无穷比值处理。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_8771439fee523c9a53954347",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2、Figures 5-6",
+                    "summary": "论文描述两种图的指标及单侧完成实例的处理。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  }
+                ],
+                "pending_checks": []
+              },
+              "evaluation_step_rigor": {
+                "status": "unknown",
+                "scope": "核验当前仓库产物能否按论文规则构造 Figure 5、Figure 6 的有效输入和聚合结果。",
+                "reason": "论文指标对当前目标适用，但现有报告仅汇总解文件、上下界和终止时间；未定位到最优性状态的结构化保存或这两幅图的计算程序。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_1f73ab076ba09298868de6ab",
+                    "location": "benchmark/report.py:30-94；benchmark/report.html:41-103",
+                    "summary": "报告代码生成实例级解及时间表；所读路径没有计算最优性性能概况或 TO 时间比。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "取得论文图表的原始逐实例记录或计算脚本，核对超时、单侧完成和聚合规则。"
+                ]
+              }
+            }
+          ],
+          "design_specification": {
+            "status": "pass",
+            "scope": "审查论文第 4.2 节的比较对象、数据、时限、TO 指标及图表定义是否足以理解评估设计。",
+            "reason": "论文给出 XPR、XPR+FJ、MIPLIB 2017、600 秒、单线程 Xpress、TO 及图表和单侧完成处理；作者报告的实例数与平均改进只是待复核的来源声明。",
+            "evidence": [
+              {
+                "evidence_id": "ev_0fa412616d120b2850d0ed28",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15-18 页，Sections 4、4.2",
+                "summary": "论文说明硬件、Xpress 版本、实例集合、线程安排、十分钟最优性时间比较及 Figures 5-6。",
+                "basis": "observed",
+                "source_version": "Version of record"
+              }
+            ],
+            "pending_checks": [
+              "核对论文实验的原始逐实例记录与实际基准集版本。"
+            ]
+          },
+          "evaluation_consistency": {
+            "status": "fail",
+            "scope": "核验论文十分钟 TO 设计与固定快照所实现的评估条件是否自洽。",
+            "reason": "论文与脚本要求双方 600 秒，但基线实现只给约 60 秒；该冲突直接改变未完成实例和时间比的判定。",
+            "evidence": [
+              {
+                "evidence_id": "ev_d85b12a23393cb026d41f9a9",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文以共同十分钟预算比较两种求解器。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              },
+              {
+                "evidence_id": "ev_4225273ac51fe327abdbfc41",
+                "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151",
+                "summary": "脚本传入 600 秒，基线程序却改设约 60 秒。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "核对论文实际实验版本并恢复双方可比的时限条件。"
+            ]
+          },
+          "design_rigor": {
+            "status": "fail",
+            "scope": "判断固定快照的评估流程能否支持当前目标的 600 秒最优性时间比较及 Figures 5-6。",
+            "reason": "不等时限已破坏共同预算；结构化结果又未明确记录最优性状态，报告模板只展示实例级解与终止时间。按当前流程不能可靠构造所选 TO 比较。论文已说明集成方案额外使用 FJ 线程，该资源差异应在解释结论时保留。",
+            "evidence": [
+              {
+                "evidence_id": "ev_e20c2de61122b63ca4a4d16b",
+                "location": "benchmark/baseline/xpress_baseline.cc:144-161；xpress_fj.cc:601-632；benchmark/run.py:115-121,163-177；benchmark/report.py:30-94",
+                "summary": "基线时限不等；保存的 JSON 缺少显式最优性状态，报告程序没有计算所选 TO 图表。",
+                "basis": "inferred",
+                "source_version": null
+              },
+              {
+                "evidence_id": "ev_35f2a57f5df83d3e8e56c603",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 16、18 页，Sections 4、4.2",
+                "summary": "论文说明共同十分钟时限，也承认 XPR+FJ 相比 XPR 使用额外 FJ 线程。",
+                "basis": "observed",
+                "source_version": "Version of record"
+              }
+            ],
+            "pending_checks": [
+              "取得或定义可靠的实例级最优性判定和 Figure 5、Figure 6 聚合程序。"
+            ]
+          },
+          "inconsistent_evaluation_steps": [
+            {
+              "left": {
+                "step_id": "eval_to.step_1",
+                "aspect": "experiment_setup",
+                "statement": "论文的 XPR 与 XPR+FJ 最优性评估均采用十分钟时限。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_bdfebac5d8a329c698039d12",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                    "summary": "论文声明双方共同采用十分钟时限。",
+                    "basis": "declared",
+                    "source_version": "Version of record"
+                  }
+                ]
+              },
+              "right": {
+                "step_id": "eval_to.step_1",
+                "aspect": "experiment_setup",
+                "statement": "当前 600 秒基线调用在程序内被改为约 60 秒。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_bd9b2eb7f5714dc37f005175",
+                    "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151",
+                    "summary": "同一基准调用传入 600 秒后，基线源码覆写求解器时限。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              "reason": "两项设置针对当前选定的同一十分钟比较，无法同时成立。"
+            }
+          ]
+        }
+      ],
+      "experiment_evaluation_alignments": [
+        {
+          "experiment_id": "exp_xpr",
+          "evaluation_id": "eval_to",
+          "assessment": {
+            "status": "fail",
+            "scope": "核验基线实验产物是否能作为共同 600 秒 TO 评估的输入。",
+            "reason": "基线实际预算约 60 秒，且实例级结果未保存明确最优性状态，不能按论文条件直接提供有效 TO。",
+            "evidence": [
+              {
+                "evidence_id": "ev_225caabdc826b7605742354e",
+                "location": "benchmark/baseline/xpress_baseline.cc:144-161；benchmark/run.py:115-121,163-177",
+                "summary": "基线覆写时限并只输出 exit_time、lb、ub；运行器保存该 JSON。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "解决时限冲突并确定实例级最优性状态的记录方式。"
+            ]
+          }
+        },
+        {
+          "experiment_id": "exp_fj",
+          "evaluation_id": "eval_to",
+          "assessment": {
+            "status": "fail",
+            "scope": "核验集成实验的当前结构化产物能否作为逐实例 TO 评估输入。",
+            "reason": "集成程序有求解后文本状态，但其 JSON 只含终止时间和上下界；运行器只解析 JSON 行并未保存该文本状态，不能直接区分证明最优与未完成。",
+            "evidence": [
+              {
+                "evidence_id": "ev_8497a904a5d0cc796ad92fea",
+                "location": "xpress_fj.cc:610-632；benchmark/run.py:115-121,163-177",
+                "summary": "最优性状态被打印为文本，实例级结构化结果没有该字段。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "保存并核验 Xpress 最优性状态及对应的证明时间。"
+            ]
+          }
+        }
+      ],
+      "paper_code_alignment": {
+        "checks": [
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_1",
+            "aspect": "mathematical_formulation",
+            "paper_statement": "XPR 基线对同一批 MIPLIB 2017 混合整数规划实例求解。",
+            "code_observation": "基线对传入的 MPS 路径调用 XPRSreadprob；脚本指定 miplib2017benchmark 组。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_1879d8a781c2268030f2c35e",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15-16 页，Section 4",
+                "summary": "论文指定 MIPLIB 2017 MIP 实例上的 XPR 比较。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_2b82798906784b40e3db1260",
+                "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:114-116",
+                "summary": "脚本指定基准组，基线程序读取输入 MPS。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "比较基线处理 MIPLIB MPS 问题的任务形式，不判断缺失实例的内容。",
+              "reason": "论文任务与代码的 MPS 载入路径相符。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_73c6046e58ef749f09dc8bac",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15 页；run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:114-116",
+                  "summary": "论文所选 MIP 基准与代码的 MPS 输入路径具有静态对应。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "核对实际 MPS 文件与论文实例清单。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2",
+            "aspect": "computational_algorithm",
+            "paper_statement": "XPR 基线由 Xpress 8.14 求解 MIP，Xpress 主求解仅用一个线程。",
+            "code_observation": "基线设置 XPRS_THREADS 为 1 并调用 XPRSmipoptimize；代码本身不固定外部 Xpress 版本。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_bf3f89865779b0384c2e3400",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 16 页，Section 4",
+                "summary": "论文声明使用 Xpress 8.14，并将 XPR 主求解器设为单线程。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_1469539958c79ce142cfd58b",
+                "location": "benchmark/baseline/xpress_baseline.cc:137-151；benchmark/baseline/Makefile:1-4",
+                "summary": "源码设置单线程并调用 Xpress MIP 求解接口；构建链接外部 Xpress。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "核验基线使用单线程 Xpress MIP 求解接口这一算法路径。",
+              "reason": "路径相符；实际 Xpress 8.14 版本仍须另行确认。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_23d9c7f532c6fd8a17098f1c",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 16 页；benchmark/baseline/xpress_baseline.cc:137-151",
+                  "summary": "论文的单线程 XPR 方案与代码的 Xpress 主求解调用相对应。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "确认后续实际使用的 Xpress 版本及默认参数。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2",
+            "aspect": "assumption",
+            "paper_statement": "XPR 与 XPR+FJ 的 TO 比较须使用相同的 600 秒预算。",
+            "code_observation": "基线解析命令行时限后将其覆写为 ceil(60−已用时间)。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_d6e7432cac7d78261e06333c",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文的比较前提是两种求解器均有十分钟。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_dfe2e163dd48e098bb164d76",
+                "location": "benchmark/baseline/xpress_baseline.cc:82-85,144-151",
+                "summary": "基线源码覆写已解析的时限，违反共同预算前提。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "核验基线实现是否满足论文 TO 比较的共同时间预算前提。",
+              "reason": "当前固定快照的基线求解器预算约 60 秒。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_8e6289d7a447f0ed7d8993a8",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；benchmark/baseline/xpress_baseline.cc:144-151",
+                  "summary": "论文 600 秒前提与基线源码实际设置冲突。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "确认论文实验对应的代码版本。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2",
+            "aspect": "experiment_setup",
+            "paper_statement": "XPR 基线参与 600 秒最优性时间实验。",
+            "code_observation": "脚本传入 600 秒，但基线程序在设置 XPRS_MAXTIME 前覆写为约 60 秒。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_ab5055d9481fdc0faa861568",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文规定 XPR 基线十分钟时限。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_f70f0b2a06e362f41a3919c6",
+                "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151",
+                "summary": "600 秒调用进入基线后被重设为约 60 秒。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "比较当前基线程序实际采用的时限与论文实验设置。",
+              "reason": "两者冲突，会改变超时及证明最优性的实例集合。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_b11c877b823ca3f353b55c11",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151",
+                  "summary": "论文、脚本与实际基线时限之间存在可定位的设置冲突。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_xpr",
+            "step_id": "exp_xpr.step_2",
+            "aspect": "output_definition",
+            "paper_statement": "TO 是证明最优性的时间，未在时限内证明最优的实例应区别处理。",
+            "code_observation": "基线只向 JSON 行打印 exit_time、lb、ub，未打印明确的 MIP 最优性状态。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_0d52b5cbd932b717cd3b3e4a",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文的目标量是证明最优性的时间，并区分单侧完成的实例。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_9c4598223cd13838037e737f",
+                "location": "benchmark/baseline/xpress_baseline.cc:149-161；benchmark/run.py:115-121",
+                "summary": "基线结果 JSON 不含最优性状态，运行器仅解析 JSON 行。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "核验基线当前结构化输出是否直接定义论文所需的逐实例 TO。",
+              "reason": "exit_time 对未证明最优的实例也会出现，当前输出缺少区分所需的显式状态。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_7885643e24afd0ff604a13aa",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；benchmark/baseline/xpress_baseline.cc:149-161；benchmark/run.py:115-121",
+                  "summary": "论文所需 TO 与基线结构化输出的定义不充分对应。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "确定并保存基线最优性状态及证明时刻。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1",
+            "aspect": "mathematical_formulation",
+            "paper_statement": "FJ 以加权约束违反惩罚指导局部搜索。",
+            "code_observation": "Constraint::score 计算违反量的负值，局部极小值路径增加被违反约束的权重。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_928f1abaf82c2ac971cce48f",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 5、10-12 页，Sections 2.1、2.4-2.5",
+                "summary": "论文定义加权约束违反惩罚及局部极小值后的权重更新。",
+                "basis": "observed",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_fb269e1f1fa237277c6dd21d",
+                "location": "feasibilityjump.hh:71-91,631-711",
+                "summary": "源码计算约束违反评分并更新被违反约束的权重。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "核验当前集成方法使用的加权违反惩罚及权重更新这两个核心命题。",
+              "reason": "论文描述与代码对应；此局部结论不覆盖全部跳跃值及数值边界实现。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_f64b2effdaeccd8f20232bff",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 5、10-12 页；feasibilityjump.hh:71-91,631-711",
+                  "summary": "论文的惩罚与更新机制可定位到对应源码。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "逐项核对跳跃值及连续变量处理。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_2",
+            "aspect": "computational_algorithm",
+            "paper_statement": "原始及预处理问题各运行一个 FJ 线程，通过回调向 Xpress 注入候选解。",
+            "code_observation": "源码启动两个对应线程，checktime 回调调用 XPRSaddmipsol。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_dedddc260ba25401b9ca388a",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 14 页，Section 3",
+                "summary": "论文给出双线程 FJ 与 Xpress 解注入流程。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_c24ad7cfe6a53c1b0e9febc5",
+                "location": "xpress_fj.cc:122-154,389-468,588-608",
+                "summary": "源码启动原始和预处理 FJ 线程，并在回调中向 Xpress 提交候选解。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "核验当前目标所需的双线程和解注入集成路径。",
+              "reason": "论文流程和当前代码路径对应；未据此证明注入解在运行时均被接受。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_39a6c303d1be4bd8f98c3a64",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 14 页；xpress_fj.cc:122-154,389-468",
+                  "summary": "论文与代码的双线程及回调注入路径一致。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "后续核验 Xpress 对候选解的接受及实际运行行为。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_1",
+            "aspect": "assumption",
+            "paper_statement": "FJ 是不保证找到可行解的启发式；集成版本使用两个额外 FJ 线程。",
+            "code_observation": "源码按两个线程搜索，并在达到解数或搜索努力条件时退出。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_c2cb6ab55866bf482c102d9f",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 3、16 页，Sections 1、4",
+                "summary": "论文说明 FJ 的不完备性及集成版本的额外线程。",
+                "basis": "observed",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_b822975b9fe924e714d70735",
+                "location": "xpress_fj.cc:400-468",
+                "summary": "源码创建两个线程，并设置找到解或努力达到条件后的停止路径。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "核验当前比较解释所需的启发式限制和额外线程前提。",
+              "reason": "论文前提与代码的线程及终止结构相符。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_b0205f4b74a3f44bc70a8a76",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 3、16 页；xpress_fj.cc:400-468",
+                  "summary": "论文所述 FJ 资源和停止前提在代码中有对应。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_2",
+            "aspect": "experiment_setup",
+            "paper_statement": "XPR+FJ 的 Xpress 主求解器单线程运行，最优性比较时限为 600 秒。",
+            "code_observation": "脚本传入 600 秒；集成程序设置 XPRS_THREADS 为 1，并按传入 timeout 减去已用时间设置 XPRS_MAXTIME。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_b778b9359163533e657e5803",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 16、18 页，Sections 4、4.2",
+                "summary": "论文声明主求解器单线程及十分钟 TO 比较。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_8c1e80270214ee6e3fbc705d",
+                "location": "run_benchmark.sh:16-18；xpress_fj.cc:599-608",
+                "summary": "集成程序收到 600 秒参数后设置单线程和剩余求解时限。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "核验集成程序的主线程数与传入时限计算路径。",
+              "reason": "当前源码与论文声明的集成侧设置相符；不代表外部 Xpress 对参数的实际执行已验证。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_517c59682e9841ced8296598",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 16、18 页；run_benchmark.sh:16-18；xpress_fj.cc:599-608",
+                  "summary": "集成侧单线程和 600 秒参数路径与论文相对应。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "核对实际 Xpress 版本和时限参数语义。"
+              ]
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_fj",
+            "step_id": "exp_fj.step_2",
+            "aspect": "output_definition",
+            "paper_statement": "集成方案须提供逐实例证明最优性的时间或未完成状态。",
+            "code_observation": "程序在 JSON 行之后打印文本最优性状态；run.py 只解析 JSON 行，其保存的实例结果没有状态字段。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_92a1dd2f8fdafc22f804a2c3",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文以 TO 和时限内是否完成为评估输入。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_0ec33ebbd2bdf1948125e636",
+                "location": "xpress_fj.cc:610-632；benchmark/run.py:115-121,163-177",
+                "summary": "状态仅为文本输出，运行器的实例级结构化产物不保存该字段。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "核验集成实验当前保存的实例级输出是否直接满足论文 TO 输入定义。",
+              "reason": "结构化结果不能明确区分证明最优与未完成；运行时打印状态不等于已保存到实例记录。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_6a13b192264de1e679fd6f7d",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；xpress_fj.cc:610-632；benchmark/run.py:115-121,163-177",
+                  "summary": "论文需要逐实例最优性状态，当前运行器保存的 JSON 缺少该信息。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "保存求解器最优性状态并核验对应时间。"
+              ]
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_1",
+            "aspect": "metric_definition",
+            "paper_statement": "TO 表示证明最优性的时间，不是任意终止时间。",
+            "code_observation": "运行器保存终止时间及 solver_result；solver_result 的 JSON 仅有 exit_time、lb、ub。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_88b67b7ecd6e3c8885752237",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 17-18 页，Section 4.2",
+                "summary": "论文将指标定义为证明最优性的时间。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_af6e71dd392da475c5013501",
+                "location": "benchmark/baseline/xpress_baseline.cc:153-161；xpress_fj.cc:610-632；benchmark/run.py:115-121,163-177",
+                "summary": "结构化实例记录含终止时间和上下界，但不含显式最优性状态。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "核验当前结构化结果对 TO 与普通终止时间的区分。",
+              "reason": "没有状态字段便不能可靠地把 exit_time 或 t_terminate 解释为 TO。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_0b2764310f96328a1baf5c50",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；benchmark/run.py:115-121,163-177",
+                  "summary": "论文 TO 定义与当前实例 JSON 中可直接读取的时间量不等同。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "确定状态字段、最优性容差和证明时刻的提取规则。"
+              ]
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_1",
+            "aspect": "baseline_definition",
+            "paper_statement": "比较对象 XPR 是与 XPR+FJ 使用相同十分钟时限的 Xpress 基线。",
+            "code_observation": "基线虽收到 600 秒参数，却在内部改用约 60 秒求解时限。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_24c367e580df13cd92809ef0",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 16、18 页，Section 4",
+                "summary": "论文定义 XPR 基线及共同十分钟条件。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_76748644f7f1cc2553d71c5e",
+                "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151",
+                "summary": "基线内部时限不同于脚本传入的 600 秒。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "核验论文 TO 评估的 XPR 基线条件在当前快照中的对应关系。",
+              "reason": "当前基线条件不满足论文的共同预算。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_f0ffe00d7e79df0388123687",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；benchmark/baseline/xpress_baseline.cc:144-151",
+                  "summary": "论文基线定义与实际基线时限冲突。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_1",
+            "aspect": "ground_truth",
+            "paper_statement": "实例是否在十分钟内证明最优，需要以求解器的最优性判定为依据。",
+            "code_observation": "集成程序查询 XPRS_MIPSTATUS 但仅打印文本；基线输出和运行器保存的实例 JSON 均无明确最优性状态。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_0452679f2f61e6f4666f2781",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2",
+                "summary": "论文按是否证明最优区分实例，并计算 TO。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_a842ae8603cc1f0695ddb47b",
+                "location": "benchmark/baseline/xpress_baseline.cc:149-161；xpress_fj.cc:619-632；benchmark/run.py:115-121,163-177",
+                "summary": "求解器最优性状态没有随两方案的实例级 JSON 一同保存。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "核验当前实例级评估产物是否保存判定 TO 有效性的最优性依据。",
+              "reason": "两方案的结构化记录均缺少明确状态，不能可靠识别哪些终止时间是证明最优的时间。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_fb0241305dc779445e1a322e",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；benchmark/run.py:115-121,163-177",
+                  "summary": "论文所需最优性判定没有进入当前运行器保存的实例结果。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得两方案的最优性状态及其判定依据。"
+              ]
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_1",
+            "aspect": "experiment_setup",
+            "paper_statement": "XPR 与 XPR+FJ 在同一基准集上各运行至多 600 秒。",
+            "code_observation": "脚本为两者传入 600 秒，但基线程序改用约 60 秒；实际基准实例不在快照中。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_0cb79e3c880b372385967778",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 15-18 页，Sections 4、4.2",
+                "summary": "论文给出共同数据集与十分钟比较条件。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_145dba0e010e21f89e2861ed",
+                "location": "run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151；benchmark/instances/.empty",
+                "summary": "两方案脚本参数相同，但基线实际时限不同；实例文件未随快照提供。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "核验当前评估入口是否落实共同 600 秒实验条件。",
+              "reason": "基线实现明确破坏共同时间预算；实例版本另待确认。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_b4e594f26dfb2660de093ca0",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；run_benchmark.sh:11-18；benchmark/baseline/xpress_baseline.cc:144-151",
+                  "summary": "论文设置与当前基线程序的时限设置冲突。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "核对实际数据版本与双方 Xpress 设置。"
+              ]
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_2",
+            "aspect": "output_definition",
+            "paper_statement": "选定评估输出是 TO 性能概况、TO 时间比以及单侧完成情形。",
+            "code_observation": "report.py 生成 summary.json，report.html 显示首次和末次解时间、终止时间及目标值；所读报告路径未计算 TO 性能概况或比值。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_4710313b5f2b3d65019cdc28",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Figures 5-6",
+                "summary": "论文选定结果以 TO 性能概况和两方案 TO 比呈现。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_2077c066a5b779e944982c0e",
+                "location": "benchmark/report.py:30-94；benchmark/report.html:41-103",
+                "summary": "当前报告汇总和展示解记录、终止时间、上下界及目标值，没有生成选定的 TO 图表。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "fail",
+              "scope": "核验当前快照的报告路径是否直接定义并生成 Figure 5、Figure 6 类型输出。",
+              "reason": "当前报告路径只产生实例级汇总与表格，未实现所选 TO 图表及其特殊值处理；不据此推断论文图表缺少外部生成材料。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_c4a450d090d8625d46143815",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；benchmark/report.py:30-94；benchmark/report.html:41-103",
+                  "summary": "论文所选图表定义与当前快照报告产物不直接对应。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得论文图表的计算脚本或补充材料，并核对其输入和特殊值规则。"
+              ]
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_to",
+            "step_id": "eval_to.step_2",
+            "aspect": "reported_result_traceability",
+            "paper_statement": "论文 Figure 5、Figure 6 报告十分钟 TO 比较，并称两方案均完成的实例平均求解时间约下降 3%。",
+            "code_observation": "固定快照的 results 目录只有占位文件；已读报告代码未直接计算所选图表，无法定位论文原始逐实例记录。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_a9e4f644e3aeae9e2ba563fc",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页，Section 4.2、Figures 5-6",
+                "summary": "论文报告 TO 图表及约 3% 的条件性平均改进；这是作者报告值。",
+                "basis": "declared",
+                "source_version": "Version of record"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_5308105bab606fd6d6c49cfb",
+                "location": "benchmark/results/.empty；benchmark/report.py:30-94",
+                "summary": "当前快照没有已生成的实例级结果，报告代码也未直接生成 Figure 5、Figure 6。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "unknown",
+              "scope": "追溯当前目标所选论文图表及报告值到逐实例原始记录或独立分析材料。",
+              "reason": "论文给出结果声明，但固定快照无结果文件，尚未定位生成这些图表的原始记录和分析程序；这不等于本轮必须重跑实验，也不证明论文结果错误。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_7e5e58fd880051049ad441e0",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 18 页；benchmark/results/.empty；benchmark/report.py:30-94",
+                  "summary": "论文结果声明可定位，当前快照无法将其追溯至逐实例数据。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "取得论文实验的逐实例结果、代码版本及 Figure 5、Figure 6 的分析材料后核对追溯链。"
+              ]
+            }
+          }
+        ],
+        "coverage": {
+          "status": "unknown",
+          "scope": "覆盖 exp_xpr、exp_fj 各五个必查方面，以及 eval_to 的六个必查方面和所选关键步骤。",
+          "reason": "必查方面均已列项，已静态确认基线时限和结构化 TO 输出问题；完整 FJ 算法对应、数据版本及报告结果来源尚未核实。",
+          "evidence": [
+            {
+              "evidence_id": "ev_430de74a1f5e0d40b8c80c74",
+              "location": "run_benchmark.sh:11-21；feasibilityjump.hh:71-91,526-575,631-711；xpress_fj.cc:389-468,588-632；benchmark/baseline/xpress_baseline.cc:109-161；benchmark/run.py:98-177；benchmark/report.py:30-94",
+              "summary": "已读取两方案入口、核心方法、时限、实例记录及报告路径，用于逐项对应论文当前目标。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "完成 FJ Algorithm 1、Algorithm 2 与数值处理的逐项对照。",
+            "固定论文实验的数据和代码版本，取得所选图表的逐实例来源。"
+          ]
+        }
+      },
+      "coverage": {
+        "status": "unknown",
+        "scope": "paper_1 对 workflow_3 十分钟 XPR 与 XPR+FJ 最优性时间比较的静态来源、方法、评估及论文—代码关系。",
+        "reason": "已识别两个实验组件和一个评估设计，并确认当前基线时限冲突及 TO 状态未进入结构化实例结果。正式版论文、固定快照主要入口及报告代码已审查；数据实例、论文实验实际代码版本、完整 FJ 细节和图表原始记录仍缺失。本轮结论不涉及实际复现数值。",
+        "evidence": [
+          {
+            "evidence_id": "ev_58a5fdf53c7b0d07b25fb1a9",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00234-8.pdf，PDF 第 14-18 页，Sections 3-4.2",
+            "summary": "正式版论文给出集成方法、比较设置和所选 Figure 5、Figure 6 的目标。",
+            "basis": "observed",
+            "source_version": "Version of record"
+          },
+          {
+            "evidence_id": "ev_13f453ab938b9a27391a6088",
+            "location": "README.md:39-52；run_benchmark.sh:11-21；benchmark/baseline/xpress_baseline.cc:144-161；xpress_fj.cc:599-632；benchmark/run.py:115-177；benchmark/results/.empty",
+            "summary": "快照可定位运行与报告路径，基线时限被覆写，实例级结构化结果缺少最优性状态，且未附已生成结果。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "调用方需固定并核对 MIPLIB 2017 实例版本、240 个文件及论文实际使用的代码版本。",
+          "取得可靠的逐实例最优性状态、证明时间及 Figure 5、Figure 6 的分析材料。",
+          "完成 FJ 算法细节与快照实现的逐项核验。",
+          "沿用上游 license gate 的 review 结论：Xpress 版本与使用条件、数据逐实例条款，以及若使用报告页外部 D3 资源时的版本和条件仍待处理。"
+        ]
+      }
+    }
+  }
+]

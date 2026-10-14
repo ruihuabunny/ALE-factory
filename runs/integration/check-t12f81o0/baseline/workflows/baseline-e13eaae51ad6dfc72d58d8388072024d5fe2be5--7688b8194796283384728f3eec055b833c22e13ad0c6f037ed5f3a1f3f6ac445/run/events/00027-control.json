@@ -1,0 +1,16 @@
+{
+  "decision": "stop",
+  "reason": "Worker was cancelled.",
+  "no_progress": 2,
+  "repeated_attempts": 1,
+  "progress_keys": [],
+  "previous_request_key": "{\"action\": \"repair_sequence\", \"established_progress\": [], \"milestones\": [], \"sequences\": [\"plan-7b5a03aab2a64e92a59b3f8fe9291d77:worker:0001:new:s\"]}",
+  "ledger_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-e13eaae51ad6dfc72d58d8388072024d5fe2be5--7688b8194796283384728f3eec055b833c22e13ad0c6f037ed5f3a1f3f6ac445/run/events/00026-budget.json",
+    "sha256": "87e01d7947cc7fee713b937c6614f77bf6d8ecbb549f4122955980a3fca5d9e9"
+  },
+  "complete_attempt_ids": [
+    "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:1",
+    "reproduction-e13eaae51ad6dfc72d58d8388072024d5fe2be54e316eddc2b33cb41bd0813b5:attempt:2"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "accepted": false,
+  "complete": false,
+  "issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "check_evidence",
+        "path": "result",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "result: result.plan.issue_resolutions[2].evidence[0]: evidence_id='ev_38a8a753e3c071fd7edaeacd' conflicts with result.plan.protocols[0].resource_estimates[1].evidence[0]"
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "execution_constraint",
+        "path": "plan.protocols[0]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.protocols[0]: Requirement 'exec_2' conflicts with a fixed constraint."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "issue_resolution_plan",
+        "path": "plan.issue_resolutions[4]",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "plan.issue_resolutions[4]: In-plan actions need a resolving milestone; use handoff for another stage."
+    }
+  ],
+  "resolved_feedback": {},
+  "semantic_key": null,
+  "superseded_results": {}
+}

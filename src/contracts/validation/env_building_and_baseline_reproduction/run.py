@@ -14,7 +14,7 @@ budgets or save stage results. Stage may reuse these entry points independently.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 from hashlib import sha256
 import json
 
@@ -30,6 +30,8 @@ from ...models.env_building_and_baseline_reproduction.env_inspection import EnvI
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from .common import ResultT, WorkerAction, json_value, validate_call_files, strict_json_loads, contract_data
+from .common import attempt_record_identity
+from .reference_checks import read_nonempty_reference, validate_record_reference
 from .semantics import (
     validate_baseline_inputs, validate_build_request, validate_finalisation_request,
     validate_finalised_sources, validate_inspection_request, validate_output_bindings,
@@ -39,7 +41,7 @@ from .result_semantics import (
     require, resolve_pointer, validate_attempt_history, validate_build_context,
     validate_context, validate_context_projection, validate_history,
     validate_history_attempt, validate_result_context, validate_result_semantics,
-    validate_routing_context,
+    validate_routing_context, validate_attempt_output_state_binding, validate_attempt_runtime_binding,
 )
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
 from ...models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState, RepositoryResumeState
@@ -63,6 +65,33 @@ from .environment_preparation import (
     validate_workspace_fork, validate_collection_handoff, prepare_environment_verification,
     validate_environment_verification,
 )
+
+
+def validate_saved_attempt_result(
+    result: BaselineReproductionAttemptResult, record: ReproductionAttemptRecord,
+    *, workspace: WorkspaceRef | None, read_document: DocumentReader,
+) -> None:
+    """Read an accepted result and verify its runtime identity/endpoints.
+
+    The original and assembled files may differ only in post-call output-state
+    bindings. This never repairs a candidate, changes acceptance or saves files.
+    Rejected candidates are retained by callers without applying this gate.
+    Older records without raw bytes remain readable; a saved raw reference is
+    always read, including when it names the result document itself. Inline
+    summaries need not equal the saved result's descriptive text.
+    Context/scientific and manifest checks remain required at the caller.
+    """
+    require(record.result_ref is not None and record.validation_ref is not None,
+            "attempt.record", "accepted output needs saved result and validation references")
+    validate_attempt_runtime_binding(result, record, workspace=workspace)
+    result_ref = cast(DocumentRef, record.result_ref)
+    stored = BaselineReproductionAttemptResult.model_validate(strict_json_loads(read_nonempty_reference(result_ref, read_document)))
+    validate_attempt_runtime_binding(stored, record, workspace=workspace)
+    read_nonempty_reference(cast(DocumentRef, record.validation_ref), read_document)
+    if record.raw_output_ref is not None and record.raw_output_ref != result_ref:
+        original = BaselineReproductionAttemptResult.model_validate(
+            strict_json_loads(read_nonempty_reference(record.raw_output_ref, read_document)))
+        validate_attempt_output_state_binding(original, stored)
 
 
 def validate_environment_catalog(
@@ -193,12 +222,14 @@ def make_routing_output_check(
     selected = None if sequence_ids is None else tuple(sequence_ids)
     if fixed_context is not None:
         validate_context(fixed_context)
-        validate_history(fixed_history, fixed_context)
+        validate_history(cast(BaselineReproductionHistoryContext, fixed_history), fixed_context)
 
     def check(result: BaselineReproductionRoutingDecision) -> None:
         validate_routing_decision(result, allowed_actions=allowed)
         if fixed_context is not None:
-            validate_routing_context(result, fixed_context, fixed_history, selected)
+            validate_routing_context(result, fixed_context,
+                                     cast(BaselineReproductionHistoryContext, fixed_history),
+                                     cast(tuple[str, ...], selected))
         if output_check is not None:
             output_check(result)
 
@@ -224,7 +255,8 @@ def prepare_finalisation_call(
         saved = strict_json_loads(read_verified(DocumentRef.model_validate(task["attempt_index_ref"]), read_document))
         require(isinstance(saved, list), "attempt_index_ref", "expected a complete attempt array")
         saved_records = [contract_data(ReproductionAttemptRecord, item) for item in saved]
-        require(saved_records == records, "attempt_index_ref",
+        require([attempt_record_identity(item) for item in saved_records]
+                == [attempt_record_identity(item) for item in records], "attempt_index_ref",
                           "finalisation records differ from the stored complete index")
     expected = {"input_id": fixed["stage_input_id"],
                 **{key: fixed[key] for key in ("reproduction_id", "context_ref", "env_build_ref")},
@@ -259,13 +291,24 @@ def make_output_validator(
 
 def make_build_output_check(
     inspection: EnvInspectionResult | Mapping[str, Any], *,
+    environment_id: str | None = None,
     output_check: Callable[[EnvBuildResult], None] | None = None,
 ) -> Callable[[EnvBuildResult], None]:
+    """Bind inspection and an optional runtime-assigned environment identity.
+
+    Identity does not require a completed build or a ready environment. Null
+    remains valid when no actual environment could be recorded.
+    """
+    if environment_id is not None and (not isinstance(environment_id, str) or not environment_id.strip()):
+        raise ValueError("environment_id must be nonempty when supplied.")
     fixed = EnvInspectionResult.model_validate(contract_data(EnvInspectionResult, inspection))
     validate_result_semantics(fixed)
 
     def check(result: EnvBuildResult) -> None:
         validate_build_context(result, fixed)
+        if environment_id is not None and result.environment is not None:
+            require(result.environment.environment_id == environment_id, "environment.environment_id",
+                    "differs from the runtime-assigned identity")
         if output_check is not None:
             output_check(result)
 
@@ -301,7 +344,7 @@ def validate_workflow_environment_documents(
     result: WorkflowEnvInspectionResult | WorkflowEnvBuildResult, *,
     read_document: DocumentReader,
 ) -> None:
-    """Verify workflow/atomic report bytes, copies and repo-local references.
+    """Verify readable workflow/atomic reports and their repo-local bindings.
 
     This checks saved report documents, not a live installation or interpreter.
     Existing manifest/state/material validation and runtime output checks remain
@@ -310,23 +353,21 @@ def validate_workflow_environment_documents(
     if isinstance(result, WorkflowEnvBuildResult):
         candidate = WorkflowEnvBuildResult.model_validate(contract_data(WorkflowEnvBuildResult, result))
         inspection = WorkflowEnvInspectionResult.model_validate(
-            strict_json_loads(read_verified(candidate.inspection_ref, read_document)))
+            strict_json_loads(read_nonempty_reference(candidate.inspection_ref, read_document)))
         validate_result_semantics(inspection)
         validate_result_semantics(candidate)
         validate_workflow_build_context(candidate, inspection)
         for record in candidate.builds:
-            saved = EnvBuildResult.model_validate(strict_json_loads(read_verified(record.build_ref, read_document)))
-            if saved != record.result:
-                raise ValueError("Embedded repo build differs from its fixed build document.")
+            saved = EnvBuildResult.model_validate(strict_json_loads(read_nonempty_reference(record.build_ref, read_document)))
+            require(saved.scope == record.result.scope, "build_ref.scope", "saved build belongs to another repo/scope")
     elif isinstance(result, WorkflowEnvInspectionResult):
         inspection = WorkflowEnvInspectionResult.model_validate(contract_data(WorkflowEnvInspectionResult, result))
         validate_result_semantics(inspection)
     else:
         raise TypeError("Expected a workflow environment inspection/build result.")
     for record in inspection.inspections:
-        saved = EnvInspectionResult.model_validate(strict_json_loads(read_verified(record.inspection_ref, read_document)))
-        if saved != record.result:
-            raise ValueError("Embedded repo inspection differs from its fixed inspection document.")
+        saved = EnvInspectionResult.model_validate(strict_json_loads(read_nonempty_reference(record.inspection_ref, read_document)))
+        require(saved.scope == record.result.scope, "inspection_ref.scope", "saved inspection belongs to another repo/scope")
 
 
 def make_reproduction_output_check(
@@ -385,7 +426,7 @@ def make_reproduction_output_check(
         elif result.repository_states:
             raise ValueError("Explicit repository states require the fixed environment catalog.")
         if read_document is not None:
-            validate_manifest_references(result, read_document=read_document, workspaces=registered)
+            validate_manifest_references(result, read_document=read_document, workspaces=cast(dict[str, WorkspaceRef], registered))
             if fixed_history is not None:
                 selected_repos = {repo.repo_id for binding in fixed.sequence_repository_bindings
                                   if binding.sequence_id in selected for repo in binding.repositories}
@@ -472,7 +513,7 @@ def validate_baseline_documents(
     history_context_ref: DocumentRef | Mapping[str, Any] | None = None,
     attempt_request_pointers: Mapping[str, str] | None = None,
 ) -> None:
-    """Compare inline context/history with immutable stored bytes and source records.
+    """Resolve saved context/history and validate their structural bindings.
 
     This supplements the semantic input gate. It does not recursively replay old
     history, execute experiments, or validate live workspace contents. It verifies
@@ -487,18 +528,30 @@ def validate_baseline_documents(
     def document(reference: DocumentRef) -> Any:
         key = (reference.ref, reference.sha256)
         if key not in cache:
-            cache[key] = strict_json_loads(read_verified(reference, read_document))
+            cache[key] = strict_json_loads(read_nonempty_reference(reference, read_document))
         return cache[key]
 
-    def same(reference: DocumentRef, expected: BaseModel, label: str) -> None:
+    def saved_model(reference: DocumentRef, expected: BaseModel) -> None:
+        # Validate the referenced document itself, never a verbatim prose copy.
         actual = type(expected).model_validate(document(reference))
-        require(actual == expected, label, "inline body differs from the stored document")
+        if isinstance(expected, BaselineReproductionHistoryContext):
+            actual_history = cast(BaselineReproductionHistoryContext, actual)
+            for field in ("stage_input_id", "reproduction_id", "next_attempt_index"):
+                require(getattr(actual_history, field) == getattr(expected, field),
+                        "history_context_ref." + field, "saved runtime identity differs")
+            for field in ("attempt_limit", "attempts_started", "attempts_remaining", "resources", "dispatch_status"):
+                require(getattr(actual_history.budget, field) == getattr(expected.budget, field),
+                        "history_context_ref.budget." + field, "saved runtime budget differs")
+            for field in ("consecutive_no_progress", "no_progress_limit", "consecutive_repeated_attempts",
+                          "repeated_attempt_limit", "decision"):
+                require(getattr(actual_history.loop, field) == getattr(expected.loop, field),
+                        "history_context_ref.loop." + field, "saved runtime control differs")
 
-    same(DocumentRef.model_validate(stage_input["context_ref"]), context, "context_ref")
+    saved_model(DocumentRef.model_validate(stage_input["context_ref"]), context)
     # The definition may be a workflow input, report or other immutable document;
     # verify its bytes without inventing a universal definition schema.
-    read_verified(context.workflow.definition_ref, read_document)
-    same(DocumentRef.model_validate(stage_input["env_build_ref"]), build, "env_build_ref")
+    read_nonempty_reference(context.workflow.definition_ref, read_document)
+    saved_model(DocumentRef.model_validate(stage_input["env_build_ref"]), build)
     if isinstance(build, WorkflowEnvBuildResult):
         validate_workflow_environment_documents(build, read_document=read_document)
     source_report = ReproducibilityReport.model_validate(document(context.source.report_ref))
@@ -507,7 +560,7 @@ def validate_baseline_documents(
     require(document(history.stage_input_ref) == json_value(stage_input),
                       "history.stage_input_ref", "stored stage input differs from the fixed input")
     if history_context_ref is not None:
-        same(DocumentRef.model_validate(history_context_ref), history, "history_context_ref")
+        saved_model(DocumentRef.model_validate(history_context_ref), history)
     raw_index = document(history.history_index_ref)
     require(isinstance(raw_index, list), "history.history_index_ref", "expected a complete attempt array")
     records = [ReproductionAttemptRecord.model_validate(item) for item in raw_index]
@@ -521,11 +574,13 @@ def validate_baseline_documents(
                           and record.reproduction_id == history.reproduction_id,
                           "history.history_index_ref", "index identity/order differs from the stage")
         indexed[record.attempt_id] = record
-    require(history.latest == (records[-1] if records else None), "history.latest",
+    require((history.latest is None and not records) or history.latest is not None and records
+            and attempt_record_identity(history.latest) == attempt_record_identity(records[-1]), "history.latest",
                       "latest differs from the complete stored index")
     retained = [*history.history, *([] if history.latest is None else [history.latest])]
     for record in retained:
-        require(indexed.get(record.attempt_id) == record, "history.records",
+        require(record.attempt_id in indexed and
+                attempt_record_identity(indexed[record.attempt_id]) == attempt_record_identity(record), "history.records",
                           "retained record differs from the complete stored index")
     inline = dict(history.history_results)
     if history.latest is not None and history.latest_result is not None:
@@ -550,24 +605,28 @@ def validate_baseline_documents(
                               "history.records", "accepted/inline result has no saved result reference")
             continue
         saved = BaselineReproductionAttemptResult.model_validate(document(record.result_ref))
-        if record.attempt_id in inline:
-            require(inline[record.attempt_id] == saved, "history.inline_result",
-                              "inline body differs from the stored candidate")
+        # Inline summaries and saved candidates can use different wording.
+        # Accepted candidates are independently checked against runtime facts.
         validate_history_attempt(saved, record, history, context,
             reference_criteria_refs=stage_input["reference_criteria_refs"], request=request)
         if record.contract_status == "valid":
+            validate_saved_attempt_result(saved, record, workspace=history.resume.workspace,
+                                          read_document=read_document)
             validate_reproduction_repositories(saved, build, context,
                 sequence_ids=[item.sequence_id for item in saved.sequences], attempt_records=records)
-    result_refs = {(record.result_ref.ref, record.result_ref.sha256)
-                   for record in records if record.result_ref is not None}
     for binding in history.artifact_bindings:
-        source = binding.source_record_ref
-        require((source.document_ref.ref, source.document_ref.sha256) in result_refs,
-                          "history.artifact_bindings", "artifact source is absent from the complete attempt index")
-        original = resolve_pointer(document(source.document_ref), source.pointer,
-                                             "history.artifact_bindings.pointer")
-        require(ReproductionArtifact.model_validate(original) == binding.artifact,
-                          "history.artifact_bindings", "artifact copy differs from its original source record")
+        validate_record_reference(binding.source_record_ref, read_document=read_document)
+        read_nonempty_reference(binding.artifact.content_ref, read_document)
+        if binding.artifact.source_record_ref is not None:
+            validate_record_reference(binding.artifact.source_record_ref, read_document=read_document)
+    for source in history.resume.effective_spec_sources:
+        validate_record_reference(source, read_document=read_document)
+    for target in history.repair_targets:
+        for source in target.sources:
+            validate_record_reference(source, read_document=read_document)
+    for record in retained:
+        for diagnostic in record.diagnostics:
+            validate_record_reference(diagnostic.source_ref, read_document=read_document)
 
 
 def _decode(content: bytes) -> object:
@@ -667,11 +726,12 @@ def validate_repository_material_continuity(
     """
     require(before is not None and after is not None and workspace is not None,
                       "repository_continuity", "requires actual before/after captures and the registered workspace")
+    workspace = cast(WorkspaceRef, workspace)
     catalog = validate_workspace(workspace)
     require(len(repository_ids) == len(set(repository_ids)) and set(repository_ids) <= set(catalog),
                       "repository_continuity", "unknown or duplicate repository IDs")
     captures = []
-    for reference in (before, after):
+    for reference in (cast(WorkspaceStateRef, before), cast(WorkspaceStateRef, after)):
         manifest = validate_workspace_state(reference, workspace=workspace, read_document=read_document)
         directory = None if manifest.files_manifest_ref is None else validate_directory_manifest(
             manifest.files_manifest_ref, read_document=read_document)
@@ -765,11 +825,10 @@ def validate_manifest_references(
                 raise ValueError("RepositoryStateRef selects an unregistered/missing repo entry.")
             return
         if isinstance(value, DocumentRef):
-            verified(value)
+            read_nonempty_reference(value, read_document)
             return
         if isinstance(value, ReproductionRecordRef):
-            document = strict_json_loads(verified(value.document_ref))
-            resolve_pointer(document, value.pointer, "record_ref.pointer")
+            validate_record_reference(value, read_document=read_document)
             return
         if isinstance(value, CriterionEvaluationResult) and value.effective_spec_ref is not None:
             specification = AcceptanceCriterion.model_validate(strict_json_loads(verified(value.effective_spec_ref)))
@@ -808,7 +867,7 @@ def validate_manifest_references(
                     require(owners <= set(value.repository_ids), "artifact.repository_ids", "directory entries use undeclared repos")
                 seen_directories.add(value.instance_id)
             else:
-                verified(value.content_ref)
+                read_nonempty_reference(value.content_ref, read_document)
         if isinstance(value, BaseModel):
             for field in type(value).model_fields:
                 walk(getattr(value, field))
@@ -829,7 +888,7 @@ __all__ = [
     "validate_environment_scope", "validate_environment_workspace", "validate_github_source",
     "validate_workspace_fork", "validate_collection_handoff", "prepare_environment_verification",
     "validate_environment_verification",
-    "validate_environment_catalog", "validate_reproduction_context_projection",
+    "validate_environment_catalog", "validate_reproduction_context_projection", "validate_saved_attempt_result",
     "WorkerAction", "json_value", "validate_call_files", "prepare_inspection_call",
     "prepare_build_call", "prepare_worker_call", "prepare_routing_call",
     "prepare_finalisation_call", "make_routing_output_check", "make_output_validator",

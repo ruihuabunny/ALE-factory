@@ -1,0 +1,35 @@
+{
+  "kind": "baseline_material_copies",
+  "copies": [
+    {
+      "source": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-2903e75042c8c2e984942e051b918719/repos/source/examples/osqp_demo.c",
+        "sha256": "4c1ee68dfd273172a424d47be04674c61bc898b43c4867d89b493e36744c6dc7"
+      },
+      "stored": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/materials/4c1ee68dfd273172a424d47be04674c61bc898b43c4867d89b493e36744c6dc7",
+        "sha256": "4c1ee68dfd273172a424d47be04674c61bc898b43c4867d89b493e36744c6dc7"
+      }
+    },
+    {
+      "source": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-2903e75042c8c2e984942e051b918719/repos/source/examples/osqp_demo_capture.patch",
+        "sha256": "41d376ad28edd82d435ab88ff364d0c5e63908d32f89d333b4e7d5c46eca5d90"
+      },
+      "stored": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/materials/41d376ad28edd82d435ab88ff364d0c5e63908d32f89d333b4e7d5c46eca5d90",
+        "sha256": "41d376ad28edd82d435ab88ff364d0c5e63908d32f89d333b4e7d5c46eca5d90"
+      }
+    },
+    {
+      "source": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-2903e75042c8c2e984942e051b918719/repos/source/examples/osqp_demo_capture_repair.md",
+        "sha256": "71a3c840904eee091d9dc153d792833d8647a623c8ce7afc9084070a87303660"
+      },
+      "stored": {
+        "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/materials/71a3c840904eee091d9dc153d792833d8647a623c8ce7afc9084070a87303660",
+        "sha256": "71a3c840904eee091d9dc153d792833d8647a623c8ce7afc9084070a87303660"
+      }
+    }
+  ]
+}

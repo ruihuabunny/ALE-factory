@@ -1,4 +1,5 @@
 """Offline workflow environment -> history -> public baseline agent handoff."""
+from typing import Any
 from copy import deepcopy
 import json
 import unittest
@@ -24,7 +25,7 @@ class BaselineMultiRepoIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.f = MultiRepoFixture(self)
 
-    def handoff(self):
+    def handoff(self) -> tuple[dict[str, Any], dict[str, Any]]:
         f = self.f
         _, context, build, _ = f.inputs()
         report = ReproducibilityReport.model_validate_json(f.reader(context.source.report_ref))
@@ -50,8 +51,8 @@ class BaselineMultiRepoIntegrationTests(unittest.TestCase):
         self.assertIsInstance(arguments["env_build_result"], WorkflowEnvBuildResult)
         self.assertEqual(arguments["stage_input"]["env_build_ref"], self.f.fixed["env_build_ref"])
         resume = arguments["history_context"].resume
-        self.assertEqual([row.workspace.workspace_id for row in resume.repository_resumes], ["workspace", "secondary"])
-        self.assertEqual(resume.workspace.workspace_id, "workspace")
+        self.assertEqual([row.repository.repo_id for row in resume.repository_resumes], ["a", "b"])
+        self.assertEqual(resume.workspace.workspace_id, "ws")
         self.assertEqual(len(runtime["repository_runtime"]), 2)
 
     def test_all_worker_adapters_use_workflow_and_selected_write_roots(self):
@@ -70,9 +71,11 @@ class BaselineMultiRepoIntegrationTests(unittest.TestCase):
                         read_document=self.f.reader, output_check=callbacks.append)
                     self.assertEqual(len(result.repository_states), 2)
                     self.assertEqual(calls[-1]["sandbox"], "workspace-write")
-                    expected = [self.f.secondary_workspace] if sequence == "s" else []
-                    self.assertEqual(list(calls[-1].get("writable_roots", ())), expected)
-                    self.assertIn("secondary-source", calls[-1]["prompt"])
+                    access = json.loads(calls[-1]["prompt"].split("### adapter_execution_context\n\n```json\n", 1)[1].split("\n```", 1)[0])
+                    selected = self.f.repositories if sequence == "s" else self.f.repositories[:1]
+                    expected = [str(self.f.workspace / repo["repo_path"]) for repo in selected]
+                    self.assertEqual(access["writable_roots"], expected)
+                    self.assertIn("source-b", calls[-1]["prompt"])
         self.assertEqual(len(callbacks), 8)
 
     def test_missing_secondary_build_is_retained_and_repair_can_run(self):
@@ -84,12 +87,13 @@ class BaselineMultiRepoIntegrationTests(unittest.TestCase):
         f.history["env_build_ref"] = f.fixed["env_build_ref"]
         arguments, runtime = self.handoff()
         row = arguments["history_context"].resume.repository_resumes[1]
-        self.assertIsNone(row.workspace)
+        self.assertIsNone(row.state_ref)
+        self.assertIsNone(row.environment)
         self.assertTrue(row.pending_checks)
-        self.assertIsNone(runtime["repository_runtime"][1]["workspace_root"])
+        self.assertEqual(runtime["repository_runtime"][1]["workspace_root"], str(f.workspace))
         output = f.attempt()
-        output["repository_states"][1].update(workspace=None, environment=None,
-                                              input_state_ref=None, output_state_ref=None)
+        output["repository_states"][1].update(environment=None, input_state_ref=None, output_state_ref=None,
+            capture_gaps=list(row.pending_checks))
         def run(**kwargs):
             self.assertFalse(kwargs.get("writable_roots"))
             kwargs["output_validator"](json.dumps(output))
@@ -102,7 +106,7 @@ class BaselineMultiRepoIntegrationTests(unittest.TestCase):
     def test_router_receives_complete_workflow_read_only(self):
         arguments, runtime = self.handoff()
         reference = self.f.save(arguments["history_context"].model_dump(mode="json"))
-        decision = dict(schema_version="0.1", stage_input_id=self.f.fixed["stage_input_id"],
+        decision = dict(schema_version="0.3", stage_input_id=self.f.fixed["stage_input_id"],
             reproduction_id=self.f.fixed["reproduction_id"], request_id="routing",
             context_ref=self.f.fixed["context_ref"], history_context_ref=reference,
             action="stop", sequence_ids=[], milestone_refs=[], work_ids=[], instructions=[],
@@ -123,10 +127,10 @@ class BaselineMultiRepoIntegrationTests(unittest.TestCase):
         f = self.f
         first = f.attempt()
         result = {key: deepcopy(first[key]) for key in ("reproduction_id", "context_ref", "env_build_ref",
-            "workspace", "input_state_ref", "output_state_ref", "environment", "repository_states",
+            "workspace", "input_state_ref", "output_state_ref", "repository_states",
             "execution_status", "stop_reason", "execution_log_ref", "artifacts", "criterion_evaluations",
             "checkers", "changes", "issues", "summary")}
-        result.update(schema_version="0.1", input_id=f.fixed["stage_input_id"],
+        result.update(schema_version="0.3", input_id=f.fixed["stage_input_id"],
             attempt_index_ref=f.history["history_index_ref"], source_attempt_refs=[], milestone_executions=[],
             sequences=[], provenance=[], plan_completion=None)
         for i, seq in enumerate(("s", "t")):
@@ -149,7 +153,7 @@ class BaselineMultiRepoIntegrationTests(unittest.TestCase):
         arguments, runtime = self.handoff()
         output = self.final_result()
         request = {key: deepcopy(output[key]) for key in ("attempt_index_ref", "workspace", "input_state_ref",
-            "output_state_ref", "environment", "repository_states", "execution_status", "stop_reason", "execution_log_ref")}
+            "output_state_ref", "repository_states", "execution_status", "stop_reason", "execution_log_ref")}
         request["instructions"] = ["Retain all required repositories and uncompleted scopes."]
         def run(**kwargs):
             self.assertEqual(kwargs["sandbox"], "read-only")
