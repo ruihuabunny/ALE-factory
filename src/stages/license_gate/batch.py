@@ -260,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.exit(1, f"License gate batch failed: {exc}\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     counts = report["counts"]
-    return 1 if counts["failed"] else 3 if counts["reject"] else 2 if counts["review"] else 0
+    return 1 if counts["failed"] else 3 if counts["reject"] else 0
 
 
 if __name__ == "__main__":

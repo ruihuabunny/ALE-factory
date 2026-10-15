@@ -34,6 +34,8 @@ workspace 内完成，并保存实际操作日志及新状态。身份登记、�
 
 ## 整体状态与 repo 状态
 
+许可准入对 `LicenseGateDecision` 的 allow/review 同等直接放行。全部 inspection、build、router、worker 和 finalise 调用统一追加 [许可准入规则](../../../agents/prompts/shared/license_admission.md)。旧计划仅由许可 review 及其待查项形成的门槛按当前策略视为准入满足，输出记录原决定、旧判据及策略依据，不重写历史报告或哈希。其他 review、实际依赖、预算、权限和科学验收规则保持独立；未运行的实验不能因此变成成功。
+
 | 类型/位置 | 含义 |
 | --- | --- |
 | `WorkspaceStateRef` | 整个 workspace 的一个不可变 checkpoint |

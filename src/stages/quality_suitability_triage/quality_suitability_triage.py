@@ -15,7 +15,8 @@ scope_id 及 collection 的可选材料参数；runtime.budget_profile 放预算
 
 上游许可 reject 沿用 collection 的 skipped；allow/review 继续分析。
 新增 policy、scope、analysis 和 report 分别校验，不重跑上游筛选。
-许可 review 不会通过 can_proceed 放行。运行异常保留日志并原样抛出。
+许可 allow/review 在 can_proceed 中同等放行；triage 自身的决定仍独立判断。
+运行异常保留日志并原样抛出。
 timeout_s 是每次 agent 调用的时限；每次 stage 调用生成独立运行目录。
 """
 
@@ -64,6 +65,7 @@ from .collection import (
     write_paper_materials,
 )
 from .connect_ale_workspace import PROJECT_ROOT
+from .connect_license_gate import passes_license_filter
 from .evidence import normalize_evidence_ids
 from .evaluator import ResolvedBudget, ResourceLimit, evaluate_triage
 
@@ -103,7 +105,7 @@ class TriageStageResult:
     def can_proceed(self) -> bool:
         return (
             self.status == "completed"
-            and self.license_decision.decision == "allow"
+            and passes_license_filter(self.license_decision)
             and self.report is not None
             and self.report.decision == "allow"
         )

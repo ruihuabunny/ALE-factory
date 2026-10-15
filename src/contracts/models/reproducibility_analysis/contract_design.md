@@ -96,6 +96,8 @@ stage 5 `repo_env_building` 应先读取报告状态及待办，再消费已规�
 `unknown` 是 check status，不是第四种报告 decision。
 `selected_source_sequence_ids=[]` 表示尚未指定候选，不自动代表全选。
 
+上述 review/reject 路由针对 triage 决定。许可准入单独采用 `allow/review` 同等直接放行、`reject` 跳过；不从许可 review 或附带待查项生成实验 hard/precondition、blocked milestone 或规划缺口。所有规划、修订、router 和 finalizer 调用统一追加 [许可准入规则](../../../agents/prompts/shared/license_admission.md)，原许可事实保留。
+
 收集上游问题时需要读取相关的原始 quality/suitability checks、deferred checks 和原因。
 `required=False` 只影响强制准入，不删除事实；只读取 `decision_reasons` 会遗漏这些问题。
 问题按选定 target 的相关性处理，范围外问题也保留来源及不适用理由。

@@ -11,7 +11,7 @@ runtime:
   max_codex_per_workflow: 1  # workflow 内串行，保持 attempt/state 顺序
   sandbox:
     template: docker.io/library/ale-codex-base:v1
-    sbx_bin: sbx.exe
+    sbx_bin: /usr/bin/sbx
     wsl_distribution: null   # WSL_DISTRO_NAME；也可显式填写 Ubuntu 等实际发行版名称
     cpus: 2
     memory_mib: 4096

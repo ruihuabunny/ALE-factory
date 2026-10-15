@@ -56,6 +56,21 @@ class MultiRepoAgentTests(unittest.TestCase):
         options.update(updates)
         return options
 
+    def test_custom_worker_prompt_keeps_policy_and_legacy_license_record(self):
+        custom = self.f.root / "custom-worker.md"
+        custom.write_text("Execute the fixed supplied plan.", encoding="utf-8")
+        legacy = "license_gate=review; c_license: 缺项或仍为 review 不通过。"
+        for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
+            with self.subTest(action=action):
+                options = self.worker(action, prompt_path=custom)
+                options["request"]["instructions"].append(legacy)
+                before = deepcopy(options["request"])
+                _, call = self.invoke(getattr(agent, action), self.f.attempt(), **options)
+                self.assertIn("license-review-pass-v1", call["prompt"])
+                self.assertIn(legacy, call["prompt"])
+                self.assertEqual(options["request"], before)
+                self.assertEqual(call["sandbox"], "workspace-write")
+
     def unbound_runtime(self, repos) -> dict[str, Any]:
         return dict(snapshot_root=repos[0]["snapshot_ref"], repository_runtime=[dict(
             repository=deepcopy(repo), workspace_id=None, workspace_root=None,

@@ -13,7 +13,7 @@
 
 ## 上游输入
 
-调用方读取固定 `RepoManifest` 和完整 `LicenseGateDecision`，保留文件引用、原始字节哈希、来源身份与 scope。当前 license connector 对 `allow/review` 继续准备分析，对 `reject` 返回跳过记录。许可 `review`、待查项和义务原样保留；质量/适用性结果不能把它们改写为许可已解决。
+调用方读取固定 `RepoManifest` 和完整 `LicenseGateDecision`，保留文件引用、原始字节哈希、来源身份与 scope。工厂许可准入将 `allow/review` 同等直接放行，对 `reject` 返回跳过记录。许可 `review`、待查项和义务原样保留，但不重新阻断后续分析、构建和复现；质量/适用性结果不能把它们改写为许可事实已核实。triage 自身的 review/reject 保持独立处理规则。
 
 `TriageInput` 保存绑定与本次 policy；agent 还需实际获得该范围的论文、快照、许可上下文及已解析预算。引用字符串本身不证明已读材料。输入准备、结构错误或来源冲突与业务层面的 `review/reject` 分别处理。
 
@@ -41,7 +41,7 @@ evaluator 按 policy 生成每条 `SequenceDecision`、根级决定、原因、`
 
 复现分析输出 `ReproducibilityAnalysis`：完整修订后的 `ReproductionPlan`、必填 `plan_changes` 及分析覆盖说明。`IssueResolutionPlan` 保存问题和关闭条件；安排 repair/verify milestone 不表示已经解决问题。
 
-当前复现分析的 contracts/schemas 已定义，connector、collection 与 agent/stage 仍待接入。实现该交接时应读取报告的 `decision`；现有 `TriageStageResult.can_proceed` 及 CLI 成功码仍采用更严格的 allow 条件，不能直接作为此处 allow/review/reject 分析路由的替代。
+复现分析交接读取报告的 `decision` 并保留各自的规划/修订路由。`TriageStageResult.can_proceed` 要求运行 completed、许可为 allow/review、triage 报告为 allow；不能把这个便捷属性替代复现分析允许处理 triage review/reject 的路由规则。
 
 ## 导出与验证
 

@@ -45,7 +45,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "准入规则，不包含某个仓库的评估结果。\n\nallow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。\naccepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。\n同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。\n默认将未知、覆盖不完整及有条件授权送入 review。是否继续下游分析\n由接收阶段的入口过滤决定；本 policy 的 review 不会因此改为 allow。",
+  "description": "准入规则，不包含某个仓库的评估结果。\n\nallow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。\naccepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。\n同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。\n默认将未知、覆盖不完整及有条件授权记录为 review。工厂下游准入\n将 allow/review 同等放行；原始 review 和未决事实不会因此改为 allow。",
   "properties": {
     "schema_version": {
       "const": "0.2",

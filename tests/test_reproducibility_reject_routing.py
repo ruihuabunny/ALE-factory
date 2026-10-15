@@ -127,6 +127,23 @@ class RejectedReportPlanningTests(unittest.TestCase):
                 context = self.context.model_copy(update={"upstream_triage": ref})
                 validate_materials(context, replace(self.materials, reproducibility_input=inp))
 
+    def test_custom_planning_prompt_keeps_license_policy_and_other_reject(self):
+        prompt_path = self.root / "custom-plan.md"
+        prompt_path.write_text("Use the supplied planning request.", encoding="utf-8")
+        materials = replace(self.materials, source_materials={
+            "license_decision": {"decision": "review", "pending_checks": ["Unverified license scope"]}})
+        before = dict(materials.source_materials)
+        expected = self.decision()
+        with self.runner(expected) as runner:
+            agents.route_reproduction_analysis(self.context, materials=materials,
+                request=self.request, prompt_path=prompt_path, **self.runtime)
+        prompt = runner.call_args.kwargs["prompt"]
+        self.assertIn("license-review-pass-v1", prompt)
+        self.assertIn('"decision": "review"', prompt)
+        self.assertEqual(materials.source_materials, before)
+        self.assertEqual(self.context.upstream_triage.decision, "reject")
+        self.assertEqual(runner.call_args.kwargs["sandbox"], "read-only")
+
     def test_rejected_report_routes_to_both_repair_adapters(self):
         from src.contracts.models.reproducibility_analysis.common import SourceSequenceRef
         request = replace(self.request, sequence_bindings={

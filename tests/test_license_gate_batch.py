@@ -122,8 +122,28 @@ class BatchTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 code = batch.main(["--config", str(self.fixture.config_path),
                                    "--discovery-run", str(run), "--output-root", str(self.output)])
-        self.assertEqual(code, 2)
+        self.assertEqual(code, 0)
         self.assertEqual(agent.call_count, 2)
+
+    def test_single_cli_passes_review_and_keeps_original_decision(self):
+        output = io.StringIO()
+        with patch.object(single, "analyze_license", side_effect=self.fixture.agent), \
+                contextlib.redirect_stdout(output):
+            code = single.main(["--config", str(self.fixture.config_path),
+                "--manifest", str(self.fixture.manifest_path), "--workflow-id", "w1"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output.getvalue())["decision"], "review")
+
+    def test_batch_cli_still_reports_rejects_and_execution_failures(self):
+        for counts, expected in (({"allow": 0, "review": 1, "reject": 1, "failed": 0}, 3),
+                                 ({"allow": 0, "review": 1, "reject": 1, "failed": 1}, 1)):
+            with self.subTest(counts=counts), \
+                    patch.object(batch, "jobs_from_discovery_run", return_value=[]), \
+                    patch.object(batch, "run_license_gate_batch", return_value={"counts": counts}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = batch.main(["--config", str(self.fixture.config_path),
+                    "--discovery-run", str(self.root / "unused-discovery.json")])
+            self.assertEqual(code, expected)
 
     def test_output_inside_snapshot_rejected_before_writing(self):
         unsafe = self.fixture.workspace / "batch-output"

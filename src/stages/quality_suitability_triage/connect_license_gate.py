@@ -1,8 +1,8 @@
 """Load a license decision and filter entry into quality-suitability triage.
 
 
-当前入口规则：allow / review 均进入 triage，reject 跳过。该规则只决定是否
-继续本阶段分析；原始许可状态、待查项、覆盖情况和义务记录全部保留。
+工厂许可准入规则：allow / review 同等放行，reject 跳过。后续阶段不能
+因同一许可 review、覆盖缺口或待查项再次拦截；原始许可事实与义务记录保留。
 
 connector 负责读取和解析；passes_license_filter 是纯 Python 过滤函数，
 由 collection 或批量入口调用。本模块不重复调用上游 validator / evaluator。
@@ -56,7 +56,8 @@ def passes_license_filter(decision: LicenseGateDecision) -> bool:
 
     等价于在现有三态 contract 内判断 decision != 'reject'。
     不另按 pending_checks、coverage_status 或单条 permission 重新过滤，
-    不把 review 改成 allow。结果只表示可继续 triage 分析。
+    不把 review 改成 allow。该结果也用于后续工厂许可准入；其他阶段的
+    决定仍单独判断，许可放行不等于质量、复现或数值检查通过。
     """
 
     return decision.decision in {"allow", "review"}
