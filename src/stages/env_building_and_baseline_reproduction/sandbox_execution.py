@@ -233,7 +233,10 @@ class WorkflowSandbox:
                     documents=[dict(ref=row["ref"], sha256=row["sha256"],
                         guest_path=execution.guest_path(row["host_path"])) for row in documents],
                     document_diagnostics=list(self.document_diagnostics),
-                    git_policy="Stage owns checkpoint commits and restore. Work on files in the current clone; do not commit, reset, switch branches, or push. Read historical documents through the supplied version copies.",
+                    git_policy="Stage owns checkpoint commits, parent/patch checks and restore. "
+                        "Work on files in the current clone; do not commit, reset, switch branches, or push. "
+                        "Read historical documents through the supplied version copies. Empty patches and "
+                        "changes in ignored/untracked classification do not invalidate a call.",
                     scope_note="One persistent workflow VM owns all repo venvs and shared system packages. "
                         "RW mounts are the workflow boundary; this call may write only its CLI writable_roots.")
                 arguments["runtime_context"] = runtime
@@ -343,7 +346,7 @@ class WorkflowSandbox:
             current: Path | None = None
 
             def run(repo: Path, arguments: Sequence[str], *, input_bytes: bytes | None = None,
-                    allowed: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[bytes]:
+                    allowed: tuple[int, ...] = (0,), index_path: Path | None = None) -> subprocess.CompletedProcess[bytes]:
                 nonlocal collector, current
                 registered = next((r for r in self.workspace.repositories
                     if Path(self.workspace.workspace_ref) / r.repo_path == repo), None)
@@ -371,9 +374,11 @@ class WorkflowSandbox:
                     if not bundle.is_absolute() or not bundle.is_relative_to(self.directory.parent):
                         raise ValueError("Git bundle destination must belong to this run's private records.")
                     args[2] = GitOutputPath(path=sha256(str(bundle).encode()).hexdigest() + ".bundle")
-                command_type = GitCheckpointCommand if args[0] in {"add", "commit", "reset", "update-ref"} else GitCollectionCommand
+                command_type = GitCheckpointCommand if args[0] in {"add", "commit", "reset", "update-ref", "read-tree", "write-tree", "apply"} else GitCollectionCommand
+                index_options = {} if index_path is None else {"index_path":
+                    GitOutputPath(path=sha256(str(index_path).encode()).hexdigest() + ".index")}
                 result = collector.run(command_type(arguments=tuple(args), stdin=input_bytes,
-                    allowed_returncodes=allowed))
+                    allowed_returncodes=allowed, **index_options))
                 if bundle is not None and arguments[1] == "create" and result.command.returncode == 0:
                     bundle.write_bytes(collector.read_export(args[2].path))
                 stdout = result.stdout

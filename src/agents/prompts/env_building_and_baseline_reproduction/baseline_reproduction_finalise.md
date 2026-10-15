@@ -39,19 +39,15 @@ workspace 来源和创建血缘保持原值。修复 commit 不改 `workspace.re
 
 本调用只读，不运行其他 repo 补证据，不创建环境、不采集或恢复状态；缺口写入最终未满足要求，不能发明一次执行或把材料核对写成重跑。
 
-## 工作区材料覆盖与删除事实
+## 调用记录与 Git checkpoint
 
-状态采集使用 runtime 提供的 `WorkspaceStateManifest` 0.3：一次采集覆盖整个共享 workspace，`repositories` 完整保留各 repo 的 `repo_id/git/environment_manifest_ref/capture_gaps`，没有根级单一 git 或 environment_manifest_ref。各 repo 的 Git HEAD、历史、patch 和 inventory 分别记录；Git patch 及 inventory 内路径以对应 repo 根为基准，`git.repo_path` 对应登记的 workspace 相对路径。`files_manifest_ref` 指向 `DirectoryManifest` 0.2，workspace 额外材料清单的 `root_path="."`，条目、omitted_paths 和整体 deleted_paths 以 workspace 根为基准，覆盖必要的 repo 内额外材料及共享材料。缺失 repo 也保留条目与缺口；不把未采集当 clean。采集字段不自行添加到结果根，真实状态与不可变材料仍由 stage/runtime 保存。
+按 stage 提供的调用记录、返回结果、错误、日志和 checkpoint 整合报告。checkpoint 的输入版本、父提交和相邻版本 patch 由 stage 校验；无文件变化时空 patch／空提交是正常记录。finaliser 不补做 Git 自检、实验、采集或恢复，也不替 stage 创建 commit 或推测状态 ID。
 
-读取实际引用的状态和目录 manifest，逐 repo 核对 `repositories[*].git.file_inventory`、固定代码/patch、环境以及共享/额外材料、`omitted_paths`、`deleted_paths` 与 `capture_gaps`。目录清单 hash 不替代实际材料核验。
+tracked/untracked/ignored 分类、extra materials 清单及环境记录不要求跨轮严格相等。stage 将已有 ignored 文件纳入后续 checkpoint，不单独说明 agent 修改了文件内容或违反只读权限；文件未列入某份清单也不证明被删除。必要材料的可用性和科学结论仍按对应证据判断，不因无关缓存或分类变化判定整个 workflow 失败。
 
-1. git status clean、相同 HEAD 或相同文件名均不证明状态相同；必要的 untracked/ignored 文件、环境和产物版本仍须核对。分类列表、diff 摘要、Git 历史日志不能代替已保存文件和真实对象。
-2. .gitignore 本身及实际生效的嵌套规则、info/exclude、全局/命令规则要有可追溯版本；忽略不是删除或无需保存的证明。对任务必要但未保存的材料保留影响和相关 unmet requirement，不因重新分类为 ignored 就消除问题。
-3. tracked 删除按照固定 HEAD 与 patch 判断；额外材料删除采用已登记的先前状态和操作/核验证据。清单缺项、采集失败或 git rm --cached 后仍存在的文件不能说成已从磁盘删除。当前状态缺失的历史材料仍可能通过独立不可变产物被采用，但必须保留原版本/状态及适用性，不能称为当前状态下重新执行。
-4. finaliser 不采集新状态、不应用删除、不改变 ignore 规则、不恢复或合并文件。状态缺口涉及本次结论所需证据时如实保留 unknown/unmet requirement；无关缓存的已说明排除不自动推翻已独立核实的科学结果。
-5. 保留原执行日志、bug report、诊断、修复与复查的真实来源，不把错误解释当成观察事实，不把检查过 manifest 的哈希当成完成 Git 恢复或实验重跑。
+checkpoint 的恢复保证覆盖 Git 已收录的内容。未保存的 ignored 文件、环境和外部资源不自动恢复；仅对影响实际结论或后续执行的缺口说明其范围。历史产物引用使用保留版本，不能把当前同名文件当作历史证据。
 
-区分 worker 的 Git 自检观察与 stage 已固定的 WorkspaceStateManifest：前者帮助定位本轮变化和采集缺口，不能替代后者的状态引用、真实历史对象或文件字节。最终输出采用 stage 提供的实际终态；agent 返回之后形成的终态不能被回填为较早 execution/evaluation/artifact 的中间状态。保留原始返回、采集失败和未取得的中间引用，不把异常轮次当作没有修改。环境引用可在适用性核对后复用，实际改变环境后不能沿用过期清单；finaliser 只核对已有材料，不补做自检、重建环境或发布新 checkpoint。
+最终输出引用 stage 提供的实际初始状态和终态，保留失败调用与部分成果。返回后生成的 checkpoint 不回填为较早 execution/evaluation/artifact 的中间状态。已记录的失败与未取得的必要引用如实保留，不用 Git clean 或 checkpoint 校验通过代替环境验证和科学验收。
 
 ## 事实与判断的责任
 

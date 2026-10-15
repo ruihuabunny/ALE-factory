@@ -43,7 +43,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
     read_verified, validate_environment_scope, validate_environment_verification,
     validate_environment_workspace, validate_reproduction_context_projection, validate_workspace_state,
     make_workflow_build_output_check, validate_workflow_environment_documents,
-    validate_repository_material_continuity,
+    validate_repository_state_references,
 )
 from src.integrations import git
 from src.sandbox.runner import SandboxCleanupError
@@ -166,6 +166,8 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
     context.update(fixed)
     context["stage_recording_boundary"] = (
         "Stage saves call inputs/results and raw Codex files outside the workspace. "
+        "Stage owns Git checkpoint commits, patches and restore; do not commit, reset, switch branches or push. "
+        "Git inventory classifications and extra-material lists need not remain equal across calls. "
         "They are not command receipts or WorkspaceStateManifests. Use only actual "
         "capture interfaces supplied here; if absent, record missing state/log facts "
         "and null references. Never manufacture them. Do not detach writers. "
@@ -547,10 +549,10 @@ def build_workflow_env(
     capture_output_state(workspace, access), when supplied, receives the live
     exclusive handle and must persist a real final checkpoint without reacquiring
     locks or leaving writers running. It must not upgrade from repo access.
-    Without that callback, only the last successfully recorded state can be reused. Earlier
-    ready records need unchanged repo materials in that checkpoint to enter the
-    current delivery. Unverified deliveries retain their raw reports and failure
-    references, with the required repo recorded as missing in the final catalog.
+    Without that callback, only the last successfully recorded state can be reused.
+    Earlier ready records must retain resolvable workspace/repository references;
+    material signature equality is not a readiness gate. Invalid references keep
+    their raw reports and failure records, with the repo missing from delivery.
     No package list, environment or local recipe/issue IDs are merged across repos.
     Pass the returned env_build_result and env_build_ref to
     connect_baseline_environment with the fixed reproduction context. Baseline
@@ -711,13 +713,13 @@ def build_workflow_env(
             inspection_ref = write_json(logs / "workflow_env_inspection_result.json", inspection, record_root=logs)
             builds = [RepositoryBuildRecord(build_ref=run.env_build_ref, result=run.env_build_result)
                       for run in runs if run.env_build_result is not None and run.env_build_ref is not None]
-            # Original repo reports stay immutable. Only admit ready records to the
-            # current workflow delivery when their captured materials still apply.
+            # Original repo reports stay immutable. Resolve their saved endpoints;
+            # Git inventory/extra-material equality is not an environment check.
             delivered = []
             for row in builds:
                 if any(item.status == "ready" for item in row.result.readiness):
                     try:
-                        validate_repository_material_continuity(cast(RepositoryStateRef, row.result.output_state_ref).workspace_state_ref,
+                        validate_repository_state_references(cast(RepositoryStateRef, row.result.output_state_ref).workspace_state_ref,
                             final_state, repository_ids=[row.result.scope.repo_id], workspace=shared_workspace, read_document=reader)
                     except Exception as exc:
                         failures.append(dict(scope=row.result.scope, step="verify_final_delivery", build_ref=row.build_ref,

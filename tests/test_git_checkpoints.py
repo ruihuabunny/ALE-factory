@@ -13,15 +13,18 @@ from test_stage5_sandbox_wiring import FixtureSession
 from src.config.sandbox_options import BaselineSandboxOptions
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef
-from src.contracts.validation.env_building_and_baseline_reproduction.run import read_verified
+from src.contracts.validation.env_building_and_baseline_reproduction.run import (
+    read_verified, validate_repository_state_references,
+)
 from src.sandbox.runner import SbxOptions
 from src.sandbox import workspace as files
 from src.stages.env_building_and_baseline_reproduction import sandbox_execution as sx
 from src.stages.env_building_and_baseline_reproduction.git_checkpoints import GitCheckpointStore
 from src.stages.env_building_and_baseline_reproduction.baseline_reproduction import baseline_document_reader
 from src.stages.env_building_and_baseline_reproduction.stage_records import (
-    workspace_session, workspace_exclusive, write_bytes, write_json,
+    workspace_session, workspace_exclusive, write_bytes, write_json, local_reader,
 )
+from src.stages.env_building_and_baseline_reproduction.workspace_state import capture_workspace_state
 
 
 class CheckpointTests(unittest.TestCase):
@@ -91,6 +94,89 @@ class CheckpointTests(unittest.TestCase):
         (repo / "unexpected.py").write_text("new")
         with self.assertRaisesRegex(ValueError, "unexpected.py"):
             self.store.ensure_current(self.access)
+
+    def test_late_ignored_artifact_enrollment_keeps_readonly_boundary_valid(self):
+        path = self.repos["a"] / "ignored.json"
+        raw = b'{"existing": true}\n'
+        path.write_bytes(raw)
+        mode = path.stat().st_mode
+        first = self.store.capture(self.access, context={"role": "worker"})
+        states = self.f.root / "states"
+        states.mkdir()
+        disk = local_reader(self.f.root)
+        def reader(ref):
+            return self.f.reader(ref) if ref.ref.startswith("fixture:") else disk(ref)
+        before = capture_workspace_state(self.ws, self.access, state_id="before-router",
+            state_dir=states / "before", environment_manifest_refs={}, read_document=reader)
+        saved = write_bytes(self.f.root / "late-copy.json", raw, record_root=self.f.root)
+        second = self.store.capture(self.access, context={"role": "route_baseline_reproduction"},
+            copies={(str(path), sha256(raw).hexdigest()): saved})
+        after = capture_workspace_state(self.ws, self.access, state_id="after-router",
+            state_dir=states / "after", environment_manifest_refs={}, read_document=reader,
+            previous_state_ref=before)
+        self.assertEqual(path.read_bytes(), raw)
+        self.assertEqual(path.stat().st_mode, mode)
+        self.assertNotEqual(first["trees"]["a"], second["trees"]["a"])
+        self.assertEqual(second["input_checkpoint"], first["number"])
+        self.assertTrue(second["patches"]["a"]["forward_checked"])
+        self.assertTrue(second["patches"]["a"]["reverse_checked"])
+        validate_repository_state_references(before, after, repository_ids=["a", "b"],
+            workspace=self.ws, read_document=reader)
+
+    def test_roundtrip_covers_modes_symlinks_and_empty_call_without_touching_live_index(self):
+        first = self.store.capture(self.access, context={"role": "initial"})
+        repo = self.repos["a"]
+        (repo / "solver.py").chmod(0o755)
+        (repo / "solver-link").symlink_to("solver.py")
+        second = self.store.capture(self.access, context={"role": "worker"})
+        self.assertEqual(second["patches"]["a"]["input_tree"], first["trees"]["a"])
+        self.assertEqual(second["patches"]["a"]["output_tree"], second["trees"]["a"])
+        self.assertEqual(self.git(repo, "write-tree").decode().strip(), second["trees"]["a"])
+        self.assertEqual((repo / "solver.py").stat().st_mode & 0o777, 0o755)
+        self.assertTrue((repo / "solver-link").is_symlink())
+        third = self.store.capture(self.access, context={"role": "finalise_baseline_reproduction"})
+        self.assertEqual(third["trees"], second["trees"])
+        self.assertNotEqual(third["output_commits"], second["output_commits"])
+        self.assertTrue(all(row["empty"] for row in third["patches"].values()))
+
+    def test_applicable_but_incomplete_patch_is_rejected_without_changing_worktree(self):
+        first = self.store.capture(self.access, context={})
+        repo = self.repos["a"]
+        (repo / "solver.py").write_text("version = 1\n")
+        (repo / "extra.txt").write_text("must be included\n")
+        second = self.store.capture(self.access, context={})
+        before, after = first["output_commits"]["a"], second["output_commits"]["a"]
+        incomplete = self.git(repo, "diff", "--binary", before, after, "--", "solver.py")
+        index_before = (repo / ".git/index").read_bytes()
+        with self.store.commands(self.access, writable=True) as run:
+            with self.assertRaisesRegex(ValueError, "forward patch produced a different Git tree"):
+                self.store._verify_patch(run, "a", before, after, incomplete)
+        self.assertEqual((repo / ".git/index").read_bytes(), index_before)
+        self.assertEqual(self.git(repo, "rev-parse", "HEAD").decode().strip(), after)
+        self.assertEqual((repo / "extra.txt").read_text(), "must be included\n")
+
+    def test_capture_rejects_an_unrecorded_head(self):
+        first = self.store.capture(self.access, context={})
+        repo = self.repos["a"]
+        self.git(repo, "commit", "--allow-empty", "-qm", "unexpected agent commit")
+        with self.assertRaisesRegex(ValueError, "HEAD no longer references the input checkpoint"):
+            self.store.capture(self.access, context={"role": "worker", "result": {"status": "partial"}})
+        self.assertEqual(self.store.heads, first["output_commits"])
+        partial = json.loads((self.store.directory / "00002/partial.json").read_text())
+        self.assertEqual(partial["context"]["result"], {"status": "partial"})
+
+    def test_capture_after_restore_references_restored_checkpoint(self):
+        first = self.store.capture(self.access, context={})
+        (self.repos["a"] / "solver.py").write_text("discarded future\n")
+        future = self.store.capture(self.access, context={})
+        self.store.restore(self.access, first["number"])
+        (self.repos["a"] / "solver.py").write_text("new continuation\n")
+        resumed = self.store.capture(self.access, context={})
+        self.assertEqual(resumed["input_checkpoint"], first["number"])
+        self.assertEqual(resumed["input_commits"], first["output_commits"])
+        self.assertEqual(resumed["number"], future["number"] + 1)
+        for repo_id, repo in self.repos.items():
+            self.assertEqual(self.git(repo, "rev-parse", "HEAD^").decode().strip(), first["output_commits"][repo_id])
 
     def test_candidate_staging_does_not_commit_venv_and_bundle_keeps_reset_future(self):
         first = self.store.capture(self.access, context={})

@@ -284,18 +284,17 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertTrue(all(row.capture_gaps for row in result.repository_states))
         self.assertEqual(section(call["prompt"], "adapter_execution_context")["writable_roots"], [])
 
-    def test_material_checks_allow_new_checkpoint_but_reject_unselected_repo_change(self):
+    def test_material_checks_resolve_references_without_signature_equality(self):
         workspaces = {"ws": model("workspace_ref", self.f.ws)}
         good = self.f.state("after-a", git_changes={"a": dict(head_commit_sha="d" * 40)})
         calls = []
         self.invoke(agent.reproduce_sequence, self.f.attempt("t", after=good),
             **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
         self.assertEqual(len(calls), 1)
-        bad = self.f.state("after-b", git_changes={"b": dict(head_commit_sha="e" * 40)})
-        with self.assertRaisesRegex(ValueError, r"repository_continuity\[b\]"):
-            self.invoke(agent.reproduce_sequence, self.f.attempt("t", after=bad),
-                **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
-        self.assertEqual(len(calls), 1)
+        later = self.f.state("after-b", git_changes={"b": dict(head_commit_sha="e" * 40)})
+        self.invoke(agent.reproduce_sequence, self.f.attempt("t", after=later),
+            **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
+        self.assertEqual(len(calls), 2)
 
     def test_registry_requires_reader_and_input_hash_failure_prevents_dispatch(self):
         with patch.object(agent, "run_codex") as run, self.assertRaisesRegex(ValueError, "both read_document"):

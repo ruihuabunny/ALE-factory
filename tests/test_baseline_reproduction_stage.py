@@ -439,19 +439,40 @@ class StageLoopTests(unittest.TestCase):
         self.stage_run.finish()
         self.final_result()
 
-    def test_read_only_repo_changes_block_further_dispatch(self):
+    def test_changed_material_signatures_do_not_block_dispatch(self):
         def changed(workspace, access, **kw):
             self.assertTrue(access.exclusive_workspace)
-            if kw["state_id"].endswith(":1"):
-                return self.capture(workspace, access, **kw)
             return WorkspaceStateRef.model_validate(self.f.state(kw["state_id"],
                 git_changes={"b": dict(head_commit_sha="d" * 40)}))
         with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=changed):
             self.stage_run.loop()
-        self.assertEqual(len(self.stage_run.records), 1)
-        self.assertEqual(self.stage_run.records[0].contract_status, "needs_revision")
-        self.assertEqual(self.stage_run.status, "blocked")
-        self.assertIn("reconciliation", self.stage_run.stop_reason)
+        self.assertEqual(len(self.stage_run.records), 2)
+        self.assertTrue(all(row.contract_status == "valid" for row in self.stage_run.records))
+        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
+        self.assertEqual(boundary["status"], "captured")
+        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
+
+    def test_registry_failure_preserves_observed_state_and_router_result(self):
+        with patch.object(registry, "register_workspace_state", side_effect=ValueError("registry failed")):
+            self.stage_run.loop()
+        self.assertEqual(self.stage_run.records, [])
+        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
+        self.assertIsNone(boundary["output_state_ref"])
+        self.assertIsNotNone(boundary["observed_state_ref"])
+        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
+        self.assertEqual(boundary["diagnostics"][0]["step"], "registry")
+
+    def test_checkpoint_failure_retains_completed_router_decision(self):
+        self.stage_run.checkpoints = Mock(heads={})
+        self.stage_run.checkpoints.read.return_value = None
+        self.stage_run.checkpoints.binding.return_value = None
+        self.stage_run.checkpoints.capture.side_effect = ValueError("patch verification failed")
+        self.stage_run.loop()
+        self.assertEqual(self.stage_run.records, [])
+        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
+        self.assertEqual(boundary["agent_status"], "completed")
+        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
+        self.assertEqual(boundary["diagnostics"][0]["step"], "checkpoint")
 
     def test_repo_read_write_sets_coordinate_threads_without_global_serialisation(self):
         entered, release = Event(), Event()

@@ -603,12 +603,24 @@ class GitCheckpointCommand:
     arguments: tuple[str, ...]
     stdin: bytes | None = field(default=None, repr=False)
     allowed_returncodes: tuple[int, ...] = (0,)
+    index_path: GitOutputPath | None = None
 
     def __post_init__(self) -> None:
-        if not self.arguments or self.arguments[0] not in {"add", "commit", "reset", "update-ref"}:
+        if not self.arguments or self.arguments[0] not in {"add", "commit", "reset", "update-ref", "read-tree", "write-tree", "apply"}:
             raise WorkspaceSafetyError("Unsupported Git checkpoint command.")
         if any(not isinstance(arg, str) or "\0" in arg for arg in self.arguments):
             raise ValueError("Invalid Git checkpoint argument.")
+        if self.index_path is not None and not isinstance(self.index_path, GitOutputPath):
+            raise TypeError("Checkpoint index must use a private GitOutputPath.")
+        if self.arguments[0] in {"read-tree", "write-tree", "apply"}:
+            if self.index_path is None:
+                raise WorkspaceSafetyError("Patch verification requires a private index.")
+            if self.arguments[0] == "read-tree" and (len(self.arguments) != 2 or self.arguments[1].startswith("-")):
+                raise WorkspaceSafetyError("Patch verification can only load a tree into its private index.")
+            if self.arguments[0] == "write-tree" and len(self.arguments) != 1:
+                raise WorkspaceSafetyError("Patch verification only writes its private index tree.")
+            if self.arguments[0] == "apply" and ("--cached" not in self.arguments or "--index" in self.arguments):
+                raise WorkspaceSafetyError("Patch verification cannot modify working files.")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -817,7 +829,12 @@ def git_collection(
                     raise WorkspaceSafetyError("Git bundles must use the private export directory.")
             pathspecs = [] if args[0] == "check-ignore" else ["--literal-pathspecs"]
             safety = ["--no-ext-diff", "--no-textconv"] if args[0] == "diff" else []
-            return observe([*prefix, *pathspecs, *overrides, args[0], *safety, *args[1:]], request.stdin)
+            command_prefix = prefix
+            if isinstance(request, GitCheckpointCommand) and request.index_path is not None:
+                command_prefix = list(prefix)
+                command_prefix.insert(command_prefix.index("git"),
+                    "GIT_INDEX_FILE=" + execution.guest_path(output / request.index_path.path))
+            return observe([*command_prefix, *pathspecs, *overrides, args[0], *safety, *args[1:]], request.stdin)
 
         collector = GitCollector(execution, output, run,
             lambda name: read_output(output / _relative(name), output), tuple(setup))

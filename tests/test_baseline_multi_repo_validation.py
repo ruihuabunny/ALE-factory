@@ -57,11 +57,10 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source selects another repo"):
             self.f.gate()
 
-    def test_unselected_repository_cannot_change(self):
+    def test_material_signature_changes_do_not_replace_reference_validation(self):
         changed = self.f.base.state("changed", git_changes={"b": dict(head_commit_sha="d" * 40)})
         result = self.f.base.attempt("t", after=changed)
-        with self.assertRaisesRegex(ValueError, r"repository_continuity\[b\]"):
-            self.f.check(result, seq="t", materials=True)
+        self.f.check(result, seq="t", materials=True)
 
     def test_milestone_cannot_use_unrelated_sequence_repository(self):
         result = self.f.attempt("t")

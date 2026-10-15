@@ -57,6 +57,7 @@ class GitCheckpointStore:
         store.namespace, store.heads = current["namespace"], current["heads"]
         store.records = [json.loads(path.read_bytes()) for path in sorted(directory.glob("[0-9]*/checkpoint.json"))]
         store._documents, store._bindings = {}, {}
+        store._current_checkpoint_number()
         store.ensure_current(access)
         with store.commands(access) as run:
             for path in sorted(directory.glob("[0-9]*/document-bindings-*.json")):
@@ -105,10 +106,11 @@ class GitCheckpointStore:
         with (self.sandbox.git(access, timeout_s=self.timeout_s, writable=writable)
               if self.sandbox is not None else nullcontext(None)) as runner:
             def run(repo_id: str, arguments: list[str], *, data: bytes | None = None,
-                    allowed: tuple[int, ...] = (0,)) -> bytes:
+                    allowed: tuple[int, ...] = (0,), isolated_index: bool = False) -> bytes:
                 return _git(self._root(repo_id), arguments, state_dir=directory,
                     deadline=deadline, records=records, input_bytes=data,
-                    allowed=allowed, git_runner=runner).stdout
+                    allowed=allowed, git_runner=runner,
+                    index_path=directory / "patch-validation.index" if isolated_index else None).stdout
             try:
                 yield run
             finally:
@@ -128,6 +130,38 @@ class GitCheckpointStore:
                 if changed:
                     raise ValueError(f"{repo_id}: workspace differs from checkpoint {expected}: {changed[:10]}")
 
+    def _current_checkpoint_number(self) -> int | None:
+        if not self.heads:
+            return None
+        for record in reversed(self.records):
+            if record["output_commits"] == self.heads:
+                return record["number"]
+        raise ValueError("Current commits do not reference a recorded checkpoint.")
+
+    def _verify_patch(self, run: Any, repo_id: str, before: str, after: str, delta: bytes) -> dict[str, Any]:
+        """Round-trip only the recorded Git trees, using a private index.
+
+        No checkout, live-index update or comparison of ignored/extra files is
+        involved. Empty patches are valid when both commits have the same tree.
+        """
+        old_tree = run(repo_id, ["rev-parse", before + "^{tree}"]).decode().strip()
+        new_tree = run(repo_id, ["rev-parse", after + "^{tree}"]).decode().strip()
+        if not delta:
+            if old_tree != new_tree:
+                raise ValueError(f"{repo_id}: empty patch cannot represent different Git trees.")
+        else:
+            run(repo_id, ["read-tree", before], isolated_index=True)
+            for reverse, expected in ((False, new_tree), (True, old_tree)):
+                args = ["apply", "--cached", "--whitespace=nowarn", *(["--reverse"] if reverse else [])]
+                run(repo_id, [*args, "--check", "-"], data=delta, isolated_index=True)
+                run(repo_id, [*args, "-"], data=delta, isolated_index=True)
+                observed = run(repo_id, ["write-tree"], isolated_index=True).decode().strip()
+                if observed != expected:
+                    direction = "reverse" if reverse else "forward"
+                    raise ValueError(f"{repo_id}: {direction} patch produced a different Git tree.")
+        return dict(input_tree=old_tree, output_tree=new_tree, empty=not delta,
+                    forward_checked=True, reverse_checked=True)
+
     def capture(self, access: WorkspaceAccess, *, context: Mapping[str, Any],
                 copies: Mapping[tuple[str, str], DocumentRef] | None = None) -> dict[str, Any]:
         """Commit every repo after a joined agent call, including failed calls."""
@@ -136,13 +170,23 @@ class GitCheckpointStore:
         directory = self.directory / f"{number:05d}"
         directory.mkdir()
         previous = dict(self.heads)
+        input_checkpoint = None
         current: dict[str, str] = {}
         trees: dict[str, str] = {}
-        message = ("ALE checkpoint " + str(number) + "\n\n" + json.dumps(dict(
-            workspace_id=self.workspace.workspace_id, input_commits=previous,
-            context=context), ensure_ascii=False, default=str, indent=2) + "\n").encode()
+        patches: dict[str, Any] = {}
         try:
+            input_checkpoint = self._current_checkpoint_number()
             with self.commands(access, writable=True) as run:
+                # Check ancestry before staging anything, including after a
+                # restore. A worker may change files but cannot move HEAD.
+                for repo in self.workspace.repositories:
+                    actual = run(repo.repo_id, ["rev-parse", "--verify", "HEAD^{commit}"]).decode().strip()
+                    if self.heads and self.heads.get(repo.repo_id) != actual:
+                        raise ValueError(f"{repo.repo_id}: HEAD no longer references the input checkpoint.")
+                    previous[repo.repo_id] = actual
+                message = ("ALE checkpoint " + str(number) + "\n\n" + json.dumps(dict(
+                    workspace_id=self.workspace.workspace_id, input_checkpoint=input_checkpoint,
+                    input_commits=previous, context=context), ensure_ascii=False, default=str, indent=2) + "\n").encode()
                 for repo in self.workspace.repositories:
                     repo_id = repo.repo_id
                     # The checkpoint records final managed files. A candidate's
@@ -175,17 +219,25 @@ class GitCheckpointStore:
                     run(repo_id, ["commit", "--allow-empty", "--no-gpg-sign", "-F", "-"], data=message)
                     commit = run(repo_id, ["rev-parse", "--verify", "HEAD^{commit}"]).decode().strip()
                     current[repo_id] = commit
+                    parent = run(repo_id, ["rev-parse", commit + "^"]).decode().strip()
+                    if parent != previous[repo_id]:
+                        raise ValueError(f"{repo_id}: checkpoint parent differs from its recorded input commit.")
                     trees[repo_id] = run(repo_id, ["rev-parse", "--verify", "HEAD^{tree}"]).decode().strip()
                     run(repo_id, ["update-ref", f"refs/ale/checkpoints/{self.namespace}/{number}", commit])
-                    if repo_id in previous:
-                        delta = run(repo_id, ["diff", "--binary", "--full-index", previous[repo_id], commit, "--"])
-                        write_bytes(directory / f"repo-{len(current):04d}.patch", delta, record_root=self.directory)
+                    delta = run(repo_id, ["diff", "--no-ext-diff", "--no-textconv", "--binary", "--full-index",
+                                         "--src-prefix=a/", "--dst-prefix=b/", "--no-relative",
+                                         previous[repo_id], commit, "--"])
+                    patch = write_bytes(directory / f"repo-{len(current):04d}.patch", delta, record_root=self.directory)
+                    checks = self._verify_patch(run, repo_id, previous[repo_id], commit, delta)
+                    patches[repo_id] = dict(patch_ref=patch.model_dump(mode="json"), **checks)
         except BaseException as exc:
             write_json(directory / "partial.json", dict(input_commits=previous,
-                committed=current, error=str(exc)), record_root=self.directory)
+                input_checkpoint=input_checkpoint, context=dict(context),
+                committed=current, patches=patches, error=str(exc)), record_root=self.directory)
             raise
-        record = dict(number=number, input_commits=previous, output_commits=current,
-                      trees=trees, context=dict(context), directory=str(directory))
+        record = dict(number=number, workspace_id=self.workspace.workspace_id,
+                      input_checkpoint=input_checkpoint, input_commits=previous, output_commits=current,
+                      trees=trees, patches=patches, context=dict(context), directory=str(directory))
         write_json(directory / "checkpoint.json", record, record_root=self.directory)
         self.heads = current
         self.records.append(record)

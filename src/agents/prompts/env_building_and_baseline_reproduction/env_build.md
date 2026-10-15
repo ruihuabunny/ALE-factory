@@ -66,25 +66,19 @@ ALE-factory 从 `ALE-factory/ALE-factory` 启动；它与 `ALE-factory/ALE-facto
 - 将实际环境位置写入 `BuiltEnvironment.environment_ref`，默认 venv 以 workspace 根相对路径记录为 `<repo_path>/.venv`；将目标环境的真实解释器或管理器启动参数写入 `runtimes[*].argv_prefix`，WSL/Linux 默认入口为 `<workspace绝对路径>/<repo_path>/.venv/bin/python`。`working_directory` 单独记录已检查的 workspace 根相对执行目录，repo 根为登记的 repo_path，子目录如 `repos/repo_a/examples`；它不等于 venv 目录，也不按工厂启动目录解析。在环境清单及重建配方中保存基础 Python/管理器版本、创建方式、实际依赖及必要启动配置。venv 不视为可直接跨路径搬运的可移植产物；恢复到新位置后应按配方重建并重新核验入口。
 - `.venv` 可按采集策略排除其可重建的安装内容，已观察但未保存部分仍说明范围与原因；不能因 `.gitignore` 命中而漏掉环境清单、锁文件、重建配方或必要诊断材料。环境隔离与入口身份纳入 `runtime`/`entrypoint` 的必要检查；无法确认时保留具体缺口，不能据此声明相应环境 ready。
 
-## Git 变化与额外材料
+## Git checkpoint 与本轮交接
 
-状态采集使用 runtime 提供的 `WorkspaceStateManifest` 0.3：一次采集覆盖整个共享 workspace，`repositories` 完整保留各 repo 的 `repo_id/git/environment_manifest_ref/capture_gaps`，没有根级单一 git 或 environment_manifest_ref。各 repo 的 Git HEAD、历史、patch 和 inventory 分别记录；Git patch 及 inventory 内路径以对应 repo 根为基准，`git.repo_path` 对应登记的 workspace 相对路径。`files_manifest_ref` 指向 `DirectoryManifest` 0.2，workspace 额外材料清单的 `root_path="."`，条目、omitted_paths 和整体 deleted_paths 以 workspace 根为基准，覆盖必要的 repo 内额外材料及共享材料。缺失 repo 也保留条目与缺口；不把未采集当 clean。采集字段不自行添加到结果根，真实状态与不可变材料仍由 stage/runtime 保存。
+每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
 
-- 在当前 repo 的明确 cwd 下运行 `git status`，其机器可读结果可用于定位 staged/unstaged、untracked、ignored 等变化，但路径/状态清单不保存文件内容，clean 也不代表相对原始来源没有已提交改动。已跟踪净差异由固定 HEAD 和实际 patch 表达，历史对象由 runtime 保留。
-- 新脚本、配置、checker、bug report、日志和输出可能是 untracked 或 ignored。按任务用途保留必要的实际文件版本，通过额外目录 manifest 引用；不以 Git 未跟踪或 .gitignore 命中为由漏掉必要材料。未保存的已观察路径由 runtime 写明 `omitted_paths` 及原因，未知/失败采集保留 `capture_gaps`，不能把失败扫描写成空清单。
-- `file_inventory` 区分未被忽略的 untracked 与 ignored，并保留实际生效的各层 .gitignore、info/exclude、全局 excludes 或命令规则版本。文件分类由 runtime 的真实观察提供；已跟踪文件不会因为命中 .gitignore 就自动退出 Git。忽略规则的修改也属于实际变更，保留前后版本与影响，不用修改 ignore 规则掩盖改动。
-- tracked 删除由 HEAD-relative patch 与 `deleted_tracked_paths` 表达；不要把 git status 中任一 staged/unstaged D 标记直接当最终磁盘缺失。git rm --cached 后路径可能仍以 untracked/ignored 存在，应保留现存内容。
-- 额外材料的终态删除由 runtime 的 `deleted_paths` 关联先前已保存状态及实际操作/核验记录；目录清单缺项、被忽略、未采集或改变选择范围均不证明已删除。只记录本轮授权范围内发生的事实，不根据 manifest 自行执行清理、git clean、reset 或历史删除。
-- 执行命令、cwd、环境入口、退出码、stdout/stderr、bug 诊断、实际修复与复查结果仍写入既有日志、issues、changes 等记录并关联前后状态。原因推测与原始报错分开；state manifest 不反向引用包含自己 hash 的 EnvBuildResult/最终报告。
-- runtime 尚未提供采集/保存能力时保留真实缺口及允许的 null；不手写哈希、虚构 ignore 规则来源或把当前工作目录路径登记为不可变版本。复用/验收前核对所需材料；已说明的无关缓存排除不自动否定已有的科学证据。
+checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
 
-### 构建结束前的 Git 自检与采集交接
+记录实际命令、cwd、环境入口、退出码、stdout/stderr、修改与检查结果。`changes.affected_paths` 使用 workspace 根相对路径，repo 内变化位于登记的 repo_path 下；Git patch 中的路径则相对于所属 repo。按需用只读 Git status/diff 核对实际改动，不需要逐轮穷举 ignored 文件、ignore 规则或 remote-tracking refs。没有实际变化时不要编造 change。
 
-本次 build 开始与返回前，均在当前 `scope.repo_id` 的登记 repo cwd 下核对 HEAD 和已有变化；结束时以 `git --no-optional-locks status --porcelain=v2 -z --untracked-files=all --ignored=matching` 查看分类概况，分别检查 staged、unstaged 与 HEAD-relative 净 diff（使用 `--no-optional-locks` 并关闭 external diff/textconv），并核对相关 ignore 规则、必要的新文件与删除。已有变化不全部归因于本次构建；折叠的 ignored 目录不表示完整逐文件 inventory。`.venv` 和论文目录仍按上文要求保持 Git 忽略，必要的论文、安装/重建材料及日志仍需真实保存。
+保留后续确实需要引用的脚本、配置、checker、结果和诊断材料，并提供实际可读取的引用；历史引用使用 stage 保留的版本。无需为无关缓存或所有临时输出建立完整清单。必要产物没有保存时，说明具体缺口及影响；不要用会被覆盖的路径冒充固定版本，也不要伪造 hash、patch 或 manifest 引用。
 
-遵守实际 `runtime_context.stage_workspace_access` 的访问声明，仅因共享 workspace 内还有其他 repo，不扩大本轮访问。记录本地 remote 配置/缓存 refs 的相关变化，不自行 fetch/pull/push、提交、改远端或重置历史；缓存 refs 不证明远端服务器最新状态。将命令/cwd/退出信息、实际变更和需要保存的材料写入现有日志、changes 和待核验事项，不增加自检专用输出字段。
+已有 `.venv` 默认继续使用。实际安装、卸载或重建环境时记录变化及受影响检查；Git checkpoint 可恢复的范围限于已收录内容，不能用 Git tree 未变化证明环境或科学结果仍然有效。
 
-沿用适用的现有 `.venv`，仅为授权的实际构建/修复需要调整环境；环境确实变化时保存新的实际环境清单与重建材料，不能用旧 manifest 或同一源码 HEAD 宣称当前环境已记录。结束自检后停止写入并回收相关进程，交 stage 统一采集；自检通过不等于整体状态已固定。`whole_workspace_capture_allowed=false` 时不从 repo access 内申请/升级锁或采集整体状态；仅引用 runtime 已实际提供的记录，尚未生成的状态/日志引用按 schema 保留 null 和真实缺口。失败或提前停止同样保留已发生修改；stage 在 writer 退出后采集的终态不能冒充较早检查发生时的状态。
+返回前结束并回收本次启动的写入进程，交 stage 完成 checkpoint 和状态记录。agent 不申请／升级锁或自行采集整体 workspace。`WorkspaceStateManifest`、状态 ID 和引用由 stage 提供；尚未生成的 `output_state_ref`、`patch_ref` 等按 schema 保留允许的 null。stage 只绑定真实调用终态，不将返回后的状态冒充较早 execution/evaluation/artifact 的中间状态。
 
 ## 选择配方与实施构建
 

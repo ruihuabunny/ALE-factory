@@ -151,11 +151,13 @@ def _git(
     repo: Path, arguments: Sequence[str], *, state_dir: Path, deadline: float,
     records: list[dict], input_bytes: bytes | None = None, allowed: tuple[int, ...] = (0,),
     git_runner: Callable[..., subprocess.CompletedProcess[bytes]] | None = None,
+    index_path: Path | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Byte-preserving offline Git, with reaped process groups and real receipts."""
     if git_runner is not None:
         _remaining(deadline)
-        result = git_runner(repo, arguments, input_bytes=input_bytes, allowed=allowed)
+        index_options = {} if index_path is None else {"index_path": index_path}
+        result = git_runner(repo, arguments, input_bytes=input_bytes, allowed=allowed, **index_options)
         records.append(dict(argv=list(result.args), cwd=str(repo), backend="sbx", returncode=result.returncode,
             stdin_ref=None if input_bytes is None else _put(input_bytes, state_dir).model_dump(mode="json"),
             stdout_ref=_put(result.stdout, state_dir).model_dump(mode="json"),
@@ -185,6 +187,8 @@ def _git(
             env.pop(key)
     env.update(GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1",
                GIT_NO_REPLACE_OBJECTS="1", LC_ALL="C")
+    if index_path is not None:
+        env["GIT_INDEX_FILE"] = str(index_path)
     # check-ignore accepts literal filenames, and rejects Git's pathspec magic.
     pathspecs = [] if arguments[0] == "check-ignore" else ["--literal-pathspecs"]
     argv = ["git", "--no-optional-locks", *pathspecs,
@@ -218,7 +222,8 @@ def _git(
             pass
         process.communicate()
         raise
-    records.append(dict(argv=argv, cwd=str(repo), started_at=started, finished_at=_now(),
+    records.append(dict(argv=argv, cwd=str(repo), index_path=None if index_path is None else str(index_path),
+                        started_at=started, finished_at=_now(),
                         returncode=process.returncode, timed_out=timed_out,
                         stdin_ref=None if input_bytes is None else _put(input_bytes, state_dir).model_dump(mode="json"),
                         stdout_ref=_put(stdout, state_dir).model_dump(mode="json"),

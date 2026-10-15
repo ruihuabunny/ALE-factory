@@ -47,7 +47,7 @@ from ...models.workspace import WorkspaceRef, WorkspaceStateRef, RepositoryState
 from ...models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState, RepositoryResumeState
 from .workspace_semantics import validate_workspace_registry, path_repository, validate_workspace
 from .workspace_state_semantics import (
-    repo_material_signature, validate_directory_semantics, validate_state_semantics,
+    validate_directory_semantics, validate_state_semantics,
 )
 from ...models.reproducibility_analysis.common import DocumentRef
 from ...models.reproducibility_analysis.report import ReproducibilityReport
@@ -435,7 +435,7 @@ def make_reproduction_output_check(
                 # requires explicit gaps in that case; do not turn unavailable
                 # observations into either claimed equality or invalid history.
                 if inactive and result.input_state_ref is not None and result.output_state_ref is not None:
-                    validate_repository_material_continuity(result.input_state_ref, result.output_state_ref,
+                    validate_repository_state_references(result.input_state_ref, result.output_state_ref,
                         repository_ids=sorted(inactive), workspace=result.workspace, read_document=read_document)
         if output_check is not None:
             output_check(result)
@@ -715,32 +715,29 @@ def validate_workspace_state(
     return manifest
 
 
-def validate_repository_material_continuity(
+def validate_repository_state_references(
     before: WorkspaceStateRef | None, after: WorkspaceStateRef | None, *,
     repository_ids: Sequence[str], workspace: WorkspaceRef | None, read_document: DocumentReader,
 ) -> None:
-    """Compare saved repo contents across whole snapshots, retaining capture gaps.
+    """Resolve saved endpoints and repository identities without material equality.
 
-    A different whole state_id is allowed. Missing captures cannot prove retained
-    contents. This checks represented materials, not unobserved live processes.
+    Checkpoint parent commits and patch round trips are checked by the stage's
+    GitCheckpointStore. Inventory classifications, environment/extra manifests
+    and Git trees may change between these observations. These references do
+    not by themselves establish unchanged files or continuing environment readiness.
     """
     require(before is not None and after is not None and workspace is not None,
-                      "repository_continuity", "requires actual before/after captures and the registered workspace")
+                      "repository_state_references", "requires actual before/after captures and the registered workspace")
     workspace = cast(WorkspaceRef, workspace)
     catalog = validate_workspace(workspace)
     require(len(repository_ids) == len(set(repository_ids)) and set(repository_ids) <= set(catalog),
-                      "repository_continuity", "unknown or duplicate repository IDs")
-    captures = []
+                      "repository_state_references", "unknown or duplicate repository IDs")
     for reference in (cast(WorkspaceStateRef, before), cast(WorkspaceStateRef, after)):
-        manifest = validate_workspace_state(reference, workspace=workspace, read_document=read_document)
-        directory = None if manifest.files_manifest_ref is None else validate_directory_manifest(
-            manifest.files_manifest_ref, read_document=read_document)
-        captures.append((manifest, directory))
-    for repo_id in repository_ids:
-        signatures = [repo_material_signature(manifest, directory, repo_id, catalog[repo_id].repo_path)
-                      for manifest, directory in captures]
-        require(signatures[0] == signatures[1], f"repository_continuity[{repo_id}]",
-                          "recorded Git/environment/extra materials changed across the workspace checkpoints")
+        validate_workspace_state(reference, workspace=workspace, read_document=read_document)
+
+
+# Compatibility for existing callers; this no longer compares material signatures.
+validate_repository_material_continuity = validate_repository_state_references
 
 
 def validate_manifest_references(
@@ -850,7 +847,7 @@ def validate_manifest_references(
             for record in value.builds:
                 unit = record.result
                 if unit.scope.repo_id in ready_ids and unit.output_state_ref is not None:
-                    validate_repository_material_continuity(unit.output_state_ref.workspace_state_ref,
+                    validate_repository_state_references(unit.output_state_ref.workspace_state_ref,
                         value.output_state_ref, repository_ids=[unit.scope.repo_id], workspace=value.workspace,
                         read_document=verified)
         if isinstance(value, ReproductionArtifact):
@@ -898,5 +895,5 @@ __all__ = [
     "prepare_baseline_call", "validate_baseline_documents",
     "DocumentReader", "ManifestIssue", "ManifestValidationError", "read_verified",
     "validate_directory_manifest", "validate_workspace_state", "validate_manifest_references",
-    "validate_repository_material_continuity",
+    "validate_repository_state_references", "validate_repository_material_continuity",
 ]

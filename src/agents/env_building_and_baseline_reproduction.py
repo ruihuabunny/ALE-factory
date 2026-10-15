@@ -54,7 +54,7 @@ context-dependent semantic rules through validation.run. ``output_check`` may
 add authorised material/runtime checks; it raises without rewriting the result.
 Baseline calls may supply ``read_document`` for input byte/body verification.
 Workers/finalisation may also supply the registered ``workspaces`` mapping to
-enable validation's output material checks and inactive-repo continuity checks.
+enable validation's output material and repository state-reference checks.
 This requires the reader as well; without the registry, reader-only calls retain
 input verification and may compose output checks through ``output_check``.
 ``attempt_request_pointers`` locates original requests in saved attempt inputs;

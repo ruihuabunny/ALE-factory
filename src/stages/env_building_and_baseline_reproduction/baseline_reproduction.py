@@ -67,7 +67,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.baseline_re
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     prepare_routing_call, prepare_worker_call, read_verified, validate_directory_manifest,
-    validate_repository_material_continuity, validate_workspace_state,
+    validate_repository_state_references, validate_workspace_state,
 )
 from src.integrations.github import GitHubClient
 from src.integrations.papers import PaperClient
@@ -350,12 +350,14 @@ class _BaselineRun:
         """
         assert self.workspace is not None
         state = None
+        observed_state = None
         previous = self.last_capture
         git_checkpoint = None
         errors: list[dict[str, str]] = []
         environments = {repo.repo_id: self.boundary_environments.get(repo.repo_id)
                         for repo in self.context.repositories}
         proposed: dict[str, BuiltEnvironment | None] = {}
+        step = "checkpoint"
         if isinstance(outcome.result, EnvBuildResult):
             proposed[outcome.result.scope.repo_id] = outcome.result.environment
         elif isinstance(outcome.result, BaselineReproductionAttemptResult):
@@ -383,6 +385,7 @@ class _BaselineRun:
                 git_checkpoint = self.checkpoints.capture(outcome.access, context=dict(
                     role=outcome.role, call_directory=str(outcome.run_dir), result=raw_result,
                     error=None if outcome.error is None else _diagnostic(outcome.error)), copies=copies)
+            step = "environment"
             for repo in self.context.repositories:
                 if repo.repo_id not in outcome.write_repo_ids:
                     continue
@@ -392,16 +395,18 @@ class _BaselineRun:
                     environments[repo.repo_id] = None
                     errors.append(dict(step="environment", error_type=type(exc).__name__, error=str(exc)))
             self.boundary_environments = environments
+            step = "capture"
             state = self.capture(outcome.access, environments, previous, register=False)
-            if not outcome.write_repo_ids and previous is not None:
-                validate_repository_material_continuity(previous, state,
-                    repository_ids=[repo.repo_id for repo in self.context.repositories],
-                    workspace=self.workspace, read_document=self.read)
+            observed_state = state
+            # Stage-owned commits can enroll existing ignored artifacts during
+            # any call. Their tracking classification is not an agent mutation.
+            # GitCheckpointStore checks lineage and patches for every role.
+            step = "registry"
             if self.head is not None and outcome.role != "finalise_baseline_reproduction":
                 self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
                     expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
         except Exception as exc:
-            errors.append(dict(step="capture", error_type=type(exc).__name__, error=str(exc)))
+            errors.append(dict(step=step, error_type=type(exc).__name__, error=str(exc)))
             state = None
         self.agent_captures[outcome.run_dir] = state
         self.last_boundary_state = state
@@ -410,7 +415,8 @@ class _BaselineRun:
             role=outcome.role, call_directory=str(outcome.run_dir),
             agent_status="completed" if outcome.error is None else "failed",
             agent_error=None if outcome.error is None else _diagnostic(outcome.error),
-            input_state_ref=previous, output_state_ref=state, git_checkpoint=git_checkpoint,
+            input_state_ref=previous, output_state_ref=state, observed_state_ref=observed_state,
+            agent_result=outcome.result, git_checkpoint=git_checkpoint,
             status="captured" if state is not None else "failed", diagnostics=errors,
             registered=state is not None and self.head is not None and outcome.role != "finalise_baseline_reproduction",
             note="Stage observation after one agent call; does not allocate a worker attempt."), record_root=self.directory)
@@ -619,13 +625,21 @@ class _BaselineRun:
             raise ValueError("runtime_context cannot override actual stage workspace access.")
         extra["stage_workspace_access"] = facts
         extra["git_checkpoints"] = dict(input_commits={} if self.checkpoints is None else dict(self.checkpoints.heads),
-            policy="Stage owns local checkpoint commits and restore on the existing branches. Do not commit, reset, switch branches, or push. Historical references use retained versions.")
+            policy="Stage records each call and owns local checkpoint commits and restore on the existing branches. "
+                "It checks parent commits and forward/reverse patches for recorded Git content. Empty patches are valid; "
+                "ignored/untracked classifications and extra/environment manifests need not remain equal. "
+                "Do not commit, reset, switch branches, or push. Historical references use retained versions. "
+                "Unrecorded files and environments are outside Git restore guarantees.")
         extra["material_copies"] = [dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
                                    for (ref, digest), stored in sorted(self.copies.items())]
         extra["stage_recording_boundary"] = (
-            "Record actual commands and self-check Git changes/ignored/deleted files. "
+            ("Record actual commands, changes and necessary output references; Git self-checks are optional diagnostics. "
+             if write_repo_ids else
+             "This call has no repository write grant. Use supplied evidence; do not run worker Git self-checks, "
+             "experiments, capture or restore commands. ")
+            + "Do not enumerate all ignored outputs or require equal material inventories across calls. "
             "Do not acquire locks, spawn detached writers or invent capture tools. "
-            "Stage captures the whole workspace only after this call and its writers end. "
+            "Stage records the call and its checkpoint only after this call and its writers end. "
             "Leave unavailable root/per-repo output_state_ref null; stage may bind only those endpoints. "
             "Preserve real inner execution/check states and capture gaps. Save material versions without "
             "overwriting historical files. material_copies maps an original document+hash to retained bytes. "
@@ -866,7 +880,7 @@ class _BaselineRun:
                     problem("semantics", exc)
             if readers and history.resume.state_ref is not None and state is not None:
                 try:
-                    validate_repository_material_continuity(history.resume.state_ref, state,
+                    validate_repository_state_references(history.resume.state_ref, state,
                         repository_ids=readers, workspace=self.workspace, read_document=self.read)
                 except (ValueError, OSError) as exc:
                     capture_ok = False
