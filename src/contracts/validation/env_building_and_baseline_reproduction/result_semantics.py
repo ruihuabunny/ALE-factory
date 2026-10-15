@@ -245,7 +245,9 @@ def validate_build_result(result: EnvBuildResult) -> None:
                     f"issues[{item.issue_id}]", "resolved needs closure evidence")
     for item in result.changes:
         for path in item.affected_paths:
-            require(path_repository(path, {result.scope.repo_id: result.scope}, "changes.affected_paths") == result.scope.repo_id,
+            # Accept a directory marker in change reports without rewriting the
+            # saved output or relaxing canonical paths in other fields.
+            require(path_repository(path.rstrip("/"), {result.scope.repo_id: result.scope}, "changes.affected_paths") == result.scope.repo_id,
                     "changes.affected_paths", "single-repo build may only change paths inside its declared repo")
 
 

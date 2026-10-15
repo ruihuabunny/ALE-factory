@@ -20,7 +20,7 @@ runtime:
     git_timeout_s: 300       # 同一 workflow VM 内的 Git 预检/核验预算
     allow_hosts: []          # 继承已有 Docker 网络策略，不影响 Codex 的独立 network_access
     deny_hosts: []
-  total_timeout_s: 14400      # 每个 workflow 6 小时，含构建、排队、尝试及收尾
+  total_timeout_s: 14400      # 每个 workflow 4 小时，含构建、排队、尝试及收尾
   finalise_reserve_s: 1800    # 包含在上述总额内，为终局汇总预留 30 分钟
   attempt_limit: 8           # 四类 reproduce/repair worker 合计，失败调用也计数
   router_call_limit: 16      # router 独立计数，不占 attempt_limit

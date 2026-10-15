@@ -224,7 +224,7 @@ def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryMa
     code = None
     if git is not None:
         inventory = git.file_inventory
-        code = dict(head=git.head_commit_sha, path=git.repo_path, changes=git.tracked_changes,
+        code = dict(head=git.tree_sha or git.head_commit_sha, path=git.repo_path, changes=git.tracked_changes,
                     patch=None if git.diff_ref is None else git.diff_ref.sha256,
                     history_preserved=git.history is not None,
                     inventory=None if inventory is None else dict(

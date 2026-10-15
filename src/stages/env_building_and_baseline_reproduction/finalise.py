@@ -76,7 +76,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 RUNS_ROOT = PROJECT_ROOT / "runs"
 
 from .sandbox_execution import WorkflowSandbox, call_agent
-from .agent_boundary import AgentBoundaryHook
+from .agent_boundary import AgentBoundaryStartHook, AgentBoundaryHook
 from .stage_records import WorkspaceAccess
 from src.sandbox.runner import SandboxCleanupError
 
@@ -425,6 +425,7 @@ def finalise_baseline(
     profile: str | None = None, codex_bin: str = "codex", env: Mapping[str, str] | None = None,
     sandbox: WorkflowSandbox | None = None, access: WorkspaceAccess | None = None,
     after_agent_call: AgentBoundaryHook | None = None,
+    before_agent_call: AgentBoundaryStartHook | None = None,
 ) -> BaselineFinalisationRun:
     """Finalise once against an ended registry revision, using resolved settings.
 
@@ -545,7 +546,7 @@ is acquired here. A revision conflict is never automatically retried.
             call["dispatched"] = True
             try:
                 candidate = call_agent(agents.finalise_baseline_reproduction, sandbox=sandbox, access=access,
-                    after_call=after_agent_call, agent_role="finalise_baseline_reproduction", stage_input=inputs.fixed,
+                    after_call=after_agent_call, before_call=before_agent_call, agent_role="finalise_baseline_reproduction", stage_input=inputs.fixed,
                     reproduction_context=inputs.context, env_build_result=inputs.build, history_context=inputs.history,
                     attempt_records=inputs.records, record_catalog=catalog, request=request,
                     runtime_context=runtime_context, workspace=runtime_workspace, run_dir=call_dir,

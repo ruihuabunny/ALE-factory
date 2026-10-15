@@ -197,6 +197,7 @@ class GitStateManifest(ContractModel):
 
     repo_path: ManifestPath = Field(description="当前 Git 仓库相对于 workspace 根的路径，如 repos/repo_a；必须匹配所属 repo_id 的登记路径，不等同于 workspace 根。")
     head_commit_sha: GitCommitSha = Field(description="runtime 实际观察的当前完整 HEAD SHA；不改写原始来源 SHA。")
+    tree_sha: GitCommitSha | None = Field(default=None, description="runtime 观察的 HEAD 文件树；只读调用的 checkpoint 可有不同 commit 而文件树相同。旧记录可为 null。")
     history: GitHistoryRef | None = Field(description="已保留的 Git 对象和历史；未形成真实引用时 null，并在状态 capture_gaps 说明。")
     tracked_changes: Literal["clean", "modified", "unknown"] = Field(description="当前 repo 已跟踪工作区内容相对于所记录 HEAD 的采集状态，不包含未跟踪文件/环境。")
     diff_ref: DocumentRef | None = Field(description="以 head_commit_sha 为基准的固定可应用 patch 及字节哈希；null 的含义由 tracked_changes 与 capture_gaps 限定。")

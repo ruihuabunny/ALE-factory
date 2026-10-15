@@ -160,7 +160,9 @@ def validate_repository_shape(result: Any, *, context: ReproductionContext | Non
             require(change.workspace_id is not None and change.repo_id in catalog, "changes.repo_id", "unknown owning repo")
         unique_ids(change.affected_paths, "changes.affected_paths")
         for path in change.affected_paths:
-            require(path_repository(path, catalog, "changes.affected_paths") == change.repo_id,
+            # Change reports may mark directories with a trailing slash. Strip
+            # that marker only for validation, preserving the original report.
+            require(path_repository(path.rstrip("/"), catalog, "changes.affected_paths") == change.repo_id,
                     "changes.repo_id", "path is not owned by the declared repo/shared scope")
     return rows
 

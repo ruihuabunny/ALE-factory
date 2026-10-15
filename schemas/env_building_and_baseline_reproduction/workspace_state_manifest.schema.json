@@ -208,6 +208,20 @@
           "title": "Head Commit Sha",
           "type": "string"
         },
+        "tree_sha": {
+          "anyOf": [
+            {
+              "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "runtime 观察的 HEAD 文件树；只读调用的 checkpoint 可有不同 commit 而文件树相同。旧记录可为 null。",
+          "title": "Tree Sha"
+        },
         "history": {
           "anyOf": [
             {

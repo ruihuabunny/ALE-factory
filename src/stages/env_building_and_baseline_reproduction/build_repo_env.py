@@ -48,7 +48,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
 from src.integrations import git
 from src.sandbox.runner import SandboxCleanupError
 from .sandbox_execution import WorkflowSandbox, call_agent
-from .agent_boundary import AgentBoundaryHook, AgentBoundaryCaptureError
+from .agent_boundary import AgentBoundaryStartHook, AgentBoundaryHook, AgentBoundaryCaptureError
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
 from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput, make_inspection_request,
     environment_fixed_parameters, repository_snapshot_roots)
@@ -268,6 +268,7 @@ def build_repo_env(
     lock_timeout_s: float = 0.0,
     sandbox: WorkflowSandbox | None = None,
     after_agent_call: AgentBoundaryHook | None = None,
+    before_agent_call: AgentBoundaryStartHook | None = None,
 ) -> RepositoryEnvironmentRun:
     """Inspect the discovery snapshot, then build in the fork-backed workspace.
 
@@ -360,12 +361,17 @@ def build_repo_env(
 
     def reader(reference: DocumentRef) -> bytes:
         path = Path(reference.ref)
-        if path.is_absolute():
-            resolved = path.resolve()
-            if any(resolved == parent or parent in resolved.parents for parent in (logs, root)):
-                return read_local(reference)
+        is_local = path.is_absolute() and any(path.resolve().is_relative_to(parent) for parent in (logs, root))
+        # The owning stage may retain an older Git version of this same path.
+        # Consult that reader before looking at the current workspace file.
         if read_document is not None:
-            return read_document(reference)
+            try:
+                return read_document(reference)
+            except (ValueError, OSError):
+                if not is_local:
+                    raise
+        if is_local:
+            return read_local(reference)
         raise ValueError(f"Document is outside registered record roots: {reference.ref}")
 
     inspect_request = make_inspection_request(prepared, input_id=inspection_input_id, id_namespace=id_namespace + ":inspect")
@@ -420,7 +426,7 @@ def build_repo_env(
                 status = "blocked"
                 raise FileNotFoundError(f"Discovery snapshot unavailable: {snapshot}")
             write_json(logs / "inspection_input.json", dict(request=inspect_request, runtime_context=inspection_access), record_root=logs)
-            candidate = call_agent(agents.inspect_environment, sandbox=sandbox, access=held_access, after_call=after_agent_call,
+            candidate = call_agent(agents.inspect_environment, sandbox=sandbox, access=held_access, after_call=after_agent_call, before_call=before_agent_call,
                 agent_role="inspect_environment",
                 request=snapshot_payload(inspect_request, "inspection_request"),
                 runtime_context=inspection_access, workspace=snapshot, run_dir=logs / "inspection_agent",
@@ -452,7 +458,7 @@ def build_repo_env(
                 workspaces={workspace.workspace_id: workspace}, output_check=check_build)
             check = make_build_output_check(inspection, environment_id=environment_id, output_check=material_check)
             write_json(logs / "build_input.json", dict(request=request, runtime_context=build_access), record_root=logs)
-            candidate = call_agent(agents.build_environment, sandbox=sandbox, access=held_access, write_repo_ids=[scope.repo_id], after_call=after_agent_call,
+            candidate = call_agent(agents.build_environment, sandbox=sandbox, access=held_access, write_repo_ids=[scope.repo_id], after_call=after_agent_call, before_call=before_agent_call,
                 agent_role="build_environment",
                 inspection_result=inspection.model_copy(deep=True), request=snapshot_payload(request, "build_request"),
                 runtime_context=build_access, workspace=root, run_dir=logs / "build_agent",
@@ -525,6 +531,7 @@ def build_workflow_env(
     lock_timeout_s: float = 0.0,
     sandbox: WorkflowSandbox | None = None,
     after_agent_call: AgentBoundaryHook | None = None,
+    before_agent_call: AgentBoundaryStartHook | None = None,
 ) -> WorkflowEnvironmentRun:
     """Run one inspection/build per available repo and save both workflow reports.
 
@@ -627,10 +634,15 @@ def build_workflow_env(
     def reader(reference: DocumentRef) -> bytes:
         path = Path(reference.ref)
         allowed = [logs] + ([] if shared_workspace is None else [Path(shared_workspace.workspace_ref)])
-        if path.is_absolute() and any(path.resolve().is_relative_to(root) for root in allowed):
-            return local_reader(*allowed)(reference)
+        is_local = path.is_absolute() and any(path.resolve().is_relative_to(root) for root in allowed)
         if read_document is not None:
-            return read_document(reference)
+            try:
+                return read_document(reference)
+            except (ValueError, OSError):
+                if not is_local:
+                    raise
+        if is_local:
+            return local_reader(*allowed)(reference)
         raise ValueError("Workflow document is outside the authorized record roots.")
 
     lock = nullcontext(None) if shared_workspace is None else _environment_access(
@@ -659,7 +671,7 @@ def build_workflow_env(
                         environment_id=item.environment_id,
                         inspection_runtime_context=item.inspection_runtime_context, input_state_ref=state,
                         read_document=reader, run_control=run_control, project_root=project, access=held_access,
-                        lock_timeout_s=lock_timeout_s, sandbox=sandbox, after_agent_call=after_agent_call)
+                        lock_timeout_s=lock_timeout_s, sandbox=sandbox, after_agent_call=after_agent_call, before_agent_call=before_agent_call)
                     runs.append(run)
                     if run.status == "completed" and run.env_build_result is not None and run.env_build_result.output_state_ref is not None:
                         current_state = run.env_build_result.output_state_ref.workspace_state_ref

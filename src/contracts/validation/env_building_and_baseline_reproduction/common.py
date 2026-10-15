@@ -17,6 +17,16 @@ from pydantic import BaseModel
 from ...models.reproducibility_analysis.common import DocumentRef
 
 ResultT = TypeVar("ResultT", bound=BaseModel)
+
+
+class GitDocumentBytes(bytes):
+    """Bytes resolved by the stage from a recorded Git object, not a live path.
+
+    Only the authorized reader constructs this marker. Legacy DocumentRef
+    digests remain transport metadata; the retained Git version is authoritative.
+    """
+
+
 WorkerAction = Literal["reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"]
 
 

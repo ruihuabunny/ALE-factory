@@ -582,7 +582,7 @@ class GitCollectionCommand:
             raise TypeError("arguments must be a sequence of Git arguments.")
         args = tuple(self.arguments)
         verbs = {"rev-parse", "ls-files", "diff", "status", "check-ignore", "check-attr",
-                 "config", "remote", "for-each-ref", "bundle"}
+                 "config", "remote", "for-each-ref", "bundle", "show", "ls-tree", "cat-file"}
         if not args or not isinstance(args[0], str) or args[0] not in verbs:
             raise WorkspaceSafetyError("Unsupported Git collection command.")
         if any(not isinstance(a, (str, GitOutputPath)) or (isinstance(a, str) and "\0" in a) for a in args):
@@ -594,6 +594,21 @@ class GitCollectionCommand:
             raise ValueError("allowed_returncodes must be a nonempty integer sequence.")
         object.__setattr__(self, "arguments", args)
         object.__setattr__(self, "allowed_returncodes", codes)
+
+
+@dataclass(frozen=True, kw_only=True)
+class GitCheckpointCommand:
+    """Stage-owned local mutations; never accepted by a read-only collector."""
+
+    arguments: tuple[str, ...]
+    stdin: bytes | None = field(default=None, repr=False)
+    allowed_returncodes: tuple[int, ...] = (0,)
+
+    def __post_init__(self) -> None:
+        if not self.arguments or self.arguments[0] not in {"add", "commit", "reset", "update-ref"}:
+            raise WorkspaceSafetyError("Unsupported Git checkpoint command.")
+        if any(not isinstance(arg, str) or "\0" in arg for arg in self.arguments):
+            raise ValueError("Invalid Git checkpoint argument.")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -653,7 +668,7 @@ def quiesce_workspace_writers(writers: Sequence[SandboxSession]) -> None:
 class GitCollector:
     execution: SandboxSession
     output_directory: Path
-    run: Callable[[GitCollectionCommand], GitCommandEvidence]
+    run: Callable[[GitCollectionCommand | GitCheckpointCommand], GitCommandEvidence]
     read_export: Callable[[str], bytes]
     setup_commands: tuple[GitCommandEvidence, ...]
 
@@ -667,6 +682,7 @@ def git_collection(
     limits: WorkspaceLimits = WorkspaceLimits(), sandbox_limits: SandboxLimits = SandboxLimits(),
     options: SbxOptions | None = None, cancel_check: Callable[[], None] | None = None,
     execution: SandboxSession | None = None,
+    writable: bool = False,
 ) -> Iterator[GitCollector]:
     """Run adaptive stage-owned Git queries in one serial collection context.
 
@@ -675,6 +691,8 @@ def git_collection(
     holds its workspace lock throughout, including bounded no-follow export reads.
     """
     budget = _budget(limits, timeout_s, cancel_check)
+    if writable and execution is None:
+        raise WorkspaceSafetyError("Checkpoint writes require the owning workflow session.")
     repo = canonical_path(repository, "repository")
     output = canonical_path(output_directory, "output_directory", must_exist=False)
     control = canonical_path(state_dir, "state_dir", must_exist=False)
@@ -728,6 +746,8 @@ def git_collection(
             "-c", "safe.directory=" + guest_repo, "-c", "core.hooksPath=/dev/null",
             "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
             "-c", "core.filemode=true", "-c", "core.attributesFile=/dev/null",
+            "-c", "core.autocrlf=false", "-c", "commit.gpgsign=false",
+            "-c", "user.name=ALE stage", "-c", "user.email=ale-stage@localhost",
             "-c", "core.excludesFile=/dev/null",
             "-c", "protocol.allow=never", "-c", "maintenance.auto=false", "-c", "gc.auto=0"]
 
@@ -778,11 +798,14 @@ def git_collection(
                     overrides.extend(("-c", key + "." + suffix + "=" + value))
         except (UnicodeError, ValueError) as exc:
             raise WorkspaceSafetyError("Cannot safely disable Git filters.") from exc
-        def run(request: GitCollectionCommand) -> GitCommandEvidence:
+        def run(request: GitCollectionCommand | GitCheckpointCommand) -> GitCommandEvidence:
+            if isinstance(request, GitCheckpointCommand) and not writable:
+                raise WorkspaceSafetyError("Checkpoint writes require an explicit writable grant.")
             args = [execution.guest_path(output / arg.path) if isinstance(arg, GitOutputPath) else arg
                     for arg in request.arguments]
-            # A persistent workflow grants RW repos to its workers. Collection
-            # remains a trusted stage API with a strictly read-only Git grammar.
+            # A persistent workflow grants RW repos to its workers. Stage
+            # mutations require the explicit checkpoint grant above; config,
+            # remotes and bundle destinations keep their collection restrictions.
             if execution.options.workflow_lifetime:
                 verb, rest = args[0], args[1:]
                 if verb == "config" and not any(x in rest for x in ("--get", "--get-all", "--get-regexp", "--list")):
@@ -800,7 +823,7 @@ def git_collection(
             lambda name: read_output(output / _relative(name), output), tuple(setup))
         yield collector
         final = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
-        if initial != final:
+        if not writable and initial != final:
             raise WorkspaceSafetyError("Repository changed during isolated collection.")
         if any(not session.quiescent for session in sessions):
             raise WorkspaceSafetyError("Writer restarted before collection finished.")

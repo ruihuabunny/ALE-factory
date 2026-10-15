@@ -27,11 +27,12 @@ from src.sandbox.builder import probe_python_environment
 from src.sandbox.resources import AccessMode, SandboxLimits, SandboxMount, SandboxNetwork, SandboxSpec, canonical_path
 from src.sandbox.runner import SandboxCleanupError, SandboxSession, sandbox_session
 from src.sandbox.workspace import (
-    GitCollectionCommand, GitOutputPath, audit_workspace, git_collection,
+    GitCollectionCommand, GitCheckpointCommand, GitOutputPath, audit_workspace, git_collection,
     read_workspace_file,
 )
+from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
 from .stage_records import WorkspaceAccess, require_separate, write_bytes, write_json
-from .agent_boundary import AgentCallOutcome, AgentBoundaryHook, AgentBoundaryCaptureError
+from .agent_boundary import AgentCallOutcome, AgentBoundaryHook, AgentBoundaryCaptureError, AgentBoundaryStartHook
 
 T = TypeVar("T")
 
@@ -55,6 +56,8 @@ class WorkflowSandbox:
         self._context: Any = None
         self._closed = False
         self.output_copies: dict[tuple[str, str], DocumentRef] = {}
+        self.input_copies: dict[tuple[str, str], DocumentRef] = {}
+        self.document_diagnostics: list[dict[str, str]] = []
         self.directory.mkdir(parents=True, exist_ok=False)
         for name in ("control", "exchange", "inputs", "outputs", "collectors"):
             (self.directory / name).mkdir()
@@ -151,7 +154,8 @@ class WorkflowSandbox:
                 self._active = None
 
     def _documents(self, payload: Any) -> list[dict[str, str]]:
-        """Copy only hash-bound inputs through the stage's authorized reader."""
+        """Materialize retained versions before consulting mutable source paths."""
+        self.document_diagnostics = []
         seen: set[tuple[str, str]] = set()
         locations: list[dict[str, str]] = []
         total = 0
@@ -167,23 +171,34 @@ class WorkflowSandbox:
                         return
                     seen.add(key)
                     if len(seen) > 4096:
-                        raise ValueError("Sandbox input document graph is too large.")
+                        self.document_diagnostics.append(dict(ref=key[0], reason="Input expansion limit reached; reference was not materialized."))
+                        return
                     ref = DocumentRef(ref=key[0], sha256=key[1])
                     try:
-                        raw = self.read_document(ref)
+                        cached = self.input_copies.get(key) or self.output_copies.get(key)
+                        raw = (read_workspace_file(Path(cached.ref).parent, Path(cached.ref).name).data
+                               if cached is not None else self.read_document(ref))
+                        if raw is None:
+                            return
                     except (ValueError, OSError):
                         return  # Existing validators retain missing-source diagnostics.
-                    if sha256(raw).hexdigest() != ref.sha256:
-                        raise ValueError("Sandbox input document hash mismatch.")
+                    digest = sha256(raw).hexdigest()
+                    if cached is not None and digest != cached.sha256:
+                        raise ValueError("Retained sandbox input was changed.")
+                    if cached is None and digest != ref.sha256 and not isinstance(raw, GitDocumentBytes):
+                        self.document_diagnostics.append(dict(ref=ref.ref, reason="Requested historical version is not retained; current bytes are not substituted.", expected=ref.sha256, observed=digest))
+                        return
                     total += len(raw)
                     if total > 256 * 1024 * 1024:
-                        raise ValueError("Sandbox input documents exceed 256 MiB.")
-                    path = self.directory / "inputs" / ref.sha256
+                        self.document_diagnostics.append(dict(ref=ref.ref, reason="Input expansion byte limit reached; reference was not materialized."))
+                        return
+                    path = self.directory / "inputs" / digest
                     if not path.exists():
                         with path.open("xb") as stream:
                             stream.write(raw)
-                    elif sha256(read_workspace_file(path.parent, path.name).data or b"").hexdigest() != ref.sha256:
+                    elif sha256(read_workspace_file(path.parent, path.name).data or b"").hexdigest() != digest:
                         raise ValueError("Retained sandbox input was changed.")
+                    self.input_copies[key] = DocumentRef(ref=str(path), sha256=digest)
                     locations.append(dict(ref=ref.ref, sha256=ref.sha256, host_path=str(path)))
                     try:
                         document = json.loads(raw)
@@ -217,6 +232,8 @@ class WorkflowSandbox:
                     mounts=execution.spec.manifest(execution.options.paths)["mounts"],
                     documents=[dict(ref=row["ref"], sha256=row["sha256"],
                         guest_path=execution.guest_path(row["host_path"])) for row in documents],
+                    document_diagnostics=list(self.document_diagnostics),
+                    git_policy="Stage owns checkpoint commits and restore. Work on files in the current clone; do not commit, reset, switch branches, or push. Read historical documents through the supplied version copies.",
                     scope_note="One persistent workflow VM owns all repo venvs and shared system packages. "
                         "RW mounts are the workflow boundary; this call may write only its CLI writable_roots.")
                 arguments["runtime_context"] = runtime
@@ -227,10 +244,10 @@ class WorkflowSandbox:
             return self._preserve_result(result, arguments.get("run_dir"), write_repo_ids)
 
     def _preserve_result(self, result: T, run_dir: Any, writers: Sequence[str]) -> T:
-        if not isinstance(result, BaseModel) or not writers:
+        if not isinstance(result, BaseModel):
             return result
         root = Path(self.workspace.workspace_ref)
-        roots = [root / repo.repo_path for repo in self.workspace.repositories if repo.repo_id in writers]
+        roots = [root / repo.repo_path for repo in self.workspace.repositories]
         copies: list[dict[str, Any]] = []
         retained: dict[tuple[str, str], DocumentRef] = {}
 
@@ -246,20 +263,22 @@ class WorkflowSandbox:
                     admitted = next((p for p in roots if path.is_absolute() and path.is_relative_to(p)), None)
                     if admitted is not None:
                         key = (value["ref"], value["sha256"])
-                        if key not in retained and key in self.output_copies:
-                            retained[key] = self.output_copies[key]
+                        historical = self.output_copies.get(key) or self.input_copies.get(key)
+                        if key not in retained and historical is not None:
+                            retained[key] = historical
                             copies.append(dict(source=value, stored=retained[key]))
                         if key not in retained:
                             entry = read_workspace_file(admitted, path.relative_to(admitted).as_posix())
                             raw = entry.data
-                            if raw is None or sha256(raw).hexdigest() != value["sha256"]:
-                                raise ValueError("Sandbox output document differs from its declared hash.")
-                            destination = self.directory / "outputs" / value["sha256"]
+                            if raw is None:
+                                raise ValueError(f"Sandbox output document is unavailable: {path}")
+                            digest = sha256(raw).hexdigest()
+                            destination = self.directory / "outputs" / digest
                             if destination.exists():
                                 existing = read_workspace_file(destination.parent, destination.name).data
                                 if existing != raw:
                                     raise ValueError("Immutable sandbox output copy was changed.")
-                                stored = DocumentRef(ref=str(destination), sha256=value["sha256"])
+                                stored = DocumentRef(ref=str(destination), sha256=digest)
                             else:
                                 stored = write_bytes(destination, raw, record_root=self.directory)
                             retained[key] = stored
@@ -315,9 +334,10 @@ class WorkflowSandbox:
                 record_path=str(result.record_path), reported=None if result.reported is None else asdict(result.reported))
 
     @contextmanager
-    def git(self, access: WorkspaceAccess, *, timeout_s: float) -> Iterator[Callable[..., subprocess.CompletedProcess[bytes]]]:
+    def git(self, access: WorkspaceAccess, *, timeout_s: float, writable: bool = False) -> Iterator[Callable[..., subprocess.CompletedProcess[bytes]]]:
         """Collect in the same idle VM, without creating or stopping collectors."""
-        with self.borrow(access) as execution, ExitStack() as stack:
+        writers = [repo.repo_id for repo in self.workspace.repositories] if writable else ()
+        with self.borrow(access, write_repo_ids=writers) as execution, ExitStack() as stack:
             deadline = time.monotonic() + timeout_s
             collector = None
             current: Path | None = None
@@ -340,7 +360,8 @@ class WorkflowSandbox:
                         template=self.options.template, output_directory=parent / "output",
                         state_dir=self.directory / "collectors" / parent.name,
                         writers=(), options=self.controller, execution=execution,
-                        guest_symlink_roots=(".venv",), timeout_s=max(0.001, deadline - time.monotonic())))
+                        guest_symlink_roots=(".venv",), writable=writable,
+                        timeout_s=max(0.001, deadline - time.monotonic())))
                     current = repo
                 assert collector is not None
                 args: list[Any] = list(arguments)
@@ -350,7 +371,8 @@ class WorkflowSandbox:
                     if not bundle.is_absolute() or not bundle.is_relative_to(self.directory.parent):
                         raise ValueError("Git bundle destination must belong to this run's private records.")
                     args[2] = GitOutputPath(path=sha256(str(bundle).encode()).hexdigest() + ".bundle")
-                result = collector.run(GitCollectionCommand(arguments=tuple(args), stdin=input_bytes,
+                command_type = GitCheckpointCommand if args[0] in {"add", "commit", "reset", "update-ref"} else GitCollectionCommand
+                result = collector.run(command_type(arguments=tuple(args), stdin=input_bytes,
                     allowed_returncodes=allowed))
                 if bundle is not None and arguments[1] == "create" and result.command.returncode == 0:
                     bundle.write_bytes(collector.read_export(args[2].path))
@@ -366,7 +388,10 @@ class WorkflowSandbox:
 def call_agent(method: Callable[..., T], *, sandbox: WorkflowSandbox | None,
                access: WorkspaceAccess | None, write_repo_ids: Sequence[str] = (),
                after_call: AgentBoundaryHook | None = None, agent_role: str | None = None,
+               before_call: AgentBoundaryStartHook | None = None,
                **arguments: Any) -> T:
+    if before_call is not None:
+        before_call(access)
     result: Any = None
     error: BaseException | None = None
     try:

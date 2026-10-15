@@ -88,6 +88,8 @@ T = TypeVar("T")
 
 from src.sandbox.runner import SandboxCleanupError
 from .sandbox_execution import WorkflowSandbox, call_agent
+from .git_checkpoints import GitCheckpointStore
+from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
 from .agent_boundary import AgentCallOutcome, AgentBoundaryCaptureError
 
 @dataclass(frozen=True)
@@ -157,20 +159,27 @@ def baseline_document_reader(
     if not isinstance(catalog, dict) or catalog.get("kind") != "baseline_material_copies":
         raise ValueError("Invalid baseline material-copy catalog.")
     aliases: dict[tuple[str, str], DocumentRef] = {}
+    git_versions: set[tuple[str, str]] = set()
     for row in catalog["copies"]:
         source, stored = DocumentRef.model_validate(row["source"]), DocumentRef.model_validate(row["stored"])
-        if source.sha256 != stored.sha256 or not Path(stored.ref).is_relative_to(root):
+        if not Path(stored.ref).is_relative_to(root) or (source.sha256 != stored.sha256 and not row.get("git_version")):
             raise ValueError("Material copy differs from original hash or run directory.")
         key = (source.ref, source.sha256)
         if key in aliases and aliases[key] != stored:
             raise ValueError("Conflicting material copy binding.")
         aliases[key] = stored
+        if row.get("git_version"):
+            git_versions.add(key)
+            git_versions.add((stored.ref, stored.sha256))
 
     def reader(reference: DocumentRef) -> bytes:
         copied = aliases.get((reference.ref, reference.sha256))
         if copied is not None:
-            return read_verified(copied, own)
+            raw = read_verified(copied, own)
+            return GitDocumentBytes(raw) if (reference.ref, reference.sha256) in git_versions else raw
         if Path(reference.ref).is_absolute() and Path(reference.ref).is_relative_to(root):
+            if (reference.ref, reference.sha256) in git_versions:
+                return GitDocumentBytes(read_verified(reference, own))
             return own(reference)
         return read_document(reference)
 
@@ -192,6 +201,7 @@ class _BaselineRun:
         self.workspace: WorkspaceRef | None = None
         self.session: WorkspaceSession | None = None
         self.sandbox: WorkflowSandbox | None = None
+        self.checkpoints: GitCheckpointStore | None = None
         self.head: DocumentRef | None = None
         self.fixed_ref: DocumentRef | None = None
         self.fixed: dict[str, Any] = {}
@@ -222,9 +232,14 @@ class _BaselineRun:
         self.finalisation: BaselineFinalisationRun | None = None
 
     def read(self, reference: DocumentRef) -> bytes:
+        if self.checkpoints is not None:
+            version = self.checkpoints.read(reference)
+            if version is not None:
+                return version
         copied = self.copies.get((reference.ref, reference.sha256))
         if copied is None and self.sandbox is not None:
-            copied = self.sandbox.output_copies.get((reference.ref, reference.sha256))
+            copied = (self.sandbox.output_copies.get((reference.ref, reference.sha256))
+                      or self.sandbox.input_copies.get((reference.ref, reference.sha256)))
         if copied is not None:
             return read_verified(copied, local_reader(self.directory))
         path = Path(reference.ref)
@@ -263,16 +278,16 @@ class _BaselineRun:
                         and path.is_relative_to(Path(self.workspace.workspace_ref))):
                     key = (reference.ref, reference.sha256)
                     if key not in self.copies:
-                        raw = read_verified(reference, self.read)
-                        destination = self.directory / "materials" / reference.sha256
+                        raw = self.read(reference)
+                        destination = self.directory / "materials" / sha256(raw).hexdigest()
                         if destination.exists():
-                            stored = DocumentRef(ref=str(destination), sha256=reference.sha256)
+                            stored = DocumentRef(ref=str(destination), sha256=sha256(raw).hexdigest())
                             read_verified(stored, local_reader(self.directory))
                         else:
                             stored = write_bytes(destination, raw, record_root=self.directory)
                         self.copies[key] = stored
                         try:
-                            parsed = DirectoryManifest.model_validate(strict_json_loads(raw))
+                            parsed = strict_json_loads(raw)
                         except ValueError:
                             pass
                         else:
@@ -285,10 +300,11 @@ class _BaselineRun:
 
     def save_materials(self) -> DocumentRef:
         if self.sandbox is not None:
-            for key, stored in self.sandbox.output_copies.items():
+            for key, stored in {**self.sandbox.input_copies, **self.sandbox.output_copies}.items():
                 self.copies.setdefault(key, stored)
         self.materials_ref = self.event("materials", dict(kind="baseline_material_copies",
-            copies=[dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
+            copies=[dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored,
+                         git_version=None if self.checkpoints is None else self.checkpoints.binding((ref, digest)))
                     for (ref, digest), stored in sorted(self.copies.items())]))
         return self.materials_ref
 
@@ -319,6 +335,12 @@ class _BaselineRun:
                 expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
         return state
 
+    def before_agent_call(self, access: WorkspaceAccess | None) -> None:
+        if self.checkpoints is not None:
+            if access is None:
+                raise ValueError("Git checkpoints require live workspace access.")
+            self.checkpoints.ensure_current(access)
+
     def after_agent_call(self, outcome: AgentCallOutcome) -> None:
         """One observed checkpoint per public call, before another dispatch.
 
@@ -329,6 +351,7 @@ class _BaselineRun:
         assert self.workspace is not None
         state = None
         previous = self.last_capture
+        git_checkpoint = None
         errors: list[dict[str, str]] = []
         environments = {repo.repo_id: self.boundary_environments.get(repo.repo_id)
                         for repo in self.context.repositories}
@@ -345,11 +368,21 @@ class _BaselineRun:
             outcome.access.require(self.workspace, exclusive_workspace=True)
             if self.sandbox is not None:
                 self.sandbox.ensure_quiescent()
+            if self.checkpoints is not None and self.sandbox is not None:
+                self.checkpoints.bind_documents(outcome.access, self.sandbox.input_copies)
             if outcome.result is not None:
                 try:
                     self.archive(outcome.result)
                 except (ValueError, OSError) as exc:
                     errors.append(dict(step="archive", error_type=type(exc).__name__, error=str(exc)))
+            if self.checkpoints is not None:
+                copies = dict(self.copies)
+                if self.sandbox is not None:
+                    copies.update(self.sandbox.output_copies)
+                raw_result = outcome.result.model_dump(mode="json") if isinstance(outcome.result, BaseModel) else outcome.result
+                git_checkpoint = self.checkpoints.capture(outcome.access, context=dict(
+                    role=outcome.role, call_directory=str(outcome.run_dir), result=raw_result,
+                    error=None if outcome.error is None else _diagnostic(outcome.error)), copies=copies)
             for repo in self.context.repositories:
                 if repo.repo_id not in outcome.write_repo_ids:
                     continue
@@ -377,7 +410,7 @@ class _BaselineRun:
             role=outcome.role, call_directory=str(outcome.run_dir),
             agent_status="completed" if outcome.error is None else "failed",
             agent_error=None if outcome.error is None else _diagnostic(outcome.error),
-            input_state_ref=previous, output_state_ref=state,
+            input_state_ref=previous, output_state_ref=state, git_checkpoint=git_checkpoint,
             status="captured" if state is not None else "failed", diagnostics=errors,
             registered=state is not None and self.head is not None and outcome.role != "finalise_baseline_reproduction",
             note="Stage observation after one agent call; does not allocate a worker attempt."), record_root=self.directory)
@@ -585,6 +618,8 @@ class _BaselineRun:
         if "stage_workspace_access" in extra and extra["stage_workspace_access"] != facts:
             raise ValueError("runtime_context cannot override actual stage workspace access.")
         extra["stage_workspace_access"] = facts
+        extra["git_checkpoints"] = dict(input_commits={} if self.checkpoints is None else dict(self.checkpoints.heads),
+            policy="Stage owns local checkpoint commits and restore on the existing branches. Do not commit, reset, switch branches, or push. Historical references use retained versions.")
         extra["material_copies"] = [dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
                                    for (ref, digest), stored in sorted(self.copies.items())]
         extra["stage_recording_boundary"] = (
@@ -642,7 +677,7 @@ class _BaselineRun:
         with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
             runtime = self.runtime_context(history.resume, access=access)
             call = self.invoke("route", call_dir, self.options.router, lambda settings, control:
-                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, after_call=self.after_agent_call, stage_input=self.fixed, reproduction_context=self.context,
+                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, after_call=self.after_agent_call, before_call=self.before_agent_call, stage_input=self.fixed, reproduction_context=self.context,
                     agent_role="route_baseline_reproduction",
                     env_build_result=build, history_context=history, request=request,
                     runtime_context=runtime, workspace=Path(workspace.workspace_ref), run_dir=call_dir,
@@ -745,7 +780,7 @@ class _BaselineRun:
             with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
                 runtime = self.runtime_context(history.resume, access=access, write_repo_ids=selected)
                 call = self.invoke(action, call_dir, self.options.workers[action], lambda settings, control:
-                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected, after_call=self.after_agent_call,
+                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected, after_call=self.after_agent_call, before_call=self.before_agent_call,
                         agent_role=action,
                         stage_input=self.fixed, reproduction_context=self.context, env_build_result=build,
                         history_context=history, request=task, routing=decision, runtime_context=runtime,
@@ -957,6 +992,9 @@ class _BaselineRun:
         initial = None
         try:
             with workspace_exclusive(self.session, timeout_s=self.lock_timeout()) as access:
+                self.checkpoints = GitCheckpointStore(self.workspace, self.directory / "git_checkpoints",
+                    sandbox=self.sandbox, timeout_s=self.options.capture_timeout_s)
+                self.checkpoints.capture(access, context=dict(role="initial", status="created"))
                 initial = self.capture(access, {repo.repo_id: None for repo in self.context.repositories}, None)
         except (ValueError, OSError, TimeoutError) as exc:
             self.error("initial-capture", exc)
@@ -1013,7 +1051,7 @@ class _BaselineRun:
                 inspection_options=self.options.inspection, build_options=self.options.build,
                 read_document=self.read, run_control=child, workspace=self.workspace,
                 input_state_ref=initial, capture_output_state=capture_environment, session=self.session,
-                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox, after_agent_call=self.after_agent_call)
+                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox, after_agent_call=self.after_agent_call, before_agent_call=self.before_agent_call)
         finally:
             timer.cancel()
         self.events.append(self.environment_run.record_ref)
@@ -1110,7 +1148,7 @@ class _BaselineRun:
                 model=settings.model, reasoning_effort=settings.reasoning_effort, run_control=self.control,
                 network_access=settings.network_access,
                 profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env,
-                sandbox=self.sandbox, access=access, after_agent_call=self.after_agent_call)
+                sandbox=self.sandbox, access=access, after_agent_call=self.after_agent_call, before_agent_call=self.before_agent_call)
         self.head = self.finalisation.registry_ref
         self.events.append(self.finalisation.record_ref)
         if self.finalisation.result is None:

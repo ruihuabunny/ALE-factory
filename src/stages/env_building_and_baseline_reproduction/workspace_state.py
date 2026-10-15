@@ -167,7 +167,7 @@ def _git(
     # A diff/status may run a configured clean/process filter while hashing the
     # worktree. Disable these programs, not just external diff and textconv.
     overrides: list[str] = []
-    if arguments[0] in {"diff", "status"}:
+    if arguments[0] in {"diff", "status", "add", "commit", "reset"}:
         filters = _git(repo, ["config", "--name-only", "--null", "--get-regexp",
                              r"^filter\..*\.(clean|smudge|process|required)$"],
                        state_dir=state_dir, deadline=deadline, records=records, allowed=(0, 1))
@@ -188,6 +188,9 @@ def _git(
     # check-ignore accepts literal filenames, and rejects Git's pathspec magic.
     pathspecs = [] if arguments[0] == "check-ignore" else ["--literal-pathspecs"]
     argv = ["git", "--no-optional-locks", *pathspecs,
+            "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
+            "-c", "user.name=ALE stage", "-c", "user.email=ale-stage@localhost",
+            "-c", "core.autocrlf=false", "-c", "gc.auto=0", "-c", "maintenance.auto=false",
             "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
             "-c", "core.filemode=true", "-c", "protocol.allow=never", *overrides, *arguments]
     started = _now()
@@ -298,6 +301,7 @@ def _capture_repository_state(
         head = observe(["rev-parse", "--verify", "HEAD^{commit}"], probe=True).strip().decode("ascii")
         if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", head):
             raise _ObservationError("No representable complete HEAD commit SHA.")
+        tree_sha = observe(["rev-parse", "--verify", "HEAD^{tree}"], probe=True).strip().decode("ascii")
     except (UnicodeError, _ObservationError) as exc:
         gaps.append(f"Git unavailable: {exc}")
         _put_json(dict(repo_id=repo_id, commands=records, capture_gaps=gaps), state_dir)
@@ -453,7 +457,7 @@ def _capture_repository_state(
             raise _ObservationError("Shallow history cannot be archived as a self-contained complete HEAD history.")
         with tempfile.TemporaryDirectory(prefix=".git-bundle-", dir=state_dir) as temporary:
             bundle = Path(temporary) / "history.bundle"
-            observe(["bundle", "create", str(bundle), "HEAD"])
+            observe(["bundle", "create", str(bundle), "HEAD", "--glob=refs/ale/checkpoints/*"])
             observe(["bundle", "verify", str(bundle)])
             heads = observe(["bundle", "list-heads", str(bundle)])
             raw = _read_regular(bundle, deadline)
@@ -476,7 +480,7 @@ def _capture_repository_state(
     inventory = GitFileInventory(status="partial" if inventory_gaps else "complete",
         untracked_paths=untracked, ignored_paths=ignored, deleted_tracked_paths=deleted,
         ignore_sources=rules, evidence_ref=evidence, capture_gaps=inventory_gaps)
-    git = GitStateManifest(repo_path=registered.repo_path, head_commit_sha=head, history=history,
+    git = GitStateManifest(repo_path=registered.repo_path, head_commit_sha=head, tree_sha=tree_sha, history=history,
                            tracked_changes=changes, diff_ref=patch_ref, file_inventory=inventory)
     return RepositoryStateManifest(repo_id=repo_id, git=git, environment_manifest_ref=environment,
                                    capture_gaps=list(dict.fromkeys(gaps)))

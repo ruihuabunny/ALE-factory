@@ -56,7 +56,7 @@ from ...models.env_building_and_baseline_reproduction.workspace_manifest import 
 from ...models.env_building_and_baseline_reproduction.reproduction_common import (
     ReproductionArtifact, CriterionEvaluationResult, ReproductionRecordRef,
 )
-from .common import DocumentReader, ManifestIssue, ManifestValidationError, raise_issues
+from .common import DocumentReader, ManifestIssue, ManifestValidationError, raise_issues, GitDocumentBytes
 from .repo_environment_semantics import validate_workflow_build_context
 from .repository_reproduction import (normalize_environment, validate_environment_selection,
     validate_repository_history, validate_reproduction_repositories, validate_attempt_repository_records)
@@ -500,7 +500,7 @@ def read_verified(reference: DocumentRef, read_document: DocumentReader) -> byte
     content = read_document(reference)
     if not isinstance(content, bytes):
         raise TypeError("DocumentReader must return exact bytes.")
-    if sha256(content).hexdigest() != reference.sha256:
+    if not isinstance(content, GitDocumentBytes) and sha256(content).hexdigest() != reference.sha256:
         raise ManifestValidationError([ManifestIssue("document.hash", reference.ref, "Actual bytes disagree with the fixed SHA-256.")])
     return content
 

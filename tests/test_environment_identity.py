@@ -1,6 +1,7 @@
 """Offline environment identity/partial-build regression; no model or network calls."""
 from copy import deepcopy
 from dataclasses import replace
+from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
@@ -118,6 +119,25 @@ class EnvironmentIdentityTests(unittest.TestCase):
         self.assertEqual(calls, [
             ("inspect_environment", (), None), ("build_environment", ("a",), None),
             ("inspect_environment", (), None), ("build_environment", ("b",), None)])
+
+    def test_retained_document_reader_precedes_overwritten_workspace_path(self):
+        historical = b'{"log":"earlier build"}'
+        path = self.f.workspace / "repos/a/build-log.json"
+        path.write_bytes(b'{"log":"later overwrite"}')
+        reference = DocumentRef(ref=str(path), sha256=sha256(historical).hexdigest())
+        self.f.build["builds"][0]["result"]["execution_log_ref"] = reference.model_dump(mode="json")
+        original_read = self.read
+        seen = []
+        def retained_read(ref):
+            if ref == reference:
+                seen.append(ref)
+                return historical
+            return original_read(ref)
+        self.read = retained_read
+        run = self.run_workflow("retained-log")
+        self.assertTrue(seen)
+        self.assertEqual(run.repository_runs[0].status, "completed")
+        self.assertEqual(path.read_bytes(), b'{"log":"later overwrite"}')
 
     def test_invalid_agent_output_still_reaches_one_boundary(self):
         self.wrong_identity = True  # Real output_check raises within the build function.

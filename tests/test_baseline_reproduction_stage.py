@@ -8,6 +8,7 @@ from copy import deepcopy
 from dataclasses import replace
 from hashlib import sha256
 import json
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
@@ -519,6 +520,9 @@ class PublicEntryTests(unittest.TestCase):
         for repo in workspace.repositories:
             path = self.f.workspace / repo.repo_path
             path.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q", str(path)], check=True, capture_output=True)
+            subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "commit", "--allow-empty", "-qm", "source"], cwd=path, check=True, capture_output=True)
             created.append(CreatedWorkspace(workspace, EnvRepositoryRef.model_validate(repo.model_dump(mode="json")),
                 path, "reproduce", "fixture:fork", "fixture:source",
                 workspace_ref, record, record, ()))

@@ -23,3 +23,5 @@ class AgentCallOutcome:
 
 
 AgentBoundaryHook = Callable[[AgentCallOutcome], None]
+
+AgentBoundaryStartHook = Callable[[WorkspaceAccess | None], None]
