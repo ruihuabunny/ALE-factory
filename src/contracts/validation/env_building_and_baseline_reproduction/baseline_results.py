@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
+from src.contracts.models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import (
@@ -47,8 +48,18 @@ def validate_known_workspace_states(
     value: Any, *, supplied_states: Mapping[tuple[str, str], WorkspaceStateRef],
 ) -> None:
     """Reject invented checkpoint identities without inferring/capturing states."""
+    if isinstance(value, GitOperationRequestBase):
+        # Request sources are resolved from saved documents, not this call's
+        # compact list of supplied checkpoints. Execution records actual HEAD.
+        return
+    if isinstance(value, WorkspaceStateRef):
+        require(supplied_states.get((value.workspace_id, value.state_id)) == value,
+                "workspace_state", "candidate cites a checkpoint not supplied or captured by this stage")
+        return
     if isinstance(value, BaseModel):
-        value = value.model_dump(mode="json")
+        for field in type(value).model_fields:
+            validate_known_workspace_states(getattr(value, field), supplied_states=supplied_states)
+        return
     if isinstance(value, Mapping):
         if {"workspace_id", "state_id", "manifest_ref", "manifest_sha256"} <= value.keys():
             state = WorkspaceStateRef.model_validate(value)

@@ -21,6 +21,7 @@ from ...models.env_building_and_baseline_reproduction.baseline_reproduction impo
 )
 from ...models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
+from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import (
     BaselineReproductionAttemptResult, ReproductionAttemptAssessment,
 )
@@ -95,6 +96,10 @@ def resolve_pointer(document: Any, pointer: str, path: str) -> Any:
 
 
 def _walk(value: Any, path: str = "output"):
+    if isinstance(value, GitOperationRequestBase):
+        # Requests cite separately saved Git identities. Their availability is
+        # resolved by the request validator, not result/runtime copy equality.
+        return
     if isinstance(value, BaseModel):
         yield path, value
         for name in type(value).model_fields:

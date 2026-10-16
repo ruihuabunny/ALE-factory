@@ -374,7 +374,7 @@ class WorkflowSandbox:
                     if not bundle.is_absolute() or not bundle.is_relative_to(self.directory.parent):
                         raise ValueError("Git bundle destination must belong to this run's private records.")
                     args[2] = GitOutputPath(path=sha256(str(bundle).encode()).hexdigest() + ".bundle")
-                command_type = GitCheckpointCommand if args[0] in {"add", "commit", "reset", "update-ref", "read-tree", "write-tree", "apply"} else GitCollectionCommand
+                command_type = GitCheckpointCommand if args[0] in {"add", "commit", "reset", "merge", "update-ref", "read-tree", "write-tree", "apply"} else GitCollectionCommand
                 index_options = {} if index_path is None else {"index_path":
                     GitOutputPath(path=sha256(str(index_path).encode()).hexdigest() + ".index")}
                 result = collector.run(command_type(arguments=tuple(args), stdin=input_bytes,

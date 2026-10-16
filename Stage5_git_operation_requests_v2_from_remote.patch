@@ -1,0 +1,2889 @@
+diff --git a/schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json b/schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json
+index 8d91e355e3f06fe28346cc62cce7fb0e5a5a0742..77d061211061b804a7c2c84ac88f22b3cfa37d36 100644
+--- a/schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json
++++ b/schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json
+@@ -523,6 +523,112 @@
+       "title": "EvidenceRef",
+       "type": "object"
+     },
++    "GitCommitRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "before_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
++        },
++        "operation": {
++          "const": "commit",
++          "title": "Operation",
++          "type": "string"
++        },
++        "message": {
++          "anyOf": [
++            {
++              "minLength": 1,
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "本地 commit 的说明；null 时由 stage 生成。",
++          "title": "Message"
++        }
++      },
++      "required": [
++        "before_state_ref",
++        "operation"
++      ],
++      "title": "GitCommitRequest",
++      "type": "object"
++    },
++    "GitMergeRequest": {
++      "additionalProperties": false,
++      "description": "Merge historical sources into the selected repo's execution-time HEAD.\n\nStage first checkpoints the ended attempt automatically. If earlier requests\nmove HEAD, their actual result is the target of this merge. The agent does\nnot supply a current-state reference or request another commit for merging.",
++      "properties": {
++        "operation": {
++          "const": "merge",
++          "title": "Operation",
++          "type": "string"
++        },
++        "repo_id": {
++          "description": "执行 merge 的 repo；目标固定为该请求执行时的当前 HEAD。stage 已自动保存 attempt checkpoint；若前序请求改变 HEAD，则使用前序操作后的 HEAD。agent 不填写当前状态 ref，也不必额外提交 commit request。",
++          "minLength": 1,
++          "title": "Repo Id",
++          "type": "string"
++        },
++        "source_state_refs": {
++          "description": "要合入当前 HEAD 的一个或多个已保存历史 Git 身份；只列历史来源，不列尚未生成的本轮终态。不要求最新、相邻、不同 tree 或出现在内联 history 中。",
++          "items": {
++            "$ref": "#/$defs/RepositoryStateRef"
++          },
++          "minItems": 1,
++          "title": "Source State Refs",
++          "type": "array"
++        },
++        "message": {
++          "anyOf": [
++            {
++              "minLength": 1,
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "本地 merge commit 的说明；null 时由 stage 生成。",
++          "title": "Message"
++        }
++      },
++      "required": [
++        "operation",
++        "repo_id",
++        "source_state_refs"
++      ],
++      "title": "GitMergeRequest",
++      "type": "object"
++    },
++    "GitResetRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "before_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
++        },
++        "operation": {
++          "const": "reset",
++          "title": "Operation",
++          "type": "string"
++        },
++        "target_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "请求恢复的已保存 Git 身份；stage 先保存本轮真实终态，再执行 reset。Git 操作不声明恢复未收录文件或整个环境。"
++        }
++      },
++      "required": [
++        "before_state_ref",
++        "operation",
++        "target_state_ref"
++      ],
++      "title": "GitResetRequest",
++      "type": "object"
++    },
+     "MilestoneExecutionResult": {
+       "additionalProperties": false,
+       "description": "一次尝试、一次证据复用或一项明确的未执行记录。\n\n同一 milestone 的重试追加记录。completed 表示本次工作正常结束，\n科学/产物验收另查 evaluation_ids；reused 保留原证据及当前绑定。",
+@@ -1643,6 +1749,32 @@
+       "title": "Changes",
+       "type": "array"
+     },
++    "git_operation_requests": {
++      "description": "交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
++      "items": {
++        "discriminator": {
++          "mapping": {
++            "commit": "#/$defs/GitCommitRequest",
++            "merge": "#/$defs/GitMergeRequest",
++            "reset": "#/$defs/GitResetRequest"
++          },
++          "propertyName": "operation"
++        },
++        "oneOf": [
++          {
++            "$ref": "#/$defs/GitCommitRequest"
++          },
++          {
++            "$ref": "#/$defs/GitResetRequest"
++          },
++          {
++            "$ref": "#/$defs/GitMergeRequest"
++          }
++        ]
++      },
++      "title": "Git Operation Requests",
++      "type": "array"
++    },
+     "issues": {
+       "items": {
+         "$ref": "#/$defs/ReproductionAttemptIssue"
+diff --git a/schemas/env_building_and_baseline_reproduction/baseline_reproduction_history_context.schema.json b/schemas/env_building_and_baseline_reproduction/baseline_reproduction_history_context.schema.json
+index 7b4827097a31b916f8b4a547b99e1969e4b48e7c..13f6a84f6b9de1e265688104530bcbb50ace7ca8 100644
+--- a/schemas/env_building_and_baseline_reproduction/baseline_reproduction_history_context.schema.json
++++ b/schemas/env_building_and_baseline_reproduction/baseline_reproduction_history_context.schema.json
+@@ -157,6 +157,32 @@
+           "title": "Changes",
+           "type": "array"
+         },
++        "git_operation_requests": {
++          "description": "交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
++          "items": {
++            "discriminator": {
++              "mapping": {
++                "commit": "#/$defs/GitCommitRequest",
++                "merge": "#/$defs/GitMergeRequest",
++                "reset": "#/$defs/GitResetRequest"
++              },
++              "propertyName": "operation"
++            },
++            "oneOf": [
++              {
++                "$ref": "#/$defs/GitCommitRequest"
++              },
++              {
++                "$ref": "#/$defs/GitResetRequest"
++              },
++              {
++                "$ref": "#/$defs/GitMergeRequest"
++              }
++            ]
++          },
++          "title": "Git Operation Requests",
++          "type": "array"
++        },
+         "issues": {
+           "items": {
+             "$ref": "#/$defs/ReproductionAttemptIssue"
+@@ -732,6 +758,112 @@
+       "title": "EvidenceRef",
+       "type": "object"
+     },
++    "GitCommitRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "before_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
++        },
++        "operation": {
++          "const": "commit",
++          "title": "Operation",
++          "type": "string"
++        },
++        "message": {
++          "anyOf": [
++            {
++              "minLength": 1,
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "本地 commit 的说明；null 时由 stage 生成。",
++          "title": "Message"
++        }
++      },
++      "required": [
++        "before_state_ref",
++        "operation"
++      ],
++      "title": "GitCommitRequest",
++      "type": "object"
++    },
++    "GitMergeRequest": {
++      "additionalProperties": false,
++      "description": "Merge historical sources into the selected repo's execution-time HEAD.\n\nStage first checkpoints the ended attempt automatically. If earlier requests\nmove HEAD, their actual result is the target of this merge. The agent does\nnot supply a current-state reference or request another commit for merging.",
++      "properties": {
++        "operation": {
++          "const": "merge",
++          "title": "Operation",
++          "type": "string"
++        },
++        "repo_id": {
++          "description": "执行 merge 的 repo；目标固定为该请求执行时的当前 HEAD。stage 已自动保存 attempt checkpoint；若前序请求改变 HEAD，则使用前序操作后的 HEAD。agent 不填写当前状态 ref，也不必额外提交 commit request。",
++          "minLength": 1,
++          "title": "Repo Id",
++          "type": "string"
++        },
++        "source_state_refs": {
++          "description": "要合入当前 HEAD 的一个或多个已保存历史 Git 身份；只列历史来源，不列尚未生成的本轮终态。不要求最新、相邻、不同 tree 或出现在内联 history 中。",
++          "items": {
++            "$ref": "#/$defs/RepositoryStateRef"
++          },
++          "minItems": 1,
++          "title": "Source State Refs",
++          "type": "array"
++        },
++        "message": {
++          "anyOf": [
++            {
++              "minLength": 1,
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "本地 merge commit 的说明；null 时由 stage 生成。",
++          "title": "Message"
++        }
++      },
++      "required": [
++        "operation",
++        "repo_id",
++        "source_state_refs"
++      ],
++      "title": "GitMergeRequest",
++      "type": "object"
++    },
++    "GitResetRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "before_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
++        },
++        "operation": {
++          "const": "reset",
++          "title": "Operation",
++          "type": "string"
++        },
++        "target_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "请求恢复的已保存 Git 身份；stage 先保存本轮真实终态，再执行 reset。Git 操作不声明恢复未收录文件或整个环境。"
++        }
++      },
++      "required": [
++        "before_state_ref",
++        "operation",
++        "target_state_ref"
++      ],
++      "title": "GitResetRequest",
++      "type": "object"
++    },
+     "MilestoneExecutionResult": {
+       "additionalProperties": false,
+       "description": "一次尝试、一次证据复用或一项明确的未执行记录。\n\n同一 milestone 的重试追加记录。completed 表示本次工作正常结束，\n科学/产物验收另查 evaluation_ids；reused 保留原证据及当前绑定。",
+diff --git a/schemas/env_building_and_baseline_reproduction/git_operation_request.schema.json b/schemas/env_building_and_baseline_reproduction/git_operation_request.schema.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..0cdd825e747cbf68ca8c076cc9bc80fecdd2ab35
+--- /dev/null
++++ b/schemas/env_building_and_baseline_reproduction/git_operation_request.schema.json
+@@ -0,0 +1,190 @@
++{
++  "$defs": {
++    "GitCommitRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "before_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
++        },
++        "operation": {
++          "const": "commit",
++          "title": "Operation",
++          "type": "string"
++        },
++        "message": {
++          "anyOf": [
++            {
++              "minLength": 1,
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "本地 commit 的说明；null 时由 stage 生成。",
++          "title": "Message"
++        }
++      },
++      "required": [
++        "before_state_ref",
++        "operation"
++      ],
++      "title": "GitCommitRequest",
++      "type": "object"
++    },
++    "GitMergeRequest": {
++      "additionalProperties": false,
++      "description": "Merge historical sources into the selected repo's execution-time HEAD.\n\nStage first checkpoints the ended attempt automatically. If earlier requests\nmove HEAD, their actual result is the target of this merge. The agent does\nnot supply a current-state reference or request another commit for merging.",
++      "properties": {
++        "operation": {
++          "const": "merge",
++          "title": "Operation",
++          "type": "string"
++        },
++        "repo_id": {
++          "description": "执行 merge 的 repo；目标固定为该请求执行时的当前 HEAD。stage 已自动保存 attempt checkpoint；若前序请求改变 HEAD，则使用前序操作后的 HEAD。agent 不填写当前状态 ref，也不必额外提交 commit request。",
++          "minLength": 1,
++          "title": "Repo Id",
++          "type": "string"
++        },
++        "source_state_refs": {
++          "description": "要合入当前 HEAD 的一个或多个已保存历史 Git 身份；只列历史来源，不列尚未生成的本轮终态。不要求最新、相邻、不同 tree 或出现在内联 history 中。",
++          "items": {
++            "$ref": "#/$defs/RepositoryStateRef"
++          },
++          "minItems": 1,
++          "title": "Source State Refs",
++          "type": "array"
++        },
++        "message": {
++          "anyOf": [
++            {
++              "minLength": 1,
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "本地 merge commit 的说明；null 时由 stage 生成。",
++          "title": "Message"
++        }
++      },
++      "required": [
++        "operation",
++        "repo_id",
++        "source_state_refs"
++      ],
++      "title": "GitMergeRequest",
++      "type": "object"
++    },
++    "GitResetRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "before_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
++        },
++        "operation": {
++          "const": "reset",
++          "title": "Operation",
++          "type": "string"
++        },
++        "target_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "请求恢复的已保存 Git 身份；stage 先保存本轮真实终态，再执行 reset。Git 操作不声明恢复未收录文件或整个环境。"
++        }
++      },
++      "required": [
++        "before_state_ref",
++        "operation",
++        "target_state_ref"
++      ],
++      "title": "GitResetRequest",
++      "type": "object"
++    },
++    "RepositoryStateRef": {
++      "additionalProperties": false,
++      "description": "一个整体状态中的 repo 条目，不创建独立 repo workspace。\n\nvalidator 按 (workspace_state_ref, repo_id) 定位 manifest.repositories\n中唯一条目，并核对该状态对应 WorkspaceRef 的固定 repo 登记。\n同一整体状态下各 repo 通过 repo_id 区分；引用存在不代表材料完整。",
++      "properties": {
++        "workspace_state_ref": {
++          "$ref": "#/$defs/WorkspaceStateRef"
++        },
++        "repo_id": {
++          "description": "所引用整体状态中实际登记的 repo_id。",
++          "minLength": 1,
++          "title": "Repo Id",
++          "type": "string"
++        }
++      },
++      "required": [
++        "workspace_state_ref",
++        "repo_id"
++      ],
++      "title": "RepositoryStateRef",
++      "type": "object"
++    },
++    "WorkspaceStateRef": {
++      "additionalProperties": false,
++      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
++      "properties": {
++        "workspace_id": {
++          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
++          "minLength": 1,
++          "title": "Workspace Id",
++          "type": "string"
++        },
++        "state_id": {
++          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
++          "minLength": 1,
++          "title": "State Id",
++          "type": "string"
++        },
++        "manifest_ref": {
++          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
++          "minLength": 1,
++          "title": "Manifest Ref",
++          "type": "string"
++        },
++        "manifest_sha256": {
++          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
++          "pattern": "^[0-9a-f]{64}$",
++          "title": "Manifest Sha256",
++          "type": "string"
++        }
++      },
++      "required": [
++        "workspace_id",
++        "state_id",
++        "manifest_ref",
++        "manifest_sha256"
++      ],
++      "title": "WorkspaceStateRef",
++      "type": "object"
++    }
++  },
++  "description": "Standalone schema for the same request union embedded in an attempt.",
++  "discriminator": {
++    "mapping": {
++      "commit": "#/$defs/GitCommitRequest",
++      "merge": "#/$defs/GitMergeRequest",
++      "reset": "#/$defs/GitResetRequest"
++    },
++    "propertyName": "operation"
++  },
++  "oneOf": [
++    {
++      "$ref": "#/$defs/GitCommitRequest"
++    },
++    {
++      "$ref": "#/$defs/GitResetRequest"
++    },
++    {
++      "$ref": "#/$defs/GitMergeRequest"
++    }
++  ],
++  "title": "GitOperationRequestDocument"
++}
+diff --git a/schemas/env_building_and_baseline_reproduction/git_operation_result.schema.json b/schemas/env_building_and_baseline_reproduction/git_operation_result.schema.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..61c6e47907c2732e1af1a9037ec5bccf3c308f1d
+--- /dev/null
++++ b/schemas/env_building_and_baseline_reproduction/git_operation_result.schema.json
+@@ -0,0 +1,327 @@
++{
++  "$defs": {
++    "DocumentRef": {
++      "additionalProperties": false,
++      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
++      "properties": {
++        "ref": {
++          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
++          "minLength": 1,
++          "title": "Ref",
++          "type": "string"
++        },
++        "sha256": {
++          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
++          "pattern": "^[0-9a-f]{64}$",
++          "title": "Sha256",
++          "type": "string"
++        }
++      },
++      "required": [
++        "ref",
++        "sha256"
++      ],
++      "title": "DocumentRef",
++      "type": "object"
++    },
++    "GitCommitRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "before_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
++        },
++        "operation": {
++          "const": "commit",
++          "title": "Operation",
++          "type": "string"
++        },
++        "message": {
++          "anyOf": [
++            {
++              "minLength": 1,
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "本地 commit 的说明；null 时由 stage 生成。",
++          "title": "Message"
++        }
++      },
++      "required": [
++        "before_state_ref",
++        "operation"
++      ],
++      "title": "GitCommitRequest",
++      "type": "object"
++    },
++    "GitMergeRequest": {
++      "additionalProperties": false,
++      "description": "Merge historical sources into the selected repo's execution-time HEAD.\n\nStage first checkpoints the ended attempt automatically. If earlier requests\nmove HEAD, their actual result is the target of this merge. The agent does\nnot supply a current-state reference or request another commit for merging.",
++      "properties": {
++        "operation": {
++          "const": "merge",
++          "title": "Operation",
++          "type": "string"
++        },
++        "repo_id": {
++          "description": "执行 merge 的 repo；目标固定为该请求执行时的当前 HEAD。stage 已自动保存 attempt checkpoint；若前序请求改变 HEAD，则使用前序操作后的 HEAD。agent 不填写当前状态 ref，也不必额外提交 commit request。",
++          "minLength": 1,
++          "title": "Repo Id",
++          "type": "string"
++        },
++        "source_state_refs": {
++          "description": "要合入当前 HEAD 的一个或多个已保存历史 Git 身份；只列历史来源，不列尚未生成的本轮终态。不要求最新、相邻、不同 tree 或出现在内联 history 中。",
++          "items": {
++            "$ref": "#/$defs/RepositoryStateRef"
++          },
++          "minItems": 1,
++          "title": "Source State Refs",
++          "type": "array"
++        },
++        "message": {
++          "anyOf": [
++            {
++              "minLength": 1,
++              "type": "string"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "本地 merge commit 的说明；null 时由 stage 生成。",
++          "title": "Message"
++        }
++      },
++      "required": [
++        "operation",
++        "repo_id",
++        "source_state_refs"
++      ],
++      "title": "GitMergeRequest",
++      "type": "object"
++    },
++    "GitResetRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "before_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
++        },
++        "operation": {
++          "const": "reset",
++          "title": "Operation",
++          "type": "string"
++        },
++        "target_state_ref": {
++          "$ref": "#/$defs/RepositoryStateRef",
++          "description": "请求恢复的已保存 Git 身份；stage 先保存本轮真实终态，再执行 reset。Git 操作不声明恢复未收录文件或整个环境。"
++        }
++      },
++      "required": [
++        "before_state_ref",
++        "operation",
++        "target_state_ref"
++      ],
++      "title": "GitResetRequest",
++      "type": "object"
++    },
++    "RepositoryStateRef": {
++      "additionalProperties": false,
++      "description": "一个整体状态中的 repo 条目，不创建独立 repo workspace。\n\nvalidator 按 (workspace_state_ref, repo_id) 定位 manifest.repositories\n中唯一条目，并核对该状态对应 WorkspaceRef 的固定 repo 登记。\n同一整体状态下各 repo 通过 repo_id 区分；引用存在不代表材料完整。",
++      "properties": {
++        "workspace_state_ref": {
++          "$ref": "#/$defs/WorkspaceStateRef"
++        },
++        "repo_id": {
++          "description": "所引用整体状态中实际登记的 repo_id。",
++          "minLength": 1,
++          "title": "Repo Id",
++          "type": "string"
++        }
++      },
++      "required": [
++        "workspace_state_ref",
++        "repo_id"
++      ],
++      "title": "RepositoryStateRef",
++      "type": "object"
++    },
++    "WorkspaceStateRef": {
++      "additionalProperties": false,
++      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
++      "properties": {
++        "workspace_id": {
++          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
++          "minLength": 1,
++          "title": "Workspace Id",
++          "type": "string"
++        },
++        "state_id": {
++          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
++          "minLength": 1,
++          "title": "State Id",
++          "type": "string"
++        },
++        "manifest_ref": {
++          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
++          "minLength": 1,
++          "title": "Manifest Ref",
++          "type": "string"
++        },
++        "manifest_sha256": {
++          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
++          "pattern": "^[0-9a-f]{64}$",
++          "title": "Manifest Sha256",
++          "type": "string"
++        }
++      },
++      "required": [
++        "workspace_id",
++        "state_id",
++        "manifest_ref",
++        "manifest_sha256"
++      ],
++      "title": "WorkspaceStateRef",
++      "type": "object"
++    }
++  },
++  "additionalProperties": false,
++  "description": "Stage-written observation, separate from the agent's requested action.",
++  "properties": {
++    "request_index": {
++      "description": "原 attempt.git_operation_requests 中从 0 开始的位置。",
++      "minimum": 0,
++      "title": "Request Index",
++      "type": "integer"
++    },
++    "request": {
++      "discriminator": {
++        "mapping": {
++          "commit": "#/$defs/GitCommitRequest",
++          "merge": "#/$defs/GitMergeRequest",
++          "reset": "#/$defs/GitResetRequest"
++        },
++        "propertyName": "operation"
++      },
++      "oneOf": [
++        {
++          "$ref": "#/$defs/GitCommitRequest"
++        },
++        {
++          "$ref": "#/$defs/GitResetRequest"
++        },
++        {
++          "$ref": "#/$defs/GitMergeRequest"
++        }
++      ],
++      "title": "Request"
++    },
++    "status": {
++      "description": "实际执行结果；合法 no-op 可为 completed，不代表科学验收通过。",
++      "enum": [
++        "completed",
++        "failed"
++      ],
++      "title": "Status",
++      "type": "string"
++    },
++    "input_commit_sha": {
++      "anyOf": [
++        {
++          "minLength": 1,
++          "type": "string"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "title": "Input Commit Sha"
++    },
++    "output_commit_sha": {
++      "anyOf": [
++        {
++          "minLength": 1,
++          "type": "string"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "title": "Output Commit Sha"
++    },
++    "input_tree_sha": {
++      "anyOf": [
++        {
++          "minLength": 1,
++          "type": "string"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "title": "Input Tree Sha"
++    },
++    "output_tree_sha": {
++      "anyOf": [
++        {
++          "minLength": 1,
++          "type": "string"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "title": "Output Tree Sha"
++    },
++    "parent_commit_shas": {
++      "description": "输出 commit 的实际 parent 列表；未取得时 []。",
++      "items": {
++        "minLength": 1,
++        "type": "string"
++      },
++      "title": "Parent Commit Shas",
++      "type": "array"
++    },
++    "record_ref": {
++      "anyOf": [
++        {
++          "$ref": "#/$defs/DocumentRef"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "description": "stage 保存的完整命令、输出、冲突、恢复/回滚事实与 checkpoint 记录；未取得时 null。"
++    },
++    "error": {
++      "anyOf": [
++        {
++          "minLength": 1,
++          "type": "string"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "title": "Error"
++    }
++  },
++  "required": [
++    "request_index",
++    "request",
++    "status"
++  ],
++  "title": "GitOperationResult",
++  "type": "object"
++}
+diff --git a/src/agents/env_building_and_baseline_reproduction.py b/src/agents/env_building_and_baseline_reproduction.py
+index 96b44e43d4f7205acc27119832f4080b2ecf079e..0b2505dd12ef606f8eb3077f649093e733330554 100644
+--- a/src/agents/env_building_and_baseline_reproduction.py
++++ b/src/agents/env_building_and_baseline_reproduction.py
+@@ -56,7 +56,8 @@ Baseline calls may supply ``read_document`` for input byte/body verification.
+ Workers/finalisation may also supply the registered ``workspaces`` mapping to
+ enable validation's output material and repository state-reference checks.
+ This requires the reader as well; without the registry, reader-only calls retain
+-input verification and may compose output checks through ``output_check``.
++input verification and check the worker's Git-operation source references without
++enabling the full output-material gate. ``output_check`` may add further checks.
+ ``attempt_request_pointers`` locates original requests in saved attempt inputs;
+ without a reader, stored-document equality is not claimed. Storage access stays
+ inside validation through this caller-provided reader, never inferred from refs.
+@@ -217,6 +218,25 @@ def _run_agent(
+             "本次为只读调用，不安装依赖、不执行目标代码、不修改或恢复工作区。"
+             "不得把只读 runtime 目录当作已准备好的实验工作区。\n"
+         )
++    if output_model is BaselineReproductionAttemptResult:
++        prompt += (
++            "考虑 merge 时可先用 git merge-tree --write-tree <current-commit> <source-commit> 预检；"
++            "该命令不修改真实 HEAD、index 或工作树，退出码 0 为无冲突、1 为有冲突。"
++            "它只检查给定 commit；未提交修复须用隔离临时 index 和无引用 Git 对象快照纳入预演，"
++            "或如实注明未完整预检，不得把旧 HEAD 的结果当作当前修改通过。"
++            "临时对象仅供预检，不移动真实 HEAD/分支或修改真实 index；多源要逐步预演，"
++            "独立两两通过不证明整体无冲突。发现冲突先修复并重新检查；预检不是新的 validation 必过门槛。"
++            "一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，"
++            "结束并回收本轮写入进程，然后完整填写 BaselineReproductionAttemptResult 的所有 schema 字段，"
++            "将请求写入 git_operation_requests；不能只返回请求或省略本轮已经发生的事实。"
++            "agent 不自行执行 commit/reset/merge、切换分支或 git clean，也不等待操作后继续本 attempt。"
++            "stage 先自动 checkpoint 保存本轮终态，再按请求列表顺序执行，并把实际结果提供给后续调用。"
++            "merge 用 repo_id 选择 repo，只在 source_state_refs 中列出历史来源，不填写 before_state_ref。"
++            "merge 的目标是执行该项请求时的当前 HEAD，包含自动 checkpoint 保存的本轮修改；"
++            "若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。"
++            "无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。"
++            "没有请求时返回 git_operation_requests=[]；多个来源引用本身不触发 merge。\n"
++        )
+ 
+     if execution is not None:
+         prompt += (
+@@ -279,6 +299,54 @@ def _selected_repositories(context: Mapping[str, Any], sequence_ids: Sequence[st
+     return [repo for repo in context["repositories"] if repo["repo_id"] in selected_ids]
+ 
+ 
++def _git_operation_protocol(history: Mapping[str, Any], runtime_context: Mapping[str, Any]) -> dict[str, Any]:
++    """Expose the request/receipt handoff even when a worker uses a custom prompt."""
++    resume = history["resume"]
++    checkpoints = runtime_context.get("git_checkpoints", {})
++    if not isinstance(checkpoints, Mapping):
++        checkpoints = {}
++    return {
++        "request_field": "git_operation_requests",
++        "operations": {
++            "commit": ["operation", "before_state_ref", "message"],
++            "reset": ["operation", "before_state_ref", "target_state_ref"],
++            "merge": ["operation", "repo_id", "source_state_refs", "message"],
++        },
++        "reference_rule": (
++            "每项 ref 是 RepositoryStateRef，选择已保存且非空的 repo Git 身份。"
++            "commit/reset 用 before_state_ref.repo_id 选择操作 repo，reset 另填 target_state_ref。"
++            "merge 用 repo_id 选择 repo，只在 source_state_refs 中列出该 repo 的一个或多个历史来源，"
++            "不填写 before_state_ref，也无需引用尚未生成的当前 checkpoint。"
++            "不要求历史来源等于当前 HEAD、最新 checkpoint 或 attempt 输入。"
++            "多 repo 操作分别提交请求，stage 按列表顺序执行；message 不需要时为 null。"
++        ),
++        "merge_target": (
++            "执行该项 merge 请求时的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，再按顺序执行请求；"
++            "未被前序请求改变时，当前 HEAD 包含本轮修改；若前序请求执行了 reset 等操作，则以其执行后的 HEAD 为准。"
++            "无需为 merge 额外提交 commit 请求。"
++        ),
++        "resume_repository_state_refs": [row["state_ref"] for row in resume["repository_resumes"]
++                                         if row["state_ref"] is not None],
++        "history_note": "上述 resume 引用仅供定位；也可引用已保存的其他前序 checkpoint，不要求出现在本次内联 history。",
++        "merge_preview": {
++            "command": "git merge-tree --write-tree <current-commit> <source-commit>",
++            "optional": True,
++            "exit_codes": {"0": "无冲突", "1": "有冲突；先修复再重新预检"},
++            "scope": (
++                "只检查给定 commits。纳入未提交修复时使用隔离临时 index/无引用 Git 对象，"
++                "不移动真实 HEAD/分支，不修改真实 index/工作树；无法完整预检则如实说明。"
++                "多来源按前一步合并结果逐步预演，不能只凭独立两两预检宣称整体无冲突。"
++            ),
++        },
++        "operation_results_ref": checkpoints.get("operation_results_ref"),
++        "preparation_log_ref": resume["preparation_log_ref"],
++        "result_rule": (
++            "以 stage 回执和下次 resume 为准。请求不代表已完成；不要预填操作后的状态或将请求写成成功 change。"
++            "本轮输出保留 agent 返回前的事实；Git 操作不证明 ignored 文件、环境或科学结论已恢复或有效。"
++        ),
++    }
++
++
+ def _run_worker(
+     *, action: WorkerAction, stage_input: Mapping[str, Any],
+     reproduction_context: ReproductionContext, env_build_result: EnvBuildResult | WorkflowEnvBuildResult,
+@@ -307,8 +375,9 @@ def _run_worker(
+     check = make_reproduction_output_check(context, sequence_ids=task["sequence_ids"],
+         reference_criteria_refs=fixed["reference_criteria_refs"], history=history,
+         env_build_result=build, output_check=output_check,
+-        read_document=read_document if workspaces is not None else None, workspaces=workspaces)
+-    sections = _baseline_sections(fixed, context, build, history) + [("worker_request", task)]
++        read_document=read_document, workspaces=workspaces)
++    sections = _baseline_sections(fixed, context, build, history) + [
++        ("worker_request", task), ("git_operation_protocol", _git_operation_protocol(history, runtime_context))]
+     if decision is not None:
+         sections.append(("stage_validated_routing", decision))
+     return _run_agent(
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_finalise.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_finalise.md
+index 7edc7089cb8a1bfe3629e54bad339dbffabb617b..c65e14b5ee86a3e26f42acd4dcbaa1a3662c210f 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_finalise.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_finalise.md
+@@ -41,7 +41,7 @@ workspace 来源和创建血缘保持原值。修复 commit 不改 `workspace.re
+ 
+ ## 调用记录与 Git checkpoint
+ 
+-按 stage 提供的调用记录、返回结果、错误、日志和 checkpoint 整合报告。checkpoint 的输入版本、父提交和相邻版本 patch 由 stage 校验；无文件变化时空 patch／空提交是正常记录。finaliser 不补做 Git 自检、实验、采集或恢复，也不替 stage 创建 commit 或推测状态 ID。
++按 stage 提供的调用记录、返回结果、错误、日志和 checkpoint 整合报告。checkpoint 与请求操作的实际前后 commit、parents 和 patch 由 stage 记录，patch 正反向应用由 stage 校验；无文件变化时空 patch／空提交是正常记录。stage 在请求执行前自动 checkpoint 保存本轮终态；merge 以执行该项请求时的当前 HEAD 为目标，`source_state_refs` 只列出历史来源，不能把来源列表当作全部 merge parents，实际 parents 以 stage 记录为准。AttemptResult 的 `git_operation_requests` 只表示 agent 请求，不证明 commit/reset/merge 成功；读取 stage 提供的 `git_checkpoints.operation_results_ref`、`resume.preparation_log_ref` 及实际终态后再表述结果。finaliser 不补做 Git 自检、实验、采集或恢复，也不替 stage 创建 commit 或推测状态 ID。
+ 
+ tracked/untracked/ignored 分类、extra materials 清单及环境记录不要求跨轮严格相等。stage 将已有 ignored 文件纳入后续 checkpoint，不单独说明 agent 修改了文件内容或违反只读权限；文件未列入某份清单也不证明被删除。必要材料的可用性和科学结论仍按对应证据判断，不因无关缓存或分类变化判定整个 workflow 失败。
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_repair.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_repair.md
+index ca16d40e2f743326b39be68540c67227584da6fc..877f6118376d4928ed167892a8dee1d8394a6050 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_repair.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_repair.md
+@@ -57,7 +57,17 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用
+ 
+ ## Git checkpoint 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
++每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
++
++考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
++
++一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
++
++每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
++
++merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
++
++`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
+ 
+ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+ 
+@@ -139,7 +149,7 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环
+ 
+ 使用 `schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json`。根级字段必须与现有 contract 对齐：
+ 
+-`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`repository_states`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
++`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`repository_states`、`git_operation_requests`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
+ 
+ `schema_version="0.3"`；列表和 nullable 字段显式给出。所有 schema 要求的嵌套字段亦按实际 schema 填写。不要输出 PlanningResult、变更提案、最终 Result 或 schema 外的预算、history、路由字段。
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_reproduce.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_reproduce.md
+index d15cc7f4e49349ce4cf444cd8931050014563a40..171e18ec9e1cd08e5b9e750fb0aed8d6934d55a1 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_reproduce.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_reproduce.md
+@@ -57,7 +57,17 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用
+ 
+ ## Git checkpoint 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
++每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
++
++考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
++
++一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
++
++每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
++
++merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
++
++`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
+ 
+ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+ 
+@@ -135,7 +145,7 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环
+ 
+ 使用 `schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json`。根级字段必须与现有 contract 对齐：
+ 
+-`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`repository_states`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
++`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`repository_states`、`git_operation_requests`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
+ 
+ `schema_version="0.3"`；列表和 nullable 字段显式给出。所有 schema 要求的嵌套字段亦按实际 schema 填写。不要输出 PlanningResult、变更提案、最终 Result 或 schema 外的预算、history、路由字段。
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_repair.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_repair.md
+index 67fcef26fbc16748db548d0d6286144c46a922fc..5d82a8e4ec2b9a79c9b800e4d5e0e26a3f3367b5 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_repair.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_repair.md
+@@ -57,7 +57,17 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用
+ 
+ ## Git checkpoint 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
++每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
++
++考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
++
++一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
++
++每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
++
++merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
++
++`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
+ 
+ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+ 
+@@ -139,7 +149,7 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环
+ 
+ 使用 `schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json`。根级字段必须与现有 contract 对齐：
+ 
+-`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`repository_states`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
++`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`repository_states`、`git_operation_requests`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
+ 
+ `schema_version="0.3"`；列表和 nullable 字段显式给出。所有 schema 要求的嵌套字段亦按实际 schema 填写。不要输出 PlanningResult、变更提案、最终 Result 或 schema 外的预算、history、路由字段。
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_reproduce.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_reproduce.md
+index 8d9847c83eca7460441b116da294bdafbe4b3b8e..04235de67f2fab9cdd8ab9d00ed07cf49f4d51db 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_reproduce.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_reproduce.md
+@@ -57,7 +57,17 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用
+ 
+ ## Git checkpoint 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
++每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
++
++考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
++
++一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
++
++每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
++
++merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
++
++`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
+ 
+ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+ 
+@@ -137,7 +147,7 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环
+ 
+ 使用 `schemas/env_building_and_baseline_reproduction/baseline_reproduction_attempt_result.schema.json`。根级字段必须与现有 contract 对齐：
+ 
+-`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`repository_states`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
++`schema_version`、`stage_input_id`、`reproduction_id`、`input_id`、`attempt_id`、`attempt_index`、`context_ref`、`env_build_ref`、`workspace`、`input_state_ref`、`output_state_ref`、`repository_states`、`git_operation_requests`、`execution_status`、`stop_reason`、`execution_log_ref`、`artifacts`、`milestone_executions`、`criterion_evaluations`、`sequences`、`checkers`、`changes`、`issues`、`plan_progress`、`summary`。
+ 
+ `schema_version="0.3"`；列表和 nullable 字段显式给出。所有 schema 要求的嵌套字段亦按实际 schema 填写。不要输出 PlanningResult、变更提案、最终 Result 或 schema 外的预算、history、路由字段。
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/router.md b/src/agents/prompts/env_building_and_baseline_reproduction/router.md
+index d88de8a3dd1c18716fa644c74b83aef182f7b717..4dfef6883decaa595bed724b919b1e699442a195 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/router.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/router.md
+@@ -103,13 +103,13 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、
+ 
+ 当前修订依据最新 attempt 的具体诊断与实际 `resume`。最新不表示最好，也不表示可解析报告已通过验证；上一轮报告有错不会撤销其物理修改和资源消耗。诊断必须对应产生它的版本，不能把更早错误重新作为最新待办。
+ 
+-可以建议 worker 查看已提供的历史版本，并在授权范围内取舍、复用和核验适用性；Git checkpoint 的整体恢复由 stage 执行并留痕。router 不声明已经恢复状态、合并 patch 或取得文件，不虚构 source_record_ref。历史材料的 present/stored 不等于验收通过，同名 ID 不等于同一字节，摘要不替代完整旧结果。
++可以建议 worker 查看已提供的历史版本，并在授权范围内取舍、复用和核验适用性。worker 决定 commit/reset/merge 后，结束当前 attempt 并完整返回包含 `git_operation_requests` 的 AttemptResult，由 stage 执行并留痕。stage 先自动 checkpoint 保存本轮终态；merge 请求用 `repo_id` 选择 repo，只列出历史 `source_state_refs`，以执行该项请求时的当前 HEAD 为目标，无需额外 commit 请求或尚未生成的当前状态引用。若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。多个历史来源不触发自动 merge；按 stage 的 `git_checkpoints.operation_results_ref`、`resume.preparation_log_ref` 和实际 resume 判断执行结果，不能把请求当作成功。router 不声明已经恢复状态、合并 patch 或取得文件，不虚构 source_record_ref。历史材料的 present/stored 不等于验收通过，同名 ID 不等于同一字节，摘要不替代完整旧结果。
+ 
+ 旧 pass 的复用需要确认材料、环境、判据与依赖仍适用；修改前序可能使未编辑的下游检查失效。两轮各自成功不能在路由层拼成一条已经连贯通过的序列。当前状态以 resume 的真实记录为准，source_state_refs 仅表示准备来源。
+ 
+ source snapshot、上游报告和历史文档只读；worker 使用已绑定的可写 workspace。工作区 fork/clone 和 Git 生命周期由 stage/runtime 管理，路由不要求 worker 自行 fork/push，不因新 commit 改写原来源 SHA。
+ 
+-每个 agent 函数返回后，由 stage 保存调用结果、错误和日志，创建引用实际起点的 Git checkpoint，并验证父提交及相邻版本 patch。空 patch／空提交是正常情况。tracked/untracked/ignored 分类和额外材料清单不要求跨轮相等，不应仅因这些变化要求 reconcile 或阻断后续 worker。router 根据已提供的 resume、调用记录及任务相关证据选择动作；自身不运行工具、Git 自检、采集或恢复。若 stage 明确报告 checkpoint 链断裂、patch 验证失败或 writer 尚未退出，交 stage 完成控制流程；不要求 worker 伪造状态、手动 commit/reset、穷举 ignored 清单或每轮重建 `.venv`。
++每个 agent 函数返回后，由 stage 保存调用结果、错误和日志，先创建本轮终态的 Git checkpoint；请求操作另记实际前后 commit、parents 与 patch，并验证 patch 正反向应用。空 patch／空提交是正常情况。tracked/untracked/ignored 分类和额外材料清单不要求跨轮相等，不应仅因这些变化要求 reconcile 或阻断后续 worker。router 根据已提供的 resume、调用记录及任务相关证据选择动作；自身不运行工具、Git 自检、采集或恢复。若 stage 明确报告 checkpoint 链断裂、patch 验证失败或 writer 尚未退出，交 stage 完成控制流程；不要求 worker 伪造状态、手动 commit/reset/merge、穷举 ignored 清单或每轮重建 `.venv`。
+ 
+ ## 可核验指令
+ 
+diff --git a/src/contracts/models/env_building_and_baseline_reproduction/git_operations.py b/src/contracts/models/env_building_and_baseline_reproduction/git_operations.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a9b208dc0ea74417e422aae92995bd556df0652
+--- /dev/null
++++ b/src/contracts/models/env_building_and_baseline_reproduction/git_operations.py
+@@ -0,0 +1,86 @@
++"""Agent requests and stage receipts for Git operations between attempts.
++
++Requests identify saved Git states; they do not assert that a historical source
++equals the current HEAD. The stage preserves the ended attempt before executing
++the requested operations and records their actual outcomes separately.
++"""
++from __future__ import annotations
++
++from typing import Annotated, Literal
++
++from pydantic import Field, RootModel
++
++from ..quality_suitability_triage.common import ContractModel, NonEmptyStr
++from ..reproducibility_analysis.common import DocumentRef
++from ..workspace import RepositoryStateRef
++
++
++class GitOperationRequestBase(ContractModel):
++    """Marker for request-specific reference validation."""
++
++
++class GitHistoricalOperationRequest(GitOperationRequestBase):
++    before_state_ref: RepositoryStateRef = Field(
++        description="已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。",
++    )
++
++    @property
++    def repo_id(self) -> str:
++        return self.before_state_ref.repo_id
++
++
++class GitCommitRequest(GitHistoricalOperationRequest):
++    operation: Literal["commit"]
++    message: NonEmptyStr | None = Field(default=None, description="本地 commit 的说明；null 时由 stage 生成。")
++
++
++class GitResetRequest(GitHistoricalOperationRequest):
++    operation: Literal["reset"]
++    target_state_ref: RepositoryStateRef = Field(description="请求恢复的已保存 Git 身份；stage 先保存本轮真实终态，再执行 reset。Git 操作不声明恢复未收录文件或整个环境。")
++
++
++class GitMergeRequest(GitOperationRequestBase):
++    """Merge historical sources into the selected repo's execution-time HEAD.
++
++    Stage first checkpoints the ended attempt automatically. If earlier requests
++    move HEAD, their actual result is the target of this merge. The agent does
++    not supply a current-state reference or request another commit for merging.
++    """
++
++    operation: Literal["merge"]
++    repo_id: NonEmptyStr = Field(description="执行 merge 的 repo；目标固定为该请求执行时的当前 HEAD。stage 已自动保存 attempt checkpoint；若前序请求改变 HEAD，则使用前序操作后的 HEAD。agent 不填写当前状态 ref，也不必额外提交 commit request。")
++    source_state_refs: list[RepositoryStateRef] = Field(
++        min_length=1, description="要合入当前 HEAD 的一个或多个已保存历史 Git 身份；只列历史来源，不列尚未生成的本轮终态。不要求最新、相邻、不同 tree 或出现在内联 history 中。",
++    )
++    message: NonEmptyStr | None = Field(default=None, description="本地 merge commit 的说明；null 时由 stage 生成。")
++
++
++GitOperationRequest = Annotated[
++    GitCommitRequest | GitResetRequest | GitMergeRequest,
++    Field(discriminator="operation"),
++]
++
++
++class GitOperationRequestDocument(RootModel[GitOperationRequest]):
++    """Standalone schema for the same request union embedded in an attempt."""
++
++
++class GitOperationResult(ContractModel):
++    """Stage-written observation, separate from the agent's requested action."""
++
++    request_index: int = Field(ge=0, description="原 attempt.git_operation_requests 中从 0 开始的位置。")
++    request: GitOperationRequest
++    status: Literal["completed", "failed"] = Field(description="实际执行结果；合法 no-op 可为 completed，不代表科学验收通过。")
++    input_commit_sha: NonEmptyStr | None = None
++    output_commit_sha: NonEmptyStr | None = None
++    input_tree_sha: NonEmptyStr | None = None
++    output_tree_sha: NonEmptyStr | None = None
++    parent_commit_shas: list[NonEmptyStr] = Field(default_factory=list, description="输出 commit 的实际 parent 列表；未取得时 []。")
++    record_ref: DocumentRef | None = Field(default=None, description="stage 保存的完整命令、输出、冲突、恢复/回滚事实与 checkpoint 记录；未取得时 null。")
++    error: NonEmptyStr | None = None
++
++
++__all__ = [
++    "GitOperationRequestBase", "GitHistoricalOperationRequest", "GitCommitRequest", "GitResetRequest", "GitMergeRequest",
++    "GitOperationRequest", "GitOperationRequestDocument", "GitOperationResult",
++]
+diff --git a/src/contracts/models/env_building_and_baseline_reproduction/reproduction_attempt.py b/src/contracts/models/env_building_and_baseline_reproduction/reproduction_attempt.py
+index 5f3ab66e7a54d84f29f1547a78ad3bd16c4a1ba6..2b7f405e591405763c707308100b8f17ae5d29d5 100644
+--- a/src/contracts/models/env_building_and_baseline_reproduction/reproduction_attempt.py
++++ b/src/contracts/models/env_building_and_baseline_reproduction/reproduction_attempt.py
+@@ -39,6 +39,7 @@ from pydantic import Field
+ from ..quality_suitability_triage.common import ContractModel, EvidenceRef, NonEmptyStr
+ from ..reproducibility_analysis.common import DocumentRef
+ from ..workspace import WorkspaceRef, WorkspaceStateRef
++from .git_operations import GitOperationRequest
+ from .reproduction_repository import RepositoryExecutionState
+ from .reproduction_common import (
+     BaselineExecutionStatus,
+@@ -121,6 +122,10 @@ class BaselineReproductionAttemptResult(ContractModel):
+     sequences: list[SequenceAttemptResult] = Field(description="实际报告的序列进展，可为部分结果或包含已引用的历史摘要；不要求与本轮选择集合相等。")
+     checkers: list[ReproductionCheckerResult]
+     changes: list[ReproductionChange]
++    git_operation_requests: list[GitOperationRequest] = Field(
++        default_factory=list,
++        description="交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
++    )
+     issues: list[ReproductionAttemptIssue]
+     plan_progress: ReproductionAttemptAssessment | None = Field(description="若本轮评估原完整计划，遵守原 all/any 条件；未评估时 null。")
+     summary: NonEmptyStr
+diff --git a/src/contracts/models/env_building_and_baseline_reproduction/run.py b/src/contracts/models/env_building_and_baseline_reproduction/run.py
+index bd379f68b818c4cdb57dc8550894a4b8f635e43c..1f675b8b2547c819dcd8c48c834b8ba34ee536ce 100644
+--- a/src/contracts/models/env_building_and_baseline_reproduction/run.py
++++ b/src/contracts/models/env_building_and_baseline_reproduction/run.py
+@@ -33,6 +33,7 @@ from ..workspace import WorkflowRef, WorkspaceRef, RepositoryStateRef
+ from .baseline_reproduction import BaselineReproductionResult
+ from .env_build import EnvBuildResult, WorkflowEnvBuildResult
+ from .env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
++from .git_operations import GitOperationRequestDocument, GitOperationResult
+ from .reproduction_attempt import BaselineReproductionAttemptResult
+ from .reproduction_context import ReproductionContext
+ from .reproduction_history_context import BaselineReproductionHistoryContext
+@@ -59,6 +60,8 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
+     "baseline_reproduction_routing_decision": BaselineReproductionRoutingDecision,
+     "directory_manifest": DirectoryManifest,
+     "workspace_state_manifest": WorkspaceStateManifest,
++    "git_operation_request": GitOperationRequestDocument,
++    "git_operation_result": GitOperationResult,
+ }
+ 
+ 
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/baseline_results.py b/src/contracts/validation/env_building_and_baseline_reproduction/baseline_results.py
+index 5e0cf537aaca3c51895c8558cd905f316a519839..13edaeba8f184c53c9a77974ac3e3a0f4c06852f 100644
+--- a/src/contracts/validation/env_building_and_baseline_reproduction/baseline_results.py
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/baseline_results.py
+@@ -15,6 +15,7 @@ from pydantic import BaseModel
+ 
+ from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
+ from src.contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
++from src.contracts.models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
+ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
+ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import (
+@@ -47,8 +48,18 @@ def validate_known_workspace_states(
+     value: Any, *, supplied_states: Mapping[tuple[str, str], WorkspaceStateRef],
+ ) -> None:
+     """Reject invented checkpoint identities without inferring/capturing states."""
++    if isinstance(value, GitOperationRequestBase):
++        # Request sources are resolved from saved documents, not this call's
++        # compact list of supplied checkpoints. Execution records actual HEAD.
++        return
++    if isinstance(value, WorkspaceStateRef):
++        require(supplied_states.get((value.workspace_id, value.state_id)) == value,
++                "workspace_state", "candidate cites a checkpoint not supplied or captured by this stage")
++        return
+     if isinstance(value, BaseModel):
+-        value = value.model_dump(mode="json")
++        for field in type(value).model_fields:
++            validate_known_workspace_states(getattr(value, field), supplied_states=supplied_states)
++        return
+     if isinstance(value, Mapping):
+         if {"workspace_id", "state_id", "manifest_ref", "manifest_sha256"} <= value.keys():
+             state = WorkspaceStateRef.model_validate(value)
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/git_operations.py b/src/contracts/validation/env_building_and_baseline_reproduction/git_operations.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..aefbb6d59c5407b35af94a2602706c3266977380
+--- /dev/null
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/git_operations.py
+@@ -0,0 +1,87 @@
++"""Resolve saved Git request identities without imposing checkpoint equality.
++
++This gate checks reference availability. Actual Git object availability, writable
++repo authority and operation execution belong to the stage, not this validator.
++"""
++from __future__ import annotations
++
++from collections.abc import Mapping
++from dataclasses import dataclass
++from typing import Any
++
++from ...models.env_building_and_baseline_reproduction.git_operations import (
++    GitHistoricalOperationRequest, GitMergeRequest, GitOperationRequestBase, GitResetRequest,
++)
++from ...models.reproducibility_analysis.common import DocumentRef
++from ...models.workspace import RepositoryStateRef
++from .common import DocumentReader, strict_json_loads
++from .reference_checks import read_nonempty_reference, require_nonempty_target
++
++
++@dataclass(frozen=True)
++class ResolvedGitState:
++    reference: RepositoryStateRef
++    head_commit_sha: str
++    tree_sha: str | None
++    history: Mapping[str, Any] | None
++
++    @property
++    def repo_id(self) -> str:
++        return self.reference.repo_id
++
++
++def resolve_git_state(
++    reference: RepositoryStateRef, *, read_document: DocumentReader,
++) -> ResolvedGitState:
++    """Read only the selected saved repo's nonempty Git identity.
++
++    Historical manifests need not be in today's inline history/state map, nor
++    have all unrelated environment/files available. Older captures may omit the
++    tree SHA; execution resolves the tree from the recorded commit when needed.
++    """
++    whole = reference.workspace_state_ref
++    document = strict_json_loads(read_nonempty_reference(
++        DocumentRef(ref=whole.manifest_ref, sha256=whole.manifest_sha256), read_document))
++    require_nonempty_target(document, "git_operation.state_ref")
++    repositories = document.get("repositories") if isinstance(document, Mapping) else None
++    if not isinstance(repositories, list):
++        raise ValueError("git_operation.state_ref: saved document has no repository entries")
++    selected = next((item for item in repositories
++                     if isinstance(item, Mapping) and item.get("repo_id") == reference.repo_id), None)
++    if selected is None:
++        raise ValueError(f"git_operation.state_ref: referenced repo is missing: {reference.repo_id}")
++    git = selected.get("git")
++    if not isinstance(git, Mapping) or not git:
++        raise ValueError("git_operation.state_ref: referenced Git identity is empty")
++    commit = git.get("head_commit_sha")
++    if not isinstance(commit, str) or not commit.strip():
++        raise ValueError("git_operation.state_ref: referenced commit identity is empty")
++    tree = git.get("tree_sha")
++    history = git.get("history")
++    return ResolvedGitState(
++        reference=reference, head_commit_sha=commit,
++        tree_sha=tree if isinstance(tree, str) and tree.strip() else None,
++        history=history if isinstance(history, Mapping) else None,
++    )
++
++
++def validate_git_operation_request(
++    request: GitOperationRequestBase, *, read_document: DocumentReader,
++) -> None:
++    """Require every cited Git identity to exist and be nonempty.
++
++    No current-state, latest-state, source-set, tree-difference or adjacency
++    comparisons are made. Several merge sources may identify the same commit.
++    """
++    if isinstance(request, GitHistoricalOperationRequest):
++        resolve_git_state(request.before_state_ref, read_document=read_document)
++    if isinstance(request, GitResetRequest):
++        resolve_git_state(request.target_state_ref, read_document=read_document)
++    elif isinstance(request, GitMergeRequest):
++        # Current HEAD is observed by stage after automatic checkpointing and
++        # any preceding requests; it has no agent-supplied historical selector.
++        for source in request.source_state_refs:
++            resolve_git_state(source, read_document=read_document)
++
++
++__all__ = ["ResolvedGitState", "resolve_git_state", "validate_git_operation_request"]
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/reference_checks.py b/src/contracts/validation/env_building_and_baseline_reproduction/reference_checks.py
+index 796fd2f2e855a0d9e77defff9b47f6784e3b8a4a..80dc23176ecd34107b1e5b19d895d985ff33ca2e 100644
+--- a/src/contracts/validation/env_building_and_baseline_reproduction/reference_checks.py
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/reference_checks.py
+@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
+ 
+ from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
+ from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
++from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
+ from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
+ from ...models.env_building_and_baseline_reproduction.reproduction_common import CriterionEvaluationResult
+ from ...models.reproducibility_analysis.acceptance import AcceptanceCriterion
+@@ -54,7 +55,10 @@ def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader)
+     seen: set[tuple[str, str]] = set()
+ 
+     def walk(item: Any) -> None:
+-        if isinstance(item, RepositoryStateRef):
++        if isinstance(item, GitOperationRequestBase):
++            from .git_operations import validate_git_operation_request
++            validate_git_operation_request(item, read_document=read_document)
++        elif isinstance(item, RepositoryStateRef):
+             walk(item.workspace_state_ref)
+         elif isinstance(item, WorkspaceStateRef):
+             key = (item.manifest_ref, item.manifest_sha256)
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/result_semantics.py b/src/contracts/validation/env_building_and_baseline_reproduction/result_semantics.py
+index a108435048126f7f378d3166fe5529abb5785d3c..bcb44421f4e062c7411b63a5f171e85130fb34d2 100644
+--- a/src/contracts/validation/env_building_and_baseline_reproduction/result_semantics.py
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/result_semantics.py
+@@ -21,6 +21,7 @@ from ...models.env_building_and_baseline_reproduction.baseline_reproduction impo
+ )
+ from ...models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
+ from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
++from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
+ from ...models.env_building_and_baseline_reproduction.reproduction_attempt import (
+     BaselineReproductionAttemptResult, ReproductionAttemptAssessment,
+ )
+@@ -95,6 +96,10 @@ def resolve_pointer(document: Any, pointer: str, path: str) -> Any:
+ 
+ 
+ def _walk(value: Any, path: str = "output"):
++    if isinstance(value, GitOperationRequestBase):
++        # Requests cite separately saved Git identities. Their availability is
++        # resolved by the request validator, not result/runtime copy equality.
++        return
+     if isinstance(value, BaseModel):
+         yield path, value
+         for name in type(value).model_fields:
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/run.py b/src/contracts/validation/env_building_and_baseline_reproduction/run.py
+index 69e0f8b1fa9354c07b161ac007f7946017c7f764..6a702d70d57b4359c9e18af135f6746b57b61f47 100644
+--- a/src/contracts/validation/env_building_and_baseline_reproduction/run.py
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/run.py
+@@ -29,6 +29,8 @@ from ...models.env_building_and_baseline_reproduction.router import BaselineRepr
+ from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
+ from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
+ from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
++from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
++from .git_operations import validate_git_operation_request
+ from .common import ResultT, WorkerAction, json_value, validate_call_files, strict_json_loads, contract_data
+ from .common import attempt_record_identity
+ from .reference_checks import (
+@@ -386,10 +388,11 @@ def make_reproduction_output_check(
+ ) -> Callable[[ResultT], None]:
+     """Freeze selection; with reader+registry also verify material continuity.
+ 
+-    Without both, checks establish declarations/relationships, not saved bytes
+-    or unchanged material. Stage must supply capture observations before reuse.
++    A reader alone resolves Git operation request identities. Full material
++    checks require the reader and registry; stage supplies observations before
++    treating result material as verified.
+     """
+-    if (read_document is None) != (workspaces is None):
++    if workspaces is not None and read_document is None:
+         raise ValueError("Material checks require both read_document and registered workspaces.")
+     registered = None if workspaces is None else {key: WorkspaceRef.model_validate(contract_data(WorkspaceRef, value))
+                                                 for key, value in workspaces.items()}
+@@ -429,7 +432,10 @@ def make_reproduction_output_check(
+                                               history=fixed_history, attempt_records=fixed_records)
+         elif result.repository_states:
+             raise ValueError("Explicit repository states require the fixed environment catalog.")
+-        if read_document is not None:
++        if read_document is not None and registered is None and isinstance(result, BaselineReproductionAttemptResult):
++            for request in result.git_operation_requests:
++                validate_git_operation_request(request, read_document=read_document)
++        if read_document is not None and registered is not None:
+             validate_manifest_references(result, read_document=read_document, workspaces=cast(dict[str, WorkspaceRef], registered))
+             if fixed_history is not None:
+                 selected_repos = {repo.repo_id for binding in fixed.sequence_repository_bindings
+@@ -818,6 +824,11 @@ def validate_manifest_references(
+                 "environment.manifest_ref", "environment differs from the captured repo state")
+ 
+     def walk(value: Any) -> None:
++        if isinstance(value, GitOperationRequestBase):
++            # Request sources need saved Git identities, not the full current
++            # workspace/environment material gate used for result evidence.
++            validate_git_operation_request(value, read_document=read_document)
++            return
+         if isinstance(value, WorkspaceRef):
+             registered = workspaces.get(value.workspace_id)
+             if registered is None or registered != value:
+diff --git a/src/sandbox/workspace.py b/src/sandbox/workspace.py
+index c28f576689c8287efc173a7410829b4586e0cab7..e882345245972c39bad2c16507562fe70e7ea4c7 100644
+--- a/src/sandbox/workspace.py
++++ b/src/sandbox/workspace.py
+@@ -606,7 +606,7 @@ class GitCheckpointCommand:
+     index_path: GitOutputPath | None = None
+ 
+     def __post_init__(self) -> None:
+-        if not self.arguments or self.arguments[0] not in {"add", "commit", "reset", "update-ref", "read-tree", "write-tree", "apply"}:
++        if not self.arguments or self.arguments[0] not in {"add", "commit", "reset", "merge", "update-ref", "read-tree", "write-tree", "apply"}:
+             raise WorkspaceSafetyError("Unsupported Git checkpoint command.")
+         if any(not isinstance(arg, str) or "\0" in arg for arg in self.arguments):
+             raise ValueError("Invalid Git checkpoint argument.")
+@@ -810,6 +810,23 @@ def git_collection(
+                     overrides.extend(("-c", key + "." + suffix + "=" + value))
+         except (UnicodeError, ValueError) as exc:
+             raise WorkspaceSafetyError("Cannot safely disable Git filters.") from exc
++        merge_config = observe([*prefix, "config", "--includes", "--name-only", "--null", "--get-regexp",
++                                r"^(merge\..*\.driver|branch\..*\.mergeoptions)$"])
++        setup.append(merge_config)
++        if merge_config.command.returncode not in (0, 1):
++            raise WorkspaceSafetyError("Cannot inspect Git merge configuration; see retained runner logs.")
++        try:
++            keys = merge_config.stdout.decode("utf-8", "strict").split("\0")
++            if merge_config.stdout and keys[-1] != "":
++                raise ValueError("Missing merge-configuration NUL terminator.")
++            for key in sorted({key for key in keys if key}):
++                if "=" in key or any(ord(c) < 32 for c in key):
++                    raise ValueError("Unrepresentable merge configuration key.")
++                value = "false" if key.startswith("merge.") else ""
++                overrides.extend(("-c", key + "=" + value))
++        except (UnicodeError, ValueError) as exc:
++            raise WorkspaceSafetyError("Cannot safely disable external Git merge configuration.") from exc
++        overrides.extend(("-c", "merge.autoStash=false", "-c", "rerere.enabled=false"))
+         def run(request: GitCollectionCommand | GitCheckpointCommand) -> GitCommandEvidence:
+             if isinstance(request, GitCheckpointCommand) and not writable:
+                 raise WorkspaceSafetyError("Checkpoint writes require an explicit writable grant.")
+diff --git a/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py b/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
+index aae9f4be5a95f6fb517758b383c2d60724bb8f9c..ff386bd7b6ea1884de3bce00e9149d1c006e63c9 100644
+--- a/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
++++ b/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
+@@ -46,6 +46,7 @@ from src.config.baseline_options import (
+ from src.config.config_loader import baseline_runtime_snapshot, resolve_baseline_runtime
+ from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
+ from src.contracts.models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
++from src.contracts.models.env_building_and_baseline_reproduction.git_operations import GitMergeRequest, GitOperationResult, GitResetRequest
+ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import BaselineExecutionStatus, ReproductionRecordRef
+ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import (
+@@ -229,6 +230,7 @@ class _BaselineRun:
+         self.stop_reason = "Stage has not started."
+         self.status: BaselineExecutionStatus = "blocked"
+         self.last_router_error: DocumentRef | None = None
++        self.git_operation_results_ref: DocumentRef | None = None
+         self.finalisation: BaselineFinalisationRun | None = None
+ 
+     def read(self, reference: DocumentRef) -> bytes:
+@@ -626,10 +628,17 @@ class _BaselineRun:
+             raise ValueError("runtime_context cannot override actual stage workspace access.")
+         extra["stage_workspace_access"] = facts
+         extra["git_checkpoints"] = dict(input_commits={} if self.checkpoints is None else dict(self.checkpoints.heads),
+-            policy="Stage records each call and owns local checkpoint commits and restore on the existing branches. "
+-                "It checks parent commits and forward/reverse patches for recorded Git content. Empty patches are valid; "
++            operation_results_ref=json_value(self.git_operation_results_ref),
++            policy="Stage records each call and executes accepted Git operation requests on the existing branches. "
++                "It records actual parents and checks forward/reverse patches for recorded Git content. Empty patches are valid; "
+                 "ignored/untracked classifications and extra/environment manifests need not remain equal. "
+-                "Do not commit, reset, switch branches, or push. Historical references use retained versions. "
++                "Workers may preview merge conflicts without moving HEAD or the live index, and repair before requesting. "
++                "When ready to request commit/reset/merge, end the attempt and return the complete JSON with "
++                "git_operation_requests. Do not perform these operations, switch branches, or push yourself. "
++                "Stage automatically checkpoints the ended attempt before requests. Merge specifies repo_id and "
++                "historical source_state_refs only, into HEAD at that request's execution (after earlier requests). "
++                "No current-state ref or additional commit request is needed for merge. "
++                "Stage returns actual receipts; historical references alone do not request a merge. "
+                 "Unrecorded files and environments are outside Git restore guarantees.")
+         extra["material_copies"] = [dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
+                                    for (ref, digest), stored in sorted(self.copies.items())]
+@@ -951,12 +960,131 @@ class _BaselineRun:
+                 environment=row.environment, source_state_refs=[] if row.output_state_ref is None else [row.output_state_ref],
+                 preparation_log_ref=None, pending_checks=row.capture_gaps) for row in rows])
+         self.update_progress(decision, candidate if accepted else None)
++        if accepted and capture_ok and call.status == "completed" and candidate is not None and candidate.git_operation_requests:
++            self.execute_git_requests(candidate, write_repo_ids=selected)
+         if not capture_ok:
+             self.status, self.stop_reason = "blocked", "Actual workspace state requires reconciliation; no further worker is dispatched."
+         elif call.status == "cancelled":
+             self.control.cancel()
+             self.status, self.stop_reason = "cancelled", "Worker was cancelled."
+ 
++    def execute_git_requests(self, candidate: BaselineReproductionAttemptResult, *,
++                             write_repo_ids: Sequence[str]) -> None:
++        """Prepare the next resume after the completed attempt has been retained.
++
++        Requests execute in order. A failure stops the remaining requests, while
++        successful earlier operations remain recorded. Never rewrite the ended
++        attempt or claim that a Git restore also restored its environment.
++        """
++        assert self.resume is not None and self.session is not None and self.workspace is not None
++        prior = self.resume
++        results: list[GitOperationResult] = []
++        receipt_refs: list[DocumentRef] = []
++        started_indices: list[int] = []
++        state = prior.state_ref
++        environments = {row.repository.repo_id: row.environment for row in prior.repository_resumes}
++        pending: list[str] = []
++        fatal: BaseException | None = None
++        try:
++            with workspace_exclusive(self.session, timeout_s=self.lock_timeout(terminal=True)) as access:
++                if self.checkpoints is None:
++                    raise ValueError("Git operation requests require the stage checkpoint store.")
++                if self.sandbox is not None:
++                    self.sandbox.ensure_quiescent()
++                for index, request in enumerate(candidate.git_operation_requests):
++                    self.control.raise_if_cancelled()
++                    remaining = self.deadline - time.monotonic()
++                    if remaining <= 0:
++                        raise TimeoutError("Stage allocation expired before the next Git operation.")
++                    timeout = self.checkpoints.timeout_s
++                    self.checkpoints.timeout_s = min(timeout, remaining)
++                    try:
++                        started_indices.append(index)
++                        result = self.checkpoints.execute_request(access, request,
++                            request_index=index, read_document=self.read, write_repo_ids=write_repo_ids,
++                            deadline=self.deadline)
++                    finally:
++                        self.checkpoints.timeout_s = timeout
++                    results.append(result)
++                    receipt_refs.append(self.event("git-operation-result", result))
++                    if result.status == "failed":
++                        pending.append(f"Git request {index} failed: {result.error}; inspect the operation receipt.")
++                        break
++                remaining = self.deadline - time.monotonic()
++                if remaining <= 0:
++                    raise TimeoutError("Stage allocation expired before post-operation state observation.")
++                timeout = self.checkpoints.timeout_s
++                self.checkpoints.timeout_s = min(timeout, remaining)
++                try:
++                    self.checkpoints.ensure_current(access)
++                finally:
++                    self.checkpoints.timeout_s = timeout
++                for row in prior.repository_resumes:
++                    repo_id = row.repository.repo_id
++                    if any(result.request.repo_id == repo_id for result in results):
++                        try:
++                            environments[repo_id] = self.observe_environment(row.repository, row.environment, access)
++                        except (ValueError, OSError, subprocess.SubprocessError) as exc:
++                            environments[repo_id] = None
++                            pending.append(f"{repo_id}: environment observation after Git operation failed: {exc}")
++                self.boundary_environments.update(environments)
++                state = self.capture(access, environments, prior.state_ref)
++        except Exception as exc:
++            # In particular, failed rollback or failed capture must not leave an
++            # old checkpoint advertised as the current next-attempt state.
++            fatal, state = exc, None
++            pending.append(f"Git preparation could not establish the current state: {exc}")
++            self.status = "cancelled" if isinstance(exc, CodexRunCancelled) else "blocked"
++            self.stop_reason = "Git preparation needs reconciliation; no further worker is dispatched."
++        changed = any(result.input_tree_sha != result.output_tree_sha for result in results)
++        if changed:
++            pending.append("Git operations changed recorded content; recheck affected results and environment applicability.")
++        if changed or pending:
++            self.target_reached = False
++        unexecuted = list(range(len(started_indices), len(candidate.git_operation_requests)))
++        log = self.event("git-operation-batch", dict(attempt_id=candidate.attempt_id,
++            attempt_result_ref=self.records[-1].result_ref, input_state_ref=prior.state_ref,
++            output_state_ref=state, requests=candidate.git_operation_requests, results=results,
++            result_refs=receipt_refs, unexecuted_request_indices=unexecuted,
++            unconfirmed_request_index=(started_indices[-1] if len(started_indices) > len(results) else None),
++            error=None if fatal is None else _diagnostic(fatal)))
++        self.git_operation_results_ref = log
++        sources: dict[tuple[str, str], WorkspaceStateRef] = {}
++        if prior.state_ref is not None:
++            sources[(prior.state_ref.workspace_id, prior.state_ref.state_id)] = prior.state_ref
++        repo_sources: dict[str, list[RepositoryStateRef]] = {}
++        for row in prior.repository_resumes:
++            repo_sources[row.repository.repo_id] = [] if row.state_ref is None else [row.state_ref]
++        for result in results:
++            if result.status != "completed":
++                continue
++            request = result.request
++            if isinstance(request, GitMergeRequest):
++                refs = list(request.source_state_refs)
++            else:
++                refs = [request.before_state_ref]
++                if isinstance(request, GitResetRequest):
++                    refs.append(request.target_state_ref)
++            repo_sources.setdefault(request.repo_id, []).extend(refs)
++        rows = []
++        for row in prior.repository_resumes:
++            repo_id = row.repository.repo_id
++            selected: dict[tuple[str, str], RepositoryStateRef] = {}
++            for ref in repo_sources[repo_id]:
++                whole = ref.workspace_state_ref
++                if ref.repo_id != repo_id or whole.workspace_id != self.workspace.workspace_id:
++                    continue
++                key = (whole.workspace_id, whole.state_id)
++                canonical = sources.setdefault(key, whole)
++                selected.setdefault(key, RepositoryStateRef(workspace_state_ref=canonical, repo_id=repo_id))
++            rows.append(row.model_copy(update=dict(
++                state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo_id),
++                environment=environments[repo_id], source_state_refs=list(selected.values()),
++                preparation_log_ref=log, pending_checks=list(dict.fromkeys([*row.pending_checks, *pending])))))
++        self.resume = prior.model_copy(update=dict(state_ref=state, source_state_refs=list(sources.values()),
++            preparation_log_ref=log, pending_checks=list(dict.fromkeys([*prior.pending_checks, *pending])),
++            repository_resumes=rows))
++
+     def update_progress(self, decision: BaselineReproductionRoutingDecision,
+                         candidate: BaselineReproductionAttemptResult | None) -> None:
+         # IDs, timestamps, free-form summaries and state IDs cannot reset counters.
+diff --git a/src/stages/env_building_and_baseline_reproduction/git_checkpoints.py b/src/stages/env_building_and_baseline_reproduction/git_checkpoints.py
+index aa34888e7c7f2ec6ca9dd4beb37adabf50399505..91923796cd5683246ee2ae28a847fe0c7b4675c5 100644
+--- a/src/stages/env_building_and_baseline_reproduction/git_checkpoints.py
++++ b/src/stages/env_building_and_baseline_reproduction/git_checkpoints.py
+@@ -8,18 +8,24 @@ bodies, downloaded paper copies and rebuildable caches remain outside Git.
+ """
+ from __future__ import annotations
+ 
+-from collections.abc import Iterator, Mapping
++from collections.abc import Collection, Iterator, Mapping
+ from contextlib import contextmanager, nullcontext
++from hashlib import sha256
+ import json
+ import os
+ from pathlib import Path
++import re
+ import time
+ from typing import Any, TYPE_CHECKING
+ from uuid import uuid4
+ 
+ from src.contracts.models.reproducibility_analysis.common import DocumentRef
++from src.contracts.models.env_building_and_baseline_reproduction.git_operations import (
++    GitCommitRequest, GitMergeRequest, GitOperationRequest, GitOperationResult, GitResetRequest,
++)
+ from src.contracts.models.workspace import WorkspaceRef
+-from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
++from src.contracts.validation.env_building_and_baseline_reproduction.common import DocumentReader, GitDocumentBytes
++from src.contracts.validation.env_building_and_baseline_reproduction.git_operations import resolve_git_state
+ from .stage_records import WorkspaceAccess, local_reader, write_bytes, write_json
+ from .workspace_state import _git
+ 
+@@ -103,18 +109,24 @@ class GitCheckpointStore:
+         (directory / "objects").mkdir()
+         records: list[dict[str, Any]] = []
+         deadline = time.monotonic() + self.timeout_s
+-        with (self.sandbox.git(access, timeout_s=self.timeout_s, writable=writable)
+-              if self.sandbox is not None else nullcontext(None)) as runner:
+-            def run(repo_id: str, arguments: list[str], *, data: bytes | None = None,
+-                    allowed: tuple[int, ...] = (0,), isolated_index: bool = False) -> bytes:
+-                return _git(self._root(repo_id), arguments, state_dir=directory,
+-                    deadline=deadline, records=records, input_bytes=data,
+-                    allowed=allowed, git_runner=runner,
+-                    index_path=directory / "patch-validation.index" if isolated_index else None).stdout
+-            try:
++        operation_deadline = getattr(self, "_operation_deadline", None)
++        if operation_deadline is not None:
++            deadline = min(deadline, operation_deadline)
++        try:
++            remaining = deadline - time.monotonic()
++            if remaining <= 0:
++                raise TimeoutError("Git operation allocation is exhausted.")
++            with (self.sandbox.git(access, timeout_s=remaining, writable=writable)
++                  if self.sandbox is not None else nullcontext(None)) as runner:
++                def run(repo_id: str, arguments: list[str], *, data: bytes | None = None,
++                        allowed: tuple[int, ...] = (0,), isolated_index: bool = False) -> bytes:
++                    return _git(self._root(repo_id), arguments, state_dir=directory,
++                        deadline=deadline, records=records, input_bytes=data,
++                        allowed=allowed, git_runner=runner,
++                        index_path=directory / "patch-validation.index" if isolated_index else None).stdout
+                 yield run
+-            finally:
+-                write_json(directory / "commands.json", records, record_root=self.directory)
++        finally:
++            write_json(directory / "commands.json", records, record_root=self.directory)
+ 
+     def ensure_current(self, access: WorkspaceAccess) -> None:
+         """Check real HEAD and managed worktree, not merely a declared history."""
+@@ -287,6 +299,174 @@ class GitCheckpointStore:
+     def read(self, reference: DocumentRef) -> GitDocumentBytes | None:
+         return self._documents.get((reference.ref, reference.sha256))
+ 
++    def execute_request(self, access: WorkspaceAccess, request: GitOperationRequest, *,
++                        request_index: int, read_document: DocumentReader,
++                        write_repo_ids: Collection[str], deadline: float | None = None) -> GitOperationResult:
++        """Execute one explicit request after its attempt has been preserved.
++
++        Historical references select saved Git objects, not a required current
++        HEAD. Each outcome is a numbered transition, including harmless no-ops
++        and failures restored to their recorded input. Unsafe recovery or record
++        publication errors propagate: another agent must not run on unknown state.
++        """
++        previous_deadline = getattr(self, "_operation_deadline", None)
++        original_timeout = self.timeout_s
++        limits = [time.monotonic() + original_timeout]
++        limits.extend(value for value in (deadline, previous_deadline) if value is not None)
++        self._operation_deadline = min(limits)
++        try:
++            return self._execute_request(access, request, request_index=request_index,
++                read_document=read_document, write_repo_ids=write_repo_ids)
++        finally:
++            self._operation_deadline = previous_deadline
++            self.timeout_s = original_timeout
++
++    def _execute_request(self, access: WorkspaceAccess, request: GitOperationRequest, *,
++                         request_index: int, read_document: DocumentReader,
++                         write_repo_ids: Collection[str]) -> GitOperationResult:
++        if not self.heads:
++            raise ValueError("A Git request requires an already captured attempt endpoint.")
++        command_directories = set(self.directory.glob("operation-*"))
++        self.ensure_current(access)
++        previous = dict(self.heads)
++        input_checkpoint = self._current_checkpoint_number()
++        number = len(self.records) + 1
++        directory = self.directory / f"{number:05d}"
++        directory.mkdir()
++        repo_id = request.repo_id
++        context: dict[str, Any] = dict(kind="agent_git_operation", request_index=request_index,
++            request=request.model_dump(mode="json"), status="completed", resolved_sources=[])
++        mutation_started = False
++        error: str | None = None
++
++        def resolve(reference: Any, run: Any) -> str:
++            saved = resolve_git_state(reference, read_document=read_document)
++            if saved.repo_id != repo_id:
++                raise ValueError("A Git operation can only use commits belonging to its selected repository.")
++            # The semantic gate only checks saved reference availability. The
++            # executor needs an immutable object ID, never a branch/revision or
++            # an option supplied through a saved document.
++            if re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", saved.head_commit_sha) is None:
++                raise ValueError("Saved Git identity is not a full commit object ID.")
++            commit = run(repo_id, ["rev-parse", "--verify", "--end-of-options",
++                saved.head_commit_sha + "^{commit}"]).decode("ascii").strip()
++            context["resolved_sources"].append(dict(reference=reference.model_dump(mode="json"),
++                commit=commit, tree=run(repo_id, ["rev-parse", commit + "^{tree}"]).decode("ascii").strip()))
++            return commit
++
++        try:
++            if repo_id not in previous:
++                raise ValueError(f"Unknown operation repository: {repo_id}")
++            if repo_id not in set(write_repo_ids):
++                raise ValueError(f"Git operation has no worker write grant for repository {repo_id}.")
++            with self.commands(access, writable=True) as run:
++                if not isinstance(request, GitMergeRequest):
++                    resolve(request.before_state_ref, run)
++                if isinstance(request, GitResetRequest):
++                    target = resolve(request.target_state_ref, run)
++                    arguments = ["reset", "--hard", target, "--"]
++                    data = None
++                elif isinstance(request, GitMergeRequest):
++                    # The automatic call checkpoint already saved current work.
++                    # Merge into this execution-time HEAD, including any prior
++                    # request's effects; only incoming histories are resolved.
++                    context["merge_target"] = "current_head"
++                    sources = list(dict.fromkeys(resolve(source, run) for source in request.source_state_refs))
++                    # Specify the builtin strategy rather than permitting a
++                    # branch configuration to choose an external program.
++                    strategy = "octopus" if len(sources) > 1 else "ort"
++                    arguments = ["merge", "--no-ff", "--no-edit", "--no-gpg-sign", "--no-verify",
++                        "--strategy=" + strategy, "-m", request.message or "ALE requested merge", "--", *sources]
++                    data = None
++                elif isinstance(request, GitCommitRequest):
++                    arguments = ["commit", "--allow-empty", "--no-gpg-sign", "-F", "-"]
++                    data = ((request.message or "ALE requested commit") + "\n").encode("utf-8")
++                else:
++                    raise ValueError("Unsupported Git operation request.")
++                mutation_started = True
++                run(repo_id, arguments, data=data)
++        except Exception as exc:
++            error = str(exc) or type(exc).__name__
++            context.update(status="failed", error=error)
++            # A timed-out mutation still needs bounded evidence, recovery and a
++            # durable outcome. These steps share one short recovery allowance;
++            # they do not restart the ordinary operation's expired allocation.
++            self.timeout_s = min(30.0, max(5.0, self.timeout_s))
++            self._operation_deadline = time.monotonic() + self.timeout_s
++            if mutation_started:
++                # Save conflict/index/worktree evidence before resetting only
++                # this request's target. The ended attempt remains retained.
++                evidence: dict[str, Any] = {}
++                try:
++                    with self.commands(access) as run:
++                        for name, args in (
++                            ("status", ["status", "--porcelain=v2", "-z"]),
++                            ("unmerged", ["ls-files", "--unmerged", "-z"]),
++                            ("diff", ["diff", "--no-ext-diff", "--no-textconv", "--binary", "--full-index", "HEAD", "--"]),
++                        ):
++                            raw = run(repo_id, args)
++                            evidence[name + "_ref"] = write_bytes(directory / (name + ".bin"), raw,
++                                record_root=self.directory).model_dump(mode="json")
++                except Exception as diagnostic_error:
++                    evidence["capture_error"] = str(diagnostic_error) or type(diagnostic_error).__name__
++                context["failure_evidence"] = evidence
++                try:
++                    # Recovery gets its own bounded command context even if the
++                    # original operation exhausted its command deadline.
++                    with self.commands(access, writable=True) as run:
++                        run(repo_id, ["reset", "--hard", previous[repo_id], "--"])
++                    self.ensure_current(access)
++                    context["rollback"] = dict(status="completed", commit=previous[repo_id])
++                except Exception as recovery_error:
++                    context["rollback"] = dict(status="failed", error=str(recovery_error))
++                    write_json(directory / "partial.json", dict(input_commits=previous,
++                        input_checkpoint=input_checkpoint, context=context), record_root=self.directory)
++                    raise RuntimeError("Git request failed and its recorded input could not be restored.") from recovery_error
++
++        current: dict[str, str] = {}
++        trees: dict[str, str] = {}
++        input_trees: dict[str, str] = {}
++        parents: dict[str, list[str]] = {}
++        input_parents: dict[str, list[str]] = {}
++        patches: dict[str, Any] = {}
++        try:
++            with self.commands(access, writable=True) as run:
++                for index, repo in enumerate(self.workspace.repositories, start=1):
++                    key = repo.repo_id
++                    commit = run(key, ["rev-parse", "--verify", "HEAD^{commit}"]).decode("ascii").strip()
++                    current[key] = commit
++                    trees[key] = run(key, ["rev-parse", commit + "^{tree}"]).decode("ascii").strip()
++                    input_trees[key] = run(key, ["rev-parse", previous[key] + "^{tree}"]).decode("ascii").strip()
++                    parents[key] = run(key, ["show", "-s", "--format=%P", commit]).decode("ascii").split()
++                    input_parents[key] = run(key, ["show", "-s", "--format=%P", previous[key]]).decode("ascii").split()
++                    run(key, ["update-ref", f"refs/ale/checkpoints/{self.namespace}/{number}", commit])
++                    delta = run(key, ["diff", "--no-ext-diff", "--no-textconv", "--binary", "--full-index",
++                        "--src-prefix=a/", "--dst-prefix=b/", "--no-relative", previous[key], commit, "--"])
++                    patch = write_bytes(directory / f"repo-{index:04d}.patch", delta, record_root=self.directory)
++                    patches[key] = dict(patch_ref=patch.model_dump(mode="json"),
++                        **self._verify_patch(run, key, previous[key], commit, delta))
++            context["command_records"] = [DocumentRef(ref=str(path / "commands.json"),
++                sha256=sha256((path / "commands.json").read_bytes()).hexdigest()).model_dump(mode="json")
++                for path in sorted(set(self.directory.glob("operation-*")) - command_directories)]
++            record = dict(number=number, workspace_id=self.workspace.workspace_id,
++                input_checkpoint=input_checkpoint, input_commits=previous, output_commits=current,
++                input_trees=input_trees, trees=trees, input_parents=input_parents, parents=parents,
++                patches=patches, context=context, directory=str(directory))
++            record_ref = write_json(directory / "checkpoint.json", record, record_root=self.directory)
++            self.heads = current
++            self.records.append(record)
++            self.ensure_current(access)
++            self._save_current()
++        except Exception as exc:
++            write_json(directory / "partial.json", dict(input_commits=previous, input_checkpoint=input_checkpoint,
++                output_commits=current, context=context, error=str(exc)), record_root=self.directory)
++            raise
++        return GitOperationResult(request_index=request_index, request=request,
++            status="completed" if error is None else "failed", error=error,
++            input_commit_sha=previous.get(repo_id), output_commit_sha=current.get(repo_id),
++            input_tree_sha=input_trees.get(repo_id), output_tree_sha=trees.get(repo_id),
++            parent_commit_shas=parents.get(repo_id, []), record_ref=record_ref)
++
+     def restore(self, access: WorkspaceAccess, number: int) -> dict[str, str]:
+         """Explicit local reset to a retained checkpoint; never reset on failure.
+ 
+diff --git a/src/stages/env_building_and_baseline_reproduction/sandbox_execution.py b/src/stages/env_building_and_baseline_reproduction/sandbox_execution.py
+index ebd1d97bd6416dbcc5ca0492ed51147808943b8a..5e08ca3a0d2f078138999e3710c9489c88d67e31 100644
+--- a/src/stages/env_building_and_baseline_reproduction/sandbox_execution.py
++++ b/src/stages/env_building_and_baseline_reproduction/sandbox_execution.py
+@@ -374,7 +374,7 @@ class WorkflowSandbox:
+                     if not bundle.is_absolute() or not bundle.is_relative_to(self.directory.parent):
+                         raise ValueError("Git bundle destination must belong to this run's private records.")
+                     args[2] = GitOutputPath(path=sha256(str(bundle).encode()).hexdigest() + ".bundle")
+-                command_type = GitCheckpointCommand if args[0] in {"add", "commit", "reset", "update-ref", "read-tree", "write-tree", "apply"} else GitCollectionCommand
++                command_type = GitCheckpointCommand if args[0] in {"add", "commit", "reset", "merge", "update-ref", "read-tree", "write-tree", "apply"} else GitCollectionCommand
+                 index_options = {} if index_path is None else {"index_path":
+                     GitOutputPath(path=sha256(str(index_path).encode()).hexdigest() + ".index")}
+                 result = collector.run(command_type(arguments=tuple(args), stdin=input_bytes,
+diff --git a/src/stages/env_building_and_baseline_reproduction/workspace_state.py b/src/stages/env_building_and_baseline_reproduction/workspace_state.py
+index b6a6cef6ecd9060b0ffcad8ccc171818d24abff6..ff44eb6c478415e9d5898af040fea7d39d042ef6 100644
+--- a/src/stages/env_building_and_baseline_reproduction/workspace_state.py
++++ b/src/stages/env_building_and_baseline_reproduction/workspace_state.py
+@@ -169,7 +169,7 @@ def _git(
+     # A diff/status may run a configured clean/process filter while hashing the
+     # worktree. Disable these programs, not just external diff and textconv.
+     overrides: list[str] = []
+-    if arguments[0] in {"diff", "status", "add", "commit", "reset"}:
++    if arguments[0] in {"diff", "status", "add", "commit", "reset", "merge"}:
+         filters = _git(repo, ["config", "--name-only", "--null", "--get-regexp",
+                              r"^filter\..*\.(clean|smudge|process|required)$"],
+                        state_dir=state_dir, deadline=deadline, records=records, allowed=(0, 1))
+@@ -180,6 +180,22 @@ def _git(
+         for prefix in sorted(prefixes):
+             for suffix, value in (("clean", ""), ("smudge", ""), ("process", ""), ("required", "false")):
+                 overrides.extend(["-c", f"{prefix}.{suffix}={value}"])
++    if arguments[0] == "merge":
++        configuration = _git(repo, ["config", "--includes", "--name-only", "--null", "--get-regexp",
++                                   r"^(merge\..*\.driver|branch\..*\.mergeoptions)$"],
++                             state_dir=state_dir, deadline=deadline, records=records, allowed=(0, 1))
++        try:
++            keys = configuration.stdout.decode("utf-8", "strict").split("\0")
++            if configuration.stdout and keys[-1] != "":
++                raise ValueError("Missing merge-configuration NUL terminator.")
++            for key in sorted({key for key in keys if key}):
++                if "=" in key or any(ord(c) < 32 for c in key):
++                    raise ValueError("Unrepresentable merge configuration key.")
++                value = "false" if key.startswith("merge.") else ""
++                overrides.extend(["-c", key + "=" + value])
++        except (UnicodeError, ValueError) as exc:
++            raise _ObservationError("Cannot safely disable external Git merge configuration.") from exc
++        overrides.extend(["-c", "merge.autoStash=false", "-c", "rerere.enabled=false"])
+     budget = _remaining(deadline)
+     env = os.environ.copy()
+     for key in tuple(env):
+diff --git a/tests/test_baseline_git_operation_agent.py b/tests/test_baseline_git_operation_agent.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b8cfc78f09f575b4e4edaf362d0e3a2de19a4cd
+--- /dev/null
++++ b/tests/test_baseline_git_operation_agent.py
+@@ -0,0 +1,113 @@
++"""Agent handoff tests with real validators and a local runner stub."""
++from copy import deepcopy
++import json
++import unittest
++from unittest.mock import patch
++
++from src.agents import env_building_and_baseline_reproduction as agent
++from workflow_workspace_fixtures import WorkflowFixture
++
++
++def section(prompt, name):
++    return json.loads(prompt.split(f"### {name}\n\n```json\n", 1)[1].split("\n```", 1)[0])
++
++
++class GitOperationAgentTests(unittest.TestCase):
++    def setUp(self):
++        self.f = WorkflowFixture(self)
++
++    def invoke(self, output, *, action="reproduce_sequence", **updates):
++        fixed, context, build, history = self.f.inputs()
++        request = self.f.request()
++        request["action"] = action
++        if action.endswith("milestone"):
++            request["milestone_refs"] = [dict(sequence_id="s", milestone_id="m")]
++        options = dict(stage_input=fixed, reproduction_context=context, env_build_result=build,
++                       history_context=history, request=request, runtime_context=self.f.runtime(),
++                       workspace=self.f.workspace, run_dir=self.f.root / "logs", timeout_s=1)
++        options.update(updates)
++        calls = []
++
++        def run(**call):
++            calls.append(call)
++            call["output_validator"](json.dumps(output))
++            return self.f.root / "unused-result.json"
++
++        with patch.object(agent, "run_codex", side_effect=run) as runner:
++            result = getattr(agent, action)(**options)
++            runner.assert_called_once()
++        return result, calls[0]
++
++    def selector(self, value):
++        reference = self.f.save(value)
++        return dict(repo_id="a", workspace_state_ref=dict(workspace_id="ws", state_id="old-source",
++            manifest_ref=reference["ref"], manifest_sha256=reference["sha256"]))
++
++    def test_all_four_custom_prompts_receive_request_protocol_and_receipts(self):
++        custom = self.f.root / "custom.md"
++        custom.write_text("Execute the supplied worker task.")
++        receipt = self.f.save({"results": []})
++        runtime = self.f.runtime()
++        runtime["git_checkpoints"] = {"operation_results_ref": receipt}
++        self.f.history["resume"]["preparation_log_ref"] = receipt
++        for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
++            with self.subTest(action=action):
++                result, call = self.invoke(self.f.attempt(), action=action, prompt_path=custom,
++                    runtime_context=runtime)
++                protocol = section(call["prompt"], "git_operation_protocol")
++                self.assertEqual(protocol["operation_results_ref"], receipt)
++                self.assertEqual(protocol["preparation_log_ref"], receipt)
++                self.assertEqual(set(protocol["operations"]), {"commit", "reset", "merge"})
++                self.assertEqual(protocol["operations"]["merge"],
++                    ["operation", "repo_id", "source_state_refs", "message"])
++                self.assertIn("执行该项 merge 请求时的当前 HEAD", protocol["merge_target"])
++                self.assertIn("reset", protocol["merge_target"])
++                self.assertIn("不填写 before_state_ref", protocol["reference_rule"])
++                self.assertEqual(protocol["resume_repository_state_refs"], [row["state_ref"]
++                    for row in self.f.history["resume"]["repository_resumes"]])
++                self.assertIn("结束当前 attempt", call["prompt"])
++                self.assertIn("所有 schema 字段", call["prompt"])
++                self.assertIn("不自行执行 commit/reset/merge", call["prompt"])
++                self.assertIn("stage 先自动 checkpoint 保存本轮终态", call["prompt"])
++                self.assertIn("执行该项请求时的当前 HEAD", call["prompt"])
++                self.assertIn("无需为 merge 额外提交 commit 请求", call["prompt"])
++                self.assertIn("无需引用尚未生成的当前 checkpoint", call["prompt"])
++                self.assertTrue(protocol["merge_preview"]["optional"])
++                self.assertIn("git merge-tree --write-tree", call["prompt"])
++                self.assertIn("未提交修复", call["prompt"])
++                self.assertEqual(result.git_operation_requests, [])
++
++    def test_reader_only_resolves_old_git_refs_without_full_material_validation(self):
++        # This saved identity intentionally has no directory/environment manifests,
++        # and does not occur in the inline history or current workspace state.
++        source = self.selector({"repositories": [{"repo_id": "a", "git": {"head_commit_sha": "d" * 40}}]})
++        raw = self.f.attempt()
++        raw["git_operation_requests"] = [dict(operation="merge", repo_id="a",
++            source_state_refs=[source, deepcopy(source)], message="Combine saved work")]
++        result, _ = self.invoke(raw, read_document=self.f.reader)
++        self.assertEqual(result.git_operation_requests[0].repo_id, "a")
++        self.assertNotIn("before_state_ref", result.git_operation_requests[0].model_dump())
++        self.assertEqual(result.git_operation_requests[0].source_state_refs[0].workspace_state_ref.state_id,
++            "old-source")
++        self.assertEqual(len(result.git_operation_requests[0].source_state_refs), 2)
++
++    def test_reader_only_rejects_empty_git_identity(self):
++        source = self.selector({"repositories": [{"repo_id": "a", "git": {}}]})
++        raw = self.f.attempt()
++        raw["git_operation_requests"] = [dict(operation="commit", before_state_ref=source, message=None)]
++        with self.assertRaisesRegex(ValueError, "Git identity is empty"):
++            self.invoke(raw, read_document=self.f.reader)
++
++    def test_reader_only_rejects_missing_reset_target(self):
++        source = self.f.selector(self.f.repos[0], self.f.initial)
++        target = deepcopy(source)
++        target["workspace_state_ref"]["state_id"] = "missing-target"
++        target["workspace_state_ref"]["manifest_ref"] = "fixture://missing-target"
++        raw = self.f.attempt()
++        raw["git_operation_requests"] = [dict(operation="reset", before_state_ref=source, target_state_ref=target)]
++        with self.assertRaises(KeyError):
++            self.invoke(raw, read_document=self.f.reader)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_git_operation_execution.py b/tests/test_git_operation_execution.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..38919ed0984b0fde6436e4ba178668ff2e599230
+--- /dev/null
++++ b/tests/test_git_operation_execution.py
+@@ -0,0 +1,376 @@
++"""Requested Git operations over temporary real repos, with and without sandbox dispatch."""
++from contextlib import contextmanager
++import json
++from pathlib import Path
++import shlex
++import subprocess
++import time
++from types import SimpleNamespace
++import unittest
++from unittest.mock import patch
++
++from workflow_workspace_fixtures import WorkflowFixture
++from test_stage5_sandbox_wiring import FixtureSession
++from src.config.sandbox_options import BaselineSandboxOptions
++from src.contracts.models.env_building_and_baseline_reproduction.git_operations import (
++    GitCommitRequest, GitMergeRequest, GitResetRequest,
++)
++from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef
++from src.sandbox.runner import SbxOptions
++from src.sandbox import workspace as files
++from src.stages.env_building_and_baseline_reproduction import sandbox_execution as sx
++from src.stages.env_building_and_baseline_reproduction import git_checkpoints as checkpoints_module
++from src.stages.env_building_and_baseline_reproduction.git_checkpoints import GitCheckpointStore
++from src.stages.env_building_and_baseline_reproduction.stage_records import (
++    workspace_exclusive, workspace_session,
++)
++
++
++class GitOperationExecutionTests(unittest.TestCase):
++    def setUp(self):
++        self.f = WorkflowFixture(self, count=2)
++        self.ws = WorkspaceRef.model_validate(self.f.ws)
++        self.owner = self.enterContext(workspace_session(self.ws, run_id="git-operation-test"))
++        self.access = self.enterContext(workspace_exclusive(self.owner))
++        self.repos = {row.repo_id: self.f.workspace / row.repo_path for row in self.ws.repositories}
++        for repo_id, root in self.repos.items():
++            self.git(root, "init", "-q")
++            self.git(root, "config", "user.name", "Fixture")
++            self.git(root, "config", "user.email", "fixture@example.invalid")
++            (root / ".gitignore").write_text(".venv/\nignored.json\n")
++            (root / "solver.py").write_text("version = 0\n")
++            (root / "repository.txt").write_text(repo_id + "\n")
++            self.git(root, "add", ".")
++            self.git(root, "commit", "-qm", "initial source")
++        self.store = GitCheckpointStore(self.ws, self.f.root / "checkpoints")
++
++    @staticmethod
++    def git(root, *args):
++        return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True).stdout
++
++    def capture(self, name):
++        return self.store.capture(self.access, context={"role": name})
++
++    def selector(self, record, repo_id="a"):
++        state = self.f.state("checkpoint-" + str(record["number"]), git_changes={
++            selected: dict(head_commit_sha=record["output_commits"][selected], tree_sha=record["trees"][selected])
++            for selected in self.repos
++        })
++        return RepositoryStateRef(repo_id=repo_id, workspace_state_ref=state)
++
++    def execute(self, request, *, write_repo_ids=None, request_index=0):
++        return self.store.execute_request(self.access, request, request_index=request_index,
++            read_document=self.f.reader, write_repo_ids=["a"] if write_repo_ids is None else write_repo_ids)
++
++    def assert_record(self, result, before, *, status="completed"):
++        self.assertEqual(result.status, status, result.error)
++        self.assertIsNotNone(result.record_ref)
++        record = json.loads(Path(result.record_ref.ref).read_bytes())
++        self.assertEqual(record["input_commits"], before)
++        self.assertEqual(record["output_commits"], self.store.heads)
++        for repo_id, row in record["patches"].items():
++            self.assertTrue(row["forward_checked"], repo_id)
++            self.assertTrue(row["reverse_checked"], repo_id)
++        self.store.ensure_current(self.access)
++        return record
++
++    def assert_reopen(self):
++        reopened = GitCheckpointStore.open(self.ws, self.store.directory,
++            access=self.access, sandbox=self.store.sandbox)
++        self.assertEqual(reopened.heads, self.store.heads)
++        self.assertEqual(reopened.records[-1]["output_commits"], self.store.heads)
++        return reopened
++
++    def diverge(self, *, conflict=False, attributes=False):
++        repo = self.repos["a"]
++        if attributes:
++            (repo / ".gitattributes").write_text("solver.py merge=untrusted\n")
++        base = self.capture("base")
++        (repo / ("solver.py" if conflict else "source.txt")).write_text("source branch\n")
++        source = self.capture("source")
++        self.store.restore(self.access, base["number"])
++        (repo / ("solver.py" if conflict else "current.txt")).write_text("current branch\n")
++        (self.repos["b"] / "sibling.txt").write_text("keep sibling\n")
++        current = self.capture("current")
++        return base, source, current
++
++    def test_commit_accepts_older_reference_and_records_actual_input(self):
++        old = self.capture("old")
++        (self.repos["a"] / "solver.py").write_text("current completed attempt\n")
++        current = self.capture("attempt-end")
++        request = GitCommitRequest(operation="commit", before_state_ref=self.selector(old), message="Agent decision")
++        result = self.execute(request)
++        record = self.assert_record(result, current["output_commits"])
++        self.assertEqual(result.input_commit_sha, current["output_commits"]["a"])
++        self.assertEqual(result.parent_commit_shas, [current["output_commits"]["a"]])
++        self.assertNotEqual(result.output_commit_sha, result.input_commit_sha)
++        self.assertEqual(result.input_tree_sha, result.output_tree_sha)
++        self.assertEqual(self.store.heads["b"], current["output_commits"]["b"])
++        self.assertTrue(record["patches"]["a"]["empty"])
++        self.assertIn(b"Agent decision", self.git(self.repos["a"], "show", "-s", "--format=%B", "HEAD"))
++        self.assert_reopen()
++
++    def test_reset_to_older_commit_preserves_unrelated_repo_and_ignored_environment(self):
++        old = self.capture("old")
++        for repo_id, repo in self.repos.items():
++            (repo / "solver.py").write_text(repo_id + " future\n")
++        environment = self.repos["a"] / ".venv"
++        environment.mkdir()
++        (environment / "runtime").write_text("preserve runtime\n")
++        current = self.capture("attempt-end")
++        request = GitResetRequest(operation="reset", before_state_ref=self.selector(old), target_state_ref=self.selector(old))
++        result = self.execute(request)
++        record = self.assert_record(result, current["output_commits"])
++        self.assertEqual(self.store.heads["a"], old["output_commits"]["a"])
++        self.assertEqual(self.store.heads["b"], current["output_commits"]["b"])
++        self.assertEqual((self.repos["a"] / "solver.py").read_text(), "version = 0\n")
++        self.assertEqual((self.repos["b"] / "solver.py").read_text(), "b future\n")
++        self.assertEqual((environment / "runtime").read_text(), "preserve runtime\n")
++        self.assertFalse(record["patches"]["a"]["empty"])
++        reopened = self.assert_reopen()
++        continued = reopened.capture(self.access, context={"role": "after-reset"})
++        self.assertEqual(continued["input_checkpoint"], record["number"])
++
++    def test_same_tree_reset_and_repeated_noop_are_valid(self):
++        old = self.capture("old")
++        current = self.capture("same-tree")
++        request = GitResetRequest(operation="reset", before_state_ref=self.selector(old), target_state_ref=self.selector(old))
++        first = self.execute(request)
++        record = self.assert_record(first, current["output_commits"])
++        self.assertTrue(record["patches"]["a"]["empty"])
++        before = dict(self.store.heads)
++        repeated = self.execute(request, request_index=1)
++        self.assert_record(repeated, before)
++        self.assertEqual(repeated.input_commit_sha, repeated.output_commit_sha)
++        self.assertEqual(repeated.request_index, 1)
++        self.assert_reopen()
++
++    def test_merge_preserves_two_parents_and_records_patch_from_actual_head(self):
++        base, source, current = self.diverge()
++        repo = self.repos["a"]
++        branch = self.git(repo, "branch", "--show-current").decode().strip()
++        self.git(repo, "config", f"branch.{branch}.mergeOptions", "--strategy=ours")
++        result = self.execute(GitMergeRequest(operation="merge", repo_id="a",
++            source_state_refs=[self.selector(source)], message="Join historical work"))
++        record = self.assert_record(result, current["output_commits"])
++        self.assertEqual(result.parent_commit_shas, [current["output_commits"]["a"], source["output_commits"]["a"]])
++        self.assertEqual((repo / "source.txt").read_text(), "source branch\n")
++        self.assertEqual((repo / "current.txt").read_text(), "current branch\n")
++        self.assertEqual(self.store.heads["b"], current["output_commits"]["b"])
++        self.assertFalse(record["patches"]["a"]["empty"])
++        self.assertEqual(self.git(repo, "branch", "--show-current").decode().strip(), branch)
++        self.assertEqual(self.git(repo, "remote"), b"")
++        self.assert_reopen()
++
++    def test_merge_accepts_multiple_historical_sources(self):
++        base = self.capture("base")
++        sources = []
++        for name in ("left", "right"):
++            self.store.restore(self.access, base["number"])
++            (self.repos["a"] / (name + ".txt")).write_text(name + "\n")
++            sources.append(self.capture(name))
++        self.store.restore(self.access, base["number"])
++        (self.repos["a"] / "current.txt").write_text("current\n")
++        current = self.capture("current")
++        result = self.execute(GitMergeRequest(operation="merge", repo_id="a",
++            source_state_refs=[self.selector(item) for item in sources]))
++        self.assert_record(result, current["output_commits"])
++        self.assertEqual(result.parent_commit_shas,
++            [current["output_commits"]["a"], *[item["output_commits"]["a"] for item in sources]])
++        for name in ("left", "right", "current"):
++            self.assertEqual((self.repos["a"] / (name + ".txt")).read_text(), name + "\n")
++        self.assert_reopen()
++
++    def test_merge_request_precedes_current_checkpoint_and_includes_current_edits(self):
++        base = self.capture("base")
++        repo = self.repos["a"]
++        (repo / "source.txt").write_text("historical work\n")
++        source = self.capture("historical-source")
++        self.store.restore(self.access, base["number"])
++        (repo / "current.txt").write_text("uncommitted attempt work\n")
++        request = GitMergeRequest(operation="merge", repo_id="a",
++            source_state_refs=[self.selector(source)])
++        self.assertNotIn("before_state_ref", request.model_dump())
++        # The request is already complete while the attempt's final commit and
++        # state reference do not exist. The boundary creates that commit later.
++        current = self.capture("attempt-end")
++        result = self.execute(request)
++        self.assert_record(result, current["output_commits"])
++        self.assertEqual(result.input_commit_sha, current["output_commits"]["a"])
++        self.assertEqual(result.parent_commit_shas,
++            [current["output_commits"]["a"], source["output_commits"]["a"]])
++        self.assertEqual((repo / "current.txt").read_text(), "uncommitted attempt work\n")
++        self.assertEqual((repo / "source.txt").read_text(), "historical work\n")
++        operations = [record for record in self.store.records
++                      if record["context"].get("kind") == "agent_git_operation"]
++        self.assertEqual([record["context"]["request"]["operation"] for record in operations], ["merge"])
++        self.assert_reopen()
++
++    def test_merge_after_reset_uses_the_preceding_request_head(self):
++        base, source, current = self.diverge()
++        merge = GitMergeRequest(operation="merge", repo_id="a",
++            source_state_refs=[self.selector(source)])
++        reset = self.execute(GitResetRequest(operation="reset", before_state_ref=self.selector(current),
++            target_state_ref=self.selector(base)))
++        self.assert_record(reset, current["output_commits"])
++        after_reset = dict(self.store.heads)
++        result = self.execute(merge, request_index=1)
++        self.assert_record(result, after_reset)
++        self.assertEqual(result.input_commit_sha, base["output_commits"]["a"])
++        self.assertEqual(result.parent_commit_shas,
++            [base["output_commits"]["a"], source["output_commits"]["a"]])
++        self.assertNotIn(current["output_commits"]["a"], result.parent_commit_shas)
++        self.assertFalse((self.repos["a"] / "current.txt").exists())
++        self.assertEqual((self.repos["a"] / "source.txt").read_text(), "source branch\n")
++        self.assert_reopen()
++
++    def test_requested_reset_then_new_attempt_can_merge_retained_future(self):
++        base = self.capture("base")
++        (self.repos["a"] / "source.txt").write_text("retained future\n")
++        source = self.capture("first-attempt-end")
++        reset = self.execute(GitResetRequest(operation="reset", before_state_ref=self.selector(source),
++            target_state_ref=self.selector(base)))
++        reset_record = self.assert_record(reset, source["output_commits"])
++        self.assertEqual(self.store.heads["a"], base["output_commits"]["a"])
++        self.assertEqual(self.store.heads["b"], source["output_commits"]["b"])
++        self.assertFalse((self.repos["a"] / "source.txt").exists())
++        self.store = self.assert_reopen()
++
++        (self.repos["a"] / "current.txt").write_text("next attempt\n")
++        current = self.capture("second-attempt-end")
++        self.assertEqual(current["input_checkpoint"], reset_record["number"])
++        self.assertEqual(current["input_commits"], reset_record["output_commits"])
++        merge = self.execute(GitMergeRequest(operation="merge", repo_id="a",
++            source_state_refs=[self.selector(source)]))
++        self.assert_record(merge, current["output_commits"])
++        self.assertEqual(merge.parent_commit_shas,
++            [current["output_commits"]["a"], source["output_commits"]["a"]])
++        self.assertEqual((self.repos["a"] / "source.txt").read_text(), "retained future\n")
++        self.assertEqual((self.repos["a"] / "current.txt").read_text(), "next attempt\n")
++        self.assertEqual(self.store.heads["b"], current["output_commits"]["b"])
++        self.assert_reopen()
++
++    def test_same_tree_merge_with_repeated_source_is_valid(self):
++        base = self.capture("base")
++        source = self.capture("left-empty")
++        self.store.restore(self.access, base["number"])
++        current = self.capture("right-empty")
++        source_ref = self.selector(source)
++        result = self.execute(GitMergeRequest(operation="merge", repo_id="a",
++            source_state_refs=[source_ref, source_ref]))
++        record = self.assert_record(result, current["output_commits"])
++        self.assertEqual(result.input_tree_sha, result.output_tree_sha)
++        self.assertTrue(record["patches"]["a"]["empty"])
++        self.assertEqual(set(result.parent_commit_shas), {current["output_commits"]["a"], source["output_commits"]["a"]})
++
++    def test_conflicting_merge_saves_failure_and_restores_recorded_input(self):
++        base, source, current = self.diverge(conflict=True)
++        result = self.execute(GitMergeRequest(operation="merge", repo_id="a",
++            source_state_refs=[self.selector(source)]))
++        record = self.assert_record(result, current["output_commits"], status="failed")
++        self.assertTrue(result.error)
++        self.assertEqual(self.store.heads, current["output_commits"])
++        self.assertEqual((self.repos["a"] / "solver.py").read_text(), "current branch\n")
++        self.assertEqual(self.git(self.repos["a"], "ls-files", "--unmerged"), b"")
++        self.assertFalse((self.repos["a"] / ".git/MERGE_HEAD").exists())
++        evidence = record["context"]["failure_evidence"]
++        self.assertIn(b"solver.py", Path(evidence["unmerged_ref"]["ref"]).read_bytes())
++        self.assertIn(b"<<<<<<<", Path(evidence["diff_ref"]["ref"]).read_bytes())
++        self.assertEqual(record["context"]["rollback"]["status"], "completed")
++        reopened = self.assert_reopen()
++        reopened.capture(self.access, context={"role": "after-failed-merge"})
++
++    def test_external_merge_driver_is_not_executed(self):
++        base, source, current = self.diverge(conflict=True, attributes=True)
++        sentinel = self.f.root / "external-driver-ran"
++        self.git(self.repos["a"], "config", "merge.untrusted.driver", "touch " + shlex.quote(str(sentinel)))
++        result = self.execute(GitMergeRequest(operation="merge", repo_id="a",
++            source_state_refs=[self.selector(source)]))
++        self.assert_record(result, current["output_commits"], status="failed")
++        self.assertFalse(sentinel.exists())
++        self.assertEqual(self.store.heads, current["output_commits"])
++
++    def test_write_scope_denial_records_failure_without_mutating_any_repo(self):
++        current = self.capture("current")
++        request = GitCommitRequest(operation="commit", before_state_ref=self.selector(current, "b"))
++        result = self.execute(request, write_repo_ids=["a"])
++        self.assert_record(result, current["output_commits"], status="failed")
++        self.assertEqual(self.store.heads, current["output_commits"])
++        self.assert_reopen()
++
++    def test_missing_git_object_is_execution_failure_without_head_change(self):
++        current = self.capture("current")
++        missing = self.f.state("missing-object", git_changes={"a": {"head_commit_sha": "f" * 40}})
++        target = RepositoryStateRef(repo_id="a", workspace_state_ref=missing)
++        result = self.execute(GitResetRequest(operation="reset", before_state_ref=self.selector(current), target_state_ref=target))
++        self.assert_record(result, current["output_commits"], status="failed")
++        self.assertEqual(self.store.heads, current["output_commits"])
++
++    def test_mutable_git_identity_does_not_become_a_command_argument(self):
++        current = self.capture("current")
++        mutable = self.f.state("mutable-identity", git_changes={"a": {"head_commit_sha": "HEAD"}})
++        reference = RepositoryStateRef(repo_id="a", workspace_state_ref=mutable)
++        result = self.execute(GitCommitRequest(operation="commit", before_state_ref=reference))
++        self.assert_record(result, current["output_commits"], status="failed")
++        self.assertEqual(self.store.heads, current["output_commits"])
++
++    def test_unrecorded_worktree_is_not_discarded_by_reset(self):
++        current = self.capture("current")
++        (self.repos["a"] / "solver.py").write_text("unrecorded work\n")
++        request = GitResetRequest(operation="reset", before_state_ref=self.selector(current), target_state_ref=self.selector(current))
++        with self.assertRaisesRegex(ValueError, "workspace differs"):
++            self.execute(request)
++        self.assertEqual((self.repos["a"] / "solver.py").read_text(), "unrecorded work\n")
++        self.assertEqual(self.store.heads, current["output_commits"])
++
++    def test_one_request_does_not_restart_its_deadline_after_input_check(self):
++        current = self.capture("current")
++        request = GitCommitRequest(operation="commit", before_state_ref=self.selector(current))
++        clock = [time.monotonic()]
++        verify = self.store.ensure_current
++        checks = 0
++
++        def observe(access):
++            nonlocal checks
++            verify(access)
++            checks += 1
++            if checks == 1:
++                clock[0] += self.store.timeout_s + 1
++
++        with patch.object(checkpoints_module, "time", SimpleNamespace(monotonic=lambda: clock[0])), \
++                patch.object(self.store, "ensure_current", side_effect=observe):
++            result = self.execute(request)
++        self.assert_record(result, current["output_commits"], status="failed")
++        self.assertEqual(self.store.heads, current["output_commits"])
++        self.assertIn("allocation", result.error)
++        # The recovery budget and operation deadline must not leak into the
++        # next independently requested transition.
++        self.assertIsNone(self.store._operation_deadline)
++        self.assertEqual(self.store.timeout_s, 120.0)
++        self.assertEqual(self.execute(request).status, "completed")
++
++
++class SandboxGitOperationExecutionTests(GitOperationExecutionTests):
++    def setUp(self):
++        super().setUp()
++        self.sessions = []
++
++        @contextmanager
++        def session(spec, *, state_dir, options=None, reuse=False):
++            execution = FixtureSession(spec, state_dir, options or SbxOptions())
++            self.sessions.append(execution)
++            try:
++                yield execution
++            finally:
++                execution.stop()
++
++        self.enterContext(patch.object(sx, "sandbox_session", session))
++        self.enterContext(patch.object(files, "sandbox_session", session))
++        self.sandbox = sx.WorkflowSandbox(self.ws, directory=self.f.root / "sandbox",
++            snapshots={}, options=BaselineSandboxOptions(sbx_bin="fixture"), read_document=self.f.reader)
++        self.addCleanup(self.sandbox.close)
++        self.store.sandbox = self.sandbox
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_git_operation_stage.py b/tests/test_git_operation_stage.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..056875abd20041566e681ddee10b47bbff2dc6be
+--- /dev/null
++++ b/tests/test_git_operation_stage.py
+@@ -0,0 +1,250 @@
++"""Attempt endpoint / Git preparation / next resume integration, without a model."""
++import json
++from unittest import TestCase
++from unittest.mock import patch
++
++import test_baseline_reproduction_stage as fixture
++from src.contracts.models.env_building_and_baseline_reproduction.git_operations import GitOperationResult
++from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
++from src.contracts.models.workspace import RepositoryStateRef
++from src.stages.env_building_and_baseline_reproduction import baseline_reproduction as stage
++from src.stages.env_building_and_baseline_reproduction.git_checkpoints import GitCheckpointStore
++from src.stages.env_building_and_baseline_reproduction.stage_records import workspace_exclusive
++
++REAL_CAPTURE = stage.workspace_state.capture_workspace_state
++
++
++class Checkpoints:
++    """Only the Git process is substituted; stage/registry/contracts are real."""
++    heads = {"a": "a" * 40, "b": "b" * 40, "helper": "c" * 40}
++    timeout_s = 10
++
++    def __init__(self, execute):
++        self.execute_request = execute
++
++    def read(self, ref):
++        return None
++
++    def binding(self, key):
++        return None
++
++    def ensure_current(self, access):
++        pass
++
++    def capture(self, access, **kwargs):
++        return {"output_commits": self.heads}
++
++
++class GitOperationStageTests(TestCase):
++    def setUp(self):
++        self.case = fixture.StageLoopTests()
++        self.case.setUp()
++        self.addCleanup(self.case.doCleanups)
++        self.run = self.case.stage_run
++        self.operations = []
++        self.fail = False
++        self.fatal = False
++        self.request_count = 1
++        self.invalid = False
++        self.request_state = self.case.f.initial
++        self.run.checkpoints = Checkpoints(self.execute)
++        self.enterContext(patch.object(stage.agents, "reproduce_sequence", side_effect=self.worker))
++
++    def worker(self, **kw):
++        value = self.case.candidate(kw)
++        if not self.run.records:
++            state = self.case.f.selector(self.case.f.repos[0], self.request_state)
++            value["git_operation_requests"] = [dict(operation="reset", before_state_ref=state,
++                target_state_ref=state) for _ in range(self.request_count)]
++            if self.invalid:
++                value["sequences"][0]["selected_execution_ids"] = ["nonexistent"]
++        self.case.runtime_output(kw, value)
++        return BaselineReproductionAttemptResult.model_validate(value)
++
++    def execute(self, access, request, *, request_index, read_document, write_repo_ids, deadline):
++        self.assertTrue(access.exclusive_workspace)
++        self.assertEqual(write_repo_ids, ["a"])
++        self.assertEqual(deadline, self.run.deadline)
++        self.assertEqual(len(self.run.records), 1)
++        record = self.run.records[0]
++        self.assertEqual(record.contract_status, "valid")
++        saved = BaselineReproductionAttemptResult.model_validate_json(read_document(record.result_ref))
++        self.assertIsNotNone(saved.output_state_ref)
++        self.assertEqual(self.run.resume.state_ref, record.output_state_ref)
++        self.operations.append(request)
++        if self.fatal:
++            raise RuntimeError("rollback could not be confirmed")
++        return GitOperationResult(request_index=request_index, request=request,
++            status="failed" if self.fail else "completed", input_commit_sha="a" * 40,
++            output_commit_sha="a" * 40 if self.fail else "b" * 40,
++            input_tree_sha="c" * 40, output_tree_sha="c" * 40 if self.fail else "d" * 40,
++            parent_commit_shas=["a" * 40], error="merge conflict" if self.fail else None)
++
++    def test_operation_runs_after_accepted_attempt_and_next_worker_gets_new_resume(self):
++        self.run.loop()
++        self.assertEqual(len(self.operations), 1)
++        first, second = self.run.records
++        self.assertEqual(first.contract_status, "valid")
++        self.assertEqual(second.contract_status, "valid", second.diagnostics)
++        history = self.case.seen[1]["history_context"]
++        self.assertNotEqual(history.resume.state_ref, first.output_state_ref)
++        self.assertEqual(second.input_state_ref, history.resume.state_ref)
++        log = json.loads(self.run.read(history.resume.preparation_log_ref))
++        self.assertEqual(log["input_state_ref"], first.output_state_ref.model_dump(mode="json"))
++        self.assertEqual(log["output_state_ref"], history.resume.state_ref.model_dump(mode="json"))
++        self.assertEqual(log["results"][0]["status"], "completed")
++        self.assertEqual(log["unexecuted_request_indices"], [])
++        runtime_ref = self.case.seen[1]["runtime_context"]["git_checkpoints"]["operation_results_ref"]
++        self.assertEqual(runtime_ref, history.resume.preparation_log_ref.model_dump(mode="json"))
++        self.assertTrue(history.resume.pending_checks)
++        self.run.finish()
++        self.assertIsNotNone(self.case.final_result())
++
++    def test_failed_operation_keeps_receipt_and_skips_remaining_requests(self):
++        self.fail, self.request_count = True, 2
++        self.run.loop()
++        self.assertEqual(len(self.operations), 1)
++        log = json.loads(self.run.read(self.run.git_operation_results_ref))
++        self.assertEqual(log["results"][0]["status"], "failed")
++        self.assertEqual(log["unexecuted_request_indices"], [1])
++        self.assertIsNone(log["unconfirmed_request_index"])
++        self.assertEqual(len(self.run.records), 2)
++        self.assertIn("failed", self.case.seen[1]["history_context"].resume.pending_checks[-1])
++
++    def test_unconfirmed_execution_blocks_without_claiming_old_state_current(self):
++        self.fatal, self.request_count = True, 2
++        self.run.loop()
++        self.assertEqual(self.run.status, "blocked")
++        self.assertEqual(len(self.run.records), 1)
++        self.assertIsNone(self.run.resume.state_ref)
++        self.assertTrue(all(row.state_ref is None for row in self.run.resume.repository_resumes))
++        log = json.loads(self.run.read(self.run.git_operation_results_ref))
++        self.assertEqual(log["unconfirmed_request_index"], 0)
++        self.assertEqual(log["unexecuted_request_indices"], [1])
++        self.assertIsNotNone(self.run.records[0].output_state_ref)
++
++    def test_invalid_candidate_never_executes_git_request(self):
++        self.invalid = True
++        self.run.loop()
++        self.assertEqual(self.operations, [])
++        self.assertEqual(self.run.records[0].contract_status, "needs_revision")
++        self.assertIsNone(self.run.git_operation_results_ref)
++
++    def test_changed_git_content_clears_preparation_target_completion(self):
++        # Stage must not stop on a pass claim made before a reset changed files.
++        with patch.object(self.run, "update_progress", side_effect=lambda *args: setattr(self.run, "target_reached", True)):
++            self.run.loop()
++        self.assertEqual(len(self.operations), 1)
++        self.assertEqual(len(self.run.records), 2)
++
++    def prepare_real_git(self):
++        import subprocess
++        self.enterContext(patch.object(stage.workspace_state, "capture_workspace_state", REAL_CAPTURE))
++        for row in self.run.workspace.repositories:
++            root = self.case.f.workspace / row.repo_path
++            for args in (("init", "-q"), ("config", "user.name", "Fixture"),
++                         ("config", "user.email", "fixture@example.invalid")):
++                subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
++            (root / ".gitignore").write_text(".venv/\n")
++            (root / "source.txt").write_text("initial\n")
++            subprocess.run(["git", "add", "."], cwd=root, check=True, capture_output=True)
++            subprocess.run(["git", "commit", "-qm", "initial"], cwd=root, check=True, capture_output=True)
++        self.run.checkpoints = GitCheckpointStore(self.run.workspace, self.case.root / "checkpoints")
++        with workspace_exclusive(self.run.session) as access:
++            self.run.checkpoints.capture(access, context={"role": "initial"})
++            initial = self.run.capture(access, self.run.boundary_environments, None)
++        self.resume_at(initial)
++        return initial
++
++    def resume_at(self, state):
++        prep = self.run.event("test-preparation", {"output_state_ref": state})
++        self.run.resume = self.run.resume.model_copy(update=dict(state_ref=state,
++            source_state_refs=[state], preparation_log_ref=prep,
++            repository_resumes=[row.model_copy(update=dict(
++                state_ref=RepositoryStateRef(workspace_state_ref=state, repo_id=row.repository.repo_id),
++                source_state_refs=[RepositoryStateRef(workspace_state_ref=state, repo_id=row.repository.repo_id)],
++                preparation_log_ref=prep)) for row in self.run.resume.repository_resumes]))
++
++    def test_real_git_reset_flows_through_capture_registry_and_next_attempt(self):
++        initial = self.prepare_real_git()
++        self.request_state = initial.model_dump(mode="json")
++        source = self.case.f.workspace / "repos/a/source.txt"
++
++        def worker(**kw):
++            if not self.run.records:
++                source.write_text("attempt change preserved before reset\n")
++            else:
++                self.assertEqual(source.read_text(), "initial\n")
++            return self.worker(**kw)
++
++        with patch.object(stage.agents, "reproduce_sequence", side_effect=worker):
++            self.run.loop()
++        self.assertEqual([row.contract_status for row in self.run.records], ["valid", "valid"],
++                         [row.diagnostics for row in self.run.records])
++        batch = json.loads(self.run.read(self.run.git_operation_results_ref))
++        self.assertEqual(batch["results"][0]["status"], "completed")
++        self.assertNotEqual(batch["results"][0]["input_tree_sha"], batch["results"][0]["output_tree_sha"])
++        checkpoint = json.loads(self.run.read(fixture.ref(batch["results"][0]["record_ref"])))
++        self.assertTrue(checkpoint["patches"]["a"]["forward_checked"])
++        self.assertTrue(checkpoint["patches"]["a"]["reverse_checked"])
++        self.run.finish()
++        self.assertIsNotNone(self.case.final_result())
++
++    def test_real_git_merge_includes_uncommitted_attempt_without_current_ref_or_commit_request(self):
++        initial = self.prepare_real_git()
++        base_number = self.run.checkpoints.records[-1]["number"]
++        repo = self.case.f.workspace / "repos/a"
++        historical_file, current_file = repo / "historical.txt", repo / "current.txt"
++        with workspace_exclusive(self.run.session) as access:
++            historical_file.write_text("retained historical work\n")
++            source_checkpoint = self.run.checkpoints.capture(access, context={"role": "historical-source"})
++            historical = self.run.capture(access, self.run.boundary_environments, initial)
++            self.run.checkpoints.restore(access, base_number)
++            resumed = self.run.capture(access, self.run.boundary_environments, historical)
++        self.resume_at(resumed)
++        source_ref = RepositoryStateRef(workspace_state_ref=historical, repo_id="a")
++        sources = [source_ref.model_dump(mode="json")]
++
++        def worker(**kw):
++            value = self.case.candidate(kw)
++            if not self.run.records:
++                self.assertFalse(historical_file.exists())
++                current_file.write_text("current attempt work\n")
++                # No current-state ref can be supplied: the stage has not yet
++                # captured these edits. Only the saved other side is requested.
++                value["git_operation_requests"] = [dict(operation="merge", repo_id="a",
++                    source_state_refs=sources, message=None)]
++                self.assertIsNone(value["output_state_ref"])
++            else:
++                self.assertEqual(current_file.read_text(), "current attempt work\n")
++                self.assertEqual(historical_file.read_text(), "retained historical work\n")
++            self.case.runtime_output(kw, value)
++            return BaselineReproductionAttemptResult.model_validate(value)
++
++        with patch.object(stage.agents, "reproduce_sequence", side_effect=worker):
++            self.run.loop()
++        self.assertEqual([row.contract_status for row in self.run.records], ["valid", "valid"],
++                         [row.diagnostics for row in self.run.records])
++        first = self.run.records[0]
++        saved = BaselineReproductionAttemptResult.model_validate_json(self.run.read(first.result_ref))
++        self.assertEqual([request.operation for request in saved.git_operation_requests], ["merge"])
++        self.assertNotIn("before_state_ref", saved.git_operation_requests[0].model_dump())
++        ended_manifest = json.loads(self.run.read(fixture.ref(dict(ref=first.output_state_ref.manifest_ref,
++            sha256=first.output_state_ref.manifest_sha256))))
++        endpoint_commit = next(row["git"]["head_commit_sha"] for row in ended_manifest["repositories"]
++                               if row["repo_id"] == "a")
++        batch = json.loads(self.run.read(self.run.git_operation_results_ref))
++        self.assertEqual(len(batch["results"]), 1)
++        result = batch["results"][0]
++        self.assertEqual(result["status"], "completed", result["error"])
++        self.assertEqual(result["input_commit_sha"], endpoint_commit)
++        self.assertEqual(result["parent_commit_shas"],
++                         [endpoint_commit, source_checkpoint["output_commits"]["a"]])
++        checkpoint = json.loads(self.run.read(fixture.ref(result["record_ref"])))
++        self.assertTrue(checkpoint["patches"]["a"]["forward_checked"])
++        self.assertTrue(checkpoint["patches"]["a"]["reverse_checked"])
++        next_resume = self.case.seen[1]["history_context"].resume
++        self.assertNotEqual(next_resume.state_ref, first.output_state_ref)
++        self.assertEqual(self.run.records[1].input_state_ref, next_resume.state_ref)
++        self.run.finish()
++        self.assertIsNotNone(self.case.final_result())
+diff --git a/tests/test_git_operation_validation.py b/tests/test_git_operation_validation.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..244cc96f52ad8b16d40a117165c57ffd2b194ca0
+--- /dev/null
++++ b/tests/test_git_operation_validation.py
+@@ -0,0 +1,168 @@
++"""Git requests resolve saved identities without restoring strict state equality."""
++from copy import deepcopy
++import json
++import unittest
++
++from pydantic import ValidationError
++
++from workflow_workspace_fixtures import WorkflowFixture, model
++from src.contracts.models.env_building_and_baseline_reproduction.git_operations import (
++    GitOperationRequestDocument, GitMergeRequest,
++)
++from src.contracts.models.workspace import RepositoryStateRef
++from src.contracts.validation.env_building_and_baseline_reproduction.baseline_results import (
++    validate_known_workspace_states,
++)
++from src.contracts.validation.env_building_and_baseline_reproduction.git_operations import (
++    resolve_git_state, validate_git_operation_request,
++)
++from src.contracts.validation.env_building_and_baseline_reproduction import run as validation
++
++
++class GitOperationValidationTests(unittest.TestCase):
++    def setUp(self):
++        self.f = WorkflowFixture(self)
++        self.before = self.saved_identity("older", commit="d" * 40)
++        self.other = self.saved_identity("other", commit="e" * 40)
++
++    def saved_identity(self, name, *, commit="a" * 40, git=None):
++        # Deliberately not a complete workspace/environment capture: Git source
++        # availability must not depend on unrelated historical material files.
++        document = self.f.save({"repositories": [{"repo_id": "a", "git":
++            {"head_commit_sha": commit, "tree_sha": None} if git is None else git}]})
++        whole = dict(workspace_id="ws", state_id=name, manifest_ref=document["ref"],
++                     manifest_sha256=document["sha256"])
++        return self.f.selector(self.f.repos[0], whole)
++
++    def attempt(self, request):
++        result = self.f.attempt()
++        result["git_operation_requests"] = [request]
++        return result
++
++    def request(self, operation="commit", **extra):
++        if operation == "merge":
++            return dict(operation=operation, repo_id="a", **extra)
++        return dict(operation=operation, before_state_ref=deepcopy(self.before), **extra)
++
++    def test_discriminated_requests_require_operation_arguments(self):
++        for value in (self.request("reset"), self.request("merge", source_state_refs=[])):
++            with self.subTest(operation=value["operation"]), self.assertRaises(ValidationError):
++                GitOperationRequestDocument.model_validate(value)
++
++    def test_old_commit_source_does_not_require_latest_or_full_materials(self):
++        result = self.attempt(self.request())
++        self.assertNotEqual(self.before["workspace_state_ref"], self.f.initial)
++        self.assertEqual(self.f.history["history"], [])
++        self.f.check(result, materials=True)
++
++    def test_reset_target_can_be_another_old_saved_identity(self):
++        self.f.check(self.attempt(self.request("reset", target_state_ref=self.other)), materials=True)
++
++    def test_request_aliases_do_not_enter_result_state_equality_checks(self):
++        request = self.request("reset", target_state_ref=deepcopy(self.other))
++        request["before_state_ref"]["workspace_state_ref"]["state_id"] = "initial"
++        request["target_state_ref"]["workspace_state_ref"]["state_id"] = "initial"
++        result = self.attempt(request)
++        self.f.check(result, materials=True)
++        parsed = model("baseline_reproduction_attempt_result", result)
++        validate_known_workspace_states(parsed, supplied_states={("ws", "initial"): parsed.input_state_ref})
++
++    def test_result_endpoints_retain_their_existing_identity_check(self):
++        result = self.attempt(self.request())
++        result["output_state_ref"] = deepcopy(self.before["workspace_state_ref"])
++        result["output_state_ref"]["state_id"] = "initial"
++        with self.assertRaisesRegex(ValueError, "conflicting manifests"):
++            self.f.check(result, materials=True)
++
++    def test_merge_accepts_several_sources_including_repeated_identity(self):
++        request = self.request("merge", source_state_refs=[self.other, self.before, self.other])
++        self.f.check(self.attempt(request), materials=True)
++        parsed = GitOperationRequestDocument.model_validate(request).root
++        self.assertIsInstance(parsed, GitMergeRequest)
++        self.assertEqual(len(parsed.source_state_refs), 3)
++
++    def test_merge_resolves_only_historical_sources_without_current_state_ref(self):
++        request = GitMergeRequest(operation="merge", repo_id="a", source_state_refs=[self.other])
++        read_refs = []
++        def read(reference):
++            read_refs.append(reference.ref)
++            return self.f.reader(reference)
++        # No current or before checkpoint is supplied or looked up by the gate.
++        del self.f.documents[self.before["workspace_state_ref"]["manifest_ref"]]
++        del self.f.documents[self.f.initial["manifest_ref"]]
++        validate_git_operation_request(request, read_document=read)
++        self.assertEqual(read_refs, [self.other["workspace_state_ref"]["manifest_ref"]])
++        self.assertNotIn("before_state_ref", request.model_dump())
++        self.assertEqual(request.repo_id, "a")
++
++    def test_old_capture_without_tree_sha_resolves_commit(self):
++        result = resolve_git_state(RepositoryStateRef.model_validate(self.before), read_document=self.f.reader)
++        self.assertEqual(result.head_commit_sha, "d" * 40)
++        self.assertIsNone(result.tree_sha)
++
++    def test_missing_source_document_is_rejected(self):
++        del self.f.documents[self.other["workspace_state_ref"]["manifest_ref"]]
++        with self.assertRaises(KeyError):
++            self.f.check(self.attempt(self.request("merge", source_state_refs=[self.other])), materials=True)
++
++    def test_empty_document_repo_git_or_commit_is_rejected(self):
++        invalid = [b"", b" \n", {}, {"repositories": []},
++            {"repositories": [{"repo_id": "a", "git": None}]},
++            {"repositories": [{"repo_id": "a", "git": {}}]},
++            {"repositories": [{"repo_id": "a", "git": {"head_commit_sha": " "}}]}]
++        for document in invalid:
++            with self.subTest(document=document):
++                self.f.documents[self.before["workspace_state_ref"]["manifest_ref"]] = (
++                    document if isinstance(document, bytes) else json.dumps(document).encode())
++                with self.assertRaises(ValueError):
++                    self.f.check(self.attempt(self.request()), materials=True)
++
++    def test_ref_must_select_an_existing_repo_entry(self):
++        request = self.request()
++        request["before_state_ref"]["repo_id"] = "missing"
++        with self.assertRaisesRegex(ValueError, "referenced repo is missing"):
++            self.f.check(self.attempt(request), materials=True)
++
++    def test_request_refs_are_not_forced_into_supplied_checkpoint_map(self):
++        result = model("baseline_reproduction_attempt_result", self.attempt(self.request()))
++        known = {("ws", "initial"): result.input_state_ref}
++        validate_known_workspace_states(result, supplied_states=known)
++        result.input_state_ref = RepositoryStateRef.model_validate(self.before).workspace_state_ref
++        with self.assertRaisesRegex(ValueError, "not supplied or captured"):
++            validate_known_workspace_states(result, supplied_states=known)
++
++    def test_reader_without_registry_checks_git_request_only(self):
++        _, context, build, history = self.f.inputs()
++        check = validation.make_reproduction_output_check(context, sequence_ids=["s"],
++            reference_criteria_refs=self.f.fixed["reference_criteria_refs"], env_build_result=build,
++            history=history, read_document=self.f.reader)
++        # Historical result materials are not enabled just by supplying a reader.
++        del self.f.documents[self.f.initial["manifest_ref"]]
++        check(model("baseline_reproduction_attempt_result", self.attempt(self.request())))
++        del self.f.documents[self.before["workspace_state_ref"]["manifest_ref"]]
++        with self.assertRaises(KeyError):
++            check(model("baseline_reproduction_attempt_result", self.attempt(self.request())))
++
++    def test_valid_saved_history_checks_request_git_identity(self):
++        self.f.retain(self.attempt(self.request("reset", target_state_ref=self.other)))
++        self.f.gate(documents=True)
++        del self.f.documents[self.other["workspace_state_ref"]["manifest_ref"]]
++        with self.assertRaises(KeyError):
++            self.f.gate(documents=True)
++
++    def test_failed_validation_can_retain_request_for_repair(self):
++        self.f.retain(self.attempt(self.request()), status="needs_revision")
++        del self.f.documents[self.before["workspace_state_ref"]["manifest_ref"]]
++        self.f.gate(documents=True)
++
++    def test_identity_availability_does_not_decide_execution_repo_authority(self):
++        other_repo = deepcopy(self.other)
++        other_repo["repo_id"] = "b"
++        document = self.f.save({"repositories": [{"repo_id": "b", "git": {"head_commit_sha": "b" * 40}}]})
++        other_repo["workspace_state_ref"].update(manifest_ref=document["ref"], manifest_sha256=document["sha256"])
++        request = GitOperationRequestDocument.model_validate(self.request("merge", source_state_refs=[other_repo])).root
++        validate_git_operation_request(request, read_document=self.f.reader)
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -29,6 +29,8 @@ from ...models.env_building_and_baseline_reproduction.router import BaselineRepr
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
+from .git_operations import validate_git_operation_request
 from .common import ResultT, WorkerAction, json_value, validate_call_files, strict_json_loads, contract_data
 from .common import attempt_record_identity
 from .reference_checks import (
@@ -386,10 +388,11 @@ def make_reproduction_output_check(
 ) -> Callable[[ResultT], None]:
     """Freeze selection; with reader+registry also verify material continuity.
 
-    Without both, checks establish declarations/relationships, not saved bytes
-    or unchanged material. Stage must supply capture observations before reuse.
+    A reader alone resolves Git operation request identities. Full material
+    checks require the reader and registry; stage supplies observations before
+    treating result material as verified.
     """
-    if (read_document is None) != (workspaces is None):
+    if workspaces is not None and read_document is None:
         raise ValueError("Material checks require both read_document and registered workspaces.")
     registered = None if workspaces is None else {key: WorkspaceRef.model_validate(contract_data(WorkspaceRef, value))
                                                 for key, value in workspaces.items()}
@@ -429,7 +432,10 @@ def make_reproduction_output_check(
                                               history=fixed_history, attempt_records=fixed_records)
         elif result.repository_states:
             raise ValueError("Explicit repository states require the fixed environment catalog.")
-        if read_document is not None:
+        if read_document is not None and registered is None and isinstance(result, BaselineReproductionAttemptResult):
+            for request in result.git_operation_requests:
+                validate_git_operation_request(request, read_document=read_document)
+        if read_document is not None and registered is not None:
             validate_manifest_references(result, read_document=read_document, workspaces=cast(dict[str, WorkspaceRef], registered))
             if fixed_history is not None:
                 selected_repos = {repo.repo_id for binding in fixed.sequence_repository_bindings
@@ -818,6 +824,11 @@ def validate_manifest_references(
                 "environment.manifest_ref", "environment differs from the captured repo state")
 
     def walk(value: Any) -> None:
+        if isinstance(value, GitOperationRequestBase):
+            # Request sources need saved Git identities, not the full current
+            # workspace/environment material gate used for result evidence.
+            validate_git_operation_request(value, read_document=read_document)
+            return
         if isinstance(value, WorkspaceRef):
             registered = workspaces.get(value.workspace_id)
             if registered is None or registered != value:

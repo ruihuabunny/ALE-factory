@@ -56,7 +56,8 @@ Baseline calls may supply ``read_document`` for input byte/body verification.
 Workers/finalisation may also supply the registered ``workspaces`` mapping to
 enable validation's output material and repository state-reference checks.
 This requires the reader as well; without the registry, reader-only calls retain
-input verification and may compose output checks through ``output_check``.
+input verification and check the worker's Git-operation source references without
+enabling the full output-material gate. ``output_check`` may add further checks.
 ``attempt_request_pointers`` locates original requests in saved attempt inputs;
 without a reader, stored-document equality is not claimed. Storage access stays
 inside validation through this caller-provided reader, never inferred from refs.
@@ -217,6 +218,25 @@ def _run_agent(
             "本次为只读调用，不安装依赖、不执行目标代码、不修改或恢复工作区。"
             "不得把只读 runtime 目录当作已准备好的实验工作区。\n"
         )
+    if output_model is BaselineReproductionAttemptResult:
+        prompt += (
+            "考虑 merge 时可先用 git merge-tree --write-tree <current-commit> <source-commit> 预检；"
+            "该命令不修改真实 HEAD、index 或工作树，退出码 0 为无冲突、1 为有冲突。"
+            "它只检查给定 commit；未提交修复须用隔离临时 index 和无引用 Git 对象快照纳入预演，"
+            "或如实注明未完整预检，不得把旧 HEAD 的结果当作当前修改通过。"
+            "临时对象仅供预检，不移动真实 HEAD/分支或修改真实 index；多源要逐步预演，"
+            "独立两两通过不证明整体无冲突。发现冲突先修复并重新检查；预检不是新的 validation 必过门槛。"
+            "一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，"
+            "结束并回收本轮写入进程，然后完整填写 BaselineReproductionAttemptResult 的所有 schema 字段，"
+            "将请求写入 git_operation_requests；不能只返回请求或省略本轮已经发生的事实。"
+            "agent 不自行执行 commit/reset/merge、切换分支或 git clean，也不等待操作后继续本 attempt。"
+            "stage 先自动 checkpoint 保存本轮终态，再按请求列表顺序执行，并把实际结果提供给后续调用。"
+            "merge 用 repo_id 选择 repo，只在 source_state_refs 中列出历史来源，不填写 before_state_ref。"
+            "merge 的目标是执行该项请求时的当前 HEAD，包含自动 checkpoint 保存的本轮修改；"
+            "若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。"
+            "无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。"
+            "没有请求时返回 git_operation_requests=[]；多个来源引用本身不触发 merge。\n"
+        )
 
     if execution is not None:
         prompt += (
@@ -279,6 +299,54 @@ def _selected_repositories(context: Mapping[str, Any], sequence_ids: Sequence[st
     return [repo for repo in context["repositories"] if repo["repo_id"] in selected_ids]
 
 
+def _git_operation_protocol(history: Mapping[str, Any], runtime_context: Mapping[str, Any]) -> dict[str, Any]:
+    """Expose the request/receipt handoff even when a worker uses a custom prompt."""
+    resume = history["resume"]
+    checkpoints = runtime_context.get("git_checkpoints", {})
+    if not isinstance(checkpoints, Mapping):
+        checkpoints = {}
+    return {
+        "request_field": "git_operation_requests",
+        "operations": {
+            "commit": ["operation", "before_state_ref", "message"],
+            "reset": ["operation", "before_state_ref", "target_state_ref"],
+            "merge": ["operation", "repo_id", "source_state_refs", "message"],
+        },
+        "reference_rule": (
+            "每项 ref 是 RepositoryStateRef，选择已保存且非空的 repo Git 身份。"
+            "commit/reset 用 before_state_ref.repo_id 选择操作 repo，reset 另填 target_state_ref。"
+            "merge 用 repo_id 选择 repo，只在 source_state_refs 中列出该 repo 的一个或多个历史来源，"
+            "不填写 before_state_ref，也无需引用尚未生成的当前 checkpoint。"
+            "不要求历史来源等于当前 HEAD、最新 checkpoint 或 attempt 输入。"
+            "多 repo 操作分别提交请求，stage 按列表顺序执行；message 不需要时为 null。"
+        ),
+        "merge_target": (
+            "执行该项 merge 请求时的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，再按顺序执行请求；"
+            "未被前序请求改变时，当前 HEAD 包含本轮修改；若前序请求执行了 reset 等操作，则以其执行后的 HEAD 为准。"
+            "无需为 merge 额外提交 commit 请求。"
+        ),
+        "resume_repository_state_refs": [row["state_ref"] for row in resume["repository_resumes"]
+                                         if row["state_ref"] is not None],
+        "history_note": "上述 resume 引用仅供定位；也可引用已保存的其他前序 checkpoint，不要求出现在本次内联 history。",
+        "merge_preview": {
+            "command": "git merge-tree --write-tree <current-commit> <source-commit>",
+            "optional": True,
+            "exit_codes": {"0": "无冲突", "1": "有冲突；先修复再重新预检"},
+            "scope": (
+                "只检查给定 commits。纳入未提交修复时使用隔离临时 index/无引用 Git 对象，"
+                "不移动真实 HEAD/分支，不修改真实 index/工作树；无法完整预检则如实说明。"
+                "多来源按前一步合并结果逐步预演，不能只凭独立两两预检宣称整体无冲突。"
+            ),
+        },
+        "operation_results_ref": checkpoints.get("operation_results_ref"),
+        "preparation_log_ref": resume["preparation_log_ref"],
+        "result_rule": (
+            "以 stage 回执和下次 resume 为准。请求不代表已完成；不要预填操作后的状态或将请求写成成功 change。"
+            "本轮输出保留 agent 返回前的事实；Git 操作不证明 ignored 文件、环境或科学结论已恢复或有效。"
+        ),
+    }
+
+
 def _run_worker(
     *, action: WorkerAction, stage_input: Mapping[str, Any],
     reproduction_context: ReproductionContext, env_build_result: EnvBuildResult | WorkflowEnvBuildResult,
@@ -307,8 +375,9 @@ def _run_worker(
     check = make_reproduction_output_check(context, sequence_ids=task["sequence_ids"],
         reference_criteria_refs=fixed["reference_criteria_refs"], history=history,
         env_build_result=build, output_check=output_check,
-        read_document=read_document if workspaces is not None else None, workspaces=workspaces)
-    sections = _baseline_sections(fixed, context, build, history) + [("worker_request", task)]
+        read_document=read_document, workspaces=workspaces)
+    sections = _baseline_sections(fixed, context, build, history) + [
+        ("worker_request", task), ("git_operation_protocol", _git_operation_protocol(history, runtime_context))]
     if decision is not None:
         sections.append(("stage_validated_routing", decision))
     return _run_agent(

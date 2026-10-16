@@ -41,7 +41,7 @@ workspace 来源和创建血缘保持原值。修复 commit 不改 `workspace.re
 
 ## 调用记录与 Git checkpoint
 
-按 stage 提供的调用记录、返回结果、错误、日志和 checkpoint 整合报告。checkpoint 的输入版本、父提交和相邻版本 patch 由 stage 校验；无文件变化时空 patch／空提交是正常记录。finaliser 不补做 Git 自检、实验、采集或恢复，也不替 stage 创建 commit 或推测状态 ID。
+按 stage 提供的调用记录、返回结果、错误、日志和 checkpoint 整合报告。checkpoint 与请求操作的实际前后 commit、parents 和 patch 由 stage 记录，patch 正反向应用由 stage 校验；无文件变化时空 patch／空提交是正常记录。stage 在请求执行前自动 checkpoint 保存本轮终态；merge 以执行该项请求时的当前 HEAD 为目标，`source_state_refs` 只列出历史来源，不能把来源列表当作全部 merge parents，实际 parents 以 stage 记录为准。AttemptResult 的 `git_operation_requests` 只表示 agent 请求，不证明 commit/reset/merge 成功；读取 stage 提供的 `git_checkpoints.operation_results_ref`、`resume.preparation_log_ref` 及实际终态后再表述结果。finaliser 不补做 Git 自检、实验、采集或恢复，也不替 stage 创建 commit 或推测状态 ID。
 
 tracked/untracked/ignored 分类、extra materials 清单及环境记录不要求跨轮严格相等。stage 将已有 ignored 文件纳入后续 checkpoint，不单独说明 agent 修改了文件内容或违反只读权限；文件未列入某份清单也不证明被删除。必要材料的可用性和科学结论仍按对应证据判断，不因无关缓存或分类变化判定整个 workflow 失败。
 

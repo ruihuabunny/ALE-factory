@@ -8,18 +8,24 @@ bodies, downloaded paper copies and rebuildable caches remain outside Git.
 """
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager, nullcontext
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import time
 from typing import Any, TYPE_CHECKING
 from uuid import uuid4
 
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.models.env_building_and_baseline_reproduction.git_operations import (
+    GitCommitRequest, GitMergeRequest, GitOperationRequest, GitOperationResult, GitResetRequest,
+)
 from src.contracts.models.workspace import WorkspaceRef
-from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
+from src.contracts.validation.env_building_and_baseline_reproduction.common import DocumentReader, GitDocumentBytes
+from src.contracts.validation.env_building_and_baseline_reproduction.git_operations import resolve_git_state
 from .stage_records import WorkspaceAccess, local_reader, write_bytes, write_json
 from .workspace_state import _git
 
@@ -103,18 +109,24 @@ class GitCheckpointStore:
         (directory / "objects").mkdir()
         records: list[dict[str, Any]] = []
         deadline = time.monotonic() + self.timeout_s
-        with (self.sandbox.git(access, timeout_s=self.timeout_s, writable=writable)
-              if self.sandbox is not None else nullcontext(None)) as runner:
-            def run(repo_id: str, arguments: list[str], *, data: bytes | None = None,
-                    allowed: tuple[int, ...] = (0,), isolated_index: bool = False) -> bytes:
-                return _git(self._root(repo_id), arguments, state_dir=directory,
-                    deadline=deadline, records=records, input_bytes=data,
-                    allowed=allowed, git_runner=runner,
-                    index_path=directory / "patch-validation.index" if isolated_index else None).stdout
-            try:
+        operation_deadline = getattr(self, "_operation_deadline", None)
+        if operation_deadline is not None:
+            deadline = min(deadline, operation_deadline)
+        try:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Git operation allocation is exhausted.")
+            with (self.sandbox.git(access, timeout_s=remaining, writable=writable)
+                  if self.sandbox is not None else nullcontext(None)) as runner:
+                def run(repo_id: str, arguments: list[str], *, data: bytes | None = None,
+                        allowed: tuple[int, ...] = (0,), isolated_index: bool = False) -> bytes:
+                    return _git(self._root(repo_id), arguments, state_dir=directory,
+                        deadline=deadline, records=records, input_bytes=data,
+                        allowed=allowed, git_runner=runner,
+                        index_path=directory / "patch-validation.index" if isolated_index else None).stdout
                 yield run
-            finally:
-                write_json(directory / "commands.json", records, record_root=self.directory)
+        finally:
+            write_json(directory / "commands.json", records, record_root=self.directory)
 
     def ensure_current(self, access: WorkspaceAccess) -> None:
         """Check real HEAD and managed worktree, not merely a declared history."""
@@ -286,6 +298,174 @@ class GitCheckpointStore:
 
     def read(self, reference: DocumentRef) -> GitDocumentBytes | None:
         return self._documents.get((reference.ref, reference.sha256))
+
+    def execute_request(self, access: WorkspaceAccess, request: GitOperationRequest, *,
+                        request_index: int, read_document: DocumentReader,
+                        write_repo_ids: Collection[str], deadline: float | None = None) -> GitOperationResult:
+        """Execute one explicit request after its attempt has been preserved.
+
+        Historical references select saved Git objects, not a required current
+        HEAD. Each outcome is a numbered transition, including harmless no-ops
+        and failures restored to their recorded input. Unsafe recovery or record
+        publication errors propagate: another agent must not run on unknown state.
+        """
+        previous_deadline = getattr(self, "_operation_deadline", None)
+        original_timeout = self.timeout_s
+        limits = [time.monotonic() + original_timeout]
+        limits.extend(value for value in (deadline, previous_deadline) if value is not None)
+        self._operation_deadline = min(limits)
+        try:
+            return self._execute_request(access, request, request_index=request_index,
+                read_document=read_document, write_repo_ids=write_repo_ids)
+        finally:
+            self._operation_deadline = previous_deadline
+            self.timeout_s = original_timeout
+
+    def _execute_request(self, access: WorkspaceAccess, request: GitOperationRequest, *,
+                         request_index: int, read_document: DocumentReader,
+                         write_repo_ids: Collection[str]) -> GitOperationResult:
+        if not self.heads:
+            raise ValueError("A Git request requires an already captured attempt endpoint.")
+        command_directories = set(self.directory.glob("operation-*"))
+        self.ensure_current(access)
+        previous = dict(self.heads)
+        input_checkpoint = self._current_checkpoint_number()
+        number = len(self.records) + 1
+        directory = self.directory / f"{number:05d}"
+        directory.mkdir()
+        repo_id = request.repo_id
+        context: dict[str, Any] = dict(kind="agent_git_operation", request_index=request_index,
+            request=request.model_dump(mode="json"), status="completed", resolved_sources=[])
+        mutation_started = False
+        error: str | None = None
+
+        def resolve(reference: Any, run: Any) -> str:
+            saved = resolve_git_state(reference, read_document=read_document)
+            if saved.repo_id != repo_id:
+                raise ValueError("A Git operation can only use commits belonging to its selected repository.")
+            # The semantic gate only checks saved reference availability. The
+            # executor needs an immutable object ID, never a branch/revision or
+            # an option supplied through a saved document.
+            if re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", saved.head_commit_sha) is None:
+                raise ValueError("Saved Git identity is not a full commit object ID.")
+            commit = run(repo_id, ["rev-parse", "--verify", "--end-of-options",
+                saved.head_commit_sha + "^{commit}"]).decode("ascii").strip()
+            context["resolved_sources"].append(dict(reference=reference.model_dump(mode="json"),
+                commit=commit, tree=run(repo_id, ["rev-parse", commit + "^{tree}"]).decode("ascii").strip()))
+            return commit
+
+        try:
+            if repo_id not in previous:
+                raise ValueError(f"Unknown operation repository: {repo_id}")
+            if repo_id not in set(write_repo_ids):
+                raise ValueError(f"Git operation has no worker write grant for repository {repo_id}.")
+            with self.commands(access, writable=True) as run:
+                if not isinstance(request, GitMergeRequest):
+                    resolve(request.before_state_ref, run)
+                if isinstance(request, GitResetRequest):
+                    target = resolve(request.target_state_ref, run)
+                    arguments = ["reset", "--hard", target, "--"]
+                    data = None
+                elif isinstance(request, GitMergeRequest):
+                    # The automatic call checkpoint already saved current work.
+                    # Merge into this execution-time HEAD, including any prior
+                    # request's effects; only incoming histories are resolved.
+                    context["merge_target"] = "current_head"
+                    sources = list(dict.fromkeys(resolve(source, run) for source in request.source_state_refs))
+                    # Specify the builtin strategy rather than permitting a
+                    # branch configuration to choose an external program.
+                    strategy = "octopus" if len(sources) > 1 else "ort"
+                    arguments = ["merge", "--no-ff", "--no-edit", "--no-gpg-sign", "--no-verify",
+                        "--strategy=" + strategy, "-m", request.message or "ALE requested merge", "--", *sources]
+                    data = None
+                elif isinstance(request, GitCommitRequest):
+                    arguments = ["commit", "--allow-empty", "--no-gpg-sign", "-F", "-"]
+                    data = ((request.message or "ALE requested commit") + "\n").encode("utf-8")
+                else:
+                    raise ValueError("Unsupported Git operation request.")
+                mutation_started = True
+                run(repo_id, arguments, data=data)
+        except Exception as exc:
+            error = str(exc) or type(exc).__name__
+            context.update(status="failed", error=error)
+            # A timed-out mutation still needs bounded evidence, recovery and a
+            # durable outcome. These steps share one short recovery allowance;
+            # they do not restart the ordinary operation's expired allocation.
+            self.timeout_s = min(30.0, max(5.0, self.timeout_s))
+            self._operation_deadline = time.monotonic() + self.timeout_s
+            if mutation_started:
+                # Save conflict/index/worktree evidence before resetting only
+                # this request's target. The ended attempt remains retained.
+                evidence: dict[str, Any] = {}
+                try:
+                    with self.commands(access) as run:
+                        for name, args in (
+                            ("status", ["status", "--porcelain=v2", "-z"]),
+                            ("unmerged", ["ls-files", "--unmerged", "-z"]),
+                            ("diff", ["diff", "--no-ext-diff", "--no-textconv", "--binary", "--full-index", "HEAD", "--"]),
+                        ):
+                            raw = run(repo_id, args)
+                            evidence[name + "_ref"] = write_bytes(directory / (name + ".bin"), raw,
+                                record_root=self.directory).model_dump(mode="json")
+                except Exception as diagnostic_error:
+                    evidence["capture_error"] = str(diagnostic_error) or type(diagnostic_error).__name__
+                context["failure_evidence"] = evidence
+                try:
+                    # Recovery gets its own bounded command context even if the
+                    # original operation exhausted its command deadline.
+                    with self.commands(access, writable=True) as run:
+                        run(repo_id, ["reset", "--hard", previous[repo_id], "--"])
+                    self.ensure_current(access)
+                    context["rollback"] = dict(status="completed", commit=previous[repo_id])
+                except Exception as recovery_error:
+                    context["rollback"] = dict(status="failed", error=str(recovery_error))
+                    write_json(directory / "partial.json", dict(input_commits=previous,
+                        input_checkpoint=input_checkpoint, context=context), record_root=self.directory)
+                    raise RuntimeError("Git request failed and its recorded input could not be restored.") from recovery_error
+
+        current: dict[str, str] = {}
+        trees: dict[str, str] = {}
+        input_trees: dict[str, str] = {}
+        parents: dict[str, list[str]] = {}
+        input_parents: dict[str, list[str]] = {}
+        patches: dict[str, Any] = {}
+        try:
+            with self.commands(access, writable=True) as run:
+                for index, repo in enumerate(self.workspace.repositories, start=1):
+                    key = repo.repo_id
+                    commit = run(key, ["rev-parse", "--verify", "HEAD^{commit}"]).decode("ascii").strip()
+                    current[key] = commit
+                    trees[key] = run(key, ["rev-parse", commit + "^{tree}"]).decode("ascii").strip()
+                    input_trees[key] = run(key, ["rev-parse", previous[key] + "^{tree}"]).decode("ascii").strip()
+                    parents[key] = run(key, ["show", "-s", "--format=%P", commit]).decode("ascii").split()
+                    input_parents[key] = run(key, ["show", "-s", "--format=%P", previous[key]]).decode("ascii").split()
+                    run(key, ["update-ref", f"refs/ale/checkpoints/{self.namespace}/{number}", commit])
+                    delta = run(key, ["diff", "--no-ext-diff", "--no-textconv", "--binary", "--full-index",
+                        "--src-prefix=a/", "--dst-prefix=b/", "--no-relative", previous[key], commit, "--"])
+                    patch = write_bytes(directory / f"repo-{index:04d}.patch", delta, record_root=self.directory)
+                    patches[key] = dict(patch_ref=patch.model_dump(mode="json"),
+                        **self._verify_patch(run, key, previous[key], commit, delta))
+            context["command_records"] = [DocumentRef(ref=str(path / "commands.json"),
+                sha256=sha256((path / "commands.json").read_bytes()).hexdigest()).model_dump(mode="json")
+                for path in sorted(set(self.directory.glob("operation-*")) - command_directories)]
+            record = dict(number=number, workspace_id=self.workspace.workspace_id,
+                input_checkpoint=input_checkpoint, input_commits=previous, output_commits=current,
+                input_trees=input_trees, trees=trees, input_parents=input_parents, parents=parents,
+                patches=patches, context=context, directory=str(directory))
+            record_ref = write_json(directory / "checkpoint.json", record, record_root=self.directory)
+            self.heads = current
+            self.records.append(record)
+            self.ensure_current(access)
+            self._save_current()
+        except Exception as exc:
+            write_json(directory / "partial.json", dict(input_commits=previous, input_checkpoint=input_checkpoint,
+                output_commits=current, context=context, error=str(exc)), record_root=self.directory)
+            raise
+        return GitOperationResult(request_index=request_index, request=request,
+            status="completed" if error is None else "failed", error=error,
+            input_commit_sha=previous.get(repo_id), output_commit_sha=current.get(repo_id),
+            input_tree_sha=input_trees.get(repo_id), output_tree_sha=trees.get(repo_id),
+            parent_commit_shas=parents.get(repo_id, []), record_ref=record_ref)
 
     def restore(self, access: WorkspaceAccess, number: int) -> dict[str, str]:
         """Explicit local reset to a retained checkpoint; never reset on failure.

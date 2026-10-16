@@ -523,6 +523,112 @@
       "title": "EvidenceRef",
       "type": "object"
     },
+    "GitCommitRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "before_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
+        },
+        "operation": {
+          "const": "commit",
+          "title": "Operation",
+          "type": "string"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "本地 commit 的说明；null 时由 stage 生成。",
+          "title": "Message"
+        }
+      },
+      "required": [
+        "before_state_ref",
+        "operation"
+      ],
+      "title": "GitCommitRequest",
+      "type": "object"
+    },
+    "GitMergeRequest": {
+      "additionalProperties": false,
+      "description": "Merge historical sources into the selected repo's execution-time HEAD.\n\nStage first checkpoints the ended attempt automatically. If earlier requests\nmove HEAD, their actual result is the target of this merge. The agent does\nnot supply a current-state reference or request another commit for merging.",
+      "properties": {
+        "operation": {
+          "const": "merge",
+          "title": "Operation",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "执行 merge 的 repo；目标固定为该请求执行时的当前 HEAD。stage 已自动保存 attempt checkpoint；若前序请求改变 HEAD，则使用前序操作后的 HEAD。agent 不填写当前状态 ref，也不必额外提交 commit request。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "source_state_refs": {
+          "description": "要合入当前 HEAD 的一个或多个已保存历史 Git 身份；只列历史来源，不列尚未生成的本轮终态。不要求最新、相邻、不同 tree 或出现在内联 history 中。",
+          "items": {
+            "$ref": "#/$defs/RepositoryStateRef"
+          },
+          "minItems": 1,
+          "title": "Source State Refs",
+          "type": "array"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "本地 merge commit 的说明；null 时由 stage 生成。",
+          "title": "Message"
+        }
+      },
+      "required": [
+        "operation",
+        "repo_id",
+        "source_state_refs"
+      ],
+      "title": "GitMergeRequest",
+      "type": "object"
+    },
+    "GitResetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "before_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
+        },
+        "operation": {
+          "const": "reset",
+          "title": "Operation",
+          "type": "string"
+        },
+        "target_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "请求恢复的已保存 Git 身份；stage 先保存本轮真实终态，再执行 reset。Git 操作不声明恢复未收录文件或整个环境。"
+        }
+      },
+      "required": [
+        "before_state_ref",
+        "operation",
+        "target_state_ref"
+      ],
+      "title": "GitResetRequest",
+      "type": "object"
+    },
     "MilestoneExecutionResult": {
       "additionalProperties": false,
       "description": "一次尝试、一次证据复用或一项明确的未执行记录。\n\n同一 milestone 的重试追加记录。completed 表示本次工作正常结束，\n科学/产物验收另查 evaluation_ids；reused 保留原证据及当前绑定。",
@@ -1641,6 +1747,32 @@
         "$ref": "#/$defs/ReproductionChange"
       },
       "title": "Changes",
+      "type": "array"
+    },
+    "git_operation_requests": {
+      "description": "交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "commit": "#/$defs/GitCommitRequest",
+            "merge": "#/$defs/GitMergeRequest",
+            "reset": "#/$defs/GitResetRequest"
+          },
+          "propertyName": "operation"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/GitCommitRequest"
+          },
+          {
+            "$ref": "#/$defs/GitResetRequest"
+          },
+          {
+            "$ref": "#/$defs/GitMergeRequest"
+          }
+        ]
+      },
+      "title": "Git Operation Requests",
       "type": "array"
     },
     "issues": {

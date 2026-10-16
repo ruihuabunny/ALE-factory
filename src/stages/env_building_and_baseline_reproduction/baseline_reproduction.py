@@ -46,6 +46,7 @@ from src.config.baseline_options import (
 from src.config.config_loader import baseline_runtime_snapshot, resolve_baseline_runtime
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
+from src.contracts.models.env_building_and_baseline_reproduction.git_operations import GitMergeRequest, GitOperationResult, GitResetRequest
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import BaselineExecutionStatus, ReproductionRecordRef
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import (
@@ -229,6 +230,7 @@ class _BaselineRun:
         self.stop_reason = "Stage has not started."
         self.status: BaselineExecutionStatus = "blocked"
         self.last_router_error: DocumentRef | None = None
+        self.git_operation_results_ref: DocumentRef | None = None
         self.finalisation: BaselineFinalisationRun | None = None
 
     def read(self, reference: DocumentRef) -> bytes:
@@ -626,10 +628,17 @@ class _BaselineRun:
             raise ValueError("runtime_context cannot override actual stage workspace access.")
         extra["stage_workspace_access"] = facts
         extra["git_checkpoints"] = dict(input_commits={} if self.checkpoints is None else dict(self.checkpoints.heads),
-            policy="Stage records each call and owns local checkpoint commits and restore on the existing branches. "
-                "It checks parent commits and forward/reverse patches for recorded Git content. Empty patches are valid; "
+            operation_results_ref=json_value(self.git_operation_results_ref),
+            policy="Stage records each call and executes accepted Git operation requests on the existing branches. "
+                "It records actual parents and checks forward/reverse patches for recorded Git content. Empty patches are valid; "
                 "ignored/untracked classifications and extra/environment manifests need not remain equal. "
-                "Do not commit, reset, switch branches, or push. Historical references use retained versions. "
+                "Workers may preview merge conflicts without moving HEAD or the live index, and repair before requesting. "
+                "When ready to request commit/reset/merge, end the attempt and return the complete JSON with "
+                "git_operation_requests. Do not perform these operations, switch branches, or push yourself. "
+                "Stage automatically checkpoints the ended attempt before requests. Merge specifies repo_id and "
+                "historical source_state_refs only, into HEAD at that request's execution (after earlier requests). "
+                "No current-state ref or additional commit request is needed for merge. "
+                "Stage returns actual receipts; historical references alone do not request a merge. "
                 "Unrecorded files and environments are outside Git restore guarantees.")
         extra["material_copies"] = [dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
                                    for (ref, digest), stored in sorted(self.copies.items())]
@@ -951,11 +960,130 @@ class _BaselineRun:
                 environment=row.environment, source_state_refs=[] if row.output_state_ref is None else [row.output_state_ref],
                 preparation_log_ref=None, pending_checks=row.capture_gaps) for row in rows])
         self.update_progress(decision, candidate if accepted else None)
+        if accepted and capture_ok and call.status == "completed" and candidate is not None and candidate.git_operation_requests:
+            self.execute_git_requests(candidate, write_repo_ids=selected)
         if not capture_ok:
             self.status, self.stop_reason = "blocked", "Actual workspace state requires reconciliation; no further worker is dispatched."
         elif call.status == "cancelled":
             self.control.cancel()
             self.status, self.stop_reason = "cancelled", "Worker was cancelled."
+
+    def execute_git_requests(self, candidate: BaselineReproductionAttemptResult, *,
+                             write_repo_ids: Sequence[str]) -> None:
+        """Prepare the next resume after the completed attempt has been retained.
+
+        Requests execute in order. A failure stops the remaining requests, while
+        successful earlier operations remain recorded. Never rewrite the ended
+        attempt or claim that a Git restore also restored its environment.
+        """
+        assert self.resume is not None and self.session is not None and self.workspace is not None
+        prior = self.resume
+        results: list[GitOperationResult] = []
+        receipt_refs: list[DocumentRef] = []
+        started_indices: list[int] = []
+        state = prior.state_ref
+        environments = {row.repository.repo_id: row.environment for row in prior.repository_resumes}
+        pending: list[str] = []
+        fatal: BaseException | None = None
+        try:
+            with workspace_exclusive(self.session, timeout_s=self.lock_timeout(terminal=True)) as access:
+                if self.checkpoints is None:
+                    raise ValueError("Git operation requests require the stage checkpoint store.")
+                if self.sandbox is not None:
+                    self.sandbox.ensure_quiescent()
+                for index, request in enumerate(candidate.git_operation_requests):
+                    self.control.raise_if_cancelled()
+                    remaining = self.deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError("Stage allocation expired before the next Git operation.")
+                    timeout = self.checkpoints.timeout_s
+                    self.checkpoints.timeout_s = min(timeout, remaining)
+                    try:
+                        started_indices.append(index)
+                        result = self.checkpoints.execute_request(access, request,
+                            request_index=index, read_document=self.read, write_repo_ids=write_repo_ids,
+                            deadline=self.deadline)
+                    finally:
+                        self.checkpoints.timeout_s = timeout
+                    results.append(result)
+                    receipt_refs.append(self.event("git-operation-result", result))
+                    if result.status == "failed":
+                        pending.append(f"Git request {index} failed: {result.error}; inspect the operation receipt.")
+                        break
+                remaining = self.deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Stage allocation expired before post-operation state observation.")
+                timeout = self.checkpoints.timeout_s
+                self.checkpoints.timeout_s = min(timeout, remaining)
+                try:
+                    self.checkpoints.ensure_current(access)
+                finally:
+                    self.checkpoints.timeout_s = timeout
+                for row in prior.repository_resumes:
+                    repo_id = row.repository.repo_id
+                    if any(result.request.repo_id == repo_id for result in results):
+                        try:
+                            environments[repo_id] = self.observe_environment(row.repository, row.environment, access)
+                        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                            environments[repo_id] = None
+                            pending.append(f"{repo_id}: environment observation after Git operation failed: {exc}")
+                self.boundary_environments.update(environments)
+                state = self.capture(access, environments, prior.state_ref)
+        except Exception as exc:
+            # In particular, failed rollback or failed capture must not leave an
+            # old checkpoint advertised as the current next-attempt state.
+            fatal, state = exc, None
+            pending.append(f"Git preparation could not establish the current state: {exc}")
+            self.status = "cancelled" if isinstance(exc, CodexRunCancelled) else "blocked"
+            self.stop_reason = "Git preparation needs reconciliation; no further worker is dispatched."
+        changed = any(result.input_tree_sha != result.output_tree_sha for result in results)
+        if changed:
+            pending.append("Git operations changed recorded content; recheck affected results and environment applicability.")
+        if changed or pending:
+            self.target_reached = False
+        unexecuted = list(range(len(started_indices), len(candidate.git_operation_requests)))
+        log = self.event("git-operation-batch", dict(attempt_id=candidate.attempt_id,
+            attempt_result_ref=self.records[-1].result_ref, input_state_ref=prior.state_ref,
+            output_state_ref=state, requests=candidate.git_operation_requests, results=results,
+            result_refs=receipt_refs, unexecuted_request_indices=unexecuted,
+            unconfirmed_request_index=(started_indices[-1] if len(started_indices) > len(results) else None),
+            error=None if fatal is None else _diagnostic(fatal)))
+        self.git_operation_results_ref = log
+        sources: dict[tuple[str, str], WorkspaceStateRef] = {}
+        if prior.state_ref is not None:
+            sources[(prior.state_ref.workspace_id, prior.state_ref.state_id)] = prior.state_ref
+        repo_sources: dict[str, list[RepositoryStateRef]] = {}
+        for row in prior.repository_resumes:
+            repo_sources[row.repository.repo_id] = [] if row.state_ref is None else [row.state_ref]
+        for result in results:
+            if result.status != "completed":
+                continue
+            request = result.request
+            if isinstance(request, GitMergeRequest):
+                refs = list(request.source_state_refs)
+            else:
+                refs = [request.before_state_ref]
+                if isinstance(request, GitResetRequest):
+                    refs.append(request.target_state_ref)
+            repo_sources.setdefault(request.repo_id, []).extend(refs)
+        rows = []
+        for row in prior.repository_resumes:
+            repo_id = row.repository.repo_id
+            selected: dict[tuple[str, str], RepositoryStateRef] = {}
+            for ref in repo_sources[repo_id]:
+                whole = ref.workspace_state_ref
+                if ref.repo_id != repo_id or whole.workspace_id != self.workspace.workspace_id:
+                    continue
+                key = (whole.workspace_id, whole.state_id)
+                canonical = sources.setdefault(key, whole)
+                selected.setdefault(key, RepositoryStateRef(workspace_state_ref=canonical, repo_id=repo_id))
+            rows.append(row.model_copy(update=dict(
+                state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo_id),
+                environment=environments[repo_id], source_state_refs=list(selected.values()),
+                preparation_log_ref=log, pending_checks=list(dict.fromkeys([*row.pending_checks, *pending])))))
+        self.resume = prior.model_copy(update=dict(state_ref=state, source_state_refs=list(sources.values()),
+            preparation_log_ref=log, pending_checks=list(dict.fromkeys([*prior.pending_checks, *pending])),
+            repository_resumes=rows))
 
     def update_progress(self, decision: BaselineReproductionRoutingDecision,
                         candidate: BaselineReproductionAttemptResult | None) -> None:

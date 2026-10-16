@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
 from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
 from ...models.env_building_and_baseline_reproduction.reproduction_common import CriterionEvaluationResult
 from ...models.reproducibility_analysis.acceptance import AcceptanceCriterion
@@ -54,7 +55,10 @@ def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader) 
     seen: set[tuple[str, str]] = set()
 
     def walk(item: Any) -> None:
-        if isinstance(item, RepositoryStateRef):
+        if isinstance(item, GitOperationRequestBase):
+            from .git_operations import validate_git_operation_request
+            validate_git_operation_request(item, read_document=read_document)
+        elif isinstance(item, RepositoryStateRef):
             walk(item.workspace_state_ref)
         elif isinstance(item, WorkspaceStateRef):
             key = (item.manifest_ref, item.manifest_sha256)

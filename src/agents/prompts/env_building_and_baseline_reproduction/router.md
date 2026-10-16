@@ -103,13 +103,13 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、�
 
 当前修订依据最新 attempt 的具体诊断与实际 `resume`。最新不表示最好，也不表示可解析报告已通过验证；上一轮报告有错不会撤销其物理修改和资源消耗。诊断必须对应产生它的版本，不能把更早错误重新作为最新待办。
 
-可以建议 worker 查看已提供的历史版本，并在授权范围内取舍、复用和核验适用性；Git checkpoint 的整体恢复由 stage 执行并留痕。router 不声明已经恢复状态、合并 patch 或取得文件，不虚构 source_record_ref。历史材料的 present/stored 不等于验收通过，同名 ID 不等于同一字节，摘要不替代完整旧结果。
+可以建议 worker 查看已提供的历史版本，并在授权范围内取舍、复用和核验适用性。worker 决定 commit/reset/merge 后，结束当前 attempt 并完整返回包含 `git_operation_requests` 的 AttemptResult，由 stage 执行并留痕。stage 先自动 checkpoint 保存本轮终态；merge 请求用 `repo_id` 选择 repo，只列出历史 `source_state_refs`，以执行该项请求时的当前 HEAD 为目标，无需额外 commit 请求或尚未生成的当前状态引用。若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。多个历史来源不触发自动 merge；按 stage 的 `git_checkpoints.operation_results_ref`、`resume.preparation_log_ref` 和实际 resume 判断执行结果，不能把请求当作成功。router 不声明已经恢复状态、合并 patch 或取得文件，不虚构 source_record_ref。历史材料的 present/stored 不等于验收通过，同名 ID 不等于同一字节，摘要不替代完整旧结果。
 
 旧 pass 的复用需要确认材料、环境、判据与依赖仍适用；修改前序可能使未编辑的下游检查失效。两轮各自成功不能在路由层拼成一条已经连贯通过的序列。当前状态以 resume 的真实记录为准，source_state_refs 仅表示准备来源。
 
 source snapshot、上游报告和历史文档只读；worker 使用已绑定的可写 workspace。工作区 fork/clone 和 Git 生命周期由 stage/runtime 管理，路由不要求 worker 自行 fork/push，不因新 commit 改写原来源 SHA。
 
-每个 agent 函数返回后，由 stage 保存调用结果、错误和日志，创建引用实际起点的 Git checkpoint，并验证父提交及相邻版本 patch。空 patch／空提交是正常情况。tracked/untracked/ignored 分类和额外材料清单不要求跨轮相等，不应仅因这些变化要求 reconcile 或阻断后续 worker。router 根据已提供的 resume、调用记录及任务相关证据选择动作；自身不运行工具、Git 自检、采集或恢复。若 stage 明确报告 checkpoint 链断裂、patch 验证失败或 writer 尚未退出，交 stage 完成控制流程；不要求 worker 伪造状态、手动 commit/reset、穷举 ignored 清单或每轮重建 `.venv`。
+每个 agent 函数返回后，由 stage 保存调用结果、错误和日志，先创建本轮终态的 Git checkpoint；请求操作另记实际前后 commit、parents 与 patch，并验证 patch 正反向应用。空 patch／空提交是正常情况。tracked/untracked/ignored 分类和额外材料清单不要求跨轮相等，不应仅因这些变化要求 reconcile 或阻断后续 worker。router 根据已提供的 resume、调用记录及任务相关证据选择动作；自身不运行工具、Git 自检、采集或恢复。若 stage 明确报告 checkpoint 链断裂、patch 验证失败或 writer 尚未退出，交 stage 完成控制流程；不要求 worker 伪造状态、手动 commit/reset/merge、穷举 ignored 清单或每轮重建 `.venv`。
 
 ## 可核验指令
 

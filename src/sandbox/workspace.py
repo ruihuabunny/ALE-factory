@@ -606,7 +606,7 @@ class GitCheckpointCommand:
     index_path: GitOutputPath | None = None
 
     def __post_init__(self) -> None:
-        if not self.arguments or self.arguments[0] not in {"add", "commit", "reset", "update-ref", "read-tree", "write-tree", "apply"}:
+        if not self.arguments or self.arguments[0] not in {"add", "commit", "reset", "merge", "update-ref", "read-tree", "write-tree", "apply"}:
             raise WorkspaceSafetyError("Unsupported Git checkpoint command.")
         if any(not isinstance(arg, str) or "\0" in arg for arg in self.arguments):
             raise ValueError("Invalid Git checkpoint argument.")
@@ -810,6 +810,23 @@ def git_collection(
                     overrides.extend(("-c", key + "." + suffix + "=" + value))
         except (UnicodeError, ValueError) as exc:
             raise WorkspaceSafetyError("Cannot safely disable Git filters.") from exc
+        merge_config = observe([*prefix, "config", "--includes", "--name-only", "--null", "--get-regexp",
+                                r"^(merge\..*\.driver|branch\..*\.mergeoptions)$"])
+        setup.append(merge_config)
+        if merge_config.command.returncode not in (0, 1):
+            raise WorkspaceSafetyError("Cannot inspect Git merge configuration; see retained runner logs.")
+        try:
+            keys = merge_config.stdout.decode("utf-8", "strict").split("\0")
+            if merge_config.stdout and keys[-1] != "":
+                raise ValueError("Missing merge-configuration NUL terminator.")
+            for key in sorted({key for key in keys if key}):
+                if "=" in key or any(ord(c) < 32 for c in key):
+                    raise ValueError("Unrepresentable merge configuration key.")
+                value = "false" if key.startswith("merge.") else ""
+                overrides.extend(("-c", key + "=" + value))
+        except (UnicodeError, ValueError) as exc:
+            raise WorkspaceSafetyError("Cannot safely disable external Git merge configuration.") from exc
+        overrides.extend(("-c", "merge.autoStash=false", "-c", "rerere.enabled=false"))
         def run(request: GitCollectionCommand | GitCheckpointCommand) -> GitCommandEvidence:
             if isinstance(request, GitCheckpointCommand) and not writable:
                 raise WorkspaceSafetyError("Checkpoint writes require an explicit writable grant.")

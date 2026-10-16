@@ -169,7 +169,7 @@ def _git(
     # A diff/status may run a configured clean/process filter while hashing the
     # worktree. Disable these programs, not just external diff and textconv.
     overrides: list[str] = []
-    if arguments[0] in {"diff", "status", "add", "commit", "reset"}:
+    if arguments[0] in {"diff", "status", "add", "commit", "reset", "merge"}:
         filters = _git(repo, ["config", "--name-only", "--null", "--get-regexp",
                              r"^filter\..*\.(clean|smudge|process|required)$"],
                        state_dir=state_dir, deadline=deadline, records=records, allowed=(0, 1))
@@ -180,6 +180,22 @@ def _git(
         for prefix in sorted(prefixes):
             for suffix, value in (("clean", ""), ("smudge", ""), ("process", ""), ("required", "false")):
                 overrides.extend(["-c", f"{prefix}.{suffix}={value}"])
+    if arguments[0] == "merge":
+        configuration = _git(repo, ["config", "--includes", "--name-only", "--null", "--get-regexp",
+                                   r"^(merge\..*\.driver|branch\..*\.mergeoptions)$"],
+                             state_dir=state_dir, deadline=deadline, records=records, allowed=(0, 1))
+        try:
+            keys = configuration.stdout.decode("utf-8", "strict").split("\0")
+            if configuration.stdout and keys[-1] != "":
+                raise ValueError("Missing merge-configuration NUL terminator.")
+            for key in sorted({key for key in keys if key}):
+                if "=" in key or any(ord(c) < 32 for c in key):
+                    raise ValueError("Unrepresentable merge configuration key.")
+                value = "false" if key.startswith("merge.") else ""
+                overrides.extend(["-c", key + "=" + value])
+        except (UnicodeError, ValueError) as exc:
+            raise _ObservationError("Cannot safely disable external Git merge configuration.") from exc
+        overrides.extend(["-c", "merge.autoStash=false", "-c", "rerere.enabled=false"])
     budget = _remaining(deadline)
     env = os.environ.copy()
     for key in tuple(env):

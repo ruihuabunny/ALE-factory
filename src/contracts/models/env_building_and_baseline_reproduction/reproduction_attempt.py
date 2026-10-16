@@ -39,6 +39,7 @@ from pydantic import Field
 from ..quality_suitability_triage.common import ContractModel, EvidenceRef, NonEmptyStr
 from ..reproducibility_analysis.common import DocumentRef
 from ..workspace import WorkspaceRef, WorkspaceStateRef
+from .git_operations import GitOperationRequest
 from .reproduction_repository import RepositoryExecutionState
 from .reproduction_common import (
     BaselineExecutionStatus,
@@ -121,6 +122,10 @@ class BaselineReproductionAttemptResult(ContractModel):
     sequences: list[SequenceAttemptResult] = Field(description="实际报告的序列进展，可为部分结果或包含已引用的历史摘要；不要求与本轮选择集合相等。")
     checkers: list[ReproductionCheckerResult]
     changes: list[ReproductionChange]
+    git_operation_requests: list[GitOperationRequest] = Field(
+        default_factory=list,
+        description="交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
+    )
     issues: list[ReproductionAttemptIssue]
     plan_progress: ReproductionAttemptAssessment | None = Field(description="若本轮评估原完整计划，遵守原 all/any 条件；未评估时 null。")
     summary: NonEmptyStr
