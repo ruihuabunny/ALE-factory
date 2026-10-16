@@ -540,7 +540,7 @@ def build_workflow_env(
 
     repositories and sequence_repository_bindings are the caller's COMPLETE
     frozen selection, including repos whose workspace creation failed. Requests
-    may cover a subset; absent repos remain required and therefore unknown.
+    may cover a subset of repos and sequences; absent readiness remains unknown.
     Each prepared envelope binds the fixed context and its own repo scope.
     All requests share one session; exclusive access spans the sequential state
     chain. Children borrow that checked handle instead of reacquiring locks.
@@ -601,11 +601,9 @@ def build_workflow_env(
     for item in requests:
         scope = item.prepared.inspection_scope
         key = _repo_key(scope)
-        assigned = {binding.sequence_id for binding in selection.sequence_repository_bindings
-                    if binding.sequence_id is not None and key in {_repo_key(repo) for repo in binding.repositories}}
         if (key not in catalog or key in seen_repos or scope.workflow != selection.workflow
-                or set(scope.sequence_ids) != assigned):
-            raise ValueError("Repo request differs from the complete workflow selection or assigned sequence scopes.")
+                or not set(scope.sequence_ids) <= set(selection.sequence_ids)):
+            raise ValueError("Repo request has an unknown/duplicate repo, workflow mismatch or unknown sequence reference.")
         seen_repos.add(key)
         workspace = item.created.workspace
         validate_environment_workspace(scope, workspace)
@@ -705,7 +703,13 @@ def build_workflow_env(
 
             records = [RepositoryInspectionRecord(inspection_ref=run.inspection_ref, result=run.inspection_result)
                        for run in runs if run.inspection_result is not None and run.inspection_ref is not None]
-            complete = len(records) == len(selection.repositories) and all(row.result.inspection_status == "complete" for row in records)
+            complete = len(records) == len(selection.repositories) and all(
+                row.result.inspection_status == "complete"
+                and {binding.sequence_id for binding in selection.sequence_repository_bindings
+                     if binding.sequence_id is not None
+                     and any(repo.repo_id == row.result.scope.repo_id for repo in binding.repositories)}
+                    <= set(row.result.scope.sequence_ids)
+                for row in records)
             inspection = selection.model_copy(update=dict(inspections=records,
                 inspection_status="complete" if complete else "partial" if any(row.result.inspection_status != "blocked" for row in records) else "blocked",
                 summary=f"Recorded {len(records)}/{len(selection.repositories)} required repo inspections; preserve missing/blocked coverage."))
@@ -733,7 +737,8 @@ def build_workflow_env(
             for binding in selection.sequence_repository_bindings:
                 available = [by_repo[_repo_key(repo)] for repo in binding.repositories if _repo_key(repo) in by_repo]
                 missing = [repo for repo in binding.repositories if _repo_key(repo) not in by_repo]
-                statuses = [next(item.status for item in unit.readiness if item.sequence_id == binding.sequence_id) for unit in available]
+                statuses = [next((item.status for item in unit.readiness
+                                  if item.sequence_id == binding.sequence_id), "unknown") for unit in available]
                 state = "not_ready" if "not_ready" in statuses else "unknown" if missing or "unknown" in statuses else "ready"
                 readiness.append(WorkflowEnvReadinessAssessment(sequence_id=binding.sequence_id, status=state,
                     repository_build_ids=[unit.build_id for unit in available], missing_repositories=missing,

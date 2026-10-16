@@ -173,6 +173,38 @@ class EnvironmentIdentityTests(unittest.TestCase):
         saved = json.loads((run.run_dir / "repo-0001" / "build_input.json").read_text())
         self.assertEqual(saved["runtime_context"]["environment_id"], "ws:environment:a")
 
+    def test_partial_sequence_scope_reaches_agents_aggregation_and_handoff(self):
+        for row in self.f.inspection["inspections"]:
+            row["result"]["inspection_status"] = "complete"
+        self.f.inspection["inspections"][0]["result"]["scope"]["sequence_ids"] = ["s"]
+        unit = self.f.build["builds"][0]["result"]
+        unit["scope"]["sequence_ids"] = ["s"]
+        unit["readiness"] = [row for row in unit["readiness"] if row["sequence_id"] == "s"]
+        request = self.requests[0]
+        scope = request.prepared.inspection_scope.model_copy(update={"sequence_ids": ["s"]})
+        requests = [replace(request, prepared=replace(request.prepared, inspection_scope=scope)), self.requests[1]]
+        run = self.run_workflow("partial-sequences", requests)
+        self.assertEqual(run.failures, ())
+        self.assertEqual([row.status for row in run.repository_runs], ["completed", "completed"])
+        self.assertEqual(run.inspection_result.inspection_status, "partial")
+        self.assertEqual({row.sequence_id: row.status for row in run.env_build_result.readiness},
+                         {"s": "not_ready", "t": "unknown"})
+        self.assertEqual(run.env_build_result.builds[0].result.scope.sequence_ids, ["s"])
+        handoff = connect_baseline_environment(self.prepared,
+            context_ref=DocumentRef.model_validate(self.f.fixed["context_ref"]),
+            env_build_result=run.env_build_result, env_build_ref=run.env_build_ref, read_document=self.read)
+        self.assertEqual([row.status for row in handoff.env_build_result.readiness], ["not_ready", "unknown"])
+
+    def test_unknown_sequence_reference_is_rejected_before_dispatch(self):
+        request = self.requests[0]
+        scope = request.prepared.inspection_scope.model_copy(update={"sequence_ids": ["missing"]})
+        requests = [replace(request, prepared=replace(request.prepared, inspection_scope=scope))]
+        with self.assertRaisesRegex(ValueError, "unknown sequence reference"):
+            self.run_workflow("unknown-sequence", requests)
+        stage.agents.inspect_environment.assert_not_called()
+        stage.agents.build_environment.assert_not_called()
+        self.assertFalse((self.f.root / "unknown-sequence").exists())
+
     def test_new_build_attempts_keep_environment_identity(self):
         self.run_workflow("first")
         requests = [replace(item, build_id=item.build_id + "-retry", build_input_id=item.build_input_id + "-retry",

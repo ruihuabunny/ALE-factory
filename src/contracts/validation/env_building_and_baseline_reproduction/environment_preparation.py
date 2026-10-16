@@ -23,15 +23,14 @@ from .repository_reproduction import context_catalog
 def validate_environment_scope(scope: EnvInspectionScope, context: ReproductionContext,
                                fixed: Mapping[str, Any]) -> None:
     validate_context(context)
-    catalog, bindings = context_catalog(context)
+    catalog, _ = context_catalog(context)
     require(scope.workflow == context.workflow, "inspection_scope.workflow", "differs from the fixed workflow")
     require(scope.repo_id in catalog and repository_data(scope) == repository_data(catalog[scope.repo_id]),
             "inspection_scope", "differs from the explicit fixed repo catalog entry")
-    selected = unique_ids(list(fixed["sequence_ids"]), "fixed.sequence_ids")
+    # Scope IDs are references to retained context records, not a coverage gate.
     unique_ids(scope.sequence_ids, "inspection_scope.sequence_ids")
-    require(scope.sequence_ids == selected, "inspection_scope.sequence_ids", "differs from fixed repo selection")
-    expected = {seq for seq, repos in bindings.items() if scope.repo_id in repos}
-    require(set(selected) == expected, "inspection_scope.sequence_ids", "must cover this repo's assigned context sequences")
+    require(set(scope.sequence_ids) <= {seq.sequence_id for seq in context.sequences},
+            "inspection_scope.sequence_ids", "unknown context sequence reference")
     if "source_report_ref" in fixed:
         require(fixed["source_report_ref"] == context.source.report_ref.model_dump(mode="json"),
                 "source_report_ref", "differs from the fixed context")

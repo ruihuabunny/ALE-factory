@@ -16,6 +16,7 @@ from ...models.env_building_and_baseline_reproduction.env_build import (
 from ...models.env_building_and_baseline_reproduction.env_inspection import (
     EnvRepositoryRef, WorkflowEnvInspectionResult,
 )
+from .common import unique_ids
 from .result_semantics import (
     require, unique, validate_build_context, validate_build_result,
     validate_inspection_result,
@@ -90,15 +91,15 @@ def _selection(result: Any) -> tuple[dict, dict]:
     return validate_selection(result.workflow, result.repositories, result.sequence_ids, result.sequence_repository_bindings)
 
 
-def _check_scope(scope: Any, result: Any, bindings: dict) -> None:
+def _check_scope(scope: Any, result: Any) -> None:
     key = repository_key(scope)
     require(scope.workflow == result.workflow, "scope.workflow", "repo result belongs to another workflow definition")
     catalog = {repo.repo_id: repo for repo in result.repositories}
     require(key in catalog and repository_data(scope) == repository_data(catalog[key]),
             "scope", "source/path/paper binding differs from the fixed repo catalog")
-    expected = {sequence for sequence, repos in bindings.items() if sequence is not None and key in repos}
-    unique(scope.sequence_ids, "scope.sequence_ids")
-    require(set(scope.sequence_ids) == expected, "scope.sequence_ids", "repo result does not cover exactly its assigned target scopes")
+    unique_ids(scope.sequence_ids, "scope.sequence_ids")
+    require(set(scope.sequence_ids) <= set(result.sequence_ids),
+            "scope.sequence_ids", "unknown workflow sequence reference")
 
 
 def validate_workflow_inspection_result(result: WorkflowEnvInspectionResult) -> None:
@@ -109,9 +110,13 @@ def validate_workflow_inspection_result(result: WorkflowEnvInspectionResult) -> 
     unique([(record.inspection_ref.ref, record.inspection_ref.sha256) for record in result.inspections], "inspections.inspection_ref")
     require(set(keys) <= set(catalog), "inspections", "contains an unselected repo/version")
     for record in result.inspections:
-        _check_scope(record.result.scope, result, bindings)
+        _check_scope(record.result.scope, result)
         validate_inspection_result(record.result)
-    complete = set(keys) == set(catalog) and all(record.result.inspection_status == "complete" for record in result.inspections)
+    complete = set(keys) == set(catalog) and all(
+        record.result.inspection_status == "complete"
+        and {seq for seq, repos in bindings.items() if seq is not None and record.result.scope.repo_id in repos}
+            <= set(record.result.scope.sequence_ids)
+        for record in result.inspections)
     substantive = any(record.result.inspection_status != "blocked" for record in result.inspections)
     status = "complete" if complete else "partial" if substantive else "blocked"
     require(result.inspection_status == status, "inspection_status", "does not match the full fixed repo coverage")
@@ -138,7 +143,7 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
     unique([environment.environment_id for environment in environments], "builds.environment_id")
     resolved_environments = []
     for unit in units:
-        _check_scope(unit.scope, result, bindings)
+        _check_scope(unit.scope, result)
         validate_build_result(unit)
         if unit.environment is not None and unit.workspace is not None:
             env_path = _absolute_path(unit.environment.environment_ref)
@@ -169,7 +174,9 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
         build_ids = assessment.repository_build_ids
         unique(build_ids, "readiness.repository_build_ids")
         require(set(build_ids) == {by_repo[key].build_id for key in available}, "readiness.repository_build_ids", "must include every available required repo, including unknown/not_ready")
-        statuses = [next(item.status for item in by_repo[key].readiness if item.sequence_id == assessment.sequence_id)
+        # A retained repo build can cover only part of its assigned sequences.
+        statuses = [next((item.status for item in by_repo[key].readiness
+                          if item.sequence_id == assessment.sequence_id), "unknown")
                     for key in available]
         status = "not_ready" if "not_ready" in statuses else "unknown" if missing or "unknown" in statuses else "ready"
         if assessment.status == "ready":
