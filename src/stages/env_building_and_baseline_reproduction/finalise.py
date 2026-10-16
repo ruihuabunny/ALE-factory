@@ -160,10 +160,9 @@ def _load_finalisation_inputs(
             raise ValueError(f"Terminal facts change {key}.")
         request[key] = value
     request["instructions"] = [
-        "Use the complete index and frozen terminal facts. Return the existing final-result schema.",
-        "record_catalog.records contains entries with record and sources. Copy selected factual records exactly, including normalised IDs; use their exact sources in provenance.",
-        "Retain every issue_sources obligation and every verified change. Include sequence_sources in sequence provenance. Unverified attempts remain diagnostic sources, not new execution facts.",
-        "Only final assessments, issue dispositions and summary require judgment. Do not add experiments, restore files, change source observations or promote incompatible old passes.",
+        "Return the final-result schema using fixed stage bindings and saved evidence; do not run experiments or change the workspace.",
+        "Select, summarize or merge relevant records. Preserve original plan IDs and reused catalog IDs, consistent internal references, and readable nonempty sources for each reported record. Exhaustive copying and identical catalog source sets are not required.",
+        "State the assessed scope and material gaps. Preserve actual observations and stage end status; support pass/resolved with sufficient compatible evidence, not unverified claims or incompatible historical passes.",
     ]
     pointers: dict[str, str] = {}
     for reference in snapshot["starts"]:
