@@ -33,12 +33,13 @@ history_results 为空，resume 接续 EnvBuildResult 或 WorkflowEnvBuildResult
    任何实际准备操作记录在 preparation_log_ref，并计入预算。
    不能仅更换 state_ref 就声称恢复成功；必须核验 manifest 及实际材料。
    同一工作区不允许上一轮遗留写入进程与下一轮并发修改。
-6. 每轮每个 repo 只有一个实际 resume 状态。source_state_refs 保存准备来源，
+6. 每轮每个 repo 的 state_ref 记录一个交接状态。source_state_refs 可保存多个前序准备来源，
    不能把多轮各自通过的状态虚构为共同存在的工作区。缺失状态可以用
    null 如实交接，下一轮先定位/恢复并记录，不能据此采用旧通过结论。
    WorkspaceRef.parent_state_ref 始终表示创建血缘，不改成上一轮状态。
    repository_resumes 按需列出已上报 repo，根级 state_ref 表示它们共同所处
-   的整体 workspace 状态。各 repo 状态引用选取该整体状态中的对应条目；
+   的整体 workspace 状态。各 repo 可独立引用已有 checkpoint；attempt 输入也
+   可引用较早的非空记录，不要求等于本次 resume 的单一状态引用；
    不保留独立 repo workspace、anchor 投影或默认空数组兼容。
 7. artifact_bindings 用来源文档及 pointer 限定原 instance_id 的命名空间。
    两轮都叫 artifact_1 不代表同一文件；同一路径的新旧字节也不能混用。
@@ -198,7 +199,7 @@ class ReproductionResumeContext(ContractModel):
 
     workspace: WorkspaceRef | None = Field(description="当前 workflow 唯一共用的工作区；尚未绑定时 null，已知恢复/准备待办如实记录。")
     state_ref: WorkspaceStateRef | None = Field(description="本次交接前整个 workspace 的实际状态；各 repo 引用可独立指向已有的非空状态记录。整体状态缺失时 null，不能拿历史状态冒充当前状态。")
-    source_state_refs: list[WorkspaceStateRef] = Field(description="当前状态准备所采用的已记录来源；多个来源须有实际组合记录，不表示多个状态同时生效。")
+    source_state_refs: list[WorkspaceStateRef] = Field(description="当前状态准备采用的一个或多个前序 checkpoint；每个引用目标须存在且非空，不要求等于最新 resume 或最新 attempt 的输出。来源列表不表示已完成合并，实际操作由准备日志记录。")
     preparation_log_ref: DocumentRef | None = Field(description="轮间恢复、复制、合并、环境调整和核验的真实操作记录；没有单独准备操作时 null。")
     effective_spec_sources: list[ReproductionRecordRef] = Field(description="当前采用的新增／修订判据所对应的历史 CriterionEvaluationResult，通过其 effective_spec_ref 读取实际定义；沿用未改变的 context 规格无需列出。")
     pending_checks: list[NonEmptyStr] = Field(description="当前状态、材料或环境仍待确认的事项；存在状态引用不等于工作区已经完整验证。")

@@ -17,7 +17,7 @@ from ...models.env_building_and_baseline_reproduction.reproduction_common import
 from ...models.env_building_and_baseline_reproduction.reproduction_common import CriterionEvaluationResult
 from ...models.reproducibility_analysis.acceptance import AcceptanceCriterion
 from ...models.reproducibility_analysis.common import DocumentRef
-from ...models.workspace import RepositoryStateRef
+from ...models.workspace import RepositoryStateRef, WorkspaceStateRef
 from .common import DocumentReader, json_value, strict_json_loads
 
 
@@ -45,8 +45,8 @@ def require_nonempty_target(value: Any, label: str) -> None:
         raise ValueError(f"{label}: reference target is empty")
 
 
-def validate_repository_state_documents(value: Any, *, read_document: DocumentReader) -> None:
-    """Resolve declared repo state documents without comparing checkpoints.
+def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader) -> None:
+    """Resolve whole/repo checkpoints and every listed preparation source.
 
     This availability gate reads nonempty saved JSON, not the target's material
     dependencies. Existing workspace/manifest validators retain those duties.
@@ -55,12 +55,13 @@ def validate_repository_state_documents(value: Any, *, read_document: DocumentRe
 
     def walk(item: Any) -> None:
         if isinstance(item, RepositoryStateRef):
-            state = item.workspace_state_ref
-            key = (state.manifest_ref, state.manifest_sha256)
+            walk(item.workspace_state_ref)
+        elif isinstance(item, WorkspaceStateRef):
+            key = (item.manifest_ref, item.manifest_sha256)
             if key not in seen:
-                ref = DocumentRef(ref=state.manifest_ref, sha256=state.manifest_sha256)
+                ref = DocumentRef(ref=item.manifest_ref, sha256=item.manifest_sha256)
                 require_nonempty_target(strict_json_loads(read_nonempty_reference(ref, read_document)),
-                                        "repository_state_ref")
+                                        "checkpoint_ref")
                 seen.add(key)
         elif isinstance(item, BaseModel):
             for field in type(item).model_fields:
@@ -73,6 +74,10 @@ def validate_repository_state_documents(value: Any, *, read_document: DocumentRe
                 walk(child)
 
     walk(value)
+
+
+# Backward-compatible entry point for callers introduced with R05.
+validate_repository_state_documents = validate_checkpoint_documents
 
 
 def validate_record_reference(
@@ -122,4 +127,5 @@ def validate_criterion_spec_reference(
 
 
 __all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference",
-           "validate_criterion_spec_reference", "validate_repository_state_documents"]
+           "validate_criterion_spec_reference", "validate_checkpoint_documents",
+           "validate_repository_state_documents"]

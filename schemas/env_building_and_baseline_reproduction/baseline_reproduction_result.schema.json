@@ -768,7 +768,7 @@
               "type": "null"
             }
           ],
-          "description": "repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 沿用已有 checkpoint。"
+          "description": "repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 和该 repo 的 resume.state_ref 选择已有前序 checkpoint。多个准备来源由对应 resume.source_state_refs 记录。"
         },
         "output_state_ref": {
           "anyOf": [

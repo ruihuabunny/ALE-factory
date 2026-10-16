@@ -81,6 +81,10 @@ repo 行的状态引用须解析到所属 workspace/repo 的已有非空记录�
 外层 input/output/resume 的整体 checkpoint。整体产生新采集记录时，repo
 可以沿用旧 selector；仅修改 ignored items 时也不要求前后 Git 内容不同。
 stage 只为缺少输出引用的已上报行回填 checkpoint，已有 repo 引用保持原样。
+attempt 的根级及逐 repo 输入引用也可选取已有的较早 checkpoint，无需等于
+当前 resume 的引用。多个恢复/组合来源沿用根级和逐 repo 的 source_state_refs
+列表，读取时逐项检查存在且非空；不要求落在裁剪后的内联 history 中。
+来源引用与实际合并结果分开记录，stage 自己的调用起点观察继续保留。
 
 执行/评估/checker/产物增加显式 `repository_ids`，支持一次跨多个 repo；空数组
 只表示不涉及 repo 的共享/外部操作，既不是全部 repo，也不是未知归属。

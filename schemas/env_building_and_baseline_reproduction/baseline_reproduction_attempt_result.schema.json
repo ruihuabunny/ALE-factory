@@ -768,7 +768,7 @@
               "type": "null"
             }
           ],
-          "description": "repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 沿用已有 checkpoint。"
+          "description": "repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 和该 repo 的 resume.state_ref 选择已有前序 checkpoint。多个准备来源由对应 resume.source_state_refs 记录。"
         },
         "output_state_ref": {
           "anyOf": [
@@ -1552,7 +1552,7 @@
           "type": "null"
         }
       ],
-      "description": "本轮开始时整个 workspace 的实际状态；各 repo 输入引用可独立指向已有的非空状态记录。"
+      "description": "本轮采用的已保存输入 checkpoint；目标须存在且非空，可引用较早历史，不要求等于 resume.state_ref。多个准备来源由 resume.source_state_refs 及逐 repo source_state_refs 记录；各 repo 输入引用可独立选择。"
     },
     "output_state_ref": {
       "anyOf": [

@@ -213,6 +213,28 @@ class StageLoopTests(unittest.TestCase):
         self.stage_run.finish()
         self.final_result()
 
+    def test_worker_earlier_inputs_survive_capture_history_and_finalise(self):
+        def earlier_inputs(**kw):
+            value = self.candidate(kw)
+            value["input_state_ref"] = deepcopy(self.f.initial)
+            for row in value["repository_states"]:
+                row["input_state_ref"] = self.f.selector(row["repository"], self.f.initial)
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=earlier_inputs):
+            self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        for record, raw in zip(self.stage_run.records, self.raw):
+            result = BaselineReproductionAttemptResult.model_validate_json(self.stage_run.read(record.result_ref))
+            original = BaselineReproductionAttemptResult.model_validate_json(raw)
+            self.assertEqual(result.input_state_ref, original.input_state_ref)
+            self.assertEqual([row.input_state_ref for row in result.repository_states],
+                             [row.input_state_ref for row in original.repository_states])
+        self.assertNotEqual(self.stage_run.records[-1].input_state_ref, result.input_state_ref)
+        self.stage_run.finish()
+        self.final_result()
+
     def test_empty_worker_report_and_resume_keep_runtime_catalog_and_observed_environments(self):
         self.stage_run.resume.repository_resumes = []
         def empty(**kw):

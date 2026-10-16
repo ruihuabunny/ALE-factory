@@ -36,7 +36,7 @@ from ...models.reproducibility_analysis.common import (
 )
 from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
 from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
-from .workspace_semantics import (validate_workspace, validate_state_owner, validate_repo_state,
+from .workspace_semantics import (validate_workspace, validate_workspace_identity, validate_state_owner, validate_repo_state,
     validate_repository_catalog, repository_data, path_repository)
 
 
@@ -830,7 +830,7 @@ def validate_attempt_history(
     history: BaselineReproductionHistoryContext, *, sequence_ids: Sequence[str],
     reference_criteria_refs: Mapping[str, Sequence[str]],
 ) -> None:
-    """Bind a new attempt to this round's actual resume, not the latest old state."""
+    """Bind call identity while allowing independently referenced prior inputs."""
     validate_attempt_context(result, context, stage_input_id=history.stage_input_id,
         reproduction_id=history.reproduction_id, context_ref=history.context_ref,
         env_build_ref=history.env_build_ref, sequence_ids=sequence_ids,
@@ -840,13 +840,11 @@ def validate_attempt_history(
     records = [*history.history, *([] if history.latest is None else [history.latest])]
     require(all(result.attempt_id != record.attempt_id and result.input_id != record.input_id
                 for record in records), "attempt.identity", "reuses a retained attempt/input identity")
-    require(result.workspace == history.resume.workspace, "attempt.workspace", "differs from actual resume")
-    if history.resume.state_ref is not None or history.resume.workspace is None:
-        require(result.input_state_ref == history.resume.state_ref, "attempt.input_state_ref",
-                "differs from actual resume")
-    # A missing initial capture may be obtained during this call. Repairs can
-    # change output state/environment; a recorded resume can also restore an
-    # older state. None of those must equal latest.output_state_ref.
+    validate_workspace_identity(result.workspace, history.resume.workspace, "attempt.workspace")
+    # Input references may select earlier saved checkpoints. Preparation can
+    # use several resume.source_state_refs, including per-repo sources. The
+    # document gate resolves those references; no equality with resume's
+    # observed endpoint or membership in a trimmed history is required.
 
 
 def validate_history(

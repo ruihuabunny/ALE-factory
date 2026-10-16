@@ -202,8 +202,7 @@ class BaselineJointValidationTests(unittest.TestCase):
         self.output_check()(model("baseline_reproduction_attempt_result", current))
         current["input_state_ref"] = old
         current["repository_states"][0]["input_state_ref"] = self.fixture.selector(self.fixture.repos[0], old)
-        with self.assertRaisesRegex(ValueError, "actual resume"):
-            self.output_check()(model("baseline_reproduction_attempt_result", current))
+        self.output_check()(model("baseline_reproduction_attempt_result", current))
 
     def test_output_callback_freezes_history(self):
         check = self.output_check()

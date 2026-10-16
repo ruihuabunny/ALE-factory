@@ -26,7 +26,7 @@ class RepositoryExecutionState(ContractModel):
     """
 
     repository: EnvRepositoryRef
-    input_state_ref: RepositoryStateRef | None = Field(description="repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 沿用已有 checkpoint。")
+    input_state_ref: RepositoryStateRef | None = Field(description="repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 和该 repo 的 resume.state_ref 选择已有前序 checkpoint。多个准备来源由对应 resume.source_state_refs 记录。")
     output_state_ref: RepositoryStateRef | None = Field(description="repo 输出状态引用；目标记录须存在且非空，可沿用已有 checkpoint，不要求与根级 output_state_ref 相同。")
     environment: BuiltEnvironment | None = Field(description="当前 repo 的独立环境；workspace_id 和 repo_id 匹配外层 workspace 及本条登记。")
     capture_gaps: list[NonEmptyStr] = Field(description="该 repo 未准备或未取得状态/环境的实际缺口，不借用其他 repo 的成功。")
@@ -38,7 +38,7 @@ class RepositoryResumeState(ContractModel):
     repository: EnvRepositoryRef
     state_ref: RepositoryStateRef | None = Field(description="该 repo 的状态引用；目标记录须存在且非空，可沿用已有 checkpoint，不要求与外层 resume.state_ref 相同；未取得时 null 并保留待办。")
     environment: BuiltEnvironment | None = Field(description="该 repo 当前实际环境；不能从 workspace 或另一 repo 推断 ready。")
-    source_state_refs: list[RepositoryStateRef] = Field(description="实际准备当前 repo 时采用的历史 repo 状态，可来自登记派生来源；不表示多份历史同时生效。")
+    source_state_refs: list[RepositoryStateRef] = Field(description="实际准备当前 repo 时采用的一个或多个前序 checkpoint；逐项引用存在且非空的记录，可来自登记派生来源。来源列表不表示已完成合并，实际操作由准备日志记录。")
     preparation_log_ref: DocumentRef | None
     pending_checks: list[NonEmptyStr]
 

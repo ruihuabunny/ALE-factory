@@ -19,7 +19,7 @@ from .repo_environment_semantics import validate_repository_environment
 from .workspace_semantics import (
     repository_key, repository_data, source_key, validate_repository_catalog,
     validate_selection, match_catalog, validate_workspace, validate_state_owner,
-    validate_repo_state, path_repository, absolute_path, path_key, require,
+    validate_repo_state, validate_workspace_identity, path_repository, absolute_path, path_key, require,
 )
 
 EnvironmentBuild = EnvBuildResult | WorkflowEnvBuildResult
@@ -237,7 +237,7 @@ def validate_repository_history(history: BaselineReproductionHistoryContext, bui
     by_key = validate_resume_shape(history, context)
     resume = history.resume
     if build.workspace is not None:
-        require(resume.workspace == build.workspace, "resume.workspace", "an execution instance must keep its workflow workspace")
+        validate_workspace_identity(resume.workspace, build.workspace, "resume.workspace")
     records = [*history.history, *([] if history.latest is None else [history.latest])]
     validate_attempt_repository_records(records, build, context, workspace=resume.workspace)
     _, units, _ = environment_catalog(build)
@@ -260,8 +260,7 @@ def validate_repository_history(history: BaselineReproductionHistoryContext, bui
     for record in records:
         if record.contract_status == "valid" and record.attempt_id in inline:
             result = inline[record.attempt_id]
-            require(result.workspace == resume.workspace, "history.workspace",
-                    "accepted result belongs to another workspace")
+            validate_workspace_identity(result.workspace, resume.workspace, "history.workspace")
             validate_reproduction_repositories(result, build, context,
                 sequence_ids=[item.sequence_id for item in result.sequences], attempt_records=records)
 
@@ -276,16 +275,14 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
     active = set().union(*(bindings[seq] for seq in sequence_ids))
     report_repos = set().union(*bindings.values()) if isinstance(result, BaselineReproductionResult) else active
     if build.workspace is not None:
-        require(result.workspace == build.workspace, "workspace", "execution must keep the fixed shared workspace")
+        validate_workspace_identity(result.workspace, build.workspace, "workspace")
     if history is not None:
         resumes = validate_resume_shape(history, context)
-        require(result.workspace == history.resume.workspace, "workspace", "differs from current actual resume")
+        validate_workspace_identity(result.workspace, history.resume.workspace, "workspace")
         for key, row in rows.items():
             previous = resumes.get(key)
             if previous is None:
                 continue
-            if previous.state_ref is not None or history.resume.workspace is None:
-                require(row.input_state_ref == previous.state_ref, "repository_states.input_state_ref", "differs from actual resume")
             if key not in active:
                 require(environment_binding_data(row.environment) == environment_binding_data(previous.environment),
                         "repository_states.environment", "unselected repo environment changed")

@@ -165,6 +165,14 @@ def validate_state_owner(state: WorkspaceStateRef | None, workspace: WorkspaceRe
             label, "state must belong to the one bound workflow workspace")
 
 
+def validate_workspace_identity(actual: WorkspaceRef | None, expected: WorkspaceRef | None,
+                                label: str) -> None:
+    """Keep the execution workspace identity without comparing copied metadata."""
+    require((actual is None and expected is None) or
+            (actual is not None and expected is not None and actual.workspace_id == expected.workspace_id),
+            label, "belongs to another execution workspace")
+
+
 def validate_repo_state(state: RepositoryStateRef | None, workspace: WorkspaceRef | None,
                         repo_id: str, label: str) -> None:
     """Check ownership; the material reader resolves the referenced record.

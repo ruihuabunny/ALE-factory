@@ -32,7 +32,7 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "another repo|repo_id"):
             self.f.check(result)
 
-    def test_new_attempt_uses_each_actual_resume_state(self):
+    def test_new_attempt_can_reference_earlier_repo_inputs(self):
         current = self.f.state("prepared")
         self.f.history["resume"] = self.f.resume(current)
         self.f.history["resume"]["preparation_log_ref"] = self.f.save({"prepared": True})
@@ -40,8 +40,7 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         result = self.f.attempt()
         self.f.check(result)
         result["repository_states"][1]["input_state_ref"] = self.f.selector(self.f.repositories[1], self.f.state("stale"))
-        with self.assertRaisesRegex(ValueError, "checkpoint|actual resume"):
-            self.f.check(result)
+        self.f.check(result, materials=True)
 
     def test_preparation_sources_allow_same_repo_migration_not_another_repo(self):
         row = self.f.history["resume"]["repository_resumes"][1]
@@ -79,11 +78,10 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         result["repository_states"][0]["output_state_ref"] = self.f.selector(self.f.repositories[0], self.f.state("another"))
         self.f.check(result, materials=True)
 
-    def test_unselected_repo_cannot_receive_a_new_capture_or_unscoped_change(self):
+    def test_unselected_repo_can_reference_old_input_but_not_claim_unscoped_change(self):
         result = self.f.attempt("t")
         result["repository_states"][1]["input_state_ref"] = self.f.selector(self.f.repositories[1], self.f.state("another"))
-        with self.assertRaisesRegex(ValueError, "actual resume"):
-            self.f.check(result, seq="t")
+        self.f.check(result, seq="t", materials=True)
         result = self.f.attempt("t")
         result["changes"] = [dict(change_id="change", kind="configuration", execution_id=None,
             workspace_id="ws", repo_id="b", description="Outside the selected sequence", affected_paths=["repos/b/config"],
