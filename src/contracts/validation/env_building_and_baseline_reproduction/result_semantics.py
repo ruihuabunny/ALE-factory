@@ -637,8 +637,10 @@ def validate_result_context(
     plan_artifacts = {item.artifact_id for item in context.artifacts}
     actual = {item.sequence_id: item for item in result.sequences}
     references(list(actual), sequences, "sequences.sequence_id")
-    require(set(reference_criteria_refs) >= set(sequence_ids) | set(actual),
-            "reference_criteria_refs", "fixed mapping is incomplete")
+    # The input mapping describes the initial scope, not an immutable result
+    # selection. New/revised definitions are carried by effective_spec_ref.
+    available_criteria = set(criteria) | {item.criterion_id for item in result.criterion_evaluations
+                                         if item.effective_spec_ref is not None}
     executions = {item.execution_id: item for item in result.milestone_executions}
     evaluations = {item.evaluation_id: item for item in result.criterion_evaluations}
     artifacts = {item.instance_id: item for item in result.artifacts}
@@ -651,9 +653,10 @@ def validate_result_context(
                 {m.milestone_id for m in sequences[ref.sequence_id].milestones},
                 f"milestone_executions[{item.execution_id}].milestone_ref", "outside selected original milestones")
     for item in result.criterion_evaluations:
-        references([item.criterion_id], criteria, f"criterion_evaluations[{item.evaluation_id}].criterion_id")
-        original = criteria[item.criterion_id]
+        references([item.criterion_id], criteria if item.effective_spec_ref is None else available_criteria,
+                   f"criterion_evaluations[{item.evaluation_id}].criterion_id")
         if item.result.status == "pass" and item.effective_spec_ref is None:
+            original = criteria[item.criterion_id]
             require(original.expected.determination != "pending",
                     f"criterion_evaluations[{item.evaluation_id}]", "pending expected outcome cannot silently pass")
             actual_artifacts = {artifacts[key].artifact_id for key in item.artifact_instance_ids}
@@ -664,12 +667,11 @@ def validate_result_context(
                     "passed evaluation lacks the specified target/reference artifact versions")
     for checker in result.checkers:
         references(checker.sequence_ids, sequences, "checkers.sequence_ids")
-        references(checker.criterion_ids, criteria, "checkers.criterion_ids")
+        references(checker.criterion_ids, available_criteria, "checkers.criterion_ids")
     for identifier, summary in actual.items():
         sequence = sequences[identifier]
         path = f"sequences[{identifier}]"
-        require(summary.reference_criteria_refs == list(reference_criteria_refs[identifier]),
-                path + ".reference_criteria_refs", "changed the frozen reference scope")
+        references(summary.reference_criteria_refs, available_criteria, path + ".reference_criteria_refs")
         selected = {executions[key].milestone_ref.milestone_id: executions[key]
                     for key in summary.selected_execution_ids}
         if summary.completion.status == "pass":
@@ -713,7 +715,7 @@ def validate_attempt_context(
     env_build_ref: DocumentRef, sequence_ids: Sequence[str],
     reference_criteria_refs: Mapping[str, Sequence[str]],
 ) -> None:
-    """Reuse the result gates with the frozen stage identity and reference scope."""
+    """Reuse result gates with the fixed stage identity and versioned criteria."""
     unique(sequence_ids, "attempt.sequence_ids")
     # History without an original request may infer an empty scope from a
     # partial result. Actual worker requests are checked before dispatch.
@@ -925,11 +927,12 @@ def validate_history(
             # availability; scientific reuse applicability is a separate judgment.
         if binding.availability == "stored":
             require(binding.evidence, "history.artifact_bindings", "stored requires material verification evidence")
-    criteria = {item.criterion_id for item in context.acceptance_criteria}
     milestones = {(seq.sequence_id, item.milestone_id) for seq in context.sequences for item in seq.milestones}
     for target in history.repair_targets:
         references(target.artifact_binding_ids, bindings, "history.repair_targets.artifact_binding_ids")
-        references(target.recheck_criteria_refs, criteria, "history.repair_targets.recheck_criteria_refs")
+        # Definitions may live in saved attempts or resume.effective_spec_sources
+        # outside the compact inline history. Resolve them in the document gate.
+        unique(target.recheck_criteria_refs, "history.repair_targets.recheck_criteria_refs")
         refs = [(ref.sequence_id, ref.milestone_id) for ref in target.milestone_refs]
         unique(refs, "history.repair_targets.milestone_refs")
         require(set(refs) <= milestones, "history.repair_targets.milestone_refs", "outside the current context")

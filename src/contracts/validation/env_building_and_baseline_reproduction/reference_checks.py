@@ -14,6 +14,8 @@ from pydantic import ValidationError
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
+from ...models.env_building_and_baseline_reproduction.reproduction_common import CriterionEvaluationResult
+from ...models.reproducibility_analysis.acceptance import AcceptanceCriterion
 from ...models.reproducibility_analysis.common import DocumentRef
 from .common import DocumentReader, json_value, strict_json_loads
 
@@ -70,4 +72,23 @@ def validate_record_reference(
     return value
 
 
-__all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference"]
+def validate_criterion_spec_reference(
+    evaluation: CriterionEvaluationResult, *, read_document: DocumentReader,
+) -> AcceptanceCriterion | None:
+    """Resolve this evaluation's version without comparing it with an old spec."""
+    if evaluation.effective_spec_ref is None:
+        return None
+    from .result_semantics import require
+
+    specification = AcceptanceCriterion.model_validate(strict_json_loads(
+        read_nonempty_reference(evaluation.effective_spec_ref, read_document)))
+    require(specification.criterion_id == evaluation.criterion_id, "effective_spec_ref",
+            "saved specification does not match the evaluation's criterion ID")
+    if evaluation.result.status == "pass":
+        require(specification.expected.determination != "pending", "effective_spec_ref",
+                "a still-pending effective specification cannot pass")
+    return specification
+
+
+__all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference",
+           "validate_criterion_spec_reference"]

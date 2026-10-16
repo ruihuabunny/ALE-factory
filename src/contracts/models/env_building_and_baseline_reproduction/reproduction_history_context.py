@@ -201,7 +201,7 @@ class ReproductionResumeContext(ContractModel):
     state_ref: WorkspaceStateRef | None = Field(description="本次交接前整个 workspace 的实际状态；各 repo 从中定位自己的条目。状态缺失时 null，不能拿历史状态冒充当前状态。")
     source_state_refs: list[WorkspaceStateRef] = Field(description="当前状态准备所采用的已记录来源；多个来源须有实际组合记录，不表示多个状态同时生效。")
     preparation_log_ref: DocumentRef | None = Field(description="轮间恢复、复制、合并、环境调整和核验的真实操作记录；没有单独准备操作时 null。")
-    effective_spec_sources: list[ReproductionRecordRef] = Field(description="当前采用的补全/适配规格所对应的原 CriterionEvaluationResult；沿用未改变的 context 规格无需列出。引用不得只作为未读的提示。")
+    effective_spec_sources: list[ReproductionRecordRef] = Field(description="当前采用的新增／修订判据所对应的历史 CriterionEvaluationResult，通过其 effective_spec_ref 读取实际定义；沿用未改变的 context 规格无需列出。")
     pending_checks: list[NonEmptyStr] = Field(description="当前状态、材料或环境仍待确认的事项；存在状态引用不等于工作区已经完整验证。")
     repository_resumes: list[RepositoryResumeState] = Field(
         min_length=1,
@@ -235,7 +235,7 @@ class ReproductionRepairTarget(ContractModel):
     milestone_refs: list[MilestoneRef] = Field(description="本轮工作涉及的原 milestone，可跨依赖步骤；报告/工作区准备任务可为 []。")
     artifact_binding_ids: list[NonEmptyStr] = Field(description="本 context 中提供给该项工作的具体历史材料版本；不是计划 artifact ID。")
     requested_work: NonEmptyStr = Field(description="本轮应处理的具体差异、操作或报告问题；建议的修复方式不表示已经实施。")
-    recheck_criteria_refs: list[NonEmptyStr] = Field(description="需要重新核验的原 context criterion ID，包含受变更影响的依赖项；实际影响扩大时还需补查。")
+    recheck_criteria_refs: list[NonEmptyStr] = Field(description="需要重新核验的判据 ID，可来自 context、已保存 attempt 或 effective_spec_sources／本项 sources 引用的评估定义，不要求仍在初始判据集合中。")
     completion_requirement: NonEmptyStr = Field(description="该工作项的关闭依据；引用原验收/诊断要求，不另行放宽科学阈值或把建议写成结果。")
 
 

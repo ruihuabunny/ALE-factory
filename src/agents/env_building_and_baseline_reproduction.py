@@ -24,7 +24,7 @@ payloads; arbitrary objects are rejected instead of converted with ``str``.
 Baseline ``stage_input`` binding keys:
     stage_input_id, reproduction_id, context_ref, env_build_ref, sequence_ids,
     reference_criteria_refs (a mapping from each selected sequence ID to its
-    complete, fixed list of reference criterion IDs).
+    initial list of reference criterion IDs; result selections may evolve).
 Also provide the fixed execution constraints, permissions and material references.
 
 Every ``runtime_context`` supplies an absolute ``snapshot_root``. For executing

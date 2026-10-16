@@ -200,7 +200,7 @@
     },
     "CriterionEvaluationResult": {
       "additionalProperties": false,
-      "description": "针对固定产物与规格的一次验收；支持未执行和有依据的复用。\n\n同一 criterion 可以多次评估。effective_spec_ref=null 使用 context\n中原 criterion；非空定位带同一 criterion_id 的完整 AcceptanceCriterion。\n这为填补 pending 或记录明确适配提供版本依据，不允许静默放宽原规则。",
+      "description": "针对固定产物与规格的一次验收；支持未执行和有依据的复用。\n\n同一 criterion 可以多次评估。effective_spec_ref=null 使用 context\n中原 criterion；非空定位带同一 criterion_id 的完整 AcceptanceCriterion。\n可修正或替代旧判据，也可引入 context 中没有的新 ID；采用的完整定义\n必须实际保存并可读取，说明修订依据。旧评估保留当时的规格和结论。",
       "properties": {
         "evaluation_id": {
           "minLength": 1,
@@ -208,7 +208,7 @@
           "type": "string"
         },
         "criterion_id": {
-          "description": "原 context.acceptance_criteria 中的 ID。",
+          "description": "本评估采用的判据 ID，可来自 context 或 effective_spec_ref 指向的新／修订定义。",
           "minLength": 1,
           "title": "Criterion Id",
           "type": "string"
@@ -221,7 +221,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "实际采用的完整 AcceptanceCriterion 文档；新增或修订判据时提供可读取且非空的引用，文档 criterion_id 与本评估一致；null 仅表示沿用 context 中该 ID 的定义。"
         },
         "specification_reason": {
           "anyOf": [
@@ -1196,7 +1197,7 @@
           "type": "array"
         },
         "criterion_ids": {
-          "description": "计划支持的原判据 ID；声明支持不代表已证明覆盖全部错误。",
+          "description": "计划支持的判据 ID，可引用 context 或本结果 evaluation.effective_spec_ref 保存的新／修订定义；声明支持不代表已证明覆盖全部错误。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1270,7 +1271,7 @@
           "type": "array"
         },
         "reference_criteria_refs": {
-          "description": "从固定输入原样带入，不按已通过项重新挑选；空集不能支持 pass。",
+          "description": "本条结论实际采用的判据 ID；可重排、增删或替代，不要求等于初始输入或历史集合。引用 context 定义或本结果 evaluation.effective_spec_ref 保存的判据；空集不能支持 pass。",
           "items": {
             "minLength": 1,
             "type": "string"

@@ -17,9 +17,9 @@ reproduction_id 标识整个 stage 调用，input_id 绑定固定 stage 输入�
 供 stage / 独立 validation 实现的约定：
 - stage 结束时，无论正常结束、预算/停止条件触发或异常，都尽量保存本结果。
   execution_status 仅说明运行如何结束；completed 不自动表示验收通过。
-- sequence.reproduction 评估固定参考范围，completion 评估原整条序列。
+- sequence.reproduction 评估实际采用的判据范围，completion 评估原整条序列。
   未完成的完整序列可以为 unknown，同时已满足的参考范围为 pass；
-  完成要求、reference_criteria_refs 和原 plan 的 all/any 语义不能缩减。
+  reference_criteria_refs 可随判据修订更新；原 plan 的 all/any 完成语义另行判断。
 - 从多轮中采用结果时，核对材料、状态、环境、生效规格与依赖的相容性。
   不能把不同工作区状态中的各自成功当作已经连贯运行的成功序列。
 - artifacts 保存实际不可变版本，包括保留的部分产物；所选参考版本由
@@ -88,7 +88,7 @@ class SequenceReproductionResult(ContractModel):
     sequence_id: NonEmptyStr
     selected_execution_ids: list[NonEmptyStr] = Field(description="最终采用的逐 milestone 记录，含明确未执行项；引用本结果规范化后的 ID。")
     reference_artifact_instance_ids: list[NonEmptyStr] = Field(description="本结果中采用的实际参考版本；须与最终评估及状态相容。")
-    reference_criteria_refs: list[NonEmptyStr] = Field(description="从固定 stage 输入原样带入的参考判据 ID，不能挑选已通过项；空集不能支持 pass。")
+    reference_criteria_refs: list[NonEmptyStr] = Field(description="最终实际采用的判据 ID；可来自修订后的多个 attempt，不要求与初始输入或某轮历史的集合／顺序一致。引用 context 定义或本结果 evaluation.effective_spec_ref 保存的判据；空集不能支持 pass。")
     evaluation_ids: list[NonEmptyStr] = Field(description="最终结论采用的评估版本，引用本结果规范化后的 ID。")
     reproduction: ReproductionAssessment
     completion: ReproductionAssessment = Field(description="原整条 sequence 的最终完成情况；未达到全部必要要求为 unknown。")

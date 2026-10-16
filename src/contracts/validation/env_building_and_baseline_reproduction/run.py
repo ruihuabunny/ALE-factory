@@ -31,14 +31,14 @@ from ...models.env_building_and_baseline_reproduction.baseline_reproduction impo
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from .common import ResultT, WorkerAction, json_value, validate_call_files, strict_json_loads, contract_data
 from .common import attempt_record_identity
-from .reference_checks import read_nonempty_reference, validate_record_reference
+from .reference_checks import read_nonempty_reference, validate_record_reference, validate_criterion_spec_reference
 from .semantics import (
     validate_baseline_inputs, validate_build_request, validate_finalisation_request,
     validate_finalised_sources, validate_inspection_request, validate_output_bindings,
     validate_routing_decision, validate_routing_request, validate_worker_request,
 )
 from .result_semantics import (
-    require, resolve_pointer, validate_attempt_history, validate_build_context,
+    require, references, resolve_pointer, validate_attempt_history, validate_build_context,
     validate_context, validate_context_projection, validate_history,
     validate_history_attempt, validate_result_context, validate_result_semantics,
     validate_routing_context, validate_attempt_output_state_binding, validate_attempt_runtime_binding,
@@ -591,6 +591,13 @@ def validate_baseline_documents(
     # traversal of their history contexts and no application of today's request.
     selected_records = {item.attempt_id: item for item in retained}
     selected_records.update({key: indexed[key] for key in pointers})
+    available_criteria = {item.criterion_id for item in context.acceptance_criteria}
+
+    def remember_spec(evaluation: CriterionEvaluationResult) -> None:
+        specification = validate_criterion_spec_reference(evaluation, read_document=read_document)
+        if specification is not None:
+            available_criteria.add(specification.criterion_id)
+
     for record in selected_records.values():
         request = None
         if record.attempt_id in pointers:
@@ -610,6 +617,8 @@ def validate_baseline_documents(
         validate_history_attempt(saved, record, history, context,
             reference_criteria_refs=stage_input["reference_criteria_refs"], request=request)
         if record.contract_status == "valid":
+            for evaluation in saved.criterion_evaluations:
+                remember_spec(evaluation)
             validate_saved_attempt_result(saved, record, workspace=history.resume.workspace,
                                           read_document=read_document)
             validate_reproduction_repositories(saved, build, context,
@@ -620,10 +629,16 @@ def validate_baseline_documents(
         if binding.artifact.source_record_ref is not None:
             validate_record_reference(binding.artifact.source_record_ref, read_document=read_document)
     for source in history.resume.effective_spec_sources:
-        validate_record_reference(source, read_document=read_document)
+        remember_spec(CriterionEvaluationResult.model_validate(
+            validate_record_reference(source, read_document=read_document)))
     for target in history.repair_targets:
         for source in target.sources:
-            validate_record_reference(source, read_document=read_document)
+            value = validate_record_reference(source, read_document=read_document)
+            if isinstance(value, dict) and "criterion_id" in value and "effective_spec_ref" in value:
+                remember_spec(CriterionEvaluationResult.model_validate(value))
+            elif isinstance(value, dict) and "criterion_id" in value and "expected" in value:
+                available_criteria.add(AcceptanceCriterion.model_validate(value).criterion_id)
+        references(target.recheck_criteria_refs, available_criteria, "history.repair_targets.recheck_criteria_refs")
     for record in retained:
         for diagnostic in record.diagnostics:
             validate_record_reference(diagnostic.source_ref, read_document=read_document)
@@ -828,12 +843,7 @@ def validate_manifest_references(
             validate_record_reference(value, read_document=read_document)
             return
         if isinstance(value, CriterionEvaluationResult) and value.effective_spec_ref is not None:
-            specification = AcceptanceCriterion.model_validate(strict_json_loads(verified(value.effective_spec_ref)))
-            require(specification.criterion_id == value.criterion_id, "effective_spec_ref",
-                    "saved specification changes the original criterion identity")
-            if value.result.status == "pass":
-                require(specification.expected.determination != "pending", "effective_spec_ref",
-                        "a still-pending effective specification cannot pass")
+            validate_criterion_spec_reference(value, read_document=read_document)
         if isinstance(value, EnvBuildResult):
             bind_environment(value.output_state_ref, value.environment)
         elif isinstance(value, RepositoryExecutionState):

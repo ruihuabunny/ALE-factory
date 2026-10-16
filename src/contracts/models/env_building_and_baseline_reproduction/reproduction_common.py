@@ -70,12 +70,13 @@ class CriterionEvaluationResult(ContractModel):
 
     同一 criterion 可以多次评估。effective_spec_ref=null 使用 context
     中原 criterion；非空定位带同一 criterion_id 的完整 AcceptanceCriterion。
-    这为填补 pending 或记录明确适配提供版本依据，不允许静默放宽原规则。
+    可修正或替代旧判据，也可引入 context 中没有的新 ID；采用的完整定义
+    必须实际保存并可读取，说明修订依据。旧评估保留当时的规格和结论。
     """
 
     evaluation_id: NonEmptyStr
-    criterion_id: NonEmptyStr = Field(description="原 context.acceptance_criteria 中的 ID。")
-    effective_spec_ref: DocumentRef | None
+    criterion_id: NonEmptyStr = Field(description="本评估采用的判据 ID，可来自 context 或 effective_spec_ref 指向的新／修订定义。")
+    effective_spec_ref: DocumentRef | None = Field(description="实际采用的完整 AcceptanceCriterion 文档；新增或修订判据时提供可读取且非空的引用，文档 criterion_id 与本评估一致；null 仅表示沿用 context 中该 ID 的定义。")
     specification_reason: NonEmptyStr | None = Field(description="采用额外生效规格的依据及与原规格的关系；沿用原规格时 null。")
     artifact_instance_ids: list[NonEmptyStr] = Field(description="实际接受检查的本结果材料实例，包括目标和所用参考材料。")
     repository_ids: list[NonEmptyStr] = Field(description="本次检查涉及的全部 repo_id，包括依赖/参考材料所在 repo；共享或外部检查可为 []，不能只记执行 checker 的 repo。")
@@ -125,7 +126,7 @@ class ReproductionCheckerResult(ContractModel):
 
     checker_artifact_instance_id: NonEmptyStr = Field(description="本结果 artifacts 中 checker 程序/目录 manifest 的 instance_id。")
     sequence_ids: list[NonEmptyStr] = Field(min_length=1)
-    criterion_ids: list[NonEmptyStr] = Field(description="计划支持的原判据 ID；声明支持不代表已证明覆盖全部错误。")
+    criterion_ids: list[NonEmptyStr] = Field(description="计划支持的判据 ID，可引用 context 或本结果 evaluation.effective_spec_ref 保存的新／修订定义；声明支持不代表已证明覆盖全部错误。")
     checks: list[CheckerProbeResult] = Field(description="已经做或明确尚未做的检查；[] 表示未记录自检，不阻止保留参考复现材料。")
 
 

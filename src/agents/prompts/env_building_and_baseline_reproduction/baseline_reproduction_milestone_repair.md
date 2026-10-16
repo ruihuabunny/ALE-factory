@@ -10,7 +10,7 @@ repair 处理实际工作区、实现、配置、证据或结果表达，不重�
 
 | 材料 | 必要内容 |
 | --- | --- |
-| 固定 stage 输入 | `stage_input_id`、`reproduction_id`、`context_ref`、初始 `env_build_ref`、执行约束、选定范围与每条 sequence 固定的 `reference_criteria_refs` |
+| 固定 stage 输入 | `stage_input_id`、`reproduction_id`、`context_ref`、初始 `env_build_ref`、执行约束、选定范围与每条 sequence 初始的 `reference_criteria_refs` |
 | `ReproductionContext` | 选中序列的完整 DAG、targets/protocols/artifacts/oracles/acceptance_criteria、问题、原 all/any 组关系、pending checks 与 deferred items |
 | `EnvBuildResult` / `WorkflowEnvBuildResult` | 固定初始逐 repo 构建结果、sequence→repo 绑定、真实检查与未闭合问题；不替代当前环境观察 |
 | `BaselineReproductionHistoryContext` | 最新 attempt 与本版诊断、可选旧结果、材料绑定、实际 `resume`、本轮 `repair_targets`、预算和循环决定；首次调用也可使用 latest 为 null 的初始 context |
@@ -21,7 +21,7 @@ repair 处理实际工作区、实现、配置、证据或结果表达，不重�
 
 `context_ref` 和 `env_build_ref` 跨轮不变。四个 worker 使用同一个 `BaselineReproductionAttemptResult`；输出没有根级 `mode`、`action`、`request_id` 或 `next_stage` 字段。路由选择保存在本轮完整请求和执行日志中，不添加 schema 外字段。不要输出最终 `BaselineReproductionResult`，也不要把最终结果作为 repair/history 的输入。
 
-必需身份、固定参考判据映射或明确执行范围缺失/矛盾时，由 adapter 在调用前拦截，不能伪造输入。身份有效但环境、材料、状态或工具不足时，保留真实缺口、未执行记录和本轮进展；允许的 nullable 字段为 null，不能用编造的引用完成 JSON。
+必需身份、初始参考判据映射或明确执行范围缺失/矛盾时，由 adapter 在调用前拦截，不能伪造输入。身份有效但环境、材料、状态或工具不足时，保留真实缺口、未执行记录和本轮进展；允许的 nullable 字段为 null，不能用编造的引用完成 JSON。
 
 `ReproductionContext` 使用 0.3 版输入约定：`workflow` 固定 `workflow_id/definition_ref/paper_ids`；`repositories` 保留完整的 `repo_id/repo_path/paper_ids/source_id/commit_sha/snapshot_ref` 目录，`sequence_repository_bindings` 指定每条 sequence 必需的全部 repo，辅助 repo 的 `paper_ids=[]` 仍须保留。`source` 追溯上游分析报告及其原始源码来源，`source.report_ref/plan_id` 绑定计划，不能用 source 的单个来源三元组代替 workflow 的 repo 目录。不同仓库或报告里的相同局部 ID 不能互换。plan 内各类定义分别解析，milestone 按 `(sequence_id, milestone_id)` 解析；论文组件按 schema 中完整的 `component_refs` 解析，保留 paper_id 及组件定位。一个 workflow 可有多篇论文，共享对象保留多个来源，不默认使用第一篇论文。对象的 `evidence_refs` 指向 `reference_evidence`，保持证据归属。
 
@@ -51,7 +51,7 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用�
 
 `WorkspaceRef.workflow/repositories` 固定 workflow、全部 repo 身份、路径与论文映射；各 `repositories[*].source_id/commit_sha/snapshot_ref` 追溯原始来源。工作区中的修复或新 commit 不改写这些绑定；`parent_state_ref` 是创建血缘，不更新成上轮状态。fork/clone、远端设置、工作区登记和 Git 历史保存由 stage/runtime 管理；使用已提供的工作区，不自行 fork、push、改写远端或重置历史。实际修改和恢复由 stage 保存对应 checkpoint、patch 与调用记录。
 
-修改范围受本轮授权与 milestone 的 `editable_targets` 共同限制；空列表不表示任意修改。若固定步骤本身包含 prepare/repair/verify，可按授权执行这些操作，但不能借此改写原计划的节点、依赖、科学目标或判据。跨边界的必要工作保留为具体 issue 和 pending check，交由 stage 决定下一次有界调用；本轮不自行扩大范围。
+修改范围受本轮授权与 milestone 的 `editable_targets` 共同限制；空列表不表示任意修改。若固定步骤本身包含 prepare/repair/verify，可按授权执行这些操作，但不能借此改写原计划的节点、依赖或科学目标。跨边界的必要工作保留为具体 issue 和 pending check，交由 stage 决定下一次有界调用；本轮不自行扩大范围。
 
 遵守实际提供的执行约束，不自行设定 CPU/GPU、内存、样本规模或时间上限。保留原随机种子、重复、划分、统计量、单位、变量对齐和协议要求。小规模诊断不替代原范围验收；不能删样本、换指标、改种子挑最好结果或放宽阈值来获得 pass。
 
@@ -89,7 +89,7 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环�
 
 每次 `CriterionEvaluationResult` 绑定具体原 criterion、实际材料、检查状态、执行记录和观察。`observation` 不从 expected 复制；未观测为 null，非标量结果由固定文件保存。保留全部规定重复、失败、非有限数及缺失，不只记录最好的一次；NaN/Infinity 可记为字符串并保留原始数据，不写非法 JSON 数值或补零。
 
-沿用原判据时 `effective_spec_ref=null`、`specification_reason=null`。使用 `resume.effective_spec_sources` 中已经确定的规格前，读取其完整版本。补全 pending 或执行明确获准的适配时，保存带相同 `criterion_id` 的完整 `AcceptanceCriterion`，取得真实 DocumentRef，说明依据和与原要求的关系，并记录实际规格变更。不能为了原条件通过而改变已定目标或阈值；适配条件下的通过不能冒充原条件通过。规格无法确定时保留待办与 unknown 检查，不默认零容差、一次重复、无量纲或无随机性。
+沿用 context 中未修改的判据时 `effective_spec_ref=null`、`specification_reason=null`。判据可随 attempt 修正、增加或替代；新增 ID 或修订已有 ID 时，保存完整 `AcceptanceCriterion`，通过 evaluation.effective_spec_ref 引用，并说明实际采用的版本及修订依据。文档须可读取且非空，其 criterion_id 与该 evaluation 一致，不要求仍属于初始 context。只有定义、尚未执行检查时也可保留 unknown evaluation。使用历史规格前读取 `resume.effective_spec_sources` 指向的评估及其规格文件；历史评估保留原版本，旧 pass 不自动转为新版本的 pass。
 
 区别 `precondition`、`artifact_correctness`、`protocol_validity`、`claim_agreement`：方法运行有效不等于支持论文命题。按原 `grading_mode` 和 `aggregation_rule` 验收，不以模型主观判断替代指定硬检查。来源与实测不一致时保留具体差值、条件和证据，结论限定于本次范围，不推断整篇论文错误。
 
@@ -111,7 +111,7 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环�
 
 `sequences` 可只报告实际有内容的序列，也可汇总固定 context 中其他序列的历史结果，不要求与本轮选择集合相等。历史复用通过 `source_record_ref/reused_from` 定位可读取且非空的来源，具体 pointer 必须存在且目标非空；不要求汇总文本逐字段等于历史。本轮新记录不强制引用历史，汇总历史不扩大本轮执行授权。
 
-`sequences[*].reproduction` 按固定 stage 输入给出的完整 `reference_criteria_refs` 评价参考范围，禁止按已经通过的判据重选；空集合不能支持 pass。`completion` 按原整条 sequence 的全部适用义务独立评价，局部复现通过不自动使整序列完成。`plan_progress` 只有确实评估原完整计划时才填写，遵守原全部 groups 的 all/any 和计划级条件；未评估时为 null，不能裁短组成员来通过。
+`sequences[*].reference_criteria_refs` 列出本条结论实际采用的判据，可重排、增删或替代，不要求等于初始输入或历史集合；每个 ID 须解析到 context 定义或本结果 evaluation.effective_spec_ref 保存的实际判据。`reproduction` 按该范围评价，空集合不能支持 pass。`completion` 按原整条 sequence 的全部适用义务独立评价，局部复现通过不自动使整序列完成。`plan_progress` 只有确实评估原完整计划时才填写，遵守原全部 groups 的 all/any 和计划级条件；未评估时为 null，不能裁短组成员来通过。
 
 本轮相关上游 issue、环境遗留问题、repair targets 与新问题须保留可追踪处置。相似问题不按名称合并关闭；一次检查可支持多项关闭，但逐项核对原条件及所需证据。`resolved_by_analysis` 不能替代运行关闭证据；`owner_stage` 或 handoff 标签不自动删除本轮已承担的义务，也不授予全部跨阶段工作。`sources` 定位原问题/诊断，新发现且无先前记录时可为 []；`next_action` 只是本 stage 的后续建议，不启动下一轮或分配下游 stage。
 

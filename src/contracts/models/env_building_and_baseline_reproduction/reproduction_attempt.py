@@ -69,7 +69,7 @@ class SequenceAttemptResult(ContractModel):
     sequence_id: NonEmptyStr
     selected_execution_ids: list[NonEmptyStr] = Field(description="本轮逐 milestone 采用的记录，包含明确未执行项；不能任意拼接不相容状态。")
     reference_artifact_instance_ids: list[NonEmptyStr] = Field(description="本轮 artifacts 中选用的参考版本；是否通过另由 reproduction 判断。")
-    reference_criteria_refs: list[NonEmptyStr] = Field(description="从固定输入原样带入，不按已通过项重新挑选；空集不能支持 pass。")
+    reference_criteria_refs: list[NonEmptyStr] = Field(description="本条结论实际采用的判据 ID；可重排、增删或替代，不要求等于初始输入或历史集合。引用 context 定义或本结果 evaluation.effective_spec_ref 保存的判据；空集不能支持 pass。")
     evaluation_ids: list[NonEmptyStr] = Field(description="本轮结论选用的评估版本，须匹配所用材料、环境与规格。")
     reproduction: ReproductionAttemptAssessment
     completion: ReproductionAttemptAssessment = Field(description="原整条 sequence 的完成进展，不因指定参考范围通过而自动通过。")

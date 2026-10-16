@@ -99,11 +99,11 @@ class BaselineJointValidationTests(unittest.TestCase):
         self.retain(result)
         self.gate()
 
-    def test_valid_history_keeps_fixed_reference_criteria(self):
+    def test_valid_history_rejects_unresolved_reference_criteria(self):
         result = self.attempt()
         result["sequences"][0]["reference_criteria_refs"] = ["changed-criterion"]
         self.retain(result)
-        with self.assertRaisesRegex(ValueError, "frozen reference scope"):
+        with self.assertRaisesRegex(ValueError, "reference_criteria_refs: unknown references"):
             self.gate()
 
     def test_needs_revision_preserves_identity_and_semantic_errors(self):

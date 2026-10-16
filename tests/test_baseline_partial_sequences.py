@@ -158,17 +158,16 @@ class BaselinePartialSequenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sequences.sequence_id: unknown references"):
             self.check_attempt(result)
 
-    def test_frozen_reference_criteria_still_checked(self):
+    def test_unresolved_reference_criteria_still_rejected(self):
         result, _ = self.merged_attempt()
         result["sequences"][1]["reference_criteria_refs"] = ["changed"]
-        with self.assertRaisesRegex(ValueError, "changed the frozen reference scope"):
+        with self.assertRaisesRegex(ValueError, "reference_criteria_refs: unknown references"):
             self.check_attempt(result, selected=("t",))
 
-    def test_missing_fixed_mapping_is_a_validation_error(self):
+    def test_historical_summary_does_not_need_initial_mapping_entry(self):
         result, _ = self.merged_attempt()
         del self.fixture.fixed["reference_criteria_refs"]["s"]
-        with self.assertRaisesRegex(ValueError, "fixed mapping is incomplete"):
-            self.check_attempt(result, selected=("t",))
+        self.check_attempt(result, selected=("t",))
 
     def test_partial_finalisation(self):
         self.check_final(self.final_result())
