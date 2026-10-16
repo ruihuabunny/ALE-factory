@@ -107,7 +107,7 @@ class BaselineReproductionAttemptResult(ContractModel):
     context_ref: DocumentRef
     env_build_ref: DocumentRef = Field(description="stage 初始环境结果；本轮当前环境由实际状态提供。")
     workspace: WorkspaceRef | None = Field(description="本 workflow 唯一共用的工作区；未创建时 null，已知准备缺口如实记录。")
-    input_state_ref: WorkspaceStateRef | None = Field(description="本轮开始时整个 workspace 的实际状态；各 repo 输入引用定位其中对应条目。")
+    input_state_ref: WorkspaceStateRef | None = Field(description="本轮开始时整个 workspace 的实际状态；各 repo 输入引用可独立指向已有的非空状态记录。")
     output_state_ref: WorkspaceStateRef | None = Field(description="本轮结束时整个 workspace 的实际状态，包含全部 repo 和共享材料；未取得时 null。")
     repository_states: list[RepositoryExecutionState] = Field(
         description="已上报的逐 repo 状态与环境；可为固定目录的子集或空列表，repo_id 唯一。未上报不代表删除、环境缺失或状态改变；已上报行的实际缺口保留 null 与 capture_gaps。",

@@ -204,7 +204,8 @@ def bind_attempt_output_state(
     terminal checkpoint. This does not capture state or infer process completion.
     Only root/per-repo output_state_ref may be filled. Existing declarations,
     environments, capture gaps and all nested scientific records are preserved;
-    a conflicting non-null declaration raises and leaves the raw file intact.
+    existing repo selectors may refer to earlier checkpoints. A conflicting
+    root endpoint declaration raises and leaves the raw file intact.
 
     output_dir is NEW under runs with an existing parent. The binding receipt can
     be referenced by the caller's validation report. The returned candidate still
@@ -222,8 +223,9 @@ def bind_attempt_output_state(
     body = candidate.model_dump(mode="json")
     body["output_state_ref"] = state.model_dump(mode="json")
     for row, original in zip(body["repository_states"], candidate.repository_states):
-        row["output_state_ref"] = RepositoryStateRef(
-            workspace_state_ref=state, repo_id=original.repository.repo_id).model_dump(mode="json")
+        if original.output_state_ref is None:
+            row["output_state_ref"] = RepositoryStateRef(
+                workspace_state_ref=state, repo_id=original.repository.repo_id).model_dump(mode="json")
     assembled = BaselineReproductionAttemptResult.model_validate(body)
     validate_attempt_output_state_binding(candidate, assembled)
     directory = _new_output_directory(output_dir)

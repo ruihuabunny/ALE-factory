@@ -193,6 +193,26 @@ class StageLoopTests(unittest.TestCase):
         self.stage_run.finish()
         self.assertEqual(len(self.final_result().repository_states), 3)
 
+    def test_worker_retains_old_repo_selector_through_capture_history_and_finalise(self):
+        def existing_selector(**kw):
+            value = self.candidate(kw)
+            value["repository_states"][0]["output_state_ref"] = (
+                kw["history_context"].resume.repository_resumes[0].state_ref.model_dump(mode="json"))
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=existing_selector):
+            self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        for record, raw in zip(self.stage_run.records, self.raw):
+            result = BaselineReproductionAttemptResult.model_validate_json(self.stage_run.read(record.result_ref))
+            original = BaselineReproductionAttemptResult.model_validate_json(raw)
+            self.assertEqual(result.repository_states[0].output_state_ref, original.repository_states[0].output_state_ref)
+            self.assertNotEqual(result.repository_states[0].output_state_ref.workspace_state_ref, result.output_state_ref)
+            self.assertEqual(record.repository_states[0].output_state_ref.workspace_state_ref, record.output_state_ref)
+        self.stage_run.finish()
+        self.final_result()
+
     def test_empty_worker_report_and_resume_keep_runtime_catalog_and_observed_environments(self):
         self.stage_run.resume.repository_resumes = []
         def empty(**kw):

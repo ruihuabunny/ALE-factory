@@ -70,20 +70,19 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         result["milestone_executions"][0]["output_state_ref"] = self.f.initial
         self.f.check(result)
 
-    def test_cross_repo_venv_and_anchor_projection_are_rejected(self):
+    def test_cross_repo_venv_is_rejected_but_independent_state_reference_is_allowed(self):
         result = self.f.attempt()
         result["repository_states"][1]["environment"]["environment_ref"] = "repos/a/.venv"
         with self.assertRaisesRegex(ValueError, "venv|environment_ref"):
             self.f.check(result)
         result = self.f.attempt()
         result["repository_states"][0]["output_state_ref"] = self.f.selector(self.f.repositories[0], self.f.state("another"))
-        with self.assertRaisesRegex(ValueError, "checkpoint"):
-            self.f.check(result)
+        self.f.check(result, materials=True)
 
     def test_unselected_repo_cannot_receive_a_new_capture_or_unscoped_change(self):
         result = self.f.attempt("t")
         result["repository_states"][1]["input_state_ref"] = self.f.selector(self.f.repositories[1], self.f.state("another"))
-        with self.assertRaisesRegex(ValueError, "checkpoint"):
+        with self.assertRaisesRegex(ValueError, "actual resume"):
             self.f.check(result, seq="t")
         result = self.f.attempt("t")
         result["changes"] = [dict(change_id="change", kind="configuration", execution_id=None,

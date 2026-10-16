@@ -93,8 +93,7 @@ def _rows(value: Any, *, catalog: Mapping[str, Any] | None = None,
             state = getattr(row, field)
             whole = getattr(value, checkpoint)
             validate_state_owner(whole, workspace, checkpoint)
-            validate_repo_state(state, workspace, repo.repo_id, prefix + "." + field,
-                                checkpoint=whole, match_checkpoint=True)
+            validate_repo_state(state, workspace, repo.repo_id, prefix + "." + field)
             missing |= state is None
         gaps = row.pending_checks if resume else row.capture_gaps
         require(not missing or gaps, prefix, "missing repo state/environment requires explicit preparation/capture gaps")

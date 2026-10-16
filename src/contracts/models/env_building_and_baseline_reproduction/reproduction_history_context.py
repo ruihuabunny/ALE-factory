@@ -197,7 +197,7 @@ class ReproductionResumeContext(ContractModel):
     """
 
     workspace: WorkspaceRef | None = Field(description="当前 workflow 唯一共用的工作区；尚未绑定时 null，已知恢复/准备待办如实记录。")
-    state_ref: WorkspaceStateRef | None = Field(description="本次交接前整个 workspace 的实际状态；各 repo 从中定位自己的条目。状态缺失时 null，不能拿历史状态冒充当前状态。")
+    state_ref: WorkspaceStateRef | None = Field(description="本次交接前整个 workspace 的实际状态；各 repo 引用可独立指向已有的非空状态记录。整体状态缺失时 null，不能拿历史状态冒充当前状态。")
     source_state_refs: list[WorkspaceStateRef] = Field(description="当前状态准备所采用的已记录来源；多个来源须有实际组合记录，不表示多个状态同时生效。")
     preparation_log_ref: DocumentRef | None = Field(description="轮间恢复、复制、合并、环境调整和核验的真实操作记录；没有单独准备操作时 null。")
     effective_spec_sources: list[ReproductionRecordRef] = Field(description="当前采用的新增／修订判据所对应的历史 CriterionEvaluationResult，通过其 effective_spec_ref 读取实际定义；沿用未改变的 context 规格无需列出。")

@@ -37,7 +37,7 @@ repair 处理实际工作区、实现、配置、证据或结果表达，不重�
 
 仅在 `adapter_execution_context.writable_roots` 允许的选中 repo 目录及 stage 另外授权的共享目录内写入；共享根、完整 repo 目录或读取权限不自动授权修改全部 repo。CLI 的 workspace-write sandbox 覆盖共享根，本列表是任务授权范围，repo 隔离与并发协调仍由 stage/runtime 实施。所有 snapshot、历史文档及固定产物只读。准备不足时如实记录，不自行创建未登记 workspace 或扩大 repo 选择。
 
-输出根级 `workspace/input_state_ref/output_state_ref` 描述整个共享 workspace，本轮输入状态沿用固定 resume，结束状态使用实际采集。`repository_states` 可为固定目录的子集或空列表，已上报行只有 `repository/input_state_ref/output_state_ref/environment/capture_gaps`；各 repo selector 分别关联根级真实前后状态。未准备或未采集时保留允许的 null 和具体缺口；未上报某 repo 不表示删除、环境缺失或状态改变；固定目录仍以 context/workspace 为准，stage 独立采集的记录不因部分上报而丢失。整体 state_id 更新不代表每个 repo 的材料都改变；保留各 repo 的真实状态引用，不以材料分类或清单跨轮相等作为接续条件。
+输出根级 `workspace/input_state_ref/output_state_ref` 描述整个共享 workspace，本轮输入状态沿用固定 resume，结束状态使用实际采集。`repository_states` 可为固定目录的子集或空列表，已上报行只有 `repository/input_state_ref/output_state_ref/environment/capture_gaps`；各 repo selector 指向所属 repo 的已有非空状态记录，可沿用旧 checkpoint，无需与根级前后状态引用同步变化。未准备或未采集时保留允许的 null 和具体缺口；未上报某 repo 不表示删除、环境缺失或状态改变；固定目录仍以 context/workspace 为准，stage 独立采集的记录不因部分上报而丢失。整体 state_id 更新不代表每个 repo 的材料都改变；保留各 repo 的真实状态引用，不以材料分类或清单跨轮相等作为接续条件。
 
 artifact、milestone execution、criterion evaluation 与 checker probe 使用显式 `repository_ids` 标明全部实际来源、执行或检查涉及的 repo，包括依赖/参考材料；`[]` 只表示共享或外部范围，不表示所有 repo。它们的 captured/checked/input/output state 使用整体 `WorkspaceStateRef`；不同 repo 通过 repository_ids 区分，不能靠 workspace_id 猜测。跨 repo 步骤记录同一共享 workspace 的真实前后整体状态，并以日志和固定产物串起中间操作。
 

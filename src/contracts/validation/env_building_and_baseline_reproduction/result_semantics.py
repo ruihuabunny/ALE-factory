@@ -738,7 +738,8 @@ def validate_attempt_output_state_binding(
 
     The raw agent output predates post-call capture. Null output references may
     therefore be filled from one actual whole-workspace checkpoint. Existing
-    non-null declarations must agree; identity, input state, environments, gaps,
+    repo selectors are retained even when they refer to an earlier checkpoint.
+    Identity, input state, environments, gaps,
     observations and every nested execution/evaluation/artifact stay unchanged.
     This is a transformation check, not acceptance or proof of saved state bytes.
     Invalid scientific candidates can still be retained for repair.
@@ -766,8 +767,7 @@ def validate_attempt_output_state_binding(
                 label, "repository differs from the registered workspace")
         require(old.output_state_ref is None or old.output_state_ref == new.output_state_ref,
                 label, "cannot replace an existing agent repo checkpoint declaration")
-        validate_repo_state(new.output_state_ref, workspace, new.repository.repo_id, label,
-                            checkpoint=state, match_checkpoint=True)
+        validate_repo_state(new.output_state_ref, workspace, new.repository.repo_id, label)
         require(new.output_state_ref is not None, label, "terminal binding must cover every repo selector")
         before["repository_states"][number]["output_state_ref"] = after["repository_states"][number]["output_state_ref"]
     require(before == after, "attempt.output_state_binding",

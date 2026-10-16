@@ -31,7 +31,10 @@ from ...models.env_building_and_baseline_reproduction.baseline_reproduction impo
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from .common import ResultT, WorkerAction, json_value, validate_call_files, strict_json_loads, contract_data
 from .common import attempt_record_identity
-from .reference_checks import read_nonempty_reference, validate_record_reference, validate_criterion_spec_reference
+from .reference_checks import (
+    read_nonempty_reference, validate_record_reference, validate_criterion_spec_reference,
+    validate_repository_state_documents,
+)
 from .semantics import (
     validate_baseline_inputs, validate_build_request, validate_finalisation_request,
     validate_finalised_sources, validate_inspection_request, validate_output_bindings,
@@ -252,6 +255,9 @@ def prepare_finalisation_call(
     task, records, catalog = validate_finalisation_request(
         request, attempt_records, record_catalog, fixed, context, history, env_build_result=build)
     if read_document is not None:
+        validate_repository_state_documents(
+            [RepositoryExecutionState.model_validate(row) for row in task["repository_states"]],
+            read_document=read_document)
         saved = strict_json_loads(read_verified(DocumentRef.model_validate(task["attempt_index_ref"]), read_document))
         require(isinstance(saved, list), "attempt_index_ref", "expected a complete attempt array")
         saved_records = [contract_data(ReproductionAttemptRecord, item) for item in saved]
@@ -548,6 +554,7 @@ def validate_baseline_documents(
                         "history_context_ref.loop." + field, "saved runtime control differs")
 
     saved_model(DocumentRef.model_validate(stage_input["context_ref"]), context)
+    validate_repository_state_documents(history.resume, read_document=read_document)
     # The definition may be a workflow input, report or other immutable document;
     # verify its bytes without inventing a universal definition schema.
     read_nonempty_reference(context.workflow.definition_ref, read_document)
@@ -564,6 +571,7 @@ def validate_baseline_documents(
     raw_index = document(history.history_index_ref)
     require(isinstance(raw_index, list), "history.history_index_ref", "expected a complete attempt array")
     records = [ReproductionAttemptRecord.model_validate(item) for item in raw_index]
+    validate_repository_state_documents(records, read_document=read_document)
     validate_attempt_repository_records(records, build, context, workspace=history.resume.workspace)
     require(len(records) == history.budget.attempts_started, "history.history_index_ref",
                       "index must contain all started attempts")
@@ -578,6 +586,7 @@ def validate_baseline_documents(
             and attempt_record_identity(history.latest) == attempt_record_identity(records[-1]), "history.latest",
                       "latest differs from the complete stored index")
     retained = [*history.history, *([] if history.latest is None else [history.latest])]
+    validate_repository_state_documents(retained, read_document=read_document)
     for record in retained:
         require(record.attempt_id in indexed and
                 attempt_record_identity(indexed[record.attempt_id]) == attempt_record_identity(record), "history.records",
@@ -585,6 +594,9 @@ def validate_baseline_documents(
     inline = dict(history.history_results)
     if history.latest is not None and history.latest_result is not None:
         inline[history.latest.attempt_id] = history.latest_result
+    for identifier, candidate in inline.items():
+        if indexed[identifier].contract_status == "valid":
+            validate_repository_state_documents(candidate, read_document=read_document)
     pointers = {} if attempt_request_pointers is None else dict(attempt_request_pointers)
     require(set(pointers) <= set(indexed), "attempt_request_pointers", "unknown attempt identity")
     # Read retained attempts plus explicitly requested older inputs; no recursive
@@ -617,6 +629,7 @@ def validate_baseline_documents(
         validate_history_attempt(saved, record, history, context,
             reference_criteria_refs=stage_input["reference_criteria_refs"], request=request)
         if record.contract_status == "valid":
+            validate_repository_state_documents(saved, read_document=read_document)
             for evaluation in saved.criterion_evaluations:
                 remember_spec(evaluation)
             validate_saved_attempt_result(saved, record, workspace=history.resume.workspace,

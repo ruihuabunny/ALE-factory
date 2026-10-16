@@ -160,6 +160,20 @@ class AttemptOutputBindingTests(unittest.TestCase):
                 output_state_ref=WorkspaceStateRef.model_validate(bad_state),
                 output_dir=self.root / "bad-state", read_document=self.reader)
 
+    def test_binding_preserves_existing_repo_selector_and_fills_only_missing_ones(self) -> None:
+        raw = self.raw_candidate()
+        old = self.f.selector(self.f.repos[0], self.f.initial)
+        raw["repository_states"][0]["output_state_ref"] = old
+        saved = self.save(raw)
+        before = self.reader(saved.raw_output_ref)
+        assembled = self.bind(saved)
+        result = self.candidate(assembled)
+        self.assertEqual(result.repository_states[0].output_state_ref.model_dump(mode="json"), old)
+        self.assertEqual(result.output_state_ref, WorkspaceStateRef.model_validate(self.after))
+        self.assertEqual(result.repository_states[1].output_state_ref.workspace_state_ref, result.output_state_ref)
+        self.assertEqual(self.reader(saved.raw_output_ref), before)
+        self.f.check(result.model_dump(mode="json"), materials=True)
+
     def test_binding_cannot_change_science_identity_inputs_or_capture_gaps(self) -> None:
         raw = BaselineReproductionAttemptResult.model_validate(self.raw_candidate())
         assembled = self.candidate(self.bind(self.save()))

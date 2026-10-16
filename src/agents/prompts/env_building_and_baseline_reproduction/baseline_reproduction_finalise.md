@@ -31,7 +31,7 @@ workspace 来源和创建血缘保持原值。修复 commit 不改 `workspace.re
 
 一个 workflow 执行实例只绑定一个共享 `WorkspaceRef`，固定 workflow、完整 repo 目录和创建血缘跨轮保持不变。初始环境为单 repo `EnvBuildResult` 或 stage 汇总的 `WorkflowEnvBuildResult`；每个 repo 的 `.venv` 位于其登记的 `<repo_path>/.venv`，各自的环境、检查和缺口独立保留，不从第一份 build 推断整个 workflow ready。
 
-根级 `workspace/input_state_ref/output_state_ref` 表示整个共享 workspace，原样使用 `finalisation_request_and_terminal_facts` 的 stage 初态与真实终态，没有根级 environment。最终 `repository_states` 可为固定目录的子集或空列表，已上报行须符合终止事实，每行包含 `repository/input_state_ref/output_state_ref/environment/capture_gaps`，没有逐 repo workspace。输入 selector 关联 stage 最初的整体状态，不能换成最新 resume；输出 selector 关联真实终止整体状态，不能换成某轮最佳状态。环境来自各 repo 的终止观察；缺失状态或环境保留 null 与具体缺口。单 repo 同样允许空列表。未上报不表示删除、环境缺失或状态改变；固定目录仍由 context/workspace 保留，stage 独立采集的记录不因部分上报而丢失。
+根级 `workspace/input_state_ref/output_state_ref` 表示整个共享 workspace，原样使用 `finalisation_request_and_terminal_facts` 的 stage 初态与真实终态，没有根级 environment。最终 `repository_states` 可为固定目录的子集或空列表，已上报行须符合终止事实，每行包含 `repository/input_state_ref/output_state_ref/environment/capture_gaps`，没有逐 repo workspace。repo 的输入/输出 selector 指向所属 repo 的已有非空状态记录，可沿用旧 checkpoint，无需与根级 stage 初态/终态引用相同。环境来自各 repo 的终止观察；缺失状态或环境保留 null 与具体缺口。单 repo 同样允许空列表。未上报不表示删除、环境缺失或状态改变；固定目录仍由 context/workspace 保留，stage 独立采集的记录不因部分上报而丢失。
 
 按显式 repo_id 与完整目录核对状态。artifact、execution、evaluation、checker probe 的 `repository_ids` 标明实际涉及的所有 repo，它们引用的状态均为整体 `WorkspaceStateRef`；相同 workspace_id 不表示同一 repo。跨 repo 交接核对固定生产版本、hash、当前目标位置与消费证据，保留 artifact 的原来源及历史绑定的目标身份；分别通过不能拼成未经执行的连贯序列。
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
@@ -17,6 +17,7 @@ from ...models.env_building_and_baseline_reproduction.reproduction_common import
 from ...models.env_building_and_baseline_reproduction.reproduction_common import CriterionEvaluationResult
 from ...models.reproducibility_analysis.acceptance import AcceptanceCriterion
 from ...models.reproducibility_analysis.common import DocumentRef
+from ...models.workspace import RepositoryStateRef
 from .common import DocumentReader, json_value, strict_json_loads
 
 
@@ -42,6 +43,36 @@ def require_nonempty_target(value: Any, label: str) -> None:
         raise ValueError(f"{label}: reference target is empty")
     if isinstance(value, (Mapping, list, tuple)) and not value:
         raise ValueError(f"{label}: reference target is empty")
+
+
+def validate_repository_state_documents(value: Any, *, read_document: DocumentReader) -> None:
+    """Resolve declared repo state documents without comparing checkpoints.
+
+    This availability gate reads nonempty saved JSON, not the target's material
+    dependencies. Existing workspace/manifest validators retain those duties.
+    """
+    seen: set[tuple[str, str]] = set()
+
+    def walk(item: Any) -> None:
+        if isinstance(item, RepositoryStateRef):
+            state = item.workspace_state_ref
+            key = (state.manifest_ref, state.manifest_sha256)
+            if key not in seen:
+                ref = DocumentRef(ref=state.manifest_ref, sha256=state.manifest_sha256)
+                require_nonempty_target(strict_json_loads(read_nonempty_reference(ref, read_document)),
+                                        "repository_state_ref")
+                seen.add(key)
+        elif isinstance(item, BaseModel):
+            for field in type(item).model_fields:
+                walk(getattr(item, field))
+        elif isinstance(item, Mapping):
+            for child in item.values():
+                walk(child)
+        elif isinstance(item, (list, tuple)):
+            for child in item:
+                walk(child)
+
+    walk(value)
 
 
 def validate_record_reference(
@@ -91,4 +122,4 @@ def validate_criterion_spec_reference(
 
 
 __all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference",
-           "validate_criterion_spec_reference"]
+           "validate_criterion_spec_reference", "validate_repository_state_documents"]

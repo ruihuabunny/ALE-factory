@@ -77,7 +77,10 @@ context/workspace 保留，stage 独立采集的观察不因 agent 部分上报�
 报告、runtime、history 索引及 finalise 之间不以状态引用、环境或缺口记录的
 结构相等判断 repo 状态身份。repo 状态记录及变更验证沿用 Git commit、patch
 和正反向应用检查；attempt 身份比较只包含调用 ID、序号及执行/校验状态。
-可用 repo 行的状态引用定位相应根级 checkpoint，不能夹带另一轮的成功状态。
+repo 行的状态引用须解析到所属 workspace/repo 的已有非空记录，无需等于
+外层 input/output/resume 的整体 checkpoint。整体产生新采集记录时，repo
+可以沿用旧 selector；仅修改 ignored items 时也不要求前后 Git 内容不同。
+stage 只为缺少输出引用的已上报行回填 checkpoint，已有 repo 引用保持原样。
 
 执行/评估/checker/产物增加显式 `repository_ids`，支持一次跨多个 repo；空数组
 只表示不涉及 repo 的共享/外部操作，既不是全部 repo，也不是未知归属。

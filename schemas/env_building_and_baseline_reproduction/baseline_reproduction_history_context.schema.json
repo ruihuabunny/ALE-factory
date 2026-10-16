@@ -66,7 +66,7 @@
               "type": "null"
             }
           ],
-          "description": "本轮开始时整个 workspace 的实际状态；各 repo 输入引用定位其中对应条目。"
+          "description": "本轮开始时整个 workspace 的实际状态；各 repo 输入引用可独立指向已有的非空状态记录。"
         },
         "output_state_ref": {
           "anyOf": [
@@ -963,7 +963,7 @@
     },
     "RepositoryExecutionState": {
       "additionalProperties": false,
-      "description": "One repo's before/after observations, selected from whole workspace states.\n\nIn an attempt, available row references select the enclosing input/output\ncheckpoints respectively. The same rule applies to the stage's initial/final\ncheckpoints in a final result. Historical preparation sources belong in resume\nprovenance, not current state fields. Unchanged repo material may be reused in\na new whole checkpoint; a new state_id is not scientific progress.",
+      "description": "One repo's before/after observations, selected from whole workspace states.\n\nEach selector refers to an existing nonempty saved state for this repo in\nthe bound workspace. It may retain an earlier checkpoint independently of\nthe enclosing input/output checkpoint. A new whole-workspace observation\ndoes not require a new repo selector or different Git contents.",
       "properties": {
         "repository": {
           "$ref": "#/$defs/EnvRepositoryRef"
@@ -976,7 +976,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 沿用已有 checkpoint。"
         },
         "output_state_ref": {
           "anyOf": [
@@ -986,7 +987,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "repo 输出状态引用；目标记录须存在且非空，可沿用已有 checkpoint，不要求与根级 output_state_ref 相同。"
         },
         "environment": {
           "anyOf": [
@@ -1035,7 +1037,7 @@
               "type": "null"
             }
           ],
-          "description": "外层 resume.state_ref 中当前 repo 的实际条目；未取得时 null 并保留待办。"
+          "description": "该 repo 的状态引用；目标记录须存在且非空，可沿用已有 checkpoint，不要求与外层 resume.state_ref 相同；未取得时 null 并保留待办。"
         },
         "environment": {
           "anyOf": [
@@ -2133,7 +2135,7 @@
               "type": "null"
             }
           ],
-          "description": "本次交接前整个 workspace 的实际状态；各 repo 从中定位自己的条目。状态缺失时 null，不能拿历史状态冒充当前状态。"
+          "description": "本次交接前整个 workspace 的实际状态；各 repo 引用可独立指向已有的非空状态记录。整体状态缺失时 null，不能拿历史状态冒充当前状态。"
         },
         "source_state_refs": {
           "description": "当前状态准备所采用的已记录来源；多个来源须有实际组合记录，不表示多个状态同时生效。",

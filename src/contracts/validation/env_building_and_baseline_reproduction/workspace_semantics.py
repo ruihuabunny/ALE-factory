@@ -166,15 +166,16 @@ def validate_state_owner(state: WorkspaceStateRef | None, workspace: WorkspaceRe
 
 
 def validate_repo_state(state: RepositoryStateRef | None, workspace: WorkspaceRef | None,
-                        repo_id: str, label: str, *, checkpoint: WorkspaceStateRef | None = None,
-                        match_checkpoint: bool = False) -> None:
+                        repo_id: str, label: str) -> None:
+    """Check ownership; the material reader resolves the referenced record.
+
+    A repo selector may retain an earlier checkpoint independently of the
+    enclosing whole-workspace observation.
+    """
     if state is None:
         return
     require(state.repo_id == repo_id, label + ".repo_id", "state selects another repo")
     validate_state_owner(state.workspace_state_ref, workspace, label)
-    if match_checkpoint:
-        require(checkpoint is not None and state.workspace_state_ref == checkpoint,
-                label, "repo state must select the corresponding whole-workspace checkpoint")
 
 
 def path_repository(path: str, catalog: Mapping[str, Any], label: str) -> str | None:
