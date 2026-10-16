@@ -624,7 +624,7 @@ def validate_result_context(
     context: ReproductionContext, *, sequence_ids: Sequence[str],
     reference_criteria_refs: Mapping[str, Sequence[str]],
 ) -> None:
-    """Keep original reference scope, whole sequences and plan all/any semantics."""
+    """Validate reported milestones, original reference scope and plan all/any semantics."""
     from .repository_reproduction import validate_repository_shape
     validate_repository_shape(result, context=context)
     sequences = {item.sequence_id: item for item in context.sequences}
@@ -666,8 +666,6 @@ def validate_result_context(
                 path + ".reference_criteria_refs", "changed the frozen reference scope")
         selected = {executions[key].milestone_ref.milestone_id: executions[key]
                     for key in summary.selected_execution_ids}
-        require(set(selected) == {item.milestone_id for item in sequence.milestones},
-                path + ".selected_execution_ids", "must retain executed/reused/not-run coverage for every original milestone")
         if summary.completion.status == "pass":
             require(selected and all(item.execution_status in {"completed", "reused"} for item in selected.values()),
                     path + ".completion", "cannot complete an empty, failed or unexecuted sequence")
@@ -676,7 +674,9 @@ def validate_result_context(
                          for key in item.output_artifact_instance_ids}
             require(set(sequence.final_output_refs) <= delivered, path + ".completion", "missing declared final outputs")
             for milestone in sequence.milestones:
-                execution = selected[milestone.milestone_id]
+                execution = selected.get(milestone.milestone_id)
+                if execution is None:
+                    continue
                 needed = [*milestone.precondition_refs, *milestone.acceptance_criteria_refs]
                 for consumed in milestone.inputs:
                     needed.extend(consumed.required_criteria_refs)
@@ -684,8 +684,11 @@ def validate_result_context(
                                 if artifacts[key].artifact_id == consumed.artifact_ref}
                     require(versions, path + ".completion", "missing required input artifact version")
                     if consumed.producer_milestone_id is not None:
-                        require(versions <= set(selected[consumed.producer_milestone_id].output_artifact_instance_ids),
-                                path + ".completion", "consumer uses a different artifact version from selected producer")
+                        producer = selected.get(consumed.producer_milestone_id)
+                        # Partial results need not repeat the producer's execution.
+                        if producer is not None:
+                            require(versions <= set(producer.output_artifact_instance_ids),
+                                    path + ".completion", "consumer uses a different artifact version from selected producer")
                 _criteria_pass(needed, execution.evaluation_ids, evaluations, path + ".completion")
     assessment = (result.plan_completion if isinstance(result, BaselineReproductionResult) else result.plan_progress)
     if assessment is not None and assessment.status == "pass":

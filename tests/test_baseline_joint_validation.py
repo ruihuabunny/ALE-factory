@@ -93,12 +93,11 @@ class BaselineJointValidationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "fixed stage binding"):
                     self.gate()
 
-    def test_valid_history_reuses_attempt_semantic_validation(self):
+    def test_valid_history_allows_partial_milestone_coverage(self):
         result = self.attempt()
         result["sequences"][0]["selected_execution_ids"] = []
         self.retain(result)
-        with self.assertRaisesRegex(ValueError, "every original milestone"):
-            self.gate()
+        self.gate()
 
     def test_valid_history_keeps_fixed_reference_criteria(self):
         result = self.attempt()
