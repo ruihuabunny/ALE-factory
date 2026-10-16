@@ -37,7 +37,7 @@ workspace 来源和创建血缘保持原值。修复 commit 不改 `workspace.re
 
 汇总 `changes` 保留真实 workspace_id/repo_id；repo 修改路径在登记 repo_path 下，共享材料修改使用 workspace_id 和 repo_id=null，纯外部调整二者为 null 且路径列表为空。路径均按整个 workspace 解释，Git patch 按所属 repo 解释。完整保留各 repo 的未准备、采集失败、检查过期和材料缺口，不因其他 repo 成功消除问题。历史材料可按证据相容性被采用，但不能改写最终真实状态。
 
-本调用只读，不运行其他 repo 补证据，不创建环境、不采集或恢复状态；缺口写入最终未满足要求，不能发明一次执行或把材料核对写成重跑。
+本调用只读，stage 不因 finaliser 返回新增 checkpoint 或重新采集 Git 状态。不运行其他 repo 补证据，不创建环境、不采集或恢复状态；缺口写入最终未满足要求，不能发明一次执行或把材料核对写成重跑。
 
 ## 调用记录与 Git checkpoint
 
@@ -47,7 +47,7 @@ tracked/untracked/ignored 分类、extra materials 清单及环境记录不要�
 
 checkpoint 的恢复保证覆盖 Git 已收录的内容。未保存的 ignored 文件、环境和外部资源不自动恢复；仅对影响实际结论或后续执行的缺口说明其范围。历史产物引用使用保留版本，不能把当前同名文件当作历史证据。
 
-最终输出引用 stage 提供的实际初始状态和终态，保留失败调用与部分成果。返回后生成的 checkpoint 不回填为较早 execution/evaluation/artifact 的中间状态。已记录的失败与未取得的必要引用如实保留，不用 Git clean 或 checkpoint 校验通过代替环境验证和科学验收。
+最终输出引用 stage 提供的实际初始状态和最新 resume，保留失败调用与部分成果。stage 已在进入 finalise 前完成 worker 收尾及获准的 Git 请求；请求执行前的 attempt 终态与操作后 resume 分别保留，采集失败则保留 null 和具体缺口，不用旧引用冒充当前状态。操作后的状态不回填为较早 execution/evaluation/artifact 的中间状态。已记录的失败与未取得的必要引用如实保留，不用 Git clean 或 checkpoint 校验通过代替环境验证和科学验收。
 
 ## 事实与判断的责任
 

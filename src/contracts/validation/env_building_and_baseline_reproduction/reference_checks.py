@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+from ...models.env_building_and_baseline_reproduction.reproduction_history_context import ReproductionResumeContext
 from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
 from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
 from ...models.env_building_and_baseline_reproduction.reproduction_common import CriterionEvaluationResult
@@ -84,6 +85,24 @@ def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader) 
 validate_repository_state_documents = validate_checkpoint_documents
 
 
+def validate_resume_documents(resume: ReproductionResumeContext, *, read_document: DocumentReader) -> None:
+    """Resolve saved handoff references without requiring predecessor equality.
+
+    A preparation log is optional, even for a different capture or environment.
+    Any log/manifest actually supplied must be readable and nonblank. Null state
+    refs remain available for recovery under the existing explicit-gap rules.
+    """
+    validate_checkpoint_documents(resume, read_document=read_document)
+    references = [resume.preparation_log_ref]
+    for row in resume.repository_resumes:
+        references.append(row.preparation_log_ref)
+        if row.environment is not None:
+            references.append(row.environment.manifest_ref)
+    for reference in references:
+        if reference is not None:
+            read_nonempty_reference(reference, read_document)
+
+
 def validate_record_reference(
     reference: ReproductionRecordRef | Mapping[str, Any], *, read_document: DocumentReader,
 ) -> Any:
@@ -132,4 +151,4 @@ def validate_criterion_spec_reference(
 
 __all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference",
            "validate_criterion_spec_reference", "validate_checkpoint_documents",
-           "validate_repository_state_documents"]
+           "validate_repository_state_documents", "validate_resume_documents"]

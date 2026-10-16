@@ -48,7 +48,9 @@ class GitOperationAgentTests(unittest.TestCase):
         custom.write_text("Execute the supplied worker task.")
         receipt = self.f.save({"results": []})
         runtime = self.f.runtime()
-        runtime["git_checkpoints"] = {"operation_results_ref": receipt}
+        feedback = dict(git_state_confirmed=True, current_resume_state_ref=None,
+                        error={"message": "capture unavailable"}, unexecuted_request_indices=[1])
+        runtime["git_checkpoints"] = {"operation_results_ref": receipt, "operation_feedback": feedback}
         self.f.history["resume"]["preparation_log_ref"] = receipt
         for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
             with self.subTest(action=action):
@@ -57,6 +59,9 @@ class GitOperationAgentTests(unittest.TestCase):
                 protocol = section(call["prompt"], "git_operation_protocol")
                 self.assertEqual(protocol["operation_results_ref"], receipt)
                 self.assertEqual(protocol["preparation_log_ref"], receipt)
+                self.assertEqual(section(call["prompt"], "runtime_context")["git_checkpoints"]["operation_feedback"], feedback)
+                self.assertIn("不要求 worker 启动前补造 checkpoint", call["prompt"])
+                self.assertIn("不要盲目重发已成功的请求", call["prompt"])
                 self.assertEqual(set(protocol["operations"]), {"commit", "reset", "merge"})
                 self.assertEqual(protocol["operations"]["merge"],
                     ["operation", "repo_id", "source_state_refs", "message"])
@@ -75,7 +80,53 @@ class GitOperationAgentTests(unittest.TestCase):
                 self.assertTrue(protocol["merge_preview"]["optional"])
                 self.assertIn("git merge-tree --write-tree", call["prompt"])
                 self.assertIn("未提交修复", call["prompt"])
+                self.assertEqual(call["prompt"].count(agent.git_capture_handoff_prompt()), 1)
+                self.assertIn("采集实际落地状态并更新 `resume`", call["prompt"])
+                self.assertIn("如果直接 finalise，也先完成本轮收尾", call["prompt"])
+                self.assertIn("不因 router 的只读决策重试采集", call["prompt"])
+                self.assertIn("下一 router 或 finalise 读取更新后的 resume", protocol["result_rule"])
                 self.assertEqual(result.git_operation_requests, [])
+
+    def test_router_receives_capture_failure_inline_and_can_dispatch_repair(self):
+        resume = self.f.history["resume"]
+        resume.update(state_ref=None, pending_checks=["Post-operation capture failed."])
+        for row in resume["repository_resumes"]:
+            row.update(state_ref=None, pending_checks=["Capture unavailable."])
+        reference = self.f.save(self.f.history)
+        request = dict(request_id="repair-route", history_context_ref=reference,
+                       allowed_actions=["repair_sequence", "stop"])
+        raw = dict(schema_version="0.3", stage_input_id="stage-input", reproduction_id="reproduction",
+            request_id=request["request_id"], context_ref=self.f.fixed["context_ref"], history_context_ref=reference,
+            action="repair_sequence", sequence_ids=["t"], milestone_refs=[], work_ids=[],
+            instructions=["Inspect repo a after the saved Git request; retain missing capture as a gap."],
+            expected_progress="Record inspection and retry capture at the next stage boundary.",
+            reason="Git state confirmed; a missing capture does not prevent bounded inspection.", stop_reason=None)
+        runtime = self.f.runtime()
+        feedback = dict(git_state_confirmed=True, current_resume_state_ref=None,
+                        error={"message": "capture unavailable"}, pending_checks=resume["pending_checks"])
+        runtime["git_checkpoints"] = {"operation_feedback": feedback}
+        calls = []
+
+        def run(**call):
+            calls.append(call)
+            call["output_validator"](json.dumps(raw))
+            return self.f.root / "unused-result.json"
+
+        fixed, context, build, history = self.f.inputs()
+        custom = self.f.root / "custom-router.md"
+        custom.write_text("Choose an authorized next action.")
+        with patch.object(agent, "run_codex", side_effect=run):
+            result = agent.route_baseline_reproduction(stage_input=fixed, reproduction_context=context,
+                env_build_result=build, history_context=history, request=request, runtime_context=runtime,
+                workspace=self.f.workspace, run_dir=self.f.root / "logs", timeout_s=1,
+                read_document=self.f.reader, prompt_path=custom)
+        self.assertEqual(result.action, "repair_sequence")
+        self.assertEqual(calls[0]["sandbox"], "read-only")
+        self.assertEqual(section(calls[0]["prompt"], "router_runtime_context")["git_checkpoints"]["operation_feedback"], feedback)
+        self.assertIn("不单独构成 stop/finalise 的理由", calls[0]["prompt"])
+        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", calls[0]["prompt"])
+        self.assertIn("在可写 worker 收尾时重新采集", calls[0]["prompt"])
+        self.assertNotIn("## Git 采集与本轮交接", calls[0]["prompt"])
 
     def test_reader_only_resolves_old_git_refs_without_full_material_validation(self):
         # This saved identity intentionally has no directory/environment manifests,

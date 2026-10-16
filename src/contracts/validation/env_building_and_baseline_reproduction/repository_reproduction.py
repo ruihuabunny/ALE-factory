@@ -14,7 +14,7 @@ from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildR
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvRepositoryRef
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import BaselineReproductionHistoryContext
-from .common import contract_data, unique_ids, environment_binding_data
+from .common import contract_data, unique_ids
 from .repo_environment_semantics import validate_repository_environment
 from .workspace_semantics import (
     repository_key, repository_data, source_key, validate_repository_catalog,
@@ -234,26 +234,16 @@ def validate_terminal_repository_states(terminal: Any, build: EnvironmentBuild,
 def validate_repository_history(history: BaselineReproductionHistoryContext, build: EnvironmentBuild,
                                 context: ReproductionContext, *, sequence_ids: Sequence[str]) -> None:
     validate_environment_selection(build, context, sequence_ids)
-    by_key = validate_resume_shape(history, context)
+    validate_resume_shape(history, context)
     resume = history.resume
     if build.workspace is not None:
         validate_workspace_identity(resume.workspace, build.workspace, "resume.workspace")
     records = [*history.history, *([] if history.latest is None else [history.latest])]
     validate_attempt_repository_records(records, build, context, workspace=resume.workspace)
-    _, units, _ = environment_catalog(build)
-    previous_state = environment_output_state(build) if history.latest is None else history.latest.output_state_ref
-    previous_rows = {} if history.latest is None else {row.repository.repo_id: row for row in history.latest.repository_states}
-    prepared = resume.preparation_log_ref is not None
-    if resume.state_ref != previous_state or (build.workspace is None and resume.workspace is not None and history.latest is None):
-        require(prepared, "resume.preparation_log_ref", "changed whole-workspace handoff needs a recorded preparation")
-    for key, row in by_key.items():
-        previous = previous_rows.get(key) if history.latest is not None else units.get(key)
-        if previous is None:
-            continue  # An unreported predecessor is not evidence of an environment change.
-        previous_env = previous.environment
-        if environment_binding_data(row.environment) != environment_binding_data(previous_env):
-            require(prepared or row.preparation_log_ref is not None, "resume.repository_resumes.environment",
-                    "environment differs from the actual predecessor without recorded preparation")
+    # A new capture or post-attempt Git request can produce a different resume.
+    # Reference/observation differences do not establish a preparation operation
+    # or require a log. The reader gate resolves declared refs; stage records the
+    # operations it actually executes and leaves unavailable captures as gaps.
     inline = dict(history.history_results)
     if history.latest is not None and history.latest_result is not None:
         inline[history.latest.attempt_id] = history.latest_result

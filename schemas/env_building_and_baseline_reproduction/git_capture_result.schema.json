@@ -1,0 +1,191 @@
+{
+  "$defs": {
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "GitCaptureDiagnostic": {
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "minLength": 1,
+          "title": "Step",
+          "type": "string"
+        },
+        "error_type": {
+          "minLength": 1,
+          "title": "Error Type",
+          "type": "string"
+        },
+        "error": {
+          "minLength": 1,
+          "title": "Error",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "error_type",
+        "error"
+      ],
+      "title": "GitCaptureDiagnostic",
+      "type": "object"
+    },
+    "GitCaptureRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "capture_id": {
+          "description": "Stage 分配的本次采集标识。",
+          "minLength": 1,
+          "title": "Capture Id",
+          "type": "string"
+        },
+        "phase": {
+          "description": "本次采集边界：worker 结束、Git requests 执行后或环境构建结束。",
+          "enum": [
+            "attempt_end",
+            "post_operations",
+            "environment_build"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "workspace_id": {
+          "description": "实际采集所属的 workflow workspace。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "input_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "已有的输入状态引用；缺失时 null，不要求等于最新 checkpoint。"
+        }
+      },
+      "required": [
+        "capture_id",
+        "phase",
+        "workspace_id"
+      ],
+      "title": "GitCaptureRequest",
+      "type": "object"
+    },
+    "WorkspaceStateRef": {
+      "additionalProperties": false,
+      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
+      "properties": {
+        "workspace_id": {
+          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "state_id": {
+          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
+          "minLength": 1,
+          "title": "State Id",
+          "type": "string"
+        },
+        "manifest_ref": {
+          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "state_id",
+        "manifest_ref",
+        "manifest_sha256"
+      ],
+      "title": "WorkspaceStateRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/GitCaptureRequest"
+    },
+    "status": {
+      "enum": [
+        "captured",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "state_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "实际保存的采集结果；失败时必须 null，不能用旧状态冒充。"
+    },
+    "git_checkpoint_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "自动 checkpoint 的独立回执；后续 manifest 采集失败时仍可保留。"
+    },
+    "diagnostics": {
+      "description": "保留具体失败或归档缺口；captured 也可带非致命诊断。",
+      "items": {
+        "$ref": "#/$defs/GitCaptureDiagnostic"
+      },
+      "title": "Diagnostics",
+      "type": "array"
+    }
+  },
+  "required": [
+    "request",
+    "status"
+  ],
+  "title": "GitCaptureResult",
+  "type": "object"
+}

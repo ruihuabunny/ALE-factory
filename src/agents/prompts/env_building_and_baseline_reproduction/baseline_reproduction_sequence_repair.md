@@ -55,29 +55,9 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用�
 
 遵守实际提供的执行约束，不自行设定 CPU/GPU、内存、样本规模或时间上限。保留原随机种子、重复、划分、统计量、单位、变量对齐和协议要求。小规模诊断不替代原范围验收；不能删样本、换指标、改种子挑最好结果或放宽阈值来获得 pass。
 
-## Git checkpoint 与本轮交接
+## Git 与本轮交接
 
-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
-
-考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
-
-一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
-
-每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
-
-merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
-
-`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
-
-checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
-
-记录实际命令、cwd、环境入口、退出码、stdout/stderr、修改与检查结果。`changes.affected_paths` 使用 workspace 根相对路径，repo 内变化位于登记的 repo_path 下；Git patch 中的路径则相对于所属 repo。按需用只读 Git status/diff 核对实际改动，不需要逐轮穷举 ignored 文件、ignore 规则或 remote-tracking refs。没有实际变化时不要编造 change。
-
-保留后续确实需要引用的脚本、配置、checker、结果和诊断材料，并提供实际可读取的引用；历史引用使用 stage 保留的版本。无需为无关缓存或所有临时输出建立完整清单。必要产物没有保存时，说明具体缺口及影响；不要用会被覆盖的路径冒充固定版本，也不要伪造 hash、patch 或 manifest 引用。
-
-已有 `.venv` 默认继续使用。实际安装、卸载或重建环境时记录变化及受影响检查；Git checkpoint 可恢复的范围限于已收录内容，不能用 Git tree 未变化证明环境或科学结果仍然有效。
-
-返回前结束并回收本次启动的写入进程，交 stage 完成 checkpoint 和状态记录。agent 不申请／升级锁或自行采集整体 workspace。`WorkspaceStateManifest`、状态 ID 和引用由 stage 提供；尚未生成的 `output_state_ref`、`patch_ref` 等按 schema 保留允许的 null。stage 只绑定真实调用终态，不将返回后的状态冒充较早 execution/evaluation/artifact 的中间状态。
+返回前结束并回收本轮写入进程，完整保留实际执行事实。Git 请求字段、操作前 checkpoint、操作后 resume 和采集缺口的交接规则由 adapter 追加的「Git 采集与本轮交接」及 `git_operation_protocol` 统一提供；不另行调用模型生成状态、commit 或 hash。
 
 ## 状态接续、材料复用与多轮修订
 

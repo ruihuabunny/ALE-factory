@@ -97,6 +97,8 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、�
 
 `planning_coverage=unknown`、`planning_pending_checks`、`deferred_items`、某 repo 的 readiness/环境缺口或本版诊断，均需按具体内容和作用范围解释。`blocks_execution` 标记须结合它实际阻塞的对象和条件判断；不能从一个局部标记推导所有准备、修复和独立任务不可分发，也不能忽略确实覆盖全部候选的阻塞。未来需要由 worker 产生的结果、日志或检查证据是执行义务，不要求在首次分发前全部存在。根级身份/状态冲突、未知账本或尚未退出的 writer 仍属于 stage reconcile。
 
+Git 操作失败及操作后采集缺失的具体回执会内联在 `router_runtime_context.git_checkpoints.operation_feedback`，包括每项结果、错误、未执行请求及当前 resume 缺口。`git_state_confirmed=true` 表示 stage 已核对该批操作后的 Git HEAD 和受管理文件；即使 `resume.state_ref=null`，在预算/loop 允许时仍可分配有界检查、修复或独立任务，不因缺少采集引用直接 stop/finalise。把具体错误和需重验内容传给 worker，stage 会在后续可写 worker 收尾时重试采集，router 的只读决策不触发重试；不要求 agent 预知或伪造新 checkpoint。每项成功、失败、未执行的请求分别解释，不能把整批失败当作全部未执行，也不能自动重发已成功请求。旧回执结合当前 resume 判断，不把已恢复的采集继续当作当前阻塞。Git 执行/回滚无法确认、writer 未退出或 stage 明确停止时，仍按全局控制处理。
+
 ## 目标、历史和真实接续状态
 
 固定 context 的原 ID、DAG、协议、判据及原全部组关系不变。`reference_criteria_refs` 来自固定 stage 输入；不能让 worker 只挑已通过的判据。`sequence.reproduction` 与完整 `completion` 分别评价，`plan_progress` 不因局部成功自动通过。原 deferred items、planning pending checks 和上游未闭合问题必须保留；owner_stage 标签不自动授权或豁免实际义务。
@@ -109,7 +111,7 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、�
 
 source snapshot、上游报告和历史文档只读；worker 使用已绑定的可写 workspace。工作区 fork/clone 和 Git 生命周期由 stage/runtime 管理，路由不要求 worker 自行 fork/push，不因新 commit 改写原来源 SHA。
 
-每个 agent 函数返回后，由 stage 保存调用结果、错误和日志，先创建本轮终态的 Git checkpoint；请求操作另记实际前后 commit、parents 与 patch，并验证 patch 正反向应用。空 patch／空提交是正常情况。tracked/untracked/ignored 分类和额外材料清单不要求跨轮相等，不应仅因这些变化要求 reconcile 或阻断后续 worker。router 根据已提供的 resume、调用记录及任务相关证据选择动作；自身不运行工具、Git 自检、采集或恢复。若 stage 明确报告 checkpoint 链断裂、patch 验证失败或 writer 尚未退出，交 stage 完成控制流程；不要求 worker 伪造状态、手动 commit/reset/merge、穷举 ignored 清单或每轮重建 `.venv`。
+可写 worker 返回后，由 stage 保存调用结果、错误、日志和材料，先创建请求执行前的 Git checkpoint，再按顺序执行获准的 Git 请求，采集操作后状态并更新 resume，然后才交给下一 router 或 finalise。请求操作另记实际前后 commit、parents 与 patch，并验证 patch 正反向应用。router、finaliser 和 env inspector 的只读调用只保存结果和日志，不创建 checkpoint 或重新采集 Git 状态。空 patch／空提交是正常情况。tracked/untracked/ignored 分类和额外材料清单不要求跨轮相等，不应仅因这些变化要求 reconcile 或阻断后续 worker。router 根据已提供的 resume、调用记录及任务相关证据选择动作；自身不运行工具、Git 自检、采集或恢复。若 stage 明确报告 checkpoint 链断裂、patch 验证失败或 writer 尚未退出，交 stage 完成控制流程；不要求 worker 伪造状态、手动 commit/reset/merge、穷举 ignored 清单或每轮重建 `.venv`。
 
 ## 可核验指令
 

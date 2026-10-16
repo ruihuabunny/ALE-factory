@@ -42,15 +42,17 @@ class GitOperationStageTests(TestCase):
         self.addCleanup(self.case.doCleanups)
         self.run = self.case.stage_run
         self.operations = []
-        self.fail = False
+        self.operation_fails = False
         self.fatal = False
         self.request_count = 1
         self.invalid = False
         self.request_state = self.case.f.initial
+        self.worker_calls = []
         self.run.checkpoints = Checkpoints(self.execute)
         self.enterContext(patch.object(stage.agents, "reproduce_sequence", side_effect=self.worker))
 
     def worker(self, **kw):
+        self.worker_calls.append(kw)
         value = self.case.candidate(kw)
         if not self.run.records:
             state = self.case.f.selector(self.case.f.repos[0], self.request_state)
@@ -75,10 +77,10 @@ class GitOperationStageTests(TestCase):
         if self.fatal:
             raise RuntimeError("rollback could not be confirmed")
         return GitOperationResult(request_index=request_index, request=request,
-            status="failed" if self.fail else "completed", input_commit_sha="a" * 40,
-            output_commit_sha="a" * 40 if self.fail else "b" * 40,
-            input_tree_sha="c" * 40, output_tree_sha="c" * 40 if self.fail else "d" * 40,
-            parent_commit_shas=["a" * 40], error="merge conflict" if self.fail else None)
+            status="failed" if self.operation_fails else "completed", input_commit_sha="a" * 40,
+            output_commit_sha="a" * 40 if self.operation_fails else "b" * 40,
+            input_tree_sha="c" * 40, output_tree_sha="c" * 40 if self.operation_fails else "d" * 40,
+            parent_commit_shas=["a" * 40], error="merge conflict" if self.operation_fails else None)
 
     def test_operation_runs_after_accepted_attempt_and_next_worker_gets_new_resume(self):
         self.run.loop()
@@ -100,8 +102,69 @@ class GitOperationStageTests(TestCase):
         self.run.finish()
         self.assertIsNotNone(self.case.final_result())
 
+    def test_worker_checkpoint_requests_and_capture_finish_before_next_router(self):
+        order = []
+        capture = self.run.capture
+        checkpoint = self.run.checkpoints.capture
+        execute = self.run.checkpoints.execute_request
+
+        def route(**kw):
+            order.append("router")
+            return self.case.route(**kw)
+
+        def worker(**kw):
+            order.append("worker")
+            return self.worker(**kw)
+
+        def capture_checkpoint(*args, **kwargs):
+            number = len(self.run.records) + 1
+            self.assertTrue((self.case.root / f"attempts/{number:04d}/output/raw_output.json").is_file())
+            order.append("checkpoint")
+            return checkpoint(*args, **kwargs)
+
+        def capture_state(*args, **kwargs):
+            order.append("capture")
+            return capture(*args, **kwargs)
+
+        def operation(*args, **kwargs):
+            order.append("request")
+            return execute(*args, **kwargs)
+
+        with patch.object(stage.agents, "route_baseline_reproduction", side_effect=route), \
+                patch.object(stage.agents, "reproduce_sequence", side_effect=worker), \
+                patch.object(self.run.checkpoints, "capture", side_effect=capture_checkpoint), \
+                patch.object(self.run.checkpoints, "execute_request", side_effect=operation), \
+                patch.object(self.run, "capture", side_effect=capture_state):
+            self.run.loop()
+        self.assertEqual(order, ["router", "worker", "checkpoint", "capture", "request", "capture",
+                                 "router", "worker", "checkpoint", "capture"])
+        log = json.loads(self.run.read(self.run.git_operation_results_ref))
+        collected = json.loads(self.run.read(fixture.ref(log["capture_ref"])))
+        self.assertEqual(collected["status"], "captured")
+        self.assertEqual(collected["state_ref"], log["output_state_ref"])
+        self.assertEqual(self.case.seen[1]["history_context"].resume.state_ref.model_dump(mode="json"),
+                         collected["state_ref"])
+
+    def test_last_attempt_collects_post_operation_state_before_finalise(self):
+        self.run.options = fixture.options(attempt_limit=1)
+        self.run.loop()
+        self.assertEqual(len(self.run.records), 1)
+        self.assertEqual(len(self.operations), 1)
+        self.assertEqual(len(self.case.seen), 1)
+        self.assertEqual(len(self.case.captured), 2)  # Attempt evidence plus post-request resume.
+        ended_state = self.run.records[0].output_state_ref
+        resumed_state = self.run.resume.state_ref
+        self.assertIsNotNone(resumed_state)
+        self.assertNotEqual(resumed_state, ended_state)
+        log = json.loads(self.run.read(self.run.git_operation_results_ref))
+        self.assertEqual(log["output_state_ref"], resumed_state.model_dump(mode="json"))
+        self.run.finish()
+        self.assertEqual(self.case.final_result().output_state_ref, resumed_state)
+        self.assertEqual(self.run.records[0].output_state_ref, ended_state)
+        self.assertEqual(len(self.case.captured), 2)
+
     def test_failed_operation_keeps_receipt_and_skips_remaining_requests(self):
-        self.fail, self.request_count = True, 2
+        self.operation_fails, self.request_count = True, 2
         self.run.loop()
         self.assertEqual(len(self.operations), 1)
         log = json.loads(self.run.read(self.run.git_operation_results_ref))
@@ -110,6 +173,67 @@ class GitOperationStageTests(TestCase):
         self.assertIsNone(log["unconfirmed_request_index"])
         self.assertEqual(len(self.run.records), 2)
         self.assertIn("failed", self.case.seen[1]["history_context"].resume.pending_checks[-1])
+        for call in (self.case.seen[1], self.worker_calls[1]):
+            feedback = call["runtime_context"]["git_checkpoints"]["operation_feedback"]
+            self.assertEqual(feedback["results"][0]["error"], "merge conflict")
+            self.assertEqual(feedback["unexecuted_request_indices"], [1])
+            self.assertTrue(feedback["git_state_confirmed"])
+
+    def test_post_operation_capture_failure_reaches_next_worker_without_stale_state(self):
+        self.assert_capture_recovery(1)
+
+    def test_real_git_recovery_worker_capture_failure_still_admits_next_worker(self):
+        initial = self.prepare_real_git()
+        self.request_state = initial.model_dump(mode="json")
+        self.run.options = fixture.options(attempt_limit=3)
+        self.assert_capture_recovery(2)
+
+    def test_recovery_worker_capture_failure_retains_gaps_and_allows_another_attempt(self):
+        self.run.options = fixture.options(attempt_limit=3)
+        self.assert_capture_recovery(2)
+
+    def assert_capture_recovery(self, failure_count):
+        capture = self.run.capture
+        failed = []
+
+        def capture_after_operation(*args, **kwargs):
+            if self.run.records and len(failed) < failure_count:
+                failed.append(True)
+                raise OSError("post-operation manifest could not be saved")
+            return capture(*args, **kwargs)
+
+        with patch.object(self.run, "capture", side_effect=capture_after_operation):
+            self.run.loop()
+        self.assertEqual(len(failed), failure_count)
+        statuses = ["valid", "needs_revision", "valid"] if failure_count == 2 else ["valid", "valid"]
+        self.assertEqual([row.contract_status for row in self.run.records], statuses,
+                         [row.diagnostics for row in self.run.records])
+        self.assertEqual(len(self.worker_calls), len(statuses))
+        log = json.loads(self.run.read(self.run.git_operation_results_ref))
+        self.assertTrue(log["git_state_confirmed"])
+        self.assertEqual(log["results"][0]["status"], "completed")
+        self.assertIsNone(log["output_state_ref"])
+        self.assertIsNone(self.run.records[1].input_state_ref)
+        for call in (self.case.seen[1], self.worker_calls[1]):
+            self.assertIsNone(call["history_context"].resume.state_ref)
+            self.assertTrue(all(row.state_ref is None for row in call["history_context"].resume.repository_resumes))
+            feedback = call["runtime_context"]["git_checkpoints"]["operation_feedback"]
+            self.assertIsNone(feedback["current_resume_state_ref"])
+            self.assertIn("post-operation manifest could not be saved", json.dumps(feedback))
+        self.assertNotIn("capture_recovery_feedback", self.worker_calls[1]["runtime_context"])
+        if failure_count == 2:
+            # Read-only routing does not retry collection. The next writable
+            # worker sees the failed prior worker's capture diagnostics.
+            for call in (self.case.seen[2], self.worker_calls[2]):
+                feedback = call["runtime_context"]["capture_recovery_feedback"]
+                self.assertTrue(feedback["git_state_confirmed"])
+                self.assertIn("post-operation manifest could not be saved", json.dumps(feedback))
+            self.assertIsNone(self.run.records[1].output_state_ref)
+            self.assertIsNone(self.worker_calls[2]["history_context"].resume.state_ref)
+            self.assertTrue(self.run.records[1].diagnostics)
+        self.assertIsNotNone(self.run.resume.state_ref)
+        self.run.finish()
+        self.assertIsNotNone(self.case.final_result())
 
     def test_unconfirmed_execution_blocks_without_claiming_old_state_current(self):
         self.fatal, self.request_count = True, 2
@@ -120,8 +244,34 @@ class GitOperationStageTests(TestCase):
         self.assertTrue(all(row.state_ref is None for row in self.run.resume.repository_resumes))
         log = json.loads(self.run.read(self.run.git_operation_results_ref))
         self.assertEqual(log["unconfirmed_request_index"], 0)
+        self.assertFalse(log["git_state_confirmed"])
         self.assertEqual(log["unexecuted_request_indices"], [1])
         self.assertIsNotNone(self.run.records[0].output_state_ref)
+
+    def test_post_operation_registry_failure_blocks_with_receipts_and_no_current_state(self):
+        register = self.run.register_capture
+
+        def publish(state):
+            if self.run.records:
+                raise ValueError("post-operation registry publication failed")
+            return register(state)
+
+        with patch.object(self.run, "register_capture", side_effect=publish):
+            self.run.loop()
+        self.assertEqual(len(self.operations), 1)
+        self.assertEqual(len(self.run.records), 1)
+        self.assertEqual(self.run.status, "blocked")
+        self.assertIsNotNone(self.run.records[0].output_state_ref)
+        self.assertIsNone(self.run.resume.state_ref)
+        log = json.loads(self.run.read(self.run.git_operation_results_ref))
+        self.assertTrue(log["git_state_confirmed"])
+        self.assertEqual(log["results"][0]["status"], "completed")
+        self.assertEqual(len(log["result_refs"]), 1)
+        self.assertIsNone(log["output_state_ref"])
+        capture = json.loads(self.run.read(fixture.ref(log["capture_ref"])))
+        self.assertEqual(capture["status"], "failed")
+        self.assertIsNone(capture["state_ref"])
+        self.assertEqual(capture["diagnostics"][-1]["step"], "registry")
 
     def test_invalid_candidate_never_executes_git_request(self):
         self.invalid = True

@@ -35,7 +35,7 @@ from .common import ResultT, WorkerAction, json_value, validate_call_files, stri
 from .common import attempt_record_identity
 from .reference_checks import (
     read_nonempty_reference, validate_record_reference, validate_criterion_spec_reference,
-    validate_checkpoint_documents,
+    validate_checkpoint_documents, validate_resume_documents,
 )
 from .semantics import (
     validate_baseline_inputs, validate_build_request, validate_finalisation_request,
@@ -412,6 +412,8 @@ def make_reproduction_output_check(
     require(set(selected) <= set(criteria), "reference_criteria_refs", "fixed mapping is incomplete")
     if fixed_history is not None:
         validate_history(fixed_history, fixed, reference_criteria_refs=criteria)
+        if read_document is not None:
+            validate_resume_documents(fixed_history.resume, read_document=read_document)
     if fixed_build is not None:
         validate_result_semantics(fixed_build)
         validate_environment_selection(fixed_build, fixed, selected)
@@ -567,7 +569,7 @@ def validate_baseline_documents(
                         "history_context_ref.loop." + field, "saved runtime control differs")
 
     saved_model(DocumentRef.model_validate(stage_input["context_ref"]), context)
-    validate_checkpoint_documents(history.resume, read_document=read_document)
+    validate_resume_documents(history.resume, read_document=read_document)
     # The definition may be a workflow input, report or other immutable document;
     # verify its bytes without inventing a universal definition schema.
     read_nonempty_reference(context.workflow.definition_ref, read_document)

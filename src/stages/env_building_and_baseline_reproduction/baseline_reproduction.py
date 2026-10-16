@@ -90,6 +90,8 @@ T = TypeVar("T")
 from src.sandbox.runner import SandboxCleanupError
 from .sandbox_execution import WorkflowSandbox, call_agent
 from .git_checkpoints import GitCheckpointStore
+from .git_capture import collect_git_state
+from src.contracts.models.env_building_and_baseline_reproduction.git_capture import GitCaptureRequest
 from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
 from .agent_boundary import AgentCallOutcome, AgentBoundaryCaptureError
 
@@ -221,6 +223,8 @@ class _BaselineRun:
         self.routers = self.no_progress = self.repeated = self.counter = 0
         self.capture_count = 0
         self.agent_captures: dict[Path, WorkspaceStateRef | None] = {}
+        self.recoverable_capture_calls: set[Path] = set()
+        self.capture_recovery_feedback: dict[str, Any] | None = None
         self.boundary_environments: dict[str, BuiltEnvironment | None] = {}
         self.last_capture: WorkspaceStateRef | None = None
         self.last_boundary_state: WorkspaceStateRef | None = None
@@ -343,32 +347,34 @@ class _BaselineRun:
                 raise ValueError("Git checkpoints require live workspace access.")
             self.checkpoints.ensure_current(access)
 
-    def after_agent_call(self, outcome: AgentCallOutcome) -> None:
-        """One observed checkpoint per public call, before another dispatch.
+    def after_environment_call(self, outcome: AgentCallOutcome) -> None:
+        """Only writable environment builds create checkpoints, not inspection."""
+        if outcome.write_repo_ids:
+            self.collect_worker_state(outcome)
 
-        Keep raw agent results immutable. The boundary record binds the actual
-        prior/observed states even if the agent failed to return valid JSON.
-        Finaliser observations do not mutate its fixed registry publication CAS.
+    def collect_worker_state(self, outcome: AgentCallOutcome, *,
+                             environments: Mapping[str, BuiltEnvironment | None] | None = None) -> None:
+        """Save the writable endpoint before requests can reset/merge its files.
+
+        Worker invocation and raw-output retention have already ended. The
+        caller supplies fresh exclusive access; readonly calls never enter here.
         """
         assert self.workspace is not None
-        state = None
-        observed_state = None
         previous = self.last_capture
-        git_checkpoint = None
         errors: list[dict[str, str]] = []
-        environments = {repo.repo_id: self.boundary_environments.get(repo.repo_id)
-                        for repo in self.context.repositories}
+        observed_environments = (dict(environments) if environments is not None else
+            {repo.repo_id: self.boundary_environments.get(repo.repo_id) for repo in self.context.repositories})
         proposed: dict[str, BuiltEnvironment | None] = {}
-        step = "checkpoint"
         if isinstance(outcome.result, EnvBuildResult):
             proposed[outcome.result.scope.repo_id] = outcome.result.environment
         elif isinstance(outcome.result, BaselineReproductionAttemptResult):
             proposed = {row.repository.repo_id: row.environment for row in outcome.result.repository_states}
-        try:
+
+        def checkpoint() -> Mapping[str, Any] | None:
             if isinstance(outcome.error, SandboxCleanupError):
-                raise outcome.error  # Never observe files while writers may still exist.
+                raise outcome.error
             if outcome.access is None:
-                raise ValueError("Agent boundary has no live workspace access.")
+                raise ValueError("Git collection has no live workspace access.")
             outcome.access.require(self.workspace, exclusive_workspace=True)
             if self.sandbox is not None:
                 self.sandbox.ensure_quiescent()
@@ -378,56 +384,76 @@ class _BaselineRun:
                 try:
                     self.archive(outcome.result)
                 except (ValueError, OSError) as exc:
-                    errors.append(dict(step="archive", error_type=type(exc).__name__, error=str(exc)))
-            if self.checkpoints is not None:
-                copies = dict(self.copies)
-                if self.sandbox is not None:
-                    copies.update(self.sandbox.output_copies)
-                raw_result = outcome.result.model_dump(mode="json") if isinstance(outcome.result, BaseModel) else outcome.result
-                git_checkpoint = self.checkpoints.capture(outcome.access, context=dict(
-                    role=outcome.role, call_directory=str(outcome.run_dir), result=raw_result,
-                    error=None if outcome.error is None else _diagnostic(outcome.error)), copies=copies)
-            step = "environment"
-            for repo in self.context.repositories:
-                if repo.repo_id not in outcome.write_repo_ids:
-                    continue
-                try:
-                    environments[repo.repo_id] = self.observe_environment(
-                        repo, proposed.get(repo.repo_id, environments[repo.repo_id]), outcome.access)
-                except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                    environments[repo.repo_id] = None
-                    errors.append(dict(step="environment", error_type=type(exc).__name__, error=str(exc)))
-            self.boundary_environments = environments
-            step = "capture"
-            state = self.capture(outcome.access, environments, previous, register=False)
-            observed_state = state
-            # Stage-owned commits can enroll existing ignored artifacts during
-            # any call. Their tracking classification is not an agent mutation.
-            # GitCheckpointStore checks lineage and patches for every role.
-            step = "registry"
-            if self.head is not None and outcome.role != "finalise_baseline_reproduction":
-                self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
-                    expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
-        except Exception as exc:
-            errors.append(dict(step=step, error_type=type(exc).__name__, error=str(exc)))
-            state = None
+                    errors.append(dict(step="archive", error_type=type(exc).__name__, error=str(exc) or type(exc).__name__))
+            if self.checkpoints is None:
+                return None
+            copies = dict(self.copies)
+            if self.sandbox is not None:
+                copies.update(self.sandbox.output_copies)
+            raw_result = outcome.result.model_dump(mode="json") if isinstance(outcome.result, BaseModel) else outcome.result
+            return self.checkpoints.capture(outcome.access, context=dict(
+                role=outcome.role, call_directory=str(outcome.run_dir), result=raw_result,
+                error=None if outcome.error is None else _diagnostic(outcome.error)), copies=copies)
+
+        def capture_state() -> WorkspaceStateRef:
+            assert outcome.access is not None
+            if environments is None:
+                for repo in self.context.repositories:
+                    if repo.repo_id not in outcome.write_repo_ids:
+                        continue
+                    try:
+                        observed_environments[repo.repo_id] = self.observe_environment(
+                            repo, proposed.get(repo.repo_id, observed_environments[repo.repo_id]), outcome.access)
+                    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                        observed_environments[repo.repo_id] = None
+                        errors.append(dict(step="environment", error_type=type(exc).__name__, error=str(exc) or type(exc).__name__))
+            self.boundary_environments = observed_environments
+            return self.capture(outcome.access, observed_environments, previous, register=False)
+
+        capture = collect_git_state(GitCaptureRequest(
+            capture_id=str(outcome.run_dir.relative_to(self.directory)),
+            phase="environment_build" if outcome.role == "build_environment" else "attempt_end",
+            workspace_id=self.workspace.workspace_id, input_state_ref=previous),
+            output_dir=outcome.run_dir, record_root=self.directory,
+            checkpoint=checkpoint, capture_state=capture_state, register=self.register_capture,
+            read_document=self.read, diagnostics=errors)
+        state = capture.result.state_ref
+        # A successful checkpoint confirms Git even if manifest collection is
+        # still missing during bounded recovery. Other failures remain blocking.
+        recoverable_capture = (capture.failed_step == "capture" and capture.result.git_checkpoint_ref is not None
+            and not isinstance(capture.error, SandboxCleanupError)
+            and self.resume is not None and self.resume.state_ref is None)
         self.agent_captures[outcome.run_dir] = state
         self.last_boundary_state = state
-        outcome.run_dir.mkdir(parents=True, exist_ok=True)
         reference = write_json(outcome.run_dir / "state_capture.json", dict(
             role=outcome.role, call_directory=str(outcome.run_dir),
             agent_status="completed" if outcome.error is None else "failed",
             agent_error=None if outcome.error is None else _diagnostic(outcome.error),
-            input_state_ref=previous, output_state_ref=state, observed_state_ref=observed_state,
-            agent_result=outcome.result, git_checkpoint=git_checkpoint,
-            status="captured" if state is not None else "failed", diagnostics=errors,
-            registered=state is not None and self.head is not None and outcome.role != "finalise_baseline_reproduction",
-            note="Stage observation after one agent call; does not allocate a worker attempt."), record_root=self.directory)
-        self.events.append(reference)
-        if state is None:
-            self.status, self.stop_reason = "blocked", f"Agent boundary state capture failed; see {reference.ref}"
-        if state is None and not isinstance(outcome.error, SandboxCleanupError):
-            raise AgentBoundaryCaptureError(f"Agent boundary state capture failed; see {reference.ref}")
+            input_state_ref=previous, output_state_ref=state, observed_state_ref=capture.observed_state_ref,
+            agent_result=outcome.result, capture_ref=capture.result_ref,
+            git_checkpoint_ref=capture.result.git_checkpoint_ref,
+            status=capture.result.status, diagnostics=capture.result.diagnostics,
+            registered=state is not None and self.head is not None,
+            note="Stage observation of a writable endpoint before Git requests."), record_root=self.directory)
+        self.events.extend([capture.result_ref, reference])
+        if isinstance(capture.error, SandboxCleanupError):
+            raise capture.error  # No more workspace reads or finalisation while writers are uncertain.
+        if recoverable_capture:
+            self.recoverable_capture_calls.add(outcome.run_dir)
+            self.capture_recovery_feedback = dict(source_ref=json_value(capture.result_ref),
+                role=outcome.role, diagnostics=json_value(capture.result.diagnostics), current_state_ref=None,
+                git_state_confirmed=True)
+        elif state is not None:
+            self.capture_recovery_feedback = None
+        if state is None and not recoverable_capture:
+            self.status, self.stop_reason = "blocked", f"Worker state capture failed; see {reference.ref}"
+            if not isinstance(outcome.error, SandboxCleanupError):
+                raise AgentBoundaryCaptureError(f"Worker state capture failed; see {reference.ref}")
+
+    def register_capture(self, state: WorkspaceStateRef) -> None:
+        if self.head is not None:
+            self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
+                expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
 
     def usage(self) -> tuple[int | None, list[dict[str, Any]]]:
         total: int | None = 0
@@ -622,6 +648,8 @@ class _BaselineRun:
         mapped = {(repo.source_id, repo.commit_sha, repo.snapshot_ref): roots[repo.repo_id]
                   for repo in self.context.repositories}
         extra = deepcopy(self.extra)
+        if self.capture_recovery_feedback is not None:
+            extra["capture_recovery_feedback"] = deepcopy(self.capture_recovery_feedback)
         facts = dict(read_repo_ids=[repo.repo_id for repo in self.context.repositories] if access is None else sorted(access.read_repo_ids),
             write_repo_ids=list(write_repo_ids), whole_workspace_capture_allowed=False)
         if "stage_workspace_access" in extra and extra["stage_workspace_access"] != facts:
@@ -629,7 +657,8 @@ class _BaselineRun:
         extra["stage_workspace_access"] = facts
         extra["git_checkpoints"] = dict(input_commits={} if self.checkpoints is None else dict(self.checkpoints.heads),
             operation_results_ref=json_value(self.git_operation_results_ref),
-            policy="Stage records each call and executes accepted Git operation requests on the existing branches. "
+            policy="Stage saves call records; writable worker endpoints create checkpoints. "
+                "Stage executes accepted Git operation requests on the existing branches. "
                 "It records actual parents and checks forward/reverse patches for recorded Git content. Empty patches are valid; "
                 "ignored/untracked classifications and extra/environment manifests need not remain equal. "
                 "Workers may preview merge conflicts without moving HEAD or the live index, and repair before requesting. "
@@ -640,16 +669,33 @@ class _BaselineRun:
                 "No current-state ref or additional commit request is needed for merge. "
                 "Stage returns actual receipts; historical references alone do not request a merge. "
                 "Unrecorded files and environments are outside Git restore guarantees.")
+        if self.git_operation_results_ref is not None:
+            batch = strict_json_loads(read_verified(self.git_operation_results_ref, self.read))
+            # Router cannot open receipts itself. Inline the actual outcome for
+            # both router and workers, while retaining the authoritative log.
+            extra["git_checkpoints"]["operation_feedback"] = dict(
+                attempt_id=batch["attempt_id"], results=batch["results"],
+                result_refs=batch["result_refs"], error=batch["error"],
+                unexecuted_request_indices=batch["unexecuted_request_indices"],
+                unconfirmed_request_index=batch["unconfirmed_request_index"],
+                git_state_confirmed=batch.get("git_state_confirmed", False),
+                capture_ref=batch.get("capture_ref"),
+                post_operation_state_ref=batch["output_state_ref"],
+                current_resume_state_ref=json_value(resume.state_ref),
+                pending_checks=list(resume.pending_checks),
+                repository_pending_checks={row.repository.repo_id: list(row.pending_checks)
+                    for row in resume.repository_resumes})
         extra["material_copies"] = [dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
                                    for (ref, digest), stored in sorted(self.copies.items())]
         extra["stage_recording_boundary"] = (
             ("Record actual commands, changes and necessary output references; Git self-checks are optional diagnostics. "
+             "After this worker and its writers end, stage saves its endpoint before Git requests, then collects "
+             "the post-operation state for the next router or finaliser. "
              if write_repo_ids else
              "This call has no repository write grant. Use supplied evidence; do not run worker Git self-checks, "
-             "experiments, capture or restore commands. ")
+             "experiments, capture or restore commands. This readonly call creates no checkpoint or state capture. ")
             + "Do not enumerate all ignored outputs or require equal material inventories across calls. "
             "Do not acquire locks, spawn detached writers or invent capture tools. "
-            "Stage records the call and its checkpoint only after this call and its writers end. "
             "Leave unavailable root/per-repo output_state_ref null; stage may bind only those endpoints. "
             "Preserve real inner execution/check states and capture gaps. Save material versions without "
             "overwriting historical files. material_copies maps an original document+hash to retained bytes. "
@@ -701,7 +747,7 @@ class _BaselineRun:
         with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
             runtime = self.runtime_context(history.resume, access=access)
             call = self.invoke("route", call_dir, self.options.router, lambda settings, control:
-                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, after_call=self.after_agent_call, before_call=self.before_agent_call, stage_input=self.fixed, reproduction_context=self.context,
+                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, before_call=self.before_agent_call, stage_input=self.fixed, reproduction_context=self.context,
                     agent_role="route_baseline_reproduction",
                     env_build_result=build, history_context=history, request=request,
                     runtime_context=runtime, workspace=Path(workspace.workspace_ref), run_dir=call_dir,
@@ -799,12 +845,14 @@ class _BaselineRun:
         self.request_pointers[attempt_id] = "/worker_request"
         call_dir = directory / "agent"
         method = getattr(agents, action)
+        outcomes: list[AgentCallOutcome] = []
         call: _Call
         try:
             with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
                 runtime = self.runtime_context(history.resume, access=access, write_repo_ids=selected)
                 call = self.invoke(action, call_dir, self.options.workers[action], lambda settings, control:
-                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected, after_call=self.after_agent_call, before_call=self.before_agent_call,
+                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected,
+                        after_call=outcomes.append, before_call=self.before_agent_call,
                         agent_role=action,
                         stage_input=self.fixed, reproduction_context=self.context, env_build_result=build,
                         history_context=history, request=task, routing=decision, runtime_context=runtime,
@@ -871,13 +919,16 @@ class _BaselineRun:
                 except (ValueError, OSError) as exc:
                     problem("semantics", exc)
             try:
-                if call_dir not in self.agent_captures:
-                    raise ValueError("Worker did not reach an agent call boundary; no post-call state was captured.")
+                # No boundary notification means admission failed before the
+                # worker ran. Never checkpoint pre-existing unowned changes.
+                self.collect_worker_state(AgentCallOutcome(role=action, run_dir=call_dir,
+                    access=access if outcomes else None,
+                    write_repo_ids=tuple(selected), result=call.result, error=call.error), environments=environments)
                 state = self.agent_captures[call_dir]
                 if state is None:
                     raise ValueError("Worker boundary state capture failed; see agent/state_capture.json.")
                 capture_ok = True
-            except (ValueError, OSError, TimeoutError) as exc:
+            except (ValueError, OSError, TimeoutError, AgentBoundaryCaptureError) as exc:
                 problem("workspace", exc)
             if candidate is not None and state is not None:
                 try:
@@ -962,7 +1013,7 @@ class _BaselineRun:
         self.update_progress(decision, candidate if accepted else None)
         if accepted and capture_ok and call.status == "completed" and candidate is not None and candidate.git_operation_requests:
             self.execute_git_requests(candidate, write_repo_ids=selected)
-        if not capture_ok:
+        if not capture_ok and call_dir not in self.recoverable_capture_calls:
             self.status, self.stop_reason = "blocked", "Actual workspace state requires reconciliation; no further worker is dispatched."
         elif call.status == "cancelled":
             self.control.cancel()
@@ -985,6 +1036,8 @@ class _BaselineRun:
         environments = {row.repository.repo_id: row.environment for row in prior.repository_resumes}
         pending: list[str] = []
         fatal: BaseException | None = None
+        git_state_confirmed = False
+        capture_run = None
         try:
             with workspace_exclusive(self.session, timeout_s=self.lock_timeout(terminal=True)) as access:
                 if self.checkpoints is None:
@@ -1017,6 +1070,7 @@ class _BaselineRun:
                 self.checkpoints.timeout_s = min(timeout, remaining)
                 try:
                     self.checkpoints.ensure_current(access)
+                    git_state_confirmed = True
                 finally:
                     self.checkpoints.timeout_s = timeout
                 for row in prior.repository_resumes:
@@ -1028,14 +1082,35 @@ class _BaselineRun:
                             environments[repo_id] = None
                             pending.append(f"{repo_id}: environment observation after Git operation failed: {exc}")
                 self.boundary_environments.update(environments)
-                state = self.capture(access, environments, prior.state_ref)
+                capture_run = collect_git_state(GitCaptureRequest(
+                    capture_id=candidate.attempt_id + ":post-operations", phase="post_operations",
+                    workspace_id=self.workspace.workspace_id, input_state_ref=prior.state_ref),
+                    output_dir=self.directory / "attempts" / f"{len(self.records):04d}" / "git_operations",
+                    record_root=self.directory,
+                    capture_state=lambda: self.capture(access, environments, prior.state_ref, register=False),
+                    register=self.register_capture, read_document=self.read)
+                self.events.append(capture_run.result_ref)
+                state = capture_run.result.state_ref
+                if capture_run.error is not None:
+                    raise capture_run.error
+                self.capture_recovery_feedback = None
         except Exception as exc:
-            # In particular, failed rollback or failed capture must not leave an
-            # old checkpoint advertised as the current next-attempt state.
+            if isinstance(exc, SandboxCleanupError):
+                raise
+            # Do not advertise the old capture as current. A missing manifest
+            # after confirmed Git execution is recoverable on a later call;
+            # an unconfirmed mutation/rollback still cannot admit a writer.
             fatal, state = exc, None
             pending.append(f"Git preparation could not establish the current state: {exc}")
-            self.status = "cancelled" if isinstance(exc, CodexRunCancelled) else "blocked"
-            self.stop_reason = "Git preparation needs reconciliation; no further worker is dispatched."
+            if isinstance(exc, CodexRunCancelled):
+                self.status, self.stop_reason = "cancelled", "Git preparation was cancelled."
+            elif not git_state_confirmed:
+                self.status, self.stop_reason = "blocked", "Git execution or rollback is unconfirmed; workspace reconciliation is required."
+            elif capture_run is None or capture_run.failed_step != "capture":
+                self.status, self.stop_reason = "blocked", "Git capture validation or registry publication failed; reconciliation is required."
+            else:
+                pending.append("Git HEAD and managed files are confirmed; the saved capture is unavailable. "
+                    "A bounded worker may inspect/repair within its repo grant; stage will retry capture after the worker.")
         changed = any(result.input_tree_sha != result.output_tree_sha for result in results)
         if changed:
             pending.append("Git operations changed recorded content; recheck affected results and environment applicability.")
@@ -1047,6 +1122,8 @@ class _BaselineRun:
             output_state_ref=state, requests=candidate.git_operation_requests, results=results,
             result_refs=receipt_refs, unexecuted_request_indices=unexecuted,
             unconfirmed_request_index=(started_indices[-1] if len(started_indices) > len(results) else None),
+            git_state_confirmed=git_state_confirmed,
+            capture_ref=None if capture_run is None else capture_run.result_ref,
             error=None if fatal is None else _diagnostic(fatal)))
         self.git_operation_results_ref = log
         sources: dict[tuple[str, str], WorkspaceStateRef] = {}
@@ -1179,8 +1256,9 @@ class _BaselineRun:
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     observation_errors[unit.scope.repo_id].append(str(exc))
                     self.error("environment-observation", exc)
-            # Every agent call already captured its endpoint. Reuse the last
-            # boundary; never hide a failed capture by substituting an old state.
+            # Writable environment builds already captured their endpoints.
+            # Inspection never replaces that state; a failed build capture
+            # must not be hidden by substituting an older observation.
             if self.agent_captures:
                 if self.last_boundary_state is None:
                     raise ValueError("The last environment agent boundary could not be captured.")
@@ -1205,7 +1283,7 @@ class _BaselineRun:
                 inspection_options=self.options.inspection, build_options=self.options.build,
                 read_document=self.read, run_control=child, workspace=self.workspace,
                 input_state_ref=initial, capture_output_state=capture_environment, session=self.session,
-                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox, after_agent_call=self.after_agent_call, before_agent_call=self.before_agent_call)
+                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox, after_agent_call=self.after_environment_call, before_agent_call=self.before_agent_call)
         finally:
             timer.cancel()
         self.events.append(self.environment_run.record_ref)
@@ -1303,7 +1381,7 @@ class _BaselineRun:
                 model=settings.model, reasoning_effort=settings.reasoning_effort, run_control=self.control,
                 network_access=settings.network_access,
                 profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env,
-                sandbox=self.sandbox, access=access, after_agent_call=self.after_agent_call, before_agent_call=self.before_agent_call)
+                sandbox=self.sandbox, access=access, before_agent_call=self.before_agent_call)
         self.head = self.finalisation.registry_ref
         self.events.append(self.finalisation.record_ref)
         if self.finalisation.result is None:

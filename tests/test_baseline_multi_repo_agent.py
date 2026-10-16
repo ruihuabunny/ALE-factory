@@ -127,6 +127,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(access["writable_roots"], [])
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "high")
+        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
+        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
         options["runtime_context"] = self.unbound_runtime([self.f.repos[0]])
         with patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
             agent.inspect_environment(**options)
@@ -181,6 +183,8 @@ class MultiRepoAgentTests(unittest.TestCase):
                 self.assertEqual(call["reasoning_effort"], "xhigh" if action.endswith("milestone") else "max")
                 self.assertEqual(call["model"], "gpt-6-sol")
                 self.assertEqual(options["runtime_context"], before)
+                self.assertEqual(call["prompt"].count(agent.git_capture_handoff_prompt()), 1)
+                self.assertNotIn("每次 agent 函数返回", call["prompt"])
                 self.assertNotIn("environment", result.model_dump())
                 self.assertTrue(all("workspace" not in row.model_dump() for row in result.repository_states))
 
@@ -339,6 +343,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertNotIn("authorizations", section(call["prompt"], "routing_request"))
         self.assertNotIn("### adapter_execution_context\n", call["prompt"])
         self.assertNotIn("### runtime_context\n", call["prompt"])
+        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
+        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
 
     def routing_worker_case(self):
         ref = self.f.save(self.f.history)
@@ -410,6 +416,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(len(section(call["prompt"], "complete_attempt_index")), 2)
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "xhigh")
+        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
+        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
         self.assertNotIn("environment", section(call["prompt"], "fixed_output_bindings"))
 
     def test_finaliser_can_report_all_not_run_with_empty_complete_index(self):

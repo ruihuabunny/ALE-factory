@@ -68,7 +68,7 @@ ALE-factory 从 `ALE-factory/ALE-factory` 启动；它与 `ALE-factory/ALE-facto
 
 ## Git checkpoint 与本轮交接
 
-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
+本次可写 build worker 返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
 
 checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
 

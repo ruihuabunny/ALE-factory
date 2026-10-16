@@ -179,8 +179,9 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
         "When whole_workspace_capture_allowed is false, do not capture/restore a "
         "whole-workspace state. Exclusive capture permission does not grant "
         "ordinary writes outside the selected repo. Leave "
-        "uncaptured state references null; the owning stage must capture after "
-        "repo access is released and all writers have finished."
+        "uncaptured state references null; the owning stage captures writable "
+        "build endpoints after all writers have finished. Readonly inspection "
+        "does not create a checkpoint or a new state capture."
     )
     return context
 

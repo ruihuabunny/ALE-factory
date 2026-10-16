@@ -335,7 +335,7 @@ class StageLoopTests(unittest.TestCase):
             self.assertTrue(all("execution" in call for call in self.seen))
             self.assertTrue(all(call["execution"] is sessions[0] for call in self.seen))
             self.assertEqual(len(sessions), 1)
-            self.assertEqual(len(self.captured), 4)  # router, worker, router, worker
+            self.assertEqual(len(self.captured), 2)  # Only the two writable worker endpoints.
             self.assertFalse(sessions[0].stopped)
             # Deterministic finalisation does not start a needless model VM.
             before = len(sessions)
@@ -348,19 +348,20 @@ class StageLoopTests(unittest.TestCase):
     def test_sandbox_uncertain_worker_never_captures_or_advances_state(self):
         from src.sandbox.runner import SandboxCleanupError
         error = SandboxCleanupError("uncertain fixture", name="fixture", state_dir=self.root)
+        before_resume = self.stage_run.resume.model_copy(deep=True)
         with patch.object(stage.agents, "reproduce_sequence", side_effect=error):
             with self.assertRaises(SandboxCleanupError):
                 self.stage_run.loop()
-        self.assertEqual(len(self.captured), 1)  # Safe router boundary precedes the failed worker.
-        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
-        self.assertEqual(boundary["status"], "failed")
-        self.assertIsNone(boundary["output_state_ref"])
+        self.assertEqual(len(self.captured), 0)  # No read is safe until writer cleanup is confirmed.
+        self.assertEqual(self.stage_run.resume, before_resume)
+        self.assertEqual(self.stage_run.records, [])
+        self.assertFalse((self.root / "attempts/0001/agent/state_capture.json").exists())
 
     def test_failed_agent_is_captured_once_and_does_not_count_as_extra_attempt(self):
         self.stage_run.options = options(attempt_limit=1)
         with patch.object(stage.agents, "reproduce_sequence", side_effect=ValueError("invalid agent JSON")):
             self.stage_run.loop()
-        self.assertEqual(len(self.captured), 2)  # router plus failed worker
+        self.assertEqual(len(self.captured), 1)  # The failed worker still has one terminal endpoint.
         self.assertEqual(len(self.stage_run.records), 1)
         boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
         self.assertEqual(boundary["role"], "reproduce_sequence")
@@ -368,34 +369,102 @@ class StageLoopTests(unittest.TestCase):
         self.assertEqual(boundary["status"], "captured")
         self.assertIsNotNone(boundary["output_state_ref"])
 
-    def test_finaliser_capture_preserves_fixed_registry_until_publication(self):
+    def test_finaliser_never_captures_or_changes_resume_before_publication(self):
         self.stage_run.options = options(attempt_limit=1, max_finalise_calls=1)
         self.stage_run.loop()
-        before = self.stage_run.head
-        captured_heads = []
-        capture = self.stage_run.after_agent_call
-        def after_call(outcome):
-            capture(outcome)
-            captured_heads.append(self.stage_run.head)
-        with patch.object(self.stage_run, "after_agent_call", side_effect=after_call), \
-                patch.object(stage.agents, "finalise_baseline_reproduction", side_effect=ValueError("bad final JSON")):
+        before_head = self.stage_run.head
+        before_resume = self.stage_run.resume.model_copy(deep=True)
+        before_capture = self.stage_run.last_capture
+
+        def finalise(**kw):
+            self.assertEqual(self.stage_run.head, before_head)
+            self.assertEqual(self.stage_run.resume, before_resume)
+            raise ValueError("bad final JSON")
+
+        with patch.object(registry, "register_workspace_state") as register, \
+                patch.object(stage.agents, "finalise_baseline_reproduction", side_effect=finalise) as model:
             self.stage_run.finish()
-        self.assertEqual(captured_heads, [before])
-        self.assertEqual(len(self.captured), 3)  # router, worker, finaliser
-        boundaries = list((self.root / "finalise").rglob("state_capture.json"))
-        self.assertEqual(len(boundaries), 1)
-        boundary = json.loads(boundaries[0].read_text())
-        self.assertEqual(boundary["role"], "finalise_baseline_reproduction")
-        self.assertEqual(boundary["status"], "captured")
-        self.assertFalse(boundary["registered"])
+        model.assert_called_once()
+        register.assert_not_called()
+        self.assertEqual(len(self.captured), 1)
+        self.assertEqual(self.stage_run.resume, before_resume)
+        self.assertEqual(self.stage_run.last_capture, before_capture)
+        self.assertEqual(list((self.root / "finalise").rglob("state_capture.json")), [])
         self.final_result()
 
-    def test_failed_router_capture_blocks_worker_dispatch(self):
+    def test_router_success_invalid_and_stop_do_not_capture_or_change_resume(self):
+        before_head = self.stage_run.head
+        before_resume = self.stage_run.resume.model_copy(deep=True)
+        before_capture = self.stage_run.last_capture
+        history, history_ref = self.stage_run.history()
+
+        def stop(**kw):
+            value = self.route(**kw).model_dump(mode="json")
+            value.update(action="stop", sequence_ids=[], instructions=[], expected_progress=None,
+                         stop_reason="reconcile", reason="Return control for reconciliation.")
+            return BaselineReproductionRoutingDecision.model_validate(value)
+
+        for outcome in (self.route, ValueError("bad router JSON"), stop):
+            with self.subTest(outcome=str(outcome)), \
+                    patch.object(stage.agents, "route_baseline_reproduction", side_effect=outcome), \
+                    patch.object(stage.workspace_state, "capture_workspace_state") as capture, \
+                    patch.object(registry, "register_workspace_state") as register:
+                decision = self.stage_run.route(history, history_ref)
+                capture.assert_not_called()
+                register.assert_not_called()
+                self.assertEqual(self.stage_run.head, before_head)
+                self.assertEqual(self.stage_run.resume, before_resume)
+                self.assertEqual(self.stage_run.last_capture, before_capture)
+                if isinstance(outcome, Exception):
+                    self.assertIsNone(decision)
+                else:
+                    self.assertEqual(decision.action, "stop" if outcome is stop else "reproduce_sequence")
+        self.assertEqual(list((self.root / "calls").rglob("state_capture.json")), [])
+
+    def test_failed_worker_capture_ends_attempt_after_router_dispatch(self):
         with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=OSError("capture failed")):
             self.stage_run.loop()
-        self.assertEqual(self.stage_run.records, [])
+        self.assertEqual(len(self.stage_run.records), 1)
+        self.assertIsNone(self.stage_run.records[0].output_state_ref)
         self.assertEqual(self.stage_run.routers, 1)
         self.assertEqual(self.stage_run.status, "blocked")
+        self.assertEqual(list((self.root / "calls").rglob("state_capture.json")), [])
+
+    def test_worker_admission_failure_never_checkpoints_unconfirmed_changes(self):
+        self.stage_run.checkpoints = Mock(heads={})
+        self.stage_run.checkpoints.read.return_value = None
+        self.stage_run.checkpoints.binding.return_value = None
+        self.stage_run.checkpoints.ensure_current.side_effect = [None, ValueError("unexpected dirty worktree")]
+        with patch.object(stage.agents, "reproduce_sequence") as worker:
+            self.stage_run.loop()
+        worker.assert_not_called()
+        self.stage_run.checkpoints.capture.assert_not_called()
+        self.assertEqual(self.captured, [])
+        self.assertEqual(len(self.stage_run.records), 1)
+        self.assertIsNone(self.stage_run.records[0].output_state_ref)
+        self.assertIsNone(self.stage_run.resume.state_ref)
+        self.assertEqual(self.stage_run.status, "blocked")
+        self.assertIn("unexpected dirty worktree", str(self.stage_run.records[0].diagnostics))
+        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+        self.assertEqual(boundary["status"], "failed")
+        self.assertIsNone(boundary["output_state_ref"])
+
+    def test_worker_output_is_saved_before_single_terminal_capture(self):
+        self.stage_run.options = options(attempt_limit=1)
+
+        def capture(workspace, access, **kw):
+            self.assertEqual((self.root / "attempts/0001/output/raw_output.json").read_bytes(), self.raw[0])
+            return self.capture(workspace, access, **kw)
+
+        with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=capture):
+            self.stage_run.loop()
+        self.assertEqual(len(self.captured), 1)
+        self.assertEqual(len(self.stage_run.records), 1)
+        self.assertEqual(self.stage_run.resume.state_ref, self.stage_run.records[0].output_state_ref)
+        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+        capture_result = json.loads(self.stage_run.read(ref(boundary["capture_ref"])))
+        self.assertEqual(capture_result["status"], "captured")
+        self.assertEqual(capture_result["state_ref"], boundary["output_state_ref"])
 
     def test_router_worker_authorization_matches_selected_sequence_dispatch(self):
         self.stage_run.loop()
@@ -442,6 +511,7 @@ class StageLoopTests(unittest.TestCase):
         self.assertEqual(self.stage_run.routers, 4)
         self.assertEqual(self.stage_run.records, [])
         self.assertEqual(self.stage_run.status, "blocked")
+        self.assertEqual(self.captured, [])
         self.stage_run.finish()
         self.final_result()
         self.assertEqual(len(self.final_result().repository_states), 3)
@@ -510,8 +580,6 @@ class StageLoopTests(unittest.TestCase):
 
     def test_failed_capture_does_not_reuse_path_or_launch_another_worker(self):
         def failed(workspace, access, **kw):
-            if kw["state_id"].endswith(":1"):
-                return self.capture(workspace, access, **kw)
             raise OSError("Capture failed")
         with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=failed):
             self.stage_run.loop()
@@ -520,7 +588,7 @@ class StageLoopTests(unittest.TestCase):
         self.assertEqual(self.stage_run.status, "blocked")
         with workspace_exclusive(self.session) as access:
             self.stage_run.capture(access, {row.repo_id: None for row in self.stage_run.context.repositories}, None)
-        self.assertEqual(self.captured[-1]["state_dir"].name, "00003")
+        self.assertEqual(self.captured[-1]["state_dir"].name, "00002")
         self.stage_run.finish()
         self.final_result()
 
@@ -574,31 +642,40 @@ class StageLoopTests(unittest.TestCase):
             self.stage_run.loop()
         self.assertEqual(len(self.stage_run.records), 2)
         self.assertTrue(all(row.contract_status == "valid" for row in self.stage_run.records))
-        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
+        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
         self.assertEqual(boundary["status"], "captured")
-        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
+        self.assertEqual(boundary["agent_result"]["attempt_id"], self.stage_run.records[0].attempt_id)
+        self.assertEqual(list((self.root / "calls").rglob("state_capture.json")), [])
 
-    def test_registry_failure_preserves_observed_state_and_router_result(self):
+    def test_registry_failure_preserves_observed_state_and_worker_result(self):
         with patch.object(registry, "register_workspace_state", side_effect=ValueError("registry failed")):
             self.stage_run.loop()
-        self.assertEqual(self.stage_run.records, [])
-        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
+        self.assertEqual(len(self.stage_run.records), 1)
+        self.assertIsNone(self.stage_run.records[0].output_state_ref)
+        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
         self.assertIsNone(boundary["output_state_ref"])
         self.assertIsNotNone(boundary["observed_state_ref"])
-        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
+        self.assertEqual(boundary["agent_result"]["attempt_id"], self.stage_run.records[0].attempt_id)
         self.assertEqual(boundary["diagnostics"][0]["step"], "registry")
+        self.assertEqual(self.stage_run.read(self.stage_run.records[0].raw_output_ref), self.raw[0])
+        self.assertEqual(self.stage_run.status, "blocked")
 
-    def test_checkpoint_failure_retains_completed_router_decision(self):
+    def test_checkpoint_failure_retains_completed_worker_and_router_decision(self):
         self.stage_run.checkpoints = Mock(heads={})
         self.stage_run.checkpoints.read.return_value = None
         self.stage_run.checkpoints.binding.return_value = None
         self.stage_run.checkpoints.capture.side_effect = ValueError("patch verification failed")
         self.stage_run.loop()
-        self.assertEqual(self.stage_run.records, [])
-        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
+        self.assertEqual(len(self.stage_run.records), 1)
+        self.assertIsNone(self.stage_run.records[0].output_state_ref)
+        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
         self.assertEqual(boundary["agent_status"], "completed")
-        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
+        self.assertEqual(boundary["agent_result"]["attempt_id"], self.stage_run.records[0].attempt_id)
         self.assertEqual(boundary["diagnostics"][0]["step"], "checkpoint")
+        self.assertEqual(self.stage_run.read(self.stage_run.records[0].raw_output_ref), self.raw[0])
+        routed = json.loads((self.root / "calls/route-0001/raw_output.json").read_text())
+        self.assertEqual(routed["action"], "reproduce_sequence")
+        self.assertEqual(self.stage_run.status, "blocked")
 
     def test_repo_read_write_sets_coordinate_threads_without_global_serialisation(self):
         entered, release = Event(), Event()

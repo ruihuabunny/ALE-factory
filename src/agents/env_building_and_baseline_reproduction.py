@@ -113,6 +113,32 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _SCHEMA_DIR = _PROJECT_ROOT / "schemas" / "env_building_and_baseline_reproduction"
 
 
+def git_capture_handoff_prompt() -> str:
+    """Return the shared worker handoff instructions, including custom prompts.
+
+    This is prompt assembly, not another model call or Git collector. Stage
+    executes requests and records commit/hash/state facts deterministically.
+    """
+    return (_PROMPT_DIR / "git_capture.md").read_text(encoding="utf-8").strip() + "\n"
+
+
+def _git_capture_recovery_guidance() -> str:
+    """Keep router and worker recovery policy independent of task prompts."""
+    return (
+        "Git 操作失败或操作后状态采集缺失时，读取 runtime 中 git_checkpoints.operation_feedback 的内联回执、"
+        "具体错误、未执行请求及当前 resume.pending_checks；operation_results_ref 保留完整记录。"
+        "capture_recovery_feedback 如有提供，包含后续 worker 收尾重新采集时的最新错误和记录引用。"
+        "git_state_confirmed=true 且 stage 的预算/loop 允许继续时，resume.state_ref=null 只表示当前采集缺失，"
+        "不要求 worker 启动前补造 checkpoint，也不单独构成 stop/finalise 的理由。"
+        "router 应优先安排授权范围内可执行的检查、局部修复或其他独立工作；在 instructions 中传递具体缺口。"
+        "worker 按实际文件与回执核对、修复并重验，保留未知状态和缺口；stage 在可写 worker 收尾时重新采集，"
+        "不因 router 的只读决策重试采集。"
+        "失败/未执行请求不能当作成功，也不要盲目重发已成功的请求；必要时提交新的 Git request。"
+        "上一批回执是历史事实，结合 current_resume_state_ref 和当前 pending_checks 判断缺口是否仍存在。"
+        "取消、预算耗尽、未退出的 writer 或 stage 明确的全局停止条件仍须遵守。\n"
+    )
+
+
 def _run_agent(
     *, prompt_path: str | Path, schema_path: str | Path,
     output_model: type[ResultT], sections: Sequence[tuple[str, Any]],
@@ -207,7 +233,8 @@ def _run_agent(
             "router_execution_context/router_runtime_context 的限制仅适用于 router 自身，"
             "不表示已绑定 workspace 不可写、未准备，也不撤销 routing_request.authorizations 中的 worker 授权。"
             "判断下一步按 worker 的授权、实际 resume、固定 DAG 与 stage 预算/控制事实；"
-            "局部节点受阻时先检查其他获准的准备、修复、核验或独立节点，不能仅据局部阻塞 stop/blocked。\n"
+            "局部节点受阻时先检查其他获准的准备、修复、核验或独立节点，不能仅据局部阻塞 stop/blocked。"
+            "stage 保存 router 的结果和日志，不因本次只读调用创建 Git checkpoint 或重新采集状态。\n"
         )
     else:
         prompt += (
@@ -216,27 +243,13 @@ def _run_agent(
             "不 fork/push、不改写远端或历史；真实记录和预算仍由 stage/runtime 管理。\n"
             if writable else
             "本次为只读调用，不安装依赖、不执行目标代码、不修改或恢复工作区。"
-            "不得把只读 runtime 目录当作已准备好的实验工作区。\n"
+            "不得把只读 runtime 目录当作已准备好的实验工作区。"
+            "stage 保存检查或汇总结果，不因本次只读调用创建 Git checkpoint 或重新采集状态。\n"
         )
+    if is_router or output_model is BaselineReproductionAttemptResult:
+        prompt += _git_capture_recovery_guidance()
     if output_model is BaselineReproductionAttemptResult:
-        prompt += (
-            "考虑 merge 时可先用 git merge-tree --write-tree <current-commit> <source-commit> 预检；"
-            "该命令不修改真实 HEAD、index 或工作树，退出码 0 为无冲突、1 为有冲突。"
-            "它只检查给定 commit；未提交修复须用隔离临时 index 和无引用 Git 对象快照纳入预演，"
-            "或如实注明未完整预检，不得把旧 HEAD 的结果当作当前修改通过。"
-            "临时对象仅供预检，不移动真实 HEAD/分支或修改真实 index；多源要逐步预演，"
-            "独立两两通过不证明整体无冲突。发现冲突先修复并重新检查；预检不是新的 validation 必过门槛。"
-            "一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，"
-            "结束并回收本轮写入进程，然后完整填写 BaselineReproductionAttemptResult 的所有 schema 字段，"
-            "将请求写入 git_operation_requests；不能只返回请求或省略本轮已经发生的事实。"
-            "agent 不自行执行 commit/reset/merge、切换分支或 git clean，也不等待操作后继续本 attempt。"
-            "stage 先自动 checkpoint 保存本轮终态，再按请求列表顺序执行，并把实际结果提供给后续调用。"
-            "merge 用 repo_id 选择 repo，只在 source_state_refs 中列出历史来源，不填写 before_state_ref。"
-            "merge 的目标是执行该项请求时的当前 HEAD，包含自动 checkpoint 保存的本轮修改；"
-            "若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。"
-            "无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。"
-            "没有请求时返回 git_operation_requests=[]；多个来源引用本身不触发 merge。\n"
-        )
+        prompt += "\n" + git_capture_handoff_prompt()
 
     if execution is not None:
         prompt += (
@@ -342,6 +355,8 @@ def _git_operation_protocol(history: Mapping[str, Any], runtime_context: Mapping
         "preparation_log_ref": resume["preparation_log_ref"],
         "result_rule": (
             "以 stage 回执和下次 resume 为准。请求不代表已完成；不要预填操作后的状态或将请求写成成功 change。"
+            "stage 保留请求执行前的 attempt 记录，再执行请求、采集操作后状态并更新 resume；"
+            "下一 router 或 finalise 读取更新后的 resume，router 自身不触发 checkpoint 或采集。"
             "本轮输出保留 agent 返回前的事实；Git 操作不证明 ignored 文件、环境或科学结论已恢复或有效。"
         ),
     }

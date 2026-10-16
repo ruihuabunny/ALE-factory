@@ -1,0 +1,2317 @@
+diff --git a/schemas/env_building_and_baseline_reproduction/git_capture_request.schema.json b/schemas/env_building_and_baseline_reproduction/git_capture_request.schema.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..209e9dba6e3b4a467e5ca759bc7480c7a931dbfd
+--- /dev/null
++++ b/schemas/env_building_and_baseline_reproduction/git_capture_request.schema.json
+@@ -0,0 +1,86 @@
++{
++  "$defs": {
++    "WorkspaceStateRef": {
++      "additionalProperties": false,
++      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
++      "properties": {
++        "workspace_id": {
++          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
++          "minLength": 1,
++          "title": "Workspace Id",
++          "type": "string"
++        },
++        "state_id": {
++          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
++          "minLength": 1,
++          "title": "State Id",
++          "type": "string"
++        },
++        "manifest_ref": {
++          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
++          "minLength": 1,
++          "title": "Manifest Ref",
++          "type": "string"
++        },
++        "manifest_sha256": {
++          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
++          "pattern": "^[0-9a-f]{64}$",
++          "title": "Manifest Sha256",
++          "type": "string"
++        }
++      },
++      "required": [
++        "workspace_id",
++        "state_id",
++        "manifest_ref",
++        "manifest_sha256"
++      ],
++      "title": "WorkspaceStateRef",
++      "type": "object"
++    }
++  },
++  "additionalProperties": false,
++  "properties": {
++    "capture_id": {
++      "description": "Stage 分配的本次采集标识。",
++      "minLength": 1,
++      "title": "Capture Id",
++      "type": "string"
++    },
++    "phase": {
++      "description": "本次采集边界：worker 结束、Git requests 执行后或环境构建结束。",
++      "enum": [
++        "attempt_end",
++        "post_operations",
++        "environment_build"
++      ],
++      "title": "Phase",
++      "type": "string"
++    },
++    "workspace_id": {
++      "description": "实际采集所属的 workflow workspace。",
++      "minLength": 1,
++      "title": "Workspace Id",
++      "type": "string"
++    },
++    "input_state_ref": {
++      "anyOf": [
++        {
++          "$ref": "#/$defs/WorkspaceStateRef"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "description": "已有的输入状态引用；缺失时 null，不要求等于最新 checkpoint。"
++    }
++  },
++  "required": [
++    "capture_id",
++    "phase",
++    "workspace_id"
++  ],
++  "title": "GitCaptureRequest",
++  "type": "object"
++}
+diff --git a/schemas/env_building_and_baseline_reproduction/git_capture_result.schema.json b/schemas/env_building_and_baseline_reproduction/git_capture_result.schema.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..bc5cc24ef2d7ec281d53eed1cde2ea54cc6c5f2c
+--- /dev/null
++++ b/schemas/env_building_and_baseline_reproduction/git_capture_result.schema.json
+@@ -0,0 +1,191 @@
++{
++  "$defs": {
++    "DocumentRef": {
++      "additionalProperties": false,
++      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
++      "properties": {
++        "ref": {
++          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
++          "minLength": 1,
++          "title": "Ref",
++          "type": "string"
++        },
++        "sha256": {
++          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
++          "pattern": "^[0-9a-f]{64}$",
++          "title": "Sha256",
++          "type": "string"
++        }
++      },
++      "required": [
++        "ref",
++        "sha256"
++      ],
++      "title": "DocumentRef",
++      "type": "object"
++    },
++    "GitCaptureDiagnostic": {
++      "additionalProperties": false,
++      "properties": {
++        "step": {
++          "minLength": 1,
++          "title": "Step",
++          "type": "string"
++        },
++        "error_type": {
++          "minLength": 1,
++          "title": "Error Type",
++          "type": "string"
++        },
++        "error": {
++          "minLength": 1,
++          "title": "Error",
++          "type": "string"
++        }
++      },
++      "required": [
++        "step",
++        "error_type",
++        "error"
++      ],
++      "title": "GitCaptureDiagnostic",
++      "type": "object"
++    },
++    "GitCaptureRequest": {
++      "additionalProperties": false,
++      "properties": {
++        "capture_id": {
++          "description": "Stage 分配的本次采集标识。",
++          "minLength": 1,
++          "title": "Capture Id",
++          "type": "string"
++        },
++        "phase": {
++          "description": "本次采集边界：worker 结束、Git requests 执行后或环境构建结束。",
++          "enum": [
++            "attempt_end",
++            "post_operations",
++            "environment_build"
++          ],
++          "title": "Phase",
++          "type": "string"
++        },
++        "workspace_id": {
++          "description": "实际采集所属的 workflow workspace。",
++          "minLength": 1,
++          "title": "Workspace Id",
++          "type": "string"
++        },
++        "input_state_ref": {
++          "anyOf": [
++            {
++              "$ref": "#/$defs/WorkspaceStateRef"
++            },
++            {
++              "type": "null"
++            }
++          ],
++          "default": null,
++          "description": "已有的输入状态引用；缺失时 null，不要求等于最新 checkpoint。"
++        }
++      },
++      "required": [
++        "capture_id",
++        "phase",
++        "workspace_id"
++      ],
++      "title": "GitCaptureRequest",
++      "type": "object"
++    },
++    "WorkspaceStateRef": {
++      "additionalProperties": false,
++      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
++      "properties": {
++        "workspace_id": {
++          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
++          "minLength": 1,
++          "title": "Workspace Id",
++          "type": "string"
++        },
++        "state_id": {
++          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
++          "minLength": 1,
++          "title": "State Id",
++          "type": "string"
++        },
++        "manifest_ref": {
++          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
++          "minLength": 1,
++          "title": "Manifest Ref",
++          "type": "string"
++        },
++        "manifest_sha256": {
++          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
++          "pattern": "^[0-9a-f]{64}$",
++          "title": "Manifest Sha256",
++          "type": "string"
++        }
++      },
++      "required": [
++        "workspace_id",
++        "state_id",
++        "manifest_ref",
++        "manifest_sha256"
++      ],
++      "title": "WorkspaceStateRef",
++      "type": "object"
++    }
++  },
++  "additionalProperties": false,
++  "properties": {
++    "request": {
++      "$ref": "#/$defs/GitCaptureRequest"
++    },
++    "status": {
++      "enum": [
++        "captured",
++        "failed"
++      ],
++      "title": "Status",
++      "type": "string"
++    },
++    "state_ref": {
++      "anyOf": [
++        {
++          "$ref": "#/$defs/WorkspaceStateRef"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "description": "实际保存的采集结果；失败时必须 null，不能用旧状态冒充。"
++    },
++    "git_checkpoint_ref": {
++      "anyOf": [
++        {
++          "$ref": "#/$defs/DocumentRef"
++        },
++        {
++          "type": "null"
++        }
++      ],
++      "default": null,
++      "description": "自动 checkpoint 的独立回执；后续 manifest 采集失败时仍可保留。"
++    },
++    "diagnostics": {
++      "description": "保留具体失败或归档缺口；captured 也可带非致命诊断。",
++      "items": {
++        "$ref": "#/$defs/GitCaptureDiagnostic"
++      },
++      "title": "Diagnostics",
++      "type": "array"
++    }
++  },
++  "required": [
++    "request",
++    "status"
++  ],
++  "title": "GitCaptureResult",
++  "type": "object"
++}
+diff --git a/src/agents/env_building_and_baseline_reproduction.py b/src/agents/env_building_and_baseline_reproduction.py
+index 0b2505dd12ef606f8eb3077f649093e733330554..bd1c9b37de9d428b79dcccb993bacd0d4a1c034f 100644
+--- a/src/agents/env_building_and_baseline_reproduction.py
++++ b/src/agents/env_building_and_baseline_reproduction.py
+@@ -113,6 +113,32 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ _SCHEMA_DIR = _PROJECT_ROOT / "schemas" / "env_building_and_baseline_reproduction"
+ 
+ 
++def git_capture_handoff_prompt() -> str:
++    """Return the shared worker handoff instructions, including custom prompts.
++
++    This is prompt assembly, not another model call or Git collector. Stage
++    executes requests and records commit/hash/state facts deterministically.
++    """
++    return (_PROMPT_DIR / "git_capture.md").read_text(encoding="utf-8").strip() + "\n"
++
++
++def _git_capture_recovery_guidance() -> str:
++    """Keep router and worker recovery policy independent of task prompts."""
++    return (
++        "Git 操作失败或操作后状态采集缺失时，读取 runtime 中 git_checkpoints.operation_feedback 的内联回执、"
++        "具体错误、未执行请求及当前 resume.pending_checks；operation_results_ref 保留完整记录。"
++        "capture_recovery_feedback 如有提供，包含后续 worker 收尾重新采集时的最新错误和记录引用。"
++        "git_state_confirmed=true 且 stage 的预算/loop 允许继续时，resume.state_ref=null 只表示当前采集缺失，"
++        "不要求 worker 启动前补造 checkpoint，也不单独构成 stop/finalise 的理由。"
++        "router 应优先安排授权范围内可执行的检查、局部修复或其他独立工作；在 instructions 中传递具体缺口。"
++        "worker 按实际文件与回执核对、修复并重验，保留未知状态和缺口；stage 在可写 worker 收尾时重新采集，"
++        "不因 router 的只读决策重试采集。"
++        "失败/未执行请求不能当作成功，也不要盲目重发已成功的请求；必要时提交新的 Git request。"
++        "上一批回执是历史事实，结合 current_resume_state_ref 和当前 pending_checks 判断缺口是否仍存在。"
++        "取消、预算耗尽、未退出的 writer 或 stage 明确的全局停止条件仍须遵守。\n"
++    )
++
++
+ def _run_agent(
+     *, prompt_path: str | Path, schema_path: str | Path,
+     output_model: type[ResultT], sections: Sequence[tuple[str, Any]],
+@@ -207,7 +233,8 @@ def _run_agent(
+             "router_execution_context/router_runtime_context 的限制仅适用于 router 自身，"
+             "不表示已绑定 workspace 不可写、未准备，也不撤销 routing_request.authorizations 中的 worker 授权。"
+             "判断下一步按 worker 的授权、实际 resume、固定 DAG 与 stage 预算/控制事实；"
+-            "局部节点受阻时先检查其他获准的准备、修复、核验或独立节点，不能仅据局部阻塞 stop/blocked。\n"
++            "局部节点受阻时先检查其他获准的准备、修复、核验或独立节点，不能仅据局部阻塞 stop/blocked。"
++            "stage 保存 router 的结果和日志，不因本次只读调用创建 Git checkpoint 或重新采集状态。\n"
+         )
+     else:
+         prompt += (
+@@ -216,27 +243,13 @@ def _run_agent(
+             "不 fork/push、不改写远端或历史；真实记录和预算仍由 stage/runtime 管理。\n"
+             if writable else
+             "本次为只读调用，不安装依赖、不执行目标代码、不修改或恢复工作区。"
+-            "不得把只读 runtime 目录当作已准备好的实验工作区。\n"
++            "不得把只读 runtime 目录当作已准备好的实验工作区。"
++            "stage 保存检查或汇总结果，不因本次只读调用创建 Git checkpoint 或重新采集状态。\n"
+         )
++    if is_router or output_model is BaselineReproductionAttemptResult:
++        prompt += _git_capture_recovery_guidance()
+     if output_model is BaselineReproductionAttemptResult:
+-        prompt += (
+-            "考虑 merge 时可先用 git merge-tree --write-tree <current-commit> <source-commit> 预检；"
+-            "该命令不修改真实 HEAD、index 或工作树，退出码 0 为无冲突、1 为有冲突。"
+-            "它只检查给定 commit；未提交修复须用隔离临时 index 和无引用 Git 对象快照纳入预演，"
+-            "或如实注明未完整预检，不得把旧 HEAD 的结果当作当前修改通过。"
+-            "临时对象仅供预检，不移动真实 HEAD/分支或修改真实 index；多源要逐步预演，"
+-            "独立两两通过不证明整体无冲突。发现冲突先修复并重新检查；预检不是新的 validation 必过门槛。"
+-            "一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，"
+-            "结束并回收本轮写入进程，然后完整填写 BaselineReproductionAttemptResult 的所有 schema 字段，"
+-            "将请求写入 git_operation_requests；不能只返回请求或省略本轮已经发生的事实。"
+-            "agent 不自行执行 commit/reset/merge、切换分支或 git clean，也不等待操作后继续本 attempt。"
+-            "stage 先自动 checkpoint 保存本轮终态，再按请求列表顺序执行，并把实际结果提供给后续调用。"
+-            "merge 用 repo_id 选择 repo，只在 source_state_refs 中列出历史来源，不填写 before_state_ref。"
+-            "merge 的目标是执行该项请求时的当前 HEAD，包含自动 checkpoint 保存的本轮修改；"
+-            "若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。"
+-            "无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。"
+-            "没有请求时返回 git_operation_requests=[]；多个来源引用本身不触发 merge。\n"
+-        )
++        prompt += "\n" + git_capture_handoff_prompt()
+ 
+     if execution is not None:
+         prompt += (
+@@ -342,6 +355,8 @@ def _git_operation_protocol(history: Mapping[str, Any], runtime_context: Mapping
+         "preparation_log_ref": resume["preparation_log_ref"],
+         "result_rule": (
+             "以 stage 回执和下次 resume 为准。请求不代表已完成；不要预填操作后的状态或将请求写成成功 change。"
++            "stage 保留请求执行前的 attempt 记录，再执行请求、采集操作后状态并更新 resume；"
++            "下一 router 或 finalise 读取更新后的 resume，router 自身不触发 checkpoint 或采集。"
+             "本轮输出保留 agent 返回前的事实；Git 操作不证明 ignored 文件、环境或科学结论已恢复或有效。"
+         ),
+     }
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_finalise.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_finalise.md
+index c65e14b5ee86a3e26f42acd4dcbaa1a3662c210f..1588f2f8eeb73316366d7fc48b556bc54dc9cddc 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_finalise.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_finalise.md
+@@ -37,7 +37,7 @@ workspace 来源和创建血缘保持原值。修复 commit 不改 `workspace.re
+ 
+ 汇总 `changes` 保留真实 workspace_id/repo_id；repo 修改路径在登记 repo_path 下，共享材料修改使用 workspace_id 和 repo_id=null，纯外部调整二者为 null 且路径列表为空。路径均按整个 workspace 解释，Git patch 按所属 repo 解释。完整保留各 repo 的未准备、采集失败、检查过期和材料缺口，不因其他 repo 成功消除问题。历史材料可按证据相容性被采用，但不能改写最终真实状态。
+ 
+-本调用只读，不运行其他 repo 补证据，不创建环境、不采集或恢复状态；缺口写入最终未满足要求，不能发明一次执行或把材料核对写成重跑。
++本调用只读，stage 不因 finaliser 返回新增 checkpoint 或重新采集 Git 状态。不运行其他 repo 补证据，不创建环境、不采集或恢复状态；缺口写入最终未满足要求，不能发明一次执行或把材料核对写成重跑。
+ 
+ ## 调用记录与 Git checkpoint
+ 
+@@ -47,7 +47,7 @@ tracked/untracked/ignored 分类、extra materials 清单及环境记录不要
+ 
+ checkpoint 的恢复保证覆盖 Git 已收录的内容。未保存的 ignored 文件、环境和外部资源不自动恢复；仅对影响实际结论或后续执行的缺口说明其范围。历史产物引用使用保留版本，不能把当前同名文件当作历史证据。
+ 
+-最终输出引用 stage 提供的实际初始状态和终态，保留失败调用与部分成果。返回后生成的 checkpoint 不回填为较早 execution/evaluation/artifact 的中间状态。已记录的失败与未取得的必要引用如实保留，不用 Git clean 或 checkpoint 校验通过代替环境验证和科学验收。
++最终输出引用 stage 提供的实际初始状态和最新 resume，保留失败调用与部分成果。stage 已在进入 finalise 前完成 worker 收尾及获准的 Git 请求；请求执行前的 attempt 终态与操作后 resume 分别保留，采集失败则保留 null 和具体缺口，不用旧引用冒充当前状态。操作后的状态不回填为较早 execution/evaluation/artifact 的中间状态。已记录的失败与未取得的必要引用如实保留，不用 Git clean 或 checkpoint 校验通过代替环境验证和科学验收。
+ 
+ ## 事实与判断的责任
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_repair.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_repair.md
+index 877f6118376d4928ed167892a8dee1d8394a6050..33694ded10ee0918f8911bbc29f5877d8316b549 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_repair.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_repair.md
+@@ -55,29 +55,9 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用
+ 
+ 遵守实际提供的执行约束，不自行设定 CPU/GPU、内存、样本规模或时间上限。保留原随机种子、重复、划分、统计量、单位、变量对齐和协议要求。小规模诊断不替代原范围验收；不能删样本、换指标、改种子挑最好结果或放宽阈值来获得 pass。
+ 
+-## Git checkpoint 与本轮交接
++## Git 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
+-
+-考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
+-
+-一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
+-
+-每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
+-
+-merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
+-
+-`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
+-
+-checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+-
+-记录实际命令、cwd、环境入口、退出码、stdout/stderr、修改与检查结果。`changes.affected_paths` 使用 workspace 根相对路径，repo 内变化位于登记的 repo_path 下；Git patch 中的路径则相对于所属 repo。按需用只读 Git status/diff 核对实际改动，不需要逐轮穷举 ignored 文件、ignore 规则或 remote-tracking refs。没有实际变化时不要编造 change。
+-
+-保留后续确实需要引用的脚本、配置、checker、结果和诊断材料，并提供实际可读取的引用；历史引用使用 stage 保留的版本。无需为无关缓存或所有临时输出建立完整清单。必要产物没有保存时，说明具体缺口及影响；不要用会被覆盖的路径冒充固定版本，也不要伪造 hash、patch 或 manifest 引用。
+-
+-已有 `.venv` 默认继续使用。实际安装、卸载或重建环境时记录变化及受影响检查；Git checkpoint 可恢复的范围限于已收录内容，不能用 Git tree 未变化证明环境或科学结果仍然有效。
+-
+-返回前结束并回收本次启动的写入进程，交 stage 完成 checkpoint 和状态记录。agent 不申请／升级锁或自行采集整体 workspace。`WorkspaceStateManifest`、状态 ID 和引用由 stage 提供；尚未生成的 `output_state_ref`、`patch_ref` 等按 schema 保留允许的 null。stage 只绑定真实调用终态，不将返回后的状态冒充较早 execution/evaluation/artifact 的中间状态。
++返回前结束并回收本轮写入进程，完整保留实际执行事实。Git 请求字段、操作前 checkpoint、操作后 resume 和采集缺口的交接规则由 adapter 追加的「Git 采集与本轮交接」及 `git_operation_protocol` 统一提供；不另行调用模型生成状态、commit 或 hash。
+ 
+ ## 状态接续、材料复用与多轮修订
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_reproduce.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_reproduce.md
+index 171e18ec9e1cd08e5b9e750fb0aed8d6934d55a1..918b278b16fc33f293c097b2b7fce067661de82d 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_reproduce.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_milestone_reproduce.md
+@@ -55,29 +55,9 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用
+ 
+ 遵守实际提供的执行约束，不自行设定 CPU/GPU、内存、样本规模或时间上限。保留原随机种子、重复、划分、统计量、单位、变量对齐和协议要求。小规模诊断不替代原范围验收；不能删样本、换指标、改种子挑最好结果或放宽阈值来获得 pass。
+ 
+-## Git checkpoint 与本轮交接
++## Git 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
+-
+-考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
+-
+-一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
+-
+-每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
+-
+-merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
+-
+-`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
+-
+-checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+-
+-记录实际命令、cwd、环境入口、退出码、stdout/stderr、修改与检查结果。`changes.affected_paths` 使用 workspace 根相对路径，repo 内变化位于登记的 repo_path 下；Git patch 中的路径则相对于所属 repo。按需用只读 Git status/diff 核对实际改动，不需要逐轮穷举 ignored 文件、ignore 规则或 remote-tracking refs。没有实际变化时不要编造 change。
+-
+-保留后续确实需要引用的脚本、配置、checker、结果和诊断材料，并提供实际可读取的引用；历史引用使用 stage 保留的版本。无需为无关缓存或所有临时输出建立完整清单。必要产物没有保存时，说明具体缺口及影响；不要用会被覆盖的路径冒充固定版本，也不要伪造 hash、patch 或 manifest 引用。
+-
+-已有 `.venv` 默认继续使用。实际安装、卸载或重建环境时记录变化及受影响检查；Git checkpoint 可恢复的范围限于已收录内容，不能用 Git tree 未变化证明环境或科学结果仍然有效。
+-
+-返回前结束并回收本次启动的写入进程，交 stage 完成 checkpoint 和状态记录。agent 不申请／升级锁或自行采集整体 workspace。`WorkspaceStateManifest`、状态 ID 和引用由 stage 提供；尚未生成的 `output_state_ref`、`patch_ref` 等按 schema 保留允许的 null。stage 只绑定真实调用终态，不将返回后的状态冒充较早 execution/evaluation/artifact 的中间状态。
++返回前结束并回收本轮写入进程，完整保留实际执行事实。Git 请求字段、操作前 checkpoint、操作后 resume 和采集缺口的交接规则由 adapter 追加的「Git 采集与本轮交接」及 `git_operation_protocol` 统一提供；不另行调用模型生成状态、commit 或 hash。
+ 
+ ## 状态接续、材料复用与多轮修订
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_repair.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_repair.md
+index 5d82a8e4ec2b9a79c9b800e4d5e0e26a3f3367b5..02ff9fb85106803ddce31b8ffc5299652d659fc2 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_repair.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_repair.md
+@@ -55,29 +55,9 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用
+ 
+ 遵守实际提供的执行约束，不自行设定 CPU/GPU、内存、样本规模或时间上限。保留原随机种子、重复、划分、统计量、单位、变量对齐和协议要求。小规模诊断不替代原范围验收；不能删样本、换指标、改种子挑最好结果或放宽阈值来获得 pass。
+ 
+-## Git checkpoint 与本轮交接
++## Git 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
+-
+-考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
+-
+-一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
+-
+-每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
+-
+-merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
+-
+-`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
+-
+-checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+-
+-记录实际命令、cwd、环境入口、退出码、stdout/stderr、修改与检查结果。`changes.affected_paths` 使用 workspace 根相对路径，repo 内变化位于登记的 repo_path 下；Git patch 中的路径则相对于所属 repo。按需用只读 Git status/diff 核对实际改动，不需要逐轮穷举 ignored 文件、ignore 规则或 remote-tracking refs。没有实际变化时不要编造 change。
+-
+-保留后续确实需要引用的脚本、配置、checker、结果和诊断材料，并提供实际可读取的引用；历史引用使用 stage 保留的版本。无需为无关缓存或所有临时输出建立完整清单。必要产物没有保存时，说明具体缺口及影响；不要用会被覆盖的路径冒充固定版本，也不要伪造 hash、patch 或 manifest 引用。
+-
+-已有 `.venv` 默认继续使用。实际安装、卸载或重建环境时记录变化及受影响检查；Git checkpoint 可恢复的范围限于已收录内容，不能用 Git tree 未变化证明环境或科学结果仍然有效。
+-
+-返回前结束并回收本次启动的写入进程，交 stage 完成 checkpoint 和状态记录。agent 不申请／升级锁或自行采集整体 workspace。`WorkspaceStateManifest`、状态 ID 和引用由 stage 提供；尚未生成的 `output_state_ref`、`patch_ref` 等按 schema 保留允许的 null。stage 只绑定真实调用终态，不将返回后的状态冒充较早 execution/evaluation/artifact 的中间状态。
++返回前结束并回收本轮写入进程，完整保留实际执行事实。Git 请求字段、操作前 checkpoint、操作后 resume 和采集缺口的交接规则由 adapter 追加的「Git 采集与本轮交接」及 `git_operation_protocol` 统一提供；不另行调用模型生成状态、commit 或 hash。
+ 
+ ## 状态接续、材料复用与多轮修订
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_reproduce.md b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_reproduce.md
+index 04235de67f2fab9cdd8ab9d00ed07cf49f4d51db..4df9afba124890ea4e6ce18f71773748a0b0c6af 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_reproduce.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/baseline_reproduction_sequence_reproduce.md
+@@ -55,29 +55,9 @@ artifact、milestone execution、criterion evaluation 与 checker probe 使用
+ 
+ 遵守实际提供的执行约束，不自行设定 CPU/GPU、内存、样本规模或时间上限。保留原随机种子、重复、划分、统计量、单位、变量对齐和协议要求。小规模诊断不替代原范围验收；不能删样本、换指标、改种子挑最好结果或放宽阈值来获得 pass。
+ 
+-## Git checkpoint 与本轮交接
++## Git 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，先保存本轮真实终态的本地 Git checkpoint。stage 以实际 commit 和 patch 记录操作前后身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、reset、merge、patch 生成与验证和历史保留均由 stage 管理。agent 不自行 commit、reset、merge、切换分支、push 或执行 git clean。
+-
+-考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检给定提交能否合并；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；当前未提交的修复必须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能用旧 HEAD 的结果声称修复后已经无冲突。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，不能把独立两两通过当作整体无冲突。预检结果可保留到本轮日志，预检不新增 validation 必过条件，也不替 stage 的实际执行回执。
+-
+-一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写本次 `BaselineReproductionAttemptResult` 的所有 schema 字段，并在 `git_operation_requests` 中提交请求。不能只返回 Git 请求、等待操作后继续本轮，或遗漏已经发生的运行、修改与检查事实。没有请求时返回 `git_operation_requests=[]`。stage 保存本轮终态后，按请求列表顺序执行；来源列表本身不触发自动 merge。
+-
+-每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，可提供 `message`，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求，各自保留身份，不把不同 repo 的 commit 当作同一仓库的合并来源。
+-
+-merge 的目标是执行该项请求时所选 repo 的当前 HEAD。stage 先自动 checkpoint 保存本轮终态，因此当前修改会参与 merge，无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。请求按列表顺序执行；如果前序请求已执行 reset 等操作，merge 使用其执行后的 HEAD，不固定使用本轮自动 checkpoint。
+-
+-`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op 和失败。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。
+-
+-checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+-
+-记录实际命令、cwd、环境入口、退出码、stdout/stderr、修改与检查结果。`changes.affected_paths` 使用 workspace 根相对路径，repo 内变化位于登记的 repo_path 下；Git patch 中的路径则相对于所属 repo。按需用只读 Git status/diff 核对实际改动，不需要逐轮穷举 ignored 文件、ignore 规则或 remote-tracking refs。没有实际变化时不要编造 change。
+-
+-保留后续确实需要引用的脚本、配置、checker、结果和诊断材料，并提供实际可读取的引用；历史引用使用 stage 保留的版本。无需为无关缓存或所有临时输出建立完整清单。必要产物没有保存时，说明具体缺口及影响；不要用会被覆盖的路径冒充固定版本，也不要伪造 hash、patch 或 manifest 引用。
+-
+-已有 `.venv` 默认继续使用。实际安装、卸载或重建环境时记录变化及受影响检查；Git checkpoint 可恢复的范围限于已收录内容，不能用 Git tree 未变化证明环境或科学结果仍然有效。
+-
+-返回前结束并回收本次启动的写入进程，交 stage 完成 checkpoint 和状态记录。agent 不申请／升级锁或自行采集整体 workspace。`WorkspaceStateManifest`、状态 ID 和引用由 stage 提供；尚未生成的 `output_state_ref`、`patch_ref` 等按 schema 保留允许的 null。stage 只绑定真实调用终态，不将返回后的状态冒充较早 execution/evaluation/artifact 的中间状态。
++返回前结束并回收本轮写入进程，完整保留实际执行事实。Git 请求字段、操作前 checkpoint、操作后 resume 和采集缺口的交接规则由 adapter 追加的「Git 采集与本轮交接」及 `git_operation_protocol` 统一提供；不另行调用模型生成状态、commit 或 hash。
+ 
+ ## 状态接续、材料复用与多轮修订
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/env_build.md b/src/agents/prompts/env_building_and_baseline_reproduction/env_build.md
+index 4d844793d68206831c04669e14073f54321e4d8a..487a9c898a185db73fa348e5a077b082d9d9f7ef 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/env_build.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/env_build.md
+@@ -68,7 +68,7 @@ ALE-factory 从 `ALE-factory/ALE-factory` 启动；它与 `ALE-factory/ALE-facto
+ 
+ ## Git checkpoint 与本轮交接
+ 
+-每次 agent 函数返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
++本次可写 build worker 返回（包括失败或提前停止）后，stage 记录实际返回、错误与日志，并在现有分支上创建本地 Git checkpoint。checkpoint 引用实际起点的上一版本，stage 检查父提交及相邻版本 patch 的正反向应用；无文件变化时允许空 patch／空提交。commit、patch 生成与验证、恢复和历史保留均由 stage 管理。agent 不自行 commit、reset、切换分支、push 或执行 git clean。
+ 
+ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/env_inspection.md b/src/agents/prompts/env_building_and_baseline_reproduction/env_inspection.md
+index e5264b79768edc3887276d913d1fb5f6cd50214c..4018d6773f9cc504b0aec6b0c2e6ab1303daa87a 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/env_inspection.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/env_inspection.md
+@@ -6,7 +6,7 @@
+ 
+ 你是 ALE-factory 的静态环境检查 agent，对应 `inspect_environment`。读取固定源码快照中与指定 workflow/sequence 有关的环境声明、安装说明和代码线索，输出一份 `EnvInspectionResult`，为后续环境构建提供可追溯输入。
+ 
+-本入口只做静态检查，不安装或解析依赖、不运行仓库代码、不构建环境、不执行 baseline。`complete` 仅表示约定范围的静态检查完成，不能解释为环境可安装、可运行或科学结果已复现。
++本入口只做静态检查，不安装或解析依赖、不运行仓库代码、不构建环境、不执行 baseline。stage 保存检查结果与日志，不因本次只读调用创建 Git checkpoint 或采集工作区状态。`complete` 仅表示约定范围的静态检查完成，不能解释为环境可安装、可运行或科学结果已复现。
+ 
+ 这些只读限制仅适用于本次 `inspect_environment`，不转化为后续 `build_environment` 的执行限制。输出用于帮助后续 build 系统梳理依赖、实际创建/接续独立环境，并通过安装和运行反馈持续补齐；不要求静态阶段先证明依赖完备或所有 issue 已关闭。上游的 repair/defer、未完成科学验证或后续打包义务本身不证明环境无法构建；若确有环境前置条件缺口，指出具体对象和受影响操作。
+ 
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/git_capture.md b/src/agents/prompts/env_building_and_baseline_reproduction/git_capture.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..01d49a63642fd5b3be33241160b2a65fb5c5c972
+--- /dev/null
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/git_capture.md
+@@ -0,0 +1,27 @@
++## Git 采集与本轮交接
++
++本节由 agent adapter 统一拼入每个 reproduction worker，包括使用自定义任务 prompt 的调用。它说明 worker 如何交接 Git 请求；真实 Git 操作、commit、hash、patch、状态 ID 和 `WorkspaceStateManifest` 均由 stage 的确定性采集代码记录，不由模型猜测，也不另开一次模型调用生成。
++
++每次可写 worker 返回（包括失败或提前停止）后，stage 保留原始结果、错误、日志及已产生的材料，并先自动 checkpoint 保存本轮终态。这个操作前版本保存 worker 已完成的修改，避免后续 reset 丢失它们，也让 merge 的当前 HEAD 包含本轮修改。stage 以实际 commit 和 patch 记录身份，并验证 patch 的正反向应用；无文件变化时允许空 patch／空提交。agent 不自行执行 commit/reset/merge、切换分支、push 或 git clean。
++
++一旦决定实际提交 commit/reset/merge 请求，立即结束当前 attempt 的实验或修复执行，结束并回收本轮写入进程，然后完整填写 `BaselineReproductionAttemptResult` 的所有 schema 字段，将请求写入 `git_operation_requests`。不能只返回请求、等待操作后继续本 attempt，或省略本轮已经发生的事实。没有请求时返回 `git_operation_requests=[]`。只有通过 stage 检查并获准执行的请求才会执行；原始结果不因请求被拒绝而丢失。
++
++stage 先自动 checkpoint 保存本轮终态，再按请求列表顺序执行，最后采集实际落地状态并更新 `resume`。下一次 router 读取的是这个操作后 resume；如果直接 finalise，也先完成本轮收尾，再提供最新 resume。没有请求时，resume 使用 worker 收尾采集的状态。router、finaliser 和 env inspector 是只读调用，stage 保存其结果与日志，不因这些调用新增 checkpoint 或重新采集 Git 状态。
++
++每项请求用 `operation="commit"/"reset"/"merge"` 选择动作。`commit/reset` 的 `before_state_ref` 是 `RepositoryStateRef`，记录已有的前序 Git 身份，并以其中的 `repo_id` 选择 repo；`commit` 可提供 `message`，`reset` 另填 `target_state_ref`。`merge` 直接填 `repo_id`，只在 `source_state_refs` 中列出该 repo 的一个或多个历史来源，不填写 `before_state_ref`。可选 message 无需指定时为 null。历史引用须能解析到已有且非空的 repo Git 身份；允许较早 checkpoint、相同 tree 或重复来源，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入，也不要求出现在本次内联 history 中。reset 的目标和 merge 的来源属于所操作 repo；多个 repo 分别提交请求。
++
++merge 的目标是执行该项请求时的当前 HEAD，包含自动 checkpoint 保存的本轮修改；若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。无需为 merge 额外提交 commit 请求，也无需引用尚未生成的当前 checkpoint。多个历史来源引用本身不触发自动 merge。
++
++考虑 merge 时，可以先用 `git merge-tree --write-tree <current-commit> <source-commit>` 预检；它不改动真实 HEAD、index 或工作树，退出码 0 表示无冲突、1 表示有冲突，其他错误如实记录。没有 `git merge --check` 这一命令。发现冲突时先在授权范围内修复，再重新预检。该命令只覆盖给定 commit；未提交修复须通过隔离临时 index、无引用 Git 对象快照纳入预演，或如实说明未完整预检，不能把旧 HEAD 的结果当作当前修改通过。临时对象仅用于预检，不移动真实 HEAD/分支、不修改真实 index；多来源须按前一步结果逐步预演，独立两两通过不证明整体无冲突。预检不是新的 validation 必过门槛，也不替代 stage 的实际执行回执。
++
++`git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op、失败和未执行。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。stage 分别保存请求前的 attempt 终态和操作后的 resume，不将后者冒充较早 execution/evaluation/artifact 的中间状态。
++
++操作后采集失败时，最新 resume 保留 `state_ref=null` 和具体缺口，回执与错误会直接传给下一 router/worker。Git 状态已确认且预算/loop 允许时，缺少采集引用不单独阻止有界修复；stage 在后续可写 worker 收尾时重试。不能拿旧状态冒充当前状态，不能把已成功的请求自动重发。Git 执行/回滚无法确认、writer 未退出或 stage 明确停止时，遵守全局控制。
++
++checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。已有 `.venv` 默认继续使用；实际安装、卸载或重建环境时记录变化及受影响检查，不能用 Git tree 未变化证明环境或科学结果仍然有效。
++
++记录实际命令、cwd、环境入口、退出码、stdout/stderr、修改与检查结果。`changes.affected_paths` 使用 workspace 根相对路径，repo 内变化位于登记的 repo_path 下；Git patch 中的路径相对于所属 repo。按需用只读 Git status/diff 核对实际改动，不需要逐轮穷举 ignored 文件、ignore 规则或 remote-tracking refs；没有实际变化时不要编造 change。
++
++保留后续确实需要引用的脚本、配置、checker、结果和诊断材料，并提供实际可读取的引用；历史引用使用 stage 保留的版本。无需为无关缓存或所有临时输出建立完整清单。必要产物没有保存时说明具体缺口及影响；不要用会被覆盖的路径冒充固定版本，也不要伪造 hash、patch 或 manifest 引用。
++
++返回前结束并回收本次启动的写入进程，交 stage 完成 checkpoint 和状态记录。agent 不申请／升级锁或自行采集整体 workspace。尚未生成的 `output_state_ref`、`patch_ref` 等按 schema 保留允许的 null；不需要预知请求执行后的状态。
+diff --git a/src/agents/prompts/env_building_and_baseline_reproduction/router.md b/src/agents/prompts/env_building_and_baseline_reproduction/router.md
+index 4dfef6883decaa595bed724b919b1e699442a195..3bb83f8baf529e3f2c0f975907c1bf022e67055e 100644
+--- a/src/agents/prompts/env_building_and_baseline_reproduction/router.md
++++ b/src/agents/prompts/env_building_and_baseline_reproduction/router.md
+@@ -97,6 +97,8 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、
+ 
+ `planning_coverage=unknown`、`planning_pending_checks`、`deferred_items`、某 repo 的 readiness/环境缺口或本版诊断，均需按具体内容和作用范围解释。`blocks_execution` 标记须结合它实际阻塞的对象和条件判断；不能从一个局部标记推导所有准备、修复和独立任务不可分发，也不能忽略确实覆盖全部候选的阻塞。未来需要由 worker 产生的结果、日志或检查证据是执行义务，不要求在首次分发前全部存在。根级身份/状态冲突、未知账本或尚未退出的 writer 仍属于 stage reconcile。
+ 
++Git 操作失败及操作后采集缺失的具体回执会内联在 `router_runtime_context.git_checkpoints.operation_feedback`，包括每项结果、错误、未执行请求及当前 resume 缺口。`git_state_confirmed=true` 表示 stage 已核对该批操作后的 Git HEAD 和受管理文件；即使 `resume.state_ref=null`，在预算/loop 允许时仍可分配有界检查、修复或独立任务，不因缺少采集引用直接 stop/finalise。把具体错误和需重验内容传给 worker，stage 会在后续可写 worker 收尾时重试采集，router 的只读决策不触发重试；不要求 agent 预知或伪造新 checkpoint。每项成功、失败、未执行的请求分别解释，不能把整批失败当作全部未执行，也不能自动重发已成功请求。旧回执结合当前 resume 判断，不把已恢复的采集继续当作当前阻塞。Git 执行/回滚无法确认、writer 未退出或 stage 明确停止时，仍按全局控制处理。
++
+ ## 目标、历史和真实接续状态
+ 
+ 固定 context 的原 ID、DAG、协议、判据及原全部组关系不变。`reference_criteria_refs` 来自固定 stage 输入；不能让 worker 只挑已通过的判据。`sequence.reproduction` 与完整 `completion` 分别评价，`plan_progress` 不因局部成功自动通过。原 deferred items、planning pending checks 和上游未闭合问题必须保留；owner_stage 标签不自动授权或豁免实际义务。
+@@ -109,7 +111,7 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、
+ 
+ source snapshot、上游报告和历史文档只读；worker 使用已绑定的可写 workspace。工作区 fork/clone 和 Git 生命周期由 stage/runtime 管理，路由不要求 worker 自行 fork/push，不因新 commit 改写原来源 SHA。
+ 
+-每个 agent 函数返回后，由 stage 保存调用结果、错误和日志，先创建本轮终态的 Git checkpoint；请求操作另记实际前后 commit、parents 与 patch，并验证 patch 正反向应用。空 patch／空提交是正常情况。tracked/untracked/ignored 分类和额外材料清单不要求跨轮相等，不应仅因这些变化要求 reconcile 或阻断后续 worker。router 根据已提供的 resume、调用记录及任务相关证据选择动作；自身不运行工具、Git 自检、采集或恢复。若 stage 明确报告 checkpoint 链断裂、patch 验证失败或 writer 尚未退出，交 stage 完成控制流程；不要求 worker 伪造状态、手动 commit/reset/merge、穷举 ignored 清单或每轮重建 `.venv`。
++可写 worker 返回后，由 stage 保存调用结果、错误、日志和材料，先创建请求执行前的 Git checkpoint，再按顺序执行获准的 Git 请求，采集操作后状态并更新 resume，然后才交给下一 router 或 finalise。请求操作另记实际前后 commit、parents 与 patch，并验证 patch 正反向应用。router、finaliser 和 env inspector 的只读调用只保存结果和日志，不创建 checkpoint 或重新采集 Git 状态。空 patch／空提交是正常情况。tracked/untracked/ignored 分类和额外材料清单不要求跨轮相等，不应仅因这些变化要求 reconcile 或阻断后续 worker。router 根据已提供的 resume、调用记录及任务相关证据选择动作；自身不运行工具、Git 自检、采集或恢复。若 stage 明确报告 checkpoint 链断裂、patch 验证失败或 writer 尚未退出，交 stage 完成控制流程；不要求 worker 伪造状态、手动 commit/reset/merge、穷举 ignored 清单或每轮重建 `.venv`。
+ 
+ ## 可核验指令
+ 
+diff --git a/src/contracts/models/env_building_and_baseline_reproduction/git_capture.py b/src/contracts/models/env_building_and_baseline_reproduction/git_capture.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..37568cb04230a2e3b247a12926dca71131a85a17
+--- /dev/null
++++ b/src/contracts/models/env_building_and_baseline_reproduction/git_capture.py
+@@ -0,0 +1,49 @@
++"""Stage-owned Git capture requests and observed outcomes.
++
++These records describe deterministic collection after writable work or Git
++operations. They do not ask an agent to invent commit/state identities and do
++not require the input reference to equal a previous attempt or current HEAD.
++"""
++from __future__ import annotations
++
++from typing import Literal
++
++from pydantic import Field
++
++from ..quality_suitability_triage.common import ContractModel, NonEmptyStr
++from ..reproducibility_analysis.common import DocumentRef
++from ..workspace import WorkspaceStateRef
++
++
++class GitCaptureRequest(ContractModel):
++    capture_id: NonEmptyStr = Field(description="Stage 分配的本次采集标识。")
++    phase: Literal["attempt_end", "post_operations", "environment_build"] = Field(
++        description="本次采集边界：worker 结束、Git requests 执行后或环境构建结束。",
++    )
++    workspace_id: NonEmptyStr = Field(description="实际采集所属的 workflow workspace。")
++    input_state_ref: WorkspaceStateRef | None = Field(
++        default=None, description="已有的输入状态引用；缺失时 null，不要求等于最新 checkpoint。",
++    )
++
++
++class GitCaptureDiagnostic(ContractModel):
++    step: NonEmptyStr
++    error_type: NonEmptyStr
++    error: NonEmptyStr
++
++
++class GitCaptureResult(ContractModel):
++    request: GitCaptureRequest
++    status: Literal["captured", "failed"]
++    state_ref: WorkspaceStateRef | None = Field(
++        default=None, description="实际保存的采集结果；失败时必须 null，不能用旧状态冒充。",
++    )
++    git_checkpoint_ref: DocumentRef | None = Field(
++        default=None, description="自动 checkpoint 的独立回执；后续 manifest 采集失败时仍可保留。",
++    )
++    diagnostics: list[GitCaptureDiagnostic] = Field(
++        default_factory=list, description="保留具体失败或归档缺口；captured 也可带非致命诊断。",
++    )
++
++
++__all__ = ["GitCaptureRequest", "GitCaptureDiagnostic", "GitCaptureResult"]
+diff --git a/src/contracts/models/env_building_and_baseline_reproduction/run.py b/src/contracts/models/env_building_and_baseline_reproduction/run.py
+index 1f675b8b2547c819dcd8c48c834b8ba34ee536ce..314e3fd7fc0b5fe9e70f43a59b32bc375f4d0b52 100644
+--- a/src/contracts/models/env_building_and_baseline_reproduction/run.py
++++ b/src/contracts/models/env_building_and_baseline_reproduction/run.py
+@@ -33,6 +33,7 @@ from ..workspace import WorkflowRef, WorkspaceRef, RepositoryStateRef
+ from .baseline_reproduction import BaselineReproductionResult
+ from .env_build import EnvBuildResult, WorkflowEnvBuildResult
+ from .env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
++from .git_capture import GitCaptureRequest, GitCaptureResult
+ from .git_operations import GitOperationRequestDocument, GitOperationResult
+ from .reproduction_attempt import BaselineReproductionAttemptResult
+ from .reproduction_context import ReproductionContext
+@@ -62,6 +63,8 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
+     "workspace_state_manifest": WorkspaceStateManifest,
+     "git_operation_request": GitOperationRequestDocument,
+     "git_operation_result": GitOperationResult,
++    "git_capture_request": GitCaptureRequest,
++    "git_capture_result": GitCaptureResult,
+ }
+ 
+ 
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/git_capture.py b/src/contracts/validation/env_building_and_baseline_reproduction/git_capture.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab1569ab0a39d55920b055d3a83c441ec14df3bf
+--- /dev/null
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/git_capture.py
+@@ -0,0 +1,42 @@
++"""Validate capture outcomes without imposing cross-attempt state equality."""
++from __future__ import annotations
++
++from typing import Any
++
++from ...models.env_building_and_baseline_reproduction.git_capture import GitCaptureResult
++from .common import DocumentReader, json_value
++from .reference_checks import read_nonempty_reference, validate_checkpoint_documents
++from .result_semantics import require
++
++
++def validate_git_capture_result(
++    value: Any, *, read_document: DocumentReader | None = None,
++) -> GitCaptureResult:
++    """Check outcome consistency and availability of any supplied references.
++
++    Workspace manifest integrity remains the collector's responsibility. This
++    gate accepts saved nonempty historical records without current-state,
++    predecessor-equality or transitive material checks.
++    """
++    result = (GitCaptureResult.model_validate_json(value)
++              if isinstance(value, (str, bytes, bytearray))
++              else GitCaptureResult.model_validate(json_value(value)))
++    workspace_id = result.request.workspace_id
++    for label, state in (("request.input_state_ref", result.request.input_state_ref),
++                         ("state_ref", result.state_ref)):
++        if state is not None:
++            require(state.workspace_id == workspace_id, label,
++                    "capture reference belongs to another workspace")
++    if result.status == "captured":
++        require(result.state_ref is not None, "state_ref", "captured result requires a saved state")
++    else:
++        require(result.state_ref is None, "state_ref", "failed capture cannot claim a current state")
++        require(bool(result.diagnostics), "diagnostics", "failed capture requires a concrete diagnostic")
++    if read_document is not None:
++        validate_checkpoint_documents(result, read_document=read_document)
++        if result.git_checkpoint_ref is not None:
++            read_nonempty_reference(result.git_checkpoint_ref, read_document)
++    return result
++
++
++__all__ = ["validate_git_capture_result"]
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/reference_checks.py b/src/contracts/validation/env_building_and_baseline_reproduction/reference_checks.py
+index 80dc23176ecd34107b1e5b19d895d985ff33ca2e..67bd3b33fbeef73f2e9f08a1897bedf6b3cdd1da 100644
+--- a/src/contracts/validation/env_building_and_baseline_reproduction/reference_checks.py
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/reference_checks.py
+@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
+ 
+ from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
+ from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
++from ...models.env_building_and_baseline_reproduction.reproduction_history_context import ReproductionResumeContext
+ from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
+ from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
+ from ...models.env_building_and_baseline_reproduction.reproduction_common import CriterionEvaluationResult
+@@ -84,6 +85,24 @@ def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader)
+ validate_repository_state_documents = validate_checkpoint_documents
+ 
+ 
++def validate_resume_documents(resume: ReproductionResumeContext, *, read_document: DocumentReader) -> None:
++    """Resolve saved handoff references without requiring predecessor equality.
++
++    A preparation log is optional, even for a different capture or environment.
++    Any log/manifest actually supplied must be readable and nonblank. Null state
++    refs remain available for recovery under the existing explicit-gap rules.
++    """
++    validate_checkpoint_documents(resume, read_document=read_document)
++    references = [resume.preparation_log_ref]
++    for row in resume.repository_resumes:
++        references.append(row.preparation_log_ref)
++        if row.environment is not None:
++            references.append(row.environment.manifest_ref)
++    for reference in references:
++        if reference is not None:
++            read_nonempty_reference(reference, read_document)
++
++
+ def validate_record_reference(
+     reference: ReproductionRecordRef | Mapping[str, Any], *, read_document: DocumentReader,
+ ) -> Any:
+@@ -132,4 +151,4 @@ def validate_criterion_spec_reference(
+ 
+ __all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference",
+            "validate_criterion_spec_reference", "validate_checkpoint_documents",
+-           "validate_repository_state_documents"]
++           "validate_repository_state_documents", "validate_resume_documents"]
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/repository_reproduction.py b/src/contracts/validation/env_building_and_baseline_reproduction/repository_reproduction.py
+index 20b31e67f972e00edf1faf9fa7f48a9849a08744..02cbe2e013c44beb04fde1f9d51255e533618052 100644
+--- a/src/contracts/validation/env_building_and_baseline_reproduction/repository_reproduction.py
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/repository_reproduction.py
+@@ -14,7 +14,7 @@ from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildR
+ from ...models.env_building_and_baseline_reproduction.env_inspection import EnvRepositoryRef
+ from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
+ from ...models.env_building_and_baseline_reproduction.reproduction_history_context import BaselineReproductionHistoryContext
+-from .common import contract_data, unique_ids, environment_binding_data
++from .common import contract_data, unique_ids
+ from .repo_environment_semantics import validate_repository_environment
+ from .workspace_semantics import (
+     repository_key, repository_data, source_key, validate_repository_catalog,
+@@ -234,26 +234,16 @@ def validate_terminal_repository_states(terminal: Any, build: EnvironmentBuild,
+ def validate_repository_history(history: BaselineReproductionHistoryContext, build: EnvironmentBuild,
+                                 context: ReproductionContext, *, sequence_ids: Sequence[str]) -> None:
+     validate_environment_selection(build, context, sequence_ids)
+-    by_key = validate_resume_shape(history, context)
++    validate_resume_shape(history, context)
+     resume = history.resume
+     if build.workspace is not None:
+         validate_workspace_identity(resume.workspace, build.workspace, "resume.workspace")
+     records = [*history.history, *([] if history.latest is None else [history.latest])]
+     validate_attempt_repository_records(records, build, context, workspace=resume.workspace)
+-    _, units, _ = environment_catalog(build)
+-    previous_state = environment_output_state(build) if history.latest is None else history.latest.output_state_ref
+-    previous_rows = {} if history.latest is None else {row.repository.repo_id: row for row in history.latest.repository_states}
+-    prepared = resume.preparation_log_ref is not None
+-    if resume.state_ref != previous_state or (build.workspace is None and resume.workspace is not None and history.latest is None):
+-        require(prepared, "resume.preparation_log_ref", "changed whole-workspace handoff needs a recorded preparation")
+-    for key, row in by_key.items():
+-        previous = previous_rows.get(key) if history.latest is not None else units.get(key)
+-        if previous is None:
+-            continue  # An unreported predecessor is not evidence of an environment change.
+-        previous_env = previous.environment
+-        if environment_binding_data(row.environment) != environment_binding_data(previous_env):
+-            require(prepared or row.preparation_log_ref is not None, "resume.repository_resumes.environment",
+-                    "environment differs from the actual predecessor without recorded preparation")
++    # A new capture or post-attempt Git request can produce a different resume.
++    # Reference/observation differences do not establish a preparation operation
++    # or require a log. The reader gate resolves declared refs; stage records the
++    # operations it actually executes and leaves unavailable captures as gaps.
+     inline = dict(history.history_results)
+     if history.latest is not None and history.latest_result is not None:
+         inline[history.latest.attempt_id] = history.latest_result
+diff --git a/src/contracts/validation/env_building_and_baseline_reproduction/run.py b/src/contracts/validation/env_building_and_baseline_reproduction/run.py
+index 8230a32c9d8f7d4baae02c91a8deed57c571e723..2e6df9476b6fe8833e47ed05ba3309ef342a45ae 100644
+--- a/src/contracts/validation/env_building_and_baseline_reproduction/run.py
++++ b/src/contracts/validation/env_building_and_baseline_reproduction/run.py
+@@ -35,7 +35,7 @@ from .common import ResultT, WorkerAction, json_value, validate_call_files, stri
+ from .common import attempt_record_identity
+ from .reference_checks import (
+     read_nonempty_reference, validate_record_reference, validate_criterion_spec_reference,
+-    validate_checkpoint_documents,
++    validate_checkpoint_documents, validate_resume_documents,
+ )
+ from .semantics import (
+     validate_baseline_inputs, validate_build_request, validate_finalisation_request,
+@@ -412,6 +412,8 @@ def make_reproduction_output_check(
+     require(set(selected) <= set(criteria), "reference_criteria_refs", "fixed mapping is incomplete")
+     if fixed_history is not None:
+         validate_history(fixed_history, fixed, reference_criteria_refs=criteria)
++        if read_document is not None:
++            validate_resume_documents(fixed_history.resume, read_document=read_document)
+     if fixed_build is not None:
+         validate_result_semantics(fixed_build)
+         validate_environment_selection(fixed_build, fixed, selected)
+@@ -567,7 +569,7 @@ def validate_baseline_documents(
+                         "history_context_ref.loop." + field, "saved runtime control differs")
+ 
+     saved_model(DocumentRef.model_validate(stage_input["context_ref"]), context)
+-    validate_checkpoint_documents(history.resume, read_document=read_document)
++    validate_resume_documents(history.resume, read_document=read_document)
+     # The definition may be a workflow input, report or other immutable document;
+     # verify its bytes without inventing a universal definition schema.
+     read_nonempty_reference(context.workflow.definition_ref, read_document)
+diff --git a/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py b/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
+index 9c71937242469c0c633d4f76275c9d7c7bc1c4e3..51ddf9218dc35e195b1e08b4a18897981004848f 100644
+--- a/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
++++ b/src/stages/env_building_and_baseline_reproduction/baseline_reproduction.py
+@@ -90,6 +90,8 @@ T = TypeVar("T")
+ from src.sandbox.runner import SandboxCleanupError
+ from .sandbox_execution import WorkflowSandbox, call_agent
+ from .git_checkpoints import GitCheckpointStore
++from .git_capture import collect_git_state
++from src.contracts.models.env_building_and_baseline_reproduction.git_capture import GitCaptureRequest
+ from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
+ from .agent_boundary import AgentCallOutcome, AgentBoundaryCaptureError
+ 
+@@ -221,6 +223,8 @@ class _BaselineRun:
+         self.routers = self.no_progress = self.repeated = self.counter = 0
+         self.capture_count = 0
+         self.agent_captures: dict[Path, WorkspaceStateRef | None] = {}
++        self.recoverable_capture_calls: set[Path] = set()
++        self.capture_recovery_feedback: dict[str, Any] | None = None
+         self.boundary_environments: dict[str, BuiltEnvironment | None] = {}
+         self.last_capture: WorkspaceStateRef | None = None
+         self.last_boundary_state: WorkspaceStateRef | None = None
+@@ -343,32 +347,34 @@ class _BaselineRun:
+                 raise ValueError("Git checkpoints require live workspace access.")
+             self.checkpoints.ensure_current(access)
+ 
+-    def after_agent_call(self, outcome: AgentCallOutcome) -> None:
+-        """One observed checkpoint per public call, before another dispatch.
++    def after_environment_call(self, outcome: AgentCallOutcome) -> None:
++        """Only writable environment builds create checkpoints, not inspection."""
++        if outcome.write_repo_ids:
++            self.collect_worker_state(outcome)
+ 
+-        Keep raw agent results immutable. The boundary record binds the actual
+-        prior/observed states even if the agent failed to return valid JSON.
+-        Finaliser observations do not mutate its fixed registry publication CAS.
++    def collect_worker_state(self, outcome: AgentCallOutcome, *,
++                             environments: Mapping[str, BuiltEnvironment | None] | None = None) -> None:
++        """Save the writable endpoint before requests can reset/merge its files.
++
++        Worker invocation and raw-output retention have already ended. The
++        caller supplies fresh exclusive access; readonly calls never enter here.
+         """
+         assert self.workspace is not None
+-        state = None
+-        observed_state = None
+         previous = self.last_capture
+-        git_checkpoint = None
+         errors: list[dict[str, str]] = []
+-        environments = {repo.repo_id: self.boundary_environments.get(repo.repo_id)
+-                        for repo in self.context.repositories}
++        observed_environments = (dict(environments) if environments is not None else
++            {repo.repo_id: self.boundary_environments.get(repo.repo_id) for repo in self.context.repositories})
+         proposed: dict[str, BuiltEnvironment | None] = {}
+-        step = "checkpoint"
+         if isinstance(outcome.result, EnvBuildResult):
+             proposed[outcome.result.scope.repo_id] = outcome.result.environment
+         elif isinstance(outcome.result, BaselineReproductionAttemptResult):
+             proposed = {row.repository.repo_id: row.environment for row in outcome.result.repository_states}
+-        try:
++
++        def checkpoint() -> Mapping[str, Any] | None:
+             if isinstance(outcome.error, SandboxCleanupError):
+-                raise outcome.error  # Never observe files while writers may still exist.
++                raise outcome.error
+             if outcome.access is None:
+-                raise ValueError("Agent boundary has no live workspace access.")
++                raise ValueError("Git collection has no live workspace access.")
+             outcome.access.require(self.workspace, exclusive_workspace=True)
+             if self.sandbox is not None:
+                 self.sandbox.ensure_quiescent()
+@@ -378,56 +384,76 @@ class _BaselineRun:
+                 try:
+                     self.archive(outcome.result)
+                 except (ValueError, OSError) as exc:
+-                    errors.append(dict(step="archive", error_type=type(exc).__name__, error=str(exc)))
+-            if self.checkpoints is not None:
+-                copies = dict(self.copies)
+-                if self.sandbox is not None:
+-                    copies.update(self.sandbox.output_copies)
+-                raw_result = outcome.result.model_dump(mode="json") if isinstance(outcome.result, BaseModel) else outcome.result
+-                git_checkpoint = self.checkpoints.capture(outcome.access, context=dict(
+-                    role=outcome.role, call_directory=str(outcome.run_dir), result=raw_result,
+-                    error=None if outcome.error is None else _diagnostic(outcome.error)), copies=copies)
+-            step = "environment"
+-            for repo in self.context.repositories:
+-                if repo.repo_id not in outcome.write_repo_ids:
+-                    continue
+-                try:
+-                    environments[repo.repo_id] = self.observe_environment(
+-                        repo, proposed.get(repo.repo_id, environments[repo.repo_id]), outcome.access)
+-                except (ValueError, OSError, subprocess.SubprocessError) as exc:
+-                    environments[repo.repo_id] = None
+-                    errors.append(dict(step="environment", error_type=type(exc).__name__, error=str(exc)))
+-            self.boundary_environments = environments
+-            step = "capture"
+-            state = self.capture(outcome.access, environments, previous, register=False)
+-            observed_state = state
+-            # Stage-owned commits can enroll existing ignored artifacts during
+-            # any call. Their tracking classification is not an agent mutation.
+-            # GitCheckpointStore checks lineage and patches for every role.
+-            step = "registry"
+-            if self.head is not None and outcome.role != "finalise_baseline_reproduction":
+-                self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
+-                    expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
+-        except Exception as exc:
+-            errors.append(dict(step=step, error_type=type(exc).__name__, error=str(exc)))
+-            state = None
++                    errors.append(dict(step="archive", error_type=type(exc).__name__, error=str(exc) or type(exc).__name__))
++            if self.checkpoints is None:
++                return None
++            copies = dict(self.copies)
++            if self.sandbox is not None:
++                copies.update(self.sandbox.output_copies)
++            raw_result = outcome.result.model_dump(mode="json") if isinstance(outcome.result, BaseModel) else outcome.result
++            return self.checkpoints.capture(outcome.access, context=dict(
++                role=outcome.role, call_directory=str(outcome.run_dir), result=raw_result,
++                error=None if outcome.error is None else _diagnostic(outcome.error)), copies=copies)
++
++        def capture_state() -> WorkspaceStateRef:
++            assert outcome.access is not None
++            if environments is None:
++                for repo in self.context.repositories:
++                    if repo.repo_id not in outcome.write_repo_ids:
++                        continue
++                    try:
++                        observed_environments[repo.repo_id] = self.observe_environment(
++                            repo, proposed.get(repo.repo_id, observed_environments[repo.repo_id]), outcome.access)
++                    except (ValueError, OSError, subprocess.SubprocessError) as exc:
++                        observed_environments[repo.repo_id] = None
++                        errors.append(dict(step="environment", error_type=type(exc).__name__, error=str(exc) or type(exc).__name__))
++            self.boundary_environments = observed_environments
++            return self.capture(outcome.access, observed_environments, previous, register=False)
++
++        capture = collect_git_state(GitCaptureRequest(
++            capture_id=str(outcome.run_dir.relative_to(self.directory)),
++            phase="environment_build" if outcome.role == "build_environment" else "attempt_end",
++            workspace_id=self.workspace.workspace_id, input_state_ref=previous),
++            output_dir=outcome.run_dir, record_root=self.directory,
++            checkpoint=checkpoint, capture_state=capture_state, register=self.register_capture,
++            read_document=self.read, diagnostics=errors)
++        state = capture.result.state_ref
++        # A successful checkpoint confirms Git even if manifest collection is
++        # still missing during bounded recovery. Other failures remain blocking.
++        recoverable_capture = (capture.failed_step == "capture" and capture.result.git_checkpoint_ref is not None
++            and not isinstance(capture.error, SandboxCleanupError)
++            and self.resume is not None and self.resume.state_ref is None)
+         self.agent_captures[outcome.run_dir] = state
+         self.last_boundary_state = state
+-        outcome.run_dir.mkdir(parents=True, exist_ok=True)
+         reference = write_json(outcome.run_dir / "state_capture.json", dict(
+             role=outcome.role, call_directory=str(outcome.run_dir),
+             agent_status="completed" if outcome.error is None else "failed",
+             agent_error=None if outcome.error is None else _diagnostic(outcome.error),
+-            input_state_ref=previous, output_state_ref=state, observed_state_ref=observed_state,
+-            agent_result=outcome.result, git_checkpoint=git_checkpoint,
+-            status="captured" if state is not None else "failed", diagnostics=errors,
+-            registered=state is not None and self.head is not None and outcome.role != "finalise_baseline_reproduction",
+-            note="Stage observation after one agent call; does not allocate a worker attempt."), record_root=self.directory)
+-        self.events.append(reference)
+-        if state is None:
+-            self.status, self.stop_reason = "blocked", f"Agent boundary state capture failed; see {reference.ref}"
+-        if state is None and not isinstance(outcome.error, SandboxCleanupError):
+-            raise AgentBoundaryCaptureError(f"Agent boundary state capture failed; see {reference.ref}")
++            input_state_ref=previous, output_state_ref=state, observed_state_ref=capture.observed_state_ref,
++            agent_result=outcome.result, capture_ref=capture.result_ref,
++            git_checkpoint_ref=capture.result.git_checkpoint_ref,
++            status=capture.result.status, diagnostics=capture.result.diagnostics,
++            registered=state is not None and self.head is not None,
++            note="Stage observation of a writable endpoint before Git requests."), record_root=self.directory)
++        self.events.extend([capture.result_ref, reference])
++        if isinstance(capture.error, SandboxCleanupError):
++            raise capture.error  # No more workspace reads or finalisation while writers are uncertain.
++        if recoverable_capture:
++            self.recoverable_capture_calls.add(outcome.run_dir)
++            self.capture_recovery_feedback = dict(source_ref=json_value(capture.result_ref),
++                role=outcome.role, diagnostics=json_value(capture.result.diagnostics), current_state_ref=None,
++                git_state_confirmed=True)
++        elif state is not None:
++            self.capture_recovery_feedback = None
++        if state is None and not recoverable_capture:
++            self.status, self.stop_reason = "blocked", f"Worker state capture failed; see {reference.ref}"
++            if not isinstance(outcome.error, SandboxCleanupError):
++                raise AgentBoundaryCaptureError(f"Worker state capture failed; see {reference.ref}")
++
++    def register_capture(self, state: WorkspaceStateRef) -> None:
++        if self.head is not None:
++            self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
++                expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
+ 
+     def usage(self) -> tuple[int | None, list[dict[str, Any]]]:
+         total: int | None = 0
+@@ -622,6 +648,8 @@ class _BaselineRun:
+         mapped = {(repo.source_id, repo.commit_sha, repo.snapshot_ref): roots[repo.repo_id]
+                   for repo in self.context.repositories}
+         extra = deepcopy(self.extra)
++        if self.capture_recovery_feedback is not None:
++            extra["capture_recovery_feedback"] = deepcopy(self.capture_recovery_feedback)
+         facts = dict(read_repo_ids=[repo.repo_id for repo in self.context.repositories] if access is None else sorted(access.read_repo_ids),
+             write_repo_ids=list(write_repo_ids), whole_workspace_capture_allowed=False)
+         if "stage_workspace_access" in extra and extra["stage_workspace_access"] != facts:
+@@ -629,7 +657,8 @@ class _BaselineRun:
+         extra["stage_workspace_access"] = facts
+         extra["git_checkpoints"] = dict(input_commits={} if self.checkpoints is None else dict(self.checkpoints.heads),
+             operation_results_ref=json_value(self.git_operation_results_ref),
+-            policy="Stage records each call and executes accepted Git operation requests on the existing branches. "
++            policy="Stage saves call records; writable worker endpoints create checkpoints. "
++                "Stage executes accepted Git operation requests on the existing branches. "
+                 "It records actual parents and checks forward/reverse patches for recorded Git content. Empty patches are valid; "
+                 "ignored/untracked classifications and extra/environment manifests need not remain equal. "
+                 "Workers may preview merge conflicts without moving HEAD or the live index, and repair before requesting. "
+@@ -640,16 +669,33 @@ class _BaselineRun:
+                 "No current-state ref or additional commit request is needed for merge. "
+                 "Stage returns actual receipts; historical references alone do not request a merge. "
+                 "Unrecorded files and environments are outside Git restore guarantees.")
++        if self.git_operation_results_ref is not None:
++            batch = strict_json_loads(read_verified(self.git_operation_results_ref, self.read))
++            # Router cannot open receipts itself. Inline the actual outcome for
++            # both router and workers, while retaining the authoritative log.
++            extra["git_checkpoints"]["operation_feedback"] = dict(
++                attempt_id=batch["attempt_id"], results=batch["results"],
++                result_refs=batch["result_refs"], error=batch["error"],
++                unexecuted_request_indices=batch["unexecuted_request_indices"],
++                unconfirmed_request_index=batch["unconfirmed_request_index"],
++                git_state_confirmed=batch.get("git_state_confirmed", False),
++                capture_ref=batch.get("capture_ref"),
++                post_operation_state_ref=batch["output_state_ref"],
++                current_resume_state_ref=json_value(resume.state_ref),
++                pending_checks=list(resume.pending_checks),
++                repository_pending_checks={row.repository.repo_id: list(row.pending_checks)
++                    for row in resume.repository_resumes})
+         extra["material_copies"] = [dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
+                                    for (ref, digest), stored in sorted(self.copies.items())]
+         extra["stage_recording_boundary"] = (
+             ("Record actual commands, changes and necessary output references; Git self-checks are optional diagnostics. "
++             "After this worker and its writers end, stage saves its endpoint before Git requests, then collects "
++             "the post-operation state for the next router or finaliser. "
+              if write_repo_ids else
+              "This call has no repository write grant. Use supplied evidence; do not run worker Git self-checks, "
+-             "experiments, capture or restore commands. ")
++             "experiments, capture or restore commands. This readonly call creates no checkpoint or state capture. ")
+             + "Do not enumerate all ignored outputs or require equal material inventories across calls. "
+             "Do not acquire locks, spawn detached writers or invent capture tools. "
+-            "Stage records the call and its checkpoint only after this call and its writers end. "
+             "Leave unavailable root/per-repo output_state_ref null; stage may bind only those endpoints. "
+             "Preserve real inner execution/check states and capture gaps. Save material versions without "
+             "overwriting historical files. material_copies maps an original document+hash to retained bytes. "
+@@ -701,7 +747,7 @@ class _BaselineRun:
+         with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
+             runtime = self.runtime_context(history.resume, access=access)
+             call = self.invoke("route", call_dir, self.options.router, lambda settings, control:
+-                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, after_call=self.after_agent_call, before_call=self.before_agent_call, stage_input=self.fixed, reproduction_context=self.context,
++                call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, before_call=self.before_agent_call, stage_input=self.fixed, reproduction_context=self.context,
+                     agent_role="route_baseline_reproduction",
+                     env_build_result=build, history_context=history, request=request,
+                     runtime_context=runtime, workspace=Path(workspace.workspace_ref), run_dir=call_dir,
+@@ -799,12 +845,14 @@ class _BaselineRun:
+         self.request_pointers[attempt_id] = "/worker_request"
+         call_dir = directory / "agent"
+         method = getattr(agents, action)
++        outcomes: list[AgentCallOutcome] = []
+         call: _Call
+         try:
+             with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
+                 runtime = self.runtime_context(history.resume, access=access, write_repo_ids=selected)
+                 call = self.invoke(action, call_dir, self.options.workers[action], lambda settings, control:
+-                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected, after_call=self.after_agent_call, before_call=self.before_agent_call,
++                    call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected,
++                        after_call=outcomes.append, before_call=self.before_agent_call,
+                         agent_role=action,
+                         stage_input=self.fixed, reproduction_context=self.context, env_build_result=build,
+                         history_context=history, request=task, routing=decision, runtime_context=runtime,
+@@ -871,13 +919,16 @@ class _BaselineRun:
+                 except (ValueError, OSError) as exc:
+                     problem("semantics", exc)
+             try:
+-                if call_dir not in self.agent_captures:
+-                    raise ValueError("Worker did not reach an agent call boundary; no post-call state was captured.")
++                # No boundary notification means admission failed before the
++                # worker ran. Never checkpoint pre-existing unowned changes.
++                self.collect_worker_state(AgentCallOutcome(role=action, run_dir=call_dir,
++                    access=access if outcomes else None,
++                    write_repo_ids=tuple(selected), result=call.result, error=call.error), environments=environments)
+                 state = self.agent_captures[call_dir]
+                 if state is None:
+                     raise ValueError("Worker boundary state capture failed; see agent/state_capture.json.")
+                 capture_ok = True
+-            except (ValueError, OSError, TimeoutError) as exc:
++            except (ValueError, OSError, TimeoutError, AgentBoundaryCaptureError) as exc:
+                 problem("workspace", exc)
+             if candidate is not None and state is not None:
+                 try:
+@@ -962,7 +1013,7 @@ class _BaselineRun:
+         self.update_progress(decision, candidate if accepted else None)
+         if accepted and capture_ok and call.status == "completed" and candidate is not None and candidate.git_operation_requests:
+             self.execute_git_requests(candidate, write_repo_ids=selected)
+-        if not capture_ok:
++        if not capture_ok and call_dir not in self.recoverable_capture_calls:
+             self.status, self.stop_reason = "blocked", "Actual workspace state requires reconciliation; no further worker is dispatched."
+         elif call.status == "cancelled":
+             self.control.cancel()
+@@ -985,6 +1036,8 @@ class _BaselineRun:
+         environments = {row.repository.repo_id: row.environment for row in prior.repository_resumes}
+         pending: list[str] = []
+         fatal: BaseException | None = None
++        git_state_confirmed = False
++        capture_run = None
+         try:
+             with workspace_exclusive(self.session, timeout_s=self.lock_timeout(terminal=True)) as access:
+                 if self.checkpoints is None:
+@@ -1017,6 +1070,7 @@ class _BaselineRun:
+                 self.checkpoints.timeout_s = min(timeout, remaining)
+                 try:
+                     self.checkpoints.ensure_current(access)
++                    git_state_confirmed = True
+                 finally:
+                     self.checkpoints.timeout_s = timeout
+                 for row in prior.repository_resumes:
+@@ -1028,14 +1082,35 @@ class _BaselineRun:
+                             environments[repo_id] = None
+                             pending.append(f"{repo_id}: environment observation after Git operation failed: {exc}")
+                 self.boundary_environments.update(environments)
+-                state = self.capture(access, environments, prior.state_ref)
++                capture_run = collect_git_state(GitCaptureRequest(
++                    capture_id=candidate.attempt_id + ":post-operations", phase="post_operations",
++                    workspace_id=self.workspace.workspace_id, input_state_ref=prior.state_ref),
++                    output_dir=self.directory / "attempts" / f"{len(self.records):04d}" / "git_operations",
++                    record_root=self.directory,
++                    capture_state=lambda: self.capture(access, environments, prior.state_ref, register=False),
++                    register=self.register_capture, read_document=self.read)
++                self.events.append(capture_run.result_ref)
++                state = capture_run.result.state_ref
++                if capture_run.error is not None:
++                    raise capture_run.error
++                self.capture_recovery_feedback = None
+         except Exception as exc:
+-            # In particular, failed rollback or failed capture must not leave an
+-            # old checkpoint advertised as the current next-attempt state.
++            if isinstance(exc, SandboxCleanupError):
++                raise
++            # Do not advertise the old capture as current. A missing manifest
++            # after confirmed Git execution is recoverable on a later call;
++            # an unconfirmed mutation/rollback still cannot admit a writer.
+             fatal, state = exc, None
+             pending.append(f"Git preparation could not establish the current state: {exc}")
+-            self.status = "cancelled" if isinstance(exc, CodexRunCancelled) else "blocked"
+-            self.stop_reason = "Git preparation needs reconciliation; no further worker is dispatched."
++            if isinstance(exc, CodexRunCancelled):
++                self.status, self.stop_reason = "cancelled", "Git preparation was cancelled."
++            elif not git_state_confirmed:
++                self.status, self.stop_reason = "blocked", "Git execution or rollback is unconfirmed; workspace reconciliation is required."
++            elif capture_run is None or capture_run.failed_step != "capture":
++                self.status, self.stop_reason = "blocked", "Git capture validation or registry publication failed; reconciliation is required."
++            else:
++                pending.append("Git HEAD and managed files are confirmed; the saved capture is unavailable. "
++                    "A bounded worker may inspect/repair within its repo grant; stage will retry capture after the worker.")
+         changed = any(result.input_tree_sha != result.output_tree_sha for result in results)
+         if changed:
+             pending.append("Git operations changed recorded content; recheck affected results and environment applicability.")
+@@ -1047,6 +1122,8 @@ class _BaselineRun:
+             output_state_ref=state, requests=candidate.git_operation_requests, results=results,
+             result_refs=receipt_refs, unexecuted_request_indices=unexecuted,
+             unconfirmed_request_index=(started_indices[-1] if len(started_indices) > len(results) else None),
++            git_state_confirmed=git_state_confirmed,
++            capture_ref=None if capture_run is None else capture_run.result_ref,
+             error=None if fatal is None else _diagnostic(fatal)))
+         self.git_operation_results_ref = log
+         sources: dict[tuple[str, str], WorkspaceStateRef] = {}
+@@ -1179,8 +1256,9 @@ class _BaselineRun:
+                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                     observation_errors[unit.scope.repo_id].append(str(exc))
+                     self.error("environment-observation", exc)
+-            # Every agent call already captured its endpoint. Reuse the last
+-            # boundary; never hide a failed capture by substituting an old state.
++            # Writable environment builds already captured their endpoints.
++            # Inspection never replaces that state; a failed build capture
++            # must not be hidden by substituting an older observation.
+             if self.agent_captures:
+                 if self.last_boundary_state is None:
+                     raise ValueError("The last environment agent boundary could not be captured.")
+@@ -1205,7 +1283,7 @@ class _BaselineRun:
+                 inspection_options=self.options.inspection, build_options=self.options.build,
+                 read_document=self.read, run_control=child, workspace=self.workspace,
+                 input_state_ref=initial, capture_output_state=capture_environment, session=self.session,
+-                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox, after_agent_call=self.after_agent_call, before_agent_call=self.before_agent_call)
++                lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox, after_agent_call=self.after_environment_call, before_agent_call=self.before_agent_call)
+         finally:
+             timer.cancel()
+         self.events.append(self.environment_run.record_ref)
+@@ -1303,7 +1381,7 @@ class _BaselineRun:
+                 model=settings.model, reasoning_effort=settings.reasoning_effort, run_control=self.control,
+                 network_access=settings.network_access,
+                 profile=settings.profile, codex_bin=settings.codex_bin, env=settings.env,
+-                sandbox=self.sandbox, access=access, after_agent_call=self.after_agent_call, before_agent_call=self.before_agent_call)
++                sandbox=self.sandbox, access=access, before_agent_call=self.before_agent_call)
+         self.head = self.finalisation.registry_ref
+         self.events.append(self.finalisation.record_ref)
+         if self.finalisation.result is None:
+diff --git a/src/stages/env_building_and_baseline_reproduction/build_repo_env.py b/src/stages/env_building_and_baseline_reproduction/build_repo_env.py
+index dac2b81e93dd1ca4a023f2ad53daa274c6acee12..a5c31ecdd5a9e05046e2b0665191a08cdf16210f 100644
+--- a/src/stages/env_building_and_baseline_reproduction/build_repo_env.py
++++ b/src/stages/env_building_and_baseline_reproduction/build_repo_env.py
+@@ -179,8 +179,9 @@ def _runtime_context(extra: Mapping[str, Any], *, prepared: PreparedBaselineRepr
+         "When whole_workspace_capture_allowed is false, do not capture/restore a "
+         "whole-workspace state. Exclusive capture permission does not grant "
+         "ordinary writes outside the selected repo. Leave "
+-        "uncaptured state references null; the owning stage must capture after "
+-        "repo access is released and all writers have finished."
++        "uncaptured state references null; the owning stage captures writable "
++        "build endpoints after all writers have finished. Readonly inspection "
++        "does not create a checkpoint or a new state capture."
+     )
+     return context
+ 
+diff --git a/src/stages/env_building_and_baseline_reproduction/git_capture.py b/src/stages/env_building_and_baseline_reproduction/git_capture.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..44cd5ff8e9799ea32769a4c66ceb37cb036591eb
+--- /dev/null
++++ b/src/stages/env_building_and_baseline_reproduction/git_capture.py
+@@ -0,0 +1,78 @@
++"""Deterministic Git/state collection, independent of model-call completion.
++
++The stage supplies live-access operations. A worker endpoint may first create
++an automatic checkpoint; post-request collection observes the already executed
++Git operations without creating another commit. Both publish the same contract.
++"""
++from __future__ import annotations
++
++from collections.abc import Callable, Mapping
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Any
++
++from src.contracts.models.env_building_and_baseline_reproduction.git_capture import (
++    GitCaptureRequest, GitCaptureResult,
++)
++from src.contracts.models.reproducibility_analysis.common import DocumentRef
++from src.contracts.models.workspace import WorkspaceStateRef
++from src.contracts.validation.env_building_and_baseline_reproduction.common import DocumentReader
++from src.contracts.validation.env_building_and_baseline_reproduction.git_capture import validate_git_capture_result
++from .stage_records import write_json
++
++
++@dataclass(frozen=True)
++class GitCaptureRun:
++    result: GitCaptureResult
++    result_ref: DocumentRef
++    observed_state_ref: WorkspaceStateRef | None
++    error: Exception | None
++    failed_step: str | None
++
++
++def collect_git_state(
++    request: GitCaptureRequest, *, output_dir: Path, record_root: Path,
++    capture_state: Callable[[], WorkspaceStateRef],
++    read_document: DocumentReader,
++    checkpoint: Callable[[], Mapping[str, Any] | None] | None = None,
++    register: Callable[[WorkspaceStateRef], None] | None = None,
++    diagnostics: list[dict[str, str]] | None = None,
++) -> GitCaptureRun:
++    """Preserve a typed outcome even when observation/publication fails.
++
++    A failed result never exposes a prior or unregistered capture as current.
++    The caller decides whether a known Git endpoint permits bounded recovery;
++    failures in checkpoint execution and registry publication remain distinct.
++    """
++    # Reserve the record destination before any checkpoint/registry mutation.
++    output_dir.mkdir(parents=True, exist_ok=True)
++    errors = diagnostics if diagnostics is not None else []
++    checkpoint_ref = None
++    observed = state = None
++    failure = None
++    failed_step = None
++    step = "checkpoint"
++    try:
++        if checkpoint is not None:
++            record = checkpoint()
++            if record is not None:
++                checkpoint_ref = write_json(output_dir / "git_checkpoint.json", record, record_root=record_root)
++        step = "capture"
++        observed = state = capture_state()
++        step = "validation"
++        validate_git_capture_result(GitCaptureResult(request=request, status="captured",
++            state_ref=state, git_checkpoint_ref=checkpoint_ref, diagnostics=errors), read_document=read_document)
++        step = "registry"
++        if register is not None:
++            register(state)
++    except Exception as exc:
++        failure, failed_step, state = exc, step, None
++        errors.append(dict(step=step, error_type=type(exc).__name__, error=str(exc) or type(exc).__name__))
++    result = validate_git_capture_result(GitCaptureResult(request=request,
++        status="captured" if state is not None else "failed", state_ref=state,
++        git_checkpoint_ref=checkpoint_ref, diagnostics=errors))
++    reference = write_json(output_dir / "git_capture.json", result, record_root=record_root)
++    return GitCaptureRun(result, reference, observed, failure, failed_step)
++
++
++__all__ = ["GitCaptureRun", "collect_git_state"]
+diff --git a/tests/test_baseline_git_operation_agent.py b/tests/test_baseline_git_operation_agent.py
+index 0b8cfc78f09f575b4e4edaf362d0e3a2de19a4cd..acdea4bd37cd85100e061ed91ab764be15c8aec3 100644
+--- a/tests/test_baseline_git_operation_agent.py
++++ b/tests/test_baseline_git_operation_agent.py
+@@ -48,7 +48,9 @@ class GitOperationAgentTests(unittest.TestCase):
+         custom.write_text("Execute the supplied worker task.")
+         receipt = self.f.save({"results": []})
+         runtime = self.f.runtime()
+-        runtime["git_checkpoints"] = {"operation_results_ref": receipt}
++        feedback = dict(git_state_confirmed=True, current_resume_state_ref=None,
++                        error={"message": "capture unavailable"}, unexecuted_request_indices=[1])
++        runtime["git_checkpoints"] = {"operation_results_ref": receipt, "operation_feedback": feedback}
+         self.f.history["resume"]["preparation_log_ref"] = receipt
+         for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
+             with self.subTest(action=action):
+@@ -57,6 +59,9 @@ class GitOperationAgentTests(unittest.TestCase):
+                 protocol = section(call["prompt"], "git_operation_protocol")
+                 self.assertEqual(protocol["operation_results_ref"], receipt)
+                 self.assertEqual(protocol["preparation_log_ref"], receipt)
++                self.assertEqual(section(call["prompt"], "runtime_context")["git_checkpoints"]["operation_feedback"], feedback)
++                self.assertIn("不要求 worker 启动前补造 checkpoint", call["prompt"])
++                self.assertIn("不要盲目重发已成功的请求", call["prompt"])
+                 self.assertEqual(set(protocol["operations"]), {"commit", "reset", "merge"})
+                 self.assertEqual(protocol["operations"]["merge"],
+                     ["operation", "repo_id", "source_state_refs", "message"])
+@@ -75,8 +80,54 @@ class GitOperationAgentTests(unittest.TestCase):
+                 self.assertTrue(protocol["merge_preview"]["optional"])
+                 self.assertIn("git merge-tree --write-tree", call["prompt"])
+                 self.assertIn("未提交修复", call["prompt"])
++                self.assertEqual(call["prompt"].count(agent.git_capture_handoff_prompt()), 1)
++                self.assertIn("采集实际落地状态并更新 `resume`", call["prompt"])
++                self.assertIn("如果直接 finalise，也先完成本轮收尾", call["prompt"])
++                self.assertIn("不因 router 的只读决策重试采集", call["prompt"])
++                self.assertIn("下一 router 或 finalise 读取更新后的 resume", protocol["result_rule"])
+                 self.assertEqual(result.git_operation_requests, [])
+ 
++    def test_router_receives_capture_failure_inline_and_can_dispatch_repair(self):
++        resume = self.f.history["resume"]
++        resume.update(state_ref=None, pending_checks=["Post-operation capture failed."])
++        for row in resume["repository_resumes"]:
++            row.update(state_ref=None, pending_checks=["Capture unavailable."])
++        reference = self.f.save(self.f.history)
++        request = dict(request_id="repair-route", history_context_ref=reference,
++                       allowed_actions=["repair_sequence", "stop"])
++        raw = dict(schema_version="0.3", stage_input_id="stage-input", reproduction_id="reproduction",
++            request_id=request["request_id"], context_ref=self.f.fixed["context_ref"], history_context_ref=reference,
++            action="repair_sequence", sequence_ids=["t"], milestone_refs=[], work_ids=[],
++            instructions=["Inspect repo a after the saved Git request; retain missing capture as a gap."],
++            expected_progress="Record inspection and retry capture at the next stage boundary.",
++            reason="Git state confirmed; a missing capture does not prevent bounded inspection.", stop_reason=None)
++        runtime = self.f.runtime()
++        feedback = dict(git_state_confirmed=True, current_resume_state_ref=None,
++                        error={"message": "capture unavailable"}, pending_checks=resume["pending_checks"])
++        runtime["git_checkpoints"] = {"operation_feedback": feedback}
++        calls = []
++
++        def run(**call):
++            calls.append(call)
++            call["output_validator"](json.dumps(raw))
++            return self.f.root / "unused-result.json"
++
++        fixed, context, build, history = self.f.inputs()
++        custom = self.f.root / "custom-router.md"
++        custom.write_text("Choose an authorized next action.")
++        with patch.object(agent, "run_codex", side_effect=run):
++            result = agent.route_baseline_reproduction(stage_input=fixed, reproduction_context=context,
++                env_build_result=build, history_context=history, request=request, runtime_context=runtime,
++                workspace=self.f.workspace, run_dir=self.f.root / "logs", timeout_s=1,
++                read_document=self.f.reader, prompt_path=custom)
++        self.assertEqual(result.action, "repair_sequence")
++        self.assertEqual(calls[0]["sandbox"], "read-only")
++        self.assertEqual(section(calls[0]["prompt"], "router_runtime_context")["git_checkpoints"]["operation_feedback"], feedback)
++        self.assertIn("不单独构成 stop/finalise 的理由", calls[0]["prompt"])
++        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", calls[0]["prompt"])
++        self.assertIn("在可写 worker 收尾时重新采集", calls[0]["prompt"])
++        self.assertNotIn("## Git 采集与本轮交接", calls[0]["prompt"])
++
+     def test_reader_only_resolves_old_git_refs_without_full_material_validation(self):
+         # This saved identity intentionally has no directory/environment manifests,
+         # and does not occur in the inline history or current workspace state.
+diff --git a/tests/test_baseline_multi_repo_agent.py b/tests/test_baseline_multi_repo_agent.py
+index 3f41b774195ca3efc8f992ac01f59bff8ce9aabf..c774a7a7ae79548e621110539c7fdcb3caaf0072 100644
+--- a/tests/test_baseline_multi_repo_agent.py
++++ b/tests/test_baseline_multi_repo_agent.py
+@@ -127,6 +127,8 @@ class MultiRepoAgentTests(unittest.TestCase):
+         self.assertEqual(access["writable_roots"], [])
+         self.assertEqual(call["sandbox"], "read-only")
+         self.assertEqual(call["reasoning_effort"], "high")
++        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
++        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
+         options["runtime_context"] = self.unbound_runtime([self.f.repos[0]])
+         with patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
+             agent.inspect_environment(**options)
+@@ -181,6 +183,8 @@ class MultiRepoAgentTests(unittest.TestCase):
+                 self.assertEqual(call["reasoning_effort"], "xhigh" if action.endswith("milestone") else "max")
+                 self.assertEqual(call["model"], "gpt-6-sol")
+                 self.assertEqual(options["runtime_context"], before)
++                self.assertEqual(call["prompt"].count(agent.git_capture_handoff_prompt()), 1)
++                self.assertNotIn("每次 agent 函数返回", call["prompt"])
+                 self.assertNotIn("environment", result.model_dump())
+                 self.assertTrue(all("workspace" not in row.model_dump() for row in result.repository_states))
+ 
+@@ -339,6 +343,8 @@ class MultiRepoAgentTests(unittest.TestCase):
+         self.assertNotIn("authorizations", section(call["prompt"], "routing_request"))
+         self.assertNotIn("### adapter_execution_context\n", call["prompt"])
+         self.assertNotIn("### runtime_context\n", call["prompt"])
++        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
++        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
+ 
+     def routing_worker_case(self):
+         ref = self.f.save(self.f.history)
+@@ -410,6 +416,8 @@ class MultiRepoAgentTests(unittest.TestCase):
+         self.assertEqual(len(section(call["prompt"], "complete_attempt_index")), 2)
+         self.assertEqual(call["sandbox"], "read-only")
+         self.assertEqual(call["reasoning_effort"], "xhigh")
++        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
++        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
+         self.assertNotIn("environment", section(call["prompt"], "fixed_output_bindings"))
+ 
+     def test_finaliser_can_report_all_not_run_with_empty_complete_index(self):
+diff --git a/tests/test_baseline_reproduction_stage.py b/tests/test_baseline_reproduction_stage.py
+index 91bc45ee90581d94e078d94c0289f955fc2836ea..3d733e8528b454dccb62b9a4e7b00ad4b62fead3 100644
+--- a/tests/test_baseline_reproduction_stage.py
++++ b/tests/test_baseline_reproduction_stage.py
+@@ -335,7 +335,7 @@ class StageLoopTests(unittest.TestCase):
+             self.assertTrue(all("execution" in call for call in self.seen))
+             self.assertTrue(all(call["execution"] is sessions[0] for call in self.seen))
+             self.assertEqual(len(sessions), 1)
+-            self.assertEqual(len(self.captured), 4)  # router, worker, router, worker
++            self.assertEqual(len(self.captured), 2)  # Only the two writable worker endpoints.
+             self.assertFalse(sessions[0].stopped)
+             # Deterministic finalisation does not start a needless model VM.
+             before = len(sessions)
+@@ -348,19 +348,20 @@ class StageLoopTests(unittest.TestCase):
+     def test_sandbox_uncertain_worker_never_captures_or_advances_state(self):
+         from src.sandbox.runner import SandboxCleanupError
+         error = SandboxCleanupError("uncertain fixture", name="fixture", state_dir=self.root)
++        before_resume = self.stage_run.resume.model_copy(deep=True)
+         with patch.object(stage.agents, "reproduce_sequence", side_effect=error):
+             with self.assertRaises(SandboxCleanupError):
+                 self.stage_run.loop()
+-        self.assertEqual(len(self.captured), 1)  # Safe router boundary precedes the failed worker.
+-        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+-        self.assertEqual(boundary["status"], "failed")
+-        self.assertIsNone(boundary["output_state_ref"])
++        self.assertEqual(len(self.captured), 0)  # No read is safe until writer cleanup is confirmed.
++        self.assertEqual(self.stage_run.resume, before_resume)
++        self.assertEqual(self.stage_run.records, [])
++        self.assertFalse((self.root / "attempts/0001/agent/state_capture.json").exists())
+ 
+     def test_failed_agent_is_captured_once_and_does_not_count_as_extra_attempt(self):
+         self.stage_run.options = options(attempt_limit=1)
+         with patch.object(stage.agents, "reproduce_sequence", side_effect=ValueError("invalid agent JSON")):
+             self.stage_run.loop()
+-        self.assertEqual(len(self.captured), 2)  # router plus failed worker
++        self.assertEqual(len(self.captured), 1)  # The failed worker still has one terminal endpoint.
+         self.assertEqual(len(self.stage_run.records), 1)
+         boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+         self.assertEqual(boundary["role"], "reproduce_sequence")
+@@ -368,34 +369,102 @@ class StageLoopTests(unittest.TestCase):
+         self.assertEqual(boundary["status"], "captured")
+         self.assertIsNotNone(boundary["output_state_ref"])
+ 
+-    def test_finaliser_capture_preserves_fixed_registry_until_publication(self):
++    def test_finaliser_never_captures_or_changes_resume_before_publication(self):
+         self.stage_run.options = options(attempt_limit=1, max_finalise_calls=1)
+         self.stage_run.loop()
+-        before = self.stage_run.head
+-        captured_heads = []
+-        capture = self.stage_run.after_agent_call
+-        def after_call(outcome):
+-            capture(outcome)
+-            captured_heads.append(self.stage_run.head)
+-        with patch.object(self.stage_run, "after_agent_call", side_effect=after_call), \
+-                patch.object(stage.agents, "finalise_baseline_reproduction", side_effect=ValueError("bad final JSON")):
++        before_head = self.stage_run.head
++        before_resume = self.stage_run.resume.model_copy(deep=True)
++        before_capture = self.stage_run.last_capture
++
++        def finalise(**kw):
++            self.assertEqual(self.stage_run.head, before_head)
++            self.assertEqual(self.stage_run.resume, before_resume)
++            raise ValueError("bad final JSON")
++
++        with patch.object(registry, "register_workspace_state") as register, \
++                patch.object(stage.agents, "finalise_baseline_reproduction", side_effect=finalise) as model:
+             self.stage_run.finish()
+-        self.assertEqual(captured_heads, [before])
+-        self.assertEqual(len(self.captured), 3)  # router, worker, finaliser
+-        boundaries = list((self.root / "finalise").rglob("state_capture.json"))
+-        self.assertEqual(len(boundaries), 1)
+-        boundary = json.loads(boundaries[0].read_text())
+-        self.assertEqual(boundary["role"], "finalise_baseline_reproduction")
+-        self.assertEqual(boundary["status"], "captured")
+-        self.assertFalse(boundary["registered"])
++        model.assert_called_once()
++        register.assert_not_called()
++        self.assertEqual(len(self.captured), 1)
++        self.assertEqual(self.stage_run.resume, before_resume)
++        self.assertEqual(self.stage_run.last_capture, before_capture)
++        self.assertEqual(list((self.root / "finalise").rglob("state_capture.json")), [])
+         self.final_result()
+ 
+-    def test_failed_router_capture_blocks_worker_dispatch(self):
++    def test_router_success_invalid_and_stop_do_not_capture_or_change_resume(self):
++        before_head = self.stage_run.head
++        before_resume = self.stage_run.resume.model_copy(deep=True)
++        before_capture = self.stage_run.last_capture
++        history, history_ref = self.stage_run.history()
++
++        def stop(**kw):
++            value = self.route(**kw).model_dump(mode="json")
++            value.update(action="stop", sequence_ids=[], instructions=[], expected_progress=None,
++                         stop_reason="reconcile", reason="Return control for reconciliation.")
++            return BaselineReproductionRoutingDecision.model_validate(value)
++
++        for outcome in (self.route, ValueError("bad router JSON"), stop):
++            with self.subTest(outcome=str(outcome)), \
++                    patch.object(stage.agents, "route_baseline_reproduction", side_effect=outcome), \
++                    patch.object(stage.workspace_state, "capture_workspace_state") as capture, \
++                    patch.object(registry, "register_workspace_state") as register:
++                decision = self.stage_run.route(history, history_ref)
++                capture.assert_not_called()
++                register.assert_not_called()
++                self.assertEqual(self.stage_run.head, before_head)
++                self.assertEqual(self.stage_run.resume, before_resume)
++                self.assertEqual(self.stage_run.last_capture, before_capture)
++                if isinstance(outcome, Exception):
++                    self.assertIsNone(decision)
++                else:
++                    self.assertEqual(decision.action, "stop" if outcome is stop else "reproduce_sequence")
++        self.assertEqual(list((self.root / "calls").rglob("state_capture.json")), [])
++
++    def test_failed_worker_capture_ends_attempt_after_router_dispatch(self):
+         with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=OSError("capture failed")):
+             self.stage_run.loop()
+-        self.assertEqual(self.stage_run.records, [])
++        self.assertEqual(len(self.stage_run.records), 1)
++        self.assertIsNone(self.stage_run.records[0].output_state_ref)
+         self.assertEqual(self.stage_run.routers, 1)
+         self.assertEqual(self.stage_run.status, "blocked")
++        self.assertEqual(list((self.root / "calls").rglob("state_capture.json")), [])
++
++    def test_worker_admission_failure_never_checkpoints_unconfirmed_changes(self):
++        self.stage_run.checkpoints = Mock(heads={})
++        self.stage_run.checkpoints.read.return_value = None
++        self.stage_run.checkpoints.binding.return_value = None
++        self.stage_run.checkpoints.ensure_current.side_effect = [None, ValueError("unexpected dirty worktree")]
++        with patch.object(stage.agents, "reproduce_sequence") as worker:
++            self.stage_run.loop()
++        worker.assert_not_called()
++        self.stage_run.checkpoints.capture.assert_not_called()
++        self.assertEqual(self.captured, [])
++        self.assertEqual(len(self.stage_run.records), 1)
++        self.assertIsNone(self.stage_run.records[0].output_state_ref)
++        self.assertIsNone(self.stage_run.resume.state_ref)
++        self.assertEqual(self.stage_run.status, "blocked")
++        self.assertIn("unexpected dirty worktree", str(self.stage_run.records[0].diagnostics))
++        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
++        self.assertEqual(boundary["status"], "failed")
++        self.assertIsNone(boundary["output_state_ref"])
++
++    def test_worker_output_is_saved_before_single_terminal_capture(self):
++        self.stage_run.options = options(attempt_limit=1)
++
++        def capture(workspace, access, **kw):
++            self.assertEqual((self.root / "attempts/0001/output/raw_output.json").read_bytes(), self.raw[0])
++            return self.capture(workspace, access, **kw)
++
++        with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=capture):
++            self.stage_run.loop()
++        self.assertEqual(len(self.captured), 1)
++        self.assertEqual(len(self.stage_run.records), 1)
++        self.assertEqual(self.stage_run.resume.state_ref, self.stage_run.records[0].output_state_ref)
++        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
++        capture_result = json.loads(self.stage_run.read(ref(boundary["capture_ref"])))
++        self.assertEqual(capture_result["status"], "captured")
++        self.assertEqual(capture_result["state_ref"], boundary["output_state_ref"])
+ 
+     def test_router_worker_authorization_matches_selected_sequence_dispatch(self):
+         self.stage_run.loop()
+@@ -442,6 +511,7 @@ class StageLoopTests(unittest.TestCase):
+         self.assertEqual(self.stage_run.routers, 4)
+         self.assertEqual(self.stage_run.records, [])
+         self.assertEqual(self.stage_run.status, "blocked")
++        self.assertEqual(self.captured, [])
+         self.stage_run.finish()
+         self.final_result()
+         self.assertEqual(len(self.final_result().repository_states), 3)
+@@ -510,8 +580,6 @@ class StageLoopTests(unittest.TestCase):
+ 
+     def test_failed_capture_does_not_reuse_path_or_launch_another_worker(self):
+         def failed(workspace, access, **kw):
+-            if kw["state_id"].endswith(":1"):
+-                return self.capture(workspace, access, **kw)
+             raise OSError("Capture failed")
+         with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=failed):
+             self.stage_run.loop()
+@@ -520,7 +588,7 @@ class StageLoopTests(unittest.TestCase):
+         self.assertEqual(self.stage_run.status, "blocked")
+         with workspace_exclusive(self.session) as access:
+             self.stage_run.capture(access, {row.repo_id: None for row in self.stage_run.context.repositories}, None)
+-        self.assertEqual(self.captured[-1]["state_dir"].name, "00003")
++        self.assertEqual(self.captured[-1]["state_dir"].name, "00002")
+         self.stage_run.finish()
+         self.final_result()
+ 
+@@ -574,31 +642,40 @@ class StageLoopTests(unittest.TestCase):
+             self.stage_run.loop()
+         self.assertEqual(len(self.stage_run.records), 2)
+         self.assertTrue(all(row.contract_status == "valid" for row in self.stage_run.records))
+-        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
++        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+         self.assertEqual(boundary["status"], "captured")
+-        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
++        self.assertEqual(boundary["agent_result"]["attempt_id"], self.stage_run.records[0].attempt_id)
++        self.assertEqual(list((self.root / "calls").rglob("state_capture.json")), [])
+ 
+-    def test_registry_failure_preserves_observed_state_and_router_result(self):
++    def test_registry_failure_preserves_observed_state_and_worker_result(self):
+         with patch.object(registry, "register_workspace_state", side_effect=ValueError("registry failed")):
+             self.stage_run.loop()
+-        self.assertEqual(self.stage_run.records, [])
+-        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
++        self.assertEqual(len(self.stage_run.records), 1)
++        self.assertIsNone(self.stage_run.records[0].output_state_ref)
++        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+         self.assertIsNone(boundary["output_state_ref"])
+         self.assertIsNotNone(boundary["observed_state_ref"])
+-        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
++        self.assertEqual(boundary["agent_result"]["attempt_id"], self.stage_run.records[0].attempt_id)
+         self.assertEqual(boundary["diagnostics"][0]["step"], "registry")
++        self.assertEqual(self.stage_run.read(self.stage_run.records[0].raw_output_ref), self.raw[0])
++        self.assertEqual(self.stage_run.status, "blocked")
+ 
+-    def test_checkpoint_failure_retains_completed_router_decision(self):
++    def test_checkpoint_failure_retains_completed_worker_and_router_decision(self):
+         self.stage_run.checkpoints = Mock(heads={})
+         self.stage_run.checkpoints.read.return_value = None
+         self.stage_run.checkpoints.binding.return_value = None
+         self.stage_run.checkpoints.capture.side_effect = ValueError("patch verification failed")
+         self.stage_run.loop()
+-        self.assertEqual(self.stage_run.records, [])
+-        boundary = json.loads((self.root / "calls/route-0001/state_capture.json").read_text())
++        self.assertEqual(len(self.stage_run.records), 1)
++        self.assertIsNone(self.stage_run.records[0].output_state_ref)
++        boundary = json.loads((self.root / "attempts/0001/agent/state_capture.json").read_text())
+         self.assertEqual(boundary["agent_status"], "completed")
+-        self.assertEqual(boundary["agent_result"]["action"], "reproduce_sequence")
++        self.assertEqual(boundary["agent_result"]["attempt_id"], self.stage_run.records[0].attempt_id)
+         self.assertEqual(boundary["diagnostics"][0]["step"], "checkpoint")
++        self.assertEqual(self.stage_run.read(self.stage_run.records[0].raw_output_ref), self.raw[0])
++        routed = json.loads((self.root / "calls/route-0001/raw_output.json").read_text())
++        self.assertEqual(routed["action"], "reproduce_sequence")
++        self.assertEqual(self.stage_run.status, "blocked")
+ 
+     def test_repo_read_write_sets_coordinate_threads_without_global_serialisation(self):
+         entered, release = Event(), Event()
+diff --git a/tests/test_baseline_resume_references.py b/tests/test_baseline_resume_references.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f37dea0bb9af1140c6bc417d2b3e44207d8e3a8
+--- /dev/null
++++ b/tests/test_baseline_resume_references.py
+@@ -0,0 +1,90 @@
++"""P03: resume references are saved evidence, not predecessor-equality gates."""
++import unittest
++
++from workflow_workspace_fixtures import WorkflowFixture
++from src.contracts.validation.env_building_and_baseline_reproduction import run as validation
++
++
++class ResumeReferenceTests(unittest.TestCase):
++    def setUp(self):
++        self.f = WorkflowFixture(self)
++
++    def test_recapture_without_git_changes_needs_no_preparation_log(self):
++        for has_attempt in (False, True):
++            with self.subTest(has_attempt=has_attempt):
++                if has_attempt:
++                    self.f.retain()
++                previous = (self.f.history["latest"]["output_state_ref"] if has_attempt else self.f.initial)
++                recaptured = self.f.state("recaptured-" + str(has_attempt))
++                self.assertNotEqual(recaptured, previous)
++                self.f.history["resume"] = self.f.resume(recaptured)
++                self.assertIsNone(self.f.history["resume"]["preparation_log_ref"])
++                self.f.gate(documents=True)
++                self.f.check(self.f.attempt("t"), seq="t", materials=True)
++
++    def test_resume_can_use_historical_environment_and_new_observations_without_log(self):
++        self.f.retain()
++        resume = self.f.history["resume"]
++        row = resume["repository_resumes"][1]
++        row["environment"]["manifest_ref"] = self.f.save({"repo_id": "b", "packages": {"fixture": "old"}})
++        row["environment"]["environment_id"] = "historical-b"
++        row["environment"]["runtimes"][0].update(version="3.11", working_directory="repos/b/experiment")
++        self.assertIsNone(row["preparation_log_ref"])
++        self.assertIsNone(resume["preparation_log_ref"])
++        self.f.gate(documents=True)
++
++    def test_missing_or_empty_resume_checkpoint_is_rejected(self):
++        for content in (None, b"", b" \n", {}, []):
++            with self.subTest(content=content):
++                state = self.f.state("bad-resume")
++                self.f.history["resume"] = self.f.resume(state)
++                if content is None:
++                    del self.f.documents[state["manifest_ref"]]
++                else:
++                    ref = self.f.save(content)
++                    self.f.documents[state["manifest_ref"]] = self.f.documents[ref["ref"]]
++                with self.assertRaises(KeyError if content is None else ValueError):
++                    self.f.gate(documents=True)
++
++    def test_declared_environment_manifests_and_optional_logs_must_exist_and_be_nonblank(self):
++        for field in ("environment", "whole_log", "repo_log"):
++            for content in (None, b"", b" \t\n"):
++                with self.subTest(field=field, content=content):
++                    self.f.history["resume"] = self.f.resume(self.f.initial)
++                    resume = self.f.history["resume"]
++                    ref = self.f.save(b"saved record" if content is None else content)
++                    if content is None:
++                        del self.f.documents[ref["ref"]]
++                    if field == "environment":
++                        resume["repository_resumes"][1]["environment"]["manifest_ref"] = ref
++                    elif field == "whole_log":
++                        resume["preparation_log_ref"] = ref
++                    else:
++                        resume["repository_resumes"][1]["preparation_log_ref"] = ref
++                    with self.assertRaises(KeyError if content is None else ValueError):
++                        self.f.gate(documents=True)
++
++    def test_null_capture_with_gaps_allows_worker_input(self):
++        self.f.retain()
++        resume = self.f.history["resume"]
++        resume.update(state_ref=None, pending_checks=["Post-operation capture failed."])
++        for row in resume["repository_resumes"]:
++            row.update(state_ref=None, pending_checks=["Capture unavailable; inspect actual files."])
++        self.f.gate(documents=True)
++        validation.prepare_worker_call("reproduce_sequence", *self.f.inputs(), self.f.request(), None,
++                                       read_document=self.f.reader)
++
++    def test_foreign_workspace_and_repo_selector_still_rejected(self):
++        for owner in ("workspace", "repo"):
++            with self.subTest(owner=owner):
++                self.f.history["resume"] = self.f.resume(self.f.initial)
++                if owner == "workspace":
++                    self.f.history["resume"]["state_ref"]["workspace_id"] = "foreign"
++                else:
++                    self.f.history["resume"]["repository_resumes"][0]["state_ref"]["repo_id"] = "b"
++                with self.assertRaises(ValueError):
++                    self.f.gate(documents=True)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_git_capture_contract.py b/tests/test_git_capture_contract.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..646632627aa5284442c755ad1fe168ee97ecb646
+--- /dev/null
++++ b/tests/test_git_capture_contract.py
+@@ -0,0 +1,138 @@
++"""Capture contracts preserve missing-state diagnostics without equality gates."""
++from copy import deepcopy
++from hashlib import sha256
++import json
++import unittest
++
++from pydantic import ValidationError
++
++from src.contracts.models.env_building_and_baseline_reproduction.git_capture import (
++    GitCaptureRequest, GitCaptureResult,
++)
++from src.contracts.models.env_building_and_baseline_reproduction.run import CONTRACT_MODELS, validate_json
++from src.contracts.validation.env_building_and_baseline_reproduction.git_capture import validate_git_capture_result
++
++
++class GitCaptureContractTests(unittest.TestCase):
++    def setUp(self):
++        self.documents = {}
++        self.before = self.state("older-input")
++        self.after = self.state("observed-output")
++        self.checkpoint = self.save("checkpoint", b'{"commit":"saved"}')
++        self.value = dict(
++            request=dict(capture_id="capture-1", phase="attempt_end", workspace_id="ws",
++                         input_state_ref=self.before),
++            status="captured", state_ref=self.after, git_checkpoint_ref=self.checkpoint,
++            diagnostics=[],
++        )
++
++    def save(self, name, raw):
++        reference = dict(ref="fixture://" + name, sha256=sha256(raw).hexdigest())
++        self.documents[reference["ref"]] = raw
++        return reference
++
++    def state(self, name):
++        # Availability does not require a complete manifest or its dependencies.
++        document = self.save(name, json.dumps({"saved": name}).encode())
++        return dict(workspace_id="ws", state_id=name, manifest_ref=document["ref"],
++                    manifest_sha256=document["sha256"])
++
++    def read(self, reference):
++        return self.documents[reference.ref]
++
++    def failed(self):
++        value = deepcopy(self.value)
++        value.update(status="failed", state_ref=None, diagnostics=[dict(
++            step="capture", error_type="OSError", error="manifest could not be saved")])
++        return value
++
++    def test_registered_contracts_round_trip_all_capture_phases(self):
++        self.assertIs(CONTRACT_MODELS["git_capture_request"], GitCaptureRequest)
++        self.assertIs(CONTRACT_MODELS["git_capture_result"], GitCaptureResult)
++        for phase in ("attempt_end", "post_operations", "environment_build"):
++            with self.subTest(phase=phase):
++                value = deepcopy(self.value)
++                value["request"]["phase"] = phase
++                parsed = validate_json("git_capture_result", json.dumps(value))
++                self.assertEqual(validate_git_capture_result(parsed, read_document=self.read), parsed)
++
++    def test_historical_nonempty_refs_need_not_equal_each_other(self):
++        result = validate_git_capture_result(self.value, read_document=self.read)
++        self.assertNotEqual(result.request.input_state_ref, result.state_ref)
++        self.assertEqual(result.state_ref.state_id, "observed-output")
++
++    def test_same_state_ref_and_absent_input_are_allowed(self):
++        for before in (self.after, None):
++            with self.subTest(input=before):
++                value = deepcopy(self.value)
++                value["request"]["input_state_ref"] = before
++                validate_git_capture_result(value, read_document=self.read)
++
++    def test_cross_workspace_input_or_output_is_rejected(self):
++        for location in ("input", "output"):
++            with self.subTest(location=location):
++                value = deepcopy(self.value)
++                state = value["request"]["input_state_ref"] if location == "input" else value["state_ref"]
++                state["workspace_id"] = "other-workspace"
++                with self.assertRaisesRegex(ValueError, "another workspace"):
++                    validate_git_capture_result(value)
++
++    def test_captured_requires_a_state_but_allows_archival_diagnostics(self):
++        value = deepcopy(self.value)
++        value["state_ref"] = None
++        with self.assertRaisesRegex(ValueError, "requires a saved state"):
++            validate_git_capture_result(value)
++        value["state_ref"] = self.after
++        value["diagnostics"] = [dict(step="archive", error_type="OSError", error="optional copy missing")]
++        validate_git_capture_result(value, read_document=self.read)
++
++    def test_failed_capture_retains_checkpoint_receipt_and_missing_state(self):
++        result = validate_git_capture_result(self.failed(), read_document=self.read)
++        self.assertIsNone(result.state_ref)
++        self.assertIsNotNone(result.git_checkpoint_ref)
++        self.assertEqual(result.diagnostics[0].step, "capture")
++
++    def test_failed_capture_requires_null_state_and_diagnostic(self):
++        for update, message in ((dict(state_ref=self.before), "cannot claim a current state"),
++                                (dict(diagnostics=[]), "requires a concrete diagnostic")):
++            with self.subTest(update=update):
++                value = self.failed()
++                value.update(update)
++                with self.assertRaisesRegex(ValueError, message):
++                    validate_git_capture_result(value)
++
++    def test_missing_or_blank_declared_references_are_rejected(self):
++        refs = (self.before["manifest_ref"], self.after["manifest_ref"], self.checkpoint["ref"])
++        for reference in refs:
++            original = self.documents[reference]
++            for raw in (None, b"", b" \n"):
++                with self.subTest(reference=reference, raw=raw):
++                    if raw is None:
++                        del self.documents[reference]
++                    else:
++                        self.documents[reference] = raw
++                    with self.assertRaises((KeyError, ValueError)):
++                        validate_git_capture_result(self.value, read_document=self.read)
++                    self.documents[reference] = original
++
++    def test_empty_checkpoint_json_target_is_rejected(self):
++        for raw in (b"{}", b"[]", b"null", b'""'):
++            with self.subTest(raw=raw):
++                self.documents[self.after["manifest_ref"]] = raw
++                with self.assertRaisesRegex(ValueError, "reference target is empty"):
++                    validate_git_capture_result(self.value, read_document=self.read)
++
++    def test_without_reader_no_storage_access_is_claimed(self):
++        self.documents.clear()
++        result = validate_git_capture_result(json.dumps(self.value))
++        self.assertEqual(result.status, "captured")
++
++    def test_unknown_capture_phase_is_rejected(self):
++        value = deepcopy(self.value)
++        value["request"]["phase"] = "router"
++        with self.assertRaises(ValidationError):
++            validate_git_capture_result(value)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_git_capture_stage.py b/tests/test_git_capture_stage.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..272b3bc4b56dbb93bae941b65687f44ce778f5d4
+--- /dev/null
++++ b/tests/test_git_capture_stage.py
+@@ -0,0 +1,134 @@
++"""Independent capture publication and unsafe-collector lifecycle regressions."""
++from pathlib import Path
++from tempfile import TemporaryDirectory
++import unittest
++from unittest.mock import patch
++
++from src.contracts.models.env_building_and_baseline_reproduction.git_capture import (
++    GitCaptureRequest, GitCaptureResult,
++)
++from src.contracts.models.workspace import WorkspaceStateRef
++from src.contracts.validation.env_building_and_baseline_reproduction.git_capture import validate_git_capture_result
++from src.sandbox.runner import SandboxCleanupError
++from src.stages.env_building_and_baseline_reproduction import baseline_reproduction as stage
++from src.stages.env_building_and_baseline_reproduction.git_capture import collect_git_state
++from src.stages.env_building_and_baseline_reproduction.stage_records import write_json
++import test_baseline_reproduction_stage as stage_fixture
++
++
++class GitCapturePublicationTests(unittest.TestCase):
++    def setUp(self):
++        temporary = TemporaryDirectory(prefix="git-capture-stage-")
++        self.addCleanup(temporary.cleanup)
++        self.root = Path(temporary.name)
++        self.before = self.saved_state("older")
++        self.after = self.saved_state("observed")
++        self.request = GitCaptureRequest(capture_id="attempt:1:post-operations",
++            phase="post_operations", workspace_id="ws", input_state_ref=self.before)
++        self.output = self.root / "attempts" / "0001" / "git_operations"
++        self.registered = self.root / "registered.json"
++
++    def saved_state(self, name):
++        reference = write_json(self.root / (name + ".json"), {"saved_state": name}, record_root=self.root)
++        return WorkspaceStateRef(workspace_id="ws", state_id=name,
++            manifest_ref=reference.ref, manifest_sha256=reference.sha256)
++
++    def read(self, reference):
++        return Path(reference.ref).read_bytes()
++
++    def publish(self, state):
++        write_json(self.registered, state, record_root=self.root)
++
++    def collect(self, **changes):
++        arguments = dict(output_dir=self.output, record_root=self.root,
++            capture_state=lambda: self.after, read_document=self.read, register=self.publish)
++        arguments.update(changes)
++        return collect_git_state(self.request, **arguments)
++
++    def receipt(self, run):
++        return validate_git_capture_result(self.read(run.result_ref), read_document=self.read)
++
++    def test_success_creates_output_directory_and_publishes_typed_observation(self):
++        self.assertFalse(self.output.exists())
++        run = self.collect()
++        self.assertEqual(self.receipt(run).state_ref, self.after)
++        self.assertEqual(WorkspaceStateRef.model_validate_json(self.registered.read_bytes()), self.after)
++        self.assertEqual(run.observed_state_ref, self.after)
++        self.assertIsNone(run.error)
++        self.assertIsNone(run.failed_step)
++        self.assertNotEqual(run.result.state_ref, run.result.request.input_state_ref)
++
++    def test_capture_failure_retains_automatic_checkpoint_receipt(self):
++        def unavailable():
++            raise OSError("state manifest could not be saved")
++        checkpoint = {"number": 1, "output_commits": {"a": "c" * 40}}
++        run = self.collect(checkpoint=lambda: checkpoint, capture_state=unavailable)
++        saved = self.receipt(run)
++        self.assertEqual(saved.status, "failed")
++        self.assertIsNone(saved.state_ref)
++        self.assertIsNone(run.observed_state_ref)
++        self.assertIsNotNone(saved.git_checkpoint_ref)
++        self.assertIn(b'"output_commits"', self.read(saved.git_checkpoint_ref))
++        self.assertEqual(saved.diagnostics[0].error, "state manifest could not be saved")
++        self.assertEqual(run.failed_step, "capture")
++        self.assertFalse(self.registered.exists())
++
++    def test_invalid_observation_is_not_published_as_registered_state(self):
++        Path(self.after.manifest_ref).write_bytes(b"{}")
++        run = self.collect()
++        self.assertEqual(self.receipt(run).status, "failed")
++        self.assertIsNone(run.result.state_ref)
++        self.assertEqual(run.observed_state_ref, self.after)
++        self.assertEqual(run.failed_step, "validation")
++        self.assertFalse(self.registered.exists())
++
++    def test_registry_failure_retains_observation_without_claiming_current_state(self):
++        # Immutable publication refuses to overwrite the existing registry entry.
++        write_json(self.registered, self.before, record_root=self.root)
++        run = self.collect()
++        self.assertIsNone(self.receipt(run).state_ref)
++        self.assertEqual(run.observed_state_ref, self.after)
++        self.assertEqual(run.failed_step, "registry")
++        self.assertIsInstance(run.error, FileExistsError)
++        self.assertEqual(WorkspaceStateRef.model_validate_json(self.registered.read_bytes()), self.before)
++
++    def test_receipt_publication_failure_propagates_without_success_return(self):
++        self.output.mkdir(parents=True)
++        existing = write_json(self.output / "git_capture.json", {"preserved": "existing receipt"}, record_root=self.root)
++        original = self.read(existing)
++        with self.assertRaises(FileExistsError):
++            self.collect()
++        self.assertEqual(self.read(existing), original)
++        # Even if state registration completed, no returned run can misrepresent
++        # an unpublished receipt as a successful collector outcome.
++        self.assertEqual(WorkspaceStateRef.model_validate_json(self.registered.read_bytes()), self.after)
++
++
++class GitCaptureCleanupTests(unittest.TestCase):
++    def test_collector_cleanup_uncertainty_preserves_raw_result_then_stops_workspace_reads(self):
++        case = stage_fixture.StageLoopTests()
++        self.addCleanup(case.doCleanups)
++        case.setUp()
++        run = case.stage_run
++        run.options = stage_fixture.options(attempt_limit=1)
++        error = SandboxCleanupError("collector writers could not be joined", name="fixture", state_dir=case.root)
++        with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=error), \
++                patch.object(run, "preserve_artifacts") as preserve_artifacts:
++            with self.assertRaises(SandboxCleanupError) as caught:
++                run.loop()
++        self.assertIs(caught.exception, error)
++        preserve_artifacts.assert_not_called()
++        self.assertEqual(run.records, [])
++        self.assertIsNone(run.finalisation)
++        self.assertEqual((case.root / "attempts/0001/output/raw_output.json").read_bytes(), case.raw[0])
++        result = GitCaptureResult.model_validate_json(
++            (case.root / "attempts/0001/agent/git_capture.json").read_bytes())
++        self.assertEqual(result.status, "failed")
++        self.assertIsNone(result.state_ref)
++        self.assertEqual(result.diagnostics[0].step, "capture")
++        self.assertEqual(result.diagnostics[0].error_type, "SandboxCleanupError")
++        self.assertEqual(run.routers, 1)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_git_operation_stage.py b/tests/test_git_operation_stage.py
+index 056875abd20041566e681ddee10b47bbff2dc6be..c911eea05a3d1d83472a380e0b7485d7f4bc97c5 100644
+--- a/tests/test_git_operation_stage.py
++++ b/tests/test_git_operation_stage.py
+@@ -42,15 +42,17 @@ class GitOperationStageTests(TestCase):
+         self.addCleanup(self.case.doCleanups)
+         self.run = self.case.stage_run
+         self.operations = []
+-        self.fail = False
++        self.operation_fails = False
+         self.fatal = False
+         self.request_count = 1
+         self.invalid = False
+         self.request_state = self.case.f.initial
++        self.worker_calls = []
+         self.run.checkpoints = Checkpoints(self.execute)
+         self.enterContext(patch.object(stage.agents, "reproduce_sequence", side_effect=self.worker))
+ 
+     def worker(self, **kw):
++        self.worker_calls.append(kw)
+         value = self.case.candidate(kw)
+         if not self.run.records:
+             state = self.case.f.selector(self.case.f.repos[0], self.request_state)
+@@ -75,10 +77,10 @@ class GitOperationStageTests(TestCase):
+         if self.fatal:
+             raise RuntimeError("rollback could not be confirmed")
+         return GitOperationResult(request_index=request_index, request=request,
+-            status="failed" if self.fail else "completed", input_commit_sha="a" * 40,
+-            output_commit_sha="a" * 40 if self.fail else "b" * 40,
+-            input_tree_sha="c" * 40, output_tree_sha="c" * 40 if self.fail else "d" * 40,
+-            parent_commit_shas=["a" * 40], error="merge conflict" if self.fail else None)
++            status="failed" if self.operation_fails else "completed", input_commit_sha="a" * 40,
++            output_commit_sha="a" * 40 if self.operation_fails else "b" * 40,
++            input_tree_sha="c" * 40, output_tree_sha="c" * 40 if self.operation_fails else "d" * 40,
++            parent_commit_shas=["a" * 40], error="merge conflict" if self.operation_fails else None)
+ 
+     def test_operation_runs_after_accepted_attempt_and_next_worker_gets_new_resume(self):
+         self.run.loop()
+@@ -100,8 +102,69 @@ class GitOperationStageTests(TestCase):
+         self.run.finish()
+         self.assertIsNotNone(self.case.final_result())
+ 
++    def test_worker_checkpoint_requests_and_capture_finish_before_next_router(self):
++        order = []
++        capture = self.run.capture
++        checkpoint = self.run.checkpoints.capture
++        execute = self.run.checkpoints.execute_request
++
++        def route(**kw):
++            order.append("router")
++            return self.case.route(**kw)
++
++        def worker(**kw):
++            order.append("worker")
++            return self.worker(**kw)
++
++        def capture_checkpoint(*args, **kwargs):
++            number = len(self.run.records) + 1
++            self.assertTrue((self.case.root / f"attempts/{number:04d}/output/raw_output.json").is_file())
++            order.append("checkpoint")
++            return checkpoint(*args, **kwargs)
++
++        def capture_state(*args, **kwargs):
++            order.append("capture")
++            return capture(*args, **kwargs)
++
++        def operation(*args, **kwargs):
++            order.append("request")
++            return execute(*args, **kwargs)
++
++        with patch.object(stage.agents, "route_baseline_reproduction", side_effect=route), \
++                patch.object(stage.agents, "reproduce_sequence", side_effect=worker), \
++                patch.object(self.run.checkpoints, "capture", side_effect=capture_checkpoint), \
++                patch.object(self.run.checkpoints, "execute_request", side_effect=operation), \
++                patch.object(self.run, "capture", side_effect=capture_state):
++            self.run.loop()
++        self.assertEqual(order, ["router", "worker", "checkpoint", "capture", "request", "capture",
++                                 "router", "worker", "checkpoint", "capture"])
++        log = json.loads(self.run.read(self.run.git_operation_results_ref))
++        collected = json.loads(self.run.read(fixture.ref(log["capture_ref"])))
++        self.assertEqual(collected["status"], "captured")
++        self.assertEqual(collected["state_ref"], log["output_state_ref"])
++        self.assertEqual(self.case.seen[1]["history_context"].resume.state_ref.model_dump(mode="json"),
++                         collected["state_ref"])
++
++    def test_last_attempt_collects_post_operation_state_before_finalise(self):
++        self.run.options = fixture.options(attempt_limit=1)
++        self.run.loop()
++        self.assertEqual(len(self.run.records), 1)
++        self.assertEqual(len(self.operations), 1)
++        self.assertEqual(len(self.case.seen), 1)
++        self.assertEqual(len(self.case.captured), 2)  # Attempt evidence plus post-request resume.
++        ended_state = self.run.records[0].output_state_ref
++        resumed_state = self.run.resume.state_ref
++        self.assertIsNotNone(resumed_state)
++        self.assertNotEqual(resumed_state, ended_state)
++        log = json.loads(self.run.read(self.run.git_operation_results_ref))
++        self.assertEqual(log["output_state_ref"], resumed_state.model_dump(mode="json"))
++        self.run.finish()
++        self.assertEqual(self.case.final_result().output_state_ref, resumed_state)
++        self.assertEqual(self.run.records[0].output_state_ref, ended_state)
++        self.assertEqual(len(self.case.captured), 2)
++
+     def test_failed_operation_keeps_receipt_and_skips_remaining_requests(self):
+-        self.fail, self.request_count = True, 2
++        self.operation_fails, self.request_count = True, 2
+         self.run.loop()
+         self.assertEqual(len(self.operations), 1)
+         log = json.loads(self.run.read(self.run.git_operation_results_ref))
+@@ -110,6 +173,67 @@ class GitOperationStageTests(TestCase):
+         self.assertIsNone(log["unconfirmed_request_index"])
+         self.assertEqual(len(self.run.records), 2)
+         self.assertIn("failed", self.case.seen[1]["history_context"].resume.pending_checks[-1])
++        for call in (self.case.seen[1], self.worker_calls[1]):
++            feedback = call["runtime_context"]["git_checkpoints"]["operation_feedback"]
++            self.assertEqual(feedback["results"][0]["error"], "merge conflict")
++            self.assertEqual(feedback["unexecuted_request_indices"], [1])
++            self.assertTrue(feedback["git_state_confirmed"])
++
++    def test_post_operation_capture_failure_reaches_next_worker_without_stale_state(self):
++        self.assert_capture_recovery(1)
++
++    def test_real_git_recovery_worker_capture_failure_still_admits_next_worker(self):
++        initial = self.prepare_real_git()
++        self.request_state = initial.model_dump(mode="json")
++        self.run.options = fixture.options(attempt_limit=3)
++        self.assert_capture_recovery(2)
++
++    def test_recovery_worker_capture_failure_retains_gaps_and_allows_another_attempt(self):
++        self.run.options = fixture.options(attempt_limit=3)
++        self.assert_capture_recovery(2)
++
++    def assert_capture_recovery(self, failure_count):
++        capture = self.run.capture
++        failed = []
++
++        def capture_after_operation(*args, **kwargs):
++            if self.run.records and len(failed) < failure_count:
++                failed.append(True)
++                raise OSError("post-operation manifest could not be saved")
++            return capture(*args, **kwargs)
++
++        with patch.object(self.run, "capture", side_effect=capture_after_operation):
++            self.run.loop()
++        self.assertEqual(len(failed), failure_count)
++        statuses = ["valid", "needs_revision", "valid"] if failure_count == 2 else ["valid", "valid"]
++        self.assertEqual([row.contract_status for row in self.run.records], statuses,
++                         [row.diagnostics for row in self.run.records])
++        self.assertEqual(len(self.worker_calls), len(statuses))
++        log = json.loads(self.run.read(self.run.git_operation_results_ref))
++        self.assertTrue(log["git_state_confirmed"])
++        self.assertEqual(log["results"][0]["status"], "completed")
++        self.assertIsNone(log["output_state_ref"])
++        self.assertIsNone(self.run.records[1].input_state_ref)
++        for call in (self.case.seen[1], self.worker_calls[1]):
++            self.assertIsNone(call["history_context"].resume.state_ref)
++            self.assertTrue(all(row.state_ref is None for row in call["history_context"].resume.repository_resumes))
++            feedback = call["runtime_context"]["git_checkpoints"]["operation_feedback"]
++            self.assertIsNone(feedback["current_resume_state_ref"])
++            self.assertIn("post-operation manifest could not be saved", json.dumps(feedback))
++        self.assertNotIn("capture_recovery_feedback", self.worker_calls[1]["runtime_context"])
++        if failure_count == 2:
++            # Read-only routing does not retry collection. The next writable
++            # worker sees the failed prior worker's capture diagnostics.
++            for call in (self.case.seen[2], self.worker_calls[2]):
++                feedback = call["runtime_context"]["capture_recovery_feedback"]
++                self.assertTrue(feedback["git_state_confirmed"])
++                self.assertIn("post-operation manifest could not be saved", json.dumps(feedback))
++            self.assertIsNone(self.run.records[1].output_state_ref)
++            self.assertIsNone(self.worker_calls[2]["history_context"].resume.state_ref)
++            self.assertTrue(self.run.records[1].diagnostics)
++        self.assertIsNotNone(self.run.resume.state_ref)
++        self.run.finish()
++        self.assertIsNotNone(self.case.final_result())
+ 
+     def test_unconfirmed_execution_blocks_without_claiming_old_state_current(self):
+         self.fatal, self.request_count = True, 2
+@@ -120,9 +244,35 @@ class GitOperationStageTests(TestCase):
+         self.assertTrue(all(row.state_ref is None for row in self.run.resume.repository_resumes))
+         log = json.loads(self.run.read(self.run.git_operation_results_ref))
+         self.assertEqual(log["unconfirmed_request_index"], 0)
++        self.assertFalse(log["git_state_confirmed"])
+         self.assertEqual(log["unexecuted_request_indices"], [1])
+         self.assertIsNotNone(self.run.records[0].output_state_ref)
+ 
++    def test_post_operation_registry_failure_blocks_with_receipts_and_no_current_state(self):
++        register = self.run.register_capture
++
++        def publish(state):
++            if self.run.records:
++                raise ValueError("post-operation registry publication failed")
++            return register(state)
++
++        with patch.object(self.run, "register_capture", side_effect=publish):
++            self.run.loop()
++        self.assertEqual(len(self.operations), 1)
++        self.assertEqual(len(self.run.records), 1)
++        self.assertEqual(self.run.status, "blocked")
++        self.assertIsNotNone(self.run.records[0].output_state_ref)
++        self.assertIsNone(self.run.resume.state_ref)
++        log = json.loads(self.run.read(self.run.git_operation_results_ref))
++        self.assertTrue(log["git_state_confirmed"])
++        self.assertEqual(log["results"][0]["status"], "completed")
++        self.assertEqual(len(log["result_refs"]), 1)
++        self.assertIsNone(log["output_state_ref"])
++        capture = json.loads(self.run.read(fixture.ref(log["capture_ref"])))
++        self.assertEqual(capture["status"], "failed")
++        self.assertIsNone(capture["state_ref"])
++        self.assertEqual(capture["diagnostics"][-1]["step"], "registry")
++
+     def test_invalid_candidate_never_executes_git_request(self):
+         self.invalid = True
+         self.run.loop()
