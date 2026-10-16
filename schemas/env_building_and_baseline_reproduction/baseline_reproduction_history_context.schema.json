@@ -55,7 +55,7 @@
               "type": "null"
             }
           ],
-          "description": "本 workflow 唯一共用的工作区；未创建时 null，仍保留全部 repo 的准备缺口。"
+          "description": "本 workflow 唯一共用的工作区；未创建时 null，已知准备缺口如实记录。"
         },
         "input_state_ref": {
           "anyOf": [
@@ -80,11 +80,10 @@
           "description": "本轮结束时整个 workspace 的实际状态，包含全部 repo 和共享材料；未取得时 null。"
         },
         "repository_states": {
-          "description": "完整覆盖固定 repo 目录的逐 repo 状态与环境；repo_id 唯一，共享同一 workspace。未准备项仍保留 null 状态/环境及 capture_gaps，不以成功子集代替全体。",
+          "description": "已上报的逐 repo 状态与环境；可为固定目录的子集或空列表，repo_id 唯一。未上报不代表删除、环境缺失或状态改变；已上报行的实际缺口保留 null 与 capture_gaps。",
           "items": {
             "$ref": "#/$defs/RepositoryExecutionState"
           },
-          "minItems": 1,
           "title": "Repository States",
           "type": "array"
         },
@@ -1570,11 +1569,10 @@
           "description": "runtime 记录的本轮整个 workflow workspace 结束状态；无合法 agent 输出也尽量采集。"
         },
         "repository_states": {
-          "description": "runtime 记录的全部固定 repo 状态条目、独立环境与缺口，共属同一 workspace；无合法 agent 输出也保留，不直接采信未校验声明。",
+          "description": "runtime 已记录的 repo 状态、环境与缺口；可为固定目录的子集或空列表，未上报不代表删除、环境缺失或状态改变。stage 自己采集的观察独立保留，不因 agent 部分上报而丢失。",
           "items": {
             "$ref": "#/$defs/RepositoryExecutionState"
           },
-          "minItems": 1,
           "title": "Repository States",
           "type": "array"
         },
@@ -2113,7 +2111,7 @@
     },
     "ReproductionResumeContext": {
       "additionalProperties": false,
-      "description": "下一轮各 repo 实际接续的工作区状态，独立于上一轮报告能否被接受。\n\nstate_ref 绑定真实记录，不承诺完整 VM/进程可恢复。直接接续时\nsource_state_refs 通常含上一轮结束状态或初始 env_build 结束状态；\n恢复/组合历史材料后应记录新的实际状态和准备过程。\nrepository_resumes 提供完整逐 repo 事实；根级 workspace/state_ref\n绑定唯一共用工作区及其整体状态，根级准备日志覆盖跨 repo 与共享材料操作。\neffective_spec_sources 仍是本轮全局生效的规格来源。",
+      "description": "下一轮各 repo 实际接续的工作区状态，独立于上一轮报告能否被接受。\n\nstate_ref 绑定真实记录，不承诺完整 VM/进程可恢复。直接接续时\nsource_state_refs 通常含上一轮结束状态或初始 env_build 结束状态；\n恢复/组合历史材料后应记录新的实际状态和准备过程。\nrepository_resumes 提供已上报的逐 repo 事实，可为子集或空列表；根级 workspace/state_ref\n绑定唯一共用工作区及其整体状态，根级准备日志覆盖跨 repo 与共享材料操作。\neffective_spec_sources 仍是本轮全局生效的规格来源。",
       "properties": {
         "workspace": {
           "anyOf": [
@@ -2124,7 +2122,7 @@
               "type": "null"
             }
           ],
-          "description": "当前 workflow 唯一共用的工作区；尚未绑定时 null，并保留全部 repo 的恢复/准备待办。"
+          "description": "当前 workflow 唯一共用的工作区；尚未绑定时 null，已知恢复/准备待办如实记录。"
         },
         "state_ref": {
           "anyOf": [
@@ -2174,11 +2172,10 @@
           "type": "array"
         },
         "repository_resumes": {
-          "description": "完整固定 repo 目录中的各 repo 实际交接状态、独立环境与待办；全部位于根级同一 workspace。缺失准备保留 null 与 pending_checks，不省略失败 repo。",
+          "description": "已上报 repo 的实际交接状态、环境与待办；可为固定目录的子集或空列表。未上报不代表删除、环境缺失或状态改变；已上报行的实际准备缺口保留 null 与 pending_checks。",
           "items": {
             "$ref": "#/$defs/RepositoryResumeState"
           },
-          "minItems": 1,
           "title": "Repository Resumes",
           "type": "array"
         }

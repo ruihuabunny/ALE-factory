@@ -1539,7 +1539,7 @@
           "type": "null"
         }
       ],
-      "description": "本 workflow 唯一共用的工作区；未创建时 null，仍保留全部 repo 的准备缺口。"
+      "description": "本 workflow 唯一共用的工作区；未创建时 null，已知准备缺口如实记录。"
     },
     "input_state_ref": {
       "anyOf": [
@@ -1564,11 +1564,10 @@
       "description": "本轮结束时整个 workspace 的实际状态，包含全部 repo 和共享材料；未取得时 null。"
     },
     "repository_states": {
-      "description": "完整覆盖固定 repo 目录的逐 repo 状态与环境；repo_id 唯一，共享同一 workspace。未准备项仍保留 null 状态/环境及 capture_gaps，不以成功子集代替全体。",
+      "description": "已上报的逐 repo 状态与环境；可为固定目录的子集或空列表，repo_id 唯一。未上报不代表删除、环境缺失或状态改变；已上报行的实际缺口保留 null 与 capture_gaps。",
       "items": {
         "$ref": "#/$defs/RepositoryExecutionState"
       },
-      "minItems": 1,
       "title": "Repository States",
       "type": "array"
     },

@@ -1579,11 +1579,10 @@
       "description": "本次 stage 结束时整个 workspace 的实际状态，包含各 repo、共享材料及未完成修复。"
     },
     "repository_states": {
-      "description": "每个固定 repo 的 stage 初始及最终状态条目、独立环境及采集缺口；完整覆盖共用 workspace 的固定目录，不挑选成功 repo，不把旧参考状态写成实际结束状态。",
+      "description": "已上报 repo 的 stage 初始及最终状态、环境及采集缺口；可为固定目录的子集或空列表。未上报不代表删除、环境缺失或状态改变，不把旧参考状态写成实际结束状态。",
       "items": {
         "$ref": "#/$defs/RepositoryExecutionState"
       },
-      "minItems": 1,
       "title": "Repository States",
       "type": "array"
     },

@@ -390,7 +390,8 @@ class _BaselineRun:
                 if repo.repo_id not in outcome.write_repo_ids:
                     continue
                 try:
-                    environments[repo.repo_id] = self.observe_environment(repo, proposed.get(repo.repo_id), outcome.access)
+                    environments[repo.repo_id] = self.observe_environment(
+                        repo, proposed.get(repo.repo_id, environments[repo.repo_id]), outcome.access)
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     environments[repo.repo_id] = None
                     errors.append(dict(step="environment", error_type=type(exc).__name__, error=str(exc)))
@@ -843,10 +844,14 @@ class _BaselineRun:
         with workspace_exclusive(session, timeout_s=self.lock_timeout(terminal=True)) as access:
             for repo in self.context.repositories:
                 row = proposed.get(repo.repo_id)
-                env = previous[repo.repo_id].environment if row is None else row.environment
+                prior = previous.get(repo.repo_id)
+                env = (row.environment if row is not None else prior.environment if prior is not None
+                       else self.boundary_environments.get(repo.repo_id))
                 try:
                     environments[repo.repo_id] = self.observe_environment(repo, env, access)
-                    observed_gaps[repo.repo_id] = [] if env is not None else ["Current repository environment is unavailable."]
+                    observed_gaps[repo.repo_id] = ([] if env is not None else
+                        ["Current repository environment was not reported; availability is unknown."]
+                        if row is None and prior is None else ["Current repository environment is unavailable."])
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     environments[repo.repo_id] = None
                     observed_gaps[repo.repo_id] = [str(exc)]
@@ -894,7 +899,9 @@ class _BaselineRun:
             if state is None:
                 gaps.append("Actual terminal workspace capture was unavailable.")
             rows.append(RepositoryExecutionState(repository=repo,
-                input_state_ref=previous[repo.repo_id].state_ref,
+                input_state_ref=(previous[repo.repo_id].state_ref if repo.repo_id in previous else
+                    None if history.resume.state_ref is None else
+                    RepositoryStateRef(workspace_state_ref=history.resume.state_ref, repo_id=repo.repo_id)),
                 output_state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo.repo_id),
                 environment=environments[repo.repo_id], capture_gaps=gaps))
         execution_status = call.status
@@ -912,7 +919,12 @@ class _BaselineRun:
                     history=history, env_build_result=build, supplied_states=self.states,
                     observed_repository_states=rows, read_document=self.read, workspaces={workspace.workspace_id: workspace})
                 candidate = validate(candidate.model_dump_json())
-                rows = [row.model_copy(deep=True) for row in candidate.repository_states]
+                # Retain the stage's independent observations even when the
+                # accepted report omits repos. Preserve additional reported gaps.
+                reported = {row.repository.repo_id: row for row in candidate.repository_states}
+                rows = [row.model_copy(update={"capture_gaps": list(dict.fromkeys([
+                    *row.capture_gaps, *(reported[row.repository.repo_id].capture_gaps
+                        if row.repository.repo_id in reported else [])]))}, deep=True) for row in rows]
                 accepted = True
             except (ValueError, OSError) as exc:
                 problem("semantics", exc)
@@ -1091,7 +1103,8 @@ class _BaselineRun:
         old = {row.repository.repo_id: row for row in handoff.resume.repository_resumes}
         rows = []
         for repo in self.context.repositories:
-            pending = [*old[repo.repo_id].pending_checks, *observation_errors[repo.repo_id]]
+            prior = old.get(repo.repo_id)
+            pending = [*([] if prior is None else prior.pending_checks), *observation_errors[repo.repo_id]]
             environment = observed[repo.repo_id]
             if environment is None:
                 pending.append("Current repository environment is unavailable or was not observed.")
@@ -1099,7 +1112,7 @@ class _BaselineRun:
                 pending.append("Current workflow checkpoint is unavailable.")
             rows.append(RepositoryResumeState(repository=repo,
                 state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo.repo_id),
-                environment=environment, source_state_refs=old[repo.repo_id].source_state_refs,
+                environment=environment, source_state_refs=[] if prior is None else prior.source_state_refs,
                 preparation_log_ref=preparation_ref, pending_checks=list(dict.fromkeys(pending))))
         self.resume = ReproductionResumeContext(workspace=self.workspace, state_ref=state,
             source_state_refs=handoff.resume.source_state_refs, preparation_log_ref=preparation_ref,
@@ -1136,8 +1149,8 @@ class _BaselineRun:
         initial_rows = {row.repository.repo_id: row.input_state_ref for row in records[0].repository_states} if records else {}
         terminal = dict(workspace=self.resume.workspace, input_state_ref=initial, output_state_ref=self.resume.state_ref,
             repository_states=[RepositoryExecutionState(repository=row.repository,
-                input_state_ref=initial_rows.get(row.repository.repo_id) if records else
-                    None if initial is None else RepositoryStateRef(workspace_state_ref=initial, repo_id=row.repository.repo_id),
+                input_state_ref=initial_rows.get(row.repository.repo_id,
+                    None if initial is None else RepositoryStateRef(workspace_state_ref=initial, repo_id=row.repository.repo_id)),
                 output_state_ref=row.state_ref, environment=row.environment,
                 capture_gaps=row.pending_checks) for row in self.resume.repository_resumes],
             execution_status=self.status, stop_reason=self.stop_reason,

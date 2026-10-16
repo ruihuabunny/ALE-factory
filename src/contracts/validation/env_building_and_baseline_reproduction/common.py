@@ -116,23 +116,16 @@ def environment_binding_data(value: Any) -> Any:
     }
 
 
-def repository_observation_data(rows: Any) -> dict[str, Any]:
-    """Keep endpoints/environment facts and gap presence, not gap wording."""
-    return {row["repository"]["repo_id"]: {
-        **{key: row[key] for key in ("repository", "input_state_ref", "output_state_ref")},
-        "environment": environment_binding_data(row["environment"]),
-        "has_capture_gaps": bool(row["capture_gaps"]),
-    } for row in json_value(rows)}
-
-
 def attempt_record_identity(value: Any) -> dict[str, Any]:
-    """Bind a history entry to its call without comparing prose/source copies."""
+    """Bind the call identity/status; repo state is recorded by Git checkpoints.
+
+    State references, environments and capture gaps are observations, not part
+    of this call identity. Their copies need not be equal across reports.
+    """
     data = json_value(value)
-    identity = {key: data[key] for key in (
+    return {key: data[key] for key in (
         "attempt_id", "attempt_index", "input_id", "stage_input_id", "reproduction_id",
-        "contract_status", "execution_status", "input_state_ref", "output_state_ref")}
-    identity["repository_states"] = repository_observation_data(data["repository_states"])
-    return identity
+        "contract_status", "execution_status")}
 
 
 def _overlaps(left: Path, right: Path) -> bool:

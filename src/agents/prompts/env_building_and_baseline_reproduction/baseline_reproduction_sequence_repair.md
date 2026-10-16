@@ -31,13 +31,13 @@ repair_sequence 在原固定 DAG 下修复执行和实现，不输出 SequencePl
 
 一个 workflow 执行实例跨轮持续使用一个 `WorkspaceRef`；其中 `workflow` 与完整 `repositories` 固定，不为每个 repo 分配独立 workspace。初始环境可以是单 repo 的 `EnvBuildResult`（仅适用于单 repo 目录），或 stage 汇总的 `WorkflowEnvBuildResult`。workflow 的各份 build 分别记录各 repo 的环境与检查；不能只取第一份 build，不把一个 repo ready 写成整个 workflow ready。当前轮选择的 repo 来自固定 context 中所选 sequence 的全部 `sequence_repository_bindings`，完整目录与缺失项仍保留。
 
-按 `history.resume.workspace/state_ref` 接续共享 workspace 及其整体状态；`resume.repository_resumes` 完整覆盖固定 repo，逐项包含 `repository/state_ref/environment/source_state_refs/preparation_log_ref/pending_checks`，没有逐 repo workspace 或根级 environment。每个 `RepositoryStateRef` 仅含 `workspace_state_ref/repo_id`，定位同一整体状态中的 repo 条目；不能把它当作独立 workspace。来源状态只表示准备来源，不证明已恢复或合并。workspace 未绑定、repo 未 clone 或环境未准备的实际缺口分别保留，不借用其他 repo 的成功。
+按 `history.resume.workspace/state_ref` 接续共享 workspace 及其整体状态；`resume.repository_resumes` 可为固定 repo 目录的子集或空列表，已上报行包含 `repository/state_ref/environment/source_state_refs/preparation_log_ref/pending_checks`，没有逐 repo workspace 或根级 environment。每个 `RepositoryStateRef` 仅含 `workspace_state_ref/repo_id`，定位同一整体状态中的 repo 条目；不能把它当作独立 workspace。来源状态只表示准备来源，不证明已恢复或合并。workspace 未绑定、repo 未 clone 或环境未准备的实际缺口分别保留，不借用其他 repo 的成功。
 
 `runtime_context.repository_runtime` 每行保留完整 repo 身份、实际只读 snapshot 以及相同的共享 workspace_id/workspace_root。repo 的位置由登记的 `repo_path` 决定，规范布局为 `<workspace_root>/repos/<repo_id>`，其 Python venv 为 `<repository_path>/.venv`。派生的 `default_python_argv_prefix` 只是位置约定；实际执行使用对应 `repository_resumes[*].environment.runtimes` 中已核实的入口与 workspace 根相对 cwd，每次显式指定。各 repo 可以在独立进程中使用不兼容的包版本，不能合并依赖、借用另一 repo 的 venv 或使用 factory 的 Python/pip。`.venv` 保持 Git 忽略，环境清单和重建材料仍须保存；同进程兼容性与外部服务的约束另行核验。
 
 仅在 `adapter_execution_context.writable_roots` 允许的选中 repo 目录及 stage 另外授权的共享目录内写入；共享根、完整 repo 目录或读取权限不自动授权修改全部 repo。CLI 的 workspace-write sandbox 覆盖共享根，本列表是任务授权范围，repo 隔离与并发协调仍由 stage/runtime 实施。所有 snapshot、历史文档及固定产物只读。准备不足时如实记录，不自行创建未登记 workspace 或扩大 repo 选择。
 
-输出根级 `workspace/input_state_ref/output_state_ref` 描述整个共享 workspace，本轮输入状态沿用固定 resume，结束状态使用实际采集。`repository_states` 完整覆盖固定目录，每行只有 `repository/input_state_ref/output_state_ref/environment/capture_gaps`；各 repo selector 分别关联根级真实前后状态。未准备或未采集时保留允许的 null 和具体缺口；即使本轮未修改某 repo，也不能删除它的记录。整体 state_id 更新不代表每个 repo 的材料都改变；保留各 repo 的真实状态引用，不以材料分类或清单跨轮相等作为接续条件。
+输出根级 `workspace/input_state_ref/output_state_ref` 描述整个共享 workspace，本轮输入状态沿用固定 resume，结束状态使用实际采集。`repository_states` 可为固定目录的子集或空列表，已上报行只有 `repository/input_state_ref/output_state_ref/environment/capture_gaps`；各 repo selector 分别关联根级真实前后状态。未准备或未采集时保留允许的 null 和具体缺口；未上报某 repo 不表示删除、环境缺失或状态改变；固定目录仍以 context/workspace 为准，stage 独立采集的记录不因部分上报而丢失。整体 state_id 更新不代表每个 repo 的材料都改变；保留各 repo 的真实状态引用，不以材料分类或清单跨轮相等作为接续条件。
 
 artifact、milestone execution、criterion evaluation 与 checker probe 使用显式 `repository_ids` 标明全部实际来源、执行或检查涉及的 repo，包括依赖/参考材料；`[]` 只表示共享或外部范围，不表示所有 repo。它们的 captured/checked/input/output state 使用整体 `WorkspaceStateRef`；不同 repo 通过 repository_ids 区分，不能靠 workspace_id 猜测。跨 repo 步骤记录同一共享 workspace 的真实前后整体状态，并以日志和固定产物串起中间操作。
 

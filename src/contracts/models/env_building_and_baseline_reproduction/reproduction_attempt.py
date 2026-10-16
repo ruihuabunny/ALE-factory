@@ -24,7 +24,7 @@ stage/validation 后续负责核验身份、范围、引用闭包、状态与材
 - 输出状态是本轮真实结束状态，可能包含未完成修复；上一轮报告格式有
   问题不会撤销其实际文件修改。完整命令、失败、修复及资源记录保存为日志。
 - 根级 workspace 是整个 workflow 共用的唯一工作区，input/output_state_ref
-  是其整体状态；repository_states 必须完整列出固定 repo 的状态条目与各自
+  是其整体状态；repository_states 可按需列出固定 repo 的状态条目与各自
   环境，包括准备失败的 repo。没有根级共享 environment，也不保留 anchor 投影。
 - contract 校验通过、运行 completed 与科学验收通过分别判断。
   sequence/issue 的汇总不使用 fail/failed，实际差异仍保留。
@@ -106,12 +106,11 @@ class BaselineReproductionAttemptResult(ContractModel):
     attempt_index: int = Field(ge=1, description="stage 内从 1 起的实际启动轮次；异常轮次也计数。")
     context_ref: DocumentRef
     env_build_ref: DocumentRef = Field(description="stage 初始环境结果；本轮当前环境由实际状态提供。")
-    workspace: WorkspaceRef | None = Field(description="本 workflow 唯一共用的工作区；未创建时 null，仍保留全部 repo 的准备缺口。")
+    workspace: WorkspaceRef | None = Field(description="本 workflow 唯一共用的工作区；未创建时 null，已知准备缺口如实记录。")
     input_state_ref: WorkspaceStateRef | None = Field(description="本轮开始时整个 workspace 的实际状态；各 repo 输入引用定位其中对应条目。")
     output_state_ref: WorkspaceStateRef | None = Field(description="本轮结束时整个 workspace 的实际状态，包含全部 repo 和共享材料；未取得时 null。")
     repository_states: list[RepositoryExecutionState] = Field(
-        min_length=1,
-        description="完整覆盖固定 repo 目录的逐 repo 状态与环境；repo_id 唯一，共享同一 workspace。未准备项仍保留 null 状态/环境及 capture_gaps，不以成功子集代替全体。",
+        description="已上报的逐 repo 状态与环境；可为固定目录的子集或空列表，repo_id 唯一。未上报不代表删除、环境缺失或状态改变；已上报行的实际缺口保留 null 与 capture_gaps。",
     )
     execution_status: BaselineExecutionStatus = Field(description="本轮调用的实际结束方式，与各范围的验收状态分开。")
     stop_reason: NonEmptyStr

@@ -33,7 +33,7 @@ from ...models.env_building_and_baseline_reproduction.baseline_reproduction impo
 from .common import (
     WorkerAction, contract_data, match_bindings, nonempty_text,
     require_keys, snapshot_payload, unique_ids,
-    attempt_record_identity, environment_binding_data, repository_observation_data,
+    attempt_record_identity,
 )
 from .result_semantics import (
     require, validate_context, validate_history, validate_result_semantics,
@@ -211,16 +211,14 @@ def validate_routing_decision(
 
 
 def validate_output_bindings(result: BaseModel, expected_bindings: Mapping[str, Any]) -> None:
-    """Bind identity/terminal facts without requiring copied narrative text."""
+    """Bind call fields; repo observations are not equality-based bindings."""
     actual = result.model_dump(mode="json")
     fixed = dict(expected_bindings)
     if "stop_reason" in fixed:
         nonempty_text(actual.get("stop_reason"), "output.stop_reason")
         fixed.pop("stop_reason")
-    if "repository_states" in fixed:
-        require(repository_observation_data(actual["repository_states"])
-                == repository_observation_data(fixed.pop("repository_states")),
-                "output.repository_states", "differs from the fixed endpoint/environment facts")
+    for field in ("repository_states", "input_state_ref", "output_state_ref"):
+        fixed.pop(field, None)
     match_bindings(actual, fixed, "output")
 
 
@@ -260,15 +258,11 @@ def validate_finalisation_request(
             task[key] = contract_data(model_type, task[key])
     if task["execution_status"] not in {"completed", "failed", "timed_out", "cancelled", "blocked"}:
         raise ValueError("Unknown stage execution_status.")
-    require(isinstance(task["repository_states"], list) and task["repository_states"],
-            "repository_states", "terminal facts require the full nonempty repo catalog")
+    require(isinstance(task["repository_states"], list),
+            "repository_states", "terminal observations must be a list (possibly empty)")
     task["repository_states"] = [contract_data(RepositoryExecutionState, item) for item in task["repository_states"]]
-    require(task["workspace"] == history["resume"]["workspace"]
-            and task["output_state_ref"] == history["resume"]["state_ref"],
-            "workspace", "terminal workspace/state differs from the actual prepared handoff")
-    terminal_environments = {row["repository"]["repo_id"]: environment_binding_data(row["environment"]) for row in task["repository_states"]}
-    resume_environments = {row["repository"]["repo_id"]: environment_binding_data(row["environment"]) for row in history["resume"]["repository_resumes"]}
-    require(terminal_environments == resume_environments, "repository_states.environment", "terminal environments differ from actual resume")
+    require(task["workspace"] == history["resume"]["workspace"],
+            "workspace", "terminal workspace differs from the registered handoff")
     records = [contract_data(ReproductionAttemptRecord, item) for item in attempt_records]
     if env_build_result is not None:
         from types import SimpleNamespace

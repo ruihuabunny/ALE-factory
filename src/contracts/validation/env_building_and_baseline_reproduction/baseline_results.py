@@ -24,7 +24,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_re
 from src.contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
-from .common import DocumentReader, json_value, environment_binding_data
+from .common import DocumentReader, json_value
 from .finalisation import validate_finalisation_catalog
 from .result_semantics import require, validate_attempt_context
 from .run import (
@@ -65,24 +65,20 @@ def validate_attempt_observations(
     candidate: BaselineReproductionAttemptResult, *,
     repository_states: Sequence[RepositoryExecutionState],
 ) -> None:
-    """Bind proposed repo endpoints/environments to independent stage probes.
+    """Check repo ownership without equating report and runtime observations.
 
-    Agent capture gaps can contain additional facts and are not rewritten or
-    compared as exact strings. A known missing observation requires a declared
-    gap. Full attempt/manifest semantics must also pass the composed gate below.
+    The stage retains its independent observations. Git checkpoint validation
+    owns repository state; the composed gate resolves declared references.
     """
     observed = {row.repository.repo_id: row for row in repository_states}
     declared = {row.repository.repo_id: row for row in candidate.repository_states}
-    require(len(observed) == len(repository_states) and len(declared) == len(candidate.repository_states)
-            and set(observed) == set(declared), "attempt.repository_states", "observed and declared repo catalogs differ")
-    for repo_id, row in observed.items():
+    require(len(observed) == len(repository_states) and len(declared) == len(candidate.repository_states),
+            "attempt.repository_states", "duplicate repo observations")
+    for repo_id in observed.keys() & declared.keys():
+        row = observed[repo_id]
         proposed = declared[repo_id]
-        require(all(getattr(row, field) == getattr(proposed, field) for field in (
-            "repository", "input_state_ref", "output_state_ref"))
-            and environment_binding_data(row.environment) == environment_binding_data(proposed.environment),
-            f"attempt.repository_states.{repo_id}", "candidate differs from the stage endpoint/environment probes")
-        require(not row.capture_gaps or bool(proposed.capture_gaps), f"attempt.repository_states.{repo_id}.capture_gaps",
-            "candidate omits a known missing state/environment gap")
+        require(row.repository == proposed.repository, f"attempt.repository_states.{repo_id}.repository",
+            "candidate repository differs from the registered identity")
 
 
 def make_baseline_attempt_validator(

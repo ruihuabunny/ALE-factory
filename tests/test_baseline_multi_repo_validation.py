@@ -15,14 +15,12 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         self.f.gate(documents=True)
         self.f.check(self.f.attempt())
 
-    def test_workflow_requires_complete_resume_and_result_catalogs(self):
+    def test_workflow_accepts_partial_resume_and_result_observations(self):
         result = self.f.attempt()
         result["repository_states"].pop()
-        with self.assertRaisesRegex(ValueError, "must include all fixed repos"):
-            self.f.check(result)
+        self.f.check(result)
         self.f.history["resume"]["repository_resumes"].pop()
-        with self.assertRaisesRegex(ValueError, "must include all fixed repos"):
-            self.f.gate()
+        self.f.gate(documents=True)
 
     def test_foreign_repository_version_and_swapped_workspace_are_rejected(self):
         result = self.f.attempt()

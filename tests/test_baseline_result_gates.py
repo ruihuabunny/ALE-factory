@@ -62,7 +62,7 @@ class BaselineAttemptGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not supplied or captured"):
             validate(candidate.model_dump_json())
 
-    def test_full_gate_reuses_material_checks_and_stage_observation_binding(self):
+    def test_full_gate_resolves_materials_without_equating_observation_copies(self):
         candidate = BaselineReproductionAttemptResult.model_validate(self.f.attempt())
         observations = [row.model_copy(deep=True) for row in candidate.repository_states]
         validate = self.gate(observed_repository_states=observations,
@@ -71,7 +71,6 @@ class BaselineAttemptGateTests(unittest.TestCase):
         altered = deepcopy(observations[0].model_dump(mode="json"))
         altered.update(environment=None, capture_gaps=["Observed environment unavailable."])
         observations[0] = RepositoryExecutionState.model_validate(altered)
-        rejected = self.gate(observed_repository_states=observations,
+        validate = self.gate(observed_repository_states=observations,
             read_document=self.f.reader, workspaces={self.workspace.workspace_id: self.workspace})
-        with self.assertRaisesRegex(ValueError, "stage endpoint/environment probes"):
-            rejected(candidate.model_dump_json())
+        self.assertEqual(validate(candidate.model_dump_json()), candidate)

@@ -108,10 +108,10 @@ def make_reproduction_runtime_context(
         if not path.is_absolute():
             raise ValueError("Workflow workspaces must have explicit absolute roots.")
         root = str(path.resolve())
-    rows = [dict(repository=item.repository.model_dump(mode="json"),
+    rows = [dict(repository=repository.model_dump(mode="json"),
                  workspace_id=None if workspace is None else workspace.workspace_id,
-                 workspace_root=root, snapshot_root=location(item.repository))
-            for item in resume.repository_resumes]
+                 workspace_root=root, snapshot_root=location(repository))
+            for repository in context.repositories]
     if "repository_runtime" in access and access["repository_runtime"] != rows:
         raise ValueError("runtime_context.repository_runtime differs from the repo handoff.")
     access["repository_runtime"] = rows

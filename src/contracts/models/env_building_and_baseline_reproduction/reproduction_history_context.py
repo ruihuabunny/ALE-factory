@@ -37,7 +37,7 @@ history_results 为空，resume 接续 EnvBuildResult 或 WorkflowEnvBuildResult
    不能把多轮各自通过的状态虚构为共同存在的工作区。缺失状态可以用
    null 如实交接，下一轮先定位/恢复并记录，不能据此采用旧通过结论。
    WorkspaceRef.parent_state_ref 始终表示创建血缘，不改成上一轮状态。
-   repository_resumes 完整列出固定 repo，根级 state_ref 表示它们共同所处
+   repository_resumes 按需列出已上报 repo，根级 state_ref 表示它们共同所处
    的整体 workspace 状态。各 repo 状态引用选取该整体状态中的对应条目；
    不保留独立 repo workspace、anchor 投影或默认空数组兼容。
 7. artifact_bindings 用来源文档及 pointer 限定原 instance_id 的命名空间。
@@ -179,8 +179,7 @@ class ReproductionAttemptRecord(ContractModel):
     input_state_ref: WorkspaceStateRef | None = Field(description="runtime 记录的本轮整个 workflow workspace 输入状态。")
     output_state_ref: WorkspaceStateRef | None = Field(description="runtime 记录的本轮整个 workflow workspace 结束状态；无合法 agent 输出也尽量采集。")
     repository_states: list[RepositoryExecutionState] = Field(
-        min_length=1,
-        description="runtime 记录的全部固定 repo 状态条目、独立环境与缺口，共属同一 workspace；无合法 agent 输出也保留，不直接采信未校验声明。",
+        description="runtime 已记录的 repo 状态、环境与缺口；可为固定目录的子集或空列表，未上报不代表删除、环境缺失或状态改变。stage 自己采集的观察独立保留，不因 agent 部分上报而丢失。",
     )
     execution_log_ref: DocumentRef | None
     summary: NonEmptyStr = Field(description="该轮实际工作、采用的修改、已知结果及限制的摘要；不替代原材料和诊断。")
@@ -192,20 +191,19 @@ class ReproductionResumeContext(ContractModel):
     state_ref 绑定真实记录，不承诺完整 VM/进程可恢复。直接接续时
     source_state_refs 通常含上一轮结束状态或初始 env_build 结束状态；
     恢复/组合历史材料后应记录新的实际状态和准备过程。
-    repository_resumes 提供完整逐 repo 事实；根级 workspace/state_ref
+    repository_resumes 提供已上报的逐 repo 事实，可为子集或空列表；根级 workspace/state_ref
     绑定唯一共用工作区及其整体状态，根级准备日志覆盖跨 repo 与共享材料操作。
     effective_spec_sources 仍是本轮全局生效的规格来源。
     """
 
-    workspace: WorkspaceRef | None = Field(description="当前 workflow 唯一共用的工作区；尚未绑定时 null，并保留全部 repo 的恢复/准备待办。")
+    workspace: WorkspaceRef | None = Field(description="当前 workflow 唯一共用的工作区；尚未绑定时 null，已知恢复/准备待办如实记录。")
     state_ref: WorkspaceStateRef | None = Field(description="本次交接前整个 workspace 的实际状态；各 repo 从中定位自己的条目。状态缺失时 null，不能拿历史状态冒充当前状态。")
     source_state_refs: list[WorkspaceStateRef] = Field(description="当前状态准备所采用的已记录来源；多个来源须有实际组合记录，不表示多个状态同时生效。")
     preparation_log_ref: DocumentRef | None = Field(description="轮间恢复、复制、合并、环境调整和核验的真实操作记录；没有单独准备操作时 null。")
     effective_spec_sources: list[ReproductionRecordRef] = Field(description="当前采用的新增／修订判据所对应的历史 CriterionEvaluationResult，通过其 effective_spec_ref 读取实际定义；沿用未改变的 context 规格无需列出。")
     pending_checks: list[NonEmptyStr] = Field(description="当前状态、材料或环境仍待确认的事项；存在状态引用不等于工作区已经完整验证。")
     repository_resumes: list[RepositoryResumeState] = Field(
-        min_length=1,
-        description="完整固定 repo 目录中的各 repo 实际交接状态、独立环境与待办；全部位于根级同一 workspace。缺失准备保留 null 与 pending_checks，不省略失败 repo。",
+        description="已上报 repo 的实际交接状态、环境与待办；可为固定目录的子集或空列表。未上报不代表删除、环境缺失或状态改变；已上报行的实际准备缺口保留 null 与 pending_checks。",
     )
 
 

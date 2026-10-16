@@ -14,7 +14,7 @@ from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildR
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvRepositoryRef
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import BaselineReproductionHistoryContext
-from .common import contract_data, unique_ids, environment_binding_data, repository_observation_data
+from .common import contract_data, unique_ids, environment_binding_data
 from .repo_environment_semantics import validate_repository_environment
 from .workspace_semantics import (
     repository_key, repository_data, source_key, validate_repository_catalog,
@@ -77,10 +77,10 @@ def _rows(value: Any, *, catalog: Mapping[str, Any] | None = None,
             match_catalog(workspace.repositories, list(catalog.values()), "workspace.repositories")
         else:
             catalog = {repo.repo_id: repo for repo in workspace.repositories}
-    keys = unique_ids([row.repository.repo_id for row in rows], label + ".repo_id", nonempty=True)
+    keys = unique_ids([row.repository.repo_id for row in rows], label + ".repo_id")
     if catalog is None:
-        catalog = validate_repository_catalog(None, [row.repository for row in rows])
-    require(set(keys) == set(catalog), label, "must include all fixed repos, including failed/unavailable ones")
+        catalog = validate_repository_catalog(None, [row.repository for row in rows]) if rows else {}
+    require(set(keys) <= set(catalog), label, "unknown repository ID")
     environments, environment_refs = set(), set()
     for row in rows:
         repo = row.repository
@@ -132,23 +132,30 @@ def validate_repository_shape(result: Any, *, context: ReproductionContext | Non
     if result.workspace is not None and context is not None:
         validate_workspace(result.workspace, workflow=context.workflow, repositories=context.repositories)
     rows = _rows(result, catalog=catalog)
-    catalog = {key: row.repository for key, row in rows.items()}
+    if catalog is None and result.workspace is not None:
+        catalog = {repo.repo_id: repo for repo in result.workspace.repositories}
+    # Observation rows are not the fixed repository catalog. Without a bound
+    # workspace/context, defer membership checks until that catalog is supplied.
+    def repository_ids(ids: Sequence[str], label: str) -> None:
+        unique_ids(list(ids), label)
+        if catalog is not None:
+            _repository_ids(ids, catalog, label)
     for artifact in result.artifacts:
-        _repository_ids(artifact.repository_ids, catalog, "artifacts.repository_ids")
+        repository_ids(artifact.repository_ids, "artifacts.repository_ids")
         _record_state(artifact.captured_state_ref, result.workspace, "artifacts.captured_state_ref",
                       historical=artifact.source_record_ref is not None)
     for execution in result.milestone_executions:
-        _repository_ids(execution.repository_ids, catalog, "milestone_executions.repository_ids")
+        repository_ids(execution.repository_ids, "milestone_executions.repository_ids")
         for field in ("input_state_ref", "output_state_ref"):
             _record_state(getattr(execution, field), result.workspace, "milestone_executions." + field,
                           historical=execution.execution_status == "reused")
     for evaluation in result.criterion_evaluations:
-        _repository_ids(evaluation.repository_ids, catalog, "criterion_evaluations.repository_ids")
+        repository_ids(evaluation.repository_ids, "criterion_evaluations.repository_ids")
         _record_state(evaluation.checked_state_ref, result.workspace, "criterion_evaluations.checked_state_ref",
                       historical=evaluation.reused_from is not None)
     for checker in result.checkers:
         for probe in checker.checks:
-            _repository_ids(probe.repository_ids, catalog, "checkers.repository_ids")
+            repository_ids(probe.repository_ids, "checkers.repository_ids")
             _record_state(probe.checked_state_ref, result.workspace, "checkers.checked_state_ref", historical=True)
     for change in result.changes:
         require(change.workspace_id is None or result.workspace is not None
@@ -157,12 +164,13 @@ def validate_repository_shape(result: Any, *, context: ReproductionContext | Non
         if change.workspace_id is None:
             require(change.repo_id is None and not change.affected_paths, "changes", "external changes cannot name workspace paths/repos")
         if change.repo_id is not None:
-            require(change.workspace_id is not None and change.repo_id in catalog, "changes.repo_id", "unknown owning repo")
+            require(change.workspace_id is not None and catalog is not None and change.repo_id in catalog,
+                    "changes.repo_id", "unknown owning repo")
         unique_ids(change.affected_paths, "changes.affected_paths")
         for path in change.affected_paths:
             # Change reports may mark directories with a trailing slash. Strip
             # that marker only for validation, preserving the original report.
-            require(path_repository(path.rstrip("/"), catalog, "changes.affected_paths") == change.repo_id,
+            require(path_repository(path.rstrip("/"), catalog or {}, "changes.affected_paths") == change.repo_id,
                     "changes.repo_id", "path is not owned by the declared repo/shared scope")
     return rows
 
@@ -222,13 +230,6 @@ def validate_terminal_repository_states(terminal: Any, build: EnvironmentBuild,
     catalog, _ = context_catalog(context)
     _rows(terminal, catalog=catalog)
     validate_attempt_repository_records(attempt_records, build, context, workspace=terminal.workspace)
-    initial = attempt_records[0].input_state_ref if attempt_records else environment_output_state(build)
-    require(terminal.input_state_ref == initial, "input_state_ref", "final initial state differs from the actual stage entry state")
-    if attempt_records:
-        first = {row.repository.repo_id: row for row in attempt_records[0].repository_states}
-        for row in terminal.repository_states:
-            require(row.input_state_ref == first[row.repository.repo_id].input_state_ref,
-                    "repository_states.input_state_ref", "final row changed the stage's initial repo observation")
 
 
 def validate_repository_history(history: BaselineReproductionHistoryContext, build: EnvironmentBuild,
@@ -248,7 +249,9 @@ def validate_repository_history(history: BaselineReproductionHistoryContext, bui
         require(prepared, "resume.preparation_log_ref", "changed whole-workspace handoff needs a recorded preparation")
     for key, row in by_key.items():
         previous = previous_rows.get(key) if history.latest is not None else units.get(key)
-        previous_env = None if previous is None else previous.environment
+        if previous is None:
+            continue  # An unreported predecessor is not evidence of an environment change.
+        previous_env = previous.environment
         if environment_binding_data(row.environment) != environment_binding_data(previous_env):
             require(prepared or row.preparation_log_ref is not None, "resume.repository_resumes.environment",
                     "environment differs from the actual predecessor without recorded preparation")
@@ -258,9 +261,8 @@ def validate_repository_history(history: BaselineReproductionHistoryContext, bui
     for record in records:
         if record.contract_status == "valid" and record.attempt_id in inline:
             result = inline[record.attempt_id]
-            require(result.workspace == resume.workspace and
-                    repository_observation_data(result.repository_states) == repository_observation_data(record.repository_states),
-                    "history.repository_states", "accepted result differs from runtime-owned workspace/repo observations")
+            require(result.workspace == resume.workspace, "history.workspace",
+                    "accepted result belongs to another workspace")
             validate_reproduction_repositories(result, build, context,
                 sequence_ids=[item.sequence_id for item in result.sequences], attempt_records=records)
 
@@ -280,7 +282,9 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
         resumes = validate_resume_shape(history, context)
         require(result.workspace == history.resume.workspace, "workspace", "differs from current actual resume")
         for key, row in rows.items():
-            previous = resumes[key]
+            previous = resumes.get(key)
+            if previous is None:
+                continue
             if previous.state_ref is not None or history.resume.workspace is None:
                 require(row.input_state_ref == previous.state_ref, "repository_states.input_state_ref", "differs from actual resume")
             if key not in active:

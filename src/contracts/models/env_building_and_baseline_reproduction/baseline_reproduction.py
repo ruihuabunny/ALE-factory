@@ -25,7 +25,7 @@ reproduction_id 标识整个 stage 调用，input_id 绑定固定 stage 输入�
 - artifacts 保存实际不可变版本，包括保留的部分产物；所选参考版本由
   sequence 明确指出。结束时的 output_state_ref 不自动等于参考版本。
 - 根级 workspace 及 input/output_state_ref 表示整个 workflow 工作区及
-  stage 初始/结束整体状态。repository_states 完整保留各 repo 的对应条目、
+  stage 初始/结束整体状态。repository_states 按需保留已上报 repo 的对应条目、
   独立环境及采集缺口，不再使用 anchor repo 或根级共享环境。
 - 跨 attempt 的局部 execution/evaluation/artifact/issue/change ID 若冲突，
   stage 确定性规范化到最终结果命名空间，并同步改写内部引用。原计划对象
@@ -130,8 +130,7 @@ class BaselineReproductionResult(ContractModel):
     input_state_ref: WorkspaceStateRef | None = Field(description="本次 stage 最初绑定的整个 workspace 状态。")
     output_state_ref: WorkspaceStateRef | None = Field(description="本次 stage 结束时整个 workspace 的实际状态，包含各 repo、共享材料及未完成修复。")
     repository_states: list[RepositoryExecutionState] = Field(
-        min_length=1,
-        description="每个固定 repo 的 stage 初始及最终状态条目、独立环境及采集缺口；完整覆盖共用 workspace 的固定目录，不挑选成功 repo，不把旧参考状态写成实际结束状态。",
+        description="已上报 repo 的 stage 初始及最终状态、环境及采集缺口；可为固定目录的子集或空列表。未上报不代表删除、环境缺失或状态改变，不把旧参考状态写成实际结束状态。",
     )
     execution_status: BaselineExecutionStatus = Field(description="stage 的实际结束方式，failed 仅指运行错误；验收结果单独记录。")
     stop_reason: NonEmptyStr = Field(description="目标达到、预算耗尽、停止条件、运行异常或取消等实际终止原因。")

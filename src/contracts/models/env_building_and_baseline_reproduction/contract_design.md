@@ -70,8 +70,13 @@ workspace_id/repo_id，环境目录为 `<repo_path>/.venv`，运行入口使用�
 
 attempt、最终 result、history record 和 resume 的根级 workspace/state 都表示
 整个 workflow。根级 `environment` 和 anchor 兼容投影已移除，环境只放在
-repository_states/repository_resumes 的 repo 行中。这些数组必须显式提供且非空，
-覆盖完整固定目录；未准备 repo 保留 null、capture_gaps 或 pending_checks。
+repository_states/repository_resumes 的 repo 行中。这些数组必须显式提供，
+但可为固定目录的子集或空列表；未上报不表示删除、环境缺失或状态改变。
+已上报行的实际缺口保留 null、capture_gaps 或 pending_checks；固定目录仍由
+context/workspace 保留，stage 独立采集的观察不因 agent 部分上报而丢失。
+报告、runtime、history 索引及 finalise 之间不以状态引用、环境或缺口记录的
+结构相等判断 repo 状态身份。repo 状态记录及变更验证沿用 Git commit、patch
+和正反向应用检查；attempt 身份比较只包含调用 ID、序号及执行/校验状态。
 可用 repo 行的状态引用定位相应根级 checkpoint，不能夹带另一轮的成功状态。
 
 执行/评估/checker/产物增加显式 `repository_ids`，支持一次跨多个 repo；空数组
@@ -98,7 +103,7 @@ schema 导出，供 registry/state 消费。旧格式不做默认空数组或 an
 | 根级 environment manifest | `repositories[i].environment_manifest_ref` |
 | 单 repo build 的 WorkspaceStateRef | RepositoryStateRef |
 | attempt/result/resume 根级 environment | 各 repo 行 environment |
-| 可省略/default=[] 的 repo 状态行 | 必填非空数组，完整覆盖目录并保留缺口 |
+| 可省略/default=[] 的 repo 状态行 | 数组字段必填，可为子集或空列表；只校验已上报行，固定目录独立保留 |
 
 已有旧记录应保存原始字节和版本，按实际来源/状态另行迁移，不改写旧材料。
 本次仅修改 contracts、导出 schemas 和结构检查；**原 validation、stage connectors、
@@ -111,7 +116,7 @@ runtime 和 prompts 尚未适配，不能据此宣称 pipeline 已可运行**。
 | 模块 | 待替换的旧假设 |
 | --- | --- |
 | `repo_environment_semantics.py` | 不同 repo 必须有不同 workspace/root；改为同一 workspace，逐 repo_id 核对目录和独立环境 |
-| `repository_reproduction.py` | `_anchor`、repo 行 workspace、workspace_id→唯一 repo 映射；改为完整目录及整体 checkpoint 的 repo 选择器 |
+| `repository_reproduction.py` | `_anchor`、repo 行 workspace、workspace_id→唯一 repo 映射；固定目录独立于可部分上报的观察行，repo 选择器指向整体 checkpoint |
 | `environment_preparation.py` | 每个 scope source 必须等于 context.source；改为匹配 context.repositories 中对应 repo |
 | `result_semantics.py` | workspace.source_*、根级共享环境和旧 state 引用形状 |
 | `semantics.py` | workspace 来源绑定与单个 manifest.git；改为逐 repo 核验、整体目录覆盖和共享材料路径 |

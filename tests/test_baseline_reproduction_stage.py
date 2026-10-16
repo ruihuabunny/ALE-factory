@@ -173,6 +173,43 @@ class StageLoopTests(unittest.TestCase):
         self.assertEqual(final.result.output_state_ref, self.stage_run.records[-1].output_state_ref)
         self.assertEqual(len(registry.read_attempt_history(final.registry_ref, read_document=self.stage_run.read)[1]), 2)
 
+    def test_partial_worker_report_preserves_stage_observations_and_next_history(self):
+        def partial(**kw):
+            value = self.candidate(kw)
+            # Omit the selected writer as well as an unselected repository.
+            value["repository_states"] = value["repository_states"][1:2]
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=partial):
+            self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        for record in self.stage_run.records:
+            result = BaselineReproductionAttemptResult.model_validate_json(self.stage_run.read(record.result_ref))
+            self.assertEqual([row.repository.repo_id for row in result.repository_states], ["b"])
+            self.assertEqual([row.repository.repo_id for row in record.repository_states], ["a", "b", "helper"])
+            self.assertTrue(all(row.environment is not None for row in record.repository_states))
+        self.assertEqual(len(self.seen[1]["history_context"].resume.repository_resumes), 3)
+        self.stage_run.finish()
+        self.assertEqual(len(self.final_result().repository_states), 3)
+
+    def test_empty_worker_report_and_resume_keep_runtime_catalog_and_observed_environments(self):
+        self.stage_run.resume.repository_resumes = []
+        def empty(**kw):
+            self.assertEqual(len(kw["runtime_context"]["repository_runtime"]), 3)
+            value = self.candidate(kw)
+            value["repository_states"] = []
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=empty):
+            self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        self.assertTrue(all(len(record.repository_states) == 3 for record in self.stage_run.records))
+        self.assertTrue(all(row.environment is not None for row in self.stage_run.resume.repository_resumes))
+        self.stage_run.finish()
+        self.assertEqual(len(self.final_result().repository_states), 3)
+
     def test_sandbox_route_worker_finalise_and_capture_order(self):
         from contextlib import contextmanager
         from test_stage5_sandbox_wiring import FixtureSession

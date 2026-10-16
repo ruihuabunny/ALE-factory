@@ -38,7 +38,6 @@ from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, R
 from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
 from .workspace_semantics import (validate_workspace, validate_state_owner, validate_repo_state,
     validate_repository_catalog, repository_data, path_repository)
-from .common import repository_observation_data
 
 
 def require(condition: Any, path: str, message: str) -> None:
@@ -759,7 +758,7 @@ def validate_attempt_output_state_binding(
     require(len(old_rows) == len(new_rows), "attempt.repository_states", "binding cannot change the repo catalog")
     ids = [row.repository.repo_id for row in new_rows]
     unique(ids, "attempt.repository_states.repo_id")
-    require(set(ids) == set(catalog), "attempt.repository_states", "binding must retain every registered repo")
+    require(set(ids) <= set(catalog), "attempt.repository_states", "unknown repository ID")
     before["output_state_ref"] = after["output_state_ref"]
     for number, (old, new) in enumerate(zip(old_rows, new_rows)):
         label = f"attempt.repository_states[{number}].output_state_ref"
@@ -779,14 +778,11 @@ def validate_attempt_runtime_binding(
     result: BaselineReproductionAttemptResult, record: ReproductionAttemptRecord,
     *, workspace: WorkspaceRef | None,
 ) -> None:
-    """Strictly bind an assembled result to stage facts, never the raw candidate."""
+    """Bind call identity/status without comparing copied repo observations."""
     for key in ("attempt_id", "attempt_index", "stage_input_id", "reproduction_id", "input_id",
-                "input_state_ref", "output_state_ref", "execution_status"):
+                "execution_status"):
         require(getattr(result, key) == getattr(record, key), "attempt.runtime_binding." + key,
                 "assembled result differs from its runtime record")
-    require(repository_observation_data(result.repository_states)
-            == repository_observation_data(record.repository_states), "attempt.runtime_binding.repository_states",
-            "assembled result differs from runtime endpoint/environment facts")
     require(result.workspace == workspace, "attempt.runtime_binding.workspace",
             "assembled result differs from the registered workspace")
 
