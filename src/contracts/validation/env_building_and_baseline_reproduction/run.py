@@ -388,9 +388,11 @@ def make_reproduction_output_check(
 ) -> Callable[[ResultT], None]:
     """Freeze selection; with reader+registry also verify material continuity.
 
-    A reader alone resolves Git operation request identities. Full material
-    checks require the reader and registry; stage supplies observations before
-    treating result material as verified.
+    A reader alone resolves environment manifests and Git operation request
+    identities. Environment manifests need readable, nonblank saved bytes, not
+    membership in the current resume or equality of runtime observations.
+    Full material checks require the reader and registry; stage supplies
+    observations before treating result material as verified.
     """
     if workspaces is not None and read_document is None:
         raise ValueError("Material checks require both read_document and registered workspaces.")
@@ -432,9 +434,16 @@ def make_reproduction_output_check(
                                               history=fixed_history, attempt_records=fixed_records)
         elif result.repository_states:
             raise ValueError("Explicit repository states require the fixed environment catalog.")
-        if read_document is not None and registered is None and isinstance(result, BaselineReproductionAttemptResult):
-            for request in result.git_operation_requests:
-                validate_git_operation_request(request, read_document=read_document)
+        if read_document is not None and registered is None:
+            # The raw stage gate runs before output checkpoints are captured.
+            # Resolve environment identities here too, without requiring a
+            # workspace material registry or comparison with a previous row.
+            for row in result.repository_states:
+                if row.environment is not None:
+                    read_nonempty_reference(row.environment.manifest_ref, read_document)
+            if isinstance(result, BaselineReproductionAttemptResult):
+                for request in result.git_operation_requests:
+                    validate_git_operation_request(request, read_document=read_document)
         if read_document is not None and registered is not None:
             validate_manifest_references(result, read_document=read_document, workspaces=cast(dict[str, WorkspaceRef], registered))
             if fixed_history is not None:

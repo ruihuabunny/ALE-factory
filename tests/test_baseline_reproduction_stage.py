@@ -275,6 +275,30 @@ class StageLoopTests(unittest.TestCase):
         self.stage_run.finish()
         self.final_result()
 
+    def test_unselected_runtime_metadata_survive_history_and_finalise(self):
+        def refreshed_runtime(**kw):
+            value = self.candidate(kw)
+            row = value["repository_states"][1]
+            row["environment"]["runtimes"][0].update(version="3.11" if value["attempt_index"] == 1 else "3.10",
+                working_directory="repos/b/experiment",
+                argv_prefix=[str(self.f.workspace / "repos/b/.venv/bin/python"), "-u"])
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=refreshed_runtime):
+            self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        for record, raw in zip(self.stage_run.records, self.raw):
+            saved = BaselineReproductionAttemptResult.model_validate_json(self.stage_run.read(record.result_ref))
+            original = BaselineReproductionAttemptResult.model_validate_json(raw)
+            self.assertEqual(saved.repository_states[1].environment, original.repository_states[1].environment)
+            self.assertEqual(saved.repository_states[1].environment.manifest_ref,
+                             ref(self.f.environments["b"]["manifest_ref"]))
+            self.assertEqual(saved.repository_states[1].environment.runtimes[0].version,
+                             "3.11" if record.attempt_index == 1 else "3.10")
+        self.stage_run.finish()
+        self.final_result()
+
     def test_sandbox_route_worker_finalise_and_capture_order(self):
         from contextlib import contextmanager
         from test_stage5_sandbox_wiring import FixtureSession

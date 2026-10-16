@@ -270,24 +270,18 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
                                       history: BaselineReproductionHistoryContext | None = None,
                                       attempt_records: Sequence[Any] = ()) -> None:
     validate_environment_selection(build, context, sequence_ids)
-    rows = validate_repository_shape(result, context=context)
+    validate_repository_shape(result, context=context)
     _, _, bindings = environment_catalog(build)
     active = set().union(*(bindings[seq] for seq in sequence_ids))
     report_repos = set().union(*bindings.values()) if isinstance(result, BaselineReproductionResult) else active
     if build.workspace is not None:
         validate_workspace_identity(result.workspace, build.workspace, "workspace")
     if history is not None:
-        resumes = validate_resume_shape(history, context)
+        validate_resume_shape(history, context)
         validate_workspace_identity(result.workspace, history.resume.workspace, "workspace")
-        for key, row in rows.items():
-            previous = resumes.get(key)
-            if previous is None:
-                continue
-            if key not in active:
-                require(environment_binding_data(row.environment) == environment_binding_data(previous.environment),
-                        "repository_states.environment", "unselected repo environment changed")
-                # The output selector may refer to a NEW whole checkpoint. Its
-                # repo materials must be compared through the manifest reader.
+        # Reported environments may cite saved history and describe different
+        # runtime observations, including for unselected repos. The reader gate
+        # checks manifest availability; metadata equality is not write authority.
     if isinstance(result, BaselineReproductionResult):
         validate_terminal_repository_states(result, build, context, attempt_records=attempt_records)
     executions = {item.execution_id: item for item in result.milestone_executions}

@@ -6,7 +6,8 @@ from workflow_workspace_fixtures import WorkflowFixture
 
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState
-from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
+from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.baseline_results import make_baseline_attempt_validator
 
 
@@ -23,11 +24,11 @@ class BaselineAttemptGateTests(unittest.TestCase):
     def gate(self, **extra):
         extra.setdefault("read_document", self.f.reader)
         return make_baseline_attempt_validator(self.expected, reproduction_context=self.context,
-            sequence_ids=["s"], reference_criteria_refs=self.fixed["reference_criteria_refs"],
+            sequence_ids=extra.pop("sequence_ids", ["s"]), reference_criteria_refs=self.fixed["reference_criteria_refs"],
             history=self.history, env_build_result=self.build, **extra)
 
-    def raw(self):
-        value = self.f.attempt()
+    def raw(self, seq="s"):
+        value = self.f.attempt(seq)
         value["output_state_ref"] = None
         for row in value["repository_states"]:
             row["output_state_ref"] = None
@@ -100,6 +101,61 @@ class BaselineAttemptGateTests(unittest.TestCase):
     def test_availability_gate_requires_a_reader(self):
         with self.assertRaisesRegex(TypeError, "authorized document reader"):
             self.gate(read_document=None)
+
+    def test_unselected_environment_metadata_need_not_equal_resume(self):
+        for field, value in (("environment_id", "historical-env-b"), ("managers", ["venv"]),
+                             ("version", "3.11"), ("working_directory", "repos/b/experiment"),
+                             ("argv_prefix", [str(self.f.workspace / "repos/b/.venv/bin/python"), "-u"])):
+            for materials in (False, True):
+                with self.subTest(field=field, materials=materials):
+                    candidate = self.raw("t")
+                    environment = candidate.repository_states[1].environment
+                    if field in ("environment_id", "managers"):
+                        setattr(environment, field, value)
+                    else:
+                        setattr(environment.runtimes[0], field, value)
+                    self.assertEqual(environment.manifest_ref,
+                                     self.history.resume.repository_resumes[1].environment.manifest_ref)
+                    extra = {"workspaces": {self.workspace.workspace_id: self.workspace}} if materials else {}
+                    original = candidate.model_dump_json()
+                    self.assertEqual(self.gate(sequence_ids=["t"], **extra)(original), candidate)
+                    self.assertEqual(candidate.model_dump_json(), original)
+
+    def test_unselected_environment_can_cite_a_saved_manifest_outside_resume(self):
+        # This historical environment is not in either the build or resume.
+        reference = self.f.save({"repo_id": "b", "packages": {"fixture": "older"}})
+        historical = self.f.state("historical-environment", repo_changes={
+            "b": {"environment_manifest_ref": reference}})
+        candidate = self.raw("t")
+        row = candidate.repository_states[1]
+        row.environment.manifest_ref = DocumentRef.model_validate(reference)
+        row.output_state_ref = RepositoryStateRef.model_validate(self.f.selector(self.f.repos[1], historical))
+        self.assertNotEqual(row.environment.manifest_ref,
+                            self.history.resume.repository_resumes[1].environment.manifest_ref)
+        for materials in (False, True):
+            with self.subTest(materials=materials):
+                extra = {"workspaces": {self.workspace.workspace_id: self.workspace}} if materials else {}
+                self.assertEqual(self.gate(sequence_ids=["t"], **extra)(candidate.model_dump_json()), candidate)
+
+    def test_environment_manifest_must_exist_and_be_nonblank_before_capture(self):
+        for seq in ("s", "t"):
+            for content in (None, b"", b" \t\n"):
+                for materials in (False, True):
+                    with self.subTest(seq=seq, content=content, materials=materials):
+                        candidate = self.raw(seq)
+                        reference = self.f.save(b"saved environment" if content is None else content)
+                        if content is None:
+                            del self.f.documents[reference["ref"]]
+                        candidate.repository_states[1].environment.manifest_ref = DocumentRef.model_validate(reference)
+                        extra = {"workspaces": {self.workspace.workspace_id: self.workspace}} if materials else {}
+                        with self.assertRaises(KeyError if content is None else ValueError):
+                            self.gate(sequence_ids=[seq], **extra)(candidate.model_dump_json())
+
+    def test_unavailable_unselected_environment_with_explicit_gap_is_allowed(self):
+        candidate = self.raw("t")
+        candidate.repository_states[1].environment = None
+        candidate.repository_states[1].capture_gaps = ["Environment was not observed."]
+        self.assertEqual(self.gate(sequence_ids=["t"])(candidate.model_dump_json()), candidate)
 
     def test_full_gate_resolves_materials_without_equating_observation_copies(self):
         candidate = BaselineReproductionAttemptResult.model_validate(self.f.attempt())
