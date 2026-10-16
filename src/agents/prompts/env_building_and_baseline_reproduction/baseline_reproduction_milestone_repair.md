@@ -109,6 +109,8 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环�
 
 不得把 sequence/issue 汇总写成 fail/failed；也不得为语气温和而删除底层实际失败。验收 unknown 与运行失败分开。`not_applicable/out_of_scope` 只能按固定范围和真实适用条件判断，不用于隐藏预算不足、缺材料或未解决问题。
 
+`sequences` 可只报告实际有内容的序列，也可汇总固定 context 中其他序列的历史结果，不要求与本轮选择集合相等。历史复用通过 `source_record_ref/reused_from` 定位可读取且非空的来源，具体 pointer 必须存在且目标非空；不要求汇总文本逐字段等于历史。本轮新记录不强制引用历史，汇总历史不扩大本轮执行授权。
+
 `sequences[*].reproduction` 按固定 stage 输入给出的完整 `reference_criteria_refs` 评价参考范围，禁止按已经通过的判据重选；空集合不能支持 pass。`completion` 按原整条 sequence 的全部适用义务独立评价，局部复现通过不自动使整序列完成。`plan_progress` 只有确实评估原完整计划时才填写，遵守原全部 groups 的 all/any 和计划级条件；未评估时为 null，不能裁短组成员来通过。
 
 本轮相关上游 issue、环境遗留问题、repair targets 与新问题须保留可追踪处置。相似问题不按名称合并关闭；一次检查可支持多项关闭，但逐项核对原条件及所需证据。`resolved_by_analysis` 不能替代运行关闭证据；`owner_stage` 或 handoff 标签不自动删除本轮已承担的义务，也不授予全部跨阶段工作。`sources` 定位原问题/诊断，新发现且无先前记录时可为 []；`next_action` 只是本 stage 的后续建议，不启动下一轮或分配下游 stage。

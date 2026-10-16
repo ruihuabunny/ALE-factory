@@ -273,6 +273,7 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
     rows = validate_repository_shape(result, context=context)
     _, _, bindings = environment_catalog(build)
     active = set().union(*(bindings[seq] for seq in sequence_ids))
+    report_repos = set().union(*bindings.values()) if isinstance(result, BaselineReproductionResult) else active
     if build.workspace is not None:
         require(result.workspace == build.workspace, "workspace", "execution must keep the fixed shared workspace")
     if history is not None:
@@ -299,18 +300,24 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
         require(involved <= set(execution.repository_ids), "milestone_executions.repository_ids", "must include the repos of consumed/produced materials")
     for change in result.changes:
         if change.repo_id is not None:
-            require(change.repo_id in active, "changes.repo_id", "change targets an unselected repo")
+            execution = executions.get(change.execution_id)
+            historical = execution is not None and bool(execution.reused_from)
+            # Referenced earlier work is reportable without granting this call
+            # permission to make new changes in that repo.
+            allowed = bindings.get(execution.milestone_ref.sequence_id, set()) if historical else report_repos
+            require(change.repo_id in allowed, "changes.repo_id", "change targets an unselected repo")
             if change.execution_id is not None:
-                execution = executions.get(change.execution_id)
                 require(execution is not None and change.repo_id in execution.repository_ids,
                         "changes.repo_id", "change is outside its execution's declared repo scope")
     for artifact in result.artifacts:
         if artifact.source_record_ref is None:
-            require(set(artifact.repository_ids) <= active, "artifacts.repository_ids", "new material claims an unselected repo")
+            require(set(artifact.repository_ids) <= report_repos, "artifacts.repository_ids", "new material claims an unselected repo")
     for evaluation in result.criterion_evaluations:
         related = {executions[key].milestone_ref.sequence_id for key in evaluation.execution_ids if key in executions}
         related.update(item.sequence_id for item in result.sequences if evaluation.evaluation_id in item.evaluation_ids)
-        allowed = set().union(*(bindings.get(seq, set()) for seq in (related or set(sequence_ids))))
+        fallback = (set(bindings) if evaluation.reused_from is not None
+                    or isinstance(result, BaselineReproductionResult) else set(sequence_ids))
+        allowed = set().union(*(bindings.get(seq, set()) for seq in (related or fallback)))
         require(set(evaluation.repository_ids) <= allowed, "criterion_evaluations.repository_ids", "check involves a repo outside its sequence scope")
         involved = set().union(*(set(artifacts[key].repository_ids) for key in evaluation.artifact_instance_ids if key in artifacts))
         require(involved <= set(evaluation.repository_ids), "criterion_evaluations.repository_ids", "must retain all checked material repo dependencies")

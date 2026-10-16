@@ -139,7 +139,7 @@ class BaselineReproductionResult(ContractModel):
     artifacts: list[ReproductionArtifact]
     milestone_executions: list[MilestoneExecutionResult]
     criterion_evaluations: list[CriterionEvaluationResult]
-    sequences: list[SequenceReproductionResult] = Field(description="覆盖固定输入选中的全部序列；未达到要求最终为 unknown，不保留 open 等中间状态。")
+    sequences: list[SequenceReproductionResult] = Field(description="实际汇总的序列结果，可来自多个 attempt 或仅报告部分序列；未达到要求最终为 unknown，不保留 open 等中间状态。")
     checkers: list[ReproductionCheckerResult]
     changes: list[ReproductionChange]
     issues: list[ReproductionIssueResult]

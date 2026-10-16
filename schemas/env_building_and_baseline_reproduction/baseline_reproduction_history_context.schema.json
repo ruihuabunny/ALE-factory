@@ -137,6 +137,7 @@
           "type": "array"
         },
         "sequences": {
+          "description": "实际报告的序列进展，可为部分结果或包含已引用的历史摘要；不要求与本轮选择集合相等。",
           "items": {
             "$ref": "#/$defs/SequenceAttemptResult"
           },
@@ -2195,7 +2196,7 @@
     },
     "SequenceAttemptResult": {
       "additionalProperties": false,
-      "description": "本轮对一条选中序列的进展；保留原完整义务与指定参考范围。",
+      "description": "一条原序列的进展，可汇总本轮与已引用的历史记录。",
       "properties": {
         "sequence_id": {
           "minLength": 1,

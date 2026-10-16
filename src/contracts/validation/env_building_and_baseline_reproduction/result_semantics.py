@@ -624,15 +624,21 @@ def validate_result_context(
     context: ReproductionContext, *, sequence_ids: Sequence[str],
     reference_criteria_refs: Mapping[str, Sequence[str]],
 ) -> None:
-    """Validate reported milestones, original reference scope and plan all/any semantics."""
+    """Validate reported records within the context, not call-selection coverage.
+
+    Results may be partial or include records from earlier calls. Source
+    availability is checked by the reference/material gates when a reader is
+    supplied; reporting a historical sequence does not authorise new execution.
+    """
     from .repository_reproduction import validate_repository_shape
     validate_repository_shape(result, context=context)
     sequences = {item.sequence_id: item for item in context.sequences}
     criteria = {item.criterion_id: item for item in context.acceptance_criteria}
     plan_artifacts = {item.artifact_id for item in context.artifacts}
     actual = {item.sequence_id: item for item in result.sequences}
-    require(set(actual) == set(sequence_ids), "sequences", "must cover exactly the fixed call selection")
-    require(set(reference_criteria_refs) >= set(sequence_ids), "reference_criteria_refs", "fixed mapping is incomplete")
+    references(list(actual), sequences, "sequences.sequence_id")
+    require(set(reference_criteria_refs) >= set(sequence_ids) | set(actual),
+            "reference_criteria_refs", "fixed mapping is incomplete")
     executions = {item.execution_id: item for item in result.milestone_executions}
     evaluations = {item.evaluation_id: item for item in result.criterion_evaluations}
     artifacts = {item.instance_id: item for item in result.artifacts}
@@ -641,7 +647,7 @@ def validate_result_context(
             references([item.artifact_id], plan_artifacts, f"artifacts[{item.instance_id}].artifact_id")
     for item in result.milestone_executions:
         ref = item.milestone_ref
-        require(ref.sequence_id in sequence_ids and ref.milestone_id in
+        require(ref.sequence_id in sequences and ref.milestone_id in
                 {m.milestone_id for m in sequences[ref.sequence_id].milestones},
                 f"milestone_executions[{item.execution_id}].milestone_ref", "outside selected original milestones")
     for item in result.criterion_evaluations:
@@ -657,7 +663,7 @@ def validate_result_context(
             require(needed <= actual_artifacts, f"criterion_evaluations[{item.evaluation_id}]",
                     "passed evaluation lacks the specified target/reference artifact versions")
     for checker in result.checkers:
-        references(checker.sequence_ids, set(sequence_ids), "checkers.sequence_ids")
+        references(checker.sequence_ids, sequences, "checkers.sequence_ids")
         references(checker.criterion_ids, criteria, "checkers.criterion_ids")
     for identifier, summary in actual.items():
         sequence = sequences[identifier]
@@ -709,7 +715,9 @@ def validate_attempt_context(
 ) -> None:
     """Reuse the result gates with the frozen stage identity and reference scope."""
     unique(sequence_ids, "attempt.sequence_ids")
-    require(sequence_ids and set(sequence_ids) <= {item.sequence_id for item in context.sequences},
+    # History without an original request may infer an empty scope from a
+    # partial result. Actual worker requests are checked before dispatch.
+    require(set(sequence_ids) <= {item.sequence_id for item in context.sequences},
             "attempt.sequence_ids", "must identify sequences in the fixed context")
     for key, expected in (("stage_input_id", stage_input_id), ("reproduction_id", reproduction_id),
                           ("context_ref", context_ref), ("env_build_ref", env_build_ref)):

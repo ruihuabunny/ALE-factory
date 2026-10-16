@@ -64,7 +64,7 @@ class ReproductionAttemptAssessment(ContractModel):
 
 
 class SequenceAttemptResult(ContractModel):
-    """本轮对一条选中序列的进展；保留原完整义务与指定参考范围。"""
+    """一条原序列的进展，可汇总本轮与已引用的历史记录。"""
 
     sequence_id: NonEmptyStr
     selected_execution_ids: list[NonEmptyStr] = Field(description="本轮逐 milestone 采用的记录，包含明确未执行项；不能任意拼接不相容状态。")
@@ -119,7 +119,7 @@ class BaselineReproductionAttemptResult(ContractModel):
     artifacts: list[ReproductionArtifact]
     milestone_executions: list[MilestoneExecutionResult]
     criterion_evaluations: list[CriterionEvaluationResult]
-    sequences: list[SequenceAttemptResult]
+    sequences: list[SequenceAttemptResult] = Field(description="实际报告的序列进展，可为部分结果或包含已引用的历史摘要；不要求与本轮选择集合相等。")
     checkers: list[ReproductionCheckerResult]
     changes: list[ReproductionChange]
     issues: list[ReproductionAttemptIssue]

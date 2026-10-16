@@ -109,6 +109,8 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环�
 
 不得把 sequence/issue 汇总写成 fail/failed；也不得为语气温和而删除底层实际失败。验收 unknown 与运行失败分开。`not_applicable/out_of_scope` 只能按固定范围和真实适用条件判断，不用于隐藏预算不足、缺材料或未解决问题。
 
+`sequences` 可只报告实际有内容的序列，也可汇总固定 context 中其他序列的历史结果，不要求与本轮选择集合相等。历史复用通过 `source_record_ref/reused_from` 定位可读取且非空的来源，具体 pointer 必须存在且目标非空；不要求汇总文本逐字段等于历史。本轮新记录不强制引用历史，汇总历史不扩大本轮执行授权。
+
 `sequences[*].reproduction` 按固定 stage 输入给出的完整 `reference_criteria_refs` 评价参考范围，禁止按已经通过的判据重选；空集合不能支持 pass。`completion` 按原整条 sequence 的全部适用义务独立评价，局部复现通过不自动使整序列完成。`plan_progress` 只有确实评估原完整计划时才填写，遵守原全部 groups 的 all/any 和计划级条件；未评估时为 null，不能裁短组成员来通过。
 
 本轮相关上游 issue、环境遗留问题、repair targets 与新问题须保留可追踪处置。相似问题不按名称合并关闭；一次检查可支持多项关闭，但逐项核对原条件及所需证据。`resolved_by_analysis` 不能替代运行关闭证据；`owner_stage` 或 handoff 标签不自动删除本轮已承担的义务，也不授予全部跨阶段工作。`sources` 定位原问题/诊断，新发现且无先前记录时可为 []；`next_action` 只是本 stage 的后续建议，不启动下一轮或分配下游 stage。
@@ -125,7 +127,7 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环�
 4. 一轮内可执行、诊断、局部修复与重验，但保留所有失败和重试。修复前序后追踪受影响消费者，不让其继续使用旧字节或过期 pass。无依据的整条重跑并不优于有目标的核验。
 5. 校验各 milestone 局部条件、产物间关系、固定 reference criteria，以及原完整 sequence completion。逐项处理关联问题和保留未满足要求，不能用通过节点的计数或最终文件存在代替端到端证据。
 
-每条本轮获选 sequence 必须有 `SequenceAttemptResult`。`selected_execution_ids` 对其原全部 milestone 给出当前采用的执行/复用/明确未执行记录；未开始的后续节点写 not_run 或有实际前置阻塞的 blocked，不伪造 attempt 序号、输出或日志。保留真实执行顺序和产物版本，不能从各次最好结果中拼出不存在的成功链。
+实际报告的每条 sequence 使用 `SequenceAttemptResult`，允许只报告部分序列或附带已引用的历史序列。`selected_execution_ids` 对其原全部 milestone 给出当前采用的执行/复用/明确未执行记录；未开始的后续节点写 not_run 或有实际前置阻塞的 blocked，不伪造 attempt 序号、输出或日志。保留真实执行顺序和产物版本，不能从各次最好结果中拼出不存在的成功链。
 
 `reference_artifact_instance_ids` 选择本轮实际保留的参考版本；它与结尾 workspace 状态可以不同，必须说明实际版本和相容性。`reference_criteria_refs` 完整回显固定输入，`evaluation_ids` 指向支持本条结论的适用评估。参考范围通过而 verifier/完整序列其他义务尚未完成时，可 reproduction=pass、completion=open/unknown，二者不得联动自动通过。
 
