@@ -223,7 +223,8 @@ def _run_agent(
         prompt += f"### {title}\n\n```json\n{body}\n```\n\n"
     prompt += (
         "本次只返回一个 " + output_model.__name__ + " JSON；不加围栏或外层包装。"
-        "固定绑定字段原样回显；不得编造 hash、ID、运行、工作区或状态记录。"
+        "沿用调用身份；说明、选择列表和历史观察按各字段的引用规则填写，无需逐字复制。"
+        "不得编造 hash、ID、运行、工作区或状态记录。"
         "接口未提供时如实保留缺口；不假定存在记录工具。\n"
     )
     if is_router:
@@ -478,7 +479,7 @@ def build_environment(
     task, inspection, expected = prepare_build_call(inspection_result, request)
     repository = _scope_repository(inspection["scope"])
     repositories = task["workspace"]["repositories"] if task["workspace"] is not None else [repository]
-    check = make_build_output_check(inspection, output_check=output_check)
+    check = make_build_output_check(inspection, sequence_ids=expected["scope"]["sequence_ids"], output_check=output_check)
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "env_build.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "env_build_result.schema.json",

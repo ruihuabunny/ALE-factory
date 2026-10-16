@@ -25,6 +25,7 @@ from .common import DocumentReader, json_value
 from .finalisation import validate_finalisation_catalog
 from .reference_checks import validate_checkpoint_documents
 from .result_semantics import require, validate_attempt_context
+from .workspace_semantics import validate_workspace_identity
 from .run import (
     make_finalisation_output_check, make_output_validator, make_reproduction_output_check, make_routing_output_check,
     prepare_finalisation_call, read_verified, validate_saved_attempt_result,
@@ -74,8 +75,8 @@ def make_baseline_attempt_validator(
     Every declared checkpoint must resolve to nonempty saved JSON through the
     authorized reader; it need not appear in this run's state map or history.
     The raw gate still permits null terminal endpoints under existing gap rules.
-    After the stage's existing binder fills only root/repo output endpoints,
-    recreate this gate with observations and the workspace material registry.
+    After stage copies saved Git checkpoint references into the result,
+    recreate this gate with observations and the workspace reference registry.
     No candidate repair or endpoint binding takes place inside validation.
     """
     if not callable(read_document):
@@ -126,8 +127,10 @@ def validate_finalisation_handoff(
         "finalisation.history", "terminal history differs from the complete index or fixed budget allocation")
     require(history.loop.decision == "stop", "finalisation.history.loop",
         "finalisation requires an ended loop; reconcile/continue is not a terminal handoff")
-    require(env_build_result.workspace == workspace and json_value(request["workspace"]) == json_value(workspace),
-        "finalisation.workspace", "finalisation changed the registered workflow workspace")
+    validate_workspace_identity(env_build_result.workspace, workspace, "finalisation.workspace")
+    requested = request["workspace"]
+    validate_workspace_identity(None if requested is None else WorkspaceRef.model_validate(requested),
+                                workspace, "finalisation.workspace")
 
 
 def make_baseline_final_result_validator(

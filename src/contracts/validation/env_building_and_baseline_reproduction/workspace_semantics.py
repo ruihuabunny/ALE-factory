@@ -167,7 +167,11 @@ def validate_state_owner(state: WorkspaceStateRef | None, workspace: WorkspaceRe
 
 def validate_workspace_identity(actual: WorkspaceRef | None, expected: WorkspaceRef | None,
                                 label: str) -> None:
-    """Keep the execution workspace identity without comparing copied metadata."""
+    """Resolve a nonempty workspace ID against the supplied registered object."""
+    if actual is not None:
+        nonempty_text(actual.workspace_id, label + ".workspace_id")
+    if expected is not None:
+        nonempty_text(expected.workspace_id, label + ".registered_workspace_id")
     require((actual is None and expected is None) or
             (actual is not None and expected is not None and actual.workspace_id == expected.workspace_id),
             label, "belongs to another execution workspace")

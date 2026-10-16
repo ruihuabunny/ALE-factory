@@ -24,7 +24,7 @@ from .result_semantics import (
 
 from .workspace_semantics import (
     repository_key, repository_data, validate_selection, validate_workspace,
-    validate_repository_catalog, validate_state_owner, canonical_path, under,
+    validate_repository_catalog, validate_state_owner, validate_workspace_identity, match_catalog, canonical_path, under,
     absolute_path as _absolute_path, path_key as _path_key,
 )
 
@@ -137,8 +137,8 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
     validate_state_owner(result.input_state_ref, result.workspace, "input_state_ref")
     validate_state_owner(result.output_state_ref, result.workspace, "output_state_ref")
     for unit in units:
-        require(unit.workspace is None or unit.workspace == result.workspace, "builds.workspace",
-                "all repo builds must belong to the one fixed workflow workspace")
+        if unit.workspace is not None:
+            validate_workspace_identity(unit.workspace, result.workspace, "builds.workspace")
     environments = [unit.environment for unit in units if unit.environment is not None]
     unique([environment.environment_id for environment in environments], "builds.environment_id")
     resolved_environments = []
@@ -188,16 +188,22 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
 def validate_workflow_build_context(result: WorkflowEnvBuildResult, inspection: WorkflowEnvInspectionResult) -> None:
     validate_workflow_inspection_result(inspection)
     validate_workflow_build_result(result)
-    for field in ("workflow", "sequence_ids", "repositories", "sequence_repository_bindings"):
-        require(getattr(result, field) == getattr(inspection, field), field, "differs from the fixed workflow inspection")
+    require(result.workflow.workflow_id == inspection.workflow.workflow_id,
+            "workflow", "unknown workflow reference")
+    require(set(result.sequence_ids) <= set(inspection.sequence_ids), "sequence_ids", "unknown inspection sequence reference")
+    match_catalog(result.repositories, inspection.repositories, "repositories")
+    expected = {row.sequence_id: {repo.repo_id for repo in row.repositories}
+                for row in inspection.sequence_repository_bindings}
+    for row in result.sequence_repository_bindings:
+        require(row.sequence_id in expected and {repo.repo_id for repo in row.repositories} == expected[row.sequence_id],
+                "sequence_repository_bindings", "unknown sequence or changed repository requirements")
     inspected = {repository_key(record.result.scope): record for record in inspection.inspections}
     for record in result.builds:
         unit = record.result
         key = repository_key(unit.scope)
         require(key in inspected, "builds", "has no fixed inspection for this repo version")
         fixed = inspected[key]
-        require(unit.inspection_ref == fixed.inspection_ref, "builds.inspection_ref", "uses another repo's inspection document")
-        validate_build_context(unit, fixed.result)
+        validate_build_context(unit, fixed.result, sequence_ids=inspection.sequence_ids)
 
 
 __all__ = ["repository_key", "validate_repo_environment", "validate_workflow_inspection_result",

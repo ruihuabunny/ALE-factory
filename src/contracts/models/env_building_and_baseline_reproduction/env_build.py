@@ -180,8 +180,8 @@ class EnvBuildChange(ContractModel):
 class EnvBuildIssue(ContractModel):
     """检查遗留问题或本次新问题的处置记录，保留未完成状态。
 
-    inspection_issue_ids 在 inspection_ref 指定的文件内解析。环境检查
-    之外的上游问题仍由 stage 保留其原始引用和状态，不因本列表为空关闭。
+    inspection_issue_ids 只须引用已有非空的 inspection 问题；不要求覆盖全部问题。
+    未触及事项保留在 inspection_ref 中，不因本列表为空而关闭。
     """
 
     issue_id: NonEmptyStr = Field(description="本结果 issues 内唯一的处置记录 ID。")
@@ -203,15 +203,15 @@ class EnvBuildResult(ContractModel):
     但构建失败时保留它。input/output_state_ref 缺失时保留 null 并记录
     issue，不能伪造状态或哈希。已保存的失败状态也是有效的交接材料。
 
-    scope 保留 inspection 的源身份与 workflow/sequence 范围；构建动作
+    scope 保留 inspection 的源身份；sequence 范围可部分报告，描述无需逐字一致。构建动作
     和验证都在 workspace 中进行，不能把 scope.snapshot_ref 当作写入目标。
     """
 
     schema_version: Literal["0.3"] = "0.3"
     input_id: NonEmptyStr = Field(description="本次固定构建输入的 ID；与 inspection.input_id 的关联由 input 明确记录。")
     build_id: NonEmptyStr = Field(description="stage/runtime 分配的本次构建调用 ID；外层重试使用新 ID。")
-    inspection_ref: DocumentRef = Field(description="本次采用的 EnvInspectionResult 文件及实际字节哈希。")
-    scope: EnvInspectionScope = Field(description="沿用单 repo inspection 的固定来源版本与目标范围，不由构建 agent 扩大或缩小。")
+    inspection_ref: DocumentRef = Field(description="本次采用的 inspection 记录引用；目标存在且非空即可，不要求与其他位置的副本逐字段相等。")
+    scope: EnvInspectionScope = Field(description="沿用单 repo inspection 的来源身份；inspection_scope 可重新表述，各 sequence ID 须非空且引用已提供的 sequence，可部分报告或重排。")
     workspace: WorkspaceRef | None = Field(description="当前 repo 所属的共享 workflow workspace；scope.repo_id 必须匹配其完整 repo 登记，其他 repo 构建可使用同一 workspace；尚未绑定才为 null。")
     input_state_ref: RepositoryStateRef | None = Field(description="本次修改前整体 workspace 状态中的当前 repo 条目；不是创建时的 parent_state_ref。")
     output_state_ref: RepositoryStateRef | None = Field(description="本次结束时整体 workspace 状态中的当前 repo 条目，包含失败后的状态；不得把局部采集冒充完整 workspace。")

@@ -22,7 +22,7 @@
 | 上游相关事实 | 与本范围有关的环境问题、限制及尚未确定的条件；按原引用读取，不要求把全部上游报告复制进结果 |
 | 输出约束 | `env_inspection_result.schema.json`，以及调用方固定的证据和路径解析约定 |
 
-原样回显 `input_id` 和 `scope`，包括 `source_id/commit_sha/snapshot_ref/repo_id/repo_path/paper_ids/workflow/sequence_ids/inspection_scope`；其中 workflow 是完整 `WorkflowRef`（workflow_id、definition_ref、paper_ids），不能改成裸 workflow_id，repo.paper_ids 保留该 repo 的全部论文归属，辅助 repo 可为空。`sequence_ids` 引用最终 plan，不引用 triage 候选；`[]` 表示未选具体序列，只检查当前 repo 服务的声明 workflow 范围，不表示全选。不能根据找到的文件重新命名 workflow、增删 sequence 或缩小 scope 来声明完成。
+沿用 `input_id` 和 repo 来源身份 `source_id/commit_sha/snapshot_ref/repo_id/repo_path/paper_ids`。workflow 使用已有 `WorkflowRef`，不能改为裸 ID；repo.paper_ids 保留真实论文归属。`inspection_scope` 可按实际检查范围重新表述。`sequence_ids` 中每个 ID 须非空且引用输入中已有的最终 plan sequence，允许部分报告或重排；`[]` 仅表示当前 repo 的声明 workflow 范围，不表示全选。未覆盖部分不因本次 complete 而被视为已检查。
 
 必需身份或 scope 缺失/矛盾时，由 adapter 在调用前拦截，不能补造 commit、输入 ID 或快照路径。身份有效但快照不可读时，按真实情况返回 `blocked`；已有部分实质检查时返回 `partial`，保留已取得的内容与具体缺口。发现可读文件与固定来源绑定不一致时，停止使用该材料作固定来源证据，记录问题并交调用方核对。
 

@@ -54,6 +54,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.common impo
 from src.contracts.validation.env_building_and_baseline_reproduction.repository_reproduction import (
     normalize_environment, validate_attempt_repository_records,
 )
+from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import validate_workspace_identity
 from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import (
     pointer_tokens, resolve_pointer, validate_attempt_context,
 )
@@ -199,7 +200,7 @@ def _fixed(registration: dict, reader: DocumentReader):
     context = ReproductionContext.model_validate(_document(fixed["context_ref"], reader))
     build = normalize_environment(_document(fixed["env_build_ref"], reader))
     workspace = None if registration["workspace"] is None else WorkspaceRef.model_validate(registration["workspace"])
-    _require(build.workspace == workspace, "Initial environment has another workspace binding.")
+    validate_workspace_identity(build.workspace, workspace, "initial_environment.workspace")
     return fixed, context, build, workspace
 
 
@@ -643,9 +644,9 @@ def register_final_result(
     registration = _registration(snapshot, reader)
     fixed, context, build, owner = _fixed(registration, reader)
     if (result.input_id != registration["stage_input_id"] or result.reproduction_id != registration["reproduction_id"]
-            or json_value(result.context_ref) != fixed["context_ref"] or json_value(result.env_build_ref) != fixed["env_build_ref"]
-            or result.workspace != owner):
+            or json_value(result.context_ref) != fixed["context_ref"] or json_value(result.env_build_ref) != fixed["env_build_ref"]):
         raise RegistryConflictError("Final report differs from the fixed stage binding.")
+    validate_workspace_identity(result.workspace, owner, "final_result.workspace")
     value = dict(result_ref=json_value(result_reference), validation_ref=json_value(validation))
 
     def change(current, authorized, write):

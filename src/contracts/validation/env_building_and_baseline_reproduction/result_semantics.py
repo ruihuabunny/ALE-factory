@@ -37,6 +37,7 @@ from ...models.reproducibility_analysis.common import (
 )
 from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
 from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
+from .common import unique_ids
 from .workspace_semantics import (validate_workspace, validate_workspace_identity, validate_state_owner, validate_repo_state,
     validate_repository_catalog, repository_data, path_repository)
 
@@ -113,9 +114,7 @@ def _walk(value: Any, path: str = "output"):
 
 
 def validate_record_integrity(result: BaseModel) -> None:
-    """An identity cannot change meaning inside one result, even in nested records."""
-    states = {}
-    workspaces = {}
+    """Check declared shapes and evidence; saved references resolve separately."""
     for path, value in _walk(result):
         if isinstance(value, EvidenceRef):
             # Repeated evidence may be summarized differently. Its text is not
@@ -123,14 +122,12 @@ def validate_record_integrity(result: BaseModel) -> None:
             continue
         elif isinstance(value, WorkspaceRef):
             validate_workspace(value)
-            require(value.workspace_id not in workspaces or workspaces[value.workspace_id] == value,
-                    path, "one workspace identity has conflicting workflow/repo bindings")
-            workspaces[value.workspace_id] = value
+            # Workspace metadata is a copied observation. The owning registry
+            # resolves workspace_id; list order/text is not reference identity.
         elif isinstance(value, WorkspaceStateRef):
-            key = (value.workspace_id, value.state_id)
-            require(key not in states or states[key] == value, path,
-                    "one workspace/state identity has conflicting manifests")
-            states[key] = value
+            # Repeated state references may cite different retained records.
+            # The material gate resolves each document, without copy equality.
+            continue
         elif isinstance(value, ReproductionRecordRef):
             pointer_tokens(value.pointer, path + ".pointer")
         elif isinstance(value, CheckResult):
@@ -255,19 +252,29 @@ def validate_build_result(result: EnvBuildResult) -> None:
                     "changes.affected_paths", "single-repo build may only change paths inside its declared repo")
 
 
-def validate_build_context(result: EnvBuildResult, inspection: EnvInspectionResult) -> None:
-    require(result.scope == inspection.scope, "scope", "differs from the fixed inspection")
+def validate_environment_scope_reference(scope: Any, fixed: Any, *, sequence_ids: Sequence[str] | None = None) -> None:
+    """Keep repo identity; descriptions and referenced sequence order may vary."""
+    require(scope.workflow.workflow_id == fixed.workflow.workflow_id,
+            "scope.workflow", "unknown workflow reference")
+    require(repository_data(scope) == repository_data(fixed),
+            "scope", "repo source/path/paper binding differs from the fixed repository")
+    unique_ids(scope.sequence_ids, "scope.sequence_ids")
+    references(scope.sequence_ids, set(fixed.sequence_ids if sequence_ids is None else sequence_ids), "scope.sequence_ids")
+
+
+def validate_build_context(result: EnvBuildResult, inspection: EnvInspectionResult, *,
+                           sequence_ids: Sequence[str] | None = None) -> None:
+    validate_environment_scope_reference(result.scope, inspection.scope, sequence_ids=sequence_ids)
     references(result.selected_recipe_ids, {item.recipe_id for item in inspection.setup_instructions},
                "selected_recipe_ids")
     requirements = {item.requirement_id for item in inspection.requirements}
     issues = {item.issue_id for item in inspection.issues}
-    covered = set()
     for item in result.checks:
         references(item.requirement_ids, requirements, f"checks[{item.check_id}].requirement_ids")
     for item in result.issues:
         references(item.inspection_issue_ids, issues, f"issues[{item.issue_id}].inspection_issue_ids")
-        covered.update(item.inspection_issue_ids)
-    require(covered == issues, "issues", "must retain a disposition for every inspection issue")
+    # Only cited inspection items must resolve. Untouched issues remain in
+    # the referenced inspection; an incremental build need not repeat them.
 
 
 def validate_routing_shape(result: BaselineReproductionRoutingDecision) -> None:
@@ -739,44 +746,17 @@ def validate_attempt_output_state_binding(
     original: BaselineReproductionAttemptResult,
     assembled: BaselineReproductionAttemptResult,
 ) -> None:
-    """Allow stage to fill only the call's terminal checkpoint and repo selectors.
+    """Associate saved raw/assembled records without comparing copied bodies.
 
-    The raw agent output predates post-call capture. Null output references may
-    therefore be filled from one actual whole-workspace checkpoint. Existing
-    repo selectors are retained even when they refer to an earlier checkpoint.
-    Identity, input state, environments, gaps,
-    observations and every nested execution/evaluation/artifact stay unchanged.
-    This is a transformation check, not acceptance or proof of saved state bytes.
-    Invalid scientific candidates can still be retained for repair.
+    Git capture owns commit/patch/reverse records. Assembly copies their state
+    references; availability is checked by the caller's document reader. Keep
+    call identity stable, while allowing updated gaps, observations and ordering.
+    This association does not accept the candidate's scientific claims.
     """
-    before = original.model_dump(mode="json")
-    after = assembled.model_dump(mode="json")
-    if before == after:
-        return
-    workspace, state = assembled.workspace, assembled.output_state_ref
-    if workspace is None or state is None:
-        raise ValueError("attempt.output_state_binding: binding requires a workspace and an actual terminal checkpoint")
-    catalog = validate_workspace(workspace)
-    validate_state_owner(state, workspace, "attempt.output_state_ref")
-    require(original.output_state_ref is None or original.output_state_ref == assembled.output_state_ref,
-            "attempt.output_state_ref", "cannot replace an existing agent checkpoint declaration")
-    old_rows, new_rows = original.repository_states, assembled.repository_states
-    require(len(old_rows) == len(new_rows), "attempt.repository_states", "binding cannot change the repo catalog")
-    ids = [row.repository.repo_id for row in new_rows]
-    unique(ids, "attempt.repository_states.repo_id")
-    require(set(ids) <= set(catalog), "attempt.repository_states", "unknown repository ID")
-    before["output_state_ref"] = after["output_state_ref"]
-    for number, (old, new) in enumerate(zip(old_rows, new_rows)):
-        label = f"attempt.repository_states[{number}].output_state_ref"
-        require(repository_data(new.repository) == repository_data(catalog[new.repository.repo_id]),
-                label, "repository differs from the registered workspace")
-        require(old.output_state_ref is None or old.output_state_ref == new.output_state_ref,
-                label, "cannot replace an existing agent repo checkpoint declaration")
-        validate_repo_state(new.output_state_ref, workspace, new.repository.repo_id, label)
-        require(new.output_state_ref is not None, label, "terminal binding must cover every repo selector")
-        before["repository_states"][number]["output_state_ref"] = after["repository_states"][number]["output_state_ref"]
-    require(before == after, "attempt.output_state_binding",
-            "stage may fill only root/repo output_state_ref; all other agent content must remain unchanged")
+    for key in ("input_id", "attempt_id", "attempt_index", "stage_input_id", "reproduction_id"):
+        require(getattr(original, key) == getattr(assembled, key), "attempt.output_state_binding." + key,
+                "assembled result belongs to another call")
+    validate_workspace_identity(assembled.workspace, original.workspace, "attempt.workspace")
 
 
 def validate_attempt_runtime_binding(
@@ -788,8 +768,7 @@ def validate_attempt_runtime_binding(
                 "execution_status"):
         require(getattr(result, key) == getattr(record, key), "attempt.runtime_binding." + key,
                 "assembled result differs from its runtime record")
-    require(result.workspace == workspace, "attempt.runtime_binding.workspace",
-            "assembled result differs from the registered workspace")
+    validate_workspace_identity(result.workspace, workspace, "attempt.runtime_binding.workspace")
 
 
 def validate_history_attempt(

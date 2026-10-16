@@ -10,7 +10,7 @@ from unittest.mock import patch
 import venv
 
 from workflow_workspace_fixtures import WorkflowFixture, model
-from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope, EnvRepositoryRef
+from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope, EnvRepositoryRef, EnvInspectionIssue
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
@@ -194,6 +194,23 @@ class EnvironmentIdentityTests(unittest.TestCase):
             context_ref=DocumentRef.model_validate(self.f.fixed["context_ref"]),
             env_build_result=run.env_build_result, env_build_ref=run.env_build_ref, read_document=self.read)
         self.assertEqual([row.status for row in handoff.env_build_result.readiness], ["not_ready", "unknown"])
+
+    def test_reworded_scope_and_untouched_inspection_issues_reach_build(self):
+        def inspect(**kwargs):
+            result = self.inspect(**kwargs)
+            result.scope.inspection_scope = "Relevant dependency declarations only"
+            result.scope.sequence_ids.reverse()
+            result.issues = [EnvInspectionIssue(issue_id="pending-dependency", kind="missing_declaration",
+                description="Optional dependency not resolved", impact="Unknown", source_ids=[], requirement_ids=[],
+                required_follow_up="Inspect when needed", evidence=[])]
+            return result
+        stage.agents.inspect_environment.side_effect = inspect
+        run = self.run_workflow("incremental-inspection")
+        self.assertEqual(run.failures, ())
+        self.assertEqual([row.status for row in run.repository_runs], ["completed", "completed"])
+        self.assertEqual(run.inspection_result.inspections[0].result.scope.sequence_ids, ["t", "s"])
+        self.assertEqual(len(run.inspection_result.inspections[0].result.issues), 1)
+        self.assertEqual(run.env_build_result.builds[0].result.issues, [])
 
     def test_unknown_sequence_reference_is_rejected_before_dispatch(self):
         request = self.requests[0]

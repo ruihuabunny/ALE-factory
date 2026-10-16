@@ -459,7 +459,8 @@ def build_repo_env(
 
             material_check = make_manifest_output_check(read_document=reader,
                 workspaces={workspace.workspace_id: workspace}, output_check=check_build)
-            check = make_build_output_check(inspection, environment_id=environment_id, output_check=material_check)
+            check = make_build_output_check(inspection, environment_id=environment_id, read_document=reader,
+                sequence_ids=bindings["scope"]["sequence_ids"], output_check=material_check)
             write_json(logs / "build_input.json", dict(request=request, runtime_context=build_access), record_root=logs)
             candidate = call_agent(agents.build_environment, sandbox=sandbox, access=held_access, write_repo_ids=[scope.repo_id], after_call=after_agent_call, before_call=before_agent_call,
                 agent_role="build_environment",
@@ -756,7 +757,7 @@ def build_workflow_env(
                 **expected, workspace=shared_workspace, input_state_ref=workflow_input, output_state_ref=final_state,
                 builds=builds, readiness=readiness, execution_status=status, execution_log_ref=index_ref,
                 summary=f"Recorded {len(builds)}/{len(catalog)} independent repo environments; no shared dependency installation or scientific reproduction verdict.")
-            check = make_workflow_build_output_check(inspection, inspection_ref=inspection_ref)
+            check = make_workflow_build_output_check(inspection, inspection_ref=inspection_ref, read_document=reader)
             build = make_output_validator(WorkflowEnvBuildResult, {**expected, "input_id": build_input_id,
                 "build_id": build_id, "inspection_ref": inspection_ref}, output_check=check)(build.model_dump_json())
             validate_workflow_environment_documents(build, read_document=reader)

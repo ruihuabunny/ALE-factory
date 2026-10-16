@@ -68,6 +68,11 @@ workspace_id/repo_id，环境目录为 `<repo_path>/.venv`，运行入口使用�
 的实际解释器。workflow build 的根级 input/output 状态则是整体状态。
 较早完成的单 repo 构建检查不自动等同于 workflow 构建结束时仍有效。
 
+报告中的 WorkspaceRef 按非空 workspace_id 解析到已有登记，不比较副本的全文或列表顺序；
+实际执行和写入继续使用 stage 登记的 workspace。环境 inspection/build 的 scope 描述无需
+逐字一致；sequence 引用须存在且非空。build 只报告本轮涉及的 inspection issues，
+未涉及事项继续由 inspection_ref 保留，不要求复制全部处置。
+
 attempt、最终 result、history record 和 resume 的根级 workspace/state 都表示
 整个 workflow。根级 `environment` 和 anchor 兼容投影已移除，环境只放在
 repository_states/repository_resumes 的 repo 行中。这些数组必须显式提供，
@@ -80,7 +85,9 @@ context/workspace 保留，stage 独立采集的观察不因 agent 部分上报�
 repo 行的状态引用须解析到所属 workspace/repo 的已有非空记录，无需等于
 外层 input/output/resume 的整体 checkpoint。整体产生新采集记录时，repo
 可以沿用旧 selector；仅修改 ignored items 时也不要求前后 Git 内容不同。
-stage 只为缺少输出引用的已上报行回填 checkpoint，已有 repo 引用保持原样。
+stage 直接复制已保存的 Git checkpoint 引用到 assembled 根级终态，并补齐缺少的 repo 输出引用；
+已有 repo 引用可继续保留。commit、patch、reverse 信息沿用原记录，组装时不重新展开或
+核验整套 Git inventory。raw/assembled 不做字段副本相等比较，引用只检查存在且非空。
 attempt 的根级及逐 repo 输入引用也可选取已有的较早 checkpoint，无需等于
 当前 resume 的引用。多个恢复/组合来源沿用根级和逐 repo 的 source_state_refs
 列表，读取时逐项检查存在且非空；不要求落在裁剪后的内联 history 中。

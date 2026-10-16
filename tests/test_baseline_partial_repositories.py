@@ -159,7 +159,7 @@ class PartialRepositoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "runtime_binding.attempt_id"):
             validate_attempt_runtime_binding(result, record, workspace=workspace)
 
-    def test_output_binding_only_fills_reported_rows(self):
+    def test_output_binding_allows_additional_stage_observations(self):
         for count in (0, 1):
             with self.subTest(count=count):
                 result = self.f.attempt()
@@ -170,10 +170,9 @@ class PartialRepositoryTests(unittest.TestCase):
                     row["output_state_ref"] = None
                 original = self.attempt_model(result)
                 validate_attempt_output_state_binding(original, assembled)
-                invented = assembled.model_copy(deep=True)
-                invented.repository_states = self.attempt_model(self.f.attempt()).repository_states
-                with self.assertRaisesRegex(ValueError, "cannot change"):
-                    validate_attempt_output_state_binding(original, invented)
+                enriched = assembled.model_copy(deep=True)
+                enriched.repository_states = self.attempt_model(self.f.attempt()).repository_states
+                validate_attempt_output_state_binding(original, enriched)
 
     def test_partial_and_empty_final_result(self):
         for count in (1, 0):

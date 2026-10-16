@@ -167,6 +167,16 @@ class FinaliseTests(unittest.TestCase):
         self.assertEqual(len(outcome.result.repository_states), 3)
         self.assertTrue(all(row.environment is None and row.capture_gaps for row in outcome.result.repository_states))
 
+    def test_reordered_workspace_reference_reaches_final_registration(self) -> None:
+        def agent(**kwargs: Any) -> BaselineReproductionResult:
+            result = self.report(kwargs)
+            result.workspace.repositories.reverse()
+            return result
+        with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent):
+            outcome = fz.finalise_baseline(**self.arguments(calls=1))
+        self.assertEqual(outcome.result_origin, "agent")
+        self.assertIsNotNone(registry.read_registry(outcome.registry_ref, read_document=self.reader)["final_result"])
+
     def test_real_agent_adapter_accepts_frozen_inputs_and_rejects_bad_output(self) -> None:
         def runner(**kwargs: Any) -> Path:
             kwargs["output_validator"]("{}")

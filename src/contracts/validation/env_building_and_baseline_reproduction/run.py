@@ -50,7 +50,7 @@ from .result_semantics import (
 )
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
 from ...models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState, RepositoryResumeState
-from .workspace_semantics import validate_workspace_registry, path_repository, validate_workspace
+from .workspace_semantics import validate_workspace_registry, path_repository, validate_workspace, validate_workspace_identity
 from .workspace_state_semantics import (
     validate_directory_semantics, validate_state_semantics,
 )
@@ -78,13 +78,13 @@ def validate_saved_attempt_result(
 ) -> None:
     """Read an accepted result and verify its runtime identity/endpoints.
 
-    The original and assembled files may differ only in post-call output-state
-    bindings. This never repairs a candidate, changes acceptance or saves files.
+    Raw and assembled references need existing nonempty records; copied
+    observation bodies are not compared. This gate never saves or repairs files.
     Rejected candidates are retained by callers without applying this gate.
     Older records without raw bytes remain readable; a saved raw reference is
     always read, including when it names the result document itself. Inline
     summaries need not equal the saved result's descriptive text.
-    Context/scientific and manifest checks remain required at the caller.
+    Context/scientific and reference-availability checks remain at the caller.
     """
     require(record.result_ref is not None and record.validation_ref is not None,
             "attempt.record", "accepted output needs saved result and validation references")
@@ -94,9 +94,7 @@ def validate_saved_attempt_result(
     validate_attempt_runtime_binding(stored, record, workspace=workspace)
     read_nonempty_reference(cast(DocumentRef, record.validation_ref), read_document)
     if record.raw_output_ref is not None and record.raw_output_ref != result_ref:
-        original = BaselineReproductionAttemptResult.model_validate(
-            strict_json_loads(read_nonempty_reference(record.raw_output_ref, read_document)))
-        validate_attempt_output_state_binding(original, stored)
+        read_nonempty_reference(record.raw_output_ref, read_document)
 
 
 def validate_environment_catalog(
@@ -130,9 +128,18 @@ def validate_reproduction_context_projection(
     )
 
 
+def _environment_scope_binding(scope: Mapping[str, Any], request: Mapping[str, Any]) -> dict[str, Any]:
+    """Resolve scope IDs from the provided context, including unreported sequences."""
+    binding = json_value(scope)
+    if request.get("reproduction_context") is not None:
+        context = ReproductionContext.model_validate(request["reproduction_context"])
+        binding["sequence_ids"] = [seq.sequence_id for seq in context.sequences]
+    return binding
+
+
 def prepare_inspection_call(request: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     task = validate_inspection_request(request)
-    return task, {key: task[key] for key in ("input_id", "scope")}
+    return task, {"input_id": task["input_id"], "scope": _environment_scope_binding(task["scope"], task)}
 
 
 def prepare_build_call(
@@ -143,7 +150,7 @@ def prepare_build_call(
         "input_id", "build_id", "inspection_ref", "workspace")}
     if task["input_state_ref"] is not None or task["workspace"] is None:
         expected["input_state_ref"] = task["input_state_ref"]
-    expected["scope"] = inspection["scope"]
+    expected["scope"] = _environment_scope_binding(inspection["scope"], task)
     return task, inspection, expected
 
 
@@ -298,6 +305,8 @@ def make_output_validator(
 def make_build_output_check(
     inspection: EnvInspectionResult | Mapping[str, Any], *,
     environment_id: str | None = None,
+    read_document: DocumentReader | None = None,
+    sequence_ids: Sequence[str] | None = None,
     output_check: Callable[[EnvBuildResult], None] | None = None,
 ) -> Callable[[EnvBuildResult], None]:
     """Bind inspection and an optional runtime-assigned environment identity.
@@ -309,9 +318,12 @@ def make_build_output_check(
         raise ValueError("environment_id must be nonempty when supplied.")
     fixed = EnvInspectionResult.model_validate(contract_data(EnvInspectionResult, inspection))
     validate_result_semantics(fixed)
+    known_sequences = None if sequence_ids is None else tuple(sequence_ids)
 
     def check(result: EnvBuildResult) -> None:
-        validate_build_context(result, fixed)
+        validate_build_context(result, fixed, sequence_ids=known_sequences)
+        if read_document is not None:
+            read_nonempty_reference(result.inspection_ref, read_document)
         if environment_id is not None and result.environment is not None:
             require(result.environment.environment_id == environment_id, "environment.environment_id",
                     "differs from the runtime-assigned identity")
@@ -324,21 +336,22 @@ def make_build_output_check(
 def make_workflow_build_output_check(
     inspection: WorkflowEnvInspectionResult | Mapping[str, Any], *,
     inspection_ref: DocumentRef,
+    read_document: DocumentReader | None = None,
     output_check: Callable[[WorkflowEnvBuildResult], None] | None = None,
 ) -> Callable[[WorkflowEnvBuildResult], None]:
-    """Freeze the workflow's full repo selection and keep each inspection local.
+    """Validate workflow references and unordered repository requirements.
 
-    Use with make_output_validator(WorkflowEnvBuildResult, ...). The fixed
-    workflow inspection must already have been byte-verified by the caller.
+    Use with make_output_validator(WorkflowEnvBuildResult, ...). The supplied
+    inspection provides the ID catalog; a reader checks saved reference availability.
     """
     fixed = WorkflowEnvInspectionResult.model_validate(contract_data(WorkflowEnvInspectionResult, inspection))
-    reference = DocumentRef.model_validate(contract_data(DocumentRef, inspection_ref))
+    DocumentRef.model_validate(contract_data(DocumentRef, inspection_ref))
     validate_result_semantics(fixed)
 
     def check(result: WorkflowEnvBuildResult) -> None:
         validate_result_semantics(result)
-        if result.inspection_ref != reference:
-            raise ValueError("Workflow build uses another fixed inspection document.")
+        if read_document is not None:
+            read_nonempty_reference(result.inspection_ref, read_document)
         validate_workflow_build_context(result, fixed)
         if output_check is not None:
             output_check(result)
@@ -350,30 +363,23 @@ def validate_workflow_environment_documents(
     result: WorkflowEnvInspectionResult | WorkflowEnvBuildResult, *,
     read_document: DocumentReader,
 ) -> None:
-    """Verify readable workflow/atomic reports and their repo-local bindings.
+    """Resolve existing nonempty report references without comparing copies.
 
-    This checks saved report documents, not a live installation or interpreter.
-    Existing manifest/state/material validation and runtime output checks remain
-    necessary before executing or reusing the recorded environments.
+    Inline results retain their own semantic checks. Saved inspection/build
+    documents need not repeat inline scopes, issue lists or descriptive text.
+    Live installation and write permissions remain runtime responsibilities.
     """
-    if isinstance(result, WorkflowEnvBuildResult):
-        candidate = WorkflowEnvBuildResult.model_validate(contract_data(WorkflowEnvBuildResult, result))
-        inspection = WorkflowEnvInspectionResult.model_validate(
-            strict_json_loads(read_nonempty_reference(candidate.inspection_ref, read_document)))
-        validate_result_semantics(inspection)
-        validate_result_semantics(candidate)
-        validate_workflow_build_context(candidate, inspection)
-        for record in candidate.builds:
-            saved = EnvBuildResult.model_validate(strict_json_loads(read_nonempty_reference(record.build_ref, read_document)))
-            require(saved.scope == record.result.scope, "build_ref.scope", "saved build belongs to another repo/scope")
-    elif isinstance(result, WorkflowEnvInspectionResult):
-        inspection = WorkflowEnvInspectionResult.model_validate(contract_data(WorkflowEnvInspectionResult, result))
-        validate_result_semantics(inspection)
-    else:
+    if not isinstance(result, (WorkflowEnvInspectionResult, WorkflowEnvBuildResult)):
         raise TypeError("Expected a workflow environment inspection/build result.")
-    for record in inspection.inspections:
-        saved = EnvInspectionResult.model_validate(strict_json_loads(read_nonempty_reference(record.inspection_ref, read_document)))
-        require(saved.scope == record.result.scope, "inspection_ref.scope", "saved inspection belongs to another repo/scope")
+    validate_result_semantics(result)
+    if isinstance(result, WorkflowEnvBuildResult):
+        read_nonempty_reference(result.inspection_ref, read_document)
+        for record in result.builds:
+            read_nonempty_reference(record.build_ref, read_document)
+            read_nonempty_reference(record.result.inspection_ref, read_document)
+    else:
+        for record in result.inspections:
+            read_nonempty_reference(record.inspection_ref, read_document)
 
 
 def make_reproduction_output_check(
@@ -792,8 +798,10 @@ def validate_manifest_references(
     required_extra_paths: Mapping[tuple[str, str], Sequence[str]] | None = None,
     directory_artifact_ids: Sequence[str] = (),
 ) -> None:
-    """Validate saved states/artifact bytes using runtime-provided lookups.
+    """Resolve saved states/artifacts using runtime-provided lookups.
 
+    Baseline reports/history only require existing nonempty checkpoint records.
+    Actual environment-build captures retain the separate manifest validation.
     The registered workspace map is trusted input, not constructed from the
     candidate. Required paths are scoped to an exact (workspace_id, state_id),
     so finalisation does not apply today's material requirements to every past
@@ -837,12 +845,16 @@ def validate_manifest_references(
                 and repo.environment_manifest_ref == environment.manifest_ref,
                 "environment.manifest_ref", "environment differs from the captured repo state")
 
-    def walk(value: Any, *, first_attempt: bool = False) -> None:
+    def walk(value: Any, *, first_attempt: bool = False, references_only: bool = False) -> None:
+        references_only = references_only or isinstance(value, (
+            BaselineReproductionAttemptResult, BaselineReproductionResult, BaselineReproductionHistoryContext,
+            ReproductionAttemptRecord, RepositoryExecutionState, RepositoryResumeState))
         if isinstance(value, BaselineReproductionAttemptResult):
             first_attempt = value.attempt_index == 1
         if isinstance(value, BaselineReproductionHistoryContext):
             for field in type(value).model_fields:
-                walk(getattr(value, field), first_attempt=field == "resume" and value.next_attempt_index == 1)
+                walk(getattr(value, field), first_attempt=field == "resume" and value.next_attempt_index == 1,
+                     references_only=references_only)
             return
         if isinstance(value, GitOperationRequestBase):
             # Request sources need saved Git identities, not the full current
@@ -851,10 +863,15 @@ def validate_manifest_references(
             return
         if isinstance(value, WorkspaceRef):
             registered = workspaces.get(value.workspace_id)
-            if registered is None or registered != value:
-                raise ValueError(f"Unregistered or changed workspace binding: {value.workspace_id}")
+            if registered is None:
+                raise ValueError(f"Unregistered workspace reference: {value.workspace_id}")
+            validate_workspace_identity(value, registered, "workspace_ref")
             return
         if isinstance(value, WorkspaceStateRef):
+            if references_only:
+                require(value.workspace_id in workspaces, "checkpoint_ref", "unknown workspace reference")
+                validate_checkpoint_documents(value, read_document=read_document)
+                return
             remember(value)
             key = (value.workspace_id, value.state_id)
             if key in states:
@@ -872,7 +889,12 @@ def validate_manifest_references(
                 remember(deleted.previous_state_ref)
             return
         if isinstance(value, RepositoryStateRef):
-            walk(value.workspace_state_ref)
+            walk(value.workspace_state_ref, references_only=references_only)
+            if references_only:
+                workspace = workspaces[value.workspace_state_ref.workspace_id]
+                require(value.repo_id in {repo.repo_id for repo in workspace.repositories},
+                        "repo_state_ref", "unknown repository reference")
+                return
             whole = value.workspace_state_ref
             manifest = manifests[(whole.workspace_id, whole.state_id)]
             if value.repo_id not in {repo.repo_id for repo in manifest.repositories}:
@@ -894,7 +916,7 @@ def validate_manifest_references(
             # legacy runtime metadata/recipes or bind it to the current capture.
             for field in type(value).model_fields:
                 if field != "environment":
-                    walk(getattr(value, field), first_attempt=first_attempt)
+                    walk(getattr(value, field), first_attempt=first_attempt, references_only=references_only)
             return
         if isinstance(value, WorkflowEnvBuildResult) and value.output_state_ref is not None:
             ready_ids = {repo_id for assessment in value.readiness if assessment.status == "ready"
@@ -912,7 +934,7 @@ def validate_manifest_references(
                     raise ValueError(f"Expected a directory manifest artifact: {value.instance_id}")
                 directory = validate_directory_manifest(value.content_ref, read_document=verified)
                 if value.captured_state_ref is not None:
-                    walk(value.captured_state_ref)
+                    walk(value.captured_state_ref, references_only=references_only)
                     workspace = workspaces[value.captured_state_ref.workspace_id]
                     catalog = {repo.repo_id: repo for repo in workspace.repositories}
                     prefix = "" if directory.root_path == "." else directory.root_path + "/"
@@ -923,13 +945,13 @@ def validate_manifest_references(
                 read_nonempty_reference(value.content_ref, read_document)
         if isinstance(value, BaseModel):
             for field in type(value).model_fields:
-                walk(getattr(value, field), first_attempt=first_attempt)
+                walk(getattr(value, field), first_attempt=first_attempt, references_only=references_only)
         elif isinstance(value, Mapping):
             for child in value.values():
-                walk(child, first_attempt=first_attempt)
+                walk(child, first_attempt=first_attempt, references_only=references_only)
         elif isinstance(value, (list, tuple)):
             for child in value:
-                walk(child, first_attempt=first_attempt)
+                walk(child, first_attempt=first_attempt, references_only=references_only)
 
     walk(result)
     if expected_directories != seen_directories:

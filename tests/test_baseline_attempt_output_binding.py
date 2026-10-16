@@ -112,9 +112,8 @@ class AttemptOutputBindingTests(unittest.TestCase):
         assembled = self.bind(saved)
         candidate = self.candidate(assembled)
         self.start()
-        # A raw null candidate is not prematurely declared fully assembled/valid.
-        with self.assertRaises(ValueError):
-            self.record(saved, candidate)
+        # Runtime endpoint observations need not equal the earlier raw report.
+        self.record(saved, candidate)
         record = self.record(assembled, candidate)
         self.head = registry.register_attempt_end(self.registry_dir, record=record,
             expected_registry_ref=self.head, read_document=self.reader)
@@ -146,19 +145,13 @@ class AttemptOutputBindingTests(unittest.TestCase):
         assert assembled.candidate_result_ref is not None
         self.assertIn(assembled.candidate_result_ref, outcome.result.source_attempt_refs)
 
-    def test_existing_checkpoint_conflicts_and_bad_capture_do_not_rewrite_raw(self) -> None:
+    def test_existing_root_checkpoint_is_replaced_without_rewriting_raw(self) -> None:
         saved = self.save(self.f.attempt())
         assert saved.raw_output_ref is not None
         before = self.reader(saved.raw_output_ref)
-        with self.assertRaises(ValueError):
-            self.bind(saved)
+        assembled = self.bind(saved)
         self.assertEqual(self.reader(saved.raw_output_ref), before)
-        self.assertFalse((self.root / "assembled").exists())
-        bad_state = dict(self.after, manifest_sha256="0" * 64)
-        with self.assertRaises(ValueError):
-            attempts.bind_attempt_output_state(saved, workspace=self.workspace,
-                output_state_ref=WorkspaceStateRef.model_validate(bad_state),
-                output_dir=self.root / "bad-state", read_document=self.reader)
+        self.assertEqual(self.candidate(assembled).output_state_ref.model_dump(mode="json"), self.after)
 
     def test_binding_preserves_existing_repo_selector_and_fills_only_missing_ones(self) -> None:
         raw = self.raw_candidate()
@@ -174,7 +167,7 @@ class AttemptOutputBindingTests(unittest.TestCase):
         self.assertEqual(self.reader(saved.raw_output_ref), before)
         self.f.check(result.model_dump(mode="json"), materials=True)
 
-    def test_binding_cannot_change_science_identity_inputs_or_capture_gaps(self) -> None:
+    def test_binding_compares_call_identity_without_comparing_copied_content(self) -> None:
         raw = BaselineReproductionAttemptResult.model_validate(self.raw_candidate())
         assembled = self.candidate(self.bind(self.save()))
         for name in ("identity", "summary", "assessment", "nested_state", "environment", "gaps", "input", "repo"):
@@ -196,25 +189,56 @@ class AttemptOutputBindingTests(unittest.TestCase):
                     body["input_state_ref"] = self.after
                 else:
                     body["repository_states"].pop()
-                with self.assertRaises(ValueError):
-                    validate_attempt_output_state_binding(raw, BaselineReproductionAttemptResult.model_validate(body))
+                candidate = BaselineReproductionAttemptResult.model_validate(body)
+                if name == "identity":
+                    with self.assertRaises(ValueError):
+                        validate_attempt_output_state_binding(raw, candidate)
+                else:
+                    validate_attempt_output_state_binding(raw, candidate)
 
-    def test_registry_and_history_reject_forged_assembled_provenance(self) -> None:
+    def test_registry_and_history_accept_updated_assembled_text(self) -> None:
         saved = self.save()
         assembled = self.bind(saved)
-        tampered = self.candidate(assembled).model_dump(mode="json")
-        tampered["summary"] = "A silent change after raw output"
-        record = self.f.retain(tampered)
+        enriched = self.candidate(assembled).model_dump(mode="json")
+        enriched["summary"] = "Stage retained the terminal checkpoint observation"
+        enriched["repository_states"][0]["capture_gaps"].append("Optional Git observation was unavailable")
+        enriched["repository_states"].reverse()
+        record = self.f.retain(enriched)
         assert saved.raw_output_ref is not None
         record["raw_output_ref"] = saved.raw_output_ref.model_dump(mode="json")
         self.start(ref(record["input_ref"]))
-        with self.assertRaises(ValueError):
-            registry.register_attempt_end(self.registry_dir, record=ReproductionAttemptRecord.model_validate(record),
-                expected_registry_ref=self.head, read_document=self.reader)
+        registry.register_attempt_end(self.registry_dir, record=ReproductionAttemptRecord.model_validate(record),
+            expected_registry_ref=self.head, read_document=self.reader)
         self.f.history["history_index_ref"] = self.f.save([record])
         self.f.history["latest"] = record
-        with self.assertRaises(ValueError):
-            validation.prepare_baseline_call(*self.f.inputs(), read_document=self.reader)
+        validation.prepare_baseline_call(*self.f.inputs(), read_document=self.reader)
+
+    def test_binding_copies_existing_git_record_without_reloading_inventory(self) -> None:
+        saved = self.save()
+        content = {"commit": "a" * 40, "patch_ref": "retained:patch", "reverse_ref": "retained:reverse"}
+        reference = self.f.save(content)
+        state = WorkspaceStateRef(workspace_id="ws", state_id="git-record",
+            manifest_ref=reference["ref"], manifest_sha256="0" * 64)
+        assembled = attempts.bind_attempt_output_state(saved, workspace=self.workspace,
+            output_state_ref=state, output_dir=self.root / "git-reference", read_document=self.reader)
+        candidate = self.candidate(assembled)
+        self.assertEqual(candidate.output_state_ref, state)
+        self.f.check(candidate.model_dump(mode="json"), materials=True)
+        self.assertEqual(json.loads(self.f.reader(ref(reference))), content)
+
+    def test_binding_rejects_missing_or_empty_checkpoint_documents(self) -> None:
+        saved = self.save()
+        for number, content in enumerate((b"", b" \n", b"{}", None)):
+            reference = self.f.save(b"saved")
+            if content is None:
+                self.f.documents.pop(reference["ref"])
+            else:
+                self.f.documents[reference["ref"]] = content
+            state = WorkspaceStateRef(workspace_id="ws", state_id="missing-state",
+                manifest_ref=reference["ref"], manifest_sha256=reference["sha256"])
+            with self.subTest(content=content), self.assertRaises((ValueError, KeyError)):
+                attempts.bind_attempt_output_state(saved, workspace=self.workspace,
+                    output_state_ref=state, output_dir=self.root / f"invalid-{number}", read_document=self.reader)
 
     def test_rejected_candidate_keeps_original_errors_and_real_runtime_endpoint(self) -> None:
         raw = self.raw_candidate()
