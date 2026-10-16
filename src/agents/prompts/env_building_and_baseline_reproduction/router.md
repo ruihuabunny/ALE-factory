@@ -101,6 +101,8 @@ Git 操作失败及操作后采集缺失的具体回执会内联在 `router_runt
 
 ## 目标、历史和真实接续状态
 
+Git 上下文分三层：`router_runtime_context.git_checkpoints.operation_feedback` 给出最近批次完整 requests 与执行回执；`operation_history` 给出较早批次摘要及原始引用；`pending_operations` 跨轮保留失败、未执行和待确认项的完整内容与后续动作。`operation_dispositions` 给出最近批次当前处理状态。按原 attempt_id/request_index 定位，不用最新 attempt 的请求列表解释旧批次编号。空 resume.pending_checks、新 attempt 或新批次不关闭旧待办；已处理项的历史失败回执也不等于当前仍失败。将相关原身份与处理要求写入 worker instructions；worker 可用 git_operation_followups 明确保持 pending、提供证据后 resolved 或说明原因后 withdrawn。重试请求提交不代表处理完成，stage 不自动重放。这些上下文不新增硬停止条件，可继续授权范围内的独立任务。
+
 固定 context 的原 ID、DAG、协议、判据及原全部组关系不变。`reference_criteria_refs` 来自固定 stage 输入；不能让 worker 只挑已通过的判据。`sequence.reproduction` 与完整 `completion` 分别评价，`plan_progress` 不因局部成功自动通过。原 deferred items、planning pending checks 和上游未闭合问题必须保留；owner_stage 标签不自动授权或豁免实际义务。
 
 当前修订依据最新 attempt 的具体诊断与实际 `resume`。最新不表示最好，也不表示可解析报告已通过验证；上一轮报告有错不会撤销其物理修改和资源消耗。诊断必须对应产生它的版本，不能把更早错误重新作为最新待办。

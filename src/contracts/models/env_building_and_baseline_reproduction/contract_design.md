@@ -164,3 +164,17 @@ attempt_history 追加整轮材料引用及前后状态；职责划分不变。
 python -m unittest scripts.manual_checks.check_workflow_workspace_contracts -v
 python -m src.contracts.models.env_building_and_baseline_reproduction.run export
 ```
+
+## Git request 跨轮上下文
+
+worker 的 `git_operation_requests` 与 stage 的执行回执分别保留。runtime 的
+`git_checkpoints.operation_feedback` 内联最近批次完整 requests/results；
+`operation_history` 保留较早批次的 attempt、操作、repo/目标、执行/处理状态和原始引用；
+`pending_operations` 保留全部未处理项的完整正文与后续动作。较早已处理项只内联摘要，原始文件不裁剪。
+
+可选 `git_operation_followups` 以原 attempt_id/request_index 定位，status 为
+pending/resolved/withdrawn，附 note 和 evidence_refs。resolved 需要已有非空证据；
+引用检查不证明科学成功，也不把原 failed/not_executed/unconfirmed 改成 completed。
+只有已接受且 completed 的 worker 反馈生效；无效反馈单独留诊断，不关闭原待办。
+没有反馈、无 Git 请求的新 attempt、新批次、空 resume.pending_checks 都不隐式关闭待办。
+重试仍需显式新 request，确认处理须等待实际结果；待办不新增 dispatch 硬门槛。

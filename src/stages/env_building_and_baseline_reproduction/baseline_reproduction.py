@@ -91,6 +91,7 @@ from src.sandbox.runner import SandboxCleanupError
 from .sandbox_execution import WorkflowSandbox, call_agent
 from .git_checkpoints import GitCheckpointStore
 from .git_capture import collect_git_state
+from .git_operation_history import git_operation_history_context, prepare_git_operation_followups
 from src.contracts.models.env_building_and_baseline_reproduction.git_capture import GitCaptureRequest
 from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
 from .agent_boundary import AgentCallOutcome, AgentBoundaryCaptureError
@@ -235,6 +236,8 @@ class _BaselineRun:
         self.status: BaselineExecutionStatus = "blocked"
         self.last_router_error: DocumentRef | None = None
         self.git_operation_results_ref: DocumentRef | None = None
+        self.git_operation_batch_refs: list[DocumentRef] = []
+        self.git_operation_followup_refs: list[DocumentRef] = []
         self.finalisation: BaselineFinalisationRun | None = None
 
     def read(self, reference: DocumentRef) -> bytes:
@@ -274,6 +277,19 @@ class _BaselineRun:
 
     def archive(self, value: Any) -> None:
         """Preserve workspace bytes before another worker can replace them."""
+        if isinstance(value, BaselineReproductionAttemptResult):
+            data = value.model_dump(mode="json")
+            data.pop("git_operation_followups", None)
+            self.archive(data)
+            for followup in value.git_operation_followups:
+                for reference in followup.evidence_refs:
+                    try:
+                        self.archive(reference)
+                    except (ValueError, OSError, KeyError, TypeError):
+                        # The disposition check retains the pending item and
+                        # reports unavailable evidence after saving this attempt.
+                        pass
+            return
         if isinstance(value, BaseModel):
             value = value.model_dump(mode="json")
         if isinstance(value, dict):
@@ -674,7 +690,8 @@ class _BaselineRun:
             # Router cannot open receipts itself. Inline the actual outcome for
             # both router and workers, while retaining the authoritative log.
             extra["git_checkpoints"]["operation_feedback"] = dict(
-                attempt_id=batch["attempt_id"], results=batch["results"],
+                attempt_id=batch["attempt_id"], requests=batch["requests"], results=batch["results"],
+                batch_ref=json_value(self.git_operation_results_ref), attempt_result_ref=batch["attempt_result_ref"],
                 result_refs=batch["result_refs"], error=batch["error"],
                 unexecuted_request_indices=batch["unexecuted_request_indices"],
                 unconfirmed_request_index=batch["unconfirmed_request_index"],
@@ -685,6 +702,8 @@ class _BaselineRun:
                 pending_checks=list(resume.pending_checks),
                 repository_pending_checks={row.repository.repo_id: list(row.pending_checks)
                     for row in resume.repository_resumes})
+        extra["git_checkpoints"].update(git_operation_history_context(
+            self.git_operation_batch_refs, self.git_operation_followup_refs, read_document=self.read))
         extra["material_copies"] = [dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored)
                                    for (ref, digest), stored in sorted(self.copies.items())]
         extra["stage_recording_boundary"] = (
@@ -1010,8 +1029,28 @@ class _BaselineRun:
                 environment=row.environment, source_state_refs=[] if row.output_state_ref is None else [row.output_state_ref],
                 preparation_log_ref=None, pending_checks=row.capture_gaps) for row in rows])
         self.update_progress(decision, candidate if accepted else None)
+        if accepted and call.status == "completed" and candidate is not None and candidate.git_operation_followups:
+            assert record.result_ref is not None
+            followup = prepare_git_operation_followups(candidate.git_operation_followups,
+                attempt_id=record.attempt_id, attempt_result_ref=record.result_ref,
+                batch_refs=self.git_operation_batch_refs, read_document=self.read)
+            self.git_operation_followup_refs.append(self.event("git-operation-followups", followup))
         if accepted and capture_ok and call.status == "completed" and candidate is not None and candidate.git_operation_requests:
             self.execute_git_requests(candidate, write_repo_ids=selected)
+        elif candidate is not None and candidate.git_operation_requests:
+            # Parseable requests may be retained even when the attempt cannot
+            # dispatch them. Keep that distinction visible after latest_result
+            # advances; never treat them as authorised retries.
+            log = self.event("git-operation-batch", dict(attempt_id=record.attempt_id,
+                attempt_result_ref=record.result_ref, input_state_ref=state, output_state_ref=state,
+                requests=candidate.git_operation_requests, results=[], result_refs=[],
+                unexecuted_request_indices=list(range(len(candidate.git_operation_requests))),
+                unconfirmed_request_index=None, git_state_confirmed=capture_ok, capture_ref=None,
+                error=dict(type="GitRequestsNotDispatched", message=(
+                    f"Requests not executed: accepted={accepted}, capture_ok={capture_ok}, call_status={call.status}. "
+                    "Inspect the attempt diagnostics; correct and explicitly resubmit or withdraw the original intent."))))
+            self.git_operation_results_ref = log
+            self.git_operation_batch_refs.append(log)
         if not capture_ok and call_dir not in self.recoverable_capture_calls:
             self.status, self.stop_reason = "blocked", "Actual workspace state requires reconciliation; no further worker is dispatched."
         elif call.status == "cancelled":
@@ -1125,6 +1164,7 @@ class _BaselineRun:
             capture_ref=None if capture_run is None else capture_run.result_ref,
             error=None if fatal is None else _diagnostic(fatal)))
         self.git_operation_results_ref = log
+        self.git_operation_batch_refs.append(log)
         sources: dict[tuple[str, str], WorkspaceStateRef] = {}
         if prior.state_ref is not None:
             sources[(prior.state_ref.workspace_id, prior.state_ref.state_id)] = prior.state_ref
@@ -1492,6 +1532,8 @@ def run_baseline_reproduction(
             record_ref = run.save("run.json", dict(status=run.status, stop_reason=run.stop_reason,
                 stage_input_ref=run.fixed_ref, registry_ref=run.head, result_ref=result_ref,
                 materials_ref=materials_ref, finalisation_ref=None if final is None else final.record_ref,
+                git_operation_batch_refs=run.git_operation_batch_refs,
+                git_operation_followup_refs=run.git_operation_followup_refs,
                 events=run.events, elapsed_s=time.monotonic() - run.started, finished_at=_now()))
         finally:
             if run.sandbox is not None:

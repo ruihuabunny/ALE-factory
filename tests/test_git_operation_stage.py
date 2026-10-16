@@ -295,7 +295,124 @@ class GitOperationStageTests(TestCase):
         self.run.loop()
         self.assertEqual(self.operations, [])
         self.assertEqual(self.run.records[0].contract_status, "needs_revision")
-        self.assertIsNone(self.run.git_operation_results_ref)
+        batch = json.loads(self.run.read(self.run.git_operation_results_ref))
+        self.assertEqual(batch["results"], [])
+        self.assertEqual(batch["unexecuted_request_indices"], [0])
+        self.assertEqual(batch["error"]["type"], "GitRequestsNotDispatched")
+        pending = self.worker_calls[1]["runtime_context"]["git_checkpoints"]["pending_operations"]
+        self.assertEqual(pending[0]["execution_status"], "not_executed")
+
+    def test_full_requests_survive_unrelated_attempt_and_empty_resume_checks(self):
+        self.operation_fails, self.request_count = True, 2
+        self.run.options = fixture.options(attempt_limit=3, no_progress_limit=None, repeated_attempt_limit=None)
+        self.run.loop()
+        for call in (self.case.seen[2], self.worker_calls[2]):
+            history = call["history_context"]
+            git = call["runtime_context"]["git_checkpoints"]
+            self.assertEqual(history.latest_result.git_operation_requests, [])
+            self.assertEqual(history.resume.pending_checks, [])
+            self.assertEqual(len(git["operation_feedback"]["requests"]), 2)
+            self.assertEqual([row["request_index"] for row in git["pending_operations"]], [0, 1])
+            self.assertEqual(git["pending_operations"][1]["request"], git["operation_feedback"]["requests"][1])
+            self.assertTrue(git["pending_operations"][1]["next_action"])
+        self.assertEqual(len(self.operations), 1)  # Context retention never retries Git.
+
+    def test_new_batch_keeps_old_pending_until_evidenced_resolution_or_withdrawal(self):
+        self.operation_fails, self.request_count = True, 2
+        self.run.options = fixture.options(attempt_limit=4, no_progress_limit=None, repeated_attempt_limit=None)
+        original_worker = self.worker
+
+        def worker(**kw):
+            if not self.run.records:
+                return original_worker(**kw)
+            self.worker_calls.append(kw)
+            value = self.case.candidate(kw)
+            if len(self.run.records) == 1:
+                state = self.case.f.selector(self.case.f.repos[0], self.request_state)
+                value["git_operation_requests"] = [dict(operation="reset", before_state_ref=state, target_state_ref=state)]
+            elif len(self.run.records) == 2:
+                git = kw["runtime_context"]["git_checkpoints"]
+                self.assertEqual(len(git["pending_operations"]), 2)  # A successful retry is not an implicit close.
+                origin = self.run.records[0].attempt_id
+                value["git_operation_followups"] = [
+                    dict(attempt_id=origin, request_index=0, status="resolved", note="Retry receipt confirmed.",
+                         evidence_refs=[git["operation_feedback"]["result_refs"][0]]),
+                    dict(attempt_id=origin, request_index=1, status="withdrawn", note="Duplicate restore no longer needed.")]
+            self.case.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+
+        original_execute = self.run.checkpoints.execute_request
+
+        def execute(*args, **kw):
+            if len(self.run.records) == 1:
+                return original_execute(*args, **kw)
+            return GitOperationResult(request_index=kw["request_index"], request=args[1], status="completed")
+
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=worker), \
+                patch.object(self.run.checkpoints, "execute_request", side_effect=execute):
+            self.run.loop()
+        third = self.case.seen[2]["runtime_context"]["git_checkpoints"]
+        fourth = self.case.seen[3]["runtime_context"]["git_checkpoints"]
+        self.assertEqual(len(third["operation_history"]), 1)
+        self.assertEqual(third["operation_feedback"]["attempt_id"], self.run.records[1].attempt_id)
+        self.assertEqual(len(third["pending_operations"]), 2)
+        self.assertEqual(fourth["pending_operations"], [])
+        summary = fourth["operation_history"][0]["operations"]
+        self.assertEqual([row["execution_status"] for row in summary], ["failed", "not_executed"])
+        self.assertEqual([row["handling_status"] for row in summary], ["resolved", "withdrawn"])
+        self.assertNotIn("request", summary[0])
+        self.assertNotIn("result", summary[0])
+        self.assertTrue(fourth["operation_history"][0]["batch_ref"])
+        self.assertTrue(summary[0]["disposition"]["source_ref"])
+
+    def test_bad_followup_evidence_keeps_pending_without_rejecting_worker(self):
+        self.operation_fails = True
+        self.run.options = fixture.options(attempt_limit=3, no_progress_limit=None, repeated_attempt_limit=None)
+        original = self.worker
+
+        def worker(**kw):
+            if not self.run.records:
+                return original(**kw)
+            self.worker_calls.append(kw)
+            value = self.case.candidate(kw)
+            if len(self.run.records) == 1:
+                value["git_operation_followups"] = [dict(attempt_id=self.run.records[0].attempt_id,
+                    request_index=0, status="resolved", note="Unsupported closure.",
+                    evidence_refs=[dict(ref=str(self.case.f.workspace / "repos/a/missing-evidence.json"), sha256="0" * 64)])]
+            self.case.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=worker):
+            self.run.loop()
+        self.assertEqual(len(self.run.records), 3)
+        self.assertEqual(self.run.records[1].contract_status, "valid")
+        git = self.case.seen[2]["runtime_context"]["git_checkpoints"]
+        self.assertEqual(len(git["pending_operations"]), 1)
+        self.assertTrue(git["followup_feedback"]["errors"])
+
+    def test_rejected_worker_does_not_close_pending_request(self):
+        self.operation_fails = True
+        self.run.options = fixture.options(attempt_limit=3, no_progress_limit=None, repeated_attempt_limit=None)
+        original = self.worker
+
+        def worker(**kw):
+            if not self.run.records:
+                return original(**kw)
+            self.worker_calls.append(kw)
+            value = self.case.candidate(kw)
+            if len(self.run.records) == 1:
+                value["sequences"][0]["selected_execution_ids"] = ["nonexistent"]
+                value["git_operation_followups"] = [dict(attempt_id=self.run.records[0].attempt_id,
+                    request_index=0, status="withdrawn", note="Must not apply a rejected result.")]
+            self.case.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=worker):
+            self.run.loop()
+        self.assertEqual(self.run.records[1].contract_status, "needs_revision")
+        git = self.case.seen[2]["runtime_context"]["git_checkpoints"]
+        self.assertEqual(len(git["pending_operations"]), 1)
+        self.assertIsNone(git["followup_feedback"])
 
     def test_changed_git_content_clears_preparation_target_completion(self):
         # Stage must not stop on a pass claim made before a reset changed files.

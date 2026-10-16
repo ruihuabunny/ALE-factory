@@ -80,7 +80,20 @@ class GitOperationResult(ContractModel):
     error: NonEmptyStr | None = None
 
 
+class GitOperationFollowup(ContractModel):
+    """Worker disposition of a previous request; never rewrites its receipt."""
+
+    attempt_id: NonEmptyStr = Field(description="原 Git request 所属的历史 attempt_id，取自 pending_operations 或 operation_history。")
+    request_index: int = Field(ge=0, description="原 attempt.git_operation_requests 中从 0 开始的位置。")
+    status: Literal["pending", "resolved", "withdrawn"] = Field(
+        description="pending：保留待办并说明下一步；resolved：已按实际证据处理；withdrawn：说明为何撤回原意图。均不改写原 Git 执行状态，不触发自动重试。",
+    )
+    note: NonEmptyStr = Field(description="具体处理依据或后续动作。重新提交 request 本身不代表旧问题已解决，须等待实际回执再确认。")
+    evidence_refs: list[DocumentRef] = Field(default_factory=list,
+        description="处理依据的已有非空记录；resolved 至少引用一项实际回执、检查或修复记录。withdrawn/pending 可为空。")
+
+
 __all__ = [
     "GitOperationRequestBase", "GitHistoricalOperationRequest", "GitCommitRequest", "GitResetRequest", "GitMergeRequest",
-    "GitOperationRequest", "GitOperationRequestDocument", "GitOperationResult",
+    "GitOperationRequest", "GitOperationRequestDocument", "GitOperationResult", "GitOperationFollowup",
 ]

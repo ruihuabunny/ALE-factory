@@ -51,6 +51,8 @@ class GitOperationAgentTests(unittest.TestCase):
         feedback = dict(git_state_confirmed=True, current_resume_state_ref=None,
                         error={"message": "capture unavailable"}, unexecuted_request_indices=[1])
         runtime["git_checkpoints"] = {"operation_results_ref": receipt, "operation_feedback": feedback}
+        runtime["git_checkpoints"].update(operation_history=[dict(attempt_id="older", operations=[])],
+            pending_operations=[dict(attempt_id="older", request_index=1, next_action="Inspect the original request.")])
         self.f.history["resume"]["preparation_log_ref"] = receipt
         for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
             with self.subTest(action=action):
@@ -60,6 +62,8 @@ class GitOperationAgentTests(unittest.TestCase):
                 self.assertEqual(protocol["operation_results_ref"], receipt)
                 self.assertEqual(protocol["preparation_log_ref"], receipt)
                 self.assertEqual(section(call["prompt"], "runtime_context")["git_checkpoints"]["operation_feedback"], feedback)
+                self.assertEqual(section(call["prompt"], "runtime_context")["git_checkpoints"], runtime["git_checkpoints"])
+                self.assertEqual(protocol["followup_field"], "git_operation_followups")
                 self.assertIn("不要求 worker 启动前补造 checkpoint", call["prompt"])
                 self.assertIn("不要盲目重发已成功的请求", call["prompt"])
                 self.assertEqual(set(protocol["operations"]), {"commit", "reset", "merge"})
@@ -86,6 +90,7 @@ class GitOperationAgentTests(unittest.TestCase):
                 self.assertIn("不因 router 的只读决策重试采集", call["prompt"])
                 self.assertIn("下一 router 或 finalise 读取更新后的 resume", protocol["result_rule"])
                 self.assertEqual(result.git_operation_requests, [])
+                self.assertEqual(result.git_operation_followups, [])
 
     def test_router_receives_capture_failure_inline_and_can_dispatch_repair(self):
         resume = self.f.history["resume"]
@@ -105,6 +110,8 @@ class GitOperationAgentTests(unittest.TestCase):
         feedback = dict(git_state_confirmed=True, current_resume_state_ref=None,
                         error={"message": "capture unavailable"}, pending_checks=resume["pending_checks"])
         runtime["git_checkpoints"] = {"operation_feedback": feedback}
+        runtime["git_checkpoints"]["operation_history"] = [dict(attempt_id="older", operations=[])]
+        runtime["git_checkpoints"]["pending_operations"] = [dict(attempt_id="older", request_index=1)]
         calls = []
 
         def run(**call):
@@ -123,6 +130,8 @@ class GitOperationAgentTests(unittest.TestCase):
         self.assertEqual(result.action, "repair_sequence")
         self.assertEqual(calls[0]["sandbox"], "read-only")
         self.assertEqual(section(calls[0]["prompt"], "router_runtime_context")["git_checkpoints"]["operation_feedback"], feedback)
+        self.assertEqual(section(calls[0]["prompt"], "router_runtime_context")["git_checkpoints"], runtime["git_checkpoints"])
+        self.assertIn("原 attempt_id/request_index", calls[0]["prompt"])
         self.assertIn("不单独构成 stop/finalise 的理由", calls[0]["prompt"])
         self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", calls[0]["prompt"])
         self.assertIn("在可写 worker 收尾时重新采集", calls[0]["prompt"])

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ...models.env_building_and_baseline_reproduction.git_operations import (
-    GitHistoricalOperationRequest, GitMergeRequest, GitOperationRequestBase, GitResetRequest,
+    GitHistoricalOperationRequest, GitMergeRequest, GitOperationFollowup, GitOperationRequestBase, GitResetRequest,
 )
 from ...models.reproducibility_analysis.common import DocumentRef
 from ...models.workspace import RepositoryStateRef
@@ -84,4 +84,23 @@ def validate_git_operation_request(
             resolve_git_state(source, read_document=read_document)
 
 
-__all__ = ["ResolvedGitState", "resolve_git_state", "validate_git_operation_request"]
+def validate_git_operation_followup(
+    followup: GitOperationFollowup, *, known_requests: set[tuple[str, int]],
+    read_document: DocumentReader,
+) -> None:
+    """Check only the original request identity and nonempty evidence.
+
+    This does not certify scientific success or change the Git receipt. Stage
+    reports an unusable followup and retains the pending request independently
+    of the worker's other results.
+    """
+    if (followup.attempt_id, followup.request_index) not in known_requests:
+        raise ValueError("Git followup must identify an existing historical request.")
+    if followup.status == "resolved" and not followup.evidence_refs:
+        raise ValueError("A resolved Git followup needs a nonempty evidence reference.")
+    for reference in followup.evidence_refs:
+        read_nonempty_reference(reference, read_document)
+
+
+__all__ = ["ResolvedGitState", "resolve_git_state", "validate_git_operation_request",
+           "validate_git_operation_followup"]

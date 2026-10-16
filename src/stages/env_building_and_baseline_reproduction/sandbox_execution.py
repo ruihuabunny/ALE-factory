@@ -21,6 +21,7 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 from src.config.sandbox_options import BaselineSandboxOptions
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef
 from src.sandbox.builder import probe_python_environment
@@ -301,7 +302,21 @@ class WorkflowSandbox:
                 return [preserve(item) for item in value]
             return value
 
-        data = preserve(result.model_dump(mode="json"))
+        data = result.model_dump(mode="json")
+        followups = data.pop("git_operation_followups", []) if isinstance(result, BaselineReproductionAttemptResult) else None
+        data = preserve(data)
+        if followups is not None:
+            for followup in followups:
+                evidence = []
+                for reference in followup["evidence_refs"]:
+                    try:
+                        evidence.append(preserve(reference))
+                    except (ValueError, OSError, KeyError, TypeError):
+                        # Retain the authored bad reference for stage feedback;
+                        # an optional disposition cannot discard other results.
+                        evidence.append(reference)
+                followup["evidence_refs"] = evidence
+            data["git_operation_followups"] = followups
         if not copies:
             return result
         assembled = type(result).model_validate(data)

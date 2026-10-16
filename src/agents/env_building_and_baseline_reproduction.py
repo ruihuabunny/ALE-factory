@@ -135,6 +135,13 @@ def _git_capture_recovery_guidance() -> str:
         "不因 router 的只读决策重试采集。"
         "失败/未执行请求不能当作成功，也不要盲目重发已成功的请求；必要时提交新的 Git request。"
         "上一批回执是历史事实，结合 current_resume_state_ref 和当前 pending_checks 判断缺口是否仍存在。"
+        "git_checkpoints.operation_feedback 内联最近批次的完整 requests/results；operation_history 是较早批次的摘要与原始引用。"
+        "pending_operations 保留跨轮未处理请求的完整内容、原回执和 next_action，不因新的 attempt/批次或空 resume.pending_checks 而关闭。"
+        "operation_dispositions 给出最近批次的当前处理状态；原 execution_status 永不因后续处理改成成功。"
+        "router 将相关待办的原 attempt_id/request_index 和下一步传给 worker，也可推进独立工作；这些待办不新增硬停止规则。"
+        "worker 用 git_operation_followups 标记 pending/resolved/withdrawn 并说明依据；resolved 引用已有非空证据。"
+        "遗漏不是关闭，重新提交请求也不是已解决；等 stage 回执后再确认，必要时可用 pending 重新打开事项。"
+        "followup_feedback.errors 表示处理反馈未被采用，原待办仍保留；按具体错误修正引用或补充依据。"
         "取消、预算耗尽、未退出的 writer 或 stage 明确的全局停止条件仍须遵守。\n"
     )
 
@@ -353,6 +360,9 @@ def _git_operation_protocol(history: Mapping[str, Any], runtime_context: Mapping
             ),
         },
         "operation_results_ref": checkpoints.get("operation_results_ref"),
+        "followup_field": "git_operation_followups",
+        "followup_identity": ["attempt_id", "request_index"],
+        "followup_statuses": ["pending", "resolved", "withdrawn"],
         "preparation_log_ref": resume["preparation_log_ref"],
         "result_rule": (
             "以 stage 回执和下次 resume 为准。请求不代表已完成；不要预填操作后的状态或将请求写成成功 change。"

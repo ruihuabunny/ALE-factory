@@ -29,7 +29,7 @@ from ...models.env_building_and_baseline_reproduction.router import BaselineRepr
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
-from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
+from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationFollowup, GitOperationRequestBase
 from .git_operations import validate_git_operation_request
 from .common import ResultT, WorkerAction, json_value, validate_call_files, strict_json_loads, contract_data
 from .common import attempt_record_identity
@@ -855,6 +855,11 @@ def validate_manifest_references(
             for field in type(value).model_fields:
                 walk(getattr(value, field), first_attempt=field == "resume" and value.next_attempt_index == 1,
                      references_only=references_only)
+            return
+        if isinstance(value, GitOperationFollowup):
+            # Stage checks dispositions independently against its full Git
+            # ledger. Bad followup evidence must not reject other worker facts
+            # or make that saved attempt unreadable in subsequent histories.
             return
         if isinstance(value, GitOperationRequestBase):
             # Request sources need saved Git identities, not the full current

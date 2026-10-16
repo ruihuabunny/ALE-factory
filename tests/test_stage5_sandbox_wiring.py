@@ -25,6 +25,7 @@ from src.config.config_loader import load_baseline_reproduction_config, baseline
 from src.config.sandbox_options import BaselineSandboxOptions
 from src.contracts.models.workspace import WorkspaceRef
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.runtime.codex_runner import CodexRunControl, CodexRunCancelled
 from src.sandbox.resources import SbxPathMapping
 from src.sandbox.runner import SandboxSession, SandboxCommandResult, SandboxCleanupError, SbxOptions
@@ -196,6 +197,32 @@ class WiringTests(unittest.TestCase):
         child.write_text("later log mutation")
         preserved = self.manager.output_copies[(child_ref["ref"], child_ref["sha256"])]
         self.assertEqual(Path(preserved.ref).read_bytes(), b"captured command evidence")
+
+    def test_followup_evidence_is_retained_without_discarding_result_for_missing_reference(self):
+        repo = self.f.workspace / "repos/a"
+        evidence = repo / "followup-check.log"
+        evidence.write_bytes(b"actual repair check")
+        missing = dict(ref=str(repo / "missing-check.log"), sha256="0" * 64)
+        raw = self.f.attempt()
+        raw["git_operation_followups"] = [dict(attempt_id="older", request_index=0,
+            status="resolved", note="Record check evidence.", evidence_refs=[
+                dict(ref=str(evidence), sha256=sha256(evidence.read_bytes()).hexdigest()), missing])]
+        candidate = BaselineReproductionAttemptResult.model_validate(raw)
+        logs = self.manager.directory.parent / "followup-call"
+
+        def method(**arguments):
+            target = logs / "codex-fixture"
+            target.mkdir(parents=True)
+            (target / "result.json").write_text(candidate.model_dump_json())
+            return candidate
+
+        with workspace_exclusive(self.owner) as access:
+            result = self.manager.call(method, access=access, write_repo_ids=["a"], runtime_context={}, run_dir=logs)
+        refs = result.git_operation_followups[0].evidence_refs
+        self.assertFalse(Path(refs[0].ref).is_relative_to(self.f.workspace))
+        self.assertEqual(refs[1].model_dump(), missing)
+        evidence.write_text("later modification")
+        self.assertEqual(Path(refs[0].ref).read_bytes(), b"actual repair check")
 
     def test_build_adapter_separates_business_root_and_command_cwd_with_wsl_paths(self):
         self.manager.controller = SbxOptions(sbx_bin="sbx.exe", paths=SbxPathMapping(wsl_distribution="Ubuntu"),

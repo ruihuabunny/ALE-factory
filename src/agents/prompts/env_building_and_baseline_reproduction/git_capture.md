@@ -16,6 +16,10 @@ merge 的目标是执行该项请求时的当前 HEAD，包含自动 checkpoint 
 
 `git_operation_protocol` 提供字段说明和现有 resume 引用；它列出的引用不是可选历史的全集。后续调用读取 `runtime_context.git_checkpoints.operation_results_ref` 与 `resume.preparation_log_ref`，结合 stage 提供的新 resume，区分实际完成、no-op、失败和未执行。请求不是执行回执，不提前填写请求执行后的 state/commit/patch，不把待执行操作写成成功 change；本轮输出保留 agent 返回前的事实。stage 分别保存请求前的 attempt 终态和操作后的 resume，不将后者冒充较早 execution/evaluation/artifact 的中间状态。
 
+`git_checkpoints.operation_feedback` 内联最近批次的完整 `requests`、对应 `results`、未执行/待确认编号及原始引用；`operation_history` 提供较早批次的精简摘要。`pending_operations` 始终保留未处理项的完整 request、回执、`next_action` 和引用，不受 latest_result 前移、新批次或空 resume.pending_checks 影响。`operation_dispositions` 说明最近批次的当前处理状态，不能只凭旧失败回执推断事项仍未处理。
+
+本轮可返回 `git_operation_followups`：用原 `attempt_id` 和从 0 开始的 `request_index` 定位；`status=pending` 保留或重新打开待办，`note` 写具体下一步；`status=resolved` 说明已如何处理，并在 `evidence_refs` 中提供已有非空回执、核验或修复记录；`status=withdrawn` 说明原意图为何不再需要。无更新为 []，遗漏不关闭旧项。重试须重新提交 git_operation_requests，并等待实际回执后再确认旧项已解决；不要提前用 resolved 表示“已经提出重试”。处理状态不会改写历史执行状态，撤回也不代表 Git 操作成功。只有被 stage 接受且 completed 的本轮结果可以更新处理状态；定位/证据不可用时，stage 在 followup_feedback.errors 反馈并继续保留旧状态。失败、未执行或待确认项不自动重放，也不单独构成全局停止理由。
+
 操作后采集失败时，最新 resume 保留 `state_ref=null` 和具体缺口，回执与错误会直接传给下一 router/worker。Git 状态已确认且预算/loop 允许时，缺少采集引用不单独阻止有界修复；stage 在后续可写 worker 收尾时重试。不能拿旧状态冒充当前状态，不能把已成功的请求自动重发。Git 执行/回滚无法确认、writer 未退出或 stage 明确停止时，遵守全局控制。
 
 checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环境的完整备份。tracked/untracked/ignored 分类、extra materials 清单或环境记录发生变化，不单独构成调用失败或停止理由；stage 不要求这些材料跨轮严格相等。只读／可写授权仍按本次实际 repo 权限执行，这一记录策略不扩大权限。已有 `.venv` 默认继续使用；实际安装、卸载或重建环境时记录变化及受影响检查，不能用 Git tree 未变化证明环境或科学结果仍然有效。
