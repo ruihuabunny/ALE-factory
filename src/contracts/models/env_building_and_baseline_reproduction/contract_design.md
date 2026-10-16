@@ -86,6 +86,17 @@ attempt 的根级及逐 repo 输入引用也可选取已有的较早 checkpoint�
 列表，读取时逐项检查存在且非空；不要求落在裁剪后的内联 history 中。
 来源引用与实际合并结果分开记录，stage 自己的调用起点观察继续保留。
 
+repo 行的 `environment` 是历史来源：可直接给 `DocumentRef`，也兼容
+`BuiltEnvironment` 的 `manifest_ref`。只检查引用存在且非空，不要求属于
+当前 checkpoint/resume，不用历史的路径、环境 ID 或运行入口校验当前环境。
+首次 attempt 可为 null；直接文档引用仅允许 env_build/env_inspection 的单 repo
+或 workflow 结果，存在且非空即可，不重新校验完整结果及其依赖。上游 context
+和 workspace 初始状态不作为首轮的直接环境引用。后续已上报行可引用前面
+attempt 的非空记录。未取得实际环境时，stage 保存带缺口的观察记录供下一轮引用。
+stage 的实际环境探测与 capture 使用自身保存的 `BuiltEnvironment`，不把
+报告或 resume 的历史来源当作当前运行时描述。EnvBuildResult 的实际环境
+仍由构建/运行时校验及其捕获清单约束。
+
 执行/评估/checker/产物增加显式 `repository_ids`，支持一次跨多个 repo；空数组
 只表示不涉及 repo 的共享/外部操作，既不是全部 repo，也不是未知归属。
 产物保留原来源 repo 与 captured_state；history binding 独立记录目标 repo 和

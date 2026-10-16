@@ -15,11 +15,10 @@ from ...models.env_building_and_baseline_reproduction.env_inspection import EnvR
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import BaselineReproductionHistoryContext
 from .common import contract_data, unique_ids
-from .repo_environment_semantics import validate_repository_environment
 from .workspace_semantics import (
     repository_key, repository_data, source_key, validate_repository_catalog,
     validate_selection, match_catalog, validate_workspace, validate_state_owner,
-    validate_repo_state, validate_workspace_identity, path_repository, absolute_path, path_key, require,
+    validate_repo_state, validate_workspace_identity, path_repository, require,
 )
 
 EnvironmentBuild = EnvBuildResult | WorkflowEnvBuildResult
@@ -67,7 +66,7 @@ def validate_environment_selection(build: EnvironmentBuild, context: Reproductio
 
 
 def _rows(value: Any, *, catalog: Mapping[str, Any] | None = None,
-          workspace: Any = None, resume: bool = False) -> dict:
+          workspace: Any = None, resume: bool = False, attempt_index: int | None = None) -> dict:
     label = "repository_resumes" if resume else "repository_states"
     rows = getattr(value, label)
     workspace = getattr(value, "workspace", workspace)
@@ -81,14 +80,19 @@ def _rows(value: Any, *, catalog: Mapping[str, Any] | None = None,
     if catalog is None:
         catalog = validate_repository_catalog(None, [row.repository for row in rows]) if rows else {}
     require(set(keys) <= set(catalog), label, "unknown repository ID")
-    environments, environment_refs = set(), set()
+    attempt_index = getattr(value, "attempt_index", 1) if attempt_index is None else attempt_index
     for row in rows:
         repo = row.repository
         prefix = f"{label}[{repo.repo_id}]"
         require(repository_data(repo) == repository_data(catalog[repo.repo_id]), prefix,
                 "repo source/path/paper binding differs from the fixed catalog")
         fields = (("state_ref", "state_ref"),) if resume else (("input_state_ref", "input_state_ref"), ("output_state_ref", "output_state_ref"))
-        missing = row.environment is None
+        # Environment is historical evidence, not a live runtime declaration.
+        # The first call has no predecessor; later reported rows need a saved
+        # record, including a record of an unavailable environment.
+        require(attempt_index <= 1 or row.environment is not None, prefix + ".environment",
+                "later attempts require a saved nonempty environment history reference")
+        missing = False
         for field, checkpoint in fields:
             state = getattr(row, field)
             whole = getattr(value, checkpoint)
@@ -96,19 +100,7 @@ def _rows(value: Any, *, catalog: Mapping[str, Any] | None = None,
             validate_repo_state(state, workspace, repo.repo_id, prefix + "." + field)
             missing |= state is None
         gaps = row.pending_checks if resume else row.capture_gaps
-        require(not missing or gaps, prefix, "missing repo state/environment requires explicit preparation/capture gaps")
-        validate_repository_environment(workspace, repo, row.environment)
-        if row.environment is not None:
-            env = row.environment
-            require(env.environment_id not in environments, prefix + ".environment", "another repo already owns this environment_id")
-            environments.add(env.environment_id)
-            path = absolute_path(env.environment_ref)
-            root = absolute_path(getattr(workspace, "workspace_ref"))
-            if path is None and root is not None and ":" not in env.environment_ref:
-                path = root / env.environment_ref
-            reference = path_key(path) if path is not None else env.environment_ref
-            require(reference not in environment_refs, prefix + ".environment", "repos must not share one environment location")
-            environment_refs.add(reference)
+        require(not missing or gaps, prefix, "missing repo state requires explicit preparation/capture gaps")
     return dict(zip(keys, rows))
 
 
@@ -179,7 +171,7 @@ def validate_resume_shape(history: BaselineReproductionHistoryContext, context: 
     resume = history.resume
     if resume.workspace is not None:
         validate_workspace(resume.workspace, workflow=context.workflow, repositories=context.repositories)
-    rows = _rows(resume, catalog=catalog, resume=True)
+    rows = _rows(resume, catalog=catalog, resume=True, attempt_index=history.next_attempt_index)
     for source in resume.source_state_refs:
         _record_state(source, resume.workspace, "resume.source_state_refs", historical=True)
     source_keys = [(ref.workspace_id, ref.state_id) for ref in resume.source_state_refs]

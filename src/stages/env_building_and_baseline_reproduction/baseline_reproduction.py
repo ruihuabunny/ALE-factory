@@ -367,8 +367,8 @@ class _BaselineRun:
         proposed: dict[str, BuiltEnvironment | None] = {}
         if isinstance(outcome.result, EnvBuildResult):
             proposed[outcome.result.scope.repo_id] = outcome.result.environment
-        elif isinstance(outcome.result, BaselineReproductionAttemptResult):
-            proposed = {row.repository.repo_id: row.environment for row in outcome.result.repository_states}
+        # Attempt rows cite history; only environment-build results can propose
+        # a live environment for the stage's independent observation.
 
         def checkpoint() -> Mapping[str, Any] | None:
             if isinstance(outcome.error, SandboxCleanupError):
@@ -892,7 +892,6 @@ class _BaselineRun:
             except (ValueError, OSError) as exc:
                 problem("semantics", exc)
         previous = {row.repository.repo_id: row for row in history.resume.repository_resumes}
-        proposed = {} if candidate is None or not preliminary else {row.repository.repo_id: row for row in candidate.repository_states}
         environments: dict[str, BuiltEnvironment | None] = {}
         observed_gaps: dict[str, list[str]] = {}
         state = None
@@ -900,15 +899,13 @@ class _BaselineRun:
         # This is a new acquisition, never an upgrade while holding repo locks.
         with workspace_exclusive(session, timeout_s=self.lock_timeout(terminal=True)) as access:
             for repo in self.context.repositories:
-                row = proposed.get(repo.repo_id)
-                prior = previous.get(repo.repo_id)
-                env = (row.environment if row is not None else prior.environment if prior is not None
-                       else self.boundary_environments.get(repo.repo_id))
+                # Report/resume environments are history references. Probe only
+                # the stage-owned runtime descriptor, never historical paths.
+                env = self.boundary_environments.get(repo.repo_id)
                 try:
                     environments[repo.repo_id] = self.observe_environment(repo, env, access)
-                    observed_gaps[repo.repo_id] = ([] if env is not None else
-                        ["Current repository environment was not reported; availability is unknown."]
-                        if row is None and prior is None else ["Current repository environment is unavailable."])
+                    observed_gaps[repo.repo_id] = ([] if environments[repo.repo_id] is not None else
+                        ["Current repository environment is unavailable or was not observed."])
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     environments[repo.repo_id] = None
                     observed_gaps[repo.repo_id] = [str(exc)]
@@ -963,7 +960,9 @@ class _BaselineRun:
                     None if history.resume.state_ref is None else
                     RepositoryStateRef(workspace_state_ref=history.resume.state_ref, repo_id=repo.repo_id)),
                 output_state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo.repo_id),
-                environment=environments[repo.repo_id], capture_gaps=gaps))
+                environment=environments[repo.repo_id] or self.event("environment-observation", dict(
+                    repo_id=repo.repo_id, attempt_id=attempt_id,
+                    environment=None, capture_gaps=gaps)), capture_gaps=gaps))
         execution_status = call.status
         command_log = None
         accepted = False
@@ -1033,7 +1032,7 @@ class _BaselineRun:
         receipt_refs: list[DocumentRef] = []
         started_indices: list[int] = []
         state = prior.state_ref
-        environments = {row.repository.repo_id: row.environment for row in prior.repository_resumes}
+        environments = {repo.repo_id: self.boundary_environments.get(repo.repo_id) for repo in self.context.repositories}
         pending: list[str] = []
         fatal: BaseException | None = None
         git_state_confirmed = False
@@ -1077,7 +1076,7 @@ class _BaselineRun:
                     repo_id = row.repository.repo_id
                     if any(result.request.repo_id == repo_id for result in results):
                         try:
-                            environments[repo_id] = self.observe_environment(row.repository, row.environment, access)
+                            environments[repo_id] = self.observe_environment(row.repository, environments[repo_id], access)
                         except (ValueError, OSError, subprocess.SubprocessError) as exc:
                             environments[repo_id] = None
                             pending.append(f"{repo_id}: environment observation after Git operation failed: {exc}")
@@ -1156,7 +1155,7 @@ class _BaselineRun:
                 selected.setdefault(key, RepositoryStateRef(workspace_state_ref=canonical, repo_id=repo_id))
             rows.append(row.model_copy(update=dict(
                 state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo_id),
-                environment=environments[repo_id], source_state_refs=list(selected.values()),
+                environment=environments[repo_id] or log, source_state_refs=list(selected.values()),
                 preparation_log_ref=log, pending_checks=list(dict.fromkeys([*row.pending_checks, *pending])))))
         self.resume = prior.model_copy(update=dict(state_ref=state, source_state_refs=list(sources.values()),
             preparation_log_ref=log, pending_checks=list(dict.fromkeys([*prior.pending_checks, *pending])),
@@ -1323,6 +1322,7 @@ class _BaselineRun:
         self.resume = ReproductionResumeContext(workspace=self.workspace, state_ref=state,
             source_state_refs=handoff.resume.source_state_refs, preparation_log_ref=preparation_ref,
             effective_spec_sources=[], pending_checks=handoff.resume.pending_checks, repository_resumes=rows)
+        self.boundary_environments = dict(observed)
         self.status = "completed"
         if state is None or not self.creation.created:
             self.status, self.stop_reason = "blocked", "Workspace preparation did not yield an observable executable workflow; finalise the retained gaps."

@@ -102,6 +102,23 @@ class GitOperationStageTests(TestCase):
         self.run.finish()
         self.assertIsNotNone(self.case.final_result())
 
+    def test_post_operation_missing_environment_retains_a_readable_history_record(self):
+        self.run.boundary_environments = {repo_id: None for repo_id in self.run.boundary_environments}
+        for row in self.run.resume.repository_resumes:
+            row.environment = None
+        self.run.loop()
+        self.assertEqual(len(self.operations), 1)
+        self.assertEqual([record.contract_status for record in self.run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.run.records])
+        history = self.case.seen[1]["history_context"]
+        for row in history.resume.repository_resumes:
+            self.assertEqual(row.environment, history.resume.preparation_log_ref)
+            self.assertTrue(self.run.read(row.environment).strip())
+        for call in self.run.observe_environment.call_args_list:
+            self.assertIsNone(call.args[1])
+        self.run.finish()
+        self.case.final_result()
+
     def test_worker_checkpoint_requests_and_capture_finish_before_next_router(self):
         order = []
         capture = self.run.capture

@@ -890,13 +890,17 @@
         "environment": {
           "anyOf": [
             {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
               "$ref": "#/$defs/BuiltEnvironment"
             },
             {
               "type": "null"
             }
           ],
-          "description": "当前 repo 的独立环境；workspace_id 和 repo_id 匹配外层 workspace 及本条登记。"
+          "description": "环境历史来源；可直接用 DocumentRef 引用已保存文档，也兼容 BuiltEnvironment 的 manifest_ref。引用只须存在且非空，不要求等于当前 checkpoint、resume 或 env build 的清单，不据此检查当前环境路径、归属或可执行性。首次 attempt 可为 null；首次直接文档引用仅允许 env_build/env_inspection 结果（单 repo 或 workflow），存在且非空即可，不引用上游 context 或 workspace 初始状态。后续已上报 repo 须提供非空历史引用，可引用前面 attempt 的记录。",
+          "title": "Environment"
         },
         "capture_gaps": {
           "description": "该 repo 未准备或未取得状态/环境的实际缺口，不借用其他 repo 的成功。",

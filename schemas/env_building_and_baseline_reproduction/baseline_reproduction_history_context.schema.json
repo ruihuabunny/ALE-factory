@@ -1125,13 +1125,17 @@
         "environment": {
           "anyOf": [
             {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
               "$ref": "#/$defs/BuiltEnvironment"
             },
             {
               "type": "null"
             }
           ],
-          "description": "当前 repo 的独立环境；workspace_id 和 repo_id 匹配外层 workspace 及本条登记。"
+          "description": "环境历史来源；可直接用 DocumentRef 引用已保存文档，也兼容 BuiltEnvironment 的 manifest_ref。引用只须存在且非空，不要求等于当前 checkpoint、resume 或 env build 的清单，不据此检查当前环境路径、归属或可执行性。首次 attempt 可为 null；首次直接文档引用仅允许 env_build/env_inspection 结果（单 repo 或 workflow），存在且非空即可，不引用上游 context 或 workspace 初始状态。后续已上报 repo 须提供非空历史引用，可引用前面 attempt 的记录。",
+          "title": "Environment"
         },
         "capture_gaps": {
           "description": "该 repo 未准备或未取得状态/环境的实际缺口，不借用其他 repo 的成功。",
@@ -1174,13 +1178,17 @@
         "environment": {
           "anyOf": [
             {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
               "$ref": "#/$defs/BuiltEnvironment"
             },
             {
               "type": "null"
             }
           ],
-          "description": "该 repo 当前实际环境；不能从 workspace 或另一 repo 推断 ready。"
+          "description": "环境历史来源；可直接用 DocumentRef 引用已保存文档，也兼容 BuiltEnvironment 的 manifest_ref。引用只须存在且非空，不要求等于当前 checkpoint、resume 或 env build 的清单，不据此检查当前环境路径、归属或可执行性。首次 attempt 可为 null；首次直接文档引用仅允许 env_build/env_inspection 结果（单 repo 或 workflow），存在且非空即可，不引用上游 context 或 workspace 初始状态。后续已上报 repo 须提供非空历史引用，可引用前面 attempt 的记录。",
+          "title": "Environment"
         },
         "source_state_refs": {
           "description": "实际准备当前 repo 时采用的一个或多个前序 checkpoint；逐项引用存在且非空的记录，可来自登记派生来源。来源列表不表示已完成合并，实际操作由准备日志记录。",

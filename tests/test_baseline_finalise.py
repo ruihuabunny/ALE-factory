@@ -283,14 +283,15 @@ class FinaliseTests(unittest.TestCase):
         self.assertIsNone(registry.read_registry(self.head, read_document=self.reader)["final_result"])
         self.assertTrue((args["run_dir"] / "fallback_error.json").is_file())
 
-    def test_terminal_environment_and_state_must_match_final_history(self) -> None:
+    def test_no_attempt_terminal_environment_can_be_null(self) -> None:
         args = self.arguments()
         terminal = json.loads(self.reader(args["terminal_ref"]))
         terminal["repository_states"][1]["environment"] = None
         args["terminal_ref"] = ref(self.f.save(terminal))
         outcome = fz.finalise_baseline(**args)
-        self.assertEqual(outcome.status, "blocked")
-        self.assertIsNone(outcome.result)
+        self.assertEqual(outcome.status, "completed")
+        self.assertIsNotNone(outcome.result)
+        self.assertIsNone(outcome.result.repository_states[1].environment)
 
     def test_stale_history_does_not_publish_final_result(self) -> None:
         old = self.arguments()

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import ReproductionResumeContext
+from ...models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryEnvironment
 from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
 from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
 from ...models.env_building_and_baseline_reproduction.reproduction_common import CriterionEvaluationResult
@@ -45,6 +46,25 @@ def require_nonempty_target(value: Any, label: str) -> None:
         raise ValueError(f"{label}: reference target is empty")
     if isinstance(value, (Mapping, list, tuple)) and not value:
         raise ValueError(f"{label}: reference target is empty")
+
+
+def validate_environment_history(environment: RepositoryEnvironment | None, *, read_document: DocumentReader,
+                                 first_attempt: bool = False) -> None:
+    """Read the cited record, without treating historical metadata as live state.
+
+    Initial direct document refs cite build/inspection results. Recognize only
+    their result-kind fields, without revalidating the full contract, status,
+    nested dependencies or current-checkpoint equality. Later calls can cite
+    previous attempts. Legacy BuiltEnvironment snapshots use manifest_ref alone.
+    """
+    if environment is not None:
+        reference = environment if isinstance(environment, DocumentRef) else environment.manifest_ref
+        content = read_nonempty_reference(reference, read_document)
+        if first_attempt and isinstance(environment, DocumentRef):
+            saved = strict_json_loads(content)
+            if not (isinstance(saved, Mapping) and (
+                    {"build_id", "inspection_ref"} <= saved.keys() or "inspection_status" in saved)):
+                raise ValueError("environment: first-attempt document reference must cite an env_build/env_inspection result")
 
 
 def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader) -> None:
@@ -85,7 +105,8 @@ def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader) 
 validate_repository_state_documents = validate_checkpoint_documents
 
 
-def validate_resume_documents(resume: ReproductionResumeContext, *, read_document: DocumentReader) -> None:
+def validate_resume_documents(resume: ReproductionResumeContext, *, read_document: DocumentReader,
+                              first_attempt: bool = False) -> None:
     """Resolve saved handoff references without requiring predecessor equality.
 
     A preparation log is optional, even for a different capture or environment.
@@ -96,8 +117,7 @@ def validate_resume_documents(resume: ReproductionResumeContext, *, read_documen
     references = [resume.preparation_log_ref]
     for row in resume.repository_resumes:
         references.append(row.preparation_log_ref)
-        if row.environment is not None:
-            references.append(row.environment.manifest_ref)
+        validate_environment_history(row.environment, read_document=read_document, first_attempt=first_attempt)
     for reference in references:
         if reference is not None:
             read_nonempty_reference(reference, read_document)
@@ -149,6 +169,6 @@ def validate_criterion_spec_reference(
     return specification
 
 
-__all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference",
+__all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference", "validate_environment_history",
            "validate_criterion_spec_reference", "validate_checkpoint_documents",
            "validate_repository_state_documents", "validate_resume_documents"]

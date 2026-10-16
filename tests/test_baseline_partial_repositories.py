@@ -119,10 +119,12 @@ class PartialRepositoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.f.check(result)
 
-    def test_reported_null_still_requires_gap(self):
+    def test_initial_null_environment_needs_no_gap_but_missing_state_does(self):
         result = self.f.attempt()
         result["repository_states"] = result["repository_states"][:1]
         result["repository_states"][0]["environment"] = None
+        self.f.check(result)
+        result["repository_states"][0]["input_state_ref"] = None
         with self.assertRaisesRegex(ValueError, "explicit preparation/capture gaps"):
             self.f.check(result)
 

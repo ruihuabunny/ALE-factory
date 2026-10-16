@@ -27,7 +27,7 @@ history_results 为空，resume 接续 EnvBuildResult 或 WorkflowEnvBuildResult
    history_results 只内联其中选定正文，键为 attempt_id。不把历史
    成功自动移植到当前状态；原结果、原诊断和 source ID 不因后来修复改写。
    未内联材料必须实际可读；摘要不代替源码、测量、patch 或生效规格。
-5. resume 描述准备完毕后实际交给下一轮的共享 workspace、整体状态和逐 repo 环境。
+5. resume 描述准备完毕后实际交给下一轮的共享 workspace、整体状态和逐 repo 环境历史来源。
    通常接续上一轮的结束状态；也可以在同一 workspace 显式恢复旧状态或
    合并适用修改。派生副本属于新的执行实例，来源进入创建血缘与准备记录。
    任何实际准备操作记录在 preparation_log_ref，并计入预算。
@@ -41,6 +41,9 @@ history_results 为空，resume 接续 EnvBuildResult 或 WorkflowEnvBuildResult
    的整体 workspace 状态。各 repo 可独立引用已有 checkpoint；attempt 输入也
    可引用较早的非空记录，不要求等于本次 resume 的单一状态引用；
    不保留独立 repo workspace、anchor 投影或默认空数组兼容。
+   row.environment 仅引用历史记录，不绑定当前 checkpoint 或声明当前可执行环境。
+   首轮可为 null；直接文档引用仅允许存在且非空的 env_build/env_inspection 结果。
+   后续已上报行可引用前面 attempt 的非空记录。实际环境探测由 stage 独立完成。
 7. artifact_bindings 用来源文档及 pointer 限定原 instance_id 的命名空间。
    两轮都叫 artifact_1 不代表同一文件；同一路径的新旧字节也不能混用。
    present/stored 只说明材料可用性，不表示其科学验收通过。manifest 的

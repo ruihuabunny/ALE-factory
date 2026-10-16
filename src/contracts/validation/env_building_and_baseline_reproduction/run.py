@@ -35,7 +35,7 @@ from .common import ResultT, WorkerAction, json_value, validate_call_files, stri
 from .common import attempt_record_identity
 from .reference_checks import (
     read_nonempty_reference, validate_record_reference, validate_criterion_spec_reference,
-    validate_checkpoint_documents, validate_resume_documents,
+    validate_checkpoint_documents, validate_resume_documents, validate_environment_history,
 )
 from .semantics import (
     validate_baseline_inputs, validate_build_request, validate_finalisation_request,
@@ -388,9 +388,10 @@ def make_reproduction_output_check(
 ) -> Callable[[ResultT], None]:
     """Freeze selection; with reader+registry also verify material continuity.
 
-    A reader alone resolves environment manifests and Git operation request
-    identities. Environment manifests need readable, nonblank saved bytes, not
-    membership in the current resume or equality of runtime observations.
+    A reader alone resolves environment history and Git operation request
+    identities. Direct documents or legacy environment manifest refs need
+    readable, nonblank saved bytes, not membership in the current resume or
+    equality of runtime observations. Initial rows may leave environment null.
     Full material checks require the reader and registry; stage supplies
     observations before treating result material as verified.
     """
@@ -413,7 +414,8 @@ def make_reproduction_output_check(
     if fixed_history is not None:
         validate_history(fixed_history, fixed, reference_criteria_refs=criteria)
         if read_document is not None:
-            validate_resume_documents(fixed_history.resume, read_document=read_document)
+            validate_resume_documents(fixed_history.resume, read_document=read_document,
+                                      first_attempt=fixed_history.next_attempt_index == 1)
     if fixed_build is not None:
         validate_result_semantics(fixed_build)
         validate_environment_selection(fixed_build, fixed, selected)
@@ -438,11 +440,11 @@ def make_reproduction_output_check(
             raise ValueError("Explicit repository states require the fixed environment catalog.")
         if read_document is not None and registered is None:
             # The raw stage gate runs before output checkpoints are captured.
-            # Resolve environment identities here too, without requiring a
+            # Resolve environment history here too, without requiring a
             # workspace material registry or comparison with a previous row.
             for row in result.repository_states:
-                if row.environment is not None:
-                    read_nonempty_reference(row.environment.manifest_ref, read_document)
+                validate_environment_history(row.environment, read_document=read_document,
+                    first_attempt=isinstance(result, BaselineReproductionAttemptResult) and result.attempt_index == 1)
             if isinstance(result, BaselineReproductionAttemptResult):
                 for request in result.git_operation_requests:
                     validate_git_operation_request(request, read_document=read_document)
@@ -569,7 +571,8 @@ def validate_baseline_documents(
                         "history_context_ref.loop." + field, "saved runtime control differs")
 
     saved_model(DocumentRef.model_validate(stage_input["context_ref"]), context)
-    validate_resume_documents(history.resume, read_document=read_document)
+    validate_resume_documents(history.resume, read_document=read_document,
+                              first_attempt=history.next_attempt_index == 1)
     # The definition may be a workflow input, report or other immutable document;
     # verify its bytes without inventing a universal definition schema.
     read_nonempty_reference(context.workflow.definition_ref, read_document)
@@ -834,7 +837,13 @@ def validate_manifest_references(
                 and repo.environment_manifest_ref == environment.manifest_ref,
                 "environment.manifest_ref", "environment differs from the captured repo state")
 
-    def walk(value: Any) -> None:
+    def walk(value: Any, *, first_attempt: bool = False) -> None:
+        if isinstance(value, BaselineReproductionAttemptResult):
+            first_attempt = value.attempt_index == 1
+        if isinstance(value, BaselineReproductionHistoryContext):
+            for field in type(value).model_fields:
+                walk(getattr(value, field), first_attempt=field == "resume" and value.next_attempt_index == 1)
+            return
         if isinstance(value, GitOperationRequestBase):
             # Request sources need saved Git identities, not the full current
             # workspace/environment material gate used for result evidence.
@@ -879,10 +888,14 @@ def validate_manifest_references(
             validate_criterion_spec_reference(value, read_document=read_document)
         if isinstance(value, EnvBuildResult):
             bind_environment(value.output_state_ref, value.environment)
-        elif isinstance(value, RepositoryExecutionState):
-            bind_environment(value.output_state_ref, value.environment)
-        elif isinstance(value, RepositoryResumeState):
-            bind_environment(value.state_ref, value.environment)
+        if isinstance(value, (RepositoryExecutionState, RepositoryResumeState)):
+            validate_environment_history(value.environment, read_document=read_document, first_attempt=first_attempt)
+            # Only the saved history reference is required. Do not recurse into
+            # legacy runtime metadata/recipes or bind it to the current capture.
+            for field in type(value).model_fields:
+                if field != "environment":
+                    walk(getattr(value, field), first_attempt=first_attempt)
+            return
         if isinstance(value, WorkflowEnvBuildResult) and value.output_state_ref is not None:
             ready_ids = {repo_id for assessment in value.readiness if assessment.status == "ready"
                 for binding in value.sequence_repository_bindings if binding.sequence_id == assessment.sequence_id
@@ -910,13 +923,13 @@ def validate_manifest_references(
                 read_nonempty_reference(value.content_ref, read_document)
         if isinstance(value, BaseModel):
             for field in type(value).model_fields:
-                walk(getattr(value, field))
+                walk(getattr(value, field), first_attempt=first_attempt)
         elif isinstance(value, Mapping):
             for child in value.values():
-                walk(child)
+                walk(child, first_attempt=first_attempt)
         elif isinstance(value, (list, tuple)):
             for child in value:
-                walk(child)
+                walk(child, first_attempt=first_attempt)
 
     walk(result)
     if expected_directories != seen_directories:

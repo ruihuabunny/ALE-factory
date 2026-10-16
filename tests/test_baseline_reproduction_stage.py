@@ -299,6 +299,76 @@ class StageLoopTests(unittest.TestCase):
         self.stage_run.finish()
         self.final_result()
 
+    def test_environment_document_history_survives_two_rounds_without_becoming_probe_input(self):
+        initial = ref(self.f.build["inspection_ref"])
+        for row in self.stage_run.resume.repository_resumes:
+            row.environment = initial
+        live = deepcopy(self.stage_run.boundary_environments)
+
+        def historical_output(**kw):
+            value = self.candidate(kw)
+            reference = (self.f.fixed["env_build_ref"] if value["attempt_index"] == 1 else
+                         self.stage_run.records[-1].result_ref.model_dump(mode="json"))
+            for row in value["repository_states"]:
+                row["environment"] = deepcopy(reference)
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=historical_output):
+            self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        for call in self.stage_run.observe_environment.call_args_list:
+            repository, environment, _ = call.args
+            self.assertEqual(environment, live[repository.repo_id])
+        for record, raw in zip(self.stage_run.records, self.raw):
+            saved = BaselineReproductionAttemptResult.model_validate_json(self.stage_run.read(record.result_ref))
+            original = BaselineReproductionAttemptResult.model_validate_json(raw)
+            self.assertEqual([row.environment for row in saved.repository_states],
+                             [row.environment for row in original.repository_states])
+        self.stage_run.finish()
+        self.final_result()
+
+    def test_stale_environment_paths_are_history_and_never_probed(self):
+        live = deepcopy(self.stage_run.boundary_environments)
+        historical = deepcopy(self.f.environments["a"])
+        historical.update(workspace_id="old-workspace", repo_id="old-repo",
+            environment_ref="/historical/venv", manifest_ref=self.f.save({"old": "environment"}))
+
+        def historical_output(**kw):
+            value = self.candidate(kw)
+            for row in value["repository_states"]:
+                row["environment"] = deepcopy(historical)
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=historical_output):
+            self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        for call in self.stage_run.observe_environment.call_args_list:
+            repository, environment, _ = call.args
+            self.assertEqual(environment, live[repository.repo_id])
+        self.stage_run.finish()
+        self.final_result()
+
+    def test_missing_live_environment_is_saved_as_history_for_the_next_attempt(self):
+        self.stage_run.boundary_environments = {repo_id: None for repo_id in self.stage_run.boundary_environments}
+        for row in self.stage_run.resume.repository_resumes:
+            row.environment = None
+        self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        for record in self.stage_run.records:
+            for row in record.repository_states:
+                self.assertIsInstance(row.environment, DocumentRef)
+                saved = json.loads(self.stage_run.read(row.environment))
+                self.assertIsNone(saved["environment"])
+                self.assertTrue(saved["capture_gaps"])
+        self.assertTrue(all(environment is None for environment in self.stage_run.boundary_environments.values()))
+        self.stage_run.finish()
+        self.final_result()
+
     def test_sandbox_route_worker_finalise_and_capture_order(self):
         from contextlib import contextmanager
         from test_stage5_sandbox_wiring import FixtureSession
