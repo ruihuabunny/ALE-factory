@@ -838,7 +838,7 @@ class _BaselineRun:
             try:
                 validate = make_baseline_attempt_validator(expected, reproduction_context=self.context,
                     sequence_ids=task["sequence_ids"], reference_criteria_refs=self.fixed["reference_criteria_refs"],
-                    history=history, env_build_result=build, supplied_states=self.states)
+                    history=history, env_build_result=build, read_document=self.read)
                 validate(candidate.model_dump_json())
                 preliminary = True
             except (ValueError, OSError) as exc:
@@ -925,7 +925,7 @@ class _BaselineRun:
                 command_log = candidate.execution_log_ref
                 validate = make_baseline_attempt_validator(expected, reproduction_context=self.context,
                     sequence_ids=task["sequence_ids"], reference_criteria_refs=self.fixed["reference_criteria_refs"],
-                    history=history, env_build_result=build, supplied_states=self.states,
+                    history=history, env_build_result=build,
                     observed_repository_states=rows, read_document=self.read, workspaces={workspace.workspace_id: workspace})
                 candidate = validate(candidate.model_dump_json())
                 # Retain the stage's independent observations even when the

@@ -10,8 +10,8 @@ from src.contracts.models.env_building_and_baseline_reproduction.git_operations 
     GitOperationRequestDocument, GitMergeRequest,
 )
 from src.contracts.models.workspace import RepositoryStateRef
-from src.contracts.validation.env_building_and_baseline_reproduction.baseline_results import (
-    validate_known_workspace_states,
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import (
+    validate_checkpoint_documents,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.git_operations import (
     resolve_git_state, validate_git_operation_request,
@@ -65,7 +65,7 @@ class GitOperationValidationTests(unittest.TestCase):
         result = self.attempt(request)
         self.f.check(result, materials=True)
         parsed = model("baseline_reproduction_attempt_result", result)
-        validate_known_workspace_states(parsed, supplied_states={("ws", "initial"): parsed.input_state_ref})
+        validate_checkpoint_documents(parsed, read_document=self.f.reader)
 
     def test_result_endpoints_retain_their_existing_identity_check(self):
         result = self.attempt(self.request())
@@ -123,13 +123,14 @@ class GitOperationValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "referenced repo is missing"):
             self.f.check(self.attempt(request), materials=True)
 
-    def test_request_refs_are_not_forced_into_supplied_checkpoint_map(self):
+    def test_request_and_result_refs_resolve_without_a_supplied_checkpoint_map(self):
         result = model("baseline_reproduction_attempt_result", self.attempt(self.request()))
-        known = {("ws", "initial"): result.input_state_ref}
-        validate_known_workspace_states(result, supplied_states=known)
+        validate_checkpoint_documents(result, read_document=self.f.reader)
         result.input_state_ref = RepositoryStateRef.model_validate(self.before).workspace_state_ref
-        with self.assertRaisesRegex(ValueError, "not supplied or captured"):
-            validate_known_workspace_states(result, supplied_states=known)
+        validate_checkpoint_documents(result, read_document=self.f.reader)
+        del self.f.documents[self.before["workspace_state_ref"]["manifest_ref"]]
+        with self.assertRaises(KeyError):
+            validate_checkpoint_documents(result, read_document=self.f.reader)
 
     def test_reader_without_registry_checks_git_request_only(self):
         _, context, build, history = self.f.inputs()

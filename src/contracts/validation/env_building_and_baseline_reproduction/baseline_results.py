@@ -8,14 +8,10 @@ Rejected intermediate candidates remain available to that stage for repair.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from copy import deepcopy
 from typing import Any
-
-from pydantic import BaseModel
 
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
-from src.contracts.models.env_building_and_baseline_reproduction.git_operations import GitOperationRequestBase
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import (
@@ -24,9 +20,10 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_hi
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState
 from src.contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
-from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
+from src.contracts.models.workspace import WorkspaceRef
 from .common import DocumentReader, json_value
 from .finalisation import validate_finalisation_catalog
+from .reference_checks import validate_checkpoint_documents
 from .result_semantics import require, validate_attempt_context
 from .run import (
     make_finalisation_output_check, make_output_validator, make_reproduction_output_check, make_routing_output_check,
@@ -42,34 +39,6 @@ def make_baseline_routing_validator(
     check = make_routing_output_check(allowed_actions, context=reproduction_context,
         history=history, sequence_ids=sequence_ids)
     return make_output_validator(BaselineReproductionRoutingDecision, expected_bindings, output_check=check)
-
-
-def validate_known_workspace_states(
-    value: Any, *, supplied_states: Mapping[tuple[str, str], WorkspaceStateRef],
-) -> None:
-    """Reject invented checkpoint identities without inferring/capturing states."""
-    if isinstance(value, GitOperationRequestBase):
-        # Request sources are resolved from saved documents, not this call's
-        # compact list of supplied checkpoints. Execution records actual HEAD.
-        return
-    if isinstance(value, WorkspaceStateRef):
-        require(supplied_states.get((value.workspace_id, value.state_id)) == value,
-                "workspace_state", "candidate cites a checkpoint not supplied or captured by this stage")
-        return
-    if isinstance(value, BaseModel):
-        for field in type(value).model_fields:
-            validate_known_workspace_states(getattr(value, field), supplied_states=supplied_states)
-        return
-    if isinstance(value, Mapping):
-        if {"workspace_id", "state_id", "manifest_ref", "manifest_sha256"} <= value.keys():
-            state = WorkspaceStateRef.model_validate(value)
-            require(supplied_states.get((state.workspace_id, state.state_id)) == state,
-                "workspace_state", "candidate cites a checkpoint not supplied or captured by this stage")
-        for item in value.values():
-            validate_known_workspace_states(item, supplied_states=supplied_states)
-    elif isinstance(value, (list, tuple)):
-        for item in value:
-            validate_known_workspace_states(item, supplied_states=supplied_states)
 
 
 def validate_attempt_observations(
@@ -96,28 +65,31 @@ def make_baseline_attempt_validator(
     expected_bindings: Mapping[str, Any], *, reproduction_context: ReproductionContext,
     sequence_ids: Sequence[str], reference_criteria_refs: Mapping[str, Sequence[str]],
     history: BaselineReproductionHistoryContext, env_build_result: WorkflowEnvBuildResult,
-    supplied_states: Mapping[tuple[str, str], WorkspaceStateRef],
+    read_document: DocumentReader,
     observed_repository_states: Sequence[RepositoryExecutionState] | None = None,
-    read_document: DocumentReader | None = None, workspaces: Mapping[str, WorkspaceRef] | None = None,
+    workspaces: Mapping[str, WorkspaceRef] | None = None,
 ) -> Callable[[str], BaselineReproductionAttemptResult]:
     """Check raw declarations or, with observations+reader, an assembled Attempt.
 
-    The raw gate permits unavailable terminal endpoints under existing rules.
+    Every declared checkpoint must resolve to nonempty saved JSON through the
+    authorized reader; it need not appear in this run's state map or history.
+    The raw gate still permits null terminal endpoints under existing gap rules.
     After the stage's existing binder fills only root/repo output endpoints,
-    recreate this gate with captured states, observations and the material reader.
+    recreate this gate with observations and the workspace material registry.
     No candidate repair or endpoint binding takes place inside validation.
     """
-    if observed_repository_states is not None and (read_document is None or workspaces is None):
+    if not callable(read_document):
+        raise TypeError("Attempt checkpoint availability requires an authorized document reader.")
+    if observed_repository_states is not None and workspaces is None:
         raise ValueError("Observed Attempt validation requires the material reader and registered workspaces.")
-    states = deepcopy(dict(supplied_states))
     observations = None if observed_repository_states is None else tuple(
         row.model_copy(deep=True) for row in observed_repository_states)
 
     def observations_check(candidate: BaselineReproductionAttemptResult) -> None:
-        validate_known_workspace_states(candidate, supplied_states=states)
+        validate_checkpoint_documents(candidate, read_document=read_document)
         if observations is not None:
             validate_attempt_observations(candidate, repository_states=observations)
-        if read_document is not None and candidate.execution_log_ref is not None:
+        if candidate.execution_log_ref is not None:
             read_verified(candidate.execution_log_ref, read_document)
 
     check = make_reproduction_output_check(reproduction_context, sequence_ids=sequence_ids,

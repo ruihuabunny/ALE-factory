@@ -252,6 +252,29 @@ class StageLoopTests(unittest.TestCase):
         self.stage_run.finish()
         self.assertEqual(len(self.final_result().repository_states), 3)
 
+    def test_readable_inputs_outside_state_map_survive_history_and_finalise(self):
+        earlier = self.f.state("external-history-input")
+        key = (earlier["workspace_id"], earlier["state_id"])
+        self.assertNotIn(key, self.stage_run.states)
+        def earlier_inputs(**kw):
+            value = self.candidate(kw)
+            value["input_state_ref"] = deepcopy(earlier)
+            for row in value["repository_states"]:
+                row["input_state_ref"] = self.f.selector(row["repository"], earlier)
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+        with patch.object(stage.agents, "reproduce_sequence", side_effect=earlier_inputs):
+            self.stage_run.loop()
+        self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
+                         [record.diagnostics for record in self.stage_run.records])
+        self.assertNotIn(key, self.stage_run.states)
+        for record in self.stage_run.records:
+            result = BaselineReproductionAttemptResult.model_validate_json(self.stage_run.read(record.result_ref))
+            self.assertEqual(result.input_state_ref.model_dump(mode="json"), earlier)
+            self.assertNotEqual(result.input_state_ref, record.input_state_ref)
+        self.stage_run.finish()
+        self.final_result()
+
     def test_sandbox_route_worker_finalise_and_capture_order(self):
         from contextlib import contextmanager
         from test_stage5_sandbox_wiring import FixtureSession
