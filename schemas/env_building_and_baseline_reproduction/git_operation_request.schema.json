@@ -166,16 +166,7 @@
       "type": "object"
     }
   },
-  "description": "Standalone schema for the same request union embedded in an attempt.",
-  "discriminator": {
-    "mapping": {
-      "commit": "#/$defs/GitCommitRequest",
-      "merge": "#/$defs/GitMergeRequest",
-      "reset": "#/$defs/GitResetRequest"
-    },
-    "propertyName": "operation"
-  },
-  "oneOf": [
+  "anyOf": [
     {
       "$ref": "#/$defs/GitCommitRequest"
     },
@@ -186,5 +177,6 @@
       "$ref": "#/$defs/GitMergeRequest"
     }
   ],
+  "description": "Standalone schema for the same request union embedded in an attempt.",
   "title": "GitOperationRequestDocument"
 }

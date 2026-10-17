@@ -200,15 +200,7 @@
       "type": "integer"
     },
     "request": {
-      "discriminator": {
-        "mapping": {
-          "commit": "#/$defs/GitCommitRequest",
-          "merge": "#/$defs/GitMergeRequest",
-          "reset": "#/$defs/GitResetRequest"
-        },
-        "propertyName": "operation"
-      },
-      "oneOf": [
+      "anyOf": [
         {
           "$ref": "#/$defs/GitCommitRequest"
         },

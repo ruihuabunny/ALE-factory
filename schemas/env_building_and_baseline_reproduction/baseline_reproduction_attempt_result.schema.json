@@ -1806,15 +1806,7 @@
     "git_operation_requests": {
       "description": "交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
       "items": {
-        "discriminator": {
-          "mapping": {
-            "commit": "#/$defs/GitCommitRequest",
-            "merge": "#/$defs/GitMergeRequest",
-            "reset": "#/$defs/GitResetRequest"
-          },
-          "propertyName": "operation"
-        },
-        "oneOf": [
+        "anyOf": [
           {
             "$ref": "#/$defs/GitCommitRequest"
           },

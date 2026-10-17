@@ -6,7 +6,7 @@ the requested operations and records their actual outcomes separately.
 """
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import Field, RootModel
 
@@ -55,10 +55,11 @@ class GitMergeRequest(GitOperationRequestBase):
     message: NonEmptyStr | None = Field(default=None, description="本地 merge commit 的说明；null 时由 stage 生成。")
 
 
-GitOperationRequest = Annotated[
-    GitCommitRequest | GitResetRequest | GitMergeRequest,
-    Field(discriminator="operation"),
-]
+# A plain union exports nested anyOf, which Codex Structured Outputs supports.
+# Field(discriminator="operation") would emit unsupported oneOf/discriminator.
+# The required, distinct operation Literals keep these branches mutually exclusive;
+# each request still validates against its operation-specific fields.
+GitOperationRequest = GitCommitRequest | GitResetRequest | GitMergeRequest
 
 
 class GitOperationRequestDocument(RootModel[GitOperationRequest]):
