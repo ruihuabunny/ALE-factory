@@ -52,7 +52,7 @@ from .agent_boundary import AgentBoundaryStartHook, AgentBoundaryHook, AgentBoun
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
 from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput, make_inspection_request,
     environment_fixed_parameters, repository_snapshot_roots)
-from .create_workspace import CreatedWorkspace, PAPER_DIRECTORY
+from .create_workspace import CreatedWorkspace
 from .stage_records import (
     WorkspaceAccess, WorkspaceSession, absolute_path, local_reader,
     reject_escaping_links, repository_access, require_separate,
@@ -202,13 +202,6 @@ def _verify_live_repo_environment(result: EnvBuildResult, *, repo: Path, timeout
             raise ValueError("Isolated repository Git check failed.")
         return subprocess.CompletedProcess(result.args, result.returncode,
             result.stdout.decode("utf-8"), result.stderr.decode("utf-8"))
-    if run_git(["ls-files", "-z", "--", PAPER_DIRECTORY], cwd=repo).stdout:
-        raise ValueError("Downloaded paper materials contain Git-tracked files.")
-    papers_ignore = run_git(["check-ignore", "-v", "--no-index", "--", f"{PAPER_DIRECTORY}/__ale_ignore_probe__"],
-                               cwd=repo, check=False)
-    if (papers_ignore.returncode != 0 or not papers_ignore.stdout.startswith(".gitignore:")
-            or papers_ignore.stdout.split("\t", 1)[0].rsplit(":", 1)[-1].startswith("!")):
-        raise ValueError("The repo root .gitignore must exclude the downloaded paper directory.")
     target = repo / ".venv"
     expects_venv = result.environment is not None and "venv" in {m.casefold() for m in result.environment.managers}
     if target.is_symlink():

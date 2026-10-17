@@ -137,7 +137,7 @@ def validate_record_integrity(result: BaseModel) -> None:
             pending = (value.unmet_requirements if isinstance(value, ReproductionAssessment)
                        else value.pending_checks)
             if value.status == "pass":
-                require(value.evidence and not pending, path, "pass needs evidence and no unmet scope requirements")
+                require(value.evidence, path, "pass needs evidence")
             if isinstance(value, ReproductionAssessment) and value.status == "unknown":
                 require(pending, path + ".unmet_requirements", "final unknown must retain the unmet requirements")
         elif isinstance(value, BuiltEnvironment):

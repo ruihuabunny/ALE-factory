@@ -254,6 +254,14 @@ def _run_agent(
             "不得把只读 runtime 目录当作已准备好的实验工作区。"
             "stage 保存检查或汇总结果，不因本次只读调用创建 Git checkpoint 或重新采集状态。\n"
         )
+        prompt += (
+            "读取论文时，优先使用输入提供的 paper_materials、paper_directory 和实际文件路径；"
+            "在授权 repo 的 .ale-papers/ 内查找时，用包含隐藏目录和 ignored 文件的文件系统枚举"
+            "（如 rg --files --hidden --no-ignore <论文目录>），不要仅依赖 git ls-files 或默认 rg 搜索。"
+            "论文的 Git 跟踪或忽略状态不决定其是否可读；搜索无匹配后仍须检查提供的路径，"
+            "存在则直接读取 PDF，无法读取时记录具体路径和错误。"
+            "不要求将论文 PDF 加入 .gitignore，也不以论文未被忽略或已经跟踪为问题。\n"
+        )
     if is_router or output_model is BaselineReproductionAttemptResult:
         prompt += _git_capture_recovery_guidance()
     if output_model is BaselineReproductionAttemptResult:
