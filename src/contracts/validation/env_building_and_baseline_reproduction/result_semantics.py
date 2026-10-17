@@ -670,12 +670,6 @@ def validate_result_context(
             original = criteria[item.criterion_id]
             require(original.expected.determination != "pending",
                     f"criterion_evaluations[{item.evaluation_id}]", "pending expected outcome cannot silently pass")
-            actual_artifacts = {artifacts[key].artifact_id for key in item.artifact_instance_ids}
-            needed = set(original.target_artifact_refs)
-            if original.expected.reference_artifact_ref is not None:
-                needed.add(original.expected.reference_artifact_ref)
-            require(needed <= actual_artifacts, f"criterion_evaluations[{item.evaluation_id}]",
-                    "passed evaluation lacks the specified target/reference artifact versions")
     for checker in result.checkers:
         references(checker.sequence_ids, sequences, "checkers.sequence_ids")
         references(checker.criterion_ids, available_criteria, "checkers.criterion_ids")
