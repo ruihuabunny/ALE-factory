@@ -526,6 +526,7 @@ is acquired here. A revision conflict is never automatically retried.
                 os.mkdir(call_dir.name, mode=0o700, dir_fd=parent_fd)
                 os.fsync(parent_fd)
             request = deepcopy(inputs.request)
+            request["record_catalog_ref"] = json_value(catalog_ref)
             request["report_correction"] = previous
             request_ref = write_json(call_dir / "input.json", dict(request=request, catalog_ref=catalog_ref,
                 fixed_input_ref=input_ref, timeout_s=min(timeout_s, remaining)), record_root=directory)
@@ -574,10 +575,6 @@ is acquired here. A revision conflict is never automatically retried.
                     if raw_path.is_file() and not raw_path.is_symlink():
                         raw = raw_path.read_bytes()
                         previous["raw_output_ref"] = json_value(DocumentRef(ref=str(raw_path), sha256=sha256(raw).hexdigest()))
-                        try:
-                            previous["candidate"] = strict_json_loads(raw)
-                        except (ValueError, UnicodeError):
-                            previous["raw_output_text"] = raw.decode("utf-8", errors="backslashreplace")
                 call.update(status=status, diagnostic_ref=json_value(error_ref))
             finally:
                 timer.cancel()

@@ -92,7 +92,8 @@ class MultiRepoAgentTests(unittest.TestCase):
             row["input_state_ref"] = self.f.selector(row["repository"], self.f.initial)
         request = {key: deepcopy(terminal[key]) for key in ("workspace", "input_state_ref", "output_state_ref",
                    "repository_states", "execution_status", "stop_reason", "execution_log_ref")}
-        request.update(attempt_index_ref=self.f.history["history_index_ref"], instructions=["Summarise actual gaps"])
+        request.update(attempt_index_ref=self.f.history["history_index_ref"], instructions=["Summarise actual gaps"],
+                       record_catalog_ref=self.f.save({}), history_context_ref=self.f.save(self.f.history))
         final = {key: deepcopy(value) for key, value in terminal.items()
                  if key not in {"stage_input_id", "attempt_id", "attempt_index", "plan_progress"}}
         final.update(input_id=self.f.fixed["stage_input_id"], attempt_index_ref=request["attempt_index_ref"],
@@ -413,7 +414,11 @@ class MultiRepoAgentTests(unittest.TestCase):
         for row in result.repository_states:
             assert row.input_state_ref is not None
             self.assertEqual(row.input_state_ref.workspace_state_ref.state_id, "initial")
-        self.assertEqual(len(section(call["prompt"], "complete_attempt_index")), 2)
+        self.assertEqual(len(section(call["prompt"], "attempt_reference_index")), 2)
+        self.assertNotIn('"latest_result":', call["prompt"])
+        self.assertNotIn('"history_results":', call["prompt"])
+        self.assertNotIn("### complete_attempt_index", call["prompt"])
+        self.assertNotIn("### stage_normalised_record_catalog", call["prompt"])
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "xhigh")
         self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])

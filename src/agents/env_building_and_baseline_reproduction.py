@@ -86,6 +86,7 @@ from ..contracts.models.env_building_and_baseline_reproduction.reproduction_hist
     BaselineReproductionHistoryContext, ReproductionAttemptRecord,
 )
 from ..contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
+from ..contracts.models.reproducibility_analysis.common import DocumentRef
 from ..contracts.models.workspace import WorkspaceRef, WorkspaceRepositoryRef
 from ..contracts.validation.env_building_and_baseline_reproduction.run import (
     WorkerAction, DocumentReader, json_value as _json_value, validate_call_files, make_output_validator,
@@ -742,6 +743,51 @@ def route_baseline_reproduction(
     )
 
 
+def _finalisation_sections(
+    fixed: dict[str, Any], context: dict[str, Any], build: dict[str, Any],
+    history: dict[str, Any], task: dict[str, Any], records: list[dict[str, Any]],
+    catalog: dict[str, Any],
+) -> list[tuple[str, Any]]:
+    """Project a read-only prompt without altering authoritative validation inputs."""
+    catalog_ref = DocumentRef.model_validate(task["record_catalog_ref"]).model_dump(mode="json")
+    task_view = _json_value(task)
+    correction = task_view.get("report_correction")
+    if isinstance(correction, dict):
+        # Older callers may still supply a complete failed report. Its saved
+        # bytes remain available through raw_output_ref, never inline here.
+        task_view["report_correction"] = {
+            key: correction[key] for key in ("diagnostic_ref", "diagnostics", "raw_output_ref")
+            if key in correction
+        }
+    index_ref = task["attempt_index_ref"]
+    attempts = [dict(
+        attempt_id=row["attempt_id"], attempt_index=row["attempt_index"],
+        execution_status=row["execution_status"], contract_status=row["contract_status"],
+        record_ref={"document_ref": index_ref, "pointer": f"/{number}"},
+        result_ref=row["result_ref"], raw_output_ref=row["raw_output_ref"],
+    ) for number, row in enumerate(records)]
+    return [
+        ("stage_input", fixed), ("ReproductionContext", context),
+        ("initial_WorkflowEnvBuildResult" if "repositories" in build else "initial_EnvBuildResult", build),
+        ("finalisation_history_references", dict(
+            history_context_ref=task.get("history_context_ref"), history_index_ref=index_ref,
+            attempt_count=len(records),
+            latest_attempt_id=None if not records else records[-1]["attempt_id"],
+            preparation_log_ref=history["resume"]["preparation_log_ref"],
+            effective_spec_sources=history["resume"]["effective_spec_sources"],
+            pending_checks=history["resume"]["pending_checks"],
+        )),
+        ("attempt_reference_index", attempts),
+        ("record_catalog_reference", dict(
+            document_ref=catalog_ref,
+            record_counts={key: len(rows) for key, rows in catalog.get("records", {}).items()},
+            issue_source_count=len(catalog.get("issue_sources", [])),
+            unverified_attempt_count=len(catalog.get("unverified_attempts", [])),
+        )),
+        ("finalisation_request_and_terminal_facts", task_view),
+    ]
+
+
 def finalise_baseline_reproduction(
     *, stage_input: Mapping[str, Any], reproduction_context: ReproductionContext,
     env_build_result: EnvBuildResult | WorkflowEnvBuildResult, history_context: BaselineReproductionHistoryContext,
@@ -764,7 +810,8 @@ def finalise_baseline_reproduction(
 
     request requires attempt_index_ref, workspace, input_state_ref,
     output_state_ref, repository_states, execution_status, stop_reason,
-    execution_log_ref, instructions. All terminal values must come from stage;
+    execution_log_ref, instructions, record_catalog_ref. The catalog reference
+    points to the saved complete normalised catalog. All terminal values come from stage;
     nullable values remain null. workspace and the root state refs describe the
     whole workflow workspace. repository_states covers every frozen repo with
     repository/input_state_ref/output_state_ref/environment/capture_gaps;
@@ -778,6 +825,9 @@ def finalise_baseline_reproduction(
     record_catalog contains stage-normalised candidate records, ID mappings,
     source pointers and factual gaps. It may be empty for a no-attempt run.
     Source result references remain available through every attempt record.
+    These complete inputs remain available to validation. The prompt contains
+    only attempt reference rows and a catalog reference, including for the
+    latest attempt; history result bodies and retry candidates are not inlined.
 
     Runtime/callback errors propagate. Stage must still persist a deterministic
     final result from real facts if this optional LLM finalisation fails.
@@ -794,9 +844,7 @@ def finalise_baseline_reproduction(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "baseline_reproduction_finalise.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "baseline_reproduction_result.schema.json",
         output_model=BaselineReproductionResult,
-        sections=_baseline_sections(fixed, context, build, history) + [
-            ("complete_attempt_index", records), ("stage_normalised_record_catalog", catalog),
-            ("finalisation_request_and_terminal_facts", task)],
+        sections=_finalisation_sections(fixed, context, build, history, task, records, catalog),
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=task["workspace"], writable=False,
         repository_bindings=[{"repository": repo} for repo in context["repositories"]],

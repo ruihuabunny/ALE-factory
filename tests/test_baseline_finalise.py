@@ -204,10 +204,61 @@ class FinaliseTests(unittest.TestCase):
             outcome = fz.finalise_baseline(**self.arguments(calls=2))
         self.assertEqual(len(seen), 2)
         correction = seen[1]["request"]["report_correction"]
-        self.assertEqual(correction["candidate"], {"bad_candidate": True})
+        self.assertNotIn("candidate", correction)
+        self.assertNotIn("raw_output_text", correction)
+        self.assertEqual(json.loads(self.reader(ref(correction["raw_output_ref"]))), {"bad_candidate": True})
         self.assertIn("original source pointer", json.dumps(correction["diagnostics"]))
         self.assertEqual(outcome.result_origin, "agent")
         self.assertEqual(registry.read_attempt_history(outcome.registry_ref, read_document=self.reader)[1], [])
+
+    def test_prompt_keeps_all_attempts_as_references_and_catalog_out_of_line(self) -> None:
+        markers = ["OLD_ATTEMPT_BODY_" * 1000, "LATEST_ATTEMPT_BODY_" * 1000]
+        for marker in markers:
+            attempt = self.f.attempt()
+            attempt["milestone_executions"][0]["summary"] = marker
+            self.retain(attempt)
+        with patch.object(fz.agents, "run_codex", side_effect=ValueError("Inspect prompt without a model")) as runner:
+            outcome = fz.finalise_baseline(**self.arguments(calls=1))
+        runner.assert_called_once()
+        prompt = runner.call_args.kwargs["prompt"]
+        for marker in markers:
+            self.assertNotIn(marker, prompt)
+        self.assertNotIn('"latest_result":', prompt)
+        self.assertNotIn('"history_results":', prompt)
+        self.assertNotIn("### stage_normalised_record_catalog", prompt)
+        def section(title: str) -> Any:
+            return json.JSONDecoder().raw_decode(prompt.split(f"### {title}\n\n```json\n", 1)[1])[0]
+        index = section("attempt_reference_index")
+        self.assertEqual([row["attempt_index"] for row in index], [1, 2])
+        for row in index:
+            self.assertIsNotNone(row["result_ref"])
+            self.assertNotIn("repository_states", row)
+        catalog_ref = ref(section("record_catalog_reference")["document_ref"])
+        catalog = json.loads(self.reader(catalog_ref))
+        self.assertEqual([row["record"]["summary"] for row in catalog["records"]["milestone_executions"][:2]], markers)
+        self.assertEqual(outcome.result_origin, "fallback")
+
+    def test_saved_catalog_and_attempt_results_are_materialized_for_sandbox(self) -> None:
+        from src.stages.env_building_and_baseline_reproduction.sandbox_execution import WorkflowSandbox
+        self.retain()
+        def agent(**kwargs: Any) -> BaselineReproductionResult:
+            sandbox = object.__new__(WorkflowSandbox)
+            sandbox.directory = self.root / "sandbox-documents"
+            (sandbox.directory / "inputs").mkdir(parents=True)
+            sandbox.input_copies, sandbox.output_copies = {}, {}
+            sandbox.read_document = kwargs["read_document"]
+            locations = sandbox._documents({"request": kwargs["request"]})
+            paths = {(row["ref"], row["sha256"]): Path(row["host_path"]) for row in locations}
+            catalog_ref = ref(kwargs["request"]["record_catalog_ref"])
+            self.assertEqual(json.loads(paths[(catalog_ref.ref, catalog_ref.sha256)].read_bytes()), kwargs["record_catalog"])
+            for record in kwargs["attempt_records"]:
+                assert record.result_ref is not None
+                saved = record.result_ref
+                self.assertEqual(paths[(saved.ref, saved.sha256)].read_bytes(), kwargs["read_document"](saved))
+            return self.report(kwargs)
+        with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent):
+            outcome = fz.finalise_baseline(**self.arguments(calls=1))
+        self.assertEqual(outcome.result_origin, "agent")
 
     def test_fabricated_fact_is_rejected_then_fallback_is_used(self) -> None:
         def agent(**kwargs: Any) -> BaselineReproductionResult:

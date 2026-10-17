@@ -6,7 +6,13 @@
 
 ## 输入与身份
 
-调用方提供固定 stage 输入和 ReproductionContext、初始环境结果、完整 attempt 索引及历史材料、`finalisation_request_and_terminal_facts`、`record_catalog` 和本次 `request.instructions`。
+调用方内联固定 stage 输入和 ReproductionContext、初始环境结果、`finalisation_request_and_terminal_facts`、`attempt_reference_index`、`finalisation_history_references`、`record_catalog_reference` 和本次 `request.instructions`。这些引用视图不是完整历史正文；所有前序 Attempt（包括最近一轮）的完整结果、材料选择和历史诊断均按引用读取。
+
+- `attempt_reference_index` 覆盖全部已启动轮次，仅列身份、执行/校验状态及记录、结果和原始返回的引用。`record_ref` 的 pointer 在完整 `attempt_index_ref` 数组中解析；结果引用为 null 表示没有该文档，不表示没有发生执行。需要请求、诊断、环境或状态细节时读取对应索引条目及其引用。
+- `record_catalog_reference.document_ref`（同 `request.record_catalog_ref`）指向完整、已保存的规范化 catalog；内联计数只用于定位，不是验收证据。按所评估的 sequence/milestone/record ID，读取 `records` 中相关条目及其 `sources`，按需查询 `id_mappings`、`issue_sources`、`unverified_attempts`。采用已有记录前读取其真实正文，不能只凭索引状态或条目数量判定通过。
+- `finalisation_history_references.history_context_ref` 指向完整 history；需要旧材料绑定、repair target、逐 repo pending 或历史正文时按字段读取。失败、未执行、未验证及待确认项不会因未内联而消失；不能只查看最新一轮，须按报告范围回查较早证据及相关未闭合事项。
+- 在 sandbox 中，通过 `sandbox_execution.documents` 的 ref+sha256 找到可读 guest 副本；输出 provenance 仍使用原始 DocumentRef 和 pointer。使用 Python/JSON 按字段、对象 ID 或数组区间读取有限片段，不一次输出整份 catalog、history、索引或所有 AttemptResult。需要更多证据时继续按引用读取。
+- `request.report_correction` 只提供诊断和上一份原始返回的引用；修正时按错误字段读取相关片段，不要求重新加载整份失败报告。原始返回可能不是合法 JSON，此时按有限文本片段读取。
 
 - 根级 `input_id` 使用固定 stage 输入 ID；`reproduction_id/context_ref/env_build_ref/attempt_index_ref` 沿用调用方绑定。完整索引包括超时、取消、无合法结果等所有已启动轮次。
 - 根级 `workspace/input_state_ref/output_state_ref/execution_status/stop_reason/execution_log_ref` 使用 stage 提供的初态、终态和实际结束记录，不用某个历史最佳版本替换终态。
