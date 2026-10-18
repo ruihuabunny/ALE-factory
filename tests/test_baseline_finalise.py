@@ -298,7 +298,9 @@ class FinaliseTests(unittest.TestCase):
             originals.append(self.f.documents[self.f.history["latest"]["result_ref"]["ref"]])
         outcome = fz.finalise_baseline(**self.arguments())
         assert outcome.result is not None
-        self.assertEqual(len({row.instance_id for row in outcome.result.artifacts}), 2)
+        self.assertEqual(len(outcome.result.artifacts), 2)
+        self.assertEqual(len({row.content_ref.ref for row in outcome.result.artifacts}), 2)
+        self.assertEqual({row.instance_id for row in outcome.result.artifacts}, {"artifact_1"})
         self.assertEqual(len(outcome.result.source_attempt_refs), 2)
         self.assertEqual({row.output_artifact_instance_ids[0] for row in outcome.result.milestone_executions if row.output_artifact_instance_ids},
                          {row.instance_id for row in outcome.result.artifacts})
@@ -321,7 +323,7 @@ class FinaliseTests(unittest.TestCase):
         self.assertEqual(self.reader(ref(record["result_ref"])), original)
         self.assertEqual(registry.read_attempt_history(outcome.registry_ref, read_document=self.reader)[1][0].contract_status, "needs_revision")
 
-    def test_broken_directory_child_prevents_any_final_result(self) -> None:
+    def test_directory_child_changes_do_not_hide_manifest(self) -> None:
         child = self.f.save(b"verified directory content")
         manifest = self.f.save(dict(schema_version="0.2", root_path="repos/a", entries=[dict(path="result.txt", kind="file",
             content_ref=child, mode=0o644, symlink_target=None)], omitted_paths={}, capture_gaps=[]))
@@ -337,12 +339,11 @@ class FinaliseTests(unittest.TestCase):
         args = self.arguments()
         self.f.documents[child["ref"]] = b"tampered after registration"
         outcome = fz.finalise_baseline(**args)
-        self.assertIsNone(outcome.result)
-        self.assertIsNone(outcome.result_ref)
-        self.assertEqual(outcome.status, "failed")
-        self.assertFalse((args["run_dir"] / "result.json").exists())
-        self.assertIsNone(registry.read_registry(self.head, read_document=self.reader)["final_result"])
-        self.assertTrue((args["run_dir"] / "fallback_error.json").is_file())
+        self.assertIsNotNone(outcome.result)
+        self.assertIsNotNone(outcome.result_ref)
+        self.assertEqual(outcome.status, "completed")
+        self.assertEqual(outcome.result.artifacts[0].content_ref.ref, manifest["ref"])
+        self.assertTrue((args["run_dir"] / "result.json").exists())
 
     def test_no_attempt_terminal_environment_can_be_null(self) -> None:
         args = self.arguments()

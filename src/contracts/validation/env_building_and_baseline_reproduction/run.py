@@ -23,11 +23,11 @@ from pydantic import BaseModel
 from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import (
-    BaselineReproductionHistoryContext, ReproductionAttemptRecord,
+    BaselineReproductionHistoryContext, ReproductionAttemptRecord, ReproductionArtifactBinding,
 )
 from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
-from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
+from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult, ReproductionResultProvenance
 from ...models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from ...models.env_building_and_baseline_reproduction.git_operations import GitOperationFollowup, GitOperationRequestBase
 from .git_operations import validate_git_operation_request
@@ -445,6 +445,8 @@ def make_reproduction_output_check(
         elif result.repository_states:
             raise ValueError("Explicit repository states require the fixed environment catalog.")
         if read_document is not None and registered is None:
+            for artifact in result.artifacts:
+                read_nonempty_reference(artifact.content_ref, read_document)
             # The raw stage gate runs before output checkpoints are captured.
             # Resolve environment history here too, without requiring a
             # workspace material registry or comparison with a previous row.
@@ -661,10 +663,8 @@ def validate_baseline_documents(
             validate_reproduction_repositories(saved, build, context,
                 sequence_ids=[item.sequence_id for item in saved.sequences], attempt_records=records)
     for binding in history.artifact_bindings:
-        validate_record_reference(binding.source_record_ref, read_document=read_document)
-        read_nonempty_reference(binding.artifact.content_ref, read_document)
-        if binding.artifact.source_record_ref is not None:
-            validate_record_reference(binding.artifact.source_record_ref, read_document=read_document)
+        if binding.availability in {"present", "stored"}:
+            read_nonempty_reference(binding.artifact.content_ref, read_document)
     for source in history.resume.effective_spec_sources:
         remember_spec(CriterionEvaluationResult.model_validate(
             validate_record_reference(source, read_document=read_document)))
@@ -805,15 +805,12 @@ def validate_manifest_references(
     The registered workspace map is trusted input, not constructed from the
     candidate. Required paths are scoped to an exact (workspace_id, state_id),
     so finalisation does not apply today's material requirements to every past
-    state. directory_artifact_ids explicitly names DirectoryManifest artifacts;
-    generic environment/other manifests are not silently reinterpreted as that
-    schema. Missing material raises; no file is saved, restored or deleted.
+    state. directory_artifact_ids is retained for call compatibility only;
+    artifact manifests are opaque nonempty files. Missing material raises; no file is saved, restored or deleted.
     """
     workspaces = {key: WorkspaceRef.model_validate(contract_data(WorkspaceRef, value)) for key, value in workspaces.items()}
     validate_workspace_registry(workspaces)
     requirements = {} if required_extra_paths is None else required_extra_paths
-    expected_directories = set(directory_artifact_ids)
-    seen_directories: set[str] = set()
     states: dict[tuple[str, str], WorkspaceStateRef] = {}
     manifests: dict[tuple[str, str], WorkspaceStateManifest] = {}
     known_refs: dict[tuple[str, str], WorkspaceStateRef] = {}
@@ -855,6 +852,13 @@ def validate_manifest_references(
             for field in type(value).model_fields:
                 walk(getattr(value, field), first_attempt=field == "resume" and value.next_attempt_index == 1,
                      references_only=references_only)
+            return
+        if isinstance(value, ReproductionResultProvenance):
+            if value.result_pointer == "/artifacts" or value.result_pointer.startswith("/artifacts/"):
+                return
+        if isinstance(value, ReproductionArtifactBinding):
+            if value.availability in {"present", "stored"}:
+                read_nonempty_reference(value.artifact.content_ref, read_document)
             return
         if isinstance(value, GitOperationFollowup):
             # Stage checks dispositions independently against its full Git
@@ -934,20 +938,8 @@ def validate_manifest_references(
                         value.output_state_ref, repository_ids=[unit.scope.repo_id], workspace=value.workspace,
                         read_document=verified)
         if isinstance(value, ReproductionArtifact):
-            if value.instance_id in expected_directories:
-                if value.content_kind != "manifest":
-                    raise ValueError(f"Expected a directory manifest artifact: {value.instance_id}")
-                directory = validate_directory_manifest(value.content_ref, read_document=verified)
-                if value.captured_state_ref is not None:
-                    walk(value.captured_state_ref, references_only=references_only)
-                    workspace = workspaces[value.captured_state_ref.workspace_id]
-                    catalog = {repo.repo_id: repo for repo in workspace.repositories}
-                    prefix = "" if directory.root_path == "." else directory.root_path + "/"
-                    owners = {path_repository(prefix + entry.path, catalog, "artifact.entries") for entry in directory.entries} - {None}
-                    require(owners <= set(value.repository_ids), "artifact.repository_ids", "directory entries use undeclared repos")
-                seen_directories.add(value.instance_id)
-            else:
-                read_nonempty_reference(value.content_ref, read_document)
+            read_nonempty_reference(value.content_ref, read_document)
+            return
         if isinstance(value, BaseModel):
             for field in type(value).model_fields:
                 walk(getattr(value, field), first_attempt=first_attempt, references_only=references_only)
@@ -959,8 +951,6 @@ def validate_manifest_references(
                 walk(child, first_attempt=first_attempt, references_only=references_only)
 
     walk(result)
-    if expected_directories != seen_directories:
-        raise ValueError(f"Required directory artifact IDs missing: {sorted(expected_directories - seen_directories)}")
     if set(requirements) - set(states):
         raise ValueError("Required state/material bindings are missing from the result.")
 

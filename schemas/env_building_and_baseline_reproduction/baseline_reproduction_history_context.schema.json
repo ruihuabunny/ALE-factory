@@ -1301,10 +1301,10 @@
     },
     "ReproductionArtifact": {
       "additionalProperties": false,
-      "description": "一个真实材料版本；计划 ID 与实际实例 ID 分开。\n\n同一 artifact_id 的重试产物使用不同 instance_id。目录、环境或多个\n文件使用 manifest，列明实际位置、内容摘要和材料关系；不把目录路径\n当作文件哈希。记录存在不表示该版本已经通过验收。",
+      "description": "一个可读取的产物；业务校验只要求 content_ref 存在且非空。\n\n工作区文件可随 repo 修改。stage 在本轮结束后保存独立副本并替换\n汇总结果的 content_ref；hash 记录副本内容，不约束后续工作区版本。\nID、来源与状态都是说明信息，产物存在不表示科学结果通过验收。",
       "properties": {
         "instance_id": {
-          "description": "本结果 artifacts 内唯一的实际版本 ID；不可重新指向另一份内容。",
+          "description": "产物标签；可沿用历史标签，不要求与计划或其他轮次的身份绑定。",
           "minLength": 1,
           "title": "Instance Id",
           "type": "string"
@@ -1319,7 +1319,7 @@
               "type": "null"
             }
           ],
-          "description": "对应 context.artifacts 的计划 ID；额外日志、checker、诊断材料等可为 null。",
+          "description": "可选计划标签；不要求属于 context.artifacts。",
           "title": "Artifact Id"
         },
         "content_kind": {
@@ -1332,10 +1332,10 @@
         },
         "content_ref": {
           "$ref": "#/$defs/DocumentRef",
-          "description": "实际不可变文件或 manifest 的位置及字节哈希；记录后不能覆盖该位置的内容。"
+          "description": "可读取的文件或 manifest 引用；只检查存在且非空。工作区路径可变化，stage 保存本轮副本并记录其实际 hash。"
         },
         "repository_ids": {
-          "description": "实际产生/采集此版本涉及的固定 repo_id，可有多个；共享材料或外部来源为 []。复用时保留原来源归属，当前放置位置由 binding 记录。",
+          "description": "可选来源说明，不参与 repo 归属、集合或产物可用性校验。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1352,7 +1352,7 @@
               "type": "null"
             }
           ],
-          "description": "实际采集该版本时整个 workspace 的状态；外部材料或未能记录状态时 null，不能猜测。"
+          "description": "可选采集时状态说明；不要求匹配当前 repo/workspace 状态。"
         },
         "source_record_ref": {
           "anyOf": [
@@ -1363,10 +1363,10 @@
               "type": "null"
             }
           ],
-          "description": "复用产物时定位原执行/环境记录；直接取得或本轮新生成且无原记录时 null。"
+          "description": "可选来源说明；不作为保存、复用或展示产物的前提。"
         },
         "description": {
-          "description": "实际材料内容及采集范围，说明部分产物或已知缺失。",
+          "description": "材料内容、用途及已知问题；不影响引用的存在性校验。",
           "minLength": 1,
           "title": "Description",
           "type": "string"
@@ -1390,18 +1390,18 @@
       "description": "一个历史产物版本在当前交接中的材料绑定，不授予自动复用 pass。",
       "properties": {
         "binding_id": {
-          "description": "本 history context 内唯一的材料选择 ID，供 repair_targets 引用。",
+          "description": "材料选择标签，供 repair_targets 说明用途；不参与产物身份校验。",
           "minLength": 1,
           "title": "Binding Id",
           "type": "string"
         },
         "source_record_ref": {
           "$ref": "#/$defs/ReproductionRecordRef",
-          "description": "指向提供该产物的固定 BaselineReproductionAttemptResult.artifacts 条目，限定原实例 ID 的命名空间。"
+          "description": "历史来源说明；不绑定产物身份，也不作为内容可读性的前提。"
         },
         "artifact": {
           "$ref": "#/$defs/ReproductionArtifact",
-          "description": "该来源条目的完整原记录；不改写原 instance_id、hash 或 captured_state_ref。"
+          "description": "产物记录；只要求声明可用的 content_ref 存在且非空。"
         },
         "availability": {
           "description": "present 为当前工作区内容已核对；stored 为固定存储材料已核对但未声明已放入工作区；unavailable 为目前无法取得；unverified 为尚未核对。",
@@ -1441,7 +1441,7 @@
               "type": "null"
             }
           ],
-          "description": "核对材料时的整个 workspace 状态；present 须匹配 resume.state_ref，repository_ids 必须属于其固定目录且覆盖 repo 内目标路径；仅外部存储检查可为 null。"
+          "description": "可选历史状态说明；不要求匹配 resume，也不参与材料归属或路径校验。"
         },
         "evidence": {
           "description": "材料存在性、字节/manifest 条目核对或不可取得原因的证据；材料可读不等于科学结果通过。",

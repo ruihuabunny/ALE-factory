@@ -637,7 +637,9 @@ class StageLoopTests(unittest.TestCase):
             assert record.result_ref is not None
             result = BaselineReproductionAttemptResult.model_validate_json(reader(record.result_ref))
             original = result.artifacts[0].content_ref
-            self.assertEqual(original.ref, str(path))
+            self.assertTrue(Path(original.ref).is_relative_to(self.root / "attempts"))
+            raw = json.loads(reader(record.raw_output_ref))
+            self.assertEqual(raw["artifacts"][0]["content_ref"]["ref"], str(path))
             self.assertEqual(reader(original), f"version {number}\n".encode())
         self.assertEqual(path.read_bytes(), b"version 2\n")
 

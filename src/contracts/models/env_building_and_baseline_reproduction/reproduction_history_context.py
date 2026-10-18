@@ -214,15 +214,15 @@ class ReproductionResumeContext(ContractModel):
 class ReproductionArtifactBinding(ContractModel):
     """一个历史产物版本在当前交接中的材料绑定，不授予自动复用 pass。"""
 
-    binding_id: NonEmptyStr = Field(description="本 history context 内唯一的材料选择 ID，供 repair_targets 引用。")
-    source_record_ref: ReproductionRecordRef = Field(description="指向提供该产物的固定 BaselineReproductionAttemptResult.artifacts 条目，限定原实例 ID 的命名空间。")
-    artifact: ReproductionArtifact = Field(description="该来源条目的完整原记录；不改写原 instance_id、hash 或 captured_state_ref。")
+    binding_id: NonEmptyStr = Field(description="材料选择标签，供 repair_targets 说明用途；不参与产物身份校验。")
+    source_record_ref: ReproductionRecordRef = Field(description="历史来源说明；不绑定产物身份，也不作为内容可读性的前提。")
+    artifact: ReproductionArtifact = Field(description="产物记录；只要求声明可用的 content_ref 存在且非空。")
     availability: Literal["present", "stored", "unavailable", "unverified"] = Field(
         description="present 为当前工作区内容已核对；stored 为固定存储材料已核对但未声明已放入工作区；unavailable 为目前无法取得；unverified 为尚未核对。",
     )
     repository_ids: list[NonEmptyStr] = Field(description="材料在当前 workspace 的目标 repo_id，可跨多个 repo；共享目录或仅外部存储为 []。这是目标绑定，原来源 repo 仍由 artifact 保留，不按 workspace_id 猜测。")
     workspace_paths: list[NonEmptyStr] = Field(description="相对于整个 workspace 根的实际使用/放置路径，如 repos/repo_a/data/result.json；跨 repo 目录 manifest 可覆盖多条路径，未确认放置时 []。")
-    checked_state_ref: WorkspaceStateRef | None = Field(description="核对材料时的整个 workspace 状态；present 须匹配 resume.state_ref，repository_ids 必须属于其固定目录且覆盖 repo 内目标路径；仅外部存储检查可为 null。")
+    checked_state_ref: WorkspaceStateRef | None = Field(description="可选历史状态说明；不要求匹配 resume，也不参与材料归属或路径校验。")
     evidence: list[EvidenceRef] = Field(description="材料存在性、字节/manifest 条目核对或不可取得原因的证据；材料可读不等于科学结果通过。")
     usage_note: NonEmptyStr = Field(description="提供这个版本的用途、局限和仍需重验的前提；agent 可以选择不用它。")
 

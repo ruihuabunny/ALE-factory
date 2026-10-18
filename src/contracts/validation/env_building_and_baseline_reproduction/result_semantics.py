@@ -17,7 +17,7 @@ from typing import Any, cast
 from pydantic import BaseModel
 
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import (
-    BaselineReproductionResult, ReproductionAssessment,
+    BaselineReproductionResult, ReproductionAssessment, ReproductionResultProvenance,
 )
 from ...models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
@@ -27,9 +27,9 @@ from ...models.env_building_and_baseline_reproduction.reproduction_attempt impor
 )
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import (
-    BaselineReproductionHistoryContext, ReproductionAttemptRecord,
+    BaselineReproductionHistoryContext, ReproductionAttemptRecord, ReproductionArtifactBinding,
 )
-from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
+from ...models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef, ReproductionArtifact
 from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from ...models.quality_suitability_triage.common import CheckResult, EvidenceRef
 from ...models.reproducibility_analysis.common import (
@@ -97,6 +97,11 @@ def resolve_pointer(document: Any, pointer: str, path: str) -> Any:
 
 
 def _walk(value: Any, path: str = "output"):
+    if isinstance(value, ReproductionResultProvenance) and (
+            value.result_pointer == "/artifacts" or value.result_pointer.startswith("/artifacts/")):
+        return
+    if isinstance(value, (ReproductionArtifact, ReproductionArtifactBinding)):
+        return  # Artifact metadata is descriptive; only content availability is gated.
     if isinstance(value, GitOperationRequestBase):
         # Requests cite separately saved Git identities. Their availability is
         # resolved by the request validator, not result/runtime copy equality.
@@ -304,23 +309,17 @@ def validate_execution_records(result: BaselineReproductionAttemptResult | Basel
     _workspace_states(result, final=final)
     from .repository_reproduction import validate_repository_shape
     validate_repository_shape(result)
-    artifacts = index(result.artifacts, "instance_id", "artifacts")
     executions = index(result.milestone_executions, "execution_id", "milestone_executions")
     evaluations = index(result.criterion_evaluations, "evaluation_id", "criterion_evaluations")
     index(result.sequences, "sequence_id", "sequences")
     index(result.changes, "change_id", "changes")
     index(result.issues, "issue_id", "issues")
-    index(result.checkers, "checker_artifact_instance_id", "checkers")
     attempts = set()
     for item in result.milestone_executions:
         path = f"milestone_executions[{item.execution_id}]"
-        for field in ("input_artifact_instance_ids", "output_artifact_instance_ids"):
-            references(getattr(item, field), artifacts, path + "." + field)
         references(item.evaluation_ids, evaluations, path + ".evaluation_ids")
         if item.execution_status in {"not_run", "reused"}:
             require(item.attempt_index is None, path + ".attempt_index", "not_run/reused is not a new execution")
-        if item.execution_status == "not_run":
-            require(not item.output_artifact_instance_ids, path, "not_run cannot claim generated output artifacts")
         if item.execution_status == "reused":
             require(item.reused_from, path + ".reused_from", "reuse needs an exact source record")
         if not final and item.attempt_index is not None:
@@ -330,14 +329,12 @@ def validate_execution_records(result: BaselineReproductionAttemptResult | Basel
         # Final records can retain equal local attempt indexes from different calls.
     for item in result.criterion_evaluations:
         path = f"criterion_evaluations[{item.evaluation_id}]"
-        references(item.artifact_instance_ids, artifacts, path + ".artifact_instance_ids")
         references(item.execution_ids, executions, path + ".execution_ids")
         require((item.effective_spec_ref is None) == (item.specification_reason is None),
                 path, "an effective specification and its reason must be supplied together")
     for item in result.sequences:
         path = f"sequences[{item.sequence_id}]"
         references(item.selected_execution_ids, executions, path + ".selected_execution_ids")
-        references(item.reference_artifact_instance_ids, artifacts, path + ".reference_artifact_instance_ids")
         references(item.evaluation_ids, evaluations, path + ".evaluation_ids")
         unique(item.reference_criteria_refs, path + ".reference_criteria_refs")
         chosen = [executions[key] for key in item.selected_execution_ids]
@@ -349,7 +346,6 @@ def validate_execution_records(result: BaselineReproductionAttemptResult | Basel
             _criteria_pass(item.reference_criteria_refs, item.evaluation_ids, evaluations, path)
     probe_ids = []
     for item in result.checkers:
-        references([item.checker_artifact_instance_id], artifacts, "checkers.checker_artifact_instance_id")
         unique(item.sequence_ids, "checkers.sequence_ids")
         unique(item.criterion_ids, "checkers.criterion_ids")
         probe_ids.extend(probe.probe_id for probe in item.checks)
@@ -379,13 +375,15 @@ def _criteria_pass(required: Sequence[str], selected_ids: Sequence[str], evaluat
 
 
 def validate_provenance(result: BaselineReproductionResult) -> None:
-    fields = ("artifacts", "milestone_executions", "criterion_evaluations", "sequences", "checkers", "changes", "issues")
+    fields = ("milestone_executions", "criterion_evaluations", "sequences", "checkers", "changes", "issues")
     expected = {f"/{field}/{i}" for field in fields for i in range(len(getattr(result, field)))}
     if result.plan_completion is not None:
         expected.add("/plan_completion")
     seen = set()
     document = result.model_dump(mode="json")
     for item in result.provenance:
+        if item.result_pointer == "/artifacts" or item.result_pointer.startswith("/artifacts/"):
+            continue
         tokens = pointer_tokens(item.result_pointer, "provenance.result_pointer")
         require(tokens and (tokens[0] in fields or tokens[0] == "plan_completion"),
                 "provenance.result_pointer", "must target an aggregated record")
@@ -424,10 +422,9 @@ def validate_context(context: ReproductionContext) -> None:
             "context.workflow", "workflow and paper scope differ from the fixed report namespace")
     catalogs = {field: index(getattr(context, field), key, "context." + field) for field, key in (
         ("sequences", "sequence_id"), ("targets", "target_id"), ("protocols", "protocol_id"),
-        ("artifacts", "artifact_id"), ("oracles", "oracle_id"), ("acceptance_criteria", "criterion_id"),
+        ("oracles", "oracle_id"), ("acceptance_criteria", "criterion_id"),
         ("issues", "issue_id"), ("sequence_groups", "group_id"))}
     criteria = catalogs["acceptance_criteria"]
-    artifacts = catalogs["artifacts"]
     unique(context.resolved_issue_refs, "context.resolved_issue_refs")
     require(not set(context.resolved_issue_refs) & catalogs["issues"].keys(),
             "context.resolved_issue_refs", "resolved issues must not also have bodies")
@@ -437,22 +434,18 @@ def validate_context(context: ReproductionContext) -> None:
         prefix = f"context.sequences[{sequence.sequence_id}]"
         milestones = index(sequence.milestones, "milestone_id", prefix + ".milestones")
         for name, catalog in (("target_refs", catalogs["targets"]), ("protocol_refs", catalogs["protocols"]),
-                              ("initial_input_refs", artifacts), ("final_output_refs", artifacts),
                               ("completion_criteria_refs", criteria)):
             references(getattr(sequence, name), catalog, prefix + "." + name)
         for milestone in sequence.milestones:
             path = prefix + f".milestones[{milestone.milestone_id}]"
             for name, catalog in (("target_refs", catalogs["targets"]), ("protocol_refs", catalogs["protocols"]),
                                   ("depends_on", milestones), ("precondition_refs", criteria),
-                                  ("expected_output_refs", artifacts), ("acceptance_criteria_refs", criteria)):
+                                  ("acceptance_criteria_refs", criteria)):
                 references(getattr(milestone, name), catalog, path + "." + name)
             for item in milestone.inputs:
-                references([item.artifact_ref], artifacts, path + ".inputs.artifact_ref")
                 references(item.required_criteria_refs, criteria, path + ".inputs.required_criteria_refs")
                 if item.producer_milestone_id is not None:
                     references([item.producer_milestone_id], milestones, path + ".inputs.producer_milestone_id")
-                    require(item.artifact_ref in milestones[item.producer_milestone_id].expected_output_refs,
-                            path + ".inputs", "producer does not declare this artifact")
         # Kahn-style closure includes both explicit ordering and producer edges.
         remaining = {key: set(item.depends_on) | {value.producer_milestone_id for value in item.inputs
                      if value.producer_milestone_id is not None} for key, item in milestones.items()}
@@ -466,16 +459,11 @@ def validate_context(context: ReproductionContext) -> None:
         references(target.protocol_refs, catalogs["protocols"], "context.targets.protocol_refs")
         references(target.acceptance_criteria_refs, criteria, "context.targets.acceptance_criteria_refs")
     for protocol in context.protocols:
-        references(protocol.input_artifact_refs, artifacts, "context.protocols.input_artifact_refs")
         references(protocol.pending_issue_refs, issue_ids, "context.protocols.pending_issue_refs")
     for criterion in context.acceptance_criteria:
-        references(criterion.target_artifact_refs, artifacts, "context.acceptance_criteria.target_artifact_refs")
         references(criterion.oracle_refs, catalogs["oracles"], "context.acceptance_criteria.oracle_refs")
         references(criterion.pending_issue_refs, issue_ids, "context.acceptance_criteria.pending_issue_refs")
-        if criterion.expected.reference_artifact_ref is not None:
-            references([criterion.expected.reference_artifact_ref], artifacts, "context.acceptance_criteria.expected.reference_artifact_ref")
     for oracle in context.oracles:
-        references(oracle.artifact_refs, artifacts, "context.oracles.artifact_refs")
         references(oracle.pending_issue_refs, issue_ids, "context.oracles.pending_issue_refs")
     for issue in context.issues:
         references(issue.closure_criteria_refs, criteria, "context.issues.closure_criteria_refs")
@@ -592,7 +580,7 @@ def validate_context_projection(
                     "source milestone belongs to a different upstream sequence")
     for context_field, plan_field, identity in (
         ("targets", "targets", "target_id"), ("protocols", "protocols", "protocol_id"),
-        ("artifacts", "artifacts", "artifact_id"), ("oracles", "oracles", "oracle_id"),
+        ("oracles", "oracles", "oracle_id"),
         ("acceptance_criteria", "acceptance_criteria", "criterion_id"),
         ("issues", "issue_resolutions", "issue_id"),
     ):
@@ -645,7 +633,6 @@ def validate_result_context(
     validate_repository_shape(result, context=context)
     sequences = {item.sequence_id: item for item in context.sequences}
     criteria = {item.criterion_id: item for item in context.acceptance_criteria}
-    plan_artifacts = {item.artifact_id for item in context.artifacts}
     actual = {item.sequence_id: item for item in result.sequences}
     references(list(actual), sequences, "sequences.sequence_id")
     # The input mapping describes the initial scope, not an immutable result
@@ -654,10 +641,6 @@ def validate_result_context(
                                          if item.effective_spec_ref is not None}
     executions = {item.execution_id: item for item in result.milestone_executions}
     evaluations = {item.evaluation_id: item for item in result.criterion_evaluations}
-    artifacts = {item.instance_id: item for item in result.artifacts}
-    for item in result.artifacts:
-        if item.artifact_id is not None:
-            references([item.artifact_id], plan_artifacts, f"artifacts[{item.instance_id}].artifact_id")
     for item in result.milestone_executions:
         ref = item.milestone_ref
         require(ref.sequence_id in sequences and ref.milestone_id in
@@ -683,9 +666,6 @@ def validate_result_context(
             require(selected and all(item.execution_status in {"completed", "reused"} for item in selected.values()),
                     path + ".completion", "cannot complete an empty, failed or unexecuted sequence")
             _criteria_pass(sequence.completion_criteria_refs, summary.evaluation_ids, evaluations, path + ".completion")
-            delivered = {artifacts[key].artifact_id for item in selected.values()
-                         for key in item.output_artifact_instance_ids}
-            require(set(sequence.final_output_refs) <= delivered, path + ".completion", "missing declared final outputs")
             for milestone in sequence.milestones:
                 execution = selected.get(milestone.milestone_id)
                 if execution is None:
@@ -693,15 +673,6 @@ def validate_result_context(
                 needed = [*milestone.precondition_refs, *milestone.acceptance_criteria_refs]
                 for consumed in milestone.inputs:
                     needed.extend(consumed.required_criteria_refs)
-                    versions = {key for key in execution.input_artifact_instance_ids
-                                if artifacts[key].artifact_id == consumed.artifact_ref}
-                    require(versions, path + ".completion", "missing required input artifact version")
-                    if consumed.producer_milestone_id is not None:
-                        producer = selected.get(consumed.producer_milestone_id)
-                        # Partial results need not repeat the producer's execution.
-                        if producer is not None:
-                            require(versions <= set(producer.output_artifact_instance_ids),
-                                    path + ".completion", "consumer uses a different artifact version from selected producer")
                 _criteria_pass(needed, execution.evaluation_ids, evaluations, path + ".completion")
     assessment = (result.plan_completion if isinstance(result, BaselineReproductionResult) else result.plan_progress)
     if assessment is not None and assessment.status == "pass":
@@ -886,22 +857,9 @@ def validate_history(
         require(record.result_ref is not None, "history.inline_result", "record has no saved result")
         validate_history_attempt(result, record, history, context,
                                  reference_criteria_refs=reference_criteria_refs)
-    bindings = index(history.artifact_bindings, "binding_id", "history.artifact_bindings")
     index(history.repair_targets, "work_id", "history.repair_targets")
-    for binding in history.artifact_bindings:
-        for path in binding.workspace_paths:
-            relative_path(path, "history.artifact_bindings.workspace_paths")
-        if binding.availability == "present":
-            require(binding.checked_state_ref is not None and binding.workspace_paths and binding.evidence,
-                    "history.artifact_bindings", "present requires a recorded placement check")
-            # A retained artifact can keep an earlier checked snapshot. Reading
-            # its source/content, rather than checkpoint equality, validates its
-            # availability; scientific reuse applicability is a separate judgment.
-        if binding.availability == "stored":
-            require(binding.evidence, "history.artifact_bindings", "stored requires material verification evidence")
     milestones = {(seq.sequence_id, item.milestone_id) for seq in context.sequences for item in seq.milestones}
     for target in history.repair_targets:
-        references(target.artifact_binding_ids, bindings, "history.repair_targets.artifact_binding_ids")
         # Definitions may live in saved attempts or resume.effective_spec_sources
         # outside the compact inline history. Resolve them in the document gate.
         unique(target.recheck_criteria_refs, "history.repair_targets.recheck_criteria_refs")

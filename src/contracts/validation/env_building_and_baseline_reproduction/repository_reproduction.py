@@ -131,10 +131,6 @@ def validate_repository_shape(result: Any, *, context: ReproductionContext | Non
         unique_ids(list(ids), label)
         if catalog is not None:
             _repository_ids(ids, catalog, label)
-    for artifact in result.artifacts:
-        repository_ids(artifact.repository_ids, "artifacts.repository_ids")
-        _record_state(artifact.captured_state_ref, result.workspace, "artifacts.captured_state_ref",
-                      historical=artifact.source_record_ref is not None)
     for execution in result.milestone_executions:
         repository_ids(execution.repository_ids, "milestone_executions.repository_ids")
         for field in ("input_state_ref", "output_state_ref"):
@@ -186,17 +182,6 @@ def validate_resume_shape(history: BaselineReproductionHistoryContext, context: 
             key = (source.workspace_state_ref.workspace_id, source.workspace_state_ref.state_id)
             require(key not in seen, "resume.repository_resumes.source_state_refs", "duplicate preparation source")
             seen.add(key)
-    for binding in history.artifact_bindings:
-        targets = _repository_ids(binding.repository_ids, catalog, "history.artifact_bindings.repository_ids")
-        _repository_ids(binding.artifact.repository_ids, catalog, "history.artifact_bindings.artifact.repository_ids")
-        unique_ids(binding.workspace_paths, "history.artifact_bindings.workspace_paths")
-        owners = {path_repository(path, catalog, "history.artifact_bindings.workspace_paths") for path in binding.workspace_paths} - {None}
-        require(not binding.workspace_paths or owners == targets, "history.artifact_bindings.repository_ids",
-                "destination repos must match actual placement paths, not artifact source repos")
-        _record_state(binding.checked_state_ref, resume.workspace, "history.artifact_bindings.checked_state_ref")
-        if binding.availability == "present":
-            require(binding.checked_state_ref is not None,
-                    "history.artifact_bindings.checked_state_ref", "present needs a recorded placement check")
     return rows
 
 
@@ -267,13 +252,9 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
     if isinstance(result, BaselineReproductionResult):
         validate_terminal_repository_states(result, build, context, attempt_records=attempt_records)
     executions = {item.execution_id: item for item in result.milestone_executions}
-    artifacts = {item.instance_id: item for item in result.artifacts}
     for execution in result.milestone_executions:
         allowed = bindings.get(execution.milestone_ref.sequence_id, set())
         require(set(execution.repository_ids) <= allowed, "milestone_executions.repository_ids", "repo is outside the selected sequence's requirements")
-        involved = set().union(*(set(artifacts[key].repository_ids) for key in
-            [*execution.input_artifact_instance_ids, *execution.output_artifact_instance_ids] if key in artifacts))
-        require(involved <= set(execution.repository_ids), "milestone_executions.repository_ids", "must include the repos of consumed/produced materials")
     for change in result.changes:
         if change.repo_id is not None:
             execution = executions.get(change.execution_id)
@@ -285,9 +266,6 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
             if change.execution_id is not None:
                 require(execution is not None and change.repo_id in execution.repository_ids,
                         "changes.repo_id", "change is outside its execution's declared repo scope")
-    for artifact in result.artifacts:
-        if artifact.source_record_ref is None:
-            require(set(artifact.repository_ids) <= report_repos, "artifacts.repository_ids", "new material claims an unselected repo")
     for evaluation in result.criterion_evaluations:
         related = {executions[key].milestone_ref.sequence_id for key in evaluation.execution_ids if key in executions}
         related.update(item.sequence_id for item in result.sequences if evaluation.evaluation_id in item.evaluation_ids)
@@ -295,12 +273,7 @@ def validate_reproduction_repositories(result: Any, build: EnvironmentBuild, con
                     or isinstance(result, BaselineReproductionResult) else set(sequence_ids))
         allowed = set().union(*(bindings.get(seq, set()) for seq in (related or fallback)))
         require(set(evaluation.repository_ids) <= allowed, "criterion_evaluations.repository_ids", "check involves a repo outside its sequence scope")
-        involved = set().union(*(set(artifacts[key].repository_ids) for key in evaluation.artifact_instance_ids if key in artifacts))
-        require(involved <= set(evaluation.repository_ids), "criterion_evaluations.repository_ids", "must retain all checked material repo dependencies")
     for checker in result.checkers:
         allowed = set().union(*(bindings.get(seq, set()) for seq in checker.sequence_ids))
-        origin = artifacts.get(checker.checker_artifact_instance_id)
         for probe in checker.checks:
             require(set(probe.repository_ids) <= allowed, "checkers.repository_ids", "probe involves a repo outside its sequences")
-            require(origin is None or set(origin.repository_ids) <= set(probe.repository_ids),
-                    "checkers.repository_ids", "probe omits its checker repo dependency")

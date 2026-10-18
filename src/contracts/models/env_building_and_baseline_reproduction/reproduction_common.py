@@ -37,21 +37,21 @@ class ReproductionRecordRef(ContractModel):
 
 
 class ReproductionArtifact(ContractModel):
-    """一个真实材料版本；计划 ID 与实际实例 ID 分开。
+    """一个可读取的产物；业务校验只要求 content_ref 存在且非空。
 
-    同一 artifact_id 的重试产物使用不同 instance_id。目录、环境或多个
-    文件使用 manifest，列明实际位置、内容摘要和材料关系；不把目录路径
-    当作文件哈希。记录存在不表示该版本已经通过验收。
+    工作区文件可随 repo 修改。stage 在本轮结束后保存独立副本并替换
+    汇总结果的 content_ref；hash 记录副本内容，不约束后续工作区版本。
+    ID、来源与状态都是说明信息，产物存在不表示科学结果通过验收。
     """
 
-    instance_id: NonEmptyStr = Field(description="本结果 artifacts 内唯一的实际版本 ID；不可重新指向另一份内容。")
-    artifact_id: NonEmptyStr | None = Field(description="对应 context.artifacts 的计划 ID；额外日志、checker、诊断材料等可为 null。")
+    instance_id: NonEmptyStr = Field(description="产物标签；可沿用历史标签，不要求与计划或其他轮次的身份绑定。")
+    artifact_id: NonEmptyStr | None = Field(description="可选计划标签；不要求属于 context.artifacts。")
     content_kind: Literal["file", "manifest"]
-    content_ref: DocumentRef = Field(description="实际不可变文件或 manifest 的位置及字节哈希；记录后不能覆盖该位置的内容。")
-    repository_ids: list[NonEmptyStr] = Field(description="实际产生/采集此版本涉及的固定 repo_id，可有多个；共享材料或外部来源为 []。复用时保留原来源归属，当前放置位置由 binding 记录。")
-    captured_state_ref: WorkspaceStateRef | None = Field(description="实际采集该版本时整个 workspace 的状态；外部材料或未能记录状态时 null，不能猜测。")
-    source_record_ref: ReproductionRecordRef | None = Field(description="复用产物时定位原执行/环境记录；直接取得或本轮新生成且无原记录时 null。")
-    description: NonEmptyStr = Field(description="实际材料内容及采集范围，说明部分产物或已知缺失。")
+    content_ref: DocumentRef = Field(description="可读取的文件或 manifest 引用；只检查存在且非空。工作区路径可变化，stage 保存本轮副本并记录其实际 hash。")
+    repository_ids: list[NonEmptyStr] = Field(description="可选来源说明，不参与 repo 归属、集合或产物可用性校验。")
+    captured_state_ref: WorkspaceStateRef | None = Field(description="可选采集时状态说明；不要求匹配当前 repo/workspace 状态。")
+    source_record_ref: ReproductionRecordRef | None = Field(description="可选来源说明；不作为保存、复用或展示产物的前提。")
+    description: NonEmptyStr = Field(description="材料内容、用途及已知问题；不影响引用的存在性校验。")
 
 
 class ObservedOutcome(ContractModel):

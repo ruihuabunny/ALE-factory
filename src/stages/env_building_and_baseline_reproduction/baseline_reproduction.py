@@ -48,7 +48,9 @@ from src.contracts.models.env_building_and_baseline_reproduction.baseline_reprod
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
 from src.contracts.models.env_building_and_baseline_reproduction.git_operations import GitMergeRequest, GitOperationResult, GitResetRequest
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
-from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import BaselineExecutionStatus, ReproductionRecordRef
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import (
+    BaselineExecutionStatus, ReproductionArtifact, ReproductionRecordRef,
+)
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import (
     BaselineReproductionHistoryContext, ReproductionAttemptDiagnostic, ReproductionAttemptRecord,
     ReproductionBudgetCounter, ReproductionBudgetSnapshot, ReproductionLoopState,
@@ -56,7 +58,6 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_hi
 )
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState, RepositoryResumeState
 from src.contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
-from src.contracts.models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryManifest
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
@@ -67,13 +68,13 @@ from src.contracts.validation.env_building_and_baseline_reproduction.baseline_re
     make_baseline_attempt_validator, make_baseline_routing_validator,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
-    prepare_routing_call, prepare_worker_call, read_verified, validate_directory_manifest,
+    prepare_routing_call, prepare_worker_call, read_verified,
     validate_repository_state_references, validate_workspace_state,
 )
 from src.integrations.github import GitHubClient
 from src.integrations.papers import PaperClient
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
-from . import artifacts, attempt_history, registry, workspace_state
+from . import attempt_history, registry, workspace_state
 from .baseline_collection import PROJECT_ROOT, PreparedBaselineReproductionInput, repository_snapshot_roots, select_repository_input
 from .build_repo_env import RepositoryEnvironmentRequest, WorkflowEnvironmentRun, build_workflow_env
 from .connect_baseline_environment import connect_baseline_environment, make_reproduction_runtime_context
@@ -154,8 +155,9 @@ def baseline_document_reader(
 ) -> DocumentReader:
     """Resolve original workspace identities through verified saved copies.
 
-    Both original path and hash are retained; an original candidate is never
-    rewritten. Caller authorises this directory and external fixed input reader.
+    Copy catalogs record observed bytes. Declared hashes need not match those
+    bytes; callers needing integrity checks use read_verified explicitly.
+    Caller authorises this directory and external fixed input reader.
     """
     root = Path(run_dir)
     own = local_reader(root)
@@ -166,8 +168,8 @@ def baseline_document_reader(
     git_versions: set[tuple[str, str]] = set()
     for row in catalog["copies"]:
         source, stored = DocumentRef.model_validate(row["source"]), DocumentRef.model_validate(row["stored"])
-        if not Path(stored.ref).is_relative_to(root) or (source.sha256 != stored.sha256 and not row.get("git_version")):
-            raise ValueError("Material copy differs from original hash or run directory.")
+        if not Path(stored.ref).is_relative_to(root):
+            raise ValueError("Material copy is outside the owning run directory.")
         key = (source.ref, source.sha256)
         if key in aliases and aliases[key] != stored:
             raise ValueError("Conflicting material copy binding.")
@@ -280,6 +282,7 @@ class _BaselineRun:
         if isinstance(value, BaselineReproductionAttemptResult):
             data = value.model_dump(mode="json")
             data.pop("git_operation_followups", None)
+            data.pop("artifacts", None)  # Already captured independently; metadata is not a dependency.
             self.archive(data)
             for followup in value.git_operation_followups:
                 for reference in followup.evidence_refs:
@@ -791,41 +794,93 @@ class _BaselineRun:
             self.last_router_error = self.error("routing-validation", exc)
             return None
 
-    def preserve_artifacts(self, candidate: BaselineReproductionAttemptResult, source: DocumentRef,
-                           access: WorkspaceAccess, state: WorkspaceStateRef | None, directory: Path) -> None:
-        """Capture declared workspace files; keep their original result refs intact."""
+    def preserve_artifacts(self, source: DocumentRef, *, attempt_id: str,
+                           access: WorkspaceAccess, directory: Path
+                           ) -> tuple[DocumentRef, list[str], dict[int, DocumentRef]]:
+        """Retain each current nonempty artifact independently of report validity.
+
+        Metadata never binds the bytes to an old hash, identity or checkpoint.
+        Each item gets an immutable copy; the raw declaration remains available.
+        Call only with stopped writers and an exclusive workspace grant.
+        """
         assert self.workspace is not None and self.head is not None
+        access.require(self.workspace, exclusive_workspace=True)
+        if self.sandbox is not None:
+            self.sandbox.ensure_quiescent()
         directory.mkdir()
         root = Path(self.workspace.workspace_ref)
-        for number, artifact in enumerate(candidate.artifacts):
+        rows: list[dict[str, Any]] = []
+        errors: list[str] = []
+        stored_refs: dict[int, DocumentRef] = {}
+
+        def failed(label: str, error: BaseException) -> str:
+            message = f"{label}: {type(error).__name__}: {error}"
+            message = message.encode("utf-8", errors="backslashreplace").decode("utf-8")
+            errors.append(message)
+            return message
+
+        try:
+            document = strict_json_loads(read_verified(source, self.read))
+            if not isinstance(document, dict) or not isinstance(document.get("artifacts"), list):
+                raise ValueError("Worker output must contain an artifacts array for independent capture.")
+            declared = document["artifacts"]
+        except (ValueError, OSError) as exc:
+            failed("artifacts", exc)
+            declared = []
+        for number, value in enumerate(declared):
             original = ReproductionRecordRef(document_ref=source, pointer=f"/artifacts/{number}")
-            is_directory = False
-            if artifact.content_kind == "manifest":
-                raw = read_verified(artifact.content_ref, self.read)
+            row: dict[str, Any] = dict(index=number, source_record_ref=original,
+                artifact=None, stored_ref=None, record_ref=None,
+                registration_status="failed", error=None)
+            rows.append(row)
+            try:
+                if not isinstance(value, dict) or not isinstance(value.get("content_ref"), dict):
+                    raise ValueError("Artifact must supply content_ref.ref.")
+                location = value["content_ref"].get("ref")
+                if not isinstance(location, str) or not location.strip():
+                    raise ValueError("Artifact content_ref.ref must be nonempty.")
+                # Only the location is required to capture a file. Even a bad
+                # hash or malformed metadata must not hide readable output.
+                reference = DocumentRef(ref=location, sha256="0" * 64)
+                raw = (None if self.sandbox is None else
+                       self.sandbox.read_artifact(reference, access=access))
+                if raw is None:
+                    path = Path(reference.ref)
+                    # Mutable workspace paths always mean current bytes, even
+                    # when an old cache entry has the same path and claimed hash.
+                    reader = local_reader(root) if path.is_absolute() and path.is_relative_to(root) else self.read
+                    raw = reader(reference)
+                if not isinstance(raw, bytes) or not raw.strip():
+                    raise ValueError("Artifact content must exist and be nonempty.")
+                item_dir = directory / f"{number:04d}"
+                item_dir.mkdir()
+                suffix = Path(reference.ref).suffix
+                if not re.fullmatch(r"\.[A-Za-z0-9]{1,12}", suffix):
+                    suffix = ".json" if value.get("content_kind") == "manifest" else ".bin"
+                stored = write_bytes(item_dir / ("content" + suffix), raw, record_root=self.directory)
                 try:
-                    DirectoryManifest.model_validate(strict_json_loads(raw))
+                    artifact = ReproductionArtifact.model_validate({**value, "content_ref": stored})
                 except ValueError:
-                    pass  # Generic environment/other manifests are not directories.
-                else:
-                    validate_directory_manifest(artifact.content_ref, read_document=self.read)
-                    is_directory = True
-            path = Path(artifact.content_ref.ref)
-            if (artifact.source_record_ref is None and artifact.content_kind == "file"
-                    and path.is_absolute() and path.is_relative_to(root)):
-                captured = artifacts.capture_file_artifact(self.workspace, access,
-                    workspace_path=path.relative_to(root).as_posix(), artifact_dir=directory / f"{number:04d}",
-                    instance_id=f"{candidate.attempt_id}:capture:{number}", artifact_id=artifact.artifact_id,
-                    repository_ids=artifact.repository_ids, description="Stage copy of declared artifact bytes.",
-                    read_document=self.read, captured_state_ref=state)
-                if captured.content_ref.sha256 != artifact.content_ref.sha256:
-                    raise ValueError("Captured artifact differs from the declared content hash.")
-                capture_ref = _reference(directory / f"{number:04d}" / "capture.json")
+                    # The original metadata and parse errors remain in the raw
+                    # report. A minimal stage record exposes the saved bytes.
+                    artifact = ReproductionArtifact(instance_id=f"{attempt_id}:artifact:{number}",
+                        artifact_id=None, content_kind="file", content_ref=stored,
+                        repository_ids=[], captured_state_ref=None, source_record_ref=None,
+                        description="Stage-retained artifact; original metadata is in source_record_ref.")
+                stored_refs[number] = stored
+                row.update(artifact=artifact, stored_ref=stored)
+                record_ref = write_json(item_dir / "artifact.json",
+                    dict(artifact=artifact, source_record_ref=original), record_root=self.directory)
+                row["record_ref"] = record_ref
                 self.head = registry.register_artifact(self.directory / "registry",
-                    source_record_ref=ReproductionRecordRef(document_ref=capture_ref, pointer="/artifact"),
-                    is_directory_manifest=False, capture_ref=capture_ref,
-                    expected_registry_ref=self.head, read_document=self.read)
-            self.head = registry.register_artifact(self.directory / "registry", source_record_ref=original,
-                is_directory_manifest=is_directory, expected_registry_ref=self.head, read_document=self.read)
+                    source_record_ref=ReproductionRecordRef(document_ref=record_ref, pointer="/artifact"),
+                    is_directory_manifest=False, expected_registry_ref=self.head, read_document=self.read)
+                row["registration_status"] = "registered"
+            except (ValueError, OSError, KeyError, TypeError) as exc:
+                row["error"] = failed(f"artifacts[{number}]", exc)
+        report = write_json(directory / "index.json", dict(kind="baseline_attempt_artifacts",
+            attempt_id=attempt_id, source_ref=source, items=rows, errors=errors), record_root=self.directory)
+        return report, errors, stored_refs
 
     def worker(self, decision: BaselineReproductionRoutingDecision,
                history: BaselineReproductionHistoryContext, history_ref: DocumentRef) -> None:
@@ -900,23 +955,25 @@ class _BaselineRun:
                 and call.error.kind == "invalid_output" else "execution",
                 source_ref=ReproductionRecordRef(document_ref=call.error_ref, pointer=""),
                 message=json.dumps(_diagnostic(call.error), ensure_ascii=False)))
-        preliminary = False
-        if candidate is not None:
-            try:
-                validate = make_baseline_attempt_validator(expected, reproduction_context=self.context,
-                    sequence_ids=task["sequence_ids"], reference_criteria_refs=self.fixed["reference_criteria_refs"],
-                    history=history, env_build_result=build, read_document=self.read)
-                validate(candidate.model_dump_json())
-                preliminary = True
-            except (ValueError, OSError) as exc:
-                problem("semantics", exc)
         previous = {row.repository.repo_id: row for row in history.resume.repository_resumes}
         environments: dict[str, BuiltEnvironment | None] = {}
         observed_gaps: dict[str, list[str]] = {}
         state = None
         capture_ok = False
+        artifact_report_ref = None
+        artifact_content_refs: dict[int, DocumentRef] = {}
         # This is a new acquisition, never an upgrade while holding repo locks.
         with workspace_exclusive(session, timeout_s=self.lock_timeout(terminal=True)) as access:
+            # A01/A03: neither a complete candidate nor preliminary acceptance
+            # is a prerequisite for retaining the declared artifact files.
+            if saved.raw_output_ref is not None:
+                try:
+                    artifact_report_ref, artifact_errors, artifact_content_refs = self.preserve_artifacts(saved.raw_output_ref,
+                        attempt_id=attempt_id, access=access, directory=directory / "artifacts")
+                    for message in artifact_errors:
+                        problem("semantics", ValueError(message))
+                except (ValueError, OSError) as exc:
+                    problem("semantics", exc)
             for repo in self.context.repositories:
                 # Report/resume environments are history references. Probe only
                 # the stage-owned runtime descriptor, never historical paths.
@@ -946,17 +1003,13 @@ class _BaselineRun:
                 capture_ok = True
             except (ValueError, OSError, TimeoutError, AgentBoundaryCaptureError) as exc:
                 problem("workspace", exc)
-            if candidate is not None and state is not None:
+            if candidate is not None:
                 try:
                     saved = attempt_history.bind_attempt_output_state(saved, workspace=workspace,
-                        output_state_ref=state, output_dir=directory / "assembled", read_document=self.read)
+                        output_state_ref=state, artifact_content_refs=artifact_content_refs,
+                        output_dir=directory / "assembled", read_document=self.read)
                     assert saved.candidate_result_ref is not None
                     candidate = BaselineReproductionAttemptResult.model_validate_json(read_verified(saved.candidate_result_ref, self.read))
-                except (ValueError, OSError) as exc:
-                    problem("semantics", exc)
-            if candidate is not None and saved.candidate_result_ref is not None and preliminary:
-                try:
-                    self.preserve_artifacts(candidate, saved.candidate_result_ref, access, state, directory / "artifacts")
                 except (ValueError, OSError) as exc:
                     problem("semantics", exc)
             if readers and history.resume.state_ref is not None and state is not None:
@@ -1009,6 +1062,7 @@ class _BaselineRun:
                 execution_status, command_log = call.status, None
         validation_ref = self.event("attempt-validation", dict(status="valid" if accepted else "needs_revision",
             raw_output_ref=saved.raw_output_ref, result_ref=saved.candidate_result_ref, binding_ref=saved.binding_ref,
+            artifact_report_ref=artifact_report_ref,
             diagnostics=diagnostics, parse_diagnostics=saved.parse_diagnostics, runtime_ref=call.record_ref))
         assert self.head is not None
         record = attempt_history.build_attempt_record(self.head, saved_output=saved,
@@ -1217,12 +1271,12 @@ class _BaselineRun:
                 if evaluation.result.status in {"pass", "fail"}:
                     observations.append(dict(criterion=evaluation.criterion_id, result=evaluation.result.status,
                         scalar=None if evaluation.observation is None else evaluation.observation.scalar_value,
-                        material=sorted(hashes[key] for key in evaluation.artifact_instance_ids),
+                        material=sorted(hashes[key] for key in evaluation.artifact_instance_ids if key in hashes),
                         specification=None if evaluation.effective_spec_ref is None else evaluation.effective_spec_ref.sha256))
             for execution in candidate.milestone_executions:
                 if execution.execution_status == "completed":
                     observations.append(dict(milestone=execution.milestone_ref,
-                        outputs=sorted(hashes[key] for key in execution.output_artifact_instance_ids)))
+                        outputs=sorted(hashes[key] for key in execution.output_artifact_instance_ids if key in hashes)))
             selected = {row.sequence_id: row for row in candidate.sequences}
             self.target_reached = (set(selected) == set(self.fixed["sequence_ids"])
                 and all(row.reproduction.status == "pass" and row.completion.status == "pass" for row in selected.values())

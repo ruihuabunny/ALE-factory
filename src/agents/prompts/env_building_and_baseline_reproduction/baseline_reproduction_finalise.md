@@ -21,11 +21,13 @@
 
 ## 选择、合并与来源
 
+artifact 只检查 content_ref 可读且非空。可采用失败报告中已保存的产物；不要求 artifact provenance、ID 唯一性、旧 hash、repo/状态归属或 manifest 子项一致。引用 stage 保存的本轮副本，工作区同一路径可继续修改。产物可见不代表科学检查通过。
+
 允许跨 attempt 选择、合并、概括记录和重写描述，也允许只报告部分 sequence、repo 或事实记录。说明实际评估范围与影响结论的缺口；未报告不表示未发生、已关闭或已成功。完整历史继续由索引和日志保留，不为填满数组制造未运行占位记录。
 
 采用目录已有记录时沿用其规范化 ID；合并形成新记录时使用不冲突的局部 ID，并同步内部引用。原计划对象 ID 和历史文档内的 ID 不改写。描述和来源集合无需逐字段等于目录或旧结果，实际观察、材料版本和事件身份须准确。
 
-对输出中的 artifacts、milestone_executions、criterion_evaluations、sequences、checkers、changes、issues 及非空 plan_completion 建立 `provenance`：
+对输出中的 milestone_executions、criterion_evaluations、sequences、checkers、changes、issues 及非空 plan_completion 建立 `provenance`：
 
 - `result_pointer` 指向本次最终 JSON 的真实记录，数组选择或重排后更新下标。
 - `sources` 定位实际支撑该记录的原文档及 JSON Pointer；文档须可读且非空，pointer 须存在且目标非空。合法 reproduction result 的 `issues=[]` 可表示没有问题。来源可跨多条记录，不要求复制某个目录条目的完整 sources 集合。
@@ -48,7 +50,7 @@ ObservedOutcome 保留实际 observation、unit、data_ref；null 不补零，�
 
 ## 验收范围与问题处置
 
-`sequences` 可部分报告或汇总多轮；每条使用原 sequence_id，内部 execution/artifact/evaluation 引用须存在。`reference_criteria_refs` 可来自 context 或所采用 evaluation 的 `effective_spec_ref`，允许修订、增删和替代；引用的判据须可读，criterion_id 对应，空判据集不能支持 pass。旧 pass 不自动适用于新规格。
+`sequences` 可部分报告或汇总多轮；每条使用原 sequence_id，内部 execution/evaluation 引用须存在。artifact 的集合和 ID 不作闭包校验。`reference_criteria_refs` 可来自 context 或所采用 evaluation 的 `effective_spec_ref`，允许修订、增删和替代；引用的判据须可读，criterion_id 对应，空判据集不能支持 pass。旧 pass 不自动适用于新规格。
 
 `reproduction` 判断实际采用的参考判据范围，`completion` 判断原整条 sequence 的全部适用义务，两者分别给结论。只有评估整个原计划时才填写 `plan_completion`，否则为 null；评估时保留原 all/any 和计划级条件，不能把不同 any 备选的局部结果拼成完整成员。
 

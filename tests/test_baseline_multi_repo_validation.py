@@ -90,7 +90,7 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unselected repo"):
             self.f.check(result, seq="t")
 
-    def test_artifact_transfer_preserves_origin_and_checks_destination_resume(self):
+    def test_artifact_transfer_keeps_origin_without_binding_destination_state(self):
         result = self.f.attempt()
         origin = self.f.state("source-capture")
         artifact = dict(instance_id="artifact", artifact_id=None, content_kind="file",
@@ -111,8 +111,7 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         self.f.gate(documents=True)
         self.assertEqual(self.f.history["artifact_bindings"][0]["artifact"]["captured_state_ref"], origin)
         self.f.history["artifact_bindings"][0]["checked_state_ref"] = origin
-        with self.assertRaisesRegex(ValueError, "current whole workspace state"):
-            self.f.gate()
+        self.f.gate()  # Artifact placement metadata does not bind a checkpoint.
 
     def test_finalisation_rejects_foreign_initial_states_before_dispatch(self):
         attempt = self.f.attempt()

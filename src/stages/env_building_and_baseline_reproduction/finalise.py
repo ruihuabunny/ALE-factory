@@ -23,6 +23,9 @@ Pydantic APIs follow requirement.lock. No dependency or agent schema is added.
 """
 from __future__ import annotations
 
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import read_nonempty_reference
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import ReproductionArtifact
+
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
@@ -179,9 +182,6 @@ def _load_finalisation_inputs(
 
 
 _LOCAL_FIELDS = {
-    "instance_id": "artifact", "artifact_instance_ids": "artifact",
-    "input_artifact_instance_ids": "artifact", "output_artifact_instance_ids": "artifact",
-    "reference_artifact_instance_ids": "artifact", "checker_artifact_instance_id": "artifact",
     "execution_id": "execution", "execution_ids": "execution", "selected_execution_ids": "execution",
     "evaluation_id": "evaluation", "evaluation_ids": "evaluation", "change_id": "change",
     "issue_id": "issue", "probe_id": "probe", "evidence_id": "evidence",
@@ -257,8 +257,22 @@ def _build_record_catalog(inputs: _Inputs, terminal_ref: DocumentRef, reader: Do
     if inputs.request["execution_status"] != "completed":
         _add_issue(catalog, _source(terminal_ref, "/stop_reason"), inputs.request["stop_reason"])
 
-    directory_contents = {(row["artifact"]["content_ref"]["ref"], row["artifact"]["content_ref"]["sha256"])
-                          for row in inputs.snapshot["artifacts"] if row["is_directory_manifest"]}
+    artifact_keys: set[tuple[str, str]] = set()
+
+    def add_artifact(artifact: dict[str, Any], source: dict[str, Any]) -> None:
+        # Availability is independent of the enclosing attempt's verdict.
+        reference = DocumentRef.model_validate(artifact["content_ref"])
+        key = (artifact["instance_id"], reference.ref)
+        if key in artifact_keys:
+            return
+        try:
+            read_nonempty_reference(reference, reader)
+        except (ValueError, OSError, KeyError, TypeError) as exc:
+            _add_issue(catalog, source, "Artifact is unavailable: " + str(exc))
+            return
+        artifact_keys.add(key)
+        catalog["records"]["artifacts"].append(dict(record=artifact, sources=[source]))
+
     for number, record in enumerate(inputs.records):
         record_source = _source(inputs.history.history_index_ref, f"/{number}")
         for index, diagnostic in enumerate(record.diagnostics):
@@ -269,6 +283,8 @@ def _build_record_catalog(inputs: _Inputs, terminal_ref: DocumentRef, reader: Do
             continue
         candidate = BaselineReproductionAttemptResult.model_validate(_document(record.result_ref, reader))
         body = candidate.model_dump(mode="json")
+        for index, artifact in enumerate(body["artifacts"]):
+            add_artifact(artifact, _source(record.result_ref, f"/artifacts/{index}"))
         for index, issue in enumerate(body["issues"]):
             _add_issue(catalog, _source(record.result_ref, f"/issues/{index}"), issue)
         if record.contract_status != "valid":
@@ -288,12 +304,14 @@ def _build_record_catalog(inputs: _Inputs, terminal_ref: DocumentRef, reader: Do
         normalised = _normalise(body, record.result_ref, mappings)
         catalog["id_mappings"].extend(mappings.values())
         for field in FACT_KEYS:
+            if field == "artifacts":
+                continue
             for index, row in enumerate(normalised[field]):
                 catalog["records"][field].append(dict(record=row, sources=[_source(record.result_ref, f"/{field}/{index}")]))
-        for artifact in normalised["artifacts"]:
-            content = artifact["content_ref"]
-            if (content["ref"], content["sha256"]) in directory_contents:
-                catalog["directory_artifact_ids"].append(artifact["instance_id"])
+    # Also include captures from structurally invalid reports with no candidate.
+    for entry in inputs.snapshot["artifacts"]:
+        artifact = ReproductionArtifact.model_validate(entry["artifact"])
+        add_artifact(artifact.model_dump(mode="json"), entry["source_record_ref"])
 
     existing = {(entry["record"]["milestone_ref"]["sequence_id"], entry["record"]["milestone_ref"]["milestone_id"])
                 for entry in catalog["records"]["milestone_executions"]}

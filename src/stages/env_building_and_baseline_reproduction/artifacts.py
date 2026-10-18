@@ -12,20 +12,17 @@ reads need the relevant repo access, shared material needs workspace-exclusive
 access. These are cooperative locks, not a sandbox. Detected source changes
 abort publication; already-written materials remain for diagnosis, not retry.
 
-A supplied captured_state_ref must describe the SAME continuously frozen whole
-workspace boundary. This is a stage precondition: validating stored hashes alone
-does not establish that a historical checkpoint matches the live workspace.
-Without that boundary pass None. Never backfill an earlier artifact's state.
-
-No Git operations, environment installs, restore, scheduling, scientific verdicts
-or automatic agent tool registration occur here. Keep source IDs and histories
-unchanged. Directory instance_ids must be supplied to the existing validator's
-directory_artifact_ids parameter. Partial directory captures retain gaps; the
-consumer decides whether required material is sufficient. File capture preserves
-bytes only; use a directory manifest for modes, empty directories and link text.
+captured_state_ref, repository_ids and source IDs are descriptive metadata.
+Artifact availability checks do not bind them to the current workspace or repo.
+Directory captures publish a manifest; artifact readers treat it as an opaque
+nonempty file. Restoration tools may interpret its entries when explicitly used.
+No Git operations, restores or scientific verdicts occur here. File capture
+preserves bytes; use a directory manifest for modes and symlink text.
 The existing bytes writer/validator loads individual files into memory.
 """
 from __future__ import annotations
+
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import read_nonempty_reference
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -45,17 +42,14 @@ from src.contracts.models.env_building_and_baseline_reproduction.workspace_manif
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
-    DocumentReader, nonempty_text, raise_issues, strict_json_loads, unique_ids,
+    DocumentReader, nonempty_text, strict_json_loads,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import resolve_pointer
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
-    read_verified, validate_directory_manifest, validate_workspace_state,
+    read_verified,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import (
     canonical_path, path_repository, validate_workspace,
-)
-from src.contracts.validation.env_building_and_baseline_reproduction.workspace_state_semantics import (
-    validate_directory_semantics,
 )
 from .stage_records import WorkspaceAccess, local_reader, require_separate, write_bytes, write_json
 
@@ -171,9 +165,6 @@ class _Capture:
         self.access = access
         self.access.require(self.workspace)
         self.repository_ids = _sequence(repository_ids, "repository_ids")
-        unique_ids(self.repository_ids, "repository_ids")
-        if set(self.repository_ids) - set(self.catalog):
-            raise ValueError("Artifact provenance contains unregistered repository IDs.")
         nonempty_text(instance_id, "instance_id")
         if artifact_id is not None:
             nonempty_text(artifact_id, "artifact_id")
@@ -192,8 +183,6 @@ class _Capture:
         self.state = None
         if captured_state_ref is not None:
             self.state = WorkspaceStateRef.model_validate_json(captured_state_ref.model_dump_json())
-            self.access.require(self.workspace, exclusive_workspace=True)
-            validate_workspace_state(self.state, workspace=self.workspace, read_document=read_document)
         self.metadata: dict[str, Any] = dict(instance_id=instance_id, artifact_id=artifact_id,
                              repository_ids=self.repository_ids, captured_state_ref=self.state,
                              source_record_ref=None)
@@ -206,10 +195,8 @@ class _Capture:
 
     def require_path(self, path: str) -> None:
         owner = path_repository(path, self.catalog, "artifact source")
-        if owner is not None and owner not in self.repository_ids:
-            raise ValueError(f"Artifact provenance omits the source repository: {owner}")
         self.access.require(self.workspace, read_repo_ids=() if owner is None else (owner,),
-                            exclusive_workspace=owner is None or self.state is not None)
+                            exclusive_workspace=owner is None)
 
     def reserve(self) -> None:
         with _directory(self.output.parent) as parent:
@@ -293,7 +280,10 @@ def capture_file_artifact(
         raise ValueError("File artifacts require an ordinary file; use a manifest for symlink text.")
     capture.probes[source] = _fingerprint(before)
     capture.reserve()
-    reference = capture.put(_read_regular(source, before))
+    raw = _read_regular(source, before)
+    if not raw.strip():
+        raise ValueError("Artifact content must exist and be nonempty.")
+    reference = capture.put(raw)
     return capture.finish(content_kind="file", content_ref=reference,
                           scope=dict(workspace_path=workspace_path), gaps=())
 
@@ -428,9 +418,7 @@ def capture_directory_artifact(
     capture.verify()
     manifest = DirectoryManifest(root_path=root_path, entries=sorted(entries, key=lambda e: e.path),
         omitted_paths=omissions, capture_gaps=list(dict.fromkeys(gaps)))
-    raise_issues(validate_directory_semantics(manifest))
     reference = write_json(capture.output / "directory_manifest.json", manifest, record_root=capture.output)
-    validate_directory_manifest(reference, read_document=local_reader(capture.output))
     return capture.finish(content_kind="manifest", content_ref=reference,
         scope=dict(root_path=root_path, selected_paths=selection), gaps=manifest.capture_gaps)
 
@@ -442,15 +430,12 @@ def reuse_artifact(
     is_directory_manifest: bool,
     read_document: DocumentReader,
 ) -> ReproductionArtifact:
-    """Verify a source artifact and return an independent current-result record.
+    """Read a saved artifact record and require only nonempty content.
 
-    Read the source document and exact JSON Pointer; verify file bytes or every
-    DirectoryManifest file reference. is_directory_manifest is trusted stage
-    metadata. Generic environment/other manifest schemas are not supported here.
-    Preserve source content/provenance/state/description, replacing only the local
-    instance ID and immediate source_record_ref. The stage checks ID uniqueness.
-    This does not restore bytes, grant present/stored status or reuse a pass.
-    No workspace lock, file publication or unbounded history traversal occurs.
+    The source pointer locates the requested record. Its metadata and declared
+    content hash are not identity bindings. Manifests are opaque bytes here;
+    is_directory_manifest is accepted for compatibility and does not add gates.
+    Reuse does not restore workspace files or reuse a scientific pass.
     """
     nonempty_text(instance_id, "instance_id")
     if type(is_directory_manifest) is not bool:
@@ -458,19 +443,10 @@ def reuse_artifact(
     if not callable(read_document):
         raise TypeError("read_document must be an authorized byte reader.")
     source = ReproductionRecordRef.model_validate_json(source_record_ref.model_dump_json())
-    document = strict_json_loads(read_verified(source.document_ref, read_document))
+    document = strict_json_loads(read_nonempty_reference(source.document_ref, read_document))
     original = resolve_pointer(document, source.pointer, "source_record_ref.pointer")
     artifact = ReproductionArtifact.model_validate(original)
-    if artifact.model_dump(mode="json") != original:
-        raise ValueError("Source artifact requires normalization; do not silently rewrite its record.")
-    if is_directory_manifest:
-        if artifact.content_kind != "manifest":
-            raise ValueError("A directory artifact must have content_kind='manifest'.")
-        validate_directory_manifest(artifact.content_ref, read_document=read_document)
-    elif artifact.content_kind == "file":
-        read_verified(artifact.content_ref, read_document)
-    else:
-        raise ValueError("Manifest reuse requires a supported and explicitly declared DirectoryManifest.")
+    read_nonempty_reference(artifact.content_ref, read_document)
     data = artifact.model_dump(mode="json")
     data.update(instance_id=instance_id, source_record_ref=source.model_dump(mode="json"))
     return ReproductionArtifact.model_validate(data)

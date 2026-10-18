@@ -195,13 +195,14 @@ def _saved_candidate(saved: SavedAttemptOutput, reader: DocumentReader):
 
 def bind_attempt_output_state(
     saved_output: SavedAttemptOutput, *, workspace: WorkspaceRef,
-    output_state_ref: WorkspaceStateRef, output_dir: Path,
-    read_document: DocumentReader,
+    output_state_ref: WorkspaceStateRef | None, output_dir: Path,
+    read_document: DocumentReader, artifact_content_refs: Mapping[int, DocumentRef] | None = None,
 ) -> SavedAttemptOutput:
     """Bind an already captured call endpoint; preserve the raw agent document.
 
     Call only after writers have stopped and stage has published the actual
-    terminal checkpoint. This does not capture state or infer process completion.
+    terminal checkpoint when available. Artifact copies can be bound even when
+    checkpoint capture failed. This does not infer process completion.
     Copy the supplied saved checkpoint reference into the root endpoint and
     missing repo selectors. Existing repo selectors remain historical references.
     Commit/patch/reverse information stays in its original Git records; assembly
@@ -217,23 +218,27 @@ def bind_attempt_output_state(
     if candidate is None or raw_ref is None:
         raise ValueError("Terminal state binding requires a parseable saved agent candidate.")
     owner = WorkspaceRef.model_validate(contract_data(WorkspaceRef, workspace))
-    state = WorkspaceStateRef.model_validate(contract_data(WorkspaceStateRef, output_state_ref))
-    validate_workspace_identity(candidate.workspace, owner, "candidate.workspace")
-    validate_state_owner(state, owner, "output_state_ref")
-    validate_checkpoint_documents(state, read_document=read_document)
+    state = (None if output_state_ref is None else
+             WorkspaceStateRef.model_validate(contract_data(WorkspaceStateRef, output_state_ref)))
     body = candidate.model_dump(mode="json")
-    body["output_state_ref"] = state.model_dump(mode="json")
-    for row, original in zip(body["repository_states"], candidate.repository_states):
-        if original.output_state_ref is None:
-            row["output_state_ref"] = RepositoryStateRef(
-                workspace_state_ref=state, repo_id=original.repository.repo_id).model_dump(mode="json")
+    if state is not None:
+        validate_workspace_identity(candidate.workspace, owner, "candidate.workspace")
+        validate_state_owner(state, owner, "output_state_ref")
+        validate_checkpoint_documents(state, read_document=read_document)
+        body["output_state_ref"] = state.model_dump(mode="json")
+        for row, original in zip(body["repository_states"], candidate.repository_states):
+            if original.output_state_ref is None:
+                row["output_state_ref"] = RepositoryStateRef(
+                    workspace_state_ref=state, repo_id=original.repository.repo_id).model_dump(mode="json")
+    for number, reference in (artifact_content_refs or {}).items():
+        body["artifacts"][number]["content_ref"] = reference.model_dump(mode="json")
     assembled = BaselineReproductionAttemptResult.model_validate(body)
     validate_attempt_output_state_binding(candidate, assembled)
     directory = _new_output_directory(output_dir)
     result_ref = write_json(directory / "assembled_result.json", assembled, record_root=directory)
     binding_ref = write_json(directory / "state_binding.json", dict(schema_version="1",
         kind="attempt_output_state_binding", raw_output_ref=raw_ref, result_ref=result_ref,
-        output_state_ref=state), record_root=directory)
+        output_state_ref=state, artifact_content_refs={str(i): ref for i, ref in (artifact_content_refs or {}).items()}), record_root=directory)
     return SavedAttemptOutput(raw_ref, result_ref, tuple(diagnostics), binding_ref)
 
 

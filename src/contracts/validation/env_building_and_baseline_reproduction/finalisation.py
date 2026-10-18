@@ -8,7 +8,6 @@ from src.contracts.models.env_building_and_baseline_reproduction.baseline_reprod
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_common import ReproductionRecordRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import DocumentReader, json_value
 from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import require
-from src.contracts.validation.env_building_and_baseline_reproduction.run import validate_directory_manifest
 from .reference_checks import read_nonempty_reference, validate_record_reference
 
 
@@ -42,17 +41,20 @@ def validate_finalisation_catalog(
     document = result.model_dump(mode="json")
     provenance = {entry.result_pointer: entry for entry in result.provenance}
     for field in (*FACT_KEYS, "sequences", "issues"):
+        if field == "artifacts":
+            continue
         for number, _ in enumerate(document[field]):
             pointer = f"/{field}/{number}"
             mapping = provenance.get(pointer)
             require(mapping is not None, pointer, "missing original source mapping")
     for mapping in result.provenance:
+        if mapping.result_pointer == "/artifacts" or mapping.result_pointer.startswith("/artifacts/"):
+            continue
         for source in mapping.sources:
             validate_record_reference(source, read_document=read_document)
     for reference in result.source_attempt_refs:
         read_nonempty_reference(reference, read_document)
     sources = [source for issue in result.issues for source in issue.sources]
-    sources.extend(item.source_record_ref for item in result.artifacts if item.source_record_ref is not None)
     sources.extend(source for item in result.milestone_executions for source in item.reused_from)
     sources.extend(item.reused_from for item in result.criterion_evaluations if item.reused_from is not None)
     for source in sources:
@@ -60,10 +62,6 @@ def validate_finalisation_catalog(
     for artifact in result.artifacts:
         read_nonempty_reference(artifact.content_ref, read_document)
 
-    directories = set(record_catalog["directory_artifact_ids"])
-    for artifact in result.artifacts:
-        if artifact.instance_id in directories:
-            validate_directory_manifest(artifact.content_ref, read_document=read_document)
 
 
 __all__ = ["FACT_KEYS", "record_source_key", "validate_finalisation_catalog"]

@@ -161,11 +161,14 @@ class WorkflowSandbox:
         locations: list[dict[str, str]] = []
         total = 0
 
-        def walk(value: Any) -> None:
+        def walk(value: Any, *, artifact: bool = False) -> None:
             nonlocal total
             if isinstance(value, BaseModel):
                 value = value.model_dump(mode="json")
             if isinstance(value, Mapping):
+                if "instance_id" in value and "content_ref" in value and "content_kind" in value:
+                    walk(value["content_ref"], artifact=True)
+                    return
                 if isinstance(value.get("ref"), str) and isinstance(value.get("sha256"), str):
                     key = (value["ref"], value["sha256"])
                     if key in seen:
@@ -176,9 +179,11 @@ class WorkflowSandbox:
                         return
                     ref = DocumentRef(ref=key[0], sha256=key[1])
                     try:
-                        cached = self.input_copies.get(key) or self.output_copies.get(key)
-                        raw = (read_workspace_file(Path(cached.ref).parent, Path(cached.ref).name).data
-                               if cached is not None else self.read_document(ref))
+                        cached = None if artifact else self.input_copies.get(key) or self.output_copies.get(key)
+                        raw = self._read_current_artifact(ref) if artifact else None
+                        if raw is None:
+                            raw = (read_workspace_file(Path(cached.ref).parent, Path(cached.ref).name).data
+                                   if cached is not None else self.read_document(ref))
                         if raw is None:
                             return
                     except (ValueError, OSError):
@@ -186,7 +191,9 @@ class WorkflowSandbox:
                     digest = sha256(raw).hexdigest()
                     if cached is not None and digest != cached.sha256:
                         raise ValueError("Retained sandbox input was changed.")
-                    if cached is None and digest != ref.sha256 and not isinstance(raw, GitDocumentBytes):
+                    if artifact and not raw.strip():
+                        return
+                    if not artifact and cached is None and digest != ref.sha256 and not isinstance(raw, GitDocumentBytes):
                         self.document_diagnostics.append(dict(ref=ref.ref, reason="Requested historical version is not retained; current bytes are not substituted.", expected=ref.sha256, observed=digest))
                         return
                     total += len(raw)
@@ -201,6 +208,8 @@ class WorkflowSandbox:
                         raise ValueError("Retained sandbox input was changed.")
                     self.input_copies[key] = DocumentRef(ref=str(path), sha256=digest)
                     locations.append(dict(ref=ref.ref, sha256=ref.sha256, host_path=str(path)))
+                    if artifact:
+                        return  # Do not interpret manifest contents or metadata as dependencies.
                     try:
                         document = json.loads(raw)
                     except (ValueError, UnicodeError):
@@ -257,6 +266,8 @@ class WorkflowSandbox:
 
         def preserve(value: Any) -> Any:
             if isinstance(value, dict):
+                if "instance_id" in value and "content_ref" in value and "content_kind" in value:
+                    return value  # Stage captures current bytes independently, including rejected outputs.
                 if set(value) == {"ref", "sha256"} and isinstance(value["ref"], str):
                     path = Path(value["ref"])
                     for host_root in roots:
@@ -337,6 +348,36 @@ class WorkflowSandbox:
             path.write_text(assembled.model_dump_json(indent=2) + "\n", encoding="utf-8")
         write_json(directory / "sandbox_document_copies.json", dict(copies=copies), record_root=directory)
         return cast(T, assembled)
+
+    def read_artifact(self, reference: DocumentRef, *, access: WorkspaceAccess) -> bytes | None:
+        """Read a declared artifact after any worker outcome, including rejection.
+
+        The stage saves these bytes independently of the full output contract.
+        None means the reference is outside the mounted workflow repositories;
+        it must then be resolved by the stage's existing authorized reader.
+        Cleanup failures and missing/unsafe files propagate, never fall back to
+        a different path or bypass the supervisor's stopped-writer boundary.
+        """
+        with self._gate:
+            self.ensure_quiescent()
+            access.require(self.workspace, exclusive_workspace=True)
+            return self._read_current_artifact(reference)
+
+    def _read_current_artifact(self, reference: DocumentRef) -> bytes | None:
+        """Resolve a mounted live path without consulting historical copy maps."""
+        root = Path(self.workspace.workspace_ref)
+        for repo in self.workspace.repositories:
+            host_root = root / repo.repo_path
+            guest_root = str(self.controller.paths.guest_path(host_root))
+            path = Path(reference.ref)
+            if reference.ref == guest_root or reference.ref.startswith(guest_root + "/"):
+                path = Path(str(host_root) + reference.ref[len(guest_root):])
+            if path.is_absolute() and path.is_relative_to(host_root):
+                entry = read_workspace_file(host_root, path.relative_to(host_root).as_posix())
+                if entry.data is None:
+                    raise ValueError(f"Sandbox artifact is unavailable: {reference.ref}")
+                return entry.data
+        return None
 
     def probe(self, access: WorkspaceAccess, *, repo_id: str, timeout_s: float,
               python_name: str = "python") -> dict[str, Any]:
