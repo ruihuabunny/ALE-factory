@@ -1,8 +1,0 @@
-{
-  "status": "blocked",
-  "repo_runs": [],
-  "failures": [],
-  "elapsed_s": 0.014407849999770406,
-  "finished_at": "2026-10-12T09:37:07.275034+00:00",
-  "note": "Workflow scheduling index; actual experiment command logs remain in the atomic results."
-}

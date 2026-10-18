@@ -1,9 +1,0 @@
-{
-  "role": "route",
-  "status": "completed",
-  "elapsed_s": 26.976750566998817,
-  "call_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-5mxbdsxo/baseline/workflows/baseline-bd5e305135afc1fd47a0a788acb6f2d5f9141c2--39094f4c3ad1ae881acdffb58219e2fbadf1e62930f786ededaa3ce006b1d5df/run/calls/route-0001",
-  "raw_origin": "runner_bytes",
-  "error_ref": null,
-  "finished_at": "2026-10-12T10:13:48.898598+00:00"
-}

@@ -1,9 +1,0 @@
-{
-  "status": "running",
-  "started_at": "2026-10-12T05:19:06.902557+00:00",
-  "check_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u",
-  "errors": [],
-  "incomplete": [],
-  "baseline_checks": [],
-  "elapsed_seconds": 2.8467999982240144e-05
-}

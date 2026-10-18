@@ -1,7 +1,0 @@
-{
-  "venv_present": true,
-  "environment_path": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e15e90f17fc67edd88a1d300c4897c97/repos/source/.venv",
-  "tracked_venv_files": false,
-  "gitignore_match": ".gitignore:174:/.venv/\t.venv/__ale_ignore_probe__",
-  "python_prefixes": []
-}

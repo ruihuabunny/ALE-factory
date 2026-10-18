@@ -1,1 +1,0 @@
-2026-10-12T06:54:15.696819Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"Failed to create unified exec process: Argument list too long (os error 7)\")" }
