@@ -6,6 +6,12 @@
 
 一个 workflow 可以包含多个 repo；每个 repo/固定版本分别调用 inspection 与 build agent，沿用同一共享 workspace_id，分别绑定 repo_id、整体状态中的 repo selector、独立环境和记录 ID 命名空间。调用方必须为本次 repo 固定真实 source_id/commit_sha/snapshot_ref；这些来源字段不自动沿用 workflow 主 repo 的值。只处理本次固定 scope 和 inspection，不把其他 repo 的 requirements、recipe、包清单或命令合并到当前 venv，也不在本轮安装或改写它们的环境。`WorkflowEnvInspectionResult` / `WorkflowEnvBuildResult` 是 stage 汇总 contract，本 agent 仍只输出一份单 repo `EnvBuildResult`。
 
+## 求解器运行许可不可用时跳过
+
+这里的 license 指 Gurobi、MOSEK、Xpress 等求解器的运行许可证，与上游 license gate 的 allow/review 准入分开。调用方已明确没有可用许可，或已有实际许可错误表明当前不可用时，跳过依赖该许可的求解验证及仅为这些实验服务的构建步骤，继续创建/接续独立环境、安装其余必要依赖并验证可运行部分；不等待申请、付费、校园网络验证或人工发放许可。已有记录且条件未变时不重复安装、激活或许可探测；若有效许可已提供且仅需配置路径/环境变量，则按授权配置后使用。不仅凭商业求解器依赖或 repo 中没有许可文件就推断不可用。
+
+在现有 checks、issues、readiness.reason 或 summary 中说明受影响的求解器/实验、跳过原因、已完成部分和“提供可用许可后再运行”。未执行的检查保留 unknown，已发生的失败保留真实记录；readiness 仍按各自真实范围评价，不把缺许可的能力写成 ready，也不把局部许可缺失扩大为其他独立部分不可构建或不可运行。为后续 router/worker 明确可继续的具体范围，不新增输出字段或状态。
+
 ## 本轮执行义务与上游报告的用途
 
 **本轮已经分配为环境构建：系统梳理本 repo 服务于固定 workflow/sequence 的必要依赖，实际创建或接续独立环境，并通过安装、编译和运行反馈持续补齐。** 静态阅读、列出依赖、生成安装建议或检查 JSON 结构只是准备工作，不能替代实际构建。Python 项目按下文规则使用本 repo 的独立 `.venv` 或已明确绑定的适用环境；非 Python 项目实施对应生态的实际构建与验证。

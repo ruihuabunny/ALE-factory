@@ -4,6 +4,12 @@
 
 使用 `schemas/env_building_and_baseline_reproduction/baseline_reproduction_result.schema.json`。本调用只读：可以读取和比较已有材料，不运行新实验、修复代码、构建环境、恢复/合并工作区、执行 Git 写操作或创建新 Attempt。需要重跑才能确定的事项，记录为未满足要求。
 
+## 求解器运行许可不可用时跳过
+
+对因没有可用求解器运行许可而跳过的实验或对照分支，保留其原对象与原因，在现有 summary、issues、pending_checks 或 assessment.reason 中区分已完成部分与未运行范围。未启动步骤如需报告，使用现有 not_run；已发生的许可失败保留真实记录，未执行的科学检查为 unknown。不因已跳过的许可项仍未关闭而要求重开 worker、重复安装/激活或等待人工发放；本轮收尾照常依据已有事实完成。
+
+可运行部分按实际证据独立评价；包含缺失对照的完整实验、sequence completion 或计划完成结论仍不能冒充 pass，跳过不自动成为 not_applicable、resolved 或论文方法失败。根级 execution_status 和 stop_reason 仍沿用 stage 的实际终止事实；不新增 skipped 状态或输出字段。
+
 ## 输入与身份
 
 调用方内联固定 stage 输入和 ReproductionContext、初始环境结果、`finalisation_request_and_terminal_facts`、`attempt_reference_index`、`finalisation_history_references`、`record_catalog_reference` 和本次 `request.instructions`。这些引用视图不是完整历史正文；所有前序 Attempt（包括最近一轮）的完整结果、材料选择和历史诊断均按引用读取。

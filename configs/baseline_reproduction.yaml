@@ -47,7 +47,7 @@ runtime:
     network_access: false
 
   build:
-    timeout_s: 600
+    timeout_s: 900
     model: gpt-6.1-sol
     reasoning_effort: xhigh
     web_search: live
@@ -87,7 +87,7 @@ runtime:
       network_access: true
 
   finalise:
-    timeout_s: 900
+    timeout_s: 1200
     model: gpt-6.1-sol
     reasoning_effort: xhigh
     web_search: disabled     # 当前 finalise wrapper 明确要求只读、禁用搜索
