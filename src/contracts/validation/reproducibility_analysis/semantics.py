@@ -714,10 +714,14 @@ class _Checks:
             if not self.criterion_artifacts(ref) <= guaranteed:
                 a.add("alternative_forced", "plan.completion_criteria_refs", "Plan acceptance requires an output absent from some valid all/any selections.")
 
-        # An upstream candidate cannot vanish through an empty list or a new ID.
+        # Preserve upstream lineage unless a milestone has an explicit removal.
+        # changes() validates its source binding and evidence; scientific component
+        # coverage below still applies when task-construction work is removed.
         source_sequences = {_source_key(r) for s in p.sequences for r in s.source_sequence_refs}
         source_milestones = {_source_key(r) for s in p.sequences for m in s.milestones for r in m.source_milestone_refs}
         removed = {r.result_pointer for c in changes if c.operation == "remove" for r in c.before_refs}
+        removed_milestones = {r.result_pointer for c in changes if c.operation == "remove"
+                              for r in c.before_refs if r.object_kind == "milestone"}
         for source in context.sequences:
             key = (self.fixed.upstream_triage.report_id, source.sequence_id, None)
             if key not in source_sequences:
@@ -726,9 +730,9 @@ class _Checks:
                       else "Selected upstream sequence disappeared from lineage.", gap=True)
             for milestone in source.milestones:
                 key = (self.fixed.upstream_triage.report_id, source.sequence_id, milestone.milestone_id)
-                if key not in source_milestones:
+                if key not in source_milestones and milestone.source.result_pointer not in removed_milestones:
                     a.add("source_milestone_coverage", milestone.source.result_pointer,
-                          "Selected upstream milestone is not represented; retain it or obtain a reviewed scope adjustment.", gap=True)
+                          "Selected upstream milestone is not represented; retain its lineage or record an evidence-backed removal.", gap=True)
         # Compare component identities, never require copying a whole paper's prose.
         required = {(r.paper_id, r.component_kind, r.component_id) for s in context.sequences
                     for r in [*s.component_refs, *(r for m in s.milestones for r in m.component_refs)]}
@@ -745,9 +749,9 @@ class _Checks:
         for issue in p.issue_resolutions:
             if not issue.source_checks and not issue.evidence:
                 a.add("issue_basis", v.path("issue", issue.issue_id), "New issues need their own evidence.", gap=True)
-        if context.planning_requirements.variants_required:
-            a.add("variant_contract_gap", "plan",
-                  "Required variant obligations need explicit reviewed task-construction handling; this plan schema has no variant coverage mapping.", gap=True)
+        # Variant construction and candidate grading/protection belong to later
+        # task design, not baseline reproduction completeness. Do not invent an
+        # issue or handoff requirement for a catalog this plan does not contain.
 
 
 def _objects_from_result(result: LocalResult) -> dict[Key, Any]:

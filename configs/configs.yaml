@@ -26,7 +26,7 @@ manual_check:
   output_root: runs/integration
   max_candidates: 2          # null = 使用 repo_discovery YAML 的顶层 max_candidates
   max_job_workers: 2         # Stage 2--5 workflow 并发；null = 各阶段默认值
-  max_codex_processes: 4     # 每个 stage batch 的共享进程额度；null = 各阶段默认值
+  max_codex_processes: 2     # 每个 stage batch 的共享进程额度；null = 各阶段默认值
 
   # Stage 5：每个 workflow 一个 workspace，每个 repo 独立 .venv。
   workspaces_dir: ../ALE-factory-workspaces/workspaces

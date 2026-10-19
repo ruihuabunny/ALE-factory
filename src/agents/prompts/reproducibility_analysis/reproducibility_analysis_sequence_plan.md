@@ -4,6 +4,14 @@
 
 使用 `schemas/reproducibility_analysis/sequence_planning_result.schema.json`。这是局部候选结果，不是最终 `ReproductionPlan`、`ReproducibilityAnalysis` 或 `ReproducibilityReport`。更大范围的归并、语义校验与阶段准入由调用方负责；你的职责是完成分配范围内的规划，并明确交接越界事项。
 
+## 当前复现范围
+
+本阶段只规划固定科学目标所需的环境准备、必要修复、实验运行和结果验证。任务包装、candidate 评分器校准、隐藏测试构造、答案隔离及独立任务身份属于后续任务设计，不要求转成当前 baseline 复现的 milestone、issue、关闭条件、前置条件或 handoff。
+
+`precondition_refs`、输入的 `required_criteria_refs` 和 `blocked_milestone_refs` 只表达当前复现的真实依赖。在既有授权内读取原始实现和参考结果，不等于未来 candidate 的任务环境已经泄露答案。输入正确性、科学协议、数值判据、真实访问限制和预算仍需遵守。
+
+修订旧候选时，拆开混合条件，保留科学要求，移除仅服务于后续任务设计的门槛及其引用；不把原隔离条件虚报为已通过。删除不属于当前复现的上游步骤时，记录有依据的净变更，不丢弃固定科学目标或真实产物依赖。
+
 ## 调用材料与固定边界
 
 调用方在本 prompt 后追加以下材料。字段结构以相应 contracts 和本次输出 schema 为准；可选的 `PlanningRevisionContext` 是 stage 准备的修订输入，不改变本次输出模型。
@@ -112,27 +120,27 @@
 | `artifacts` | 用 `content_spec` 明确格式、字段/维度、单位、变量身份及必要约定；区分 `provided` 和未来的 `milestone_output`。同一路径的修复前后状态使用不同 ID；未来产物的 `source` 不编造路径、版本或 hash |
 | `oracles` | 明确预期依据、`availability`、`independence`、适用限制和待确认问题；`located` 只表示已定位，参考实现不自动独立或正确，不能用同一实现自证其数学正确性 |
 | `acceptance_criteria` | 定义可观察对象、预期、比较方法、依据、验证方法与需留存的证据；这是规格，不含运行结果。分别处理前置条件、产物正确性、协议有效性和来源命题支持情况 |
-| `issue_resolutions` | 保留问题事实、来源、影响范围、处理动作、责任阶段、处理步骤、受阻步骤、关闭条件及未来所需证据；安排好工作不等于问题已关闭 |
+| `issue_resolutions` | 记录影响当前复现的具体问题、来源及处理方式；处理步骤、受阻步骤和关闭条件按实际需要填写，不为后续任务设计事项强制补齐 |
 
 `AcceptanceCriterion.role` 使用 `precondition`、`artifact_correctness`、`protocol_validity`、`claim_agreement`。实验流程有效与结果是否支持论文命题分别判断；不得通过改指标、删样本或调容差强求论文结论成立。
 
 `expected.determination=specified` 要有明确预期及依据；尚待确定时使用 `pending`，通过该 criterion 的 `pending_issue_refs` 说明如何确定。`scalar_value=null` 不等于零，非标量关系可由描述或参考产物表达。若参考产物要由未来步骤产生，消费者必须等待其生成与验收，不能让该验收又成为其生产步骤的启动条件。
 
-比较规则需要说明适用的范数、单位、尺度/分母、变量对齐、边界及缺失值/非有限值处理；统计比较说明统计量、随机性和重复方案。容差只能来自材料、推导或明确待校准方案，不随意填 `1e-6` 或固定百分比。`null` 不表示零容差、一次重复或确定性。`grading_mode` 遵守实际 `allowed_grading_modes`；`hybrid` 必须说明 `aggregation_rule`。隐蔽测试、答案保护和 `intended_exposure` 仅描述未来包装意图，不声称隔离已实现。
+比较规则需要说明适用的范数、单位、尺度/分母、变量对齐、边界及缺失值/非有限值处理；统计比较说明统计量、随机性和重复方案。容差只能来自材料、推导或明确待校准方案，不随意填 `1e-6` 或固定百分比。`null` 不表示零容差、一次重复或确定性。`grading_mode` 遵守实际 `allowed_grading_modes`；`hybrid` 必须说明 `aggregation_rule`。隐蔽测试、答案保护和 `intended_exposure` 只作后续任务设计背景，不构成当前复现的验收或启动门槛。
 
 问题处理区分：确认缺陷用 `action=repair`，证据不足用 `verify`，冲突用 `clarify`，其他阶段责任用 `handoff`，确实不适用固定目标才用 `out_of_scope`。不能把上游 `review` 自动推成缺陷，也不能把未运行的性能检查当作已确认失败。`owner_stage` 使用调用方提供或项目实际存在的阶段名。
 
 `source_checks` 从原检查或原因的真实位置构造 `SourceCheckRef`，保留 `report_id`、`result_pointer`、`check_path`、`paper_id`、`object_ids` 和 `original_status`。decision reason 没有单一检查状态时，`original_status=null`；新发现的问题可无上游引用，但必须有依据。`analysis_check` 只记录本轮真正完成的静态核对，不改写上游状态。
 
-涉及实际修复、运行核验、资源实测或 grader 稳定性的事项保持 `disposition=open`。只有静态材料已经充分解决该问题本身时才用 `resolved_by_analysis`，并给出限定命题的 `analysis_check` 与证据；仅定位代码不能关闭“执行是否成功”。`resolving_milestone_refs` 和 `blocked_milestone_refs` 引用真实候选/已提供草稿步骤，避免把解决问题的步骤自身阻断。关闭条件引用实际 criterion，不能用变更提案 ID 代替步骤 ID。
+当前复现确实依赖的修复、运行核验或资源测量尚未完成时，相关问题保持 `disposition=open`。只有静态材料已经解决的问题才用 `resolved_by_analysis`，并给出限定命题的 `analysis_check` 与证据；仅定位代码不证明执行成功。按实际需要填写处理步骤、阻塞范围和关闭条件；没有相应定义时列表可为 `[]`，不为保留一个问题强制增加 milestone 或 criterion。填写的引用必须真实有效，不能阻断解决问题的步骤自身。
 
-## 资源和保留义务
+## 资源和复现范围
 
 遵守 `ReproducibilityInput.execution_constraints`、实际预算及 `planning_requirements`，不硬编码 CPU、内存、时间或评分门槛。资源估计是静态区间，保留阶段、硬件、规模和依据；`cpu_cores/cores`、`memory/GiB`、`disk/GiB`、`wall_time/seconds` 必须匹配，未知边界为 `null`，已知边界有限且非负。
 
 `wall_time` 是声明范围内的经过时间。串行必需步骤可相加；并行步骤需按 DAG、排队和资源限制估计，不能无依据相加或除以核数；备选协议不累计。阶段峰值内存不简单相加，GPU 测量不直接当 CPU 估计。`schedule_assumptions` 写明调度假设；上界超预算不证明必然超限，有效下界超预算不能隐藏。
 
-只规划当前任务所需的 bounded scientific work；不为满足数量要求堆砌空步骤。保留相关变体的有效性、评分和保护义务，但本输出没有独立 variant 目录；需要另行设计或全局核验的要求写成可追踪的 issue/followup，不添加 schema 外的 `variants` 字段、不虚报已生成变体。`min_milestones` 面向完整序列，`min_feasible_variants` 仅在 `variants_required=true` 时构成强制数量要求，局部 agent 不改写这些要求。
+只规划当前复现所需的 bounded scientific work；`min_milestones` 面向完整序列，不为满足数量要求堆砌空步骤。上游变体数量、评分和保护要求保留为后续任务构建背景；本轮不构造变体，不因 `variants_required` 或 `min_feasible_variants` 额外生成步骤、issue 或规划缺口，也不添加 schema 外的 `variants` 字段。
 
 ## 来源、净变更和交接
 
@@ -152,7 +160,7 @@
 
 每项提案说明实质差异、依据及影响范围，`proposal_id` 在结果内唯一。`reason` 解释变更，候选的 `rationale` 解释当前设计。提案不是可执行 patch，最终归并方重新整理相对同一上游的净变化，不按轮次拼接成 `PlanChange`。
 
-`followups` 只表达超出本次边界的协调需求，不代替本轮负责范围内的工作或问题处置。每项填写 `target_scope`、`reason`、具体 `required_action`、`related_issue_refs`、`affected_object_refs`、`source_object_refs`、`blocks_integration`；未知对象用允许的空列表，不造 ID。只有缺少跨对象的规划决定、引用、依赖或验收定义，确实妨碍候选整合时，才设 `blocks_integration=true`，并说明缺少什么决定、影响哪些对象、怎样完成协调。未来执行尚未发生不构成整合阻塞；已安排的执行义务放在 issue 中，若仍有非阻塞协调需求，其 followup 使用 `blocks_integration=false`。交接不自动改变 issue 的 disposition，局部 `coverage=pass` 也不消除真正的规划 followup。
+`followups` 只表达超出本次边界的协调需求，不代替本轮负责范围内的工作或问题处置。每项填写 `target_scope`、`reason`、具体 `required_action`、`related_issue_refs`、`affected_object_refs`、`source_object_refs`、`blocks_integration`；未知对象用允许的空列表，不造 ID。只有缺少跨对象的规划决定、引用、依赖或验收定义，确实妨碍候选整合时，才设 `blocks_integration=true`，并说明缺少什么决定、影响哪些对象、怎样完成协调。计划中的运行尚未发生不构成整合阻塞，也不要求将每个待执行步骤另建 issue。只有实际影响当前复现的未决问题才按需记录；非阻塞协调的 followup 使用 `blocks_integration=false`。交接不自动改变 issue 的 disposition，局部 `coverage=pass` 也不消除真正的规划 followup。
 
 ## 输出结构
 
@@ -165,18 +173,18 @@
 `coverage` 是 `CheckResult`，显式给出 `status`、`scope`、`reason`、`evidence`、`pending_checks`。它只评价本次分配范围的静态规划分析，不是全局覆盖、可执行性、修复成功或已完成复现。
 先逐项区分两类未完成事项：
 
-- **规划缺口**：尚不能定义目标、输入来源、步骤依赖、必要约束或验收办法，或者责任、处理路径与关闭条件仍不明确。在本轮权限内补齐；不能补齐的具体缺口进入 `coverage.pending_checks` 或对应的协调 followup。
-- **未来执行义务**：处理路径、责任、前置条件和关闭证据已定义，只等后续实际安装、修复、运行、资源测量、评分校准或隔离验证。保留 `disposition=open`，通过真实的 `resolving_milestone_refs`、`closure_criteria_refs`、`required_evidence` 及相应定义的 `pending_issue_refs` 承接；属于其他阶段的工作使用 `action=handoff` 和实际 `owner_stage`。不因尚无执行结果而把本次 coverage 改成 `unknown`，也不把这些执行待办复制到 `coverage.pending_checks`。
+- **规划缺口**：尚不能定义当前复现的目标、输入来源、步骤依赖、必要约束或验收办法。在本轮权限内补齐；不能补齐的具体缺口进入 `coverage.pending_checks` 或对应的协调 followup。
+- **计划尚未执行**：安装、必要修复、实验运行或结果验证仍待 Stage 5 实施，不影响已完成的静态规划覆盖。仅缺运行结果时不设 `coverage=unknown`，不复制到 `coverage.pending_checks`，也不要求另建 issue、处理步骤或关闭条件。任务包装、candidate 评分校准和答案隔离不纳入本轮必做事项。
 
-同一事项混合两类缺口时拆开描述；例如“尚未定义资源测量规模/预算判据”是规划缺口，“已定义测量方案但尚无实测值”是执行义务。保留上游原始检查状态，不把其 `unknown/pending` 原样移作本次规划 coverage。已有具体执行承接且本轮规划无缺口时，`coverage=pass` 与 `pending_checks=[]` 可以和 open issues 同时成立。若结果本身决定能否形成合法方案，又没有有依据的处理路径，则仍是规划缺口。
+区分缺少当前复现所需的规划决定与仅缺运行结果。保留上游原始检查状态，不把其 `unknown/pending` 原样移作本次规划 coverage。本轮规划无缺口时，`coverage=pass` 与 `pending_checks=[]` 可以和 open issues 同时成立；确实无法定义当前复现的输入、科学协议或验收办法时才保留具体规划缺口。
 
-`blocked_milestone_refs` 只列出确实依赖该问题关闭的步骤，并说明依赖；不能因为 issue 为 open 就阻断全部序列或解决该问题的步骤。无明确阻塞步骤时可用 `[]`，同时保留问题及执行前置条件；这不授予许可，也不允许绕过固定约束。
+`blocked_milestone_refs` 只列出确实依赖该问题关闭的步骤，并说明依赖；不能因为 issue 为 open 就阻断全部序列或解决该问题的步骤。无明确阻塞步骤时使用 `[]`，不为后续阶段的工作增加当前启动门槛；真实访问限制和固定约束仍然有效。
 
 - `pass`：证据足以支持该局部分析命题，已处理本次责任内的材料与问题映射；给出非空证据。计划中的未来执行问题可仍为 `open`，但决定当前规划有效性的关键缺口不能藏在 scope 外。
 - `unknown`：科学材料、参数或必要关联仍不足，写明具体对象、影响和下一步所需材料，`pending_checks` 非空。
 - `fail`：证据已明确反驳所声明的局部命题；非空证据，不用来表示运行报错或单纯缺材料。
 - `not_applicable`：该检查命题确实不适用且有明确理由；不能因为对象困难、空输出或未分析而使用。
 
-检查身份绑定、完整定义、枚举、ID 唯一性、引用闭合、依赖和验收循环、变更基数、保留/退休集合、问题事实与证据。保留的问题必须落在具体定义、待查项或交接中，不能只在 `summary` 写一句泛泛的“后续确认”。输出中不添加 `status` 运行标记、`decision`、`ready`、实际耗时、轨迹、奖励、补丁或 schema 外字段。
+检查身份绑定、完整定义、枚举、ID 唯一性、引用闭合、依赖和验收循环、变更基数、保留/退休集合、问题事实与证据。影响当前复现的问题应明确对象及处理方式；后续任务设计背景不要求另造问题或交接记录。输出中不添加 `status` 运行标记、`decision`、`ready`、实际耗时、轨迹、奖励、补丁或 schema 外字段。
 
 最终只返回符合指定 schema 的一个 JSON 对象，不加 Markdown 围栏、前后解释或第二个对象。空列表显式返回；`null` 与缺失、空字符串、零不同。不得为了凑齐 JSON 伪造证据、版本、pointer、ID 或事实。输出只是候选材料，完成语义归并前不能交给执行 stage。
