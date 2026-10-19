@@ -814,15 +814,16 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
         audit.unique(result.retired_base_milestone_ids, "retired_base_milestone_ids")
         audit.unique([m.milestone_id for m in result.milestones], "milestones")
         ids = {m.milestone_id for m in result.milestones}
-        if not retired <= assigned or retired & ids or not assigned <= retired | ids:
-            audit.add("retirement", "milestones", "Every assigned base milestone must be returned or explicitly retired, exclusively.")
+        if not retired <= assigned:
+            audit.add("retirement", "milestones", "Cannot retire unassigned base milestones.")
         old = sequences.get(result.sequence_id)
         if old is None:
             # The parent is only a local reference environment, not a claimed output.
             external = {x.artifact_ref for m in result.milestones for x in m.inputs if x.producer_milestone_id is None}
             old = MilestoneSequence(sequence_id=result.sequence_id, objective="Local parent",
                                     rationale="Uncommitted reference environment", initial_input_refs=sorted(external))
-        retained = [m for m in old.milestones if m.milestone_id not in assigned]
+        # Omitted base steps remain unchanged; only explicit returns/retirements replace them.
+        retained = [m for m in old.milestones if m.milestone_id not in ids | retired]
         inherited_sources = {_source_key(r) for m in old.milestones if m.milestone_id in assigned for r in m.source_milestone_refs}
         allowed_sources = {_source_key(r) for r in result.source_milestone_refs} | inherited_sources
         for m in result.milestones:
@@ -839,8 +840,10 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
         audit.unique(result.retired_base_sequence_ids, "retired_base_sequence_ids")
         audit.unique([s.sequence_id for s in result.sequences], "sequences")
         ids = {s.sequence_id for s in result.sequences}
-        if not retired <= assigned or retired & ids or not assigned <= retired | ids:
-            audit.add("retirement", "sequences", "Every assigned base sequence must be returned or explicitly retired, exclusively.")
+        if not retired <= assigned:
+            audit.add("retirement", "sequences", "Cannot retire unassigned base sequences.")
+        if retired & ids:
+            audit.add("retirement", "sequences", "Returned sequences cannot also be retired.")
         inherited_sources = {_source_key(r) for s in base.sequences if s.sequence_id in assigned for r in s.source_sequence_refs}
         allowed_sources = {_source_key(r) for r in result.source_sequence_refs} | inherited_sources
         for sid in retired:

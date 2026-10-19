@@ -2423,7 +2423,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "一组完整的序列候选，可供 sequence plan/repair 共用。\n\nsequences 中每项包含该候选的全部 milestones，包括保留的步骤；\n不能只返回修改过的步骤。允许拆分一条、合并多条或提出新的序列。\n合并涉及的所有旧序列必须在调用方明确给定的 source/base 范围内。\n\nbase_sequence_ids 中未退休的每个 ID，应有一个完整返回定义。\nretired_base_sequence_ids 明确记录草稿中不再保留的旧序列 ID，\n不能仅通过未返回某条序列表达删除；没有草稿时两者都必须为 []。\nsource_sequence_refs 是上游选择，输出内的 source_sequence_refs\n是实际 lineage；它们不意味着列表按位置一一对应。\n\n本结果可以吸收多个 milestone 结果，但必须先解决它们之间的冲突、\n局部 followups、输入输出绑定与依赖。未解决事项升级为 workflow\nfollowup，不得因为复制了所有步骤就宣称端到端规划完整。\n\n不生成 SequenceGroup，也不决定整个 workflow 的最终 coverage；\n需要调整 all/any 关系、跨序列共享定义或整体目标覆盖时提交 followup。\n当前执行模型只允许 sequence 内产物依赖；跨序列共享必需中间状态\n应提出合并为同一 sequence 的分支结构，不能创建跨序列生产者引用。",
+  "description": "一组完整的序列候选，可供 sequence plan/repair 共用。\n\nsequences 中每项包含该候选的全部 milestones，包括保留的步骤；\n不能只返回修改过的步骤。允许拆分一条、合并多条或提出新的序列。\n合并涉及的所有旧序列必须在调用方明确给定的 source/base 范围内。\n\nbase_sequence_ids 不要求全部返回；未返回且未退休的序列沿用固定草稿\n中的旧定义，不必重复输出。返回的序列仍须包含完整定义。未完成的修订\n在 coverage/followups 中如实记录，不因沿用旧定义而宣称修订完成。\nretired_base_sequence_ids 明确记录草稿中不再保留的旧序列 ID，\n不能仅通过未返回某条序列表达删除；没有草稿时两者都必须为 []。\nsource_sequence_refs 是上游选择，输出内的 source_sequence_refs\n是实际 lineage；它们不意味着列表按位置一一对应。\n\n本结果可以吸收多个 milestone 结果，但必须先解决它们之间的冲突、\n局部 followups、输入输出绑定与依赖。未解决事项升级为 workflow\nfollowup，不得因为复制了所有步骤就宣称端到端规划完整。\n\n不生成 SequenceGroup，也不决定整个 workflow 的最终 coverage；\n需要调整 all/any 关系、跨序列共享定义或整体目标覆盖时提交 followup。\n当前执行模型只允许 sequence 内产物依赖；跨序列共享必需中间状态\n应提出合并为同一 sequence 的分支结构，不能创建跨序列生产者引用。",
   "properties": {
     "schema_version": {
       "const": "0.1",

@@ -47,7 +47,7 @@ runtime:
     network_access: false
 
   build:
-    timeout_s: 900
+    timeout_s: 1200
     model: gpt-6.1-sol
     reasoning_effort: xhigh
     web_search: live

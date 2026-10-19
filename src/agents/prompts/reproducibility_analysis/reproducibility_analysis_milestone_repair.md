@@ -88,7 +88,7 @@ repair 仍只返回候选计划。执行性问题保持 `disposition=open`；存
 
 根级 `sequence_id` 使用调用方指定的当前父序列 ID；它不自动等于上游 ID。父序列尚未形成草稿时，该 ID 可以是调用方预分配值，后续必须由归并方真正定义；不得因此生成一个父序列对象、把它放入 `after_refs` 声称已完整返回，或借此引用尚未落地的兄弟步骤。
 
-根级 `base_milestone_ids`、`source_milestone_refs` 原样回显本次选择。每个未退休的 base 步骤都返回一份完整 `MilestonePlan`；拆分、合并、改 ID 或移除导致旧 ID 不再保留时，在 `retired_base_milestone_ids` 显式列出，且必须是 `base_milestone_ids` 的子集。保留与退休不得重叠。上游步骤的删除通过有依据的提案表达，不塞进草稿退休列表。
+根级 `base_milestone_ids`、`source_milestone_refs` 原样回显本次选择。不要求返回全部 `base_milestone_ids`；未返回且未显式退休的 base 步骤沿用固定草稿中的旧定义。返回的步骤提供完整 `MilestonePlan`。未完成的修订在 `coverage`/`followups` 中如实记录，不因沿用旧定义而宣称修订完成；拆分、合并、改 ID 或移除导致旧 ID 不再保留时，在 `retired_base_milestone_ids` 显式列出，且必须是 `base_milestone_ids` 的子集。保留与退休不得重叠。上游步骤的删除通过有依据的提案表达，不塞进草稿退休列表。
 
 可以把一个步骤细化成多个必要步骤；合并只涉及调用方明确纳入本次请求的步骤。多个输出仍属于同一父序列，不返回其他节点或整条 sequence。步骤不足以形成有效候选时允许部分材料或 `milestones=[]`，说明缺口；这不是隐式删除，也不能算成功完成全部分配对象。
 

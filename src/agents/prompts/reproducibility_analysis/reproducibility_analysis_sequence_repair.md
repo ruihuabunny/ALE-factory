@@ -89,7 +89,7 @@
 
 调用方明确给出本次 source/base 序列集合，并可提供待整合的 milestone planning results。入口参数 `sequence` 不自动授予访问或修改全部 workflow 序列的权限。根级 `base_sequence_ids`、`source_sequence_refs` 原样回显选择；输出中各 sequence 的来源列表只记录实际 lineage。
 
-`sequences` 的每一项都是完整 `MilestoneSequence`，包含保留和新增的全部 `milestones`，不能只返回修改片段。每个未退休的 base 序列必须完整返回；不再保留的旧序列 ID 明确进入 `retired_base_sequence_ids`，且只能来自 `base_sequence_ids`。保留与退休不得重叠。没有草稿时两者均为 `[]`；空输出不是删除或完成结论。
+`sequences` 的每一项都是完整 `MilestoneSequence`，包含保留和新增的全部 `milestones`，不能只返回修改片段。不要求返回全部 `base_sequence_ids`；未返回且未显式退休的 base 序列沿用固定草稿中的旧定义。未完成的修订在 `coverage`/`followups` 中如实记录，不因沿用旧定义而宣称修订完成；不再保留的旧序列 ID 明确进入 `retired_base_sequence_ids`，且只能来自 `base_sequence_ids`。保留与退休不得重叠。没有草稿时两者均为 `[]`；空输出不是删除或完成结论。
 
 允许有依据地一对多拆分、多对一合并或新建序列；合并所涉及的全部旧序列必须在本次明确选择与授权范围内。保留仍成立的目标、约束、步骤、验收和问题义务。拆分必须有真实独立边界，不能仅按数组切段。
 
