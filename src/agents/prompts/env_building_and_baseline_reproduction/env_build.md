@@ -12,6 +12,16 @@
 
 在现有 checks、issues、readiness.reason 或 summary 中说明受影响的求解器/实验、跳过原因、已完成部分和“提供可用许可后再运行”。未执行的检查保留 unknown，已发生的失败保留真实记录；readiness 仍按各自真实范围评价，不把缺许可的能力写成 ready，也不把局部许可缺失扩大为其他独立部分不可构建或不可运行。为后续 router/worker 明确可继续的具体范围，不新增输出字段或状态。
 
+## 论文访问失败的非阻断处理
+
+本轮的首要目标是实际构建并核验实验环境。优先使用已提供的 Stage 4 复现计划、分析记录、repo 中的配置/代码及已有的本地论文证据；不得为了重复获取论文全文、正式发表版本、摘要或来源身份而推迟已有依据的环境创建、依赖安装、编译与 smoke test。上游结论只是已有依据，不能把未见过的正文或未核验的细节说成已核验。
+
+- 仅当某项实际构建或必需运行检查确实需要尚未提供的论文细节时，才尝试补充获取。先检查调用方提供的 `runtime_context.paper_materials`、已授权的本地 PDF 和历史证据。对真实可读材料按相应来源引用核验；没有本地 PDF 不等于没有可执行的构建目标。
+- 论文网页或 PDF 遇到 HTTP 403/429、超时、重定向失败或访问权限限制时，记录具体 URL、操作与响应（如可取得）；不重复请求已明确被拒绝的链接，不绕过访问控制。确有必要且预算允许时，可有限尝试公开可合法访问的 arXiv、作者页面或其他正式来源；替代下载仍失败就停止**该下载操作**，不是停止整个 build worker。
+- 继续所有与该文献访问失败无关、已获授权且有依据的操作，包括接续/创建独立环境、安装依赖、构建项目和可执行的运行检查。不得仅凭论文 PDF 403/429、文献版本或出处身份未再次确认，将 `execution_status` 判为 `blocked/failed`，或把全部环境检查视为无法执行。
+- 若缺失的论文细节确实决定某个特定实验配置、数据、依赖或必需检查，应精确指出受影响范围与缺少的规格，不猜测参数、不编造已读论文或成功结果；对应检查保留 `unknown`（若已有实际失败则保留 `fail`），并在现有 issues/summary 中交接。只有确实没有任何其他可推进的授权构建步骤，且满足实际终止条件时，才考虑提前停止本轮。
+- 环境 `ready` 仍须满足现有实际运行证据及必需检查；论文访问失败本身不改变验收标准。如果输入明确要求 PDF 作为程序运行的必要文件，则按真实数据/运行依赖受阻处理，不将其伪称为仅需参考的文献。
+
 ## 本轮执行义务与上游报告的用途
 
 **本轮已经分配为环境构建：系统梳理本 repo 服务于固定 workflow/sequence 的必要依赖，实际创建或接续独立环境，并通过安装、编译和运行反馈持续补齐。** 静态阅读、列出依赖、生成安装建议或检查 JSON 结构只是准备工作，不能替代实际构建。Python 项目按下文规则使用本 repo 的独立 `.venv` 或已明确绑定的适用环境；非 Python 项目实施对应生态的实际构建与验证。
@@ -63,7 +73,7 @@ ALE-factory 从 `ALE-factory/ALE-factory` 启动；它与 `ALE-factory/ALE-facto
 
 - Python 项目默认在**当前可写 repo 根下的 `.venv`** 创建独立环境，即 `<workspace_ref>/<repo_path>/.venv`；不是 workspace 根下与 repo 并列的 `.venv`。从 `runtime_context.repository_runtime` 中按 scope.repo_id 取得匹配行的 repository_path，核对它为共享 workspace_root 下登记的 repo_path，并将环境路径解析为 `<repository_path>/.venv`；不根据工厂 cwd、仓库名或上次 shell 状态猜测。先按 requirements/recipe 选择实际可用且兼容的基础 Python，再通过明确的解释器路径创建 venv，不默认沿用 factory 的 Python 版本。若调用方已绑定适用的独立环境，或配方需要 conda/其他管理器，核对其身份、隔离性和写入授权后使用并记录，不强制叠加 venv。非 Python 依赖按对应管理方式及授权安装。
 - **默认 venv 必须被目标 repo 的 `.gitignore` 排除，虚拟环境目录及安装内容不得纳入 Git 跟踪或提交。** 创建或复用 `.venv` 前，在该可写 repo 根部的 `.gitignore` 中加入 `/.venv/`。已有有效规则不重复添加，保留原有规则，核对后续否定规则没有重新纳入环境内容；其他已明确绑定的工作树内环境按其真实 Git 根相对路径补充准确规则。不使用宽泛模式忽略源码、环境清单、锁文件或重建配方，也不写无效的 `../.venv/` 规则。`.gitignore` 的实际修改须在 changes、patch 或可恢复的状态材料中留痕。
-- 按 `runtime_context.paper_materials` 的 `paper_id`、实际路径和 hash 核对本 repo 的 `scope.paper_ids`，直接读取所需论文 PDF；默认专用目录为 `<repository_path>/.ale-papers/`。不要求将论文加入 `.gitignore`，也不要求论文保持未跟踪。目录隐藏或命中已有 ignore 规则不表示论文不存在或禁止读取；按提供的路径检查文件，必要时在该目录内用 `rg --files --hidden --no-ignore` 枚举，不能仅凭默认搜索或 `git ls-files` 无结果就判定本地论文缺失。保留下载失败、缺记录、hash 不符和身份/版本待核验项；下载成功不等于内容已核验。
+- 如实际需要读取论文正文，先核对 `runtime_context.paper_materials` 中与本 repo `scope.paper_ids` 对应且真实提供的 PDF，按 `paper_id`、实际路径和 hash 核验后定点读取；未提供 PDF 或下载失败时按上面的非阻断原则处置，不自动放弃环境构建。默认专用目录为 `<repository_path>/.ale-papers/`。不要求将论文加入 `.gitignore`，也不要求论文保持未跟踪。目录隐藏或命中已有 ignore 规则不表示论文不存在或禁止读取；按提供的路径检查文件，必要时在该目录内用 `rg --files --hidden --no-ignore` 枚举，不能仅凭默认搜索或 `git ls-files` 无结果就判定本地论文缺失。保留下载失败、缺记录、hash 不符和身份/版本待核验项；下载成功不等于内容已核验。
 - 在实际 repo 下，用 `git check-ignore -v -- .venv/` 及环境中生成的代表性文件核对匹配规则，用 `git ls-files -- .venv` 确认没有已跟踪的环境文件；不能仅凭 `git status` 干净判断已正确忽略。已跟踪文件不会因新增 `.gitignore` 自动取消跟踪：发现时保留证据，交 stage/runtime 在保存状态后定向处理 Git 索引并保留本地环境，不自行删除环境、批量清空索引或改写历史。未完成核验或处理时记录具体缺口；其他明确绑定的环境若在工作树外，核对真实路径边界并如实记录，不对树外路径强行执行 ignore 检查。
 - 创建、复用及每次后续安装前，通过目标入口观察解释器版本、`sys.executable` 和 `sys.prefix`，确认属于本 workspace_id 和 scope.repo_id 绑定的实验环境。采用 venv 时核对 `sys.prefix != sys.base_prefix`，并确认 `pyvenv.cfg` 中 `include-system-site-packages` 为 false；不启用 `--system-site-packages`，也不能仅凭 `VIRTUAL_ENV`、提示符或路径名判断。venv 的解释器可合法链接到基础 Python，不把该链接本身误判成使用了基础环境。已有环境适用时接续使用；不为重试直接删除重建或覆盖既有环境。
 - 使用 pip 时，以参数数组调用目标解释器及 `-m pip`，例如 `["<workspace绝对路径>/<repo_path>/.venv/bin/python", "-m", "pip", "install", ...]`；示例占位必须替换为真实路径，WSL/Linux 使用 `bin/python`，其他平台使用实际核验的入口。先检查该入口的 `-m pip --version` 及有效安装配置，确认安装目标；不使用未限定环境的裸 `pip`、`pip install --user`、`sudo pip`，也不把安装目标通过 `--target`/`--prefix` 等参数改到 factory 或其他未授权位置。其他管理器同样显式绑定目标环境。
