@@ -69,8 +69,10 @@ schema_version=0.3 要求 workflow、完整 repo 目录及 sequence 绑定显式
 并保留 0.2 的多论文来源与证据关联。旧版本必须按固定报告和调用方提供的
 完整 workflow 定义迁移，不能补空数组或凭单个来源推断其他 repo。
 
-以下新定义只要求字段及基本类型；上述引用闭包、值保真、来源一致性、
-依赖完整性和完成范围由后续独立 validation/stage 实现。
+以下新定义只要求字段及基本类型；上述保留约定由投影器负责执行。
+projection validation 仅检查实际保留的引用可解析到存在且非空的对象，
+不要求裁剪前后的正文、ID 列表顺序、证据集合或覆盖范围逐项相等。
+context 内部引用闭包、依赖关系和后续执行完成条件由各自 validation/stage 检查。
 """
 
 from __future__ import annotations
@@ -311,4 +313,3 @@ __all__ = [
     "ReproductionMilestoneContext", "ReproductionSequenceContext",
     "ReproductionIssueContext", "ReproductionContext",
 ]
-

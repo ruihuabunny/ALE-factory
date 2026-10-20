@@ -38,6 +38,7 @@ from ...models.reproducibility_analysis.common import (
 from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
 from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
 from .common import unique_ids
+from .reference_checks import require_nonempty_target
 from .workspace_semantics import (validate_workspace, validate_workspace_identity, validate_state_owner, validate_repo_state,
     validate_repository_catalog, repository_data, path_repository)
 
@@ -500,122 +501,93 @@ def validate_context_projection(
     context: ReproductionContext, report: ReproducibilityReport, *,
     report_ref: DocumentRef, sequence_ids: Sequence[str],
 ) -> None:
-    """Check the projection against the fixed source, including paper ownership.
+    """Resolve retained references to existing, nonempty definitions.
 
-    Context-only checks cannot detect swapped paper IDs that are both in scope.
-    This gate compares retained fields to original objects, checks the exact
-    selected milestones, and verifies every object's evidence association.
-    Component IDs are paper-local; plan IDs remain plan-local. It does not load
-    paper bytes, re-run Stage 4 admission, or infer associations from prose.
+    A projection may trim, reorder or summarize source objects. Its arrays,
+    prose and evidence records need not equal the source copies. Validate only
+    the objects actually retained/cited, plus the context's own reference
+    closure. Unexpanded whole-plan links resolve in the source plan.
+
+    The caller resolves report_ref and checks document availability; this pure
+    validator does not read files or compare document hashes.
     """
     validate_context(context)
     require(report.analysis is not None, "projection.report", "no accepted analysis.plan")
     analysis = cast(ReproducibilityAnalysis, report.analysis)
-    require(analysis.input_id == report.input.input_id, "projection.report", "analysis belongs to another input")
     plan = analysis.plan
-    source = context.source
-    expected_source = {
-        "report_ref": report_ref, "report_id": report.report_id,
-        "upstream_triage": report.input.upstream_triage,
-        "triage_context_ref": report.context_ref,
-        "input_id": report.input.input_id, "plan_id": plan.plan_id,
-        "source_id": report.input.source_id, "commit_sha": report.input.commit_sha,
-        "snapshot_ref": report.input.snapshot_ref, "scope": report.input.scope,
-        "report_status": report.status, "stop_reason": report.stop_reason,
-    }
-    for name, expected in expected_source.items():
-        require(getattr(source, name) == expected, "projection.source." + name, "differs from fixed report")
-    for name, expected in (
-        ("objective", plan.objective), ("planning_coverage", analysis.coverage.status),
-        ("planning_pending_checks", analysis.coverage.pending_checks),
-        ("sequence_groups", plan.sequence_groups),
-        ("plan_completion_criteria_refs", plan.completion_criteria_refs),
-        ("deferred_items", report.deferred_items),
+
+    def available(keys: Sequence[str], catalog: Mapping[str, Any], path: str) -> None:
+        for key in keys:
+            require(key in catalog, path, f"unknown reference {key!r}")
+            value = catalog[key]
+            if isinstance(value, BaseModel):
+                value = value.model_dump(mode="json")
+            require_nonempty_target(value, f"{path}[{key!r}]")
+
+    # Source IDs are references, not an equality test of copied metadata.
+    for name, key, catalog in (
+        ("report_id", context.source.report_id, {report.report_id: report}),
+        ("input_id", context.source.input_id, {report.input.input_id: report.input}),
+        ("plan_id", context.source.plan_id, {plan.plan_id: plan}),
+        ("source_id", context.source.source_id, {report.input.source_id: report.input}),
+        ("upstream_triage.report_id", context.source.upstream_triage.report_id,
+         {report.input.upstream_triage.report_id: report.input.upstream_triage}),
     ):
-        require(getattr(context, name) == expected, "projection." + name, "changed the original report obligation")
+        available([key], catalog, "projection.source." + name)
+
     originals = index(plan.sequences, "sequence_id", "projection.plan.sequences")
     plan_milestones = {key: index(item.milestones, "milestone_id", f"projection.plan.sequences[{key}]")
                        for key, item in originals.items()}
-    plan_targets = index(plan.targets, "target_id", "projection.plan.targets")
-    plan_issues = index(plan.issue_resolutions, "issue_id", "projection.plan.issue_resolutions")
-    open_ids = {key for key, item in plan_issues.items() if item.disposition == "open"}
-    references(report.open_issue_refs, plan_issues, "projection.report.open_issue_refs")
-    require(set(report.open_issue_refs) == open_ids, "projection.report.open_issue_refs",
-            "index disagrees with the complete plan's open issues")
-    for group in context.sequence_groups:
-        references(group.sequence_ids, originals, "projection.sequence_groups.sequence_ids")
-    references(sequence_ids, originals, "projection.sequence_ids")
     require(sequence_ids, "projection.sequence_ids", "selection must be explicit and nonempty")
-    selected = [item for item in plan.sequences if item.sequence_id in sequence_ids]
-    require([item.sequence_id for item in context.sequences] == [item.sequence_id for item in selected],
-            "projection.sequences", "changed the selected sequence set or source order")
-    source_evidence: dict[str, EvidenceRef] = {}
+    available(sequence_ids, originals, "projection.sequence_ids")
+    for sequence in context.sequences:
+        path = f"projection.sequences[{sequence.sequence_id}]"
+        available([sequence.sequence_id], originals, path)
+        available([item.milestone_id for item in sequence.milestones],
+                  plan_milestones[sequence.sequence_id], path + ".milestones")
 
-    def same(projected: BaseModel, original: BaseModel, path: str) -> None:
-        removed = type(original).model_fields.keys() - type(projected).model_fields.keys()
-        require(removed <= {"evidence"}, path, "unreviewed source fields would be dropped")
-        for name in type(projected).model_fields:
-            if name == "milestones":
-                continue  # Checked below with sequence-local milestone identities.
-            expected = (list(dict.fromkeys(item.evidence_id for item in getattr(original, "evidence")))
-                        if name == "evidence_refs" else getattr(original, name))
-            require(getattr(projected, name) == expected, path + "." + name,
-                    "differs from the original object; paper/source/criterion bindings must be preserved")
-        if "evidence_refs" in type(projected).model_fields:
-            for item in getattr(original, "evidence"):
-                require(item.evidence_id not in source_evidence or source_evidence[item.evidence_id] == item,
-                        path + ".evidence_refs", "source evidence ID has conflicting content")
-                source_evidence[item.evidence_id] = item
-
-    for projected, original in zip(context.sequences, selected):
-        path = f"projection.sequences[{projected.sequence_id}]"
-        same(projected, original, path)
-        lineage = {(ref.report_id, ref.sequence_id) for ref in projected.source_sequence_refs}
-        require([item.milestone_id for item in projected.milestones] == [item.milestone_id for item in original.milestones],
-                path + ".milestones", "changed the complete original milestone set or order")
-        for step, original_step in zip(projected.milestones, original.milestones):
-            same(step, original_step, path + f".milestones[{step.milestone_id}]")
-            require(all((ref.report_id, ref.sequence_id) in lineage for ref in step.source_milestone_refs),
-                    path + f".milestones[{step.milestone_id}].source_milestone_refs",
-                    "source milestone belongs to a different upstream sequence")
+    catalogs = {}
     for context_field, plan_field, identity in (
         ("targets", "targets", "target_id"), ("protocols", "protocols", "protocol_id"),
-        ("oracles", "oracles", "oracle_id"),
+        ("artifacts", "artifacts", "artifact_id"), ("oracles", "oracles", "oracle_id"),
         ("acceptance_criteria", "acceptance_criteria", "criterion_id"),
-        ("issues", "issue_resolutions", "issue_id"),
+        ("issues", "issue_resolutions", "issue_id"), ("sequence_groups", "sequence_groups", "group_id"),
     ):
         catalog = index(getattr(plan, plan_field), identity, "projection.plan." + plan_field)
-        values = getattr(context, context_field)
-        keys = [getattr(item, identity) for item in values]
-        references(keys, catalog, "projection." + context_field)
-        for item in values:
-            key = getattr(item, identity)
-            same(item, catalog[key], f"projection.{context_field}[{key}]")
-        included = set(keys)
-        require(keys == [key for key in catalog if key in included],
-                "projection." + context_field, "changed the source definition order")
-    require(open_ids <= {item.issue_id for item in context.issues},
-            "projection.issues", "dropped a reported open issue")
-    referenced_issues = {key for _, value in _walk(context) if "pending_issue_refs" in type(value).model_fields
-                         for key in getattr(value, "pending_issue_refs")}
-    expected_resolved = [key for key, item in plan_issues.items()
-                         if key in referenced_issues and item.disposition == "resolved_by_analysis"]
-    require(context.resolved_issue_refs == expected_resolved, "projection.resolved_issue_refs",
-            "must retain only referenced resolved IDs in source order")
+        catalogs[context_field] = catalog
+        available([getattr(item, identity) for item in getattr(context, context_field)],
+                  catalog, "projection." + context_field)
+
+    available(context.resolved_issue_refs, catalogs["issues"], "projection.resolved_issue_refs")
+    for group in context.sequence_groups:
+        available(group.sequence_ids, originals, "projection.sequence_groups.sequence_ids")
     for issue in context.issues:
         path = f"projection.issues[{issue.issue_id}]"
-        require(issue.disposition == "open" or issue.issue_id in referenced_issues,
-                path, "unreferenced out_of_scope issue should not be expanded")
-        references(issue.affected_target_refs, plan_targets, path + ".affected_target_refs")
+        available(issue.affected_target_refs, catalogs["targets"], path + ".affected_target_refs")
         for name in ("resolving_milestone_refs", "blocked_milestone_refs"):
-            refs = getattr(issue, name)
-            unique([(ref.sequence_id, ref.milestone_id) for ref in refs], path + "." + name)
-            for ref in refs:
-                require(ref.sequence_id in plan_milestones and ref.milestone_id in plan_milestones[ref.sequence_id],
-                        path + "." + name, "unknown milestone in the full source plan")
-    actual_evidence = {item.evidence_id: item for item in context.reference_evidence}
-    require(actual_evidence == source_evidence, "projection.reference_evidence",
-            "does not match the evidence of the projected source objects")
+            for ref in getattr(issue, name):
+                available([ref.sequence_id], originals, path + "." + name)
+                available([ref.milestone_id], plan_milestones[ref.sequence_id], path + "." + name)
+
+    # Evidence can originate anywhere in the plan, including artifact specs
+    # and nested definitions. Only retained IDs must resolve; no set, ordering,
+    # text or per-object evidence-list equality is required.
+    source_evidence = {item.evidence_id: item for _, item in _walk(plan) if isinstance(item, EvidenceRef)}
+    evidence = index(context.reference_evidence, "evidence_id", "projection.reference_evidence")
+    artifacts = index(context.artifacts, "artifact_id", "projection.artifacts")
+    artifact_fields = {
+        "input_artifact_refs", "initial_input_refs", "final_output_refs", "expected_output_refs",
+        "target_artifact_refs", "artifact_refs", "artifact_ref", "reference_artifact_ref",
+    }
+    for path, value in _walk(context, "projection"):
+        if isinstance(value, EvidenceRef):
+            available([value.evidence_id], source_evidence, path + ".evidence_id")
+        if "evidence_refs" in type(value).model_fields:
+            available(getattr(value, "evidence_refs"), evidence, path + ".evidence_refs")
+        for name in artifact_fields & type(value).model_fields.keys():
+            refs = getattr(value, name)
+            if refs is not None:
+                available(refs if isinstance(refs, list) else [refs], artifacts, path + "." + name)
 
 
 def validate_result_context(

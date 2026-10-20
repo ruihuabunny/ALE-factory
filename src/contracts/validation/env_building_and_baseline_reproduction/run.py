@@ -115,7 +115,7 @@ def validate_reproduction_context_projection(
     context: ReproductionContext, *, report: ReproducibilityReport,
     report_ref: DocumentRef, sequence_ids: Sequence[str],
 ) -> None:
-    """Validate a detached projection against the caller's fixed source report.
+    """Resolve a detached projection's references in the supplied source report.
 
     The connector binds the actual report bytes before calling this entry point.
     No source is read and no context is saved by this validator.
@@ -548,7 +548,7 @@ def validate_baseline_documents(
 
     This supplements the semantic input gate. It does not recursively replay old
     history, execute experiments, or validate live workspace contents. It verifies
-    projection fidelity against the immutable Stage 4 report. Original request pointers are optional;
+    retained references against the available Stage 4 report, without copy equality. Original request pointers are optional;
     without one a historical result's original selection cannot be reconstructed.
     """
     context = ReproductionContext.model_validate(contract_data(ReproductionContext, reproduction_context))

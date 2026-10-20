@@ -188,8 +188,8 @@ def connect_reproduction_history_context(
     persistence. Each document read here is SHA-256 checked and cached for this
     preparation. The existing joint validator checks fixed input/context/build,
     complete index identity/order, retained results and original artifact sources.
-    The reader must also resolve reproduction_context.source.report_ref: the
-    original Stage 4 bytes are checked before validating projection fidelity.
+    The reader must also resolve reproduction_context.source.report_ref;
+    the Stage 4 report is read before validating retained reference availability.
     Optional request pointers locate original worker requests in saved inputs;
     their envelope shape is not guessed, nor replaced with today's request.
 
