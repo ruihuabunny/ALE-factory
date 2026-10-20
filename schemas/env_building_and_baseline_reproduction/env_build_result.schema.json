@@ -246,7 +246,7 @@
     },
     "EnvBuildCheck": {
       "additionalProperties": false,
-      "description": "一次针对明确工作区状态的检查，复用项目 CheckResult。\n\n未执行或证据不足用 result.status=unknown，并在 reason/pending_checks\n说明；不能因为程序退出码为零就自动写 pass。required_for_readiness\n来自输入的验证要求，agent 不得为使环境通过而关闭必查项。",
+      "description": "一次针对明确工作区状态的检查，复用项目 CheckResult。\n\n未执行或证据不足用 result.status=unknown，并在 reason/pending_checks\n说明；结论限定于实际检查命题。required_for_readiness 记录该检查的\n用途，不作为固定覆盖矩阵或输出接收门槛。",
       "properties": {
         "check_id": {
           "description": "本结果 checks 内唯一的检查 ID。",
@@ -292,7 +292,7 @@
           "type": "array"
         },
         "required_for_readiness": {
-          "description": "是否为该适用范围的必要检查；取值依据来自构建输入。",
+          "description": "该检查对适用范围的必要性说明；保留实际判断，不触发固定清单覆盖校验。",
           "title": "Required For Readiness",
           "type": "boolean"
         },
@@ -305,7 +305,7 @@
               "type": "null"
             }
           ],
-          "description": "实际检查时整体 workspace 状态中的当前 repo 条目；repo_id 匹配 scope。未执行或未记录时 null，不可作为 ready 的已验证依据。"
+          "description": "已记录的检查状态引用，repo_id 匹配 scope；尚未捕获时 null，检查事实与证据仍保留，不补造 checkpoint。"
         },
         "result": {
           "$ref": "#/$defs/CheckResult",
@@ -488,7 +488,7 @@
     },
     "EnvReadinessAssessment": {
       "additionalProperties": false,
-      "description": "当前 repo 的交付状态对一个目标范围的就绪判断。\n\n判断针对 EnvBuildResult.output_state_ref。检查过期、必要条件未确认\n或证据不足时保留 unknown；已确认必要条件不满足时为 not_ready。\n缺少目标范围的检查不能通过缩小 reason 中的文字范围来获得 ready。\nready 只证明该范围在当前 repo 的环境能力，不能代表其他 repo 或\n整个 workflow 已就绪；workflow 汇总还需全部必需 repo 的实际记录。",
+      "description": "当前 repo 的交付状态对一个目标范围的就绪判断。\n\n根据实际安装、构建和执行反馈判断；未确认时为 unknown，已知必要条件\n不满足时为 not_ready。尚未捕获 output_state_ref 不否定已有构建事实；\n不要求先补齐固定检查矩阵，也不以结构校验代替 agent 的实际判断。\nready 只证明该范围在当前 repo 的环境能力，不能代表其他 repo 或\n整个 workflow 已就绪；workflow 汇总还需全部必需 repo 的实际记录。",
       "properties": {
         "sequence_id": {
           "anyOf": [
@@ -514,7 +514,7 @@
           "type": "string"
         },
         "check_ids": {
-          "description": "支持判断的本结果 check_id，包含该范围相关公共检查；ready 不能仅凭空列表成立。",
+          "description": "支持判断的已记录 check_id，公共检查可复用；没有单独检查记录时可为 []，在 reason/日志中说明实际构建依据。",
           "items": {
             "minLength": 1,
             "type": "string"

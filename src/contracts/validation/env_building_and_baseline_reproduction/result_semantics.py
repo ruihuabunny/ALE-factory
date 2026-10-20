@@ -219,30 +219,6 @@ def validate_build_result(result: EnvBuildResult) -> None:
         selected = [checks[key] for key in item.check_ids]
         require(all(check.sequence_id in {None, item.sequence_id} for check in selected),
                 path, "uses a check for another sequence")
-        if item.status == "ready":
-            require(result.environment is not None and result.environment.runtimes
-                    and result.output_state_ref is not None and result.execution_log_ref is not None,
-                    path, "ready requires an actual environment, entrypoint, state and execution log")
-            required = [check for check in selected if check.required_for_readiness]
-            require(required, path, "ready cannot be supported only by optional or absent checks")
-            for check in required:
-                require(check.result.status in {"pass", "not_applicable"}, path,
-                        f"required check {check.check_id!r} has not passed or been exempted")
-                if check.result.status == "pass":
-                    require(check.checked_state_ref is not None, path,
-                            f"required check {check.check_id!r} has no checked state")
-            for recorded in result.checks:
-                if recorded.required_for_readiness and recorded.sequence_id in {None, item.sequence_id}:
-                    covered = [check for check in required if check.kind == recorded.kind
-                               and check.sequence_id == recorded.sequence_id]
-                    require(covered and set(recorded.requirement_ids) <=
-                            {key for check in covered for key in check.requirement_ids}, path,
-                            f"omitted required check coverage for {recorded.check_id!r}")
-            require(any(check.kind in {"runtime", "entrypoint"} and check.result.status == "pass"
-                        for check in required), path, "ready needs a passed runtime/entrypoint identity check")
-            # Do not demand inclusion of obsolete failed retries or equality with
-            # output_state_ref. Reuse applicability and N/A permission require
-            # fixed verification policy / runtime evidence, not prose inference.
     for item in result.issues:
         references(item.check_ids, checks, f"issues[{item.issue_id}].check_ids")
         unique(item.inspection_issue_ids, f"issues[{item.issue_id}].inspection_issue_ids")

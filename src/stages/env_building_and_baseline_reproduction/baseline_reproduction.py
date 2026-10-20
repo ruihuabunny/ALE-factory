@@ -93,6 +93,7 @@ from .git_capture import collect_git_state
 from .git_operation_history import git_operation_history_context, prepare_git_operation_followups
 from src.contracts.models.env_building_and_baseline_reproduction.git_capture import GitCaptureRequest
 from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import environment_history_reference
 from .agent_boundary import AgentCallOutcome, AgentBoundaryCaptureError
 
 @dataclass(frozen=True)
@@ -290,14 +291,20 @@ class _BaselineRun:
         deadline = self.deadline if terminal else self.worker_deadline
         return min(self.options.lock_timeout_s, max(0.0, deadline - time.monotonic()))
 
-    def archive(self, value: Any) -> None:
+    def archive(self, value: Any, *, follow_document_references: bool = True) -> None:
         """Preserve workspace bytes before another worker can replace them."""
-        if isinstance(value, BaselineReproductionAttemptResult):
+        if isinstance(value, (BaselineReproductionAttemptResult, BaselineReproductionResult)):
             data = value.model_dump(mode="json")
             data.pop("git_operation_followups", None)
             data.pop("artifacts", None)  # Already captured independently; metadata is not a dependency.
+            for row in data["repository_states"]:
+                row.pop("environment")
             self.archive(data)
-            for followup in value.git_operation_followups:
+            for row in value.repository_states:
+                reference = environment_history_reference(row.environment)
+                if reference is not None:
+                    self.archive(reference, follow_document_references=False)
+            for followup in getattr(value, "git_operation_followups", ()):
                 for reference in followup.evidence_refs:
                     try:
                         self.archive(reference)
@@ -324,12 +331,13 @@ class _BaselineRun:
                         else:
                             stored = write_bytes(destination, raw, record_root=self.directory)
                         self.copies[key] = stored
-                        try:
-                            parsed = strict_json_loads(raw)
-                        except ValueError:
-                            pass
-                        else:
-                            self.archive(parsed)
+                        if follow_document_references:
+                            try:
+                                parsed = strict_json_loads(raw)
+                            except ValueError:
+                                pass
+                            else:
+                                self.archive(parsed)
             for item in value.values():
                 self.archive(item)
         elif isinstance(value, (list, tuple)):

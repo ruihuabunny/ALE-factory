@@ -70,7 +70,6 @@ from .repository_reproduction import (normalize_environment, validate_environmen
 from .environment_preparation import (
     validate_environment_scope, validate_environment_workspace, validate_github_source,
     validate_workspace_fork, validate_collection_handoff, prepare_environment_verification,
-    validate_environment_verification,
 )
 
 
@@ -462,16 +461,6 @@ def make_reproduction_output_check(
                     validate_git_operation_request(request, read_document=read_document)
         if read_document is not None and registered is not None:
             validate_manifest_references(result, read_document=read_document, workspaces=cast(dict[str, WorkspaceRef], registered))
-            if fixed_history is not None:
-                selected_repos = {repo.repo_id for binding in fixed.sequence_repository_bindings
-                                  if binding.sequence_id in selected for repo in binding.repositories}
-                inactive = {repo.repo_id for repo in fixed.repositories} - selected_repos
-                # A blocked call may have no workspace/capture at all. _rows
-                # requires explicit gaps in that case; do not turn unavailable
-                # observations into either claimed equality or invalid history.
-                if inactive and result.input_state_ref is not None and result.output_state_ref is not None:
-                    validate_repository_state_references(result.input_state_ref, result.output_state_ref,
-                        repository_ids=sorted(inactive), workspace=result.workspace, read_document=read_document)
         if output_check is not None:
             output_check(result)
 
@@ -973,7 +962,6 @@ def validate_manifest_references(
 __all__ = [
     "validate_environment_scope", "validate_environment_workspace", "validate_github_source",
     "validate_workspace_fork", "validate_collection_handoff", "prepare_environment_verification",
-    "validate_environment_verification",
     "validate_environment_catalog", "validate_reproduction_context_projection", "validate_saved_attempt_result",
     "WorkerAction", "json_value", "validate_call_files", "prepare_inspection_call",
     "prepare_build_call", "prepare_worker_call", "prepare_routing_call",

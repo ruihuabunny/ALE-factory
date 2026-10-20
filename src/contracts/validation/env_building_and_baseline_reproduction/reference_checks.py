@@ -48,6 +48,11 @@ def require_nonempty_target(value: Any, label: str) -> None:
         raise ValueError(f"{label}: reference target is empty")
 
 
+def environment_history_reference(environment: RepositoryEnvironment | None) -> DocumentRef | None:
+    """The cited history document is independent of legacy recipe metadata."""
+    return environment if environment is None or isinstance(environment, DocumentRef) else environment.manifest_ref
+
+
 def validate_environment_history(environment: RepositoryEnvironment | None, *, read_document: DocumentReader,
                                  first_attempt: bool = False) -> None:
     """Read the cited record, without treating historical metadata as live state.
@@ -57,8 +62,8 @@ def validate_environment_history(environment: RepositoryEnvironment | None, *, r
     nested dependencies or current-checkpoint equality. Later calls can cite
     previous attempts. Legacy BuiltEnvironment snapshots use manifest_ref alone.
     """
-    if environment is not None:
-        reference = environment if isinstance(environment, DocumentRef) else environment.manifest_ref
+    reference = environment_history_reference(environment)
+    if reference is not None:
         content = read_nonempty_reference(reference, read_document)
         if first_attempt and isinstance(environment, DocumentRef):
             saved = strict_json_loads(content)
@@ -171,6 +176,6 @@ def validate_criterion_spec_reference(
     return specification
 
 
-__all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference", "validate_environment_history",
+__all__ = ["read_nonempty_reference", "require_nonempty_target", "validate_record_reference", "environment_history_reference", "validate_environment_history",
            "validate_criterion_spec_reference", "validate_checkpoint_documents",
            "validate_repository_state_documents", "validate_resume_documents"]

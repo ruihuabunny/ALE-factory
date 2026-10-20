@@ -7,8 +7,8 @@ from a successful agent process.
 
 Runtime state/command capture is an explicit caller-supplied facility. An agent
 conversation is not an experiment execution log; a commit is not a state capture.
-Without recording facilities, nullable references stay null and readiness cannot
-be ready. Partial changes and raw outputs survive failures for later diagnosis.
+Unavailable recording facilities leave nullable references null. Readiness records
+the agent's build judgment; partial changes and raw outputs survive failures.
 """
 from __future__ import annotations
 
@@ -44,7 +44,6 @@ from src.contracts.validation.env_building_and_baseline_reproduction.workspace_s
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.environment_preparation import (
     prepare_environment_verification, validate_environment_scope, validate_environment_workspace,
-    validate_environment_verification,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     make_build_output_check, make_manifest_output_check, make_output_validator,
@@ -383,7 +382,6 @@ def build_repo_env(
                 if any(state is not None and state != initial_state
                        for state in (candidate.input_state_ref, candidate.output_state_ref)):
                     held_access.require(workspace, exclusive_workspace=True)
-                validate_environment_verification(candidate, policy)
                 if build_output_check is not None:
                     build_output_check(candidate)
 

@@ -22,6 +22,7 @@ from pydantic import BaseModel
 
 from src.config.sandbox_options import BaselineSandboxOptions
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.environment_capture import (
     ENVIRONMENT_DIRECTORY_ROOTS, under_roots, workspace_environment_roots,
@@ -35,6 +36,7 @@ from src.sandbox.workspace import (
     read_workspace_file,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import environment_history_reference
 from .stage_records import WorkspaceAccess, require_separate, write_bytes, write_json
 from .agent_boundary import AgentCallOutcome, AgentBoundaryHook, AgentBoundaryCaptureError, AgentBoundaryStartHook
 
@@ -282,7 +284,7 @@ class WorkflowSandbox:
         copies: list[dict[str, Any]] = []
         retained: dict[tuple[str, str], DocumentRef] = {}
 
-        def preserve(value: Any) -> Any:
+        def preserve(value: Any, *, follow_document_references: bool = True) -> Any:
             if isinstance(value, dict):
                 if "instance_id" in value and "content_ref" in value and "content_kind" in value:
                     return value  # Stage captures current bytes independently, including rejected outputs.
@@ -319,12 +321,13 @@ class WorkflowSandbox:
                             copies.append(dict(source=value, stored=stored))
                             # Keep authored document bytes/hash intact. Nested
                             # refs resolve through the persisted stage copy map.
-                            try:
-                                nested = json.loads(raw)
-                            except (ValueError, UnicodeError):
-                                pass
-                            else:
-                                preserve(nested)
+                            if follow_document_references:
+                                try:
+                                    nested = json.loads(raw)
+                                except (ValueError, UnicodeError):
+                                    pass
+                                else:
+                                    preserve(nested)
                         return retained[key].model_dump(mode="json")
                 return {key: preserve(item) for key, item in value.items()}
             if isinstance(value, list):
@@ -333,7 +336,17 @@ class WorkflowSandbox:
 
         data = result.model_dump(mode="json")
         followups = data.pop("git_operation_followups", []) if isinstance(result, BaselineReproductionAttemptResult) else None
+        histories = ([row.pop("environment") for row in data["repository_states"]]
+                     if isinstance(result, (BaselineReproductionAttemptResult, BaselineReproductionResult)) else None)
         data = preserve(data)
+        if histories is not None:
+            for row, saved, environment in zip(result.repository_states, data["repository_states"], histories):
+                reference = environment_history_reference(row.environment)
+                if reference is not None:
+                    retained_reference = preserve(reference.model_dump(mode="json"), follow_document_references=False)
+                    environment = (retained_reference if isinstance(row.environment, DocumentRef)
+                                   else {**environment, "manifest_ref": retained_reference})
+                saved["environment"] = environment
         if followups is not None:
             for followup in followups:
                 evidence = []

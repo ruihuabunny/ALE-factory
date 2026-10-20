@@ -14,9 +14,9 @@ contract 中重复整条轨迹。失败、超时、取消及准备阻塞同样�
 - 单 repo 构建用 RepositoryStateRef 定位整体 workspace 状态内的 repo 条目；
   workflow 汇总使用整体 WorkspaceStateRef，创建血缘 parent_state_ref 不改写。
 - completed 只表示调用正常结束，不等于环境 ready；缺失项不能自动补 pass。
-- ready 必须有 environment、output_state_ref 和可核验执行记录，且该范围
-  的必需检查已充分覆盖并通过。not_applicable 仅在输入规则允许时豁免。
-  不把环境旧状态上的 pass 自动沿用到已变更状态，也不遗漏未执行的必查项。
+- readiness 依据实际安装、构建和已取得的执行反馈判断；不以预先捕获的
+  state、固定检查矩阵或非空 check_ids 作为输出接收条件。尚未捕获的
+  引用保持 null；实际失败、未执行步骤和证据缺口仍如实保留。
 - readiness 逐一覆盖 scope.sequence_ids；该列表为空时只给出一个
   sequence_id=null 的 workflow 范围结论，不保证未来新增序列可执行。
 - 文件/证据/检查/配方/问题引用须真实可解析；外部固定报告中的 ID 不重编。
@@ -117,8 +117,8 @@ class EnvBuildCheck(ContractModel):
     """一次针对明确工作区状态的检查，复用项目 CheckResult。
 
     未执行或证据不足用 result.status=unknown，并在 reason/pending_checks
-    说明；不能因为程序退出码为零就自动写 pass。required_for_readiness
-    来自输入的验证要求，agent 不得为使环境通过而关闭必查项。
+    说明；结论限定于实际检查命题。required_for_readiness 记录该检查的
+    用途，不作为固定覆盖矩阵或输出接收门槛。
     """
 
     check_id: NonEmptyStr = Field(description="本结果 checks 内唯一的检查 ID。")
@@ -129,9 +129,9 @@ class EnvBuildCheck(ContractModel):
     requirement_ids: list[NonEmptyStr] = Field(
         description="对应固定 inspection 中的 requirement_id；检查整体能力时可为 []。",
     )
-    required_for_readiness: bool = Field(description="是否为该适用范围的必要检查；取值依据来自构建输入。")
+    required_for_readiness: bool = Field(description="该检查对适用范围的必要性说明；保留实际判断，不触发固定清单覆盖校验。")
     checked_state_ref: RepositoryStateRef | None = Field(
-        description="实际检查时整体 workspace 状态中的当前 repo 条目；repo_id 匹配 scope。未执行或未记录时 null，不可作为 ready 的已验证依据。",
+        description="已记录的检查状态引用，repo_id 匹配 scope；尚未捕获时 null，检查事实与证据仍保留，不补造 checkpoint。",
     )
     result: CheckResult = Field(description="实际结论、范围、证据及待查事项；日志证据需定位本轮执行。")
 
@@ -139,9 +139,9 @@ class EnvBuildCheck(ContractModel):
 class EnvReadinessAssessment(ContractModel):
     """当前 repo 的交付状态对一个目标范围的就绪判断。
 
-    判断针对 EnvBuildResult.output_state_ref。检查过期、必要条件未确认
-    或证据不足时保留 unknown；已确认必要条件不满足时为 not_ready。
-    缺少目标范围的检查不能通过缩小 reason 中的文字范围来获得 ready。
+    根据实际安装、构建和执行反馈判断；未确认时为 unknown，已知必要条件
+    不满足时为 not_ready。尚未捕获 output_state_ref 不否定已有构建事实；
+    不要求先补齐固定检查矩阵，也不以结构校验代替 agent 的实际判断。
     ready 只证明该范围在当前 repo 的环境能力，不能代表其他 repo 或
     整个 workflow 已就绪；workflow 汇总还需全部必需 repo 的实际记录。
     """
@@ -150,7 +150,7 @@ class EnvReadinessAssessment(ContractModel):
         description="具体目标序列；仅 scope.sequence_ids=[] 时用 null 表示当前 repo 对 workflow 范围的环境就绪，不代替整体判断。",
     )
     status: EnvReadinessStatus = Field(description="该明确范围的 ready、not_ready 或 unknown。")
-    check_ids: list[NonEmptyStr] = Field(description="支持判断的本结果 check_id，包含该范围相关公共检查；ready 不能仅凭空列表成立。")
+    check_ids: list[NonEmptyStr] = Field(description="支持判断的已记录 check_id，公共检查可复用；没有单独检查记录时可为 []，在 reason/日志中说明实际构建依据。")
     reason: NonEmptyStr = Field(description="覆盖情况、判断依据、阻塞或尚未确认的条件。")
 
 

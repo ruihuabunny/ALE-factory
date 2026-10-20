@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import urlsplit
 
-from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, EnvBuildCheckKind
+from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildCheckKind
 from ...models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.reproducibility_analysis.report import ReproducibilityReport
@@ -102,7 +102,7 @@ def prepare_environment_verification(requirements: Sequence[Mapping[str, Any]], 
                                      sequence_ids: Sequence[str]) -> list[dict[str, Any]]:
     """Rows: requirement_id, kind, sequence_id, requirement_ids, allow_not_applicable.
 
-    Every row is required coverage for its declared scope. kind uses the existing
+    Rows guide the build; they are not an output-acceptance checklist. kind uses
     EnvBuildCheckKind; requirement_ids refer to this repo's inspection only.
     """
     if isinstance(requirements, (str, bytes)):
@@ -123,23 +123,5 @@ def prepare_environment_verification(requirements: Sequence[Mapping[str, Any]], 
     return rows
 
 
-def validate_environment_verification(result: EnvBuildResult, policy: Sequence[Mapping[str, Any]]) -> None:
-    """An omitted mandatory scope cannot acquire ready from optional checks."""
-    for assessment in result.readiness:
-        if assessment.status != "ready":
-            continue
-        required = [row for row in policy if row["sequence_id"] in {None, assessment.sequence_id}]
-        require(bool(required), "readiness", "ready requires a fixed verification policy for this scope")
-        selected = [check for check in result.checks if check.check_id in assessment.check_ids]
-        for row in required:
-            candidates = [check for check in selected if check.required_for_readiness and check.kind == row["kind"]
-                          and check.sequence_id == row["sequence_id"]]
-            passed = [check for check in candidates if check.result.status == "pass"
-                      or row["allow_not_applicable"] and check.result.status == "not_applicable"]
-            require(bool(passed) and set(row["requirement_ids"]) <= {key for check in passed for key in check.requirement_ids},
-                    "readiness", f"mandatory coverage missing for {row['requirement_id']!r}")
-
-
 __all__ = ["validate_environment_scope", "validate_environment_workspace", "validate_github_source",
-           "validate_workspace_fork", "validate_collection_handoff", "prepare_environment_verification",
-           "validate_environment_verification"]
+           "validate_workspace_fork", "validate_collection_handoff", "prepare_environment_verification"]

@@ -152,6 +152,27 @@ class StageLoopTests(unittest.TestCase):
         self.runtime_output(kw, value)
         return BaselineReproductionAttemptResult.model_validate(value)
 
+    def test_unused_history_recipe_does_not_reject_completed_attempts(self):
+        missing = dict(ref=str(self.f.workspace / "repos/b/old-recipe.json"), sha256="0" * 64)
+        manifest = write_json(self.f.workspace / "repos/b/history.json",
+            dict(packages={"fixture": "1"}, old_recipe=missing), record_root=self.f.workspace)
+        manifest_bytes = Path(manifest.ref).read_bytes()
+
+        def worker(**kw):
+            value = self.candidate(kw)
+            value["repository_states"][1]["environment"].update(
+                manifest_ref=manifest.model_dump(mode="json"), rebuild_recipe_ref=missing)
+            self.runtime_output(kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+
+        stage.agents.reproduce_sequence.side_effect = worker
+        self.stage_run.loop()
+        self.assertEqual([row.contract_status for row in self.stage_run.records], ["valid", "valid"])
+        self.assertTrue(all(not row.diagnostics for row in self.stage_run.records))
+        Path(manifest.ref).unlink()
+        self.assertEqual(self.stage_run.read(manifest), manifest_bytes)
+        self.assertNotIn((missing["ref"], missing["sha256"]), self.stage_run.copies)
+
     def test_two_attempts_complete_index_raw_binding_and_unknown_final(self):
         self.stage_run.loop()
         self.assertEqual(len(self.stage_run.records), 2)

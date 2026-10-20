@@ -367,6 +367,41 @@ class EnvironmentIdentityTests(unittest.TestCase):
                 self.assertEqual([row.state_ref for row in handoff.resume.repository_resumes],
                                  [row.result.output_state_ref for row in run.env_build_result.builds])
 
+    def test_build_ready_does_not_require_captured_states_or_a_verification_matrix(self):
+        for common_check in (False, True):
+            with self.subTest(common_check=common_check):
+                def build(**kw):
+                    value = self.build(**kw).model_dump(mode="json")
+                    value.update(execution_status="completed", output_state_ref=None,
+                        execution_log_ref=self.f.save({"command": "python -m pip install .", "returncode": 0}),
+                        summary="Standard installation completed; stage captures the endpoint after return.")
+                    value["checks"] = ([dict(check_id="runtime", kind="runtime", sequence_id=None,
+                        requirement_ids=[], required_for_readiness=True, checked_state_ref=None,
+                        result=dict(status="pass", scope="Shared runtime", reason="Recorded command succeeded",
+                                    evidence=[evidence("runtime")], pending_checks=[]))] if common_check else [])
+                    for row in value["readiness"]:
+                        row.update(status="ready", check_ids=["runtime"] if common_check else [],
+                                   reason="Standard installation completed for this scope.")
+                    result = model("env_build_result", value)
+                    kw["output_check"](result)
+                    return result
+
+                stage.agents.build_environment.side_effect = build
+                requests = [replace(item, input_state_ref=None, verification_requirements=(
+                    [dict(requirement_id="runtime-" + seq, kind="runtime", sequence_id=seq,
+                          requirement_ids=[], allow_not_applicable=False) for seq in item.prepared.inspection_scope.sequence_ids]
+                    if common_check else [])) for item in self.requests]
+                boundaries = []
+                run = self.run_workflow("ready-without-matrix-" + str(common_check), requests,
+                    after_agent_call=boundaries.append, capture_output_state=lambda workspace, access: None)
+                self.assertEqual(run.status, "completed", run.failures)
+                self.assertEqual([row.status for row in run.repository_runs], ["completed", "completed"])
+                self.assertTrue(all(row.status == "ready" for record in run.env_build_result.builds
+                                    for row in record.result.readiness))
+                self.assertTrue(all(record.result.output_state_ref is None for record in run.env_build_result.builds))
+                self.assertEqual([row.status for row in run.env_build_result.readiness], ["unknown", "unknown"])
+                self.assertEqual([call.role for call in boundaries], ["inspect_environment", "build_environment"] * 2)
+
     def test_handoff_uses_reference_semantics_without_copy_equality(self):
         run = self.run_workflow("handoff-reworded")
         saved = run.env_build_result.model_copy(update={"summary": "A separately worded saved report."})
