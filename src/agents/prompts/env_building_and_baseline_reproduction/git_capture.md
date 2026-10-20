@@ -26,6 +26,8 @@ checkpoint 保存 Git 收录范围内的内容，并非整个 workspace 或环�
 
 记录实际命令、cwd、环境入口、退出码、stdout/stderr、修改与检查结果。`changes.affected_paths` 使用 workspace 根相对路径，repo 内变化位于登记的 repo_path 下；Git patch 中的路径相对于所属 repo。按需用只读 Git status/diff 核对实际改动，不需要逐轮穷举 ignored 文件、ignore 规则或 remote-tracking refs；没有实际变化时不要编造 change。
 
+repo 根的 `.venv` 整体不属于 Git capture 文件枚举范围；不要为通过采集或 validation 穷举、hash 或比较其全部 package 文件。允许按任务需要继续安装、升级或卸载依赖，记录实际命令、结果及受影响检查；相关环境材料只要求引用存在且非空，不要求 worker、stage 或前后轮次的环境 manifest 引用逐个相等。沿用与本轮目标相关的必要 import/smoke/实际运行检查，不把未扫描 `.venv`、包集合改变或历史 manifest 不同单独当作停止理由，也不把 Git tree 相同当作环境未变的证明。
+
 保留后续确实需要引用的脚本、配置、checker、结果和诊断材料，并提供实际可读取的引用；历史引用使用 stage 保留的版本。无需为无关缓存或所有临时输出建立完整清单。必要产物没有保存时说明具体缺口及影响；不要用会被覆盖的路径冒充固定版本，也不要伪造 hash、patch 或 manifest 引用。
 
 返回前结束并回收本次启动的写入进程，交 stage 完成 checkpoint 和状态记录。agent 不申请／升级锁或自行采集整体 workspace。尚未生成的 `output_state_ref`、`patch_ref` 等按 schema 保留允许的 null；不需要预知请求执行后的状态。

@@ -726,7 +726,7 @@ def validate_workspace_state(
                                          files=files, required_extra_paths=required_extra_paths))
     for position, repo in enumerate(manifest.repositories):
         if repo.environment_manifest_ref is not None:
-            read_verified(repo.environment_manifest_ref, read_document)
+            read_nonempty_reference(repo.environment_manifest_ref, read_document)
         git = repo.git
         if git is None:
             continue
@@ -836,11 +836,13 @@ def validate_manifest_references(
 
     def bind_environment(reference: RepositoryStateRef | None, environment: Any) -> None:
         if reference is not None and environment is not None:
-            repo = capture(reference)
+            capture(reference)  # Resolve the saved repo state independently.
             require(environment.repo_id == reference.repo_id
-                and environment.workspace_id == reference.workspace_state_ref.workspace_id
-                and repo.environment_manifest_ref == environment.manifest_ref,
-                "environment.manifest_ref", "environment differs from the captured repo state")
+                and environment.workspace_id == reference.workspace_state_ref.workspace_id,
+                "environment.manifest_ref", "environment belongs to a different workspace/repo")
+            # Worker and stage can retain different observations of an evolving
+            # environment. Availability is required, cross-record equality is not.
+            read_nonempty_reference(environment.manifest_ref, read_document)
 
     def walk(value: Any, *, first_attempt: bool = False, references_only: bool = False) -> None:
         references_only = references_only or isinstance(value, (

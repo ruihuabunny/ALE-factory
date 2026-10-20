@@ -142,12 +142,14 @@ class GitIgnoreSource(ContractModel):
 class GitFileInventory(ContractModel):
     """runtime 在同一次状态采集中取得的当前 repo 文件分类清单。
 
-    所有 paths 使用 repo 相对路径，逐文件记录，不用折叠目录冒充完整枚举。
+    所有 paths 使用 repo 相对路径。采集范围默认排除 repo 根的 .venv 整个目录；
+    不枚举环境包文件，不以清单相等推断环境未变化。其余范围逐文件记录，
+    不用折叠目录冒充完整枚举；实际范围与命令保存在 evidence_ref。
     untracked_paths 专指未被忽略的未跟踪文件；ignored_paths 为被忽略的
     未跟踪文件，两者互斥。扫描要显式考虑 .gitignore、info/exclude、全局
     excludes 及所使用命令的额外规则，并保存实际生效规则版本。
-    可用 git status --porcelain=v2 -z --untracked-files=all --ignored=traditional
-    作为主要变化索引，区分 staged 与 unstaged；HEAD-relative 净差异仍需
+    git status 仅观察 tracked 变化，untracked/ignored 通过上述范围内的清单
+    单独记录。区分 staged 与 unstaged；HEAD-relative 净差异仍需
     git diff HEAD，不能把任一位置的 D 标记直接当作最终删除。必要时使用
     带 NUL 分隔的 git ls-files --others --exclude-standard -z 与
     git ls-files --others --ignored --exclude-standard -z 收集两类路径；
@@ -159,7 +161,8 @@ class GitFileInventory(ContractModel):
     可与这两类路径重叠：Git patch 删除 tracked 版本，额外材料恢复现存版本。
     它不表示对应磁盘路径必定不存在，也不代替额外文件的 WorkspacePathDeletion。
 
-    complete 指当前 repo 范围的分类与规则来源已完整采集，capture_gaps=[]；
+    complete 指上述采集范围的分类与规则来源已完整采集，capture_gaps=[]；
+    不含 .venv 是固定范围，不要求降为 partial，也不证明环境 ready 或依赖未变。
     partial/unknown 必须有缺口，unknown 的路径及规则列表为空。已取得的分类
     使用 evidence_ref 保留原始机器输出、命令/cwd/退出信息；扫描工具的执行
     记录不得反向嵌入当前 state hash。完整分类不等于所有内容已备份。
@@ -227,6 +230,9 @@ class RepositoryStateManifest(ContractModel):
     workspace_id 对应 WorkspaceRef 的完整目录解析来源版本和 repo_path。
     git.repo_path 必须匹配该登记，history、patch、ignore 规则不能串 repo。
     环境 manifest 属于当前 repo 的 .venv/运行环境，不是共享安装环境。
+    它是保存的环境记录，不是 .venv 文件树快照；允许后续加装/升级 package。
+    worker 与 stage 的记录可不同，只要求各自引用存在且非空。环境是否可用
+    由所需运行检查说明，Git capture 不证明包集合相等或科学验收通过。
     额外文件统一进入外层 files_manifest_ref，以完整 workspace 相对路径消歧。
     """
 

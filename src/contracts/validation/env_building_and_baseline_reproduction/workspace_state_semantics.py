@@ -178,9 +178,15 @@ def validate_state_semantics(
                         captured = saved.get(git.repo_path + "/" + source.location)
                         if captured is not None and (captured.kind != "file" or captured.content_ref is None or captured.content_ref.sha256 != source.content_ref.sha256):
                             issues.append(ManifestIssue("ignore.version", rule_label, "Rule bytes disagree with the separately captured file version."))
-                current_extra.update({git.repo_path + "/" + p for p in [*inventory.untracked_paths, *inventory.ignored_paths]})
+                # The owning repo's .venv is outside Git material capture. Older
+                # records may enumerate its body; those rows do not require a
+                # per-package snapshot or prevent reuse after a package install.
+                material_paths = {git.repo_path + "/" + p
+                    for p in [*inventory.untracked_paths, *inventory.ignored_paths]
+                    if not _under(p, ".venv")}
+                current_extra.update(material_paths)
                 tracked_deleted.update({git.repo_path + "/" + p for p in inventory.deleted_tracked_paths})
-                for path in sorted({git.repo_path + "/" + p for p in [*inventory.untracked_paths, *inventory.ignored_paths]}):
+                for path in sorted(material_paths):
                     preserved = path in saved and saved[path].kind != "directory"
                     omitted = any(_under(path, parent) for parent in omissions)
                     if not preserved and not omitted:
@@ -212,12 +218,14 @@ def validate_state_semantics(
 
 def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryManifest | None,
                             repo_id: str, repo_path: str) -> dict:
-    """Compare represented repo material, not a whole checkpoint ID or timestamp.
+    """Describe captured code/material only, not environment identity or readiness.
 
     Capture-gap presence remains in the signature; wording is not material.
     Equality is not proof of a complete
     backup or of live process isolation. Git retained-ref names and capture log
-    locations may differ without changing the represented repo content.
+    locations may differ without changing the represented repo content. This is
+    a diagnostic helper, not a continuity gate; .venv bodies and environment
+    manifest identities are outside its comparison scope.
     """
     row = next(repo for repo in manifest.repositories if repo.repo_id == repo_id)
     git = row.git
@@ -228,14 +236,18 @@ def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryMa
                     patch=None if git.diff_ref is None else git.diff_ref.sha256,
                     history_preserved=git.history is not None,
                     inventory=None if inventory is None else dict(
-                        status=inventory.status, untracked=sorted(inventory.untracked_paths),
-                        ignored=sorted(inventory.ignored_paths), deleted=sorted(inventory.deleted_tracked_paths),
-                        rules=[(rule.kind, rule.location, rule.content_ref.sha256) for rule in inventory.ignore_sources],
+                        status=inventory.status,
+                        untracked=sorted(p for p in inventory.untracked_paths if not _under(p, ".venv")),
+                        ignored=sorted(p for p in inventory.ignored_paths if not _under(p, ".venv")),
+                        deleted=sorted(inventory.deleted_tracked_paths),
+                        rules=[(rule.kind, rule.location, rule.content_ref.sha256) for rule in inventory.ignore_sources
+                               if not (rule.kind == "gitignore" and _under(rule.location, ".venv"))],
                         gaps=bool(inventory.capture_gaps)))
     entries = {} if files is None else {entry.path: dict(kind=entry.kind, mode=entry.mode,
         content=None if entry.content_ref is None else entry.content_ref.sha256, target=entry.symlink_target)
-        for entry in files.entries if _under(entry.path, repo_path)}
+        for entry in files.entries if _under(entry.path, repo_path)
+        and not _under(entry.path, repo_path + "/.venv")}
     omitted = [] if files is None else sorted(path for path in files.omitted_paths
-        if _under(path, repo_path) or _under(repo_path, path))
-    return dict(git=code, environment=None if row.environment_manifest_ref is None else row.environment_manifest_ref.sha256,
+        if (_under(path, repo_path) or _under(repo_path, path)) and not _under(path, repo_path + "/.venv"))
+    return dict(git=code,
                 entries=entries, omitted=omitted, files_captured=files is not None, gaps=bool(row.capture_gaps))

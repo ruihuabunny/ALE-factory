@@ -49,6 +49,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.common impo
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     read_verified, validate_directory_manifest, validate_workspace_state,
 )
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import read_nonempty_reference
 from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import (
     canonical_path, validate_workspace,
 )
@@ -296,10 +297,10 @@ def _capture_repository_state(
     if environment is None:
         gaps.append("No current, verified environment manifest supplied for this repository.")
     else:
-        # Preserve the caller's immutable reference; never infer applicability.
+        # Preserve the caller's saved record; never infer live package equality.
         if Path(environment.ref).is_absolute() and Path(environment.ref).is_relative_to(root):
             raise ValueError("Environment manifest must not reference the mutable workspace.")
-        read_verified(environment, read_document)
+        read_nonempty_reference(environment, read_document)
 
     def observe(args: list[str], *, probe: bool = False, allowed=(0,), input_bytes=None) -> bytes:
         result = _git(repo, args, state_dir=state_dir, deadline=deadline, records=records, git_runner=git_runner,
@@ -366,8 +367,24 @@ def _capture_repository_state(
             inventory_gaps.append(str(exc))
             return []
 
-    untracked = listing(["ls-files", "--others", "--exclude-standard", "-z"], "untracked")
-    ignored = listing(["ls-files", "--others", "--ignored", "--exclude-standard", "-z"], "ignored")
+    # Positive top-level pathspecs prune the repo's environment before Git walks
+    # it. Exclusion-only pathspecs may filter output AFTER traversing .venv.
+    # Keep literal pathspec handling, including filenames containing glob syntax.
+    inventory_roots: list[str] = []
+    try:
+        with _directory(repo) as fd, os.scandir(fd) as scan:
+            for entry in scan:
+                _remaining(deadline)
+                if entry.name not in {".git", ".venv"}:
+                    inventory_roots.append(entry.name)
+        inventory_roots.sort(key=os.fsencode)
+    except (OSError, _ObservationError) as exc:
+        inventory_gaps.append(f"Inventory scope unavailable: {exc}")
+        inventory_roots = []
+    untracked = listing(["ls-files", "--others", "--exclude-standard", "--exclude=.venv/",
+                         "-z", "--", *inventory_roots], "untracked") if inventory_roots else []
+    ignored = listing(["ls-files", "--others", "--ignored", "--exclude-standard",
+                       "-z", "--", *inventory_roots], "ignored") if inventory_roots else []
     deleted = listing([*_DIFF, "--name-only", "--diff-filter=D", "-z", "HEAD", "--"], "tracked deletion")
     overlap = set(untracked) & set(ignored)
     if overlap:
@@ -379,7 +396,8 @@ def _capture_repository_state(
     changes = "unknown"
     patch_args = [*_DIFF, "--binary", "--full-index", "HEAD", "--"]
     try:
-        observe(["status", "--porcelain=v2", "-z", "--untracked-files=all", "--ignored=matching", "--ignore-submodules=all"])
+        # Untracked/ignored paths are already captured within the scope above.
+        observe(["status", "--porcelain=v2", "-z", "--untracked-files=no", "--ignored=no", "--ignore-submodules=all"])
         observe([*_DIFF, "--cached", "--name-status", "-z", "--"])
         observe([*_DIFF, "--name-status", "-z", "--"])
         if not (unsafe_index or unmerged) and tracked is not None:
@@ -496,6 +514,8 @@ def _capture_repository_state(
         gaps.extend(inventory_gaps)
     evidence = _put_json(dict(repo_id=repo_id, commands=records, probes=probes,
                              rule_probes=rule_probes, tracked_paths=tracked, submodule_paths=submodules,
+                             inventory_scope=dict(excluded_directory_roots=[".venv"],
+                                 roots=inventory_roots, environment_body_observed=False),
                              excluded_git_environment_keys="GIT_* cleared; capture uses explicit offline command settings",
                              inventory_gaps=inventory_gaps), state_dir)
     inventory = GitFileInventory(status="partial" if inventory_gaps else "complete",

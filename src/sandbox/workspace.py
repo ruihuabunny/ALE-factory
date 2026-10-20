@@ -203,7 +203,8 @@ def _link_text(value: str | None) -> str:
     return value
 
 
-def _validate_links(links: dict[str, str], kinds: dict[str, str]) -> None:
+def _validate_links(links: dict[str, str], kinds: dict[str, str],
+                    opaque_directories: tuple[str, ...] = ()) -> None:
     # Resolve text against the selected tree, not against the host filesystem.
     # Expanding links BEFORE '..' is essential: lexical normalization alone is unsafe.
     for name, target in links.items():
@@ -223,6 +224,8 @@ def _validate_links(links: dict[str, str], kinds: dict[str, str]) -> None:
                 resolved.pop()
                 continue
             candidate = "/".join((*resolved, part))
+            if candidate in opaque_directories:
+                raise WorkspaceSafetyError(f"Symlink enters an uninspected environment: {name!r}")
             if candidate in links:
                 hops += 1
                 if hops > 40:
@@ -334,7 +337,10 @@ def _under(name: str, parent: str) -> bool:
 
 
 def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budget: _Budget,
-          *, contents: bool, guest_symlink_roots: tuple[str, ...] = ()) -> tuple[tuple[WorkspaceEntry, ...], WorkspaceAudit, int]:
+          *, contents: bool, guest_symlink_roots: tuple[str, ...] = (),
+          opaque_directories: tuple[str, ...] = ()) -> tuple[tuple[WorkspaceEntry, ...], WorkspaceAudit, int]:
+    if contents and opaque_directories:
+        raise WorkspaceSafetyError("Snapshots cannot omit environment contents implicitly.")
     entries: dict[str, WorkspaceEntry] = {}
     observations: list[tuple[str, tuple[int, ...], str | None]] = []
     kinds: dict[str, str] = {}
@@ -352,13 +358,16 @@ def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budg
         budget.entry(relative)
         info = os.stat(name, dir_fd=parent, follow_symlinks=False)
         target = None
+        if relative in opaque_directories and not stat.S_ISDIR(info.st_mode):
+            raise WorkspaceSafetyError(f"Guest environment must remain an ordinary directory: {relative!r}")
         if stat.S_ISDIR(info.st_mode):
             kind = "directory"
             child = os.open(name, _dir_flags(), dir_fd=parent)
             try:
                 if _fingerprint(os.fstat(child)) != _fingerprint(info):
                     raise WorkspaceSafetyError(f"Directory changed before scan: {relative!r}")
-                walk(child, relative)
+                if relative not in opaque_directories:
+                    walk(child, relative)
                 if _fingerprint(os.fstat(child)) != _fingerprint(info):
                     raise WorkspaceSafetyError(f"Directory changed during scan: {relative!r}")
             finally:
@@ -422,20 +431,27 @@ def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budg
             raise FileNotFoundError(f"Selected path is unavailable: {path!r}")
     # These links are guest-only environment entries: never dereference them on the host.
     _validate_links({p: t for p, t in links.items()
-                     if not any(p.startswith(root + "/") for root in guest_symlink_roots)}, kinds)
+                     if not any(p.startswith(root + "/") for root in guest_symlink_roots)}, kinds,
+                    opaque_directories)
     audit = WorkspaceAudit(root=root, observations=tuple(sorted(observations)))
     return tuple(entries.values()), audit, stat.S_IMODE(initial.st_mode) & 0o777
 
 
 def audit_workspace(root: Path, *, guest_symlink_roots: Sequence[str] = (), limits: WorkspaceLimits = WorkspaceLimits(),
                     timeout_s: float = 120.0,
-                    cancel_check: Callable[[], None] | None = None) -> WorkspaceAudit:
-    """Audit EVERY mounted entry; reject escaping links, hard links and devices.
+                    cancel_check: Callable[[], None] | None = None,
+                    inspect_guest_environment_contents: bool = True) -> WorkspaceAudit:
+    """Audit mounted entries; reject escaping links, hard links and devices.
 
     Relative internal/dangling symlinks are retained as text. Explicit guest-only
-    environment directories may contain interpreter links. All entries are still
-    inspected without following links; hard links/devices are always rejected.
+    environment directories may contain interpreter links. By default all entries
+    are inspected without following links; hard links/devices are rejected.
     This option does not apply to snapshots, materialization or file reads.
+    Persistent Git collection can inspect only the admitted environment directory
+    boundaries. Its body is outside Git capture; this does not establish package
+    equality or readiness. Initial mount audits and explicit file reads retain
+    their full checks. Links from inspected material into an opaque environment
+    are rejected because their eventual target cannot be established here.
     This is a filesystem boundary check, not a content/license/secret scanner.
     """
     path = canonical_path(root, "workspace root")
@@ -447,7 +463,8 @@ def audit_workspace(root: Path, *, guest_symlink_roots: Sequence[str] = (), limi
         if candidate.exists() and not candidate.is_dir():
             raise WorkspaceSafetyError("Guest environment must be an ordinary directory.")
     return _scan(path, (".",), (), _budget(limits, timeout_s, cancel_check),
-                 contents=False, guest_symlink_roots=roots)[1]
+                 contents=False, guest_symlink_roots=roots,
+                 opaque_directories=() if inspect_guest_environment_contents else roots)[1]
 
 
 def snapshot_workspace(root: Path, *, paths: Sequence[str], excluded_paths: Sequence[str] = (),
@@ -720,7 +737,10 @@ def git_collection(
             if paths_overlap(output, mount.host_path) or paths_overlap(control, mount.host_path):
                 raise WorkspaceSafetyError("Collector output/records overlap a writer grant.")
     quiesce_workspace_writers(sessions)
-    initial = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
+    inspect_environment_contents = execution is None
+    initial = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits,
+        timeout_s=budget.check(), cancel_check=cancel_check,
+        inspect_guest_environment_contents=inspect_environment_contents)
     with _directory(repo / ".git"):
         pass  # No linked worktree, external gitdir, or submodule .git file.
     for pointer in (".git/commondir", ".git/objects/info/alternates", ".git/objects/info/http-alternates"):
@@ -856,7 +876,9 @@ def git_collection(
         collector = GitCollector(execution, output, run,
             lambda name: read_output(output / _relative(name), output), tuple(setup))
         yield collector
-        final = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
+        final = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits,
+            timeout_s=budget.check(), cancel_check=cancel_check,
+            inspect_guest_environment_contents=inspect_environment_contents)
         if not writable and initial != final:
             raise WorkspaceSafetyError("Repository changed during isolated collection.")
         if any(not session.quiescent for session in sessions):

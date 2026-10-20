@@ -136,7 +136,7 @@ class GitCheckpointStore:
                 if actual != expected:
                     raise ValueError(f"{repo_id}: expected checkpoint {expected}, observed HEAD {actual}.")
                 changes = run(repo_id, ["diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z", "HEAD", "--"])
-                extra = run(repo_id, ["ls-files", "--others", "--exclude-standard", "-z"])
+                extra = run(repo_id, ["ls-files", "--others", "--exclude-standard", "--exclude=.venv/", "-z"])
                 paths = [p.decode("utf-8") for p in (changes + extra).split(b"\0") if p]
                 changed = [p for p in paths if self.managed(p)]
                 if changed:
@@ -211,7 +211,7 @@ class GitCheckpointStore:
                     # paths with -u (including deletions), then add only new,
                     # non-ignored paths. Keep both sets under managed().
                     for selection, mode in ((["--cached"], "-u"),
-                                            (["--others", "--exclude-standard"], "-A")):
+                                            (["--others", "--exclude-standard", "--exclude=.venv/"], "-A")):
                         paths = run(repo_id, ["ls-files", *selection, "-z"])
                         names = sorted({p for p in paths.split(b"\0") if p and self.managed(p.decode("utf-8"))})
                         if names:
