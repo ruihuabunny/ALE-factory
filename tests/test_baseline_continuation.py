@@ -87,6 +87,51 @@ class ContinuationTests(unittest.TestCase):
         self.assertEqual(routed.latest.attempt_index, 1)
         self.assertNotEqual(routed.resume.state_ref, self.old.resume.state_ref)
 
+    def test_resume_manifest_failure_reaches_router_and_next_worker_recovers(self):
+        directory = self.save_source()
+        real_capture = stage._BaselineRun.capture
+        calls = []
+
+        def capture(run, *args, **kwargs):
+            calls.append(run.directory)
+            if len(calls) == 1:
+                raise OSError("resume manifest write failed")
+            return real_capture(run, *args, **kwargs)
+
+        with patch.object(stage._BaselineRun, "capture", new=capture):
+            result = self.continue_run(directory)
+        records = self.assert_success(result)
+        self.assertEqual(len(records), 2)
+        self.assertIsNone(records[-1].input_state_ref)
+        self.assertIsNotNone(records[-1].output_state_ref)
+        routed = self.fixture.seen[-1]
+        self.assertIsNone(routed["history_context"].resume.state_ref)
+        self.assertTrue(all(row.state_ref is None for row in routed["history_context"].resume.repository_resumes))
+        feedback = routed["runtime_context"]["capture_recovery_feedback"]
+        self.assertEqual(feedback["role"], "resume")
+        self.assertEqual(feedback["failed_step"], "capture")
+        self.assertTrue(feedback["git_state_confirmed"])
+        self.assertEqual(feedback["diagnostics"][0]["error"], "resume manifest write failed")
+        saved = json.loads((result.run_dir / "resume-capture/git_capture.json").read_bytes())
+        self.assertEqual(saved["request"]["phase"], "resume")
+        self.assertEqual(saved["status"], "failed")
+        self.assertIsNotNone(saved["git_checkpoint_ref"])
+        with self.assertRaisesRegex(ValueError, "already continued"):
+            load_resume_source(directory, read_document=self.fixture.f.reader)
+
+    def test_unconfirmed_resume_checkpoint_keeps_error_and_stops(self):
+        from src.stages.env_building_and_baseline_reproduction.git_checkpoints import GitCheckpointStore
+        directory = self.save_source()
+        routes = len(self.fixture.seen)
+        with patch.object(GitCheckpointStore, "capture", side_effect=OSError("checkpoint failed")):
+            result = self.continue_run(directory)
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(len(self.fixture.seen), routes)
+        saved = json.loads((result.run_dir / "resume-capture/git_capture.json").read_bytes())
+        self.assertEqual(saved["diagnostics"][0]["step"], "checkpoint")
+        self.assertIsNone(saved["state_ref"])
+        self.assertIsNone(saved["git_checkpoint_ref"])
+
     def test_legacy_run_and_second_continuation(self):
         directory = self.save_source(legacy=True)
         first = self.continue_run(directory)

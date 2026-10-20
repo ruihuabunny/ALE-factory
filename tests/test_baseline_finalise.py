@@ -117,6 +117,37 @@ class FinaliseTests(unittest.TestCase):
             if row.result_ref is not None and (row.result_ref.ref, row.result_ref.sha256) in used]
         return BaselineReproductionResult.model_validate(result)
 
+    def test_available_source_aliases_reach_final_registration(self) -> None:
+        self.retain()
+        accepted = []
+
+        def agent(**kwargs):
+            result = self.report(kwargs)
+            self.assertTrue(result.source_attempt_refs)
+            result.source_attempt_refs = [ref(dict(self.f.save(self.reader(item)), sha256="0" * 64))
+                                          for item in result.source_attempt_refs]
+            kwargs["output_check"](result)
+            accepted.append(result.source_attempt_refs)
+            return result
+
+        with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent):
+            outcome = fz.finalise_baseline(**self.arguments(calls=1))
+        self.assertEqual(outcome.result_origin, "agent")
+        self.assertEqual(outcome.result.source_attempt_refs, accepted[0])
+        snapshot = registry.read_registry(outcome.registry_ref, read_document=self.reader)
+        self.assertIsNotNone(snapshot["final_result"])
+
+    def test_final_sources_must_still_be_available_and_nonempty(self) -> None:
+        from src.contracts.validation.env_building_and_baseline_reproduction.finalisation import validate_final_attempt_references
+        from types import SimpleNamespace
+        for content in (b"", b" \n"):
+            with self.subTest(content=content), self.assertRaisesRegex(ValueError, "empty"):
+                validate_final_attempt_references(SimpleNamespace(source_attempt_refs=[ref(self.f.save(content))]),
+                    read_document=self.reader)
+        with self.assertRaises(KeyError):
+            validate_final_attempt_references(SimpleNamespace(source_attempt_refs=[
+                DocumentRef(ref="fixture://missing", sha256="0" * 64)]), read_document=self.reader)
+
     def test_no_attempt_fallback_keeps_all_sequences_and_repositories(self) -> None:
         outcome = fz.finalise_baseline(**self.arguments())
         self.assertEqual(outcome.status, "completed")

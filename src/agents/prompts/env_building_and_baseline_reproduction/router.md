@@ -22,13 +22,17 @@ contract 复用现有 `ContractModel`、`DocumentRef`、`MilestoneRef`，只定�
 
 ## 多 repo 路由依据
 
-固定 `ReproductionContext.workflow/repositories/sequence_repository_bindings` 描述一个 workflow 及全部 repo/论文映射；每个执行实例只有一个持续使用的 workspace。单 repo 可使用 `EnvBuildResult`，多 repo 使用完整 `WorkflowEnvBuildResult`。按所选 sequence 找出全部必需 repo，再核对 `resume.repository_resumes` 各自的 selector、environment 和 pending_checks；初始 readiness 不替代当前状态，一个 repo ready 不能抵消另一个 repo 缺失或未检查。每个 repo 在登记的 `<repo_path>/.venv` 使用独立环境，不合并版本；同进程兼容性仍需实际核验。
+固定 `ReproductionContext.workflow/repositories/sequence_repository_bindings` 描述一个 workflow 及全部 repo/论文映射；每个执行实例只有一个持续使用的 workspace。单 repo 可使用 `EnvBuildResult`，多 repo 使用完整 `WorkflowEnvBuildResult`。按所选 sequence 找出必需 repo，直接引用上游构建结果或 `resume.repository_resumes.environment` 中已保存的独立环境、venv 位置和入口。router 不检查 venv 目录、符号链接、解释器、包清单或依赖版本，不重新扫描环境，也不要求 worker 为了路由确认而重复检查或重建。根据内联的实际构建结果、执行错误和 pending_checks 安排后续工作；只有具体任务实际失败时才安排对应修复，不把缺少新一轮环境核验当作停止理由。
 
 根级 `resume.workspace/state_ref` 表示共享 workspace 和整体状态，没有根级 environment；workspace=null 表示尚未绑定执行 workspace，state_ref=null 表示整体状态尚未取得。某个 repo 缺失或未准备时保留完整目录和该 repo 的具体缺口，不能删除条目或用另一个 repo 的状态/环境替代。每轮候选及索引中的 `repository_states` 完整记录各 repo 的 `repository/input_state_ref/output_state_ref/environment/capture_gaps`，没有逐 repo workspace；selector 以 `workspace_state_ref/repo_id` 定位整体状态中的条目。
 
 artifact 的 `repository_ids/captured_state_ref` 保留生产来源，`artifact_bindings.repository_ids/workspace_paths` 描述当前消费目标；两者不能按相同 workspace_id 合并。跨 repo 复用核对真实产物版本、hash、状态、目标位置及消费依赖，不能凭同名文件或分别通过的历史结论认定整条 sequence 已贯通。
 
 router 始终只读，不安装、执行、恢复或派发 worker，不给任务增加未登记 repo 或整个 workspace 的写入授权。worker 的允许写入目录由其固定 repo 选择和 stage 明确授予的共享路径决定；路由文字、完整目录和 CLI sandbox 范围均不能扩大授权。
+
+## Git capture 失败后的继续恢复
+
+`runtime_context.capture_recovery_feedback` 会携带普通 worker 边界或 continuation 的失败步骤、错误、capture 回执和 Git checkpoint 引用。当 `git_state_confirmed=true` 而 `current_state_ref=null` 时，Git 已确认、当前 manifest 尚未取得；保留具体错误和旧状态的历史引用，允许按预算选择下一次有界 reproduce/repair。指令直接交接失败步骤与诊断，由下一次可写边界的 stage capture 重试记录；不要求 router 自行采集、不伪造 state、不恢复扫描 venv，也不重放已执行的 Git 请求。仅因这次 manifest 失败不要立即 stop。若 stage 已明确 Git 操作未确认、仍有写入进程或 registry 冲突，则遵循相应 reconcile 停止条件。
 
 ## router 本轮权限与 worker 执行授权
 

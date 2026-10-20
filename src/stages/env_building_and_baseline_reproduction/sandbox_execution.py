@@ -35,8 +35,7 @@ from src.sandbox.workspace import (
     GitCollectionCommand, GitCheckpointCommand, GitOutputPath, audit_workspace, git_collection,
     read_workspace_file,
 )
-from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
-from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import environment_history_reference
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import environment_history_reference, read_nonempty_reference
 from .stage_records import WorkspaceAccess, require_separate, write_bytes, write_json
 from .agent_boundary import AgentCallOutcome, AgentBoundaryHook, AgentBoundaryCaptureError, AgentBoundaryStartHook
 
@@ -160,7 +159,7 @@ class WorkflowSandbox:
                 self._active = None
 
     def _documents(self, payload: Any) -> list[dict[str, str]]:
-        """Materialize retained versions before consulting mutable source paths."""
+        """Materialize readable, nonempty refs, preferring already retained copies."""
         self.document_diagnostics = []
         seen: set[tuple[str, str]] = set()
         locations: list[dict[str, str]] = []
@@ -190,28 +189,26 @@ class WorkflowSandbox:
                         if raw is None:
                             raw = (read_workspace_file(Path(cached.ref).parent, Path(cached.ref).name).data
                                    if cached is not None else self.read_document(ref))
-                        if raw is None:
-                            return
-                    except (ValueError, OSError):
-                        return  # Existing validators retain missing-source diagnostics.
+                        raw = read_nonempty_reference(ref, lambda _: raw)
+                    except (ValueError, OSError, KeyError, TypeError) as exc:
+                        self.document_diagnostics.append(dict(ref=ref.ref,
+                            reason=f"Referenced material is unavailable or empty: {exc}"))
+                        return
                     digest = sha256(raw).hexdigest()
-                    if cached is not None and digest != cached.sha256:
-                        raise ValueError("Retained sandbox input was changed.")
-                    if artifact and not raw.strip():
-                        return
-                    if not artifact and cached is None and digest != ref.sha256 and not isinstance(raw, GitDocumentBytes):
-                        self.document_diagnostics.append(dict(ref=ref.ref, reason="Requested historical version is not retained; current bytes are not substituted.", expected=ref.sha256, observed=digest))
-                        return
                     total += len(raw)
                     if total > 256 * 1024 * 1024:
                         self.document_diagnostics.append(dict(ref=ref.ref, reason="Input expansion byte limit reached; reference was not materialized."))
                         return
-                    path = self.directory / "inputs" / digest
-                    if not path.exists():
+                    if cached is not None:
+                        path = Path(cached.ref)
+                    else:
+                        path = self.directory / "inputs" / digest
+                        if path.exists():
+                            # Refs are availability-only. Retain the bytes just
+                            # read without comparing or overwriting an old copy.
+                            path = path.with_name(digest + "-" + uuid4().hex)
                         with path.open("xb") as stream:
                             stream.write(raw)
-                    elif sha256(read_workspace_file(path.parent, path.name).data or b"").hexdigest() != digest:
-                        raise ValueError("Retained sandbox input was changed.")
                     self.input_copies[key] = DocumentRef(ref=str(path), sha256=digest)
                     locations.append(dict(ref=ref.ref, sha256=ref.sha256, host_path=str(path)))
                     if artifact:

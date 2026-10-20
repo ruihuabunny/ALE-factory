@@ -17,8 +17,8 @@ from ..workspace import WorkspaceStateRef
 
 class GitCaptureRequest(ContractModel):
     capture_id: NonEmptyStr = Field(description="Stage 分配的本次采集标识。")
-    phase: Literal["attempt_end", "post_operations", "environment_build"] = Field(
-        description="本次采集边界：worker 结束、Git requests 执行后或环境构建结束。",
+    phase: Literal["attempt_end", "post_operations", "environment_build", "resume"] = Field(
+        description="本次采集边界：worker 结束、Git requests 执行后、环境构建结束或续接已有 run。",
     )
     workspace_id: NonEmptyStr = Field(description="实际采集所属的 workflow workspace。")
     input_state_ref: WorkspaceStateRef | None = Field(

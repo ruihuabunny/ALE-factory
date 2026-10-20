@@ -39,4 +39,10 @@ def validate_git_capture_result(
     return result
 
 
-__all__ = ["validate_git_capture_result"]
+def can_recover_git_capture(result: GitCaptureResult, *, failed_step: str | None) -> bool:
+    """A confirmed Git checkpoint can hand off a missing manifest for recovery."""
+    return (result.status == "failed" and failed_step == "capture"
+            and result.git_checkpoint_ref is not None)
+
+
+__all__ = ["validate_git_capture_result", "can_recover_git_capture"]

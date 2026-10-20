@@ -89,7 +89,8 @@ T = TypeVar("T")
 from src.sandbox.runner import SandboxCleanupError
 from .sandbox_execution import WorkflowSandbox, call_agent
 from .git_checkpoints import GitCheckpointStore
-from .git_capture import collect_git_state
+from .git_capture import GitCaptureRun, collect_git_state
+from src.contracts.validation.env_building_and_baseline_reproduction.git_capture import can_recover_git_capture
 from .git_operation_history import git_operation_history_context, prepare_git_operation_followups
 from src.contracts.models.env_building_and_baseline_reproduction.git_capture import GitCaptureRequest
 from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
@@ -452,10 +453,8 @@ class _BaselineRun:
         state = capture.result.state_ref
         # A confirmed Git endpoint permits bounded recovery when saving its
         # manifest fails, including the first build/attempt. Other failures block.
-        recoverable_capture = (capture.failed_step == "capture" and capture.result.git_checkpoint_ref is not None
-            and not isinstance(capture.error, SandboxCleanupError))
+        recoverable_capture = self.update_capture_feedback(capture, role=outcome.role)
         self.agent_captures[outcome.run_dir] = state
-        self.last_boundary_state = state
         reference = write_json(outcome.run_dir / "state_capture.json", dict(
             role=outcome.role, call_directory=str(outcome.run_dir),
             agent_status="completed" if outcome.error is None else "failed",
@@ -471,15 +470,24 @@ class _BaselineRun:
             raise capture.error  # No more workspace reads or finalisation while writers are uncertain.
         if recoverable_capture:
             self.recoverable_capture_calls.add(outcome.run_dir)
-            self.capture_recovery_feedback = dict(source_ref=json_value(capture.result_ref),
-                role=outcome.role, diagnostics=json_value(capture.result.diagnostics), current_state_ref=None,
-                git_state_confirmed=True)
-        elif state is not None:
-            self.capture_recovery_feedback = None
         if state is None and not recoverable_capture:
             self.status, self.stop_reason = "blocked", f"Worker state capture failed; see {reference.ref}"
             if not isinstance(outcome.error, SandboxCleanupError):
                 raise AgentBoundaryCaptureError(f"Worker state capture failed; see {reference.ref}")
+
+    def update_capture_feedback(self, capture: GitCaptureRun, *, role: str) -> bool:
+        """Carry the same saved capture failure into router/worker context on resume."""
+        self.last_boundary_state = capture.result.state_ref
+        recoverable = (can_recover_git_capture(capture.result, failed_step=capture.failed_step)
+            and not isinstance(capture.error, SandboxCleanupError))
+        if recoverable:
+            self.capture_recovery_feedback = dict(source_ref=json_value(capture.result_ref),
+                role=role, failed_step=capture.failed_step,
+                diagnostics=json_value(capture.result.diagnostics), current_state_ref=None,
+                git_checkpoint_ref=json_value(capture.result.git_checkpoint_ref), git_state_confirmed=True)
+        elif capture.result.state_ref is not None:
+            self.capture_recovery_feedback = None
+        return recoverable
 
     def register_capture(self, state: WorkspaceStateRef) -> None:
         if self.head is not None:

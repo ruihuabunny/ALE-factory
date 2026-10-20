@@ -16,7 +16,7 @@ from ...models.reproducibility_analysis.report import ReproducibilityReport
 from ...models.workspace import WorkspaceRef
 from .common import nonempty_text, snapshot_payload, unique_ids
 from .result_semantics import require, validate_context_projection, validate_context
-from .workspace_semantics import validate_workspace, repository_data
+from .workspace_semantics import validate_workspace, validate_workflow_reference, validate_repository_reference
 from .repository_reproduction import context_catalog
 
 
@@ -24,9 +24,8 @@ def validate_environment_scope(scope: EnvInspectionScope, context: ReproductionC
                                fixed: Mapping[str, Any]) -> None:
     validate_context(context)
     catalog, _ = context_catalog(context)
-    require(scope.workflow == context.workflow, "inspection_scope.workflow", "differs from the fixed workflow")
-    require(scope.repo_id in catalog and repository_data(scope) == repository_data(catalog[scope.repo_id]),
-            "inspection_scope", "differs from the explicit fixed repo catalog entry")
+    validate_workflow_reference(scope.workflow, context.workflow, "inspection_scope.workflow")
+    validate_repository_reference(scope, catalog, "inspection_scope")
     # Scope IDs are references to retained context records, not a coverage gate.
     unique_ids(scope.sequence_ids, "inspection_scope.sequence_ids")
     require(set(scope.sequence_ids) <= {seq.sequence_id for seq in context.sequences},
@@ -38,8 +37,7 @@ def validate_environment_scope(scope: EnvInspectionScope, context: ReproductionC
 
 def validate_environment_workspace(scope: EnvInspectionScope, workspace: WorkspaceRef) -> None:
     catalog = validate_workspace(workspace, workflow=scope.workflow)
-    require(scope.repo_id in catalog and repository_data(catalog[scope.repo_id]) == repository_data(scope),
-            "workspace.repositories", "repo source/path/paper binding differs from the fixed scope")
+    validate_repository_reference(scope, catalog, "workspace.repositories")
 
 
 def validate_github_source(scope: EnvInspectionScope, metadata: Mapping[str, Any]) -> None:

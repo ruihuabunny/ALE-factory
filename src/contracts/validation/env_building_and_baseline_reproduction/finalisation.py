@@ -25,6 +25,12 @@ def record_source_key(value: ReproductionRecordRef | Mapping[str, Any]) -> tuple
     return reference.document_ref.ref, reference.document_ref.sha256, reference.pointer
 
 
+def validate_final_attempt_references(result: BaselineReproductionResult, *, read_document: DocumentReader) -> None:
+    """Saved source references need readable, nonempty bytes, not registry equality."""
+    for reference in result.source_attempt_refs:
+        read_nonempty_reference(reference, read_document)
+
+
 def validate_finalisation_catalog(
     result: BaselineReproductionResult,
     *,
@@ -52,8 +58,7 @@ def validate_finalisation_catalog(
             continue
         for source in mapping.sources:
             validate_record_reference(source, read_document=read_document)
-    for reference in result.source_attempt_refs:
-        read_nonempty_reference(reference, read_document)
+    validate_final_attempt_references(result, read_document=read_document)
     sources = [source for issue in result.issues for source in issue.sources]
     sources.extend(source for item in result.milestone_executions for source in item.reused_from)
     sources.extend(item.reused_from for item in result.criterion_evaluations if item.reused_from is not None)
@@ -64,4 +69,4 @@ def validate_finalisation_catalog(
 
 
 
-__all__ = ["FACT_KEYS", "record_source_key", "validate_finalisation_catalog"]
+__all__ = ["FACT_KEYS", "record_source_key", "validate_final_attempt_references", "validate_finalisation_catalog"]

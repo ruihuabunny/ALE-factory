@@ -61,11 +61,12 @@
           "type": "string"
         },
         "phase": {
-          "description": "本次采集边界：worker 结束、Git requests 执行后或环境构建结束。",
+          "description": "本次采集边界：worker 结束、Git requests 执行后、环境构建结束或续接已有 run。",
           "enum": [
             "attempt_end",
             "post_operations",
-            "environment_build"
+            "environment_build",
+            "resume"
           ],
           "title": "Phase",
           "type": "string"

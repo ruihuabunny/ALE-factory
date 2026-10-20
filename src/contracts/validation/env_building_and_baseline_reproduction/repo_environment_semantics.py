@@ -25,7 +25,7 @@ from .result_semantics import (
 )
 
 from .workspace_semantics import (
-    repository_key, repository_data, validate_selection, validate_workspace,
+    repository_key, validate_workflow_reference, validate_repository_reference, validate_selection, validate_workspace,
     validate_repository_catalog, validate_state_owner, validate_workspace_identity, match_catalog, canonical_path, under,
     absolute_path as _absolute_path, path_key as _path_key,
 )
@@ -94,11 +94,9 @@ def _selection(result: Any) -> tuple[dict, dict]:
 
 
 def _check_scope(scope: Any, result: Any) -> None:
-    key = repository_key(scope)
-    require(scope.workflow == result.workflow, "scope.workflow", "repo result belongs to another workflow definition")
+    validate_workflow_reference(scope.workflow, result.workflow, "scope.workflow")
     catalog = {repo.repo_id: repo for repo in result.repositories}
-    require(key in catalog and repository_data(scope) == repository_data(catalog[key]),
-            "scope", "source/path/paper binding differs from the fixed repo catalog")
+    validate_repository_reference(scope, catalog, "scope")
     unique_ids(scope.sequence_ids, "scope.sequence_ids")
     require(set(scope.sequence_ids) <= set(result.sequence_ids),
             "scope.sequence_ids", "unknown workflow sequence reference")
@@ -195,8 +193,7 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
         missing_keys = [repository_key(repo) for repo in assessment.missing_repositories]
         unique(missing_keys, "readiness.missing_repositories")
         for repo in assessment.missing_repositories:
-            require(repo.repo_id in catalog and repository_data(repo) == repository_data(catalog[repo.repo_id]),
-                    "readiness.missing_repositories", "missing repo binding differs from the fixed catalog")
+            validate_repository_reference(repo, catalog, "readiness.missing_repositories")
         require(set(missing_keys) == missing, "readiness.missing_repositories", "must preserve all and only required repos without build records")
         build_ids = assessment.repository_build_ids
         unique(build_ids, "readiness.repository_build_ids")

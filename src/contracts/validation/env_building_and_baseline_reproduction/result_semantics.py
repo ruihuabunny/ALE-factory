@@ -40,7 +40,7 @@ from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryState
 from .common import unique_ids
 from .reference_checks import require_nonempty_target
 from .workspace_semantics import (validate_workspace, validate_workspace_identity, validate_state_owner, validate_repo_state,
-    validate_repository_catalog, repository_data, path_repository)
+    validate_repository_catalog, validate_repository_reference, path_repository)
 
 
 def require(condition: Any, path: str, message: str) -> None:
@@ -204,9 +204,7 @@ def validate_build_result(result: EnvBuildResult) -> None:
     require(set(actual) == expected, "readiness", "must cover exactly the fixed target scopes")
     if result.workspace is not None:
         catalog = validate_workspace(result.workspace, workflow=result.scope.workflow)
-        require(result.scope.repo_id in catalog and
-                repository_data(catalog[result.scope.repo_id]) == repository_data(result.scope),
-                "workspace.repositories", "scope differs from its registered repo entry")
+        validate_repository_reference(result.scope, catalog, "workspace.repositories")
     for check in result.checks:
         require(check.sequence_id is None or check.sequence_id in expected,
                 f"checks[{check.check_id}].sequence_id", "outside fixed scope")
@@ -238,8 +236,7 @@ def validate_environment_scope_reference(scope: Any, fixed: Any, *, sequence_ids
     """Keep repo identity; descriptions and referenced sequence order may vary."""
     require(scope.workflow.workflow_id == fixed.workflow.workflow_id,
             "scope.workflow", "unknown workflow reference")
-    require(repository_data(scope) == repository_data(fixed),
-            "scope", "repo source/path/paper binding differs from the fixed repository")
+    validate_repository_reference(scope, {fixed.repo_id: fixed}, "scope")
     unique_ids(scope.sequence_ids, "scope.sequence_ids")
     references(scope.sequence_ids, set(fixed.sequence_ids if sequence_ids is None else sequence_ids), "scope.sequence_ids")
 
@@ -778,13 +775,6 @@ def validate_history(
     validate_attempt_repository_records(records, None, context, workspace=history.resume.workspace)
     record_map = index(records, "attempt_id", "history.records")
     unique([record.input_id for record in records], "history.records.input_id")
-    state_bindings = {}
-    for path, value in _walk([history.resume, *records], "history.runtime"):
-        if isinstance(value, WorkspaceStateRef):
-            key = (value.workspace_id, value.state_id)
-            require(key not in state_bindings or state_bindings[key] == value, path,
-                    "one runtime state identity has conflicting manifests")
-            state_bindings[key] = value
     indices = [item.attempt_index for item in records]
     require(indices == sorted(set(indices)), "history.history", "records must be unique and ordered, without latest repeated")
     if history.latest is not None:

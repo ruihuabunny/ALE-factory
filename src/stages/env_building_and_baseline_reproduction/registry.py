@@ -65,6 +65,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.run import 
     validate_manifest_references, validate_workspace_state, validate_saved_attempt_result,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import validate_workspace
+from src.contracts.validation.env_building_and_baseline_reproduction.finalisation import validate_final_attempt_references
 from .stage_records import local_reader, record_lock, require_separate, write_bytes
 
 
@@ -655,6 +656,7 @@ def register_final_result(
             or json_value(result.context_ref) != fixed["context_ref"] or json_value(result.env_build_ref) != fixed["env_build_ref"]):
         raise RegistryConflictError("Final report differs from the fixed stage binding.")
     validate_workspace_identity(result.workspace, owner, "final_result.workspace")
+    validate_final_attempt_references(result, read_document=reader)
     value = dict(result_ref=json_value(result_reference), validation_ref=json_value(validation))
 
     def change(current, authorized, write):
@@ -666,9 +668,6 @@ def register_final_result(
             raise RegistryPendingAttemptError("Reconcile the pending worker before finalisation.")
         if json_value(result.attempt_index_ref) != current["history_index_ref"]:
             raise RegistryConflictError("Final report does not reference the complete current attempt index.")
-        known = [row["result_ref"] for row in _document(current["history_index_ref"], authorized) if row["result_ref"] is not None]
-        if any(json_value(ref) not in known for ref in result.source_attempt_refs):
-            raise RegistryConflictError("Final report selects an attempt outside the registered history.")
         if write:
             current["final_result"] = value
         return True

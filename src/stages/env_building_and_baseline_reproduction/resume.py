@@ -16,6 +16,7 @@ from src.config.baseline_options import BaselineRunOptions
 from src.config.config_loader import baseline_runtime_snapshot, resolve_baseline_runtime
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, WorkflowEnvBuildResult
 from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope
+from src.contracts.models.env_building_and_baseline_reproduction.git_capture import GitCaptureRequest
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import ReproductionResumeContext
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryResumeState
@@ -28,6 +29,7 @@ from src.runtime.codex_runner import CodexRunControl
 from . import baseline_reproduction as stage, registry
 from .baseline_collection import PreparedBaselineReproductionInput, repository_snapshot_roots
 from .git_checkpoints import GitCheckpointStore
+from .git_capture import collect_git_state
 from .connect_reproduction_history_context import initial_reproduction_resume
 from .stage_records import local_reader, record_lock, require_separate, workspace_exclusive, write_bytes, write_json
 
@@ -177,31 +179,47 @@ def _prepare_continuation(run: stage._BaselineRun, source: BaselineResumeSource)
     prior_rows = {row.repository.repo_id: row for row in prior.repository_resumes}
     pending = list(prior.pending_checks)
     environments = {}
+    for repo in run.context.repositories:
+        row = prior_rows.get(repo.repo_id)
+        environment = (BuiltEnvironment.model_validate(stored_envs[repo.repo_id])
+            if stored_envs.get(repo.repo_id) else row.environment if row and isinstance(row.environment, BuiltEnvironment)
+            else initial_envs.get(repo.repo_id))
+        environments[repo.repo_id] = None if environment is None else environment.model_copy(deep=True)
+        if environment is None:
+            pending.append(f"{repo.repo_id}: no retained environment declaration is available.")
+    run.boundary_environments = environments
     write_json(source.directory / "continuation_target.json", dict(run_dir=str(run.directory)), record_root=source.directory)
     with workspace_exclusive(run.session, timeout_s=run.lock_timeout()) as access:
         run.checkpoints = GitCheckpointStore(run.workspace, run.directory / "git_checkpoints",
             sandbox=run.sandbox, timeout_s=run.options.capture_timeout_s)
-        run.checkpoints.capture(access, context=dict(role="resume", source_registry_ref=source.registry_ref.model_dump(mode="json")))
-        for repo in run.context.repositories:
-            row = prior_rows.get(repo.repo_id)
-            environment = (BuiltEnvironment.model_validate(stored_envs[repo.repo_id])
-                if stored_envs.get(repo.repo_id) else row.environment if row and isinstance(row.environment, BuiltEnvironment)
-                else initial_envs.get(repo.repo_id))
-            environments[repo.repo_id] = None if environment is None else environment.model_copy(deep=True)
-            if environment is None:
-                pending.append(f"{repo.repo_id}: no retained environment declaration is available.")
-        run.boundary_environments = environments
-        state = run.capture(access, environments, prior.state_ref)
-    run.last_boundary_state = state
+        capture = collect_git_state(GitCaptureRequest(capture_id="resume", phase="resume",
+            workspace_id=run.workspace.workspace_id, input_state_ref=prior.state_ref),
+            output_dir=run.directory / "resume-capture", record_root=run.directory,
+            checkpoint=lambda: run.checkpoints.capture(access,
+                context=dict(role="resume", source_registry_ref=source.registry_ref.model_dump(mode="json"))),
+            capture_state=lambda: run.capture(access, environments, prior.state_ref, register=False),
+            register=run.register_capture, read_document=run.read)
+    run.events.append(capture.result_ref)
+    state = capture.result.state_ref
+    recoverable = run.update_capture_feedback(capture, role="resume")
+    if state is None:
+        pending.extend(f"Resume {item.step} failed ({item.error_type}): {item.error}"
+                       for item in capture.result.diagnostics)
+        pending.append("Current workspace capture is unavailable; retain prior refs as history and recover at the next writable boundary.")
     receipt = run.event("resume-workspace", dict(source_run_dir=str(source.directory), state_ref=state,
+        capture_ref=capture.result_ref, git_checkpoint_ref=capture.result.git_checkpoint_ref,
         note="Live files and repo environments retained; no prior Git requests replayed.", pending_checks=pending))
     run.resume = prior.model_copy(update=dict(state_ref=state, preparation_log_ref=receipt, pending_checks=pending,
         repository_resumes=[RepositoryResumeState(repository=repo,
-            state_ref=RepositoryStateRef(workspace_state_ref=state, repo_id=repo.repo_id),
+            state_ref=None if state is None else RepositoryStateRef(workspace_state_ref=state, repo_id=repo.repo_id),
             environment=environments[repo.repo_id] or (prior_rows[repo.repo_id].environment if repo.repo_id in prior_rows else None),
             source_state_refs=[] if repo.repo_id not in prior_rows or prior_rows[repo.repo_id].state_ref is None else [prior_rows[repo.repo_id].state_ref],
             preparation_log_ref=receipt, pending_checks=pending + ([] if repo.repo_id not in prior_rows else prior_rows[repo.repo_id].pending_checks))
             for repo in run.context.repositories]))
+    if state is None and not recoverable:
+        if capture.error is not None:
+            raise capture.error
+        raise ValueError(f"Continuation capture could not be recovered; see {capture.result_ref.ref}")
     run.status, run.stop_reason = "completed", "Explicit continuation from the previous attempt boundary."
 
 

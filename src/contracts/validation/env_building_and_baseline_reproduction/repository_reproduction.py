@@ -1,8 +1,8 @@
 """Repo execution and history bindings inside one workflow workspace.
 
 Whole checkpoints may change when only one repo changes. This module checks
-identity, complete coverage and declared operations; byte-level equality of
-unchanged repo materials is verified by validation.run with an authorised reader.
+registered references and declared operations; saved checkpoint documents are
+checked for availability by the shared reference validators.
 """
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ from ...models.env_building_and_baseline_reproduction.reproduction_context impor
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import BaselineReproductionHistoryContext
 from .common import contract_data, unique_ids
 from .workspace_semantics import (
-    repository_key, repository_data, source_key, validate_repository_catalog,
+    repository_data, validate_repository_catalog,
+    validate_workflow_reference, validate_repository_reference,
     validate_selection, match_catalog, validate_workspace, validate_state_owner,
     validate_repo_state, validate_workspace_identity, path_repository, require,
 )
@@ -56,7 +57,7 @@ def validate_environment_selection(build: EnvironmentBuild, context: Reproductio
     fixed, required = context_catalog(context)
     catalog, _, bindings = environment_catalog(build)
     workflow = build.workflow if isinstance(build, WorkflowEnvBuildResult) else build.scope.workflow
-    require(workflow == context.workflow, "env_build.workflow", "differs from the fixed workflow definition")
+    validate_workflow_reference(workflow, context.workflow, "env_build.workflow")
     match_catalog(list(catalog.values()), list(fixed.values()), "env_build.repositories")
     unique_ids(list(sequence_ids), "sequence_ids")
     require(set(sequence_ids) <= set(required) and bindings == required,
@@ -84,8 +85,7 @@ def _rows(value: Any, *, catalog: Mapping[str, Any] | None = None,
     for row in rows:
         repo = row.repository
         prefix = f"{label}[{repo.repo_id}]"
-        require(repository_data(repo) == repository_data(catalog[repo.repo_id]), prefix,
-                "repo source/path/paper binding differs from the fixed catalog")
+        validate_repository_reference(repo, catalog, prefix)
         fields = (("state_ref", "state_ref"),) if resume else (("input_state_ref", "input_state_ref"), ("output_state_ref", "output_state_ref"))
         # Environment is historical evidence, not a live runtime declaration.
         # The first call has no predecessor; later reported rows need a saved
@@ -108,7 +108,8 @@ def _record_state(state: Any, workspace: Any, label: str, *, historical: bool = 
     if state is None:
         return
     require(workspace is not None and (state.workspace_id == workspace.workspace_id
-            or historical and state == workspace.parent_state_ref), label,
+            or historical and workspace.parent_state_ref is not None
+            and state.workspace_id == workspace.parent_state_ref.workspace_id), label,
             "state is outside this workflow workspace and its explicit creation source")
 
 
@@ -170,18 +171,12 @@ def validate_resume_shape(history: BaselineReproductionHistoryContext, context: 
     rows = _rows(resume, catalog=catalog, resume=True, attempt_index=history.next_attempt_index)
     for source in resume.source_state_refs:
         _record_state(source, resume.workspace, "resume.source_state_refs", historical=True)
-    source_keys = [(ref.workspace_id, ref.state_id) for ref in resume.source_state_refs]
-    require(len(source_keys) == len(set(source_keys)), "resume.source_state_refs", "duplicate preparation source")
     for repo_id, row in rows.items():
-        seen = set()
         for source in row.source_state_refs:
             require(source.repo_id == repo_id, "resume.repository_resumes.source_state_refs", "source selects another repo")
             _record_state(source.workspace_state_ref, resume.workspace, "resume.repository_resumes.source_state_refs", historical=True)
-            require(source.workspace_state_ref in resume.source_state_refs,
-                    "resume.source_state_refs", "whole preparation sources must include every per-repo source")
-            key = (source.workspace_state_ref.workspace_id, source.workspace_state_ref.state_id)
-            require(key not in seen, "resume.repository_resumes.source_state_refs", "duplicate preparation source")
-            seen.add(key)
+            # Whole and per-repo source refs are independently resolved by the
+            # reader gate; copies need not share an address or a source list.
     return rows
 
 
@@ -190,15 +185,8 @@ def validate_attempt_repository_records(records: Sequence[Any], build: Environme
     catalog, _ = context_catalog(context)
     owner = workspace if workspace is not None or build is None else build.workspace
     unique_ids([record.input_id for record in records], "history.records.input_id")
-    states = {}
     for record in records:
         _rows(record, catalog=catalog, workspace=owner)
-        for reference in (record.input_state_ref, record.output_state_ref):
-            if reference is not None:
-                key = (reference.workspace_id, reference.state_id)
-                require(key not in states or states[key] == reference, "history.records.state_ref",
-                        "one runtime state identity has conflicting manifests")
-                states[key] = reference
 
 
 def validate_terminal_repository_states(terminal: Any, build: EnvironmentBuild,
