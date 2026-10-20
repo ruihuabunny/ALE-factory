@@ -950,7 +950,7 @@
     },
     "WorkflowEnvReadinessAssessment": {
       "additionalProperties": false,
-      "description": "全部必需 repo 对一个固定目标范围的联合环境就绪判断。\n\nrepository_build_ids 包含该范围所有已取得的必需 repo 构建结果，不能\n只挑选 ready 的部分。缺少任一必需 repo 或其检查 unknown 时整体不能\nready；已确认任一必要 repo not_ready 时保留 not_ready。",
+      "description": "全部必需 repo 对一个固定目标范围的联合环境就绪判断。\n\nrepository_build_ids 包含该范围所有已取得的必需 repo 构建结果，不能\n只挑选 ready 的部分。缺少任一必需 repo 或其检查 unknown 时整体不能\nready；整体 checkpoint 缺失时，即使各 repo ready 也保守记为 unknown，\n并保留各 repo 已保存的引用；已确认任一必要 repo not_ready 时保留 not_ready。",
       "properties": {
         "sequence_id": {
           "anyOf": [
@@ -966,7 +966,7 @@
           "title": "Sequence Id"
         },
         "status": {
-          "description": "所有必需 repo ready 才为 ready；存在明确不满足为 not_ready；其余缺失或未确认情况为 unknown。",
+          "description": "所有必需 repo ready 且取得整体 output_state_ref 才为 ready；存在明确不满足为 not_ready；整体 checkpoint 缺失或其余未确认情况为 unknown，各 repo 原判断与引用仍保留。",
           "enum": [
             "ready",
             "not_ready",
@@ -1246,7 +1246,7 @@
           "type": "null"
         }
       ],
-      "description": "本次 workflow 构建结束时的整体 workspace 状态，包含全部 repo 及已知缺口；各单 repo 的较早检查须核对适用性。"
+      "description": "本次 workflow 构建结束时的整体 workspace 状态；未取得时保留 null，并通过 builds 中各 repo 的 build_ref 和 output_state_ref 保留存在且非空的记录，不拼造整体 checkpoint。"
     },
     "sequence_ids": {
       "description": "完整选中 sequence ID，沿用固定 workflow 检查目录。",

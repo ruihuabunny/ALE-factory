@@ -6,16 +6,18 @@ identity, gitignore and material bytes still require runtime observations.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import PurePosixPath, PureWindowsPath
 import re
 from typing import Any, cast
 
 from ...models.env_building_and_baseline_reproduction.env_build import (
-    EnvBuildResult, WorkflowEnvBuildResult,
+    EnvBuildResult, RepositoryBuildRecord, WorkflowEnvBuildResult, WorkflowEnvReadinessAssessment,
 )
 from ...models.env_building_and_baseline_reproduction.env_inspection import (
-    EnvRepositoryRef, WorkflowEnvInspectionResult,
+    EnvRepositoryRef, SequenceRepositoryBinding, WorkflowEnvInspectionResult,
 )
+from ...models.workspace import WorkspaceStateRef
 from .common import unique_ids
 from .result_semantics import (
     require, unique, validate_build_context, validate_build_result,
@@ -122,6 +124,29 @@ def validate_workflow_inspection_result(result: WorkflowEnvInspectionResult) -> 
     require(result.inspection_status == status, "inspection_status", "does not match the full fixed repo coverage")
 
 
+def aggregate_workflow_readiness(
+    builds: Sequence[RepositoryBuildRecord], bindings: Sequence[SequenceRepositoryBinding], *,
+    output_state_ref: WorkspaceStateRef | None,
+) -> list[WorkflowEnvReadinessAssessment]:
+    """Retain repo judgments without claiming an unavailable whole checkpoint."""
+    by_repo = {record.result.scope.repo_id: record.result for record in builds}
+    assessments = []
+    for binding in bindings:
+        available = [by_repo[repo.repo_id] for repo in binding.repositories if repo.repo_id in by_repo]
+        missing = [repo for repo in binding.repositories if repo.repo_id not in by_repo]
+        statuses = [next((item.status for item in unit.readiness
+                          if item.sequence_id == binding.sequence_id), "unknown") for unit in available]
+        status = ("not_ready" if "not_ready" in statuses else
+                  "unknown" if missing or "unknown" in statuses or output_state_ref is None else "ready")
+        reason = (f"Required repo coverage {len(available)}/{len(binding.repositories)}; "
+                  "all current repo judgments and their saved references are retained.")
+        if output_state_ref is None:
+            reason += " No final whole-workspace checkpoint is available; repo references do not establish one."
+        assessments.append(WorkflowEnvReadinessAssessment(sequence_id=binding.sequence_id, status=status,
+            repository_build_ids=[unit.build_id for unit in available], missing_repositories=missing, reason=reason))
+    return assessments
+
+
 def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
     catalog, bindings = _selection(result)
     units = [record.result for record in result.builds]
@@ -161,6 +186,8 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
     target_ids = [item.sequence_id for item in result.readiness]
     unique(target_ids, "readiness.sequence_id")
     require(set(target_ids) == set(bindings), "readiness", "must cover all fixed target scopes")
+    expected_readiness = {item.sequence_id: item for item in aggregate_workflow_readiness(
+        result.builds, result.sequence_repository_bindings, output_state_ref=result.output_state_ref)}
     for assessment in result.readiness:
         needed = bindings[assessment.sequence_id]
         available = needed & set(by_repo)
@@ -174,15 +201,8 @@ def validate_workflow_build_result(result: WorkflowEnvBuildResult) -> None:
         build_ids = assessment.repository_build_ids
         unique(build_ids, "readiness.repository_build_ids")
         require(set(build_ids) == {by_repo[key].build_id for key in available}, "readiness.repository_build_ids", "must include every available required repo, including unknown/not_ready")
-        # A retained repo build can cover only part of its assigned sequences.
-        statuses = [next((item.status for item in by_repo[key].readiness
-                          if item.sequence_id == assessment.sequence_id), "unknown")
-                    for key in available]
-        status = "not_ready" if "not_ready" in statuses else "unknown" if missing or "unknown" in statuses else "ready"
-        if assessment.status == "ready":
-            require(result.workspace is not None and result.output_state_ref is not None,
-                    "readiness", "workflow ready requires a final whole-workspace checkpoint")
-        require(assessment.status == status, "readiness.status", "must account for every required repo's current environment")
+        require(assessment.status == expected_readiness[assessment.sequence_id].status, "readiness.status",
+                "must account for required repo judgments and final checkpoint availability")
 
 
 def validate_workflow_build_context(result: WorkflowEnvBuildResult, inspection: WorkflowEnvInspectionResult) -> None:
@@ -207,4 +227,4 @@ def validate_workflow_build_context(result: WorkflowEnvBuildResult, inspection: 
 
 
 __all__ = ["repository_key", "validate_repo_environment", "validate_workflow_inspection_result",
-           "validate_workflow_build_result", "validate_workflow_build_context"]
+           "aggregate_workflow_readiness", "validate_workflow_build_result", "validate_workflow_build_context"]

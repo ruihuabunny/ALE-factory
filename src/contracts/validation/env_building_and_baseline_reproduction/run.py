@@ -379,6 +379,8 @@ def validate_workflow_environment_documents(
         for record in result.builds:
             read_nonempty_reference(record.build_ref, read_document)
             read_nonempty_reference(record.result.inspection_ref, read_document)
+        if result.output_state_ref is None:
+            validate_checkpoint_documents(result, read_document=read_document)
     else:
         for record in result.inspections:
             read_nonempty_reference(record.inspection_ref, read_document)
@@ -811,6 +813,8 @@ def validate_manifest_references(
 
     Baseline reports/history only require existing nonempty checkpoint records.
     Actual environment-build captures retain the separate manifest validation.
+    A workflow aggregate without a final checkpoint retains repo references as
+    available observations; it does not revalidate their material dependencies.
     The registered workspace map is trusted input, not constructed from the
     candidate. Required paths are scoped to an exact (workspace_id, state_id),
     so finalisation does not apply today's material requirements to every past
@@ -857,6 +861,7 @@ def validate_manifest_references(
         references_only = references_only or isinstance(value, (
             BaselineReproductionAttemptResult, BaselineReproductionResult, BaselineReproductionHistoryContext,
             ReproductionAttemptRecord, RepositoryExecutionState, RepositoryResumeState))
+        references_only = references_only or isinstance(value, WorkflowEnvBuildResult) and value.output_state_ref is None
         if isinstance(value, BaselineReproductionAttemptResult):
             first_attempt = value.attempt_index == 1
         if isinstance(value, BaselineReproductionHistoryContext):
@@ -928,7 +933,7 @@ def validate_manifest_references(
             return
         if isinstance(value, CriterionEvaluationResult) and value.effective_spec_ref is not None:
             validate_criterion_spec_reference(value, read_document=read_document)
-        if isinstance(value, EnvBuildResult):
+        if isinstance(value, EnvBuildResult) and not references_only:
             bind_environment(value.output_state_ref, value.environment)
         if isinstance(value, (RepositoryExecutionState, RepositoryResumeState)):
             validate_environment_history(value.environment, read_document=read_document, first_attempt=first_attempt)

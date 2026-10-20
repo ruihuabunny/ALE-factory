@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 import venv
 
-from workflow_workspace_fixtures import WorkflowFixture, model
+from workflow_workspace_fixtures import WorkflowFixture, evidence, model
 from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope, EnvRepositoryRef, EnvInspectionIssue
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
@@ -120,6 +120,51 @@ class EnvironmentIdentityTests(unittest.TestCase):
         self.assertEqual(calls, [
             ("inspect_environment", (), None), ("build_environment", ("a",), None),
             ("inspect_environment", (), None), ("build_environment", ("b",), None)])
+
+    def test_repo_builds_without_input_states_accept_checkpointed_heads(self):
+        requests = [replace(item, input_state_ref=None) for item in self.requests]
+        boundaries = []
+
+        def checkpoint():
+            for repo in self.workspace.repositories:
+                subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                    "commit", "--allow-empty", "-qm", "Stage checkpoint"],
+                    cwd=self.f.workspace / repo.repo_path, check=True, capture_output=True)
+
+        def boundary(outcome):
+            boundaries.append(outcome.role)
+            if outcome.write_repo_ids:
+                checkpoint()
+
+        checkpoint()
+        endpoint = WorkspaceStateRef.model_validate(self.f.state("captured-final"))
+        run = self.run_workflow("independent-checkpointed", requests, after_agent_call=boundary,
+            capture_output_state=lambda workspace, access: endpoint)
+        self.assertEqual(run.failures, ())
+        self.assertEqual([row.status for row in run.repository_runs], ["completed", "completed"])
+        self.assertEqual(self.seen, [("a", "ws:environment:a"), ("b", "ws:environment:b")])
+        self.assertEqual(boundaries, ["inspect_environment", "build_environment"] * 2)
+        self.assertTrue(all(row.result.input_state_ref is None for row in run.env_build_result.builds))
+        self.assertEqual(run.env_build_result.output_state_ref, endpoint)
+
+    def test_repo_output_does_not_override_next_repos_explicit_input(self):
+        first_output = WorkspaceStateRef.model_validate(self.f.state("repo-a-output"))
+
+        def build(**kw):
+            result = self.build(**kw)
+            if result.scope.repo_id == "a":
+                result.output_state_ref = RepositoryStateRef(workspace_state_ref=first_output, repo_id="a")
+                kw["output_check"](result)
+            return result
+
+        stage.agents.build_environment.side_effect = build
+        run = self.run_workflow("independent-inputs")
+        self.assertEqual(run.failures, ())
+        self.assertEqual([row.status for row in run.repository_runs], ["completed", "completed"])
+        self.assertEqual(run.env_build_result.builds[0].result.output_state_ref.workspace_state_ref, first_output)
+        self.assertEqual(run.env_build_result.builds[1].result.input_state_ref, self.requests[1].input_state_ref)
+        # The second build has no endpoint: the first repo's state is not a final capture.
+        self.assertIsNone(run.env_build_result.output_state_ref)
 
     def test_retained_document_reader_precedes_overwritten_workspace_path(self):
         historical = b'{"log":"earlier build"}'
@@ -275,6 +320,52 @@ class EnvironmentIdentityTests(unittest.TestCase):
         self.assertIsNone(run.env_build_result.output_state_ref)
         self.assertEqual(len(run.env_build_result.builds), 2)
         self.assertFalse(run.failures)
+
+    def test_ready_builds_survive_missing_or_failed_final_checkpoint(self):
+        requests = [replace(item, verification_requirements=[dict(requirement_id="runtime",
+            kind="runtime", sequence_id=None, requirement_ids=[], allow_not_applicable=False)])
+            for item in self.requests]
+
+        def ready_build(**kw):
+            repo_id = kw["inspection_result"].scope.repo_id
+            value = deepcopy(next(row["result"] for row in self.f.build["builds"]
+                                  if row["result"]["scope"]["repo_id"] == repo_id))
+            value.update({key: deepcopy(kw["request"][key]) for key in
+                          ("input_id", "build_id", "inspection_ref", "workspace", "input_state_ref")})
+            value.update(execution_status="completed", execution_log_ref=self.f.save({"returncode": 0}))
+            value["environment"]["environment_id"] = kw["runtime_context"]["environment_id"]
+            value["checks"] = [dict(check_id="runtime", kind="runtime", sequence_id=None,
+                requirement_ids=[], required_for_readiness=True, checked_state_ref=deepcopy(value["output_state_ref"]),
+                result=dict(status="pass", scope="Runtime", reason="Recorded execution",
+                            evidence=[evidence("runtime")], pending_checks=[]))]
+            for row in value["readiness"]:
+                row.update(status="ready", check_ids=["runtime"], reason="Recorded runtime check passed")
+            result = model("env_build_result", value)
+            kw["output_check"](result)
+            return result
+
+        stage.agents.build_environment.side_effect = ready_build
+        for fail in (False, True):
+            with self.subTest(capture_raises=fail):
+                def endpoint(workspace, access):
+                    if fail:
+                        raise OSError("Final manifest unavailable")
+                    return None
+
+                run = self.run_workflow("ready-missing-" + str(fail), requests,
+                    capture_output_state=endpoint)
+                self.assertEqual(run.status, "failed" if fail else "completed")
+                self.assertIsNone(run.env_build_result.output_state_ref)
+                self.assertEqual([row.status for row in run.env_build_result.readiness], ["unknown", "unknown"])
+                self.assertTrue(all(row.status == "ready" for record in run.env_build_result.builds
+                                    for row in record.result.readiness))
+                self.assertTrue(Path(run.env_build_ref.ref).is_file())
+                handoff = connect_baseline_environment(self.prepared,
+                    context_ref=DocumentRef.model_validate(self.f.fixed["context_ref"]),
+                    env_build_result=run.env_build_result, env_build_ref=run.env_build_ref, read_document=self.read)
+                self.assertIsNone(handoff.resume.state_ref)
+                self.assertEqual([row.state_ref for row in handoff.resume.repository_resumes],
+                                 [row.result.output_state_ref for row in run.env_build_result.builds])
 
     def test_handoff_uses_reference_semantics_without_copy_equality(self):
         run = self.run_workflow("handoff-reworded")

@@ -244,11 +244,12 @@ class WorkflowEnvReadinessAssessment(ContractModel):
 
     repository_build_ids 包含该范围所有已取得的必需 repo 构建结果，不能
     只挑选 ready 的部分。缺少任一必需 repo 或其检查 unknown 时整体不能
-    ready；已确认任一必要 repo not_ready 时保留 not_ready。
+    ready；整体 checkpoint 缺失时，即使各 repo ready 也保守记为 unknown，
+    并保留各 repo 已保存的引用；已确认任一必要 repo not_ready 时保留 not_ready。
     """
 
     sequence_id: NonEmptyStr | None = Field(description="固定选中 sequence ID；仅 workflow 的 sequence_ids=[] 时为 null。")
-    status: EnvReadinessStatus = Field(description="所有必需 repo ready 才为 ready；存在明确不满足为 not_ready；其余缺失或未确认情况为 unknown。")
+    status: EnvReadinessStatus = Field(description="所有必需 repo ready 且取得整体 output_state_ref 才为 ready；存在明确不满足为 not_ready；整体 checkpoint 缺失或其余未确认情况为 unknown，各 repo 原判断与引用仍保留。")
     repository_build_ids: list[NonEmptyStr] = Field(description="该范围全部实际取得的必需单 repo build_id；在本 WorkflowEnvBuildResult.builds 中解析。")
     missing_repositories: list[EnvRepositoryRef] = Field(description="尚未取得构建记录的必需 repo 版本；不以其他 repo 的成功代替。")
     reason: NonEmptyStr = Field(description="完整 repo 覆盖、联合判断、未确认条件及范围限制。")
@@ -271,7 +272,7 @@ class WorkflowEnvBuildResult(ContractModel):
     workflow: WorkflowRef = Field(description="沿用 workflow 检查目录的固定定义和论文范围。")
     workspace: WorkspaceRef | None = Field(description="本次构建涉及的唯一共享 workflow workspace；其 repo 目录与固定 repositories 一致；尚未建立时 null。")
     input_state_ref: WorkspaceStateRef | None = Field(description="本次 workflow 构建开始前的整体 workspace 状态。")
-    output_state_ref: WorkspaceStateRef | None = Field(description="本次 workflow 构建结束时的整体 workspace 状态，包含全部 repo 及已知缺口；各单 repo 的较早检查须核对适用性。")
+    output_state_ref: WorkspaceStateRef | None = Field(description="本次 workflow 构建结束时的整体 workspace 状态；未取得时保留 null，并通过 builds 中各 repo 的 build_ref 和 output_state_ref 保留存在且非空的记录，不拼造整体 checkpoint。")
     sequence_ids: list[NonEmptyStr] = Field(description="完整选中 sequence ID，沿用固定 workflow 检查目录。")
     repositories: list[EnvRepositoryRef] = Field(min_length=1, description="固定的全部必需 repo 版本；缺少构建结果时也保留。")
     sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="完整 sequence→repo 需求绑定，沿用 workflow 检查目录，不为取得 ready 删除依赖。")

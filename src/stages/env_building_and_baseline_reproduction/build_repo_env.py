@@ -26,7 +26,7 @@ from typing import Any, Literal, cast
 from src.agents import env_building_and_baseline_reproduction as agents
 from src.config.baseline_options import EnvironmentAgentOptions as EnvironmentAgentOptions
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import (
-    EnvBuildResult, RepositoryBuildRecord, WorkflowEnvBuildResult, WorkflowEnvReadinessAssessment,
+    EnvBuildResult, RepositoryBuildRecord, WorkflowEnvBuildResult,
 )
 from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import (
     EnvInspectionResult, EnvRepositoryRef, RepositoryInspectionRecord,
@@ -38,6 +38,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.common impo
     snapshot_payload, strict_json_loads, DocumentReader, match_bindings, nonempty_text, unique_ids,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import references
+from src.contracts.validation.env_building_and_baseline_reproduction.repo_environment_semantics import aggregate_workflow_readiness
 from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import (
     validate_workspace, validate_repo_state,
 )
@@ -336,9 +337,6 @@ def build_repo_env(
                 return response.stdout.decode("utf-8").strip()
             for remote, expected in (("origin", created.fork_url), ("upstream", created.upstream_url)):
                 match_bindings({remote: preflight(["remote", "get-url", remote])}, {remote: expected}, "workspace.remotes")
-            if initial_state is None:
-                match_bindings(dict(commit_sha=preflight(["rev-parse", "HEAD"])),
-                    dict(commit_sha=scope.commit_sha), "workspace.initial_state")
         if sandbox is None:
             reject_escaping_links(repo)
         logs.mkdir(parents=True)
@@ -461,11 +459,12 @@ def build_workflow_env(
     frozen selection, including repos whose workspace creation failed. Requests
     may cover a subset of repos and sequences; absent readiness remains unknown.
     Each prepared envelope binds the fixed context and its own repo scope.
-    All requests share one session; exclusive access spans the sequential state
-    chain. Children borrow that checked handle instead of reacquiring locks.
+    All requests share one session; exclusive access spans the sequential repo
+    builds. Children borrow that checked handle instead of reacquiring locks.
     This wrapper does not parallelise whole-workspace state transitions.
-    input_state_ref is a whole-workspace checkpoint, while per-repo requests use
-    RepositoryStateRef. Successful recorded states flow into the next call.
+    input_state_ref records the workflow's initial checkpoint. Each repo build
+    uses only its own request's optional input_state_ref; builds do not inherit
+    another repo's output checkpoint or require it to proceed.
     capture_output_state(workspace, access), when supplied, receives the live
     exclusive handle and returns the already recorded endpoint, or None when
     unavailable. It must not rescan the environment or substitute an older state.
@@ -537,8 +536,7 @@ def build_workflow_env(
     failures = []
     interrupted = None
     workflow_input = None if input_state_ref is None else WorkspaceStateRef.model_validate(input_state_ref.model_dump(mode="json"))
-    current_state = workflow_input
-    final_state = None
+    final_state = workflow_input
 
     def reader(reference: DocumentRef) -> bytes:
         path = Path(reference.ref)
@@ -564,26 +562,20 @@ def build_workflow_env(
         try:
             for i, item in enumerate(requests, 1):
                 try:
-                    state = item.input_state_ref
-                    if current_state is not None:
-                        selected = RepositoryStateRef(workspace_state_ref=current_state, repo_id=item.prepared.inspection_scope.repo_id)
-                        if state is not None:
-                            match_bindings(dict(input_state_ref=state), dict(input_state_ref=selected), "repo_request")
-                        state = selected
                     # A dispatched build may change the shared root even if it fails.
-                    current_state = None
+                    final_state = None
                     run = build_repo_env(item.prepared, item.created, run_dir=logs / f"repo-{i:04d}",
                         inspection_input_id=item.inspection_input_id, build_input_id=item.build_input_id,
                         build_id=item.build_id, id_namespace=item.id_namespace,
                         inspection_options=inspection_options, build_options=build_options,
                         verification_requirements=item.verification_requirements, runtime_context=item.runtime_context,
                         environment_id=item.environment_id,
-                        inspection_runtime_context=item.inspection_runtime_context, input_state_ref=state,
+                        inspection_runtime_context=item.inspection_runtime_context, input_state_ref=item.input_state_ref,
                         read_document=reader, run_control=run_control, project_root=project, access=held_access,
                         lock_timeout_s=lock_timeout_s, sandbox=sandbox, after_agent_call=after_agent_call, before_agent_call=before_agent_call)
                     runs.append(run)
                     if run.status == "completed" and run.env_build_result is not None and run.env_build_result.output_state_ref is not None:
-                        current_state = run.env_build_result.output_state_ref.workspace_state_ref
+                        final_state = run.env_build_result.output_state_ref.workspace_state_ref
                     if run.status == "cancelled":
                         interrupted = "cancelled"
                         break
@@ -597,7 +589,6 @@ def build_workflow_env(
         finally:
             if sandbox is not None:
                 sandbox.ensure_quiescent()
-            final_state = current_state
             if capture_output_state is not None and shared_workspace is not None:
                 try:
                     held_access = cast(WorkspaceAccess, held_access)
@@ -626,17 +617,8 @@ def build_workflow_env(
                       for run in runs if run.env_build_result is not None and run.env_build_ref is not None]
             # The contract validator resolves declared references. Missing
             # endpoint captures do not discard a repo's saved build report.
-            by_repo = {_repo_key(row.result.scope): row.result for row in builds}
-            readiness = []
-            for binding in selection.sequence_repository_bindings:
-                available = [by_repo[_repo_key(repo)] for repo in binding.repositories if _repo_key(repo) in by_repo]
-                missing = [repo for repo in binding.repositories if _repo_key(repo) not in by_repo]
-                statuses = [next((item.status for item in unit.readiness
-                                  if item.sequence_id == binding.sequence_id), "unknown") for unit in available]
-                state = "not_ready" if "not_ready" in statuses else "unknown" if missing or "unknown" in statuses else "ready"
-                readiness.append(WorkflowEnvReadinessAssessment(sequence_id=binding.sequence_id, status=state,
-                    repository_build_ids=[unit.build_id for unit in available], missing_repositories=missing,
-                    reason=f"Required repo coverage {len(available)}/{len(binding.repositories)}; all current repo judgments are retained."))
+            readiness = aggregate_workflow_readiness(builds, selection.sequence_repository_bindings,
+                output_state_ref=final_state)
             outcomes = [run.status for run in runs] + [row.result.execution_status for row in builds]
             status = ("cancelled" if interrupted or "cancelled" in outcomes else "timed_out" if "timed_out" in outcomes
                       else "failed" if failures or "failed" in outcomes else "blocked" if len(builds) < len(catalog) or "blocked" in outcomes else "completed")
