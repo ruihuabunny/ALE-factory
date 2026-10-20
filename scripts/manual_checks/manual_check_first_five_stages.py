@@ -9,6 +9,10 @@
     python scripts/manual_checks/manual_check_first_five_stages.py \
         --no-reuse --first-three-check runs/.../manual_check.json \
         --analysis-batch runs/.../batch.json
+    python scripts/manual_checks/manual_check_first_five_stages.py \
+        --rerun-check runs/.../manual_check.json --list-workflows
+    python scripts/manual_checks/manual_check_first_five_stages.py \
+        --rerun-check runs/.../manual_check.json --workflow-id workflow_1
 
 默认读取 configs/configs.yaml，统一引用各阶段 YAML 和联调选项。
 优先级为显式 CLI > 总配置 > 各阶段配置/默认值。相对路径统一相对于开发
@@ -28,6 +32,17 @@ Stage 4 YAML 的旧 inputs 不用于新链路：选择本次 triage 的全部候
 包括 review/reject。Stage 5 选择 retained analysis.plan 的全部最终序列，
 保留 stopped/failed 报告中的已接受计划，不执行 pending candidate 草稿。
 
+--rerun-check 从旧 manual_check.json（也可用 progress/check-*.json）复用
+Stage 1--4 的四个路径，忽略总配置 reuse；不复用旧 Stage 5 workspace/attempt。
+--workflow-id 可重复，精确选择本次 Stage 5 的 workflow；--source-id 可限定
+来源仓库（例如 github:123），跨仓库同名时必须指定。未指定筛选则仍跑全部。
+筛选在创建 handoff/workspace、fork/clone 和启动 sandbox 之前生效，不缩减
+所选 workflow 内的 sequences 或依赖 repo。未选中项不算 Stage 5 覆盖缺口。
+--list-workflows 读取 --analysis-batch 或 --rerun-check 的已有报告，列出
+source_id、workflow_id、Stage 4 状态和保留序列数；不要求 token/Codex，
+不调用模型、网络或创建运行目录。上述筛选不改变 Stage 1--4 的执行范围；
+只重跑 Stage 5 时请配合 --rerun-check 或显式复用四个上游路径。
+
 执行目录必须在总配置或 CLI 中明确声明：source_repo_only/--source-repo-only
 表示本次只登记各 workflow 的
 discovery 来源 repo，不能用于依赖额外独立 repo 的 workflow。多 repo 使用
@@ -41,7 +56,7 @@ paper_ids 使用目标 workflow 的命名空间。例如：
           - {repo_id: source, source_id: 'github:123', repo_path: repos/source, paper_ids: all}
           - {repo_id: helper, source_id: 'github:456', repo_path: repos/helper, paper_ids: []}
         sequence_repo_ids: all  # 或最终 sequence_id -> [repo_id, ...] 的完整映射
-该文件必须覆盖本次所有有保留计划的 workflow；不按同名 workflow_id 合并。
+该文件必须覆盖本次选中且有保留计划的 workflow；不按同名 workflow_id 合并。
 
 reference_criteria_refs 使用每条最终序列原有的全部 completion_criteria_refs；
 空列表保持为空，不能支持 pass。环境检查固定覆盖 runtime/dependency/
@@ -483,13 +498,71 @@ def check_baseline_item(item: Mapping[str, Any], job: BaselineBatchJob) -> dict[
         plan_completion=None if result.plan_completion is None else result.plan_completion.status)
 
 
+def select_baseline_plans(
+    plans: Sequence[tuple[Path, ReproducibilityReport]], *,
+    workflow_ids: Sequence[str] = (), source_id: str | None = None,
+) -> list[tuple[Path, ReproducibilityReport]]:
+    """Select exact workflow identities before any Stage 5 side effects."""
+    available = {(report.input.source_id, report.input.scope.workflow_id) for _, report in plans}
+    choices = ", ".join(f"{source} / {workflow}" for source, workflow in sorted(available)) or "(none)"
+    candidates = {key for key in available if source_id is None or key[0] == source_id}
+    if source_id is not None:
+        require(bool(candidates), f"Unknown --source-id {source_id!r}; available: {choices}")
+    selected = set()
+    for workflow_id in dict.fromkeys(workflow_ids):
+        matches = {key for key in candidates if key[1] == workflow_id}
+        require(bool(matches), f"Unknown --workflow-id {workflow_id!r} in the selected source; available: {choices}")
+        require(len(matches) == 1,
+                f"Ambiguous --workflow-id {workflow_id!r}; use --source-id to choose from: "
+                + ", ".join(sorted(source for source, _ in matches)))
+        selected.update(matches)
+    if not workflow_ids:
+        selected = candidates
+    return [(file, report) for file, report in plans
+            if (report.input.source_id, report.input.scope.workflow_id) in selected]
+
+
+def list_workflows(args: argparse.Namespace) -> None:
+    """Inspect saved Stage 4 reports without preflight, credentials or execution."""
+    require(args.analysis_batch is not None,
+            "--list-workflows requires --analysis-batch or --rerun-check")
+    record = first.read_json(args.analysis_batch)
+    plans, statuses, missing = [], {}, []
+    for row in record["items"]:
+        if row.get("report_path") is None:
+            missing.append(f"{row['input_id']} ({row['status']})")
+            continue
+        report_path = path(row["report_path"])
+        report = ReproducibilityReport.model_validate_json(report_path.read_bytes())
+        require(report.input.input_id == row["input_id"], "Stage 4 report input_id mismatch")
+        plans.append((report_path, report))
+        statuses[report.input.input_id] = row["status"]
+    selected = select_baseline_plans(plans, workflow_ids=args.workflow_ids, source_id=args.source_id)
+    print("source_id\tworkflow_id\tstage4_status\tretained_sequences")
+    for _, report in selected:
+        count = 0 if report.analysis is None else len(report.analysis.plan.sequences)
+        print(f"{report.input.source_id}\t{report.input.scope.workflow_id}\t"
+              f"{statuses[report.input.input_id]}\t{count}")
+    if missing:
+        print("Stage 4 items without a report (no reusable plan): " + ", ".join(missing))
+
+
+def selection_id(value: str) -> str:
+    if not value or value != value.strip():
+        raise argparse.ArgumentTypeError("IDs must be nonempty and have no surrounding whitespace")
+    return value
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     result.add_argument("--config", type=path, default=PROJECT_ROOT / "configs/configs.yaml",
                         help="Integration configuration (default: configs/configs.yaml)")
     for name in STAGE_CONFIG_ARGS.values():
         result.add_argument("--" + name.replace("_", "-"), type=path, help="Override this stage's configured YAML path")
-    result.add_argument("--first-three-check", type=path, help="Reuse the explicit discovery/license/triage refs in a saved check")
+    reuse_check = result.add_mutually_exclusive_group()
+    reuse_check.add_argument("--first-three-check", type=path, help="Reuse the explicit discovery/license/triage refs in a saved check")
+    reuse_check.add_argument("--rerun-check", type=path,
+                            help="Reuse Stage 1--4 paths from a saved check; rerun Stage 5 in new workspaces")
     for name in ("discovery-run", "license-batch", "triage-batch", "analysis-batch"):
         result.add_argument(f"--{name}", type=path)
     result.add_argument("--no-reuse", action="store_true", help="Ignore reuse entries from the total config; explicit CLI refs still apply")
@@ -499,6 +572,12 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--output-root", type=path)
     result.add_argument("--workspaces-dir", type=path)
     result.add_argument("--fork-organization", help="Explicit GitHub fork destination; default is the authenticated user")
+    result.add_argument("--workflow-id", dest="workflow_ids", type=selection_id, action="append", default=[],
+                        help="Run only this exact workflow ID in Stage 5; repeat to select several")
+    result.add_argument("--source-id", type=selection_id,
+                        help="Limit Stage 5 selection to this source_id; disambiguates workflow IDs across repos")
+    result.add_argument("--list-workflows", action="store_true",
+                        help="List workflows from a saved Stage 4 batch without running any stage")
     selection = result.add_mutually_exclusive_group()
     selection.add_argument("--source-repo-only", action=argparse.BooleanOptionalAction, default=None,
                            help="Explicitly declare a one-repo catalog per workflow")
@@ -527,16 +606,20 @@ def apply_integration_config(args: argparse.Namespace) -> None:
         args.baseline_bindings = options["baseline_bindings"]
         if args.source_repo_only is None:
             args.source_repo_only = options["source_repo_only"]
-    if not args.no_reuse:
+    if not args.no_reuse and args.rerun_check is None:
         for name, value in config["reuse"].items():
             if getattr(args, name) is None:
                 setattr(args, name, value)
 
 
 def resolve_reuse(args: argparse.Namespace) -> None:
-    if args.first_three_check is not None:
-        prior = first.read_json(args.first_three_check)
-        for name in ("discovery_run", "license_batch", "triage_batch"):
+    saved_check = args.rerun_check or args.first_three_check
+    if saved_check is not None:
+        prior = first.read_json(saved_check)
+        names = ("discovery_run", "license_batch", "triage_batch")
+        if args.rerun_check is not None:
+            names += ("analysis_batch",)
+        for name in names:
             require(prior.get(name) is not None, f"Saved check has no {name}")
             previous = path(prior[name])
             require(getattr(args, name) in (None, previous), f"Conflicting supplied {name}")
@@ -546,10 +629,15 @@ def resolve_reuse(args: argparse.Namespace) -> None:
                 f"--{name.replace('_', '-')} requires the matching --{dependency.replace('_', '-')}")
 
 
-def note_batch(summary: dict[str, Any], label: str, record: Mapping[str, Any]) -> None:
-    if record.get("status") == "cancelled":
+def note_batch(
+    summary: dict[str, Any], label: str, record: Mapping[str, Any], *,
+    input_ids: set[str] | None = None,
+) -> None:
+    if input_ids is None and record.get("status") == "cancelled":
         raise CodexRunCancelled(f"{label} batch cancelled")
     for row in record.get("items", []):
+        if input_ids is not None and row.get("input_id") not in input_ids:
+            continue
         if row["status"] == "cancelled":
             raise CodexRunCancelled(f"{label} job cancelled")
         if row["status"] == "failed":
@@ -567,6 +655,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             cli.error(f"--{name.replace('_', '-')} must be positive")
     try:
         apply_integration_config(args)
+        if args.list_workflows:
+            # Listing is read-only and needs only the Stage 4 batch. Normal
+            # execution still checks the complete upstream reuse chain below.
+            if args.rerun_check is not None or args.first_three_check is not None:
+                resolve_reuse(args)
+            list_workflows(args)
+            return 0
         if not args.check_only and not args.source_repo_only and args.baseline_bindings is None:
             cli.error("Declare source_repo_only or baseline_bindings in configs.yaml or CLI; Stage 4 does not supply the catalog.")
         resolve_reuse(args)
@@ -673,11 +768,27 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.analysis_batch = result.batch_path
         summary["analysis_batch"] = str(args.analysis_batch)
         analysis_record = first.read_json(args.analysis_batch)
-        note_batch(summary, "analysis", analysis_record)
+        filtered = bool(args.workflow_ids or args.source_id is not None)
+        if not filtered:
+            note_batch(summary, "analysis", analysis_record)
         plans = checked_plans(args.analysis_batch, triage_reports)
+        selected_plans = select_baseline_plans(plans, workflow_ids=args.workflow_ids, source_id=args.source_id)
+        selected_input_ids = {report.input.input_id for _, report in selected_plans}
+        if filtered:
+            note_batch(summary, "analysis", analysis_record, input_ids=selected_input_ids)
+        summary["baseline_selection"] = dict(
+            workflow_ids=args.workflow_ids, source_id=args.source_id,
+            selected=[dict(source_id=report.input.source_id, workflow_id=report.input.scope.workflow_id,
+                           input_id=report.input.input_id, report_ref=str(file)) for file, report in selected_plans],
+            excluded=[dict(source_id=report.input.source_id, workflow_id=report.input.scope.workflow_id,
+                           input_id=report.input.input_id, report_ref=str(file)) for file, report in plans
+                      if report.input.input_id not in selected_input_ids],
+        )
+        if filtered:
+            print(f"Stage 5 workflow selection: {len(selected_plans)}/{len(plans)}", flush=True)
         checkpoint()
         jobs = []
-        for report_path, report in plans:
+        for report_path, report in selected_plans:
             if report.analysis is None or not report.analysis.plan.sequences:
                 summary["incomplete"].append(dict(input_id=report.input.input_id, reason="No accepted nonempty plan", report_ref=str(report_path)))
                 continue

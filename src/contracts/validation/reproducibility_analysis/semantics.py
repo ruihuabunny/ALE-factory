@@ -565,15 +565,6 @@ class _Checks:
                     a.add("issue_dependency", path, "Blocked step must depend on its resolution steps.")
                 if resolving and not same:
                     a.add("cross_sequence_issue_dependency", path, "Issue creates a cross-sequence execution dependency.")
-                milestone = v.get("milestone", mid, sid)
-                if milestone is not None and same:
-                    checked = set(milestone.precondition_refs)
-                    checked.update(r for x in milestone.inputs for r in x.required_criteria_refs)
-                    checked.update(r for parent in self.ancestors.get((sid, mid), set())
-                                   if (step := v.get("milestone", parent, sid)) is not None
-                                   for r in step.acceptance_criteria_refs)
-                    if not set(issue.closure_criteria_refs) <= checked:
-                        a.add("issue_closure_timing", path, "Closure conditions must be checked before the blocked milestone starts.")
             if issue.disposition == "out_of_scope":
                 if issue.action != "out_of_scope" or resolving or blocked:
                     a.add("out_of_scope_issue", path, "Out-of-scope issues cannot carry in-plan repair/blocking steps.")
