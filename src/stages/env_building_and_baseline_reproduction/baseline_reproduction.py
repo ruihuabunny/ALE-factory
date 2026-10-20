@@ -339,8 +339,12 @@ class _BaselineRun:
                                 pass
                             else:
                                 self.archive(parsed)
-            for item in value.values():
-                self.archive(item)
+            # A saved directory index must never reopen historical payloads.
+            if isinstance(value.get("root_path"), str) and isinstance(value.get("entries"), list):
+                return
+            for key, item in value.items():
+                if key not in {"ignored_paths", "ignore_sources", "ignored_provenance"}:
+                    self.archive(item)
         elif isinstance(value, (list, tuple)):
             for item in value:
                 self.archive(item)
@@ -357,7 +361,8 @@ class _BaselineRun:
         return self.materials_ref
 
     def capture(self, access: WorkspaceAccess, environments: Mapping[str, BuiltEnvironment | None],
-                previous: WorkspaceStateRef | None, *, register: bool = True) -> WorkspaceStateRef:
+                previous: WorkspaceStateRef | None, *, register: bool = True,
+                capture_repo_ids: Sequence[str] | None = None) -> WorkspaceStateRef:
         assert self.workspace is not None
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
@@ -373,7 +378,7 @@ class _BaselineRun:
                 state_id=f"{self.prepared.fixed_parameters['reproduction_id']}:state:{number}",
                 state_dir=self.directory / "states" / f"{number:05d}",
                 environment_manifest_refs={key: None if env is None else env.manifest_ref for key, env in environments.items()},
-                read_document=self.read, previous_state_ref=previous,
+                read_document=self.read, previous_state_ref=previous, capture_repo_ids=capture_repo_ids,
                 required_extra_paths=self.options.required_extra_paths,
                 timeout_s=min(self.options.capture_timeout_s, remaining), git_runner=git_runner)
         self.states[(state.workspace_id, state.state_id)] = state
@@ -403,6 +408,7 @@ class _BaselineRun:
         """
         assert self.workspace is not None
         previous = self.last_capture
+        selected = tuple(outcome.write_repo_ids) or None
         errors: list[dict[str, str]] = []
         declared_environments = (dict(environments) if environments is not None else
             {repo.repo_id: self.boundary_environments.get(repo.repo_id) for repo in self.context.repositories})
@@ -423,7 +429,7 @@ class _BaselineRun:
             if self.sandbox is not None:
                 self.sandbox.ensure_quiescent()
             if self.checkpoints is not None and self.sandbox is not None:
-                self.checkpoints.bind_documents(outcome.access, self.sandbox.input_copies)
+                self.checkpoints.bind_documents(outcome.access, self.sandbox.input_copies, repo_ids=selected)
             if outcome.result is not None:
                 try:
                     self.archive(outcome.result)
@@ -437,11 +443,11 @@ class _BaselineRun:
             raw_result = outcome.result.model_dump(mode="json") if isinstance(outcome.result, BaseModel) else outcome.result
             return self.checkpoints.capture(outcome.access, context=dict(
                 role=outcome.role, call_directory=str(outcome.run_dir), result=raw_result,
-                error=None if outcome.error is None else _diagnostic(outcome.error)), copies=copies)
+                error=None if outcome.error is None else _diagnostic(outcome.error)), copies=copies, repo_ids=selected)
 
         def capture_state() -> WorkspaceStateRef:
             assert outcome.access is not None
-            return self.capture(outcome.access, declared_environments, previous, register=False)
+            return self.capture(outcome.access, declared_environments, previous, register=False, capture_repo_ids=selected)
 
         capture = collect_git_state(GitCaptureRequest(
             capture_id=str(outcome.run_dir.relative_to(self.directory)),

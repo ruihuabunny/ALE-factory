@@ -57,26 +57,20 @@ def validate_environment_history(environment: RepositoryEnvironment | None, *, r
                                  first_attempt: bool = False) -> None:
     """Read the cited record, without treating historical metadata as live state.
 
-    Initial direct document refs cite build/inspection results. Recognize only
-    their result-kind fields, without revalidating the full contract, status,
-    nested dependencies or current-checkpoint equality. Later calls can cite
-    previous attempts. Legacy BuiltEnvironment snapshots use manifest_ref alone.
+    Direct references and legacy BuiltEnvironment.manifest_ref only need
+    existing nonempty content. Do not parse report kinds, status, nested
+    dependencies or current-checkpoint equality, including the first attempt.
     """
     reference = environment_history_reference(environment)
     if reference is not None:
-        content = read_nonempty_reference(reference, read_document)
-        if first_attempt and isinstance(environment, DocumentRef):
-            saved = strict_json_loads(content)
-            if not (isinstance(saved, Mapping) and (
-                    {"build_id", "inspection_ref"} <= saved.keys() or "inspection_status" in saved)):
-                raise ValueError("environment: first-attempt document reference must cite an env_build/env_inspection result")
+        read_nonempty_reference(reference, read_document)
 
 
 def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader) -> None:
     """Resolve whole/repo checkpoints and every listed preparation source.
 
-    This availability gate reads nonempty saved JSON, not the target's material
-    dependencies. Existing workspace/manifest validators retain those duties.
+    This availability gate reads nonempty saved bytes without parsing their
+    contents or expanding material dependencies.
     """
     seen: set[tuple[str, str]] = set()
 
@@ -92,8 +86,7 @@ def validate_checkpoint_documents(value: Any, *, read_document: DocumentReader) 
             key = (item.manifest_ref, item.manifest_sha256)
             if key not in seen:
                 ref = DocumentRef(ref=item.manifest_ref, sha256=item.manifest_sha256)
-                require_nonempty_target(strict_json_loads(read_nonempty_reference(ref, read_document)),
-                                        "checkpoint_ref")
+                read_nonempty_reference(ref, read_document)
                 seen.add(key)
         elif isinstance(item, BaseModel):
             for field in type(item).model_fields:

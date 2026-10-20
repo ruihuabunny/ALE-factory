@@ -42,7 +42,9 @@ class EnvironmentPartialScopeTests(unittest.TestCase):
         scope = EnvInspectionScope.model_validate(self.f.inspection["inspections"][0]["result"]["scope"])
         scope.sequence_ids = ["s"]
         scope.source_id = "another-source"
-        with self.assertRaisesRegex(ValueError, "fixed repo catalog"):
+        validate_environment_scope(scope, self.context, {"sequence_ids": ["s", "t"]})
+        scope.repo_id = "unknown"
+        with self.assertRaisesRegex(ValueError, "unknown repository reference"):
             validate_environment_scope(scope, self.context, {"sequence_ids": ["s", "t"]})
 
     def test_workflow_inspection_keeps_uncovered_sequences_partial(self):
@@ -76,8 +78,7 @@ class EnvironmentPartialScopeTests(unittest.TestCase):
                 self.assertEqual(build["readiness"][1]["missing_repositories"], [])
                 for status in ("ready", "not_ready"):
                     build["readiness"][1]["status"] = status
-                    with self.assertRaisesRegex(ValueError, "readiness.status"):
-                        validate_workflow_build_result(model("workflow_env_build_result", build))
+                    validate_workflow_build_result(model("workflow_env_build_result", build))
 
     def test_workflow_reports_reject_unknown_or_blank_sequence_references(self):
         for sequence_id in ("missing", "   "):

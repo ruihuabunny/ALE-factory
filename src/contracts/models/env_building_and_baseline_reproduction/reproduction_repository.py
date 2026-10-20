@@ -1,7 +1,9 @@
 """Per-repo execution facts inside one shared workflow workspace.
 
-Repo rows use explicit repo_id/source/path bindings. Their states select an entry
-in a whole-workspace manifest; they never allocate separate workspace identities.
+Repo rows resolve nonempty repo_id references against the registered catalog;
+copied source/path metadata is not an exact-equality binding. The stage-owned
+catalog supplies actual execution paths. States select an entry in a
+whole-workspace manifest; they never allocate separate workspace identities.
 The enclosing attempt/result/resume owns the common WorkspaceRef and whole state.
 An unavailable repo stays in the fixed catalog with null observations and gaps.
 """
@@ -37,7 +39,7 @@ class RepositoryExecutionState(ContractModel):
     does not require a new repo selector or different Git contents.
     """
 
-    repository: EnvRepositoryRef
+    repository: EnvRepositoryRef = Field(description="引用登记 repo：repo_id 须存在且非空；不逐字比较复制的来源、路径、paper_ids 等元数据。真实执行路径和读写权限由 stage 的登记目录决定。")
     input_state_ref: RepositoryStateRef | None = Field(description="repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 和该 repo 的 resume.state_ref 选择已有前序 checkpoint。多个准备来源由对应 resume.source_state_refs 记录。")
     output_state_ref: RepositoryStateRef | None = Field(description="repo 输出状态引用；目标记录须存在且非空，可沿用已有 checkpoint，不要求与根级 output_state_ref 相同。")
     environment: RepositoryEnvironment | None = Field(description=_ENVIRONMENT_HISTORY)
@@ -47,7 +49,7 @@ class RepositoryExecutionState(ContractModel):
 class RepositoryResumeState(ContractModel):
     """One repo in the shared workspace handed to the next worker."""
 
-    repository: EnvRepositoryRef
+    repository: EnvRepositoryRef = Field(description="引用登记 repo：repo_id 须存在且非空；复制的元数据不作为整体相等条件，也不改变 stage 登记的实际执行路径。")
     state_ref: RepositoryStateRef | None = Field(description="该 repo 的状态引用；目标记录须存在且非空，可沿用已有 checkpoint，不要求与外层 resume.state_ref 相同；未取得时 null 并保留待办。")
     environment: RepositoryEnvironment | None = Field(description=_ENVIRONMENT_HISTORY)
     source_state_refs: list[RepositoryStateRef] = Field(description="实际准备当前 repo 时采用的一个或多个前序 checkpoint；逐项引用存在且非空的记录，可来自登记派生来源。来源列表不表示已完成合并，实际操作由准备日志记录。")

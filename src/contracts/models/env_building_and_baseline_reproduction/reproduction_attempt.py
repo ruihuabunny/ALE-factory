@@ -115,7 +115,7 @@ class BaselineReproductionAttemptResult(ContractModel):
     )
     execution_status: BaselineExecutionStatus = Field(description="本轮调用的实际结束方式，与各范围的验收状态分开。")
     stop_reason: NonEmptyStr
-    execution_log_ref: DocumentRef | None
+    execution_log_ref: DocumentRef | None = Field(description="实际执行日志引用；提供时目标须存在且非空，不将声明的 SHA 与日志字节比较。日志可记录失败或未完成，不因可读就表示实验通过。")
     artifacts: list[ReproductionArtifact]
     milestone_executions: list[MilestoneExecutionResult]
     criterion_evaluations: list[CriterionEvaluationResult]

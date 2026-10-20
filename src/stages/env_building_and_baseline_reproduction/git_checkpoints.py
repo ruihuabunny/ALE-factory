@@ -2,13 +2,13 @@
 
 Use the existing clone and branch. No push, branch creation or model-generated
 Git identity is involved. A commit message contains the call's JSON context;
-normal files and explicitly referenced output files are committed in its tree.
+Git-managed nonignored files are committed in its tree; references never force-add excluded files.
 Private refs retain every checkpoint across an explicit restore. Environment
 bodies, downloaded paper copies and rebuildable caches remain outside Git.
 """
 from __future__ import annotations
 
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager, nullcontext
 from hashlib import sha256
 import json
@@ -129,10 +129,12 @@ class GitCheckpointStore:
         finally:
             write_json(directory / "commands.json", records, record_root=self.directory)
 
-    def ensure_current(self, access: WorkspaceAccess) -> None:
+    def ensure_current(self, access: WorkspaceAccess, *, repo_ids: Sequence[str] | None = None) -> None:
         """Check real HEAD and managed worktree, not merely a declared history."""
         with self.commands(access) as run:
             for repo_id, expected in self.heads.items():
+                if repo_ids is not None and repo_id not in repo_ids:
+                    continue
                 actual = run(repo_id, ["rev-parse", "--verify", "HEAD^{commit}"]).decode().strip()
                 if actual != expected:
                     raise ValueError(f"{repo_id}: expected checkpoint {expected}, observed HEAD {actual}.")
@@ -176,15 +178,20 @@ class GitCheckpointStore:
                     forward_checked=True, reverse_checked=True)
 
     def capture(self, access: WorkspaceAccess, *, context: Mapping[str, Any],
-                copies: Mapping[tuple[str, str], DocumentRef] | None = None) -> dict[str, Any]:
-        """Commit every repo after a joined agent call, including failed calls."""
+                copies: Mapping[tuple[str, str], DocumentRef] | None = None,
+                repo_ids: Sequence[str] | None = None) -> dict[str, Any]:
+        """Commit only the authorized repo set after a joined call."""
+        selected = [repo for repo in self.workspace.repositories
+                    if repo_ids is None or repo.repo_id in repo_ids]
+        if repo_ids is not None and set(repo_ids) != {repo.repo_id for repo in selected}:
+            raise ValueError("Unknown capture repository reference.")
         copies = {} if copies is None else copies
         number = len(self.records) + 1
         directory = self.directory / f"{number:05d}"
         directory.mkdir()
         previous = dict(self.heads)
         input_checkpoint = None
-        current: dict[str, str] = {}
+        current: dict[str, str] = dict(self.heads)
         trees: dict[str, str] = {}
         patches: dict[str, Any] = {}
         try:
@@ -192,15 +199,15 @@ class GitCheckpointStore:
             with self.commands(access, writable=True) as run:
                 # Check ancestry before staging anything, including after a
                 # restore. A worker may change files but cannot move HEAD.
-                for repo in self.workspace.repositories:
+                for repo in selected:
                     actual = run(repo.repo_id, ["rev-parse", "--verify", "HEAD^{commit}"]).decode().strip()
-                    if self.heads and self.heads.get(repo.repo_id) != actual:
+                    if repo.repo_id in self.heads and self.heads[repo.repo_id] != actual:
                         raise ValueError(f"{repo.repo_id}: HEAD no longer references the input checkpoint.")
                     previous[repo.repo_id] = actual
                 message = ("ALE checkpoint " + str(number) + "\n\n" + json.dumps(dict(
                     workspace_id=self.workspace.workspace_id, input_checkpoint=input_checkpoint,
                     input_commits=previous, context=context), ensure_ascii=False, default=str, indent=2) + "\n").encode()
-                for repo in self.workspace.repositories:
+                for repo in selected:
                     repo_id = repo.repo_id
                     # The checkpoint records final managed files. A candidate's
                     # staging choices must not smuggle an excluded venv/cache
@@ -217,18 +224,6 @@ class GitCheckpointStore:
                         names = sorted({p for p in paths.split(b"\0") if p and self.managed(p.decode("utf-8"))})
                         if names:
                             run(repo_id, ["add", mode, "--pathspec-from-file=-", "--pathspec-file-nul"], data=b"\0".join(names) + b"\0")
-                    # Necessary ignored outputs are selected by the stage's
-                    # already-preserved document catalog, not by blanket add -f.
-                    explicit = set()
-                    for source, _digest in copies:
-                        location = self.locate(source)
-                        if location is None or location[0] != repo_id:
-                            continue
-                        relative = location[1]
-                        if (self._root(repo_id) / relative).is_file():
-                            explicit.add(relative.encode())
-                    if explicit:
-                        run(repo_id, ["add", "-f", "--pathspec-from-file=-", "--pathspec-file-nul"], data=b"\0".join(sorted(explicit)) + b"\0")
                     run(repo_id, ["commit", "--allow-empty", "--no-gpg-sign", "-F", "-"], data=message)
                     commit = run(repo_id, ["rev-parse", "--verify", "HEAD^{commit}"]).decode().strip()
                     current[repo_id] = commit
@@ -240,7 +235,7 @@ class GitCheckpointStore:
                     delta = run(repo_id, ["diff", "--no-ext-diff", "--no-textconv", "--binary", "--full-index",
                                          "--src-prefix=a/", "--dst-prefix=b/", "--no-relative",
                                          previous[repo_id], commit, "--"])
-                    patch = write_bytes(directory / f"repo-{len(current):04d}.patch", delta, record_root=self.directory)
+                    patch = write_bytes(directory / f"repo-{len(patches) + 1:04d}.patch", delta, record_root=self.directory)
                     checks = self._verify_patch(run, repo_id, previous[repo_id], commit, delta)
                     patches[repo_id] = dict(patch_ref=patch.model_dump(mode="json"), **checks)
         except BaseException as exc:
@@ -254,13 +249,14 @@ class GitCheckpointStore:
         write_json(directory / "checkpoint.json", record, record_root=self.directory)
         self.heads = current
         self.records.append(record)
-        self.ensure_current(access)
-        self.bind_documents(access, copies)
+        self.ensure_current(access, repo_ids=repo_ids)
+        self.bind_documents(access, copies, repo_ids=repo_ids)
         self._save_current()
         return record
 
     def bind_documents(self, access: WorkspaceAccess,
-                       copies: Mapping[tuple[str, str], DocumentRef]) -> None:
+                       copies: Mapping[tuple[str, str], DocumentRef], *,
+                       repo_ids: Sequence[str] | None = None) -> None:
         """Resolve saved bytes from the recorded commit once, before reuse.
 
         The SHA field only disambiguates legacy references. It is never compared
@@ -274,6 +270,8 @@ class GitCheckpointStore:
             for key, stored, location in pending:
                 assert location is not None
                 repo_id, relative = location
+                if repo_id not in self.heads or repo_ids is not None and repo_id not in repo_ids:
+                    continue
                 commit = self.heads[repo_id]
                 listing = run(repo_id, ["ls-tree", "-z", commit, "--", relative])
                 if not listing:

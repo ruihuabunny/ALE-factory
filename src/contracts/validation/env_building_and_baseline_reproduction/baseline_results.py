@@ -23,12 +23,12 @@ from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef
 from .common import DocumentReader, json_value
 from .finalisation import validate_finalisation_catalog
-from .reference_checks import validate_checkpoint_documents
+from .reference_checks import read_nonempty_reference, validate_checkpoint_documents
 from .result_semantics import require, validate_attempt_context
-from .workspace_semantics import validate_workspace_identity
+from .workspace_semantics import validate_repository_reference, validate_workspace_identity
 from .run import (
     make_finalisation_output_check, make_output_validator, make_reproduction_output_check, make_routing_output_check,
-    prepare_finalisation_call, read_verified, validate_saved_attempt_result,
+    prepare_finalisation_call, validate_saved_attempt_result,
 )
 
 
@@ -48,18 +48,19 @@ def validate_attempt_observations(
 ) -> None:
     """Check repo ownership without equating report and runtime observations.
 
-    The stage retains its independent observations. Git checkpoint validation
-    owns repository state; the composed gate resolves declared references.
+    The stage supplies the registered repo catalog through its observations;
+    a report may omit repo rows or update copied metadata. Declared repo IDs
+    must resolve to nonempty registered entries, not equal the copied objects.
+    Git checkpoint validation owns actual repository state.
     """
     observed = {row.repository.repo_id: row for row in repository_states}
     declared = {row.repository.repo_id: row for row in candidate.repository_states}
     require(len(observed) == len(repository_states) and len(declared) == len(candidate.repository_states),
             "attempt.repository_states", "duplicate repo observations")
-    for repo_id in observed.keys() & declared.keys():
-        row = observed[repo_id]
-        proposed = declared[repo_id]
-        require(row.repository == proposed.repository, f"attempt.repository_states.{repo_id}.repository",
-            "candidate repository differs from the registered identity")
+    catalog = {repo_id: row.repository for repo_id, row in observed.items()}
+    for repo_id, proposed in declared.items():
+        validate_repository_reference(proposed.repository, catalog,
+            f"attempt.repository_states.{repo_id}.repository")
 
 
 def make_baseline_attempt_validator(
@@ -91,7 +92,7 @@ def make_baseline_attempt_validator(
         if observations is not None:
             validate_attempt_observations(candidate, repository_states=observations)
         if candidate.execution_log_ref is not None:
-            read_verified(candidate.execution_log_ref, read_document)
+            read_nonempty_reference(candidate.execution_log_ref, read_document)
 
     check = make_reproduction_output_check(reproduction_context, sequence_ids=sequence_ids,
         reference_criteria_refs=reference_criteria_refs, history=history, env_build_result=env_build_result,

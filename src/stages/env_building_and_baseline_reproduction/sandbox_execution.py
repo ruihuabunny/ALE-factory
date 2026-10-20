@@ -24,9 +24,7 @@ from src.config.sandbox_options import BaselineSandboxOptions
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
-from src.contracts.environment_capture import (
-    ENVIRONMENT_DIRECTORY_ROOTS, under_roots, workspace_environment_roots,
-)
+from src.contracts.environment_capture import ENVIRONMENT_DIRECTORY_ROOTS
 from src.contracts.models.workspace import WorkspaceRef
 from src.sandbox.builder import probe_python_environment
 from src.sandbox.resources import AccessMode, SandboxLimits, SandboxMount, SandboxNetwork, SandboxSpec, canonical_path
@@ -164,7 +162,6 @@ class WorkflowSandbox:
         seen: set[tuple[str, str]] = set()
         locations: list[dict[str, str]] = []
         total = 0
-        environment_roots = workspace_environment_roots(r.repo_path for r in self.workspace.repositories)
 
         def walk(value: Any, *, artifact: bool = False) -> None:
             nonlocal total
@@ -199,7 +196,7 @@ class WorkflowSandbox:
                     if total > 256 * 1024 * 1024:
                         self.document_diagnostics.append(dict(ref=ref.ref, reason="Input expansion byte limit reached; reference was not materialized."))
                         return
-                    if cached is not None:
+                    if cached is not None and Path(cached.ref).is_relative_to(self.directory / "inputs"):
                         path = Path(cached.ref)
                     else:
                         path = self.directory / "inputs" / digest
@@ -219,21 +216,11 @@ class WorkflowSandbox:
                         pass
                     else:
                         walk(document)
-                # Older workspace states may contain thousands of runtime-file
-                # refs. Do not materialize their bodies back into the next call.
-                directory_root = value.get("root_path")
-                if isinstance(directory_root, str) and isinstance(value.get("entries"), list):
-                    prefix = "" if directory_root == "." else directory_root + "/"
-                    for entry in value["entries"]:
-                        if (isinstance(entry, Mapping) and isinstance(entry.get("path"), str)
-                                and under_roots(prefix + entry["path"], environment_roots)):
-                            continue
-                        walk(entry)
-                    for key, item in value.items():
-                        if key != "entries":
-                            walk(item)
-                else:
-                    for item in value.values():
+                # Saved directory indexes are records, not requests to reopen files.
+                if isinstance(value.get("root_path"), str) and isinstance(value.get("entries"), list):
+                    return
+                for key, item in value.items():
+                    if key not in {"ignored_paths", "ignore_sources", "ignored_provenance"}:
                         walk(item)
             elif isinstance(value, (list, tuple)):
                 for item in value:
@@ -326,7 +313,10 @@ class WorkflowSandbox:
                                 else:
                                     preserve(nested)
                         return retained[key].model_dump(mode="json")
-                return {key: preserve(item) for key, item in value.items()}
+                if isinstance(value.get("root_path"), str) and isinstance(value.get("entries"), list):
+                    return value
+                return {key: preserve(item) for key, item in value.items()
+                        if key not in {"ignored_paths", "ignore_sources", "ignored_provenance"}}
             if isinstance(value, list):
                 return [preserve(item) for item in value]
             return value

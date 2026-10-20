@@ -28,7 +28,10 @@ from ...models.env_building_and_baseline_reproduction.reproduction_repository im
 from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from ...models.reproducibility_analysis.common import DocumentRef, MilestoneRef
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
-from .workspace_semantics import validate_workspace, validate_state_owner, validate_repo_state, repository_data, validate_workspace_identity, match_catalog
+from .workspace_semantics import (
+    validate_workspace, validate_state_owner, validate_repo_state, validate_repository_reference,
+    validate_workspace_identity, match_catalog,
+)
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from .common import (
     WorkerAction, contract_data, match_bindings, nonempty_text,
@@ -56,8 +59,9 @@ def validate_workspace_binding(value: Any, state: Any, fixed: Mapping[str, Any])
         scope = EnvInspectionScope.model_validate(fixed)
         if ws is not None:
             catalog = validate_workspace(ws, workflow=scope.workflow)
-            require(scope.repo_id in catalog and repository_data(catalog[scope.repo_id]) == repository_data(scope),
-                    "workspace.repositories", "build scope differs from its fixed repo entry")
+            # The stage-owned catalog supplies execution paths. Inspection
+            # metadata may evolve or be copied without changing the repo ref.
+            validate_repository_reference(scope, catalog, "workspace.repositories")
         validate_repo_state(cast(RepositoryStateRef | None, observed), ws, scope.repo_id, "state")
     else:
         context = ReproductionContext.model_validate(fixed)

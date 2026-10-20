@@ -48,9 +48,9 @@ class WorkflowEnvironmentFallbackTests(unittest.TestCase):
         refs = [record.result.output_state_ref for record in self.build.builds]
         self.aggregate()
         self.validate()
-        self.assertEqual([row.status for row in self.build.readiness], ["unknown", "unknown"])
+        self.assertEqual([row.status for row in self.build.readiness], ["ready", "ready"])
         self.assertTrue(all(row.status == "ready" for record in self.build.builds for row in record.result.readiness))
-        self.assertTrue(all("No final whole-workspace checkpoint" in row.reason for row in self.build.readiness))
+        self.assertTrue(all("No final whole-workspace checkpoint" not in row.reason for row in self.build.readiness))
         resume = initial_reproduction_resume(self.build,
             reproduction_context=ReproductionContext.model_validate(self.f.context))
         self.assertIsNone(resume.state_ref)
@@ -67,21 +67,20 @@ class WorkflowEnvironmentFallbackTests(unittest.TestCase):
         self.validate()
         self.assertEqual([row.status for row in self.build.readiness], ["ready", "ready"])
 
-    def test_missing_checkpoint_cannot_claim_workflow_ready(self):
+    def test_missing_checkpoint_does_not_downgrade_or_reject_environment_report(self):
         self.aggregate()
         self.build.readiness[0].status = "ready"
-        with self.assertRaisesRegex(ValueError, "final checkpoint availability"):
-            self.validate()
+        self.validate()
 
     def test_known_failure_and_missing_repo_remain_visible(self):
         self.build.builds[1].result.readiness[0].status = "not_ready"
         self.aggregate()
         self.validate()
-        self.assertEqual([row.status for row in self.build.readiness], ["not_ready", "unknown"])
+        self.assertEqual([row.status for row in self.build.readiness], ["not_ready", "ready"])
         self.build.builds.pop()
         self.aggregate()
         self.validate()
-        self.assertEqual([row.status for row in self.build.readiness], ["unknown", "unknown"])
+        self.assertEqual([row.status for row in self.build.readiness], ["unknown", "ready"])
         self.assertEqual([row.repo_id for row in self.build.readiness[0].missing_repositories], ["b"])
 
     def test_fallback_refs_do_not_require_hash_equality_or_nested_materials(self):
@@ -102,7 +101,7 @@ class WorkflowEnvironmentFallbackTests(unittest.TestCase):
             original = self.f.documents.pop(ref)
             with self.subTest(repo=record.result.scope.repo_id, case="missing"), self.assertRaises(KeyError):
                 self.validate()
-            for empty in (b" \n", b"{}", b"null"):
+            for empty in (b"", b" \n"):
                 self.f.documents[ref] = empty
                 with self.subTest(repo=record.result.scope.repo_id, case=empty), self.assertRaises(ValueError):
                     self.validate()

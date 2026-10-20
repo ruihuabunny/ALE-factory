@@ -62,7 +62,9 @@ class EnvironmentReferenceBindingTests(unittest.TestCase):
 
     def test_scope_still_resolves_the_declared_repo(self):
         self.build.scope.source_id = "other-source"
-        with self.assertRaisesRegex(ValueError, "fixed repository"):
+        validate_build_context(self.build, self.inspection)
+        self.build.scope.repo_id = "unknown"
+        with self.assertRaisesRegex(ValueError, "unknown repository reference"):
             validate_build_context(self.build, self.inspection)
 
     def test_scope_reference_can_resolve_a_context_sequence_outside_the_copied_scope(self):

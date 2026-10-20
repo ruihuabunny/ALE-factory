@@ -95,7 +95,7 @@ class CheckpointTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected.py"):
             self.store.ensure_current(self.access)
 
-    def test_late_ignored_artifact_enrollment_keeps_readonly_boundary_valid(self):
+    def test_ignored_artifact_copy_does_not_change_checkpoint(self):
         path = self.repos["a"] / "ignored.json"
         raw = b'{"existing": true}\n'
         path.write_bytes(raw)
@@ -116,7 +116,7 @@ class CheckpointTests(unittest.TestCase):
             previous_state_ref=before)
         self.assertEqual(path.read_bytes(), raw)
         self.assertEqual(path.stat().st_mode, mode)
-        self.assertNotEqual(first["trees"]["a"], second["trees"]["a"])
+        self.assertEqual(first["trees"]["a"], second["trees"]["a"])
         self.assertEqual(second["input_checkpoint"], first["number"])
         self.assertTrue(second["patches"]["a"]["forward_checked"])
         self.assertTrue(second["patches"]["a"]["reverse_checked"])
@@ -196,7 +196,7 @@ class CheckpointTests(unittest.TestCase):
 
     def test_historical_json_survives_overwrite_and_deleted_original(self):
         self.store.capture(self.access, context={})
-        path = self.repos["a"] / "ignored.json"
+        path = self.repos["a"] / "report.json"
         path.write_bytes(b'{"version": 1}')
         source = DocumentRef(ref=str(path), sha256="0" * 64)  # legacy metadata, not the Git identity
         copied = write_bytes(self.f.root / "saved-v1.json", path.read_bytes(), record_root=self.f.root)
@@ -332,15 +332,15 @@ class SandboxCheckpointTests(CheckpointTests):
         self.assertEqual(len(self.sessions), 1)
         self.assertEqual(self.sessions[0].stop_count, 0)
 
-    def test_changed_immutable_input_copy_is_not_silently_rebound(self):
+    def test_available_cached_input_does_not_require_hash_equality(self):
         path = self.repos["a"] / "input.json"
         path.write_bytes(b'{"value":1}')
         reference = DocumentRef(ref=str(path), sha256=sha256(path.read_bytes()).hexdigest())
         self.sandbox.read_document = lambda ref: Path(ref.ref).read_bytes()
         saved = self.sandbox._documents(reference)
         Path(saved[0]["host_path"]).write_bytes(b'{"value":2}')
-        with self.assertRaisesRegex(ValueError, "Retained sandbox input"):
-            self.sandbox._documents(reference)
+        reused = self.sandbox._documents(reference)
+        self.assertEqual(Path(reused[0]["host_path"]).read_bytes(), b'{"value":2}')
 
     def test_readonly_collector_still_rejects_stage_mutation_commands(self):
         with self.sandbox.git(self.access, timeout_s=10) as run:

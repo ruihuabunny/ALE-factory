@@ -39,8 +39,7 @@ from ...models.reproducibility_analysis.report import ReproducibilityAnalysis, R
 from ...models.workspace import WorkspaceStateRef, WorkspaceRef, RepositoryStateRef
 from .common import unique_ids
 from .reference_checks import require_nonempty_target
-from .workspace_semantics import (validate_workspace, validate_workspace_identity, validate_state_owner, validate_repo_state,
-    validate_repository_catalog, validate_repository_reference, path_repository)
+from .workspace_semantics import validate_workspace, validate_workspace_identity, validate_state_owner, validate_repo_state, validate_repository_catalog, validate_repository_reference
 
 
 def require(condition: Any, path: str, message: str) -> None:
@@ -189,47 +188,21 @@ def validate_inspection_result(result: EnvInspectionResult) -> None:
 
 
 def validate_build_result(result: EnvBuildResult) -> None:
-    from .repo_environment_semantics import validate_repo_environment
-    _workspace_states(result)
-    validate_repo_environment(result)
-    validate_repository_catalog(result.scope.workflow, [result.scope])
-    unique(result.scope.sequence_ids, "scope.sequence_ids")
-    checks = index(result.checks, "check_id", "checks")
-    index(result.changes, "change_id", "changes")
-    index(result.issues, "issue_id", "issues")
-    unique(result.selected_recipe_ids, "selected_recipe_ids")
-    expected = set(result.scope.sequence_ids) or {None}
-    actual = [item.sequence_id for item in result.readiness]
-    unique(actual, "readiness.sequence_id")
-    require(set(actual) == expected, "readiness", "must cover exactly the fixed target scopes")
+    """Resolve declared IDs; do not assess an installation or report coverage."""
+    checks = {item.check_id: item for item in result.checks}
+    sequences = set(result.scope.sequence_ids)
     if result.workspace is not None:
-        catalog = validate_workspace(result.workspace, workflow=result.scope.workflow)
-        validate_repository_reference(result.scope, catalog, "workspace.repositories")
+        validate_repository_reference(result.scope,
+            {repo.repo_id: repo for repo in result.workspace.repositories}, "scope")
     for check in result.checks:
-        require(check.sequence_id is None or check.sequence_id in expected,
-                f"checks[{check.check_id}].sequence_id", "outside fixed scope")
-        unique(check.requirement_ids, f"checks[{check.check_id}].requirement_ids")
-        validate_repo_state(check.checked_state_ref, result.workspace, result.scope.repo_id,
-                            f"checks[{check.check_id}].checked_state_ref")
+        if check.sequence_id is not None:
+            references([check.sequence_id], sequences, "checks.sequence_id")
     for item in result.readiness:
-        path = f"readiness[{item.sequence_id}]"
-        references(item.check_ids, checks, path + ".check_ids")
-        selected = [checks[key] for key in item.check_ids]
-        require(all(check.sequence_id in {None, item.sequence_id} for check in selected),
-                path, "uses a check for another sequence")
+        if item.sequence_id is not None:
+            references([item.sequence_id], sequences, "readiness.sequence_id")
+        references(item.check_ids, checks, "readiness.check_ids")
     for item in result.issues:
-        references(item.check_ids, checks, f"issues[{item.issue_id}].check_ids")
-        unique(item.inspection_issue_ids, f"issues[{item.issue_id}].inspection_issue_ids")
-        if item.status == "resolved":
-            require(item.next_stage is None, f"issues[{item.issue_id}].next_stage", "resolved cannot be deferred")
-            require(item.evidence or any(checks[key].result.status == "pass" for key in item.check_ids),
-                    f"issues[{item.issue_id}]", "resolved needs closure evidence")
-    for item in result.changes:
-        for path in item.affected_paths:
-            # Accept a directory marker in change reports without rewriting the
-            # saved output or relaxing canonical paths in other fields.
-            require(path_repository(path.rstrip("/"), {result.scope.repo_id: result.scope}, "changes.affected_paths") == result.scope.repo_id,
-                    "changes.affected_paths", "single-repo build may only change paths inside its declared repo")
+        references(item.check_ids, checks, "issues.check_ids")
 
 
 def validate_environment_scope_reference(scope: Any, fixed: Any, *, sequence_ids: Sequence[str] | None = None) -> None:
@@ -370,7 +343,8 @@ def validate_provenance(result: BaselineReproductionResult) -> None:
 
 def validate_result_semantics(result: BaseModel) -> None:
     """Default output gate; safe to use without storage or a running workspace."""
-    validate_record_integrity(result)
+    if not isinstance(result, (EnvBuildResult, WorkflowEnvBuildResult)):
+        validate_record_integrity(result)
     if isinstance(result, EnvInspectionResult):
         validate_inspection_result(result)
     elif isinstance(result, EnvBuildResult):

@@ -498,12 +498,16 @@ def build_environment(
     task, inspection, expected = prepare_build_call(inspection_result, request)
     repository = _scope_repository(inspection["scope"])
     repositories = task["workspace"]["repositories"] if task["workspace"] is not None else [repository]
-    check = make_build_output_check(inspection, sequence_ids=expected["scope"]["sequence_ids"], output_check=output_check)
+    if task["workspace"] is not None:
+        repository = next(repo for repo in repositories if repo["repo_id"] == inspection["scope"]["repo_id"])
+    check = make_build_output_check(inspection,
+        sequence_ids=expected["scope"]["sequence_ids"], output_check=output_check)
     return _run_agent(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "env_build.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "env_build_result.schema.json",
         output_model=EnvBuildResult,
-        sections=[("build_request", task), ("EnvInspectionResult", inspection)],
+        sections=[("build_request", task), ("EnvInspectionResult", inspection),
+                  ("registered_build_repository", repository)],
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=task["workspace"], writable=task["workspace"] is not None,
         repository_bindings=[{"repository": repo} for repo in repositories],

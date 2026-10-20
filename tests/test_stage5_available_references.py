@@ -41,6 +41,8 @@ class AvailableReferencesTests(unittest.TestCase):
         resume["repository_resumes"][0]["source_state_refs"] = [self.f.selector(self.f.repos[0], alias)]
         self.f.gate(documents=True)
         self.f.documents[saved["ref"]] = b"{}"
+        self.f.gate(documents=True)
+        self.f.documents[saved["ref"]] = b" \n"
         with self.assertRaisesRegex(ValueError, "empty"):
             self.f.gate(documents=True)
         del self.f.documents[saved["ref"]]
@@ -102,6 +104,14 @@ class AvailableReferencesTests(unittest.TestCase):
         other = self.f.save(expected)
         locations = sandbox._documents(other)
         self.assertEqual(Path(locations[0]["host_path"]).read_bytes(), expected)
+
+    def test_saved_directory_index_does_not_expand_old_payloads(self):
+        sandbox = self.sandbox()
+        missing = dict(ref="fixture://old-ignored-payload", sha256="0" * 64)
+        index = self.f.save(dict(root_path=".", entries=[dict(path="repos/a/cache/output", content_ref=missing)]))
+        locations = sandbox._documents({"files_manifest_ref": index, "ignored_paths": [missing]})
+        self.assertEqual([row["ref"] for row in locations], [index["ref"]])
+        self.assertEqual(sandbox.document_diagnostics, [])
 
     def test_sandbox_records_missing_and_empty_materials(self):
         sandbox = self.sandbox()

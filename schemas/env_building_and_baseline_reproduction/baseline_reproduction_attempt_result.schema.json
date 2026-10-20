@@ -2,10 +2,10 @@
   "$defs": {
     "BuiltEnvironment": {
       "additionalProperties": false,
-      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 排除 /.venv/，并核验环境文件未被 Git 跟踪；\n忽略安装内容不意味着省略 manifest、锁文件、重建配方或诊断材料。",
+      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 可排除 /.venv/；不扫描或核验安装体。\n环境 manifest、锁文件、重建脚本和交接摘要保存在非 ignored 路径。",
       "properties": {
         "environment_id": {
-          "description": "runtime 绑定的独立 repo 环境身份；其版本由该 repo 的状态记录固定。",
+          "description": "已有环境记录的标识；不与其他报告副本进行一致性校验。",
           "minLength": 1,
           "title": "Environment Id",
           "type": "string"
@@ -34,7 +34,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "minItems": 1,
           "title": "Managers",
           "type": "array"
         },
@@ -54,7 +53,7 @@
         },
         "manifest_ref": {
           "$ref": "#/$defs/DocumentRef",
-          "description": "实际环境清单的固定文件及哈希，记录目标环境位置、基础解释器/管理器、实际依赖和启动配置；不是上游依赖声明文件，不能因 .venv 被忽略而省略。"
+          "description": "已有环境记录的引用，目标存在且非空即可；不重新核验安装体、逐包扫描或比较 SHA。"
         },
         "rebuild_recipe_ref": {
           "anyOf": [
@@ -449,11 +448,10 @@
           "title": "Version"
         },
         "evidence": {
-          "description": "入口定位和版本观察的实际证据。",
+          "description": "已取得的入口证据；不要求为补证据重复检查环境。",
           "items": {
             "$ref": "#/$defs/EvidenceRef"
           },
-          "minItems": 1,
           "title": "Evidence",
           "type": "array"
         }
@@ -913,7 +911,8 @@
       "description": "One repo's before/after observations, selected from whole workspace states.\n\nEach selector refers to an existing nonempty saved state for this repo in\nthe bound workspace. It may retain an earlier checkpoint independently of\nthe enclosing input/output checkpoint. A new whole-workspace observation\ndoes not require a new repo selector or different Git contents.",
       "properties": {
         "repository": {
-          "$ref": "#/$defs/EnvRepositoryRef"
+          "$ref": "#/$defs/EnvRepositoryRef",
+          "description": "引用登记 repo：repo_id 须存在且非空；不逐字比较复制的来源、路径、paper_ids 等元数据。真实执行路径和读写权限由 stage 的登记目录决定。"
         },
         "input_state_ref": {
           "anyOf": [
@@ -1758,7 +1757,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "实际执行日志引用；提供时目标须存在且非空，不将声明的 SHA 与日志字节比较。日志可记录失败或未完成，不因可读就表示实验通过。"
     },
     "artifacts": {
       "items": {

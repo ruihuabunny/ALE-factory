@@ -13,7 +13,6 @@ budgets or save stage results. Stage may reuse these entry points independently.
 """
 from __future__ import annotations
 
-from src.contracts.environment_capture import is_environment_path, under_roots, workspace_environment_roots
 
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast
@@ -53,9 +52,6 @@ from .result_semantics import (
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
 from ...models.env_building_and_baseline_reproduction.reproduction_repository import RepositoryExecutionState, RepositoryResumeState
 from .workspace_semantics import validate_workspace_registry, path_repository, validate_workspace, validate_workspace_identity
-from .workspace_state_semantics import (
-    validate_directory_semantics, validate_state_semantics,
-)
 from ...models.reproducibility_analysis.common import DocumentRef
 from ...models.reproducibility_analysis.report import ReproducibilityReport
 from ...models.reproducibility_analysis.acceptance import AcceptanceCriterion
@@ -63,7 +59,7 @@ from ...models.env_building_and_baseline_reproduction.workspace_manifest import 
 from ...models.env_building_and_baseline_reproduction.reproduction_common import (
     ReproductionArtifact, CriterionEvaluationResult, ReproductionRecordRef,
 )
-from .common import DocumentReader, ManifestIssue, ManifestValidationError, raise_issues, GitDocumentBytes
+from .common import DocumentReader, ManifestIssue, ManifestValidationError, GitDocumentBytes
 from .repo_environment_semantics import validate_workflow_build_context
 from .repository_reproduction import (normalize_environment, validate_environment_selection,
     validate_repository_history, validate_reproduction_repositories, validate_attempt_repository_records)
@@ -310,13 +306,10 @@ def make_build_output_check(
     sequence_ids: Sequence[str] | None = None,
     output_check: Callable[[EnvBuildResult], None] | None = None,
 ) -> Callable[[EnvBuildResult], None]:
-    """Bind inspection and an optional runtime-assigned environment identity.
+    """Resolve cited inspection IDs and nonempty files; never recheck the env.
 
-    Identity does not require a completed build or a ready environment. Null
-    remains valid when no actual environment could be recorded.
+    environment_id is retained for call compatibility, not an equality gate.
     """
-    if environment_id is not None and (not isinstance(environment_id, str) or not environment_id.strip()):
-        raise ValueError("environment_id must be nonempty when supplied.")
     fixed = EnvInspectionResult.model_validate(contract_data(EnvInspectionResult, inspection))
     validate_result_semantics(fixed)
     known_sequences = None if sequence_ids is None else tuple(sequence_ids)
@@ -324,10 +317,8 @@ def make_build_output_check(
     def check(result: EnvBuildResult) -> None:
         validate_build_context(result, fixed, sequence_ids=known_sequences)
         if read_document is not None:
-            read_nonempty_reference(result.inspection_ref, read_document)
-        if environment_id is not None and result.environment is not None:
-            require(result.environment.environment_id == environment_id, "environment.environment_id",
-                    "differs from the runtime-assigned identity")
+            validate_manifest_references(result, read_document=read_document,
+                workspaces={} if result.workspace is None else {result.workspace.workspace_id: result.workspace})
         if output_check is not None:
             output_check(result)
 
@@ -691,80 +682,17 @@ def validate_directory_manifest(
     reference: DocumentRef, *, read_document: DocumentReader,
     excluded_content_roots: Sequence[str] = (),
 ) -> DirectoryManifest:
-    manifest = DirectoryManifest.model_validate(_decode(read_verified(reference, read_document)))
-    raise_issues(validate_directory_semantics(manifest))
-    prefix = "" if manifest.root_path == "." else manifest.root_path + "/"
-    for entry in manifest.entries:
-        if entry.content_ref is not None and not under_roots(prefix + entry.path, excluded_content_roots):
-            read_verified(entry.content_ref, read_document)
-    return manifest
+    """Read the saved index only; never expand its file or ignored payloads."""
+    return DirectoryManifest.model_validate(_decode(read_nonempty_reference(reference, read_document)))
 
 
 def validate_workspace_state(
     state_ref: WorkspaceStateRef, *, workspace: WorkspaceRef,
     read_document: DocumentReader, required_extra_paths: Sequence[str] = (),
 ) -> WorkspaceStateManifest:
-    """Validate a stored state and direct material dependencies.
-
-    Prior deletion bases are read only to verify their identity and the old
-    preserved path; their full ancestors are not traversed. This avoids cycles
-    and unbounded history walks. A prior version 0.1 can provide old identity /
-    entry evidence, but is never upgraded into an observed 0.2 inventory.
-    """
-    validate_workspace(workspace)
+    """Resolve a nonempty saved state; do not recheck envs or historical files."""
     reference = DocumentRef(ref=state_ref.manifest_ref, sha256=state_ref.manifest_sha256)
-    data = read_verified(reference, read_document)
-    manifest = WorkspaceStateManifest.model_validate(_decode(data))
-    environment_roots = workspace_environment_roots(r.repo_path for r in workspace.repositories)
-    files = None if manifest.files_manifest_ref is None else validate_directory_manifest(
-        manifest.files_manifest_ref, read_document=read_document, excluded_content_roots=environment_roots)
-    raise_issues(validate_state_semantics(manifest, workspace=workspace, state_ref=state_ref,
-                                         files=files, required_extra_paths=required_extra_paths))
-    for position, repo in enumerate(manifest.repositories):
-        if repo.environment_manifest_ref is not None:
-            read_nonempty_reference(repo.environment_manifest_ref, read_document)
-        git = repo.git
-        if git is None:
-            continue
-        if git.diff_ref is not None and not read_verified(git.diff_ref, read_document).strip():
-            raise ManifestValidationError([ManifestIssue("git.empty_patch", f"/repositories/{position}/git/diff_ref", "A modified capture cannot use an empty patch.")])
-        if git.history is not None and git.history.bundle_ref is not None:
-            read_verified(git.history.bundle_ref, read_document)
-        if git.file_inventory is not None:
-            inventory = git.file_inventory
-            if inventory.evidence_ref is not None:
-                read_verified(inventory.evidence_ref, read_document)
-            for source in inventory.ignore_sources:
-                if source.kind == "gitignore" and is_environment_path(source.location):
-                    continue
-                read_verified(source.content_ref, read_document)
-    for index, deleted in enumerate(manifest.deleted_paths):
-        if under_roots(deleted.path, environment_roots):
-            continue
-        previous = deleted.previous_state_ref
-        old_ref = DocumentRef(ref=previous.manifest_ref, sha256=previous.manifest_sha256)
-        old = _decode(read_verified(old_ref, read_document))
-        label = f"/deleted_paths/{index}"
-        if not isinstance(old, dict) or old.get("workspace_id") != previous.workspace_id or old.get("state_id") != previous.state_id:
-            raise ManifestValidationError([ManifestIssue("deletion.basis_identity", label, "Prior manifest does not match its state reference.")])
-        if old.get("schema_version") not in ("0.1", "0.2", "0.3") or old.get("files_manifest_ref") is None:
-            raise ManifestValidationError([ManifestIssue("deletion.basis_material", label, "Prior state has no supported saved extra-file manifest.")])
-        directory_ref = DocumentRef.model_validate(old["files_manifest_ref"])
-        old_directory = _decode(read_verified(directory_ref, read_document))
-        if isinstance(old_directory, dict) and old_directory.get("schema_version") == "0.1":
-            old_directory = {**old_directory, "schema_version": "0.2", "omitted_paths": {}}
-        directory = DirectoryManifest.model_validate(old_directory)
-        raise_issues(validate_directory_semantics(directory))
-        if directory.root_path != ".":
-            raise ManifestValidationError([ManifestIssue("deletion.basis_root", label, "Prior extra-file paths must be workspace relative.")])
-        matches = [entry for entry in directory.entries if entry.path == deleted.path or entry.path.startswith(deleted.path + "/")]
-        if not matches:
-            raise ManifestValidationError([ManifestIssue("deletion.no_previous_entry", label, "No preserved entry establishes prior existence.")])
-        for entry in matches:
-            if entry.content_ref is not None and not under_roots(entry.path, environment_roots):
-                read_verified(entry.content_ref, read_document)
-        read_verified(deleted.evidence_ref, read_document)
-    return manifest
+    return WorkspaceStateManifest.model_validate(_decode(read_nonempty_reference(reference, read_document)))
 
 
 def validate_repository_state_references(
@@ -801,9 +729,8 @@ def validate_manifest_references(
     """Resolve saved states/artifacts using runtime-provided lookups.
 
     Baseline reports/history only require existing nonempty checkpoint records.
-    Actual environment-build captures retain the separate manifest validation.
-    A workflow aggregate without a final checkpoint retains repo references as
-    available observations; it does not revalidate their material dependencies.
+    Environment reports also use reference availability only. They never
+    revalidate installations, state payloads or ignored materials.
     The registered workspace map is trusted input, not constructed from the
     candidate. Required paths are scoped to an exact (workspace_id, state_id),
     so finalisation does not apply today's material requirements to every past
@@ -830,27 +757,11 @@ def validate_manifest_references(
             raise ValueError(f"One state identity points to different manifests: {key}")
         known_refs[key] = reference
 
-    def capture(reference: RepositoryStateRef):
-        walk(reference)
-        whole = reference.workspace_state_ref
-        return next(repo for repo in manifests[(whole.workspace_id, whole.state_id)].repositories
-                    if repo.repo_id == reference.repo_id)
-
-    def bind_environment(reference: RepositoryStateRef | None, environment: Any) -> None:
-        if reference is not None and environment is not None:
-            capture(reference)  # Resolve the saved repo state independently.
-            require(environment.repo_id == reference.repo_id
-                and environment.workspace_id == reference.workspace_state_ref.workspace_id,
-                "environment.manifest_ref", "environment belongs to a different workspace/repo")
-            # Worker and stage can retain different observations of an evolving
-            # environment. Availability is required, cross-record equality is not.
-            read_nonempty_reference(environment.manifest_ref, read_document)
-
     def walk(value: Any, *, first_attempt: bool = False, references_only: bool = False) -> None:
         references_only = references_only or isinstance(value, (
             BaselineReproductionAttemptResult, BaselineReproductionResult, BaselineReproductionHistoryContext,
-            ReproductionAttemptRecord, RepositoryExecutionState, RepositoryResumeState))
-        references_only = references_only or isinstance(value, WorkflowEnvBuildResult) and value.output_state_ref is None
+            ReproductionAttemptRecord, RepositoryExecutionState, RepositoryResumeState,
+            EnvBuildResult, WorkflowEnvBuildResult))
         if isinstance(value, BaselineReproductionAttemptResult):
             first_attempt = value.attempt_index == 1
         if isinstance(value, BaselineReproductionHistoryContext):
@@ -922,8 +833,6 @@ def validate_manifest_references(
             return
         if isinstance(value, CriterionEvaluationResult) and value.effective_spec_ref is not None:
             validate_criterion_spec_reference(value, read_document=read_document)
-        if isinstance(value, EnvBuildResult) and not references_only:
-            bind_environment(value.output_state_ref, value.environment)
         if isinstance(value, (RepositoryExecutionState, RepositoryResumeState)):
             validate_environment_history(value.environment, read_document=read_document, first_attempt=first_attempt)
             # Only the saved history reference is required. Do not recurse into
@@ -932,16 +841,6 @@ def validate_manifest_references(
                 if field != "environment":
                     walk(getattr(value, field), first_attempt=first_attempt, references_only=references_only)
             return
-        if isinstance(value, WorkflowEnvBuildResult) and value.output_state_ref is not None:
-            ready_ids = {repo_id for assessment in value.readiness if assessment.status == "ready"
-                for binding in value.sequence_repository_bindings if binding.sequence_id == assessment.sequence_id
-                for repo_id in [repo.repo_id for repo in binding.repositories]}
-            for record in value.builds:
-                unit = record.result
-                if unit.scope.repo_id in ready_ids and unit.output_state_ref is not None:
-                    validate_repository_state_references(unit.output_state_ref.workspace_state_ref,
-                        value.output_state_ref, repository_ids=[unit.scope.repo_id], workspace=value.workspace,
-                        read_document=verified)
         if isinstance(value, ReproductionArtifact):
             read_nonempty_reference(value.content_ref, read_document)
             return

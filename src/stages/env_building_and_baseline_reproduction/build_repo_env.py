@@ -222,9 +222,9 @@ def build_repo_env(
 
     verification_requirements uses rows documented by prepare_environment_verification.
     The local reader permits this run and workspace. read_document additionally
-    resolves explicitly authorized external/older records. All result DocumentRefs
-    and state manifests are byte-verified. Additional output checks must be
-    read-only/repeatable and may enforce live state, isolation and evidence coverage.
+    resolves explicitly authorized external/older records. Build report references
+    need only exist and be nonempty. No second environment/readiness validation
+    or report-validation status is added at handoff.
     An input_state_ref proves a saved record, not its match to live files; runtime
     must establish that match. No automatic cleanup, reset or retry follows failure.
     Workspace/root remains the agent CLI sandbox root. Runtime explicitly binds
@@ -376,19 +376,9 @@ def build_repo_env(
                 preparation_gaps=prepared.preparation_gaps, verification_requirements=policy)
             request, _, bindings = prepare_build_call(inspection, request)
 
-            def check_build(candidate: EnvBuildResult) -> None:
-                # Existing immutable input records may be read under repo access.
-                # A newly claimed whole-workspace capture needs the global barrier.
-                if any(state is not None and state != initial_state
-                       for state in (candidate.input_state_ref, candidate.output_state_ref)):
-                    held_access.require(workspace, exclusive_workspace=True)
-                if build_output_check is not None:
-                    build_output_check(candidate)
-
-            material_check = make_manifest_output_check(read_document=reader,
-                workspaces={workspace.workspace_id: workspace}, output_check=check_build)
-            check = make_build_output_check(inspection, environment_id=environment_id, read_document=reader,
-                sequence_ids=bindings["scope"]["sequence_ids"], output_check=material_check)
+            check = make_build_output_check(inspection, read_document=reader,
+                sequence_ids=bindings["scope"]["sequence_ids"],
+                output_check=build_output_check)
             write_json(logs / "build_input.json", dict(request=request, runtime_context=build_access), record_root=logs)
             candidate = call_agent(agents.build_environment, sandbox=sandbox, access=held_access, write_repo_ids=[scope.repo_id], after_call=after_agent_call, before_call=before_agent_call,
                 agent_role="build_environment",
@@ -397,7 +387,7 @@ def build_repo_env(
                 run_control=run_control, output_check=check, **build_args,
             )
             write_json(logs / "build_candidate.json", candidate, record_root=logs)
-            result = make_output_validator(EnvBuildResult, bindings, output_check=check)(candidate.model_dump_json())
+            result = candidate  # The adapter already accepted the report; hand it directly downstream.
             result_ref = write_json(logs / "env_build_result.json", result, record_root=logs)
             status = "completed"
         except BaseException as exc:

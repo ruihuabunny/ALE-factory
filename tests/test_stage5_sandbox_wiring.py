@@ -269,7 +269,7 @@ class WiringTests(unittest.TestCase):
         with self.assertRaises(files.WorkspaceSafetyError):
             files.audit_workspace(repo, guest_symlink_roots=(".venv",))
 
-    def test_git_capture_retains_binary_diff_bundle_and_ignored_files(self):
+    def test_git_capture_retains_binary_diff_and_fixed_ref_without_ignored_files(self):
         for row in self.f.repos:
             repo = self.f.workspace / row["repo_path"]
             def git(*args):
@@ -281,6 +281,7 @@ class WiringTests(unittest.TestCase):
             (repo / ".gitignore").write_text(".venv/\nignored.txt\n")
             git("add", ".")
             git("commit", "-qm", "fixture")
+            git("update-ref", "refs/ale/checkpoints/fixture/1", "HEAD")
             (repo / "file.bin").write_bytes(b"\x00changed")
             (repo / "ignored.txt").write_text("retained")
             (repo / ".venv/bin").mkdir(parents=True)
@@ -294,8 +295,10 @@ class WiringTests(unittest.TestCase):
         manifest = json.loads(Path(reference.manifest_ref).read_text())
         for row in manifest["repositories"]:
             self.assertEqual(row["git"]["tracked_changes"], "modified")
-            self.assertIsNotNone(row["git"]["history"]["bundle_ref"])
-            self.assertIn("ignored.txt", row["git"]["file_inventory"]["ignored_paths"])
+            self.assertEqual(row["git"]["history"]["kind"], "repository")
+            self.assertIsNone(row["git"]["history"]["bundle_ref"])
+            self.assertNotIn("ignored_paths", row["git"]["file_inventory"])
+            self.assertNotIn("ignore_sources", row["git"]["file_inventory"])
         self.assertTrue(all(s.quiescent for s in self.sessions))
         self.assertEqual(len(self.sessions), 1)
         self.assertFalse(self.sessions[0].stopped)
