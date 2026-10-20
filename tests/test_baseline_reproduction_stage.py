@@ -1,6 +1,6 @@
 """Offline entry integration: real contracts, locks, registry and finalisation.
 
-Model calls and Git/venv observations are fixtures, never live remote changes.
+Model calls and Git observations are fixtures, never live remote changes.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_at
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import ReproductionResumeContext
 from src.contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
-from src.contracts.models.env_building_and_baseline_reproduction.env_build import WorkflowEnvBuildResult
+from src.contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
 from src.runtime.codex_runner import CodexRunError
@@ -93,7 +93,7 @@ class StageLoopTests(unittest.TestCase):
         self.captured = []
         self.raw = []
         self.enterContext(patch.object(stage.workspace_state, "capture_workspace_state", side_effect=self.capture))
-        self.enterContext(patch.object(self.stage_run, "observe_environment", side_effect=lambda repo, env, access=None: env))
+        self.enterContext(patch.object(stage.WorkflowSandbox, "probe", side_effect=AssertionError("stage must not probe environments")))
         self.enterContext(patch.object(stage.agents, "route_baseline_reproduction", side_effect=self.route))
         self.enterContext(patch.object(stage.agents, "reproduce_sequence", side_effect=self.worker))
 
@@ -318,9 +318,7 @@ class StageLoopTests(unittest.TestCase):
             self.stage_run.loop()
         self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
                          [record.diagnostics for record in self.stage_run.records])
-        for call in self.stage_run.observe_environment.call_args_list:
-            repository, environment, _ = call.args
-            self.assertEqual(environment, live[repository.repo_id])
+        self.assertEqual(self.stage_run.boundary_environments, live)
         for record, raw in zip(self.stage_run.records, self.raw):
             saved = BaselineReproductionAttemptResult.model_validate_json(self.stage_run.read(record.result_ref))
             original = BaselineReproductionAttemptResult.model_validate_json(raw)
@@ -346,9 +344,7 @@ class StageLoopTests(unittest.TestCase):
             self.stage_run.loop()
         self.assertEqual([record.contract_status for record in self.stage_run.records], ["valid", "valid"],
                          [record.diagnostics for record in self.stage_run.records])
-        for call in self.stage_run.observe_environment.call_args_list:
-            repository, environment, _ = call.args
-            self.assertEqual(environment, live[repository.repo_id])
+        self.assertEqual(self.stage_run.boundary_environments, live)
         self.stage_run.finish()
         self.final_result()
 
@@ -837,9 +833,13 @@ class PublicEntryTests(unittest.TestCase):
             for name in ("input_state_ref", "output_state_ref"):
                 row["result"][name]["workspace_state_ref"] = deepcopy(value["input_state_ref"])
             row["build_ref"] = write_json(child / "env_build_result.json", row["result"], record_root=logs).model_dump(mode="json")
+            with workspace_exclusive(kw["session"]) as access:
+                kw["after_agent_call"](stage.AgentCallOutcome(role="build_environment", run_dir=child / "build_agent",
+                    access=access, write_repo_ids=(row["result"]["scope"]["repo_id"],),
+                    result=EnvBuildResult.model_validate(row["result"]), error=None))
         with workspace_exclusive(kw["session"]) as access:
             after = kw["capture_output_state"](kw["workspace"], access)
-        value["output_state_ref"] = after.model_dump(mode="json")
+        value["output_state_ref"] = None if after is None else after.model_dump(mode="json")
         build = WorkflowEnvBuildResult.model_validate(value)
         build_ref = write_json(logs / "build.json", build, record_root=logs)
         record = write_json(logs / "run.json", dict(fixture=True), record_root=logs)
@@ -865,7 +865,6 @@ class PublicEntryTests(unittest.TestCase):
     def test_serial_preparation_handoff_and_no_attempt_final_result(self):
         with patch.object(stage, "create_workspaces", side_effect=self.create), \
                 patch.object(stage, "build_workflow_env", side_effect=self.environments), \
-                patch.object(stage._BaselineRun, "observe_environment", side_effect=lambda repo, env, access=None: env), \
                 patch.object(stage.workspace_state, "capture_workspace_state", side_effect=lambda workspace, access, **kw:
                     WorkspaceStateRef.model_validate(self.f.state(kw["state_id"]))), \
                 patch.object(stage.agents, "route_baseline_reproduction", side_effect=self.stop):
@@ -887,6 +886,37 @@ class PublicEntryTests(unittest.TestCase):
         self.assertIsNone(run.registry_ref)
         self.assertTrue(Path(run.record_ref.ref).is_file())
         self.assertIn("Creation fixture failed", Path(run.record_ref.ref).read_text())
+
+    def test_missing_build_manifest_reaches_router_without_an_extra_capture(self):
+        for row in self.f.build["readiness"]:
+            row["status"] = "not_ready"
+        for build in self.f.build["builds"]:
+            for row in build["result"]["readiness"]:
+                row["status"] = "not_ready"
+        captures = []
+        routed = []
+
+        def capture(workspace, access, **kw):
+            captures.append(kw["state_id"])
+            if len(captures) > 1:
+                raise OSError("build endpoint manifest unavailable")
+            return WorkspaceStateRef.model_validate(self.f.state(kw["state_id"]))
+
+        def route(**kw):
+            routed.append(kw["history_context"].resume)
+            self.assertTrue(kw["runtime_context"]["capture_recovery_feedback"]["git_state_confirmed"])
+            return self.stop(**kw)
+
+        with patch.object(stage, "create_workspaces", side_effect=self.create), \
+                patch.object(stage, "build_workflow_env", side_effect=self.environments), \
+                patch.object(stage.workspace_state, "capture_workspace_state", side_effect=capture), \
+                patch.object(stage.agents, "route_baseline_reproduction", side_effect=route):
+            result = self.call()
+        self.assertEqual(len(captures), 1 + len(self.requests))
+        self.assertEqual(len(routed), 1, result.stop_reason)
+        self.assertIsNone(routed[0].state_ref)
+        self.assertTrue(all(row.environment is not None for row in routed[0].repository_resumes))
+        self.assertTrue(all(row.pending_checks for row in routed[0].repository_resumes))
 
     def test_workflow_owner_closes_sandbox_once_when_preparation_raises(self):
         from src.config.sandbox_options import BaselineSandboxOptions

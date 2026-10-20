@@ -61,15 +61,13 @@ from src.contracts.models.env_building_and_baseline_reproduction.router import B
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
-    DocumentReader, WorkerAction, json_value, snapshot_payload, strict_json_loads,
+    DocumentReader, WorkerAction, json_value, snapshot_payload, strict_json_loads, match_bindings, unique_ids,
 )
-from src.contracts.validation.env_building_and_baseline_reproduction.repo_environment_semantics import validate_repository_environment
 from src.contracts.validation.env_building_and_baseline_reproduction.baseline_results import (
     make_baseline_attempt_validator, make_baseline_routing_validator,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     prepare_routing_call, prepare_worker_call, read_verified,
-    validate_repository_state_references, validate_workspace_state,
 )
 from src.integrations.github import GitHubClient
 from src.integrations.papers import PaperClient
@@ -397,13 +395,15 @@ class _BaselineRun:
         assert self.workspace is not None
         previous = self.last_capture
         errors: list[dict[str, str]] = []
-        observed_environments = (dict(environments) if environments is not None else
+        declared_environments = (dict(environments) if environments is not None else
             {repo.repo_id: self.boundary_environments.get(repo.repo_id) for repo in self.context.repositories})
-        proposed: dict[str, BuiltEnvironment | None] = {}
-        if isinstance(outcome.result, EnvBuildResult):
-            proposed[outcome.result.scope.repo_id] = outcome.result.environment
-        # Attempt rows cite history; only environment-build results can propose
-        # a live environment for the stage's independent observation.
+        # Keep the validated build declaration. Attempts cite environment history;
+        # stage does not rediscover installations after either kind of call.
+        if environments is None and isinstance(outcome.result, EnvBuildResult):
+            environment = outcome.result.environment
+            declared_environments[outcome.result.scope.repo_id] = (
+                None if environment is None else environment.model_copy(deep=True))
+        self.boundary_environments = declared_environments
 
         def checkpoint() -> Mapping[str, Any] | None:
             if isinstance(outcome.error, SandboxCleanupError):
@@ -432,18 +432,7 @@ class _BaselineRun:
 
         def capture_state() -> WorkspaceStateRef:
             assert outcome.access is not None
-            if environments is None:
-                for repo in self.context.repositories:
-                    if repo.repo_id not in outcome.write_repo_ids:
-                        continue
-                    try:
-                        observed_environments[repo.repo_id] = self.observe_environment(
-                            repo, proposed.get(repo.repo_id, observed_environments[repo.repo_id]), outcome.access)
-                    except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                        observed_environments[repo.repo_id] = None
-                        errors.append(dict(step="environment", error_type=type(exc).__name__, error=str(exc) or type(exc).__name__))
-            self.boundary_environments = observed_environments
-            return self.capture(outcome.access, observed_environments, previous, register=False)
+            return self.capture(outcome.access, declared_environments, previous, register=False)
 
         capture = collect_git_state(GitCaptureRequest(
             capture_id=str(outcome.run_dir.relative_to(self.directory)),
@@ -453,11 +442,10 @@ class _BaselineRun:
             checkpoint=checkpoint, capture_state=capture_state, register=self.register_capture,
             read_document=self.read, diagnostics=errors)
         state = capture.result.state_ref
-        # A successful checkpoint confirms Git even if manifest collection is
-        # still missing during bounded recovery. Other failures remain blocking.
+        # A confirmed Git endpoint permits bounded recovery when saving its
+        # manifest fails, including the first build/attempt. Other failures block.
         recoverable_capture = (capture.failed_step == "capture" and capture.result.git_checkpoint_ref is not None
-            and not isinstance(capture.error, SandboxCleanupError)
-            and self.resume is not None and self.resume.state_ref is None)
+            and not isinstance(capture.error, SandboxCleanupError))
         self.agent_captures[outcome.run_dir] = state
         self.last_boundary_state = state
         reference = write_json(outcome.run_dir / "state_capture.json", dict(
@@ -640,43 +628,6 @@ class _BaselineRun:
             error_ref=error_ref, finished_at=_now()))
         return _Call(result, error, raw, record, error_ref, status)
 
-    def observe_environment(self, repository: Any, environment: BuiltEnvironment | None,
-                            access: WorkspaceAccess | None = None) -> BuiltEnvironment | None:
-        """Check ownership, immutable manifests and actual Python prefix.
-
-        This probe does not promote readiness or prove package completeness. The
-        scientific/build checks remain responsible for that stronger judgment.
-        """
-        if environment is None:
-            return None
-        assert self.workspace is not None
-        validate_repository_environment(self.workspace, repository, environment)
-        read_verified(environment.manifest_ref, self.read)
-        if environment.rebuild_recipe_ref is not None:
-            read_verified(environment.rebuild_recipe_ref, self.read)
-        if "venv" in {manager.casefold() for manager in environment.managers}:
-            prefix = Path(self.workspace.workspace_ref) / repository.repo_path / ".venv"
-            if prefix.is_symlink() or not prefix.is_dir():
-                raise ValueError(f"{repository.repo_id}: recorded repo venv is unavailable or linked.")
-            remaining = self.deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError("No time remains to observe the repository environment.")
-            if self.sandbox is not None:
-                if access is None:
-                    raise ValueError("Environment observation requires live stage access.")
-                self.event("environment-probe", self.sandbox.probe(access,
-                    repo_id=repository.repo_id, timeout_s=min(30.0, remaining)))
-            else:
-                probe = subprocess.run([str(prefix / "bin" / "python"), "-I", "-B", "-c", "import sys; print(sys.prefix)"],
-                    cwd=prefix.parent, capture_output=True, text=True, check=True, timeout=min(30.0, remaining))
-                if Path(probe.stdout.strip()).resolve() != prefix.resolve():
-                    raise ValueError(f"{repository.repo_id}: Python prefix differs from its own repo venv.")
-                self.event("environment-probe", dict(repo_id=repository.repo_id, prefix=str(prefix),
-                    returncode=probe.returncode, stdout=probe.stdout, manifest_ref=environment.manifest_ref,
-                    note="Ownership/prefix observation only; no package-completeness or scientific verdict."))
-        self.archive(environment)
-        return environment.model_copy(deep=True)
-
     def runtime_context(self, resume: ReproductionResumeContext, *, access: WorkspaceAccess | None = None,
                         write_repo_ids: Sequence[str] = ()) -> dict[str, Any]:
         assert self.build is not None
@@ -688,8 +639,8 @@ class _BaselineRun:
             extra["capture_recovery_feedback"] = deepcopy(self.capture_recovery_feedback)
         facts = dict(read_repo_ids=[repo.repo_id for repo in self.context.repositories] if access is None else sorted(access.read_repo_ids),
             write_repo_ids=list(write_repo_ids), whole_workspace_capture_allowed=False)
-        if "stage_workspace_access" in extra and extra["stage_workspace_access"] != facts:
-            raise ValueError("runtime_context cannot override actual stage workspace access.")
+        if "stage_workspace_access" in extra:
+            match_bindings(extra, dict(stage_workspace_access=facts), "runtime_context")
         extra["stage_workspace_access"] = facts
         extra["git_checkpoints"] = dict(input_commits={} if self.checkpoints is None else dict(self.checkpoints.heads),
             operation_results_ref=json_value(self.git_operation_results_ref),
@@ -992,17 +943,9 @@ class _BaselineRun:
                 except (ValueError, OSError) as exc:
                     problem("semantics", exc)
             for repo in self.context.repositories:
-                # Report/resume environments are history references. Probe only
-                # the stage-owned runtime descriptor, never historical paths.
-                env = self.boundary_environments.get(repo.repo_id)
-                try:
-                    environments[repo.repo_id] = self.observe_environment(repo, env, access)
-                    observed_gaps[repo.repo_id] = ([] if environments[repo.repo_id] is not None else
-                        ["Current repository environment is unavailable or was not observed."])
-                except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                    environments[repo.repo_id] = None
-                    observed_gaps[repo.repo_id] = [str(exc)]
-                    problem("workspace", exc)
+                environments[repo.repo_id] = self.boundary_environments.get(repo.repo_id)
+                observed_gaps[repo.repo_id] = ([] if environments[repo.repo_id] is not None else
+                    ["No environment declaration is available from the build."])
             if candidate is not None:
                 try:
                     self.archive(candidate)
@@ -1015,9 +958,9 @@ class _BaselineRun:
                     access=access if outcomes else None,
                     write_repo_ids=tuple(selected), result=call.result, error=call.error), environments=environments)
                 state = self.agent_captures[call_dir]
-                if state is None:
-                    raise ValueError("Worker boundary state capture failed; see agent/state_capture.json.")
-                capture_ok = True
+                capture_ok = state is not None
+                if not capture_ok:
+                    problem("workspace", OSError("Worker boundary state capture is unavailable; see agent/state_capture.json."))
             except (ValueError, OSError, TimeoutError, AgentBoundaryCaptureError) as exc:
                 problem("workspace", exc)
             if candidate is not None:
@@ -1029,13 +972,6 @@ class _BaselineRun:
                     candidate = BaselineReproductionAttemptResult.model_validate_json(read_verified(saved.candidate_result_ref, self.read))
                 except (ValueError, OSError) as exc:
                     problem("semantics", exc)
-            if readers and history.resume.state_ref is not None and state is not None:
-                try:
-                    validate_repository_state_references(history.resume.state_ref, state,
-                        repository_ids=readers, workspace=self.workspace, read_document=self.read)
-                except (ValueError, OSError) as exc:
-                    capture_ok = False
-                    problem("workspace", exc)
         self.save_materials()
         rows = []
         for repo in self.context.repositories:
@@ -1067,7 +1003,7 @@ class _BaselineRun:
                     history=history, env_build_result=build,
                     observed_repository_states=rows, read_document=self.read, workspaces={workspace.workspace_id: workspace})
                 candidate = validate(candidate.model_dump_json())
-                # Retain the stage's independent observations even when the
+                # Retain endpoint captures and build declarations even when the
                 # accepted report omits repos. Preserve additional reported gaps.
                 reported = {row.repository.repo_id: row for row in candidate.repository_states}
                 rows = [row.model_copy(update={"capture_gaps": list(dict.fromkeys([
@@ -1095,7 +1031,7 @@ class _BaselineRun:
         self.resume = ReproductionResumeContext(workspace=self.workspace, state_ref=state,
             source_state_refs=[] if state is None else [state], preparation_log_ref=None,
             effective_spec_sources=history.resume.effective_spec_sources,
-            pending_checks=[] if capture_ok else ["Workspace capture or read-only repo continuity must be reconciled."],
+            pending_checks=[] if capture_ok else ["Workspace capture is unavailable; reconcile it at a later writable boundary."],
             repository_resumes=[RepositoryResumeState(repository=row.repository, state_ref=row.output_state_ref,
                 environment=row.environment, source_state_refs=[] if row.output_state_ref is None else [row.output_state_ref],
                 preparation_log_ref=None, pending_checks=row.capture_gaps) for row in rows])
@@ -1182,14 +1118,6 @@ class _BaselineRun:
                     git_state_confirmed = True
                 finally:
                     self.checkpoints.timeout_s = timeout
-                for row in prior.repository_resumes:
-                    repo_id = row.repository.repo_id
-                    if any(result.request.repo_id == repo_id for result in results):
-                        try:
-                            environments[repo_id] = self.observe_environment(row.repository, environments[repo_id], access)
-                        except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                            environments[repo_id] = None
-                            pending.append(f"{repo_id}: environment observation after Git operation failed: {exc}")
                 self.boundary_environments.update(environments)
                 capture_run = collect_git_state(GitCaptureRequest(
                     capture_id=candidate.attempt_id + ":post-operations", phase="post_operations",
@@ -1327,8 +1255,7 @@ class _BaselineRun:
             fork_wait_timeout_s=min(self.options.fork_wait_timeout_s, remaining),
             clone_timeout_s=min(self.options.clone_timeout_s, remaining), session=self.session,
             lock_timeout_s=self.lock_timeout(), deadline=self.worker_deadline, run_control=self.control)
-        if self.creation.workspace != self.workspace:
-            raise ValueError("Creation changed the frozen workspace registration.")
+        match_bindings(dict(workspace=self.creation.workspace), dict(workspace=self.workspace), "creation")
         self.events.append(self.creation.record_ref)
         initial = None
         try:
@@ -1347,35 +1274,10 @@ class _BaselineRun:
             id_namespace=f"{identifier}:environment:{number}",
             verification_requirements=verification_requirements[item.repository.repo_id], runtime_context=self.extra)
             for number, item in enumerate(self.creation.created, 1)]
-        observed: dict[str, BuiltEnvironment | None] = {repo.repo_id: None for repo in self.context.repositories}
-        observation_errors: dict[str, list[str]] = {repo.repo_id: [] for repo in self.context.repositories}
-
-        def capture_environment(workspace: WorkspaceRef, access: WorkspaceAccess) -> WorkspaceStateRef:
-            if workspace != self.workspace:
-                raise ValueError("Environment capture changed the fixed workspace.")
-            for number, request in enumerate(repo_requests, 1):
-                path = environment_dir / f"repo-{number:04d}" / "env_build_result.json"
-                if not path.exists():
-                    continue
-                unit = EnvBuildResult.model_validate_json(read_verified(_reference(path), self.read))
-                if unit.scope.repo_id != request.created.repository.repo_id or unit.workspace != self.workspace:
-                    raise ValueError("Saved environment result differs from its dispatched repo.")
-                try:
-                    observed[unit.scope.repo_id] = self.observe_environment(request.created.repository, unit.environment, access)
-                    self.archive(unit)
-                except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                    observation_errors[unit.scope.repo_id].append(str(exc))
-                    self.error("environment-observation", exc)
-            # Writable environment builds already captured their endpoints.
-            # Inspection never replaces that state; a failed build capture
-            # must not be hidden by substituting an older observation.
-            if self.agent_captures:
-                if self.last_boundary_state is None:
-                    raise ValueError("The last environment agent boundary could not be captured.")
-                return self.last_boundary_state
-            if initial is None:
-                raise ValueError("No initial or agent-boundary state is available.")
-            return initial
+        def captured_environment_state(workspace: WorkspaceRef, access: WorkspaceAccess) -> WorkspaceStateRef | None:
+            # Consume the endpoint already recorded by the boundary hook. A
+            # missing endpoint stays null; never replace it with an older one.
+            return self.last_boundary_state if self.agent_captures else initial
 
         # One shared deadline covers Codex queue time and both environment calls.
         # The existing wrapper owns serial per-repo ordering and final capture.
@@ -1392,7 +1294,7 @@ class _BaselineRun:
                 sequence_repository_bindings=self.context.sequence_repository_bindings,
                 inspection_options=self.options.inspection, build_options=self.options.build,
                 read_document=self.read, run_control=child, workspace=self.workspace,
-                input_state_ref=initial, capture_output_state=capture_environment, session=self.session,
+                input_state_ref=initial, capture_output_state=captured_environment_state, session=self.session,
                 lock_timeout_s=self.lock_timeout(), sandbox=self.sandbox, after_agent_call=self.after_environment_call, before_agent_call=self.before_agent_call)
         finally:
             timer.cancel()
@@ -1411,19 +1313,19 @@ class _BaselineRun:
                 expected_registry_ref=self.head, read_document=self.read)
         state = self.build.output_state_ref
         if state is not None:
-            validate_workspace_state(state, workspace=self.workspace, read_document=self.read)
             self.states[(state.workspace_id, state.state_id)] = state
+        environments = {repo.repo_id: self.boundary_environments.get(repo.repo_id) for repo in self.context.repositories}
         preparation_ref = self.event("environment-handoff", dict(environment_ref=self.environment_run.env_build_ref,
-            state_ref=state, observed_environments=observed, observation_errors=observation_errors,
-            note="The workflow endpoint is the last per-agent checkpoint; readiness remains unchanged."))
+            state_ref=state, declared_environments=environments,
+            note="Retained build declarations and the last agent checkpoint; no environment probe or new capture."))
         old = {row.repository.repo_id: row for row in handoff.resume.repository_resumes}
         rows = []
         for repo in self.context.repositories:
             prior = old.get(repo.repo_id)
-            pending = [*([] if prior is None else prior.pending_checks), *observation_errors[repo.repo_id]]
-            environment = observed[repo.repo_id]
+            pending = [] if prior is None else list(prior.pending_checks)
+            environment = environments[repo.repo_id]
             if environment is None:
-                pending.append("Current repository environment is unavailable or was not observed.")
+                pending.append("No environment declaration is available from the build.")
             if state is None:
                 pending.append("Current workflow checkpoint is unavailable.")
             rows.append(RepositoryResumeState(repository=repo,
@@ -1433,9 +1335,9 @@ class _BaselineRun:
         self.resume = ReproductionResumeContext(workspace=self.workspace, state_ref=state,
             source_state_refs=handoff.resume.source_state_refs, preparation_log_ref=preparation_ref,
             effective_spec_sources=[], pending_checks=handoff.resume.pending_checks, repository_resumes=rows)
-        self.boundary_environments = dict(observed)
+        self.boundary_environments = environments
         self.status = "completed"
-        if state is None or not self.creation.created:
+        if not self.creation.created:
             self.status, self.stop_reason = "blocked", "Workspace preparation did not yield an observable executable workflow; finalise the retained gaps."
 
     def loop(self) -> None:
@@ -1522,25 +1424,23 @@ def run_baseline_reproduction(
     """
     options = resolve_baseline_runtime(options)
     requests = deepcopy(tuple(workspace_requests))
-    if not requests:
-        raise ValueError("workspace_requests must cover the complete repo catalog.")
+    request_ids = unique_ids([item.prepared.inspection_scope.repo_id for item in requests],
+        "workspace_requests.repo_id", nonempty=True)
     directory = Path(run_dir)
     if (not directory.is_absolute() or directory.anchor != "/" or ".." in directory.parts
             or directory == RUNS_ROOT or not directory.is_relative_to(RUNS_ROOT)):
         raise ValueError(f"run_dir must be a new absolute child of {RUNS_ROOT}.")
     catalog = {repo.repo_id for repo in prepared.reproduction_context.repositories}
-    if set(verification_requirements) != catalog:
-        raise ValueError("verification_requirements must cover every fixed repo_id.")
-    if len(requests) != len(catalog) or {item.prepared.inspection_scope.repo_id for item in requests} != catalog:
-        raise ValueError("workspace_requests must cover each fixed repo exactly once.")
+    match_bindings(dict(verification_requirements=set(verification_requirements), workspace_requests=set(request_ids)),
+        dict(verification_requirements=catalog, workspace_requests=catalog), "baseline_input")
     workspace_id = requests[0].workspace_id
     if (not isinstance(workspace_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", workspace_id)
             or workspace_id in {".", ".."}):
         raise ValueError("workspace_id must be a safe directory name.")
     for item in requests:
-        if (item.workspace_id != workspace_id or item.prepared.reproduction_context != prepared.reproduction_context
-                or item.prepared.fixed_parameters != prepared.fixed_parameters):
-            raise ValueError("Workspace request changes the prepared fixed workflow/input binding.")
+        match_bindings(dict(workspace_id=item.workspace_id, reproduction_context=item.prepared.reproduction_context,
+            fixed_parameters=item.prepared.fixed_parameters), dict(workspace_id=workspace_id,
+            reproduction_context=prepared.reproduction_context, fixed_parameters=prepared.fixed_parameters), "workspace_request")
     container = (PROJECT_ROOT.parent / "ALE-factory-workspaces" / "workspaces"
                  if workspaces_dir is None else Path(workspaces_dir))
     if not container.is_absolute() or ".." in container.parts:

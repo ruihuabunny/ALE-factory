@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import unittest
 from unittest.mock import patch
 import venv
@@ -96,7 +97,7 @@ class EnvironmentIdentityTests(unittest.TestCase):
         kw["output_check"](result)
         return result
 
-    def run_workflow(self, name, requests=None, after_agent_call=None):
+    def run_workflow(self, name, requests=None, after_agent_call=None, capture_output_state=None):
         return stage.build_workflow_env(self.requests if requests is None else requests,
             run_dir=self.f.root / name, inspection_input_id="workflow-inspection-" + name,
             build_input_id="workflow-input-" + name, build_id="workflow-build-" + name,
@@ -105,7 +106,7 @@ class EnvironmentIdentityTests(unittest.TestCase):
             inspection_options=stage.EnvironmentAgentOptions(timeout_s=10),
             build_options=stage.EnvironmentAgentOptions(timeout_s=10), read_document=self.read,
             input_state_ref=WorkspaceStateRef.model_validate(self.f.initial), project_root=self.project,
-            after_agent_call=after_agent_call)
+            after_agent_call=after_agent_call, capture_output_state=capture_output_state)
 
     def test_boundary_after_each_inspection_and_build_with_live_exclusive_access(self):
         calls = []
@@ -216,7 +217,7 @@ class EnvironmentIdentityTests(unittest.TestCase):
         request = self.requests[0]
         scope = request.prepared.inspection_scope.model_copy(update={"sequence_ids": ["missing"]})
         requests = [replace(request, prepared=replace(request.prepared, inspection_scope=scope))]
-        with self.assertRaisesRegex(ValueError, "unknown sequence reference"):
+        with self.assertRaisesRegex(ValueError, "sequence_ids.*unknown references"):
             self.run_workflow("unknown-sequence", requests)
         stage.agents.inspect_environment.assert_not_called()
         stage.agents.build_environment.assert_not_called()
@@ -250,7 +251,40 @@ class EnvironmentIdentityTests(unittest.TestCase):
         run = self.run_workflow("override", requests)
         self.assertFalse(self.seen)
         self.assertEqual(len(run.failures), 2)
-        self.assertTrue(all("fixed environment_id" in row["error"] for row in run.failures))
+        self.assertTrue(all("runtime_context.environment_id" in row["error"] for row in run.failures))
+
+    def test_build_result_does_not_trigger_a_second_environment_scan(self):
+        for repo in self.workspace.repositories:
+            shutil.rmtree(self.f.workspace / repo.repo_path / ".venv")
+        run = self.run_workflow("no-probe")
+        self.assertEqual([row.status for row in run.repository_runs], ["completed", "completed"])
+        self.assertEqual(len(run.env_build_result.builds), 2)
+        self.assertFalse(list(run.run_dir.rglob("live_environment_checks.json")))
+
+    def test_nullable_boundary_endpoint_retains_builds_without_falling_back(self):
+        calls = []
+
+        def missing_endpoint(workspace, access):
+            access.require(workspace, exclusive_workspace=True)
+            calls.append(workspace.workspace_id)
+            return None
+
+        run = self.run_workflow("missing-endpoint", capture_output_state=missing_endpoint)
+        self.assertEqual(calls, [self.workspace.workspace_id])
+        self.assertIsNotNone(run.env_build_result.input_state_ref)
+        self.assertIsNone(run.env_build_result.output_state_ref)
+        self.assertEqual(len(run.env_build_result.builds), 2)
+        self.assertFalse(run.failures)
+
+    def test_handoff_uses_reference_semantics_without_copy_equality(self):
+        run = self.run_workflow("handoff-reworded")
+        saved = run.env_build_result.model_copy(update={"summary": "A separately worded saved report."})
+        saved_ref = write_json(run.run_dir / "reworded.json", saved, record_root=run.run_dir)
+        handoff = connect_baseline_environment(self.prepared,
+            context_ref=DocumentRef.model_validate(self.f.fixed["context_ref"]),
+            env_build_result=run.env_build_result, env_build_ref=saved_ref, read_document=self.read)
+        self.assertEqual(handoff.env_build_result, run.env_build_result)
+        self.assertEqual(handoff.stage_input["env_build_ref"], saved_ref.model_dump(mode="json"))
 
     def test_no_environment_remains_valid_despite_allocated_id(self):
         inspection = model("env_inspection_result", self.f.inspection["inspections"][0]["result"])

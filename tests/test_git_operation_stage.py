@@ -114,8 +114,7 @@ class GitOperationStageTests(TestCase):
         for row in history.resume.repository_resumes:
             self.assertEqual(row.environment, history.resume.preparation_log_ref)
             self.assertTrue(self.run.read(row.environment).strip())
-        for call in self.run.observe_environment.call_args_list:
-            self.assertIsNone(call.args[1])
+        self.assertTrue(all(environment is None for environment in self.run.boundary_environments.values()))
         self.run.finish()
         self.case.final_result()
 
@@ -198,6 +197,28 @@ class GitOperationStageTests(TestCase):
 
     def test_post_operation_capture_failure_reaches_next_worker_without_stale_state(self):
         self.assert_capture_recovery(1)
+
+    def test_first_worker_manifest_failure_allows_recovery_after_confirmed_git(self):
+        capture = self.run.capture
+        failed = []
+
+        def missing_first_manifest(*args, **kwargs):
+            if not failed:
+                failed.append(True)
+                raise OSError("first worker manifest unavailable")
+            return capture(*args, **kwargs)
+
+        with patch.object(self.run, "capture", side_effect=missing_first_manifest):
+            self.run.loop()
+        self.assertEqual(len(self.run.records), 2)
+        self.assertIsNone(self.run.records[0].output_state_ref)
+        self.assertEqual(self.run.records[0].contract_status, "needs_revision")
+        self.assertIsNone(self.worker_calls[1]["history_context"].resume.state_ref)
+        feedback = self.worker_calls[1]["runtime_context"]["capture_recovery_feedback"]
+        self.assertTrue(feedback["git_state_confirmed"])
+        self.assertIn("first worker manifest unavailable", json.dumps(feedback))
+        self.assertIsNotNone(self.run.records[1].output_state_ref)
+        self.assertEqual(self.operations, [])
 
     def test_real_git_recovery_worker_capture_failure_still_admits_next_worker(self):
         initial = self.prepare_real_git()

@@ -10,7 +10,6 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
-import subprocess
 from typing import Any, Mapping
 
 from src.config.baseline_options import BaselineRunOptions
@@ -188,11 +187,9 @@ def _prepare_continuation(run: stage._BaselineRun, source: BaselineResumeSource)
             environment = (BuiltEnvironment.model_validate(stored_envs[repo.repo_id])
                 if stored_envs.get(repo.repo_id) else row.environment if row and isinstance(row.environment, BuiltEnvironment)
                 else initial_envs.get(repo.repo_id))
-            try:
-                environments[repo.repo_id] = run.observe_environment(repo, environment, access)
-            except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                environments[repo.repo_id] = None
-                pending.append(f"{repo.repo_id}: resume environment observation unavailable: {exc}")
+            environments[repo.repo_id] = None if environment is None else environment.model_copy(deep=True)
+            if environment is None:
+                pending.append(f"{repo.repo_id}: no retained environment declaration is available.")
         run.boundary_environments = environments
         state = run.capture(access, environments, prior.state_ref)
     run.last_boundary_state = state

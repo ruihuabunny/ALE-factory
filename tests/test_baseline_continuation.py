@@ -33,7 +33,6 @@ class ContinuationTests(unittest.TestCase):
             subprocess.run(["git", "-C", str(root), "-c", "user.name=Test", "-c", "user.email=test@local",
                             "commit", "-qm", "prior attempt"], check=True)
         self.fixture.session_context.__exit__(None, None, None)
-        self.fixture.enterContext(patch.object(stage._BaselineRun, "observe_environment", side_effect=lambda repo, env, access=None: env))
         temporary = TemporaryDirectory(prefix="continuation-test-", dir=stage.RUNS_ROOT)
         self.addCleanup(temporary.cleanup)
         self.output = Path(temporary.name)

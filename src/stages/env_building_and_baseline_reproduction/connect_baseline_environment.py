@@ -15,10 +15,11 @@ from src.contracts.models.env_building_and_baseline_reproduction.env_build impor
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_history_context import ReproductionResumeContext
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
-from src.contracts.validation.env_building_and_baseline_reproduction.common import snapshot_payload, strict_json_loads
+from src.contracts.validation.env_building_and_baseline_reproduction.common import snapshot_payload, strict_json_loads, match_bindings
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
-    DocumentReader, read_verified, validate_environment_catalog, validate_workflow_environment_documents,
+    DocumentReader, validate_environment_catalog, validate_workflow_environment_documents,
 )
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import read_nonempty_reference
 from .baseline_collection import PreparedBaselineReproductionInput
 from .connect_reproduction_history_context import initial_reproduction_resume
 
@@ -43,20 +44,19 @@ def connect_baseline_environment(
     env_build_result: EnvironmentResult, env_build_ref: DocumentRef,
     read_document: DocumentReader,
 ) -> BaselineEnvironmentHandoff:
-    """Bind actual saved bytes, preserving missing/blocked required repos."""
+    """Resolve saved references under the contract's availability semantics.
+
+    Inline context/build values remain subject to the shared catalog validators;
+    a referenced report need not repeat their descriptive text verbatim.
+    """
     context_reference = DocumentRef.model_validate(context_ref.model_dump(mode="json"))
     environment_reference = DocumentRef.model_validate(env_build_ref.model_dump(mode="json"))
     context = ReproductionContext.model_validate(prepared.reproduction_context.model_dump(mode="json"))
-    saved_context = ReproductionContext.model_validate(strict_json_loads(read_verified(context_reference, read_document)))
-    if saved_context != context:
-        raise ValueError("Saved reproduction context differs from the prepared fixed context.")
+    ReproductionContext.model_validate(strict_json_loads(read_nonempty_reference(context_reference, read_document)))
     result_type = WorkflowEnvBuildResult if isinstance(env_build_result, WorkflowEnvBuildResult) else EnvBuildResult
     build = result_type.model_validate(env_build_result.model_dump(mode="json"))
-    saved_build = result_type.model_validate(strict_json_loads(read_verified(environment_reference, read_document)))
-    if saved_build != build:
-        raise ValueError("Saved environment result differs from the supplied handoff.")
+    result_type.model_validate(strict_json_loads(read_nonempty_reference(environment_reference, read_document)))
     fixed = snapshot_payload(prepared.fixed_parameters, "fixed_parameters")
-    validate_environment_catalog(build, context, sequence_ids=fixed["sequence_ids"])
     if isinstance(build, WorkflowEnvBuildResult):
         validate_workflow_environment_documents(build, read_document=read_document)
     fixed.update(context_ref=context_reference.model_dump(mode="json"),
@@ -98,8 +98,8 @@ def make_reproduction_runtime_context(
         return str(path.resolve())
 
     anchor_snapshot = location(context.source)
-    if "snapshot_root" in access and access["snapshot_root"] != anchor_snapshot:
-        raise ValueError("runtime_context.snapshot_root differs from the anchor snapshot location.")
+    if "snapshot_root" in access:
+        match_bindings(access, dict(snapshot_root=anchor_snapshot), "runtime_context")
     access["snapshot_root"] = anchor_snapshot
     workspace = resume.workspace
     root = None
@@ -112,8 +112,8 @@ def make_reproduction_runtime_context(
                  workspace_id=None if workspace is None else workspace.workspace_id,
                  workspace_root=root, snapshot_root=location(repository))
             for repository in context.repositories]
-    if "repository_runtime" in access and access["repository_runtime"] != rows:
-        raise ValueError("runtime_context.repository_runtime differs from the repo handoff.")
+    if "repository_runtime" in access:
+        match_bindings(access, dict(repository_runtime=rows), "runtime_context")
     access["repository_runtime"] = rows
     return access
 
