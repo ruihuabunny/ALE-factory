@@ -7,7 +7,7 @@ restores files, or changes the frozen workspace/source registration.
 
 Git history uses self-contained bundles; patches describe the final worktree
 relative to HEAD, not the separate index state. Untracked/ignored files and
-shared material are captured separately. .venv bodies and rebuildable caches
+shared material are captured separately. Reserved environment bodies and rebuildable caches
 are omitted explicitly. Environment references are supplied by the stage after
 checking applicability; verifying their bytes alone does not verify a live venv.
 
@@ -42,6 +42,10 @@ from src.contracts.models.env_building_and_baseline_reproduction.workspace_manif
     WorkspacePathDeletion, WorkspaceStateManifest,
 )
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.environment_capture import (
+    ENVIRONMENT_DIRECTORY_ROOTS, ENVIRONMENT_GIT_EXCLUDES, is_environment_path,
+    under_roots, workspace_environment_roots,
+)
 from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
     DocumentReader, raise_issues, strict_json_loads,
@@ -368,20 +372,20 @@ def _capture_repository_state(
             return []
 
     # Positive top-level pathspecs prune the repo's environment before Git walks
-    # it. Exclusion-only pathspecs may filter output AFTER traversing .venv.
+    # them. Exclusion-only pathspecs may filter output AFTER traversing environments.
     # Keep literal pathspec handling, including filenames containing glob syntax.
     inventory_roots: list[str] = []
     try:
         with _directory(repo) as fd, os.scandir(fd) as scan:
             for entry in scan:
                 _remaining(deadline)
-                if entry.name not in {".git", ".venv"}:
+                if entry.name != ".git" and not is_environment_path(entry.name):
                     inventory_roots.append(entry.name)
         inventory_roots.sort(key=os.fsencode)
     except (OSError, _ObservationError) as exc:
         inventory_gaps.append(f"Inventory scope unavailable: {exc}")
         inventory_roots = []
-    untracked = listing(["ls-files", "--others", "--exclude-standard", "--exclude=.venv/",
+    untracked = listing(["ls-files", "--others", "--exclude-standard", *ENVIRONMENT_GIT_EXCLUDES,
                          "-z", "--", *inventory_roots], "untracked") if inventory_roots else []
     ignored = listing(["ls-files", "--others", "--ignored", "--exclude-standard",
                        "-z", "--", *inventory_roots], "ignored") if inventory_roots else []
@@ -427,7 +431,7 @@ def _capture_repository_state(
 
     # Git's own listings and check-ignore decide which nested rule files can apply.
     for name in sorted(set((tracked or []) + untracked + ignored)):
-        if name.split("/")[-1] != ".gitignore":
+        if is_environment_path(name) or name.split("/")[-1] != ".gitignore":
             continue
         parent = name.rpartition("/")[0]
         try:
@@ -514,7 +518,7 @@ def _capture_repository_state(
         gaps.extend(inventory_gaps)
     evidence = _put_json(dict(repo_id=repo_id, commands=records, probes=probes,
                              rule_probes=rule_probes, tracked_paths=tracked, submodule_paths=submodules,
-                             inventory_scope=dict(excluded_directory_roots=[".venv"],
+                             inventory_scope=dict(excluded_directory_roots=list(ENVIRONMENT_DIRECTORY_ROOTS),
                                  roots=inventory_roots, environment_body_observed=False),
                              excluded_git_environment_keys="GIT_* cleared; capture uses explicit offline command settings",
                              inventory_gaps=inventory_gaps), state_dir)
@@ -559,6 +563,7 @@ def _capture_extra_files(
     uncertain: set[str] = set()
     expected: set[str] = set()
     repo_paths = {r.repo_id: r.repo_path for r in workspace.repositories}
+    environment_roots = workspace_environment_roots(repo_paths.values())
     for row in repositories:
         prefix = repo_paths[row.repo_id]
         evidence = _repository_evidence(row, state_dir)
@@ -600,7 +605,7 @@ def _capture_extra_files(
                     omit(path, "Repository index unavailable or independent submodule content not captured.")
                     continue
                 needed_below = any(p == path or p.startswith(path + "/") for p in required)
-                if name == ".venv" or (name in _CACHES and not needed_below):
+                if under_roots(path, environment_roots) or name == ".venv" or (name in _CACHES and not needed_below):
                     omit(path, "Environment body/rebuildable cache excluded by fixed capture rules.")
                     continue
                 try:
@@ -707,7 +712,9 @@ def _collect_extra_deletions(
     previous = validate_workspace_state(previous_state_ref, workspace=workspace, read_document=read_document)
     if previous.files_manifest_ref is None:
         return [], ["Previous state has no extra-file manifest; deletion comparison unavailable."]
-    before = validate_directory_manifest(previous.files_manifest_ref, read_document=read_document)
+    environment_roots = workspace_environment_roots(r.repo_path for r in workspace.repositories)
+    before = validate_directory_manifest(previous.files_manifest_ref, read_document=read_document,
+        excluded_content_roots=environment_roots)
     tracked_deleted = {row.git.repo_path + "/" + p for row in repositories if row.git and row.git.file_inventory
                        for p in row.git.file_inventory.deleted_tracked_paths}
     current = {entry.path for entry in current_files.entries}
@@ -716,6 +723,8 @@ def _collect_extra_deletions(
     gaps: list[str] = []
     for entry in sorted(before.entries, key=lambda e: (len(e.path.split("/")), e.path)):
         path = entry.path
+        if under_roots(path, environment_roots):
+            continue  # Environment omission/removal is not a material deletion.
         if path in current or any(path == d.path or path.startswith(d.path + "/") for d in deleted):
             continue
         if any(path == p or path.startswith(p + "/") or p.startswith(path + "/") for p in skipped):
@@ -829,8 +838,11 @@ def capture_workspace_state(
     required = tuple(required_extra_paths)
     if len(set(required)) != len(required):
         raise ValueError("required_extra_paths must be unique.")
+    environment_roots = workspace_environment_roots(r.repo_path for r in workspace.repositories)
     for path in required:
         canonical_path(path, "required_extra_paths")
+        if under_roots(path, environment_roots):
+            raise ValueError("required_extra_paths cannot select environment bodies; save manifests/results outside the reserved roots.")
     if previous_state_ref is not None:
         previous_state_ref = WorkspaceStateRef.model_validate_json(previous_state_ref.model_dump_json())
         if previous_state_ref.workspace_id != workspace.workspace_id or previous_state_ref.state_id == state_id:

@@ -23,6 +23,7 @@ from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.env_building_and_baseline_reproduction.git_operations import (
     GitCommitRequest, GitMergeRequest, GitOperationRequest, GitOperationResult, GitResetRequest,
 )
+from src.contracts.environment_capture import ENVIRONMENT_GIT_EXCLUDES, is_environment_path
 from src.contracts.models.workspace import WorkspaceRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import DocumentReader, GitDocumentBytes
 from src.contracts.validation.env_building_and_baseline_reproduction.git_operations import resolve_git_state
@@ -85,7 +86,7 @@ class GitCheckpointStore:
 
     @staticmethod
     def managed(path: str) -> bool:
-        return not any(part in _EXCLUDED for part in Path(path).parts)
+        return not is_environment_path(path) and not any(part in _EXCLUDED for part in Path(path).parts)
 
     def locate(self, source: str) -> tuple[str, str] | None:
         path = Path(source)
@@ -136,7 +137,7 @@ class GitCheckpointStore:
                 if actual != expected:
                     raise ValueError(f"{repo_id}: expected checkpoint {expected}, observed HEAD {actual}.")
                 changes = run(repo_id, ["diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z", "HEAD", "--"])
-                extra = run(repo_id, ["ls-files", "--others", "--exclude-standard", "--exclude=.venv/", "-z"])
+                extra = run(repo_id, ["ls-files", "--others", "--exclude-standard", *ENVIRONMENT_GIT_EXCLUDES, "-z"])
                 paths = [p.decode("utf-8") for p in (changes + extra).split(b"\0") if p]
                 changed = [p for p in paths if self.managed(p)]
                 if changed:
@@ -211,7 +212,7 @@ class GitCheckpointStore:
                     # paths with -u (including deletions), then add only new,
                     # non-ignored paths. Keep both sets under managed().
                     for selection, mode in ((["--cached"], "-u"),
-                                            (["--others", "--exclude-standard", "--exclude=.venv/"], "-A")):
+                                            (["--others", "--exclude-standard", *ENVIRONMENT_GIT_EXCLUDES], "-A")):
                         paths = run(repo_id, ["ls-files", *selection, "-z"])
                         names = sorted({p for p in paths.split(b"\0") if p and self.managed(p.decode("utf-8"))})
                         if names:

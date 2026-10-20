@@ -23,6 +23,8 @@ Compatibility:
 """
 from __future__ import annotations
 
+from src.contracts.environment_capture import ENVIRONMENT_DIRECTORY_ROOTS, is_environment_path
+
 from collections.abc import Collection, Iterator
 from contextlib import ExitStack, contextmanager
 from hashlib import sha256
@@ -264,9 +266,11 @@ def reject_escaping_links(root: Path) -> None:
                 raise ValueError(f"Workspace source link escapes its repository: {path}")
             if path.is_file() and not path.is_symlink() and path.stat().st_nlink > 1:
                 raise ValueError(f"Workspace source file is hard-linked: {path}")
-        dirs[:] = [name for name in dirs if name not in {".git", ".venv"}]
-    if (root / ".venv").is_symlink():
-        raise ValueError("The repository .venv directory cannot be a symlink.")
+        dirs[:] = [name for name in dirs if name not in {".git", ".venv"}
+                   and not is_environment_path((parent / name).relative_to(root).as_posix())]
+    for name in ENVIRONMENT_DIRECTORY_ROOTS:
+        if (root / name).is_symlink():
+            raise ValueError(f"The repository environment directory cannot be a symlink: {name}")
 
 
 def _deadline(timeout_s: float) -> float:

@@ -40,6 +40,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.workspace_manif
     DirectoryEntry, DirectoryManifest,
 )
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.environment_capture import under_roots, workspace_environment_roots
 from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
     DocumentReader, nonempty_text, strict_json_loads,
@@ -162,6 +163,7 @@ class _Capture:
             raise TypeError("read_document must be an authorized byte reader.")
         self.workspace = WorkspaceRef.model_validate_json(workspace.model_dump_json())
         self.catalog = validate_workspace(self.workspace)
+        self.environment_roots = workspace_environment_roots(r.repo_path for r in self.workspace.repositories)
         self.access = access
         self.access.require(self.workspace)
         self.repository_ids = _sequence(repository_ids, "repository_ids")
@@ -274,6 +276,8 @@ def capture_file_artifact(
         artifact_id=artifact_id, repository_ids=repository_ids, description=description,
         read_document=read_document, captured_state_ref=captured_state_ref)
     capture.require_path(workspace_path)
+    if under_roots(workspace_path, capture.environment_roots):
+        raise ValueError("Capture an environment manifest, not an installed runtime/cache body.")
     source = capture.root / workspace_path
     before = _stat(source)
     if not stat.S_ISREG(before.st_mode):
@@ -326,6 +330,8 @@ def capture_directory_artifact(
         read_document=read_document, captured_state_ref=captured_state_ref)
     for path in selection:
         capture.require_path(prefix + path)
+        if under_roots(prefix + path, capture.environment_roots):
+            raise ValueError("Capture an environment manifest, not an installed runtime/cache body.")
     source_root = capture.root if root_path == "." else capture.root / root_path
     with _directory(source_root):
         pass  # A missing/inaccessible selection ROOT is a request failure.
@@ -351,6 +357,9 @@ def capture_directory_artifact(
             gaps.append(f"Unsupported source path {relative!r}; no content accessed.")
             return
         capture.require_path(prefix + relative)
+        if under_roots(prefix + relative, capture.environment_roots):
+            omit(relative, "Environment body excluded; use the per-repo environment manifest.")
+            return
         source = source_root / relative
         try:
             info = _stat(source)

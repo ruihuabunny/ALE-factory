@@ -13,6 +13,8 @@ budgets or save stage results. Stage may reuse these entry points independently.
 """
 from __future__ import annotations
 
+from src.contracts.environment_capture import is_environment_path, under_roots, workspace_environment_roots
+
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast
 from hashlib import sha256
@@ -696,11 +698,13 @@ def _decode(content: bytes) -> object:
 
 def validate_directory_manifest(
     reference: DocumentRef, *, read_document: DocumentReader,
+    excluded_content_roots: Sequence[str] = (),
 ) -> DirectoryManifest:
     manifest = DirectoryManifest.model_validate(_decode(read_verified(reference, read_document)))
     raise_issues(validate_directory_semantics(manifest))
+    prefix = "" if manifest.root_path == "." else manifest.root_path + "/"
     for entry in manifest.entries:
-        if entry.content_ref is not None:
+        if entry.content_ref is not None and not under_roots(prefix + entry.path, excluded_content_roots):
             read_verified(entry.content_ref, read_document)
     return manifest
 
@@ -720,8 +724,9 @@ def validate_workspace_state(
     reference = DocumentRef(ref=state_ref.manifest_ref, sha256=state_ref.manifest_sha256)
     data = read_verified(reference, read_document)
     manifest = WorkspaceStateManifest.model_validate(_decode(data))
+    environment_roots = workspace_environment_roots(r.repo_path for r in workspace.repositories)
     files = None if manifest.files_manifest_ref is None else validate_directory_manifest(
-        manifest.files_manifest_ref, read_document=read_document)
+        manifest.files_manifest_ref, read_document=read_document, excluded_content_roots=environment_roots)
     raise_issues(validate_state_semantics(manifest, workspace=workspace, state_ref=state_ref,
                                          files=files, required_extra_paths=required_extra_paths))
     for position, repo in enumerate(manifest.repositories):
@@ -739,8 +744,12 @@ def validate_workspace_state(
             if inventory.evidence_ref is not None:
                 read_verified(inventory.evidence_ref, read_document)
             for source in inventory.ignore_sources:
+                if source.kind == "gitignore" and is_environment_path(source.location):
+                    continue
                 read_verified(source.content_ref, read_document)
     for index, deleted in enumerate(manifest.deleted_paths):
+        if under_roots(deleted.path, environment_roots):
+            continue
         previous = deleted.previous_state_ref
         old_ref = DocumentRef(ref=previous.manifest_ref, sha256=previous.manifest_sha256)
         old = _decode(read_verified(old_ref, read_document))
@@ -761,7 +770,7 @@ def validate_workspace_state(
         if not matches:
             raise ManifestValidationError([ManifestIssue("deletion.no_previous_entry", label, "No preserved entry establishes prior existence.")])
         for entry in matches:
-            if entry.content_ref is not None:
+            if entry.content_ref is not None and not under_roots(entry.path, environment_roots):
                 read_verified(entry.content_ref, read_document)
         read_verified(deleted.evidence_ref, read_document)
     return manifest

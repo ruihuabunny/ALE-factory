@@ -371,6 +371,38 @@ def read_registry(registry_ref: DocumentRef, *, read_document: DocumentReader) -
     return deepcopy(_snapshot(registry_ref, read_document)[1])
 
 
+def continue_registry(
+    registry_dir: Path, *, source_ref: DocumentRef, constraints_ref: DocumentRef,
+    read_document: DocumentReader,
+) -> DocumentRef:
+    """Start an explicit continuation, retaining ended history and the old index.
+
+    Only metadata is copied. Historical references/acceptance decisions remain
+    unchanged; finalisation seals the old run, not this newly allocated one.
+    A pending dispatch is never silently dropped or replayed.
+    """
+    _, source, reader = _snapshot(source_ref, read_document)
+    read_attempt_history(source_ref, read_document=reader)
+    read_verified(constraints_ref, reader)
+    root = _root(registry_dir)
+    if root.exists():
+        raise FileExistsError(f"Continuation registry must be new: {root}")
+    registration = _registration(source, reader)
+    registration["constraints_ref"] = json_value(constraints_ref)
+    with record_lock(root, create=True) as fd:
+        _directories(fd)
+        registration_ref = _write_once(root, root / "registration.json", registration)
+        snapshot = deepcopy(source)
+        for field, folder in (("starts", "records"), ("attempt_record_refs", "records")):
+            snapshot[field] = [json_value(_put(root, folder, _document(ref, reader))) for ref in source[field]]
+        snapshot.update(registration_ref=json_value(registration_ref), revision=0,
+            previous_ref=None, final_result=None,
+            history_index_ref=json_value(_put(root, "history", _document(source["history_index_ref"], reader))))
+        _write_once(root, root / "continuation.json", dict(source_registry_ref=source_ref,
+            previous_final_result=source["final_result"]))
+        return _write_once(root, root / "revisions" / "00000000.json", snapshot)
+
+
 def read_attempt_history(
     registry_ref: DocumentRef, *, read_document: DocumentReader, allow_pending: bool = False,
 ) -> tuple[DocumentRef, list[ReproductionAttemptRecord]]:
@@ -647,5 +679,5 @@ __all__ = [
     "RegistryConflictError", "RegistryPendingAttemptError", "RegistryIntegrityError",
     "initialize_registry", "load_registry", "read_registry", "read_attempt_history",
     "register_workspace_state", "register_artifact", "register_attempt_start",
-    "register_attempt_end", "register_final_result",
+    "register_attempt_end", "register_final_result", "continue_registry",
 ]

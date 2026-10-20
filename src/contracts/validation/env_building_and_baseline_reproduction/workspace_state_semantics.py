@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
+from ...environment_capture import is_environment_path, under_roots, workspace_environment_roots
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef
 from ...models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryManifest, WorkspaceStateManifest
 from .common import ManifestIssue
@@ -98,7 +99,10 @@ def validate_state_semantics(
     saved = {e.path: e for e in files.entries} if files is not None else {}
     omissions = files.omitted_paths if files is not None else {}
     _unique(required_extra_paths, "/required_extra_paths", issues)
+    environment_roots = workspace_environment_roots(r.repo_path for r in workspace.repositories)
     for required in required_extra_paths:
+        if under_roots(required, environment_roots):
+            issues.append(ManifestIssue("state.environment_body", "/required_extra_paths", "Save required manifests/results outside reserved environment roots."))
         if required not in saved or saved[required].kind == "directory":
             issues.append(ManifestIssue("state.required_material", "/files_manifest_ref", f"Required material is not saved: {required}"))
 
@@ -178,12 +182,12 @@ def validate_state_semantics(
                         captured = saved.get(git.repo_path + "/" + source.location)
                         if captured is not None and (captured.kind != "file" or captured.content_ref is None or captured.content_ref.sha256 != source.content_ref.sha256):
                             issues.append(ManifestIssue("ignore.version", rule_label, "Rule bytes disagree with the separately captured file version."))
-                # The owning repo's .venv is outside Git material capture. Older
+                # Reserved environment roots are outside Git material capture. Older
                 # records may enumerate its body; those rows do not require a
                 # per-package snapshot or prevent reuse after a package install.
                 material_paths = {git.repo_path + "/" + p
                     for p in [*inventory.untracked_paths, *inventory.ignored_paths]
-                    if not _under(p, ".venv")}
+                    if not is_environment_path(p)}
                 current_extra.update(material_paths)
                 tracked_deleted.update({git.repo_path + "/" + p for p in inventory.deleted_tracked_paths})
                 for path in sorted(material_paths):
@@ -224,7 +228,7 @@ def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryMa
     Equality is not proof of a complete
     backup or of live process isolation. Git retained-ref names and capture log
     locations may differ without changing the represented repo content. This is
-    a diagnostic helper, not a continuity gate; .venv bodies and environment
+    a diagnostic helper, not a continuity gate; reserved environment bodies and environment
     manifest identities are outside its comparison scope.
     """
     row = next(repo for repo in manifest.repositories if repo.repo_id == repo_id)
@@ -237,17 +241,17 @@ def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryMa
                     history_preserved=git.history is not None,
                     inventory=None if inventory is None else dict(
                         status=inventory.status,
-                        untracked=sorted(p for p in inventory.untracked_paths if not _under(p, ".venv")),
-                        ignored=sorted(p for p in inventory.ignored_paths if not _under(p, ".venv")),
+                        untracked=sorted(p for p in inventory.untracked_paths if not is_environment_path(p)),
+                        ignored=sorted(p for p in inventory.ignored_paths if not is_environment_path(p)),
                         deleted=sorted(inventory.deleted_tracked_paths),
                         rules=[(rule.kind, rule.location, rule.content_ref.sha256) for rule in inventory.ignore_sources
-                               if not (rule.kind == "gitignore" and _under(rule.location, ".venv"))],
+                               if not (rule.kind == "gitignore" and is_environment_path(rule.location))],
                         gaps=bool(inventory.capture_gaps)))
     entries = {} if files is None else {entry.path: dict(kind=entry.kind, mode=entry.mode,
         content=None if entry.content_ref is None else entry.content_ref.sha256, target=entry.symlink_target)
         for entry in files.entries if _under(entry.path, repo_path)
-        and not _under(entry.path, repo_path + "/.venv")}
+        and not under_roots(entry.path, workspace_environment_roots((repo_path,)))}
     omitted = [] if files is None else sorted(path for path in files.omitted_paths
-        if (_under(path, repo_path) or _under(repo_path, path)) and not _under(path, repo_path + "/.venv"))
+        if (_under(path, repo_path) or _under(repo_path, path)) and not under_roots(path, workspace_environment_roots((repo_path,))))
     return dict(git=code,
                 entries=entries, omitted=omitted, files_captured=files is not None, gaps=bool(row.capture_gaps))

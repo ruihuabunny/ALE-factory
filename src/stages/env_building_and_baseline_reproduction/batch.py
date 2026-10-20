@@ -6,9 +6,10 @@ configuration still belongs to src.config.config_loader. A BaselineRunOptions
 allocation applies independently to every workflow, starting when its stage
 begins, not while it waits in the batch queue.
 
-One job owns one new workspace containing its complete repo catalog. Batch does
-not route attempts, reinterpret scientific verdicts, retry jobs or resume old
-workspaces. Execution completion and sequence assessments remain separate.
+Fresh jobs own a new workspace containing their complete repo catalog. Batch
+does not route attempts or reinterpret scientific verdicts. Explicit resume_from
+jobs continue an existing workspace through the dedicated continuation entry.
+Execution completion and sequence assessments remain separate.
 
 All records are below the supplied fresh run_dir inside PROJECT_ROOT/runs.
 snapshots/*.json are immutable progress indexes; batch.json is published once
@@ -64,6 +65,7 @@ class BaselineBatchJob:
     verification_requirements: Mapping[str, Sequence[Mapping[str, Any]]]
     read_document: DocumentReader
     runtime_context: Mapping[str, Any] = field(default_factory=dict)
+    resume_from: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -145,12 +147,18 @@ def _prepare_jobs(
         if isinstance(job.workspace_requests, (str, bytes)) or not isinstance(job.workspace_requests, Sequence):
             raise TypeError("workspace_requests must be a sequence.")
         prepared, requests = deepcopy((job.prepared, tuple(job.workspace_requests)))
-        if not requests or any(not isinstance(row, WorkspaceCreationRequest) for row in requests):
+        source = None
+        if job.resume_from is not None:
+            from .resume import load_resume_source
+            source = load_resume_source(job.resume_from, read_document=job.read_document)
+            if source.prepared != prepared or requests:
+                raise ValueError("Resume job must retain saved inputs and must not request new workspaces.")
+        if source is None and (not requests or any(not isinstance(row, WorkspaceCreationRequest) for row in requests)):
             raise TypeError("workspace_requests must contain WorkspaceCreationRequest values.")
         fixed = prepared.fixed_parameters
         input_id = _identifier(fixed.get("stage_input_id"), "stage_input_id")
         reproduction_id = _identifier(fixed.get("reproduction_id"), "reproduction_id")
-        workspace_id = _identifier(requests[0].workspace_id, "workspace_id")
+        workspace_id = _identifier(requests[0].workspace_id if source is None else source.workspace.workspace_id, "workspace_id")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", workspace_id):
             raise ValueError("workspace_id must be a safe directory name.")
         for value, seen, label in ((input_id, input_ids, "stage_input_id"),
@@ -163,7 +171,7 @@ def _prepare_jobs(
         catalog = {repo.repo_id for repo in context.repositories}
         if not catalog or len(catalog) != len(context.repositories):
             raise ValueError("Each workflow requires a nonempty, distinct repo catalog.")
-        if len(requests) != len(catalog) or {row.prepared.inspection_scope.repo_id for row in requests} != catalog:
+        if source is None and (len(requests) != len(catalog) or {row.prepared.inspection_scope.repo_id for row in requests} != catalog):
             raise ValueError("workspace_requests must cover each fixed repo exactly once.")
         for row in requests:
             if (row.workspace_id != workspace_id or row.prepared.reproduction_context != context
@@ -172,12 +180,12 @@ def _prepare_jobs(
             snapshots.update(repository_snapshot_roots(row.prepared).values())
         snapshots.update(repository_snapshot_roots(prepared).values())
         requirements = snapshot_payload(job.verification_requirements, "verification_requirements")
-        if set(requirements) != catalog or any(not isinstance(rows, list) or
-                any(not isinstance(row, dict) for row in rows) for rows in requirements.values()):
+        if source is None and (set(requirements) != catalog or any(not isinstance(rows, list) or
+                any(not isinstance(row, dict) for row in rows) for rows in requirements.values())):
             raise ValueError("verification_requirements must map every fixed repo_id to a sequence of mappings.")
         extra = snapshot_payload(job.runtime_context, "runtime_context")
-        workspace_root = workspaces_dir / workspace_id
-        if workspace_root.exists() or workspace_root.is_symlink():
+        workspace_root = workspaces_dir / workspace_id if source is None else Path(source.workspace.workspace_ref)
+        if source is None and (workspace_root.exists() or workspace_root.is_symlink()):
             raise FileExistsError(f"Workflow workspace must be new: {workspace_root}")
         require_separate(workspace_root, single.PROJECT_ROOT, "Workspace/factory")
         workspace_roots.append(workspace_root)
@@ -189,6 +197,7 @@ def _prepare_jobs(
             sequence_ids=list(fixed["sequence_ids"]), source_report_ref=context.source.report_ref.model_dump(mode="json"),
             job_dir=str(run_dir / "workflows" / _directory_name(input_id)),
             run_dir=str(run_dir / "workflows" / _directory_name(input_id) / "run"),
+            resume_from=None if source is None else str(source.directory),
             status="pending", execution_status=None, stop_reason=None,
             result_ref=None, stage_input_ref=None, registry_ref=None, materials_ref=None, record_ref=None,
             sequence_assessments=None, plan_completion=None, error=None,
@@ -217,18 +226,24 @@ def _run_one(
     try:
         control.raise_if_cancelled()
         with ExitStack() as clients:
-            github = github_factory()
-            clients.callback(github.close)
-            control.raise_if_cancelled()
-            papers = paper_client_factory()
-            clients.callback(papers.close)
-            control.raise_if_cancelled()
-            result = single.run_baseline_reproduction(job.prepared,
-                workspace_requests=job.workspace_requests, github=github,
-                run_dir=Path(row["run_dir"]), options=deepcopy(options),
-                verification_requirements=job.verification_requirements,
-                runtime_context=job.runtime_context, read_document=job.read_document,
-                workspaces_dir=workspaces_dir, paper_client=papers, run_control=control)
+            if job.resume_from is not None:
+                from .resume import resume_baseline_reproduction
+                result = resume_baseline_reproduction(job.resume_from, run_dir=Path(row["run_dir"]),
+                    options=deepcopy(options), runtime_context=job.runtime_context,
+                    read_document=job.read_document, run_control=control)
+            else:
+                github = github_factory()
+                clients.callback(github.close)
+                control.raise_if_cancelled()
+                papers = paper_client_factory()
+                clients.callback(papers.close)
+                control.raise_if_cancelled()
+                result = single.run_baseline_reproduction(job.prepared,
+                    workspace_requests=job.workspace_requests, github=github,
+                    run_dir=Path(row["run_dir"]), options=deepcopy(options),
+                    verification_requirements=job.verification_requirements,
+                    runtime_context=job.runtime_context, read_document=job.read_document,
+                    workspaces_dir=workspaces_dir, paper_client=papers, run_control=control)
             row.update(status=result.status, execution_status=result.status, stop_reason=result.stop_reason)
             for key in ("result_ref", "stage_input_ref", "registry_ref", "materials_ref", "record_ref"):
                 reference = getattr(result, key)

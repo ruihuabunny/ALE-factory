@@ -26,7 +26,7 @@
     },
     "GitFileInventory": {
       "additionalProperties": false,
-      "description": "runtime 在同一次状态采集中取得的当前 repo 文件分类清单。\n\n所有 paths 使用 repo 相对路径。采集范围默认排除 repo 根的 .venv 整个目录；\n不枚举环境包文件，不以清单相等推断环境未变化。其余范围逐文件记录，\n不用折叠目录冒充完整枚举；实际范围与命令保存在 evidence_ref。\nuntracked_paths 专指未被忽略的未跟踪文件；ignored_paths 为被忽略的\n未跟踪文件，两者互斥。扫描要显式考虑 .gitignore、info/exclude、全局\nexcludes 及所使用命令的额外规则，并保存实际生效规则版本。\ngit status 仅观察 tracked 变化，untracked/ignored 通过上述范围内的清单\n单独记录。区分 staged 与 unstaged；HEAD-relative 净差异仍需\ngit diff HEAD，不能把任一位置的 D 标记直接当作最终删除。必要时使用\n带 NUL 分隔的 git ls-files --others --exclude-standard -z 与\ngit ls-files --others --ignored --exclude-standard -z 收集两类路径；\n不解析人读输出，不因存在空格/换行而拆错路径，不把命令失败当空列表。\n\ndeleted_tracked_paths 是相对于记录的 HEAD、最终 tracked diff 中的删除\n端点，包含 staged/unstaged 删除，重命名按旧路径删除和新路径增加理解。\ngit rm --cached 后原文件可能仍以 untracked/ignored 存在，因此删除列表\n可与这两类路径重叠：Git patch 删除 tracked 版本，额外材料恢复现存版本。\n它不表示对应磁盘路径必定不存在，也不代替额外文件的 WorkspacePathDeletion。\n\ncomplete 指上述采集范围的分类与规则来源已完整采集，capture_gaps=[]；\n不含 .venv 是固定范围，不要求降为 partial，也不证明环境 ready 或依赖未变。\npartial/unknown 必须有缺口，unknown 的路径及规则列表为空。已取得的分类\n使用 evidence_ref 保留原始机器输出、命令/cwd/退出信息；扫描工具的执行\n记录不得反向嵌入当前 state hash。完整分类不等于所有内容已备份。",
+      "description": "runtime 在同一次状态采集中取得的当前 repo 文件分类清单。\n\n所有 paths 使用 repo 相对路径。采集范围排除 repo 根的 .venv 和 build.env-runtime 整个目录；\n不枚举环境包文件，不以清单相等推断环境未变化。其余范围逐文件记录，\n不用折叠目录冒充完整枚举；实际范围与命令保存在 evidence_ref。\nuntracked_paths 专指未被忽略的未跟踪文件；ignored_paths 为被忽略的\n未跟踪文件，两者互斥。扫描要显式考虑 .gitignore、info/exclude、全局\nexcludes 及所使用命令的额外规则，并保存实际生效规则版本。\ngit status 仅观察 tracked 变化，untracked/ignored 通过上述范围内的清单\n单独记录。区分 staged 与 unstaged；HEAD-relative 净差异仍需\ngit diff HEAD，不能把任一位置的 D 标记直接当作最终删除。必要时使用\n带 NUL 分隔的 git ls-files --others --exclude-standard -z 与\ngit ls-files --others --ignored --exclude-standard -z 收集两类路径；\n不解析人读输出，不因存在空格/换行而拆错路径，不把命令失败当空列表。\n\ndeleted_tracked_paths 是相对于记录的 HEAD、最终 tracked diff 中的删除\n端点，包含 staged/unstaged 删除，重命名按旧路径删除和新路径增加理解。\ngit rm --cached 后原文件可能仍以 untracked/ignored 存在，因此删除列表\n可与这两类路径重叠：Git patch 删除 tracked 版本，额外材料恢复现存版本。\n它不表示对应磁盘路径必定不存在，也不代替额外文件的 WorkspacePathDeletion。\n\ncomplete 指上述采集范围的分类与规则来源已完整采集，capture_gaps=[]；\n排除上述环境目录是固定范围，不要求降为 partial，也不证明环境 ready 或依赖未变。\npartial/unknown 必须有缺口，unknown 的路径及规则列表为空。已取得的分类\n使用 evidence_ref 保留原始机器输出、命令/cwd/退出信息；扫描工具的执行\n记录不得反向嵌入当前 state hash。完整分类不等于所有内容已备份。",
       "properties": {
         "status": {
           "enum": [
@@ -279,7 +279,7 @@
     },
     "RepositoryStateManifest": {
       "additionalProperties": false,
-      "description": "整体 workspace 状态中的一个登记 repo；即使准备失败也保留条目。\n\nrepo_id 在同一 WorkspaceStateManifest.repositories 中唯一，按外层\nworkspace_id 对应 WorkspaceRef 的完整目录解析来源版本和 repo_path。\ngit.repo_path 必须匹配该登记，history、patch、ignore 规则不能串 repo。\n环境 manifest 属于当前 repo 的 .venv/运行环境，不是共享安装环境。\n它是保存的环境记录，不是 .venv 文件树快照；允许后续加装/升级 package。\nworker 与 stage 的记录可不同，只要求各自引用存在且非空。环境是否可用\n由所需运行检查说明，Git capture 不证明包集合相等或科学验收通过。\n额外文件统一进入外层 files_manifest_ref，以完整 workspace 相对路径消歧。",
+      "description": "整体 workspace 状态中的一个登记 repo；即使准备失败也保留条目。\n\nrepo_id 在同一 WorkspaceStateManifest.repositories 中唯一，按外层\nworkspace_id 对应 WorkspaceRef 的完整目录解析来源版本和 repo_path。\ngit.repo_path 必须匹配该登记，history、patch、ignore 规则不能串 repo。\n环境 manifest 属于当前 repo 的 .venv/运行环境，不是共享安装环境。\n它是保存的环境记录，不是 .venv/build.env-runtime 文件树快照；允许后续加装/升级 package。\nworker 与 stage 的记录可不同，只要求各自引用存在且非空。环境是否可用\n由所需运行检查说明，Git capture 不证明包集合相等或科学验收通过。\n额外文件统一进入外层 files_manifest_ref，以完整 workspace 相对路径消歧。",
       "properties": {
         "repo_id": {
           "minLength": 1,

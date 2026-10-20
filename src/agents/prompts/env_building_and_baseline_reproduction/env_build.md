@@ -80,6 +80,7 @@ ALE-factory 从 `ALE-factory/ALE-factory` 启动；它与 `ALE-factory/ALE-facto
 - 安装、检查及后续脚本执行统一使用记录的实际入口，无需依赖 `source .../activate`。若子进程或脚本需要通过 PATH 查找环境中的命令，由 runtime 在本次子进程的独立 env 中设置目标 bin/PATH 和所需环境变量，并处理继承的 `PYTHONHOME`、`PYTHONPATH`、pip 配置等对导入或安装目标的干扰；保留必要且获准的配置。不得修改 factory 父进程的全局环境或 cwd 来切换任务，也不将某次 shell 激活视为后续工具调用已切换环境。
 - 同一 workspace 内不同 repo 使用各自绑定的环境；可以并行执行不同环境中的程序，但不得让多个构建/修复进程同时安装或改写同一环境。已有运行进程依赖某环境时，其修改协调由 runtime 负责，不能自行假设没有使用者。
 - 将实际环境位置写入 `BuiltEnvironment.environment_ref`，默认 venv 以 workspace 根相对路径记录为 `<repo_path>/.venv`；将目标环境的真实解释器或管理器启动参数写入 `runtimes[*].argv_prefix`，WSL/Linux 默认入口为 `<workspace绝对路径>/<repo_path>/.venv/bin/python`。`working_directory` 单独记录已检查的 workspace 根相对执行目录，repo 根为登记的 repo_path，子目录如 `repos/repo_a/examples`；它不等于 venv 目录，也不按工厂启动目录解析。在环境清单及重建配方中保存基础 Python/管理器版本、创建方式、实际依赖及必要启动配置。venv 不视为可直接跨路径搬运的可移植产物；恢复到新位置后应按配方重建并重新核验入口。
+- 需要在 repo 内下载基础 Python、工具链安装体或保存 pip/uv 下载缓存时，使用 repo 根的 `build.env-runtime/` 专用目录（如 `python/`、`pip-cache/`、`uv-cache/`），并加入准确的 `/build.env-runtime/` Git ignore 规则。stage 与 `.venv/` 一样在周期性 checkpoint 审计、文件枚举和额外材料采集中跳过整个目录；不要求环境包集合跨轮相等。环境 manifest、锁文件、重建配方、脚本、checker、实验数据和结果必须保存在这两个目录之外。已有专用运行时可继续复用，不为满足采集规则重装；不要用 `build*`、`.py`、`.c`、`.h` 等宽泛规则排除源码或实验材料。
 - `.venv` 可按采集策略排除其可重建的安装内容，已观察但未保存部分仍说明范围与原因；不能因 `.gitignore` 命中而漏掉环境清单、锁文件、重建配方或必要诊断材料。环境隔离与入口身份纳入 `runtime`/`entrypoint` 的必要检查；无法确认时保留具体缺口，不能据此声明相应环境 ready。
 
 ## Git checkpoint 与本轮交接

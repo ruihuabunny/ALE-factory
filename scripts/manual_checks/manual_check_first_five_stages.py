@@ -65,7 +65,16 @@ entrypoint/smoke_test；只有 dependency 可按实际无依赖声明 not_applic
 所有记录放在总配置 manual_check.output_root/check-*（随附值 runs/integration），
 执行工作区默认在相邻 ALE-factory-workspaces/workspaces。不可覆盖的进度快照位于 progress/；
 integration_config.json 保存本次配置引用及合并后的参数；
-结束写 manual_check.json。每次 Stage 5 都分配新 workspace，不自动 resume。
+结束写 manual_check.json。默认 Stage 5 分配新 workspace，不自动 resume。
+--resume-check OLD/manual_check.json [--workflow-id ID] 显式续跑旧 Stage 5；
+--resume-run OLD/baseline/workflows/.../run 可直接指定单个 run。
+续跑复用原 workspace、repo 环境、固定输入与完整 attempt/Git 操作历史，
+不再运行 Stage 1--4、fork/clone 或 env build。新日志写入新 check 目录，
+attempt 从 N+1 编号；YAML attempt_limit 表示额外允许的轮数，时间/token/
+router/停滞额度重新分配。原 run 和 final result 保留；不自动重放旧 Git request。
+支持 --check-only/--list-workflows；不要求 GitHub token。原 workspace 必须还在，
+已有 pending dispatch 或 sandbox 清理未确认时先报错，不能跳过未结束的 attempt。
+一个旧 run 只可续接一次；后续继续时使用新产生的 manual_check.json/run。
 退出码：0=五阶段衔接检查完成；1=执行/契约/衔接错误；2=覆盖未完成；130=取消。
 0 不代表科学验收 pass；sequence reproduction/completion 及未关闭问题单列。
 """
@@ -563,6 +572,10 @@ def parser() -> argparse.ArgumentParser:
     reuse_check.add_argument("--first-three-check", type=path, help="Reuse the explicit discovery/license/triage refs in a saved check")
     reuse_check.add_argument("--rerun-check", type=path,
                             help="Reuse Stage 1--4 paths from a saved check; rerun Stage 5 in new workspaces")
+    reuse_check.add_argument("--resume-check", type=path,
+                            help="Continue selected Stage 5 workflows in their existing workspaces with a new allocation")
+    reuse_check.add_argument("--resume-run", type=path,
+                            help="Continue one explicit Stage 5 run directory (or its run.json)")
     for name in ("discovery-run", "license-batch", "triage-batch", "analysis-batch"):
         result.add_argument(f"--{name}", type=path)
     result.add_argument("--no-reuse", action="store_true", help="Ignore reuse entries from the total config; explicit CLI refs still apply")
@@ -606,7 +619,7 @@ def apply_integration_config(args: argparse.Namespace) -> None:
         args.baseline_bindings = options["baseline_bindings"]
         if args.source_repo_only is None:
             args.source_repo_only = options["source_repo_only"]
-    if not args.no_reuse and args.rerun_check is None:
+    if not args.no_reuse and args.rerun_check is None and args.resume_check is None and args.resume_run is None:
         for name, value in config["reuse"].items():
             if getattr(args, name) is None:
                 setattr(args, name, value)
@@ -655,6 +668,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             cli.error(f"--{name.replace('_', '-')} must be positive")
     try:
         apply_integration_config(args)
+        if args.resume_check is not None or args.resume_run is not None:
+            from scripts.manual_checks.manual_check_baseline_resume import resume_manual_check
+            return resume_manual_check(args)
         if args.list_workflows:
             # Listing is read-only and needs only the Stage 4 batch. Normal
             # execution still checks the complete upstream reuse chain below.

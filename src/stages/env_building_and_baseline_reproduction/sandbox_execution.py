@@ -23,6 +23,9 @@ from pydantic import BaseModel
 from src.config.sandbox_options import BaselineSandboxOptions
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.environment_capture import (
+    ENVIRONMENT_DIRECTORY_ROOTS, under_roots, workspace_environment_roots,
+)
 from src.contracts.models.workspace import WorkspaceRef
 from src.sandbox.builder import probe_python_environment
 from src.sandbox.resources import AccessMode, SandboxLimits, SandboxMount, SandboxNetwork, SandboxSpec, canonical_path
@@ -91,7 +94,7 @@ class WorkflowSandbox:
                 path = root / repo.repo_path
                 if path.is_dir():
                     canonical_path(path, "workflow repository")
-                    audit_workspace(path, guest_symlink_roots=(".venv",))
+                    audit_workspace(path, guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS)
                     mounts[path] = "rw"
             for path in self.snapshots.values():
                 if path.is_dir():
@@ -160,6 +163,7 @@ class WorkflowSandbox:
         seen: set[tuple[str, str]] = set()
         locations: list[dict[str, str]] = []
         total = 0
+        environment_roots = workspace_environment_roots(r.repo_path for r in self.workspace.repositories)
 
         def walk(value: Any, *, artifact: bool = False) -> None:
             nonlocal total
@@ -216,8 +220,22 @@ class WorkflowSandbox:
                         pass
                     else:
                         walk(document)
-                for item in value.values():
-                    walk(item)
+                # Older workspace states may contain thousands of runtime-file
+                # refs. Do not materialize their bodies back into the next call.
+                directory_root = value.get("root_path")
+                if isinstance(directory_root, str) and isinstance(value.get("entries"), list):
+                    prefix = "" if directory_root == "." else directory_root + "/"
+                    for entry in value["entries"]:
+                        if (isinstance(entry, Mapping) and isinstance(entry.get("path"), str)
+                                and under_roots(prefix + entry["path"], environment_roots)):
+                            continue
+                        walk(entry)
+                    for key, item in value.items():
+                        if key != "entries":
+                            walk(item)
+                else:
+                    for item in value.values():
+                        walk(item)
             elif isinstance(value, (list, tuple)):
                 for item in value:
                     walk(item)
@@ -419,7 +437,7 @@ class WorkflowSandbox:
                         template=self.options.template, output_directory=parent / "output",
                         state_dir=self.directory / "collectors" / parent.name,
                         writers=(), options=self.controller, execution=execution,
-                        guest_symlink_roots=(".venv",), writable=writable,
+                        guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS, writable=writable,
                         timeout_s=max(0.001, deadline - time.monotonic())))
                     current = repo
                 assert collector is not None

@@ -152,6 +152,7 @@ def _diagnostic(error: BaseException) -> dict[str, Any]:
 
 def baseline_document_reader(
     run_dir: Path, *, materials_ref: DocumentRef, read_document: DocumentReader,
+    _ancestors: frozenset[Path] = frozenset(),
 ) -> DocumentReader:
     """Resolve original workspace identities through verified saved copies.
 
@@ -160,7 +161,18 @@ def baseline_document_reader(
     Caller authorises this directory and external fixed input reader.
     """
     root = Path(run_dir)
+    if root in _ancestors:
+        raise ValueError("Cyclic baseline continuation lineage.")
     own = local_reader(root)
+    lineage = root / "continuation.json"
+    if lineage.is_file():
+        source = Path(strict_json_loads(own(_reference(lineage)))["source_run_dir"])
+        if not source.is_absolute() or not source.is_relative_to(RUNS_ROOT):
+            raise ValueError("Continuation source is outside stage records.")
+        metadata = strict_json_loads(local_reader(source)(_reference(source / "run.json")))
+        read_document = baseline_document_reader(source,
+            materials_ref=DocumentRef.model_validate(metadata["materials_ref"]), read_document=read_document,
+            _ancestors=_ancestors | {root})
     catalog = strict_json_loads(read_verified(materials_ref, own))
     if not isinstance(catalog, dict) or catalog.get("kind") != "baseline_material_copies":
         raise ValueError("Invalid baseline material-copy catalog.")
@@ -219,6 +231,8 @@ class _BaselineRun:
         self.constraints_ref: DocumentRef | None = None
         self.materials_ref: DocumentRef | None = None
         self.copies: dict[tuple[str, str], DocumentRef] = {}
+        self.inherited_git_bindings: dict[tuple[str, str], Any] = {}
+        self.attempt_offset = 0
         self.states: dict[tuple[str, str], WorkspaceStateRef] = {}
         self.events: list[DocumentRef] = []
         self.records: list[ReproductionAttemptRecord] = []
@@ -252,7 +266,8 @@ class _BaselineRun:
             copied = (self.sandbox.output_copies.get((reference.ref, reference.sha256))
                       or self.sandbox.input_copies.get((reference.ref, reference.sha256)))
         if copied is not None:
-            return read_verified(copied, local_reader(self.directory))
+            raw = read_verified(copied, local_reader(self.directory))
+            return GitDocumentBytes(raw) if (reference.ref, reference.sha256) in self.inherited_git_bindings else raw
         path = Path(reference.ref)
         roots = [self.directory]
         if self.workspace is not None:
@@ -329,7 +344,8 @@ class _BaselineRun:
                 self.copies.setdefault(key, stored)
         self.materials_ref = self.event("materials", dict(kind="baseline_material_copies",
             copies=[dict(source=DocumentRef(ref=ref, sha256=digest), stored=stored,
-                         git_version=None if self.checkpoints is None else self.checkpoints.binding((ref, digest)))
+                         git_version=(None if self.checkpoints is None else self.checkpoints.binding((ref, digest)))
+                             or self.inherited_git_bindings.get((ref, digest)))
                     for (ref, digest), stored in sorted(self.copies.items())]))
         return self.materials_ref
 
@@ -510,7 +526,8 @@ class _BaselineRun:
             resources.append(ReproductionBudgetCounter(metric="total_tokens", unit="tokens",
                 limit=self.options.max_total_tokens, consumed=tokens,
                 remaining=None if tokens is None else max(0, self.options.max_total_tokens - tokens)))
-        remaining = max(0, self.options.attempt_limit - len(self.records))
+        attempt_limit = self.attempt_offset + self.options.attempt_limit
+        remaining = max(0, attempt_limit - len(self.records))
         exhausted = (remaining == 0 or time.monotonic() >= self.worker_deadline
                      or any(row.remaining == 0 for row in resources))
         unconfirmed = any(row.remaining is None for row in resources)
@@ -548,7 +565,7 @@ class _BaselineRun:
             previous_request_key=self.last_request_key, ledger_ref=ledger,
             complete_attempt_ids=[record.attempt_id for record in self.records]))
         return (ReproductionBudgetSnapshot(constraints_ref=self.constraints_ref, ledger_ref=ledger,
-            snapshot_at=datetime.now(timezone.utc), attempt_limit=self.options.attempt_limit, attempts_started=len(self.records),
+            snapshot_at=datetime.now(timezone.utc), attempt_limit=attempt_limit, attempts_started=len(self.records),
             attempts_remaining=remaining, resources=resources, dispatch_status=dispatch, reason=reason),
             ReproductionLoopState(consecutive_no_progress=self.no_progress, no_progress_limit=self.options.no_progress_limit,
                 consecutive_repeated_attempts=self.repeated, repeated_attempt_limit=self.options.repeated_attempt_limit,
@@ -1553,15 +1570,23 @@ def run_baseline_reproduction(
         runtime_context=runtime_context, read_document=read_document, run_control=run_control)
     run.workspace = workspace
     container.mkdir(parents=True, exist_ok=True)
+    return _execute_baseline_run(run, prepare_run=lambda: run.prepare(requests, github=github,
+        verification_requirements=verification_requirements, paper_client=paper_client))
+
+
+def _execute_baseline_run(run: _BaselineRun, *, prepare_run: Callable[[], None]) -> BaselineReproductionRun:
+    """Shared workflow lifetime for fresh runs and explicit continuations."""
+    directory, options, workspace = run.directory, run.options, run.workspace
+    assert workspace is not None
     with workspace_session(workspace, run_id=str(directory), timeout_s=run.lock_timeout(terminal=True)) as session:
         try:
             run.session = session
             try:
                 if options.sandbox is not None:
                     run.sandbox = WorkflowSandbox(workspace, directory=directory / "sandbox",
-                        snapshots=repository_snapshot_roots(prepared), options=options.sandbox,
+                        snapshots=repository_snapshot_roots(run.prepared), options=options.sandbox,
                         read_document=run.read)
-                run.prepare(requests, github=github, verification_requirements=verification_requirements, paper_client=paper_client)
+                prepare_run()
                 run.loop()
             except BaseException as exc:
                 run.error("stage-error", exc)
@@ -1585,6 +1610,7 @@ def run_baseline_reproduction(
             result_ref = None if final is None else final.result_ref
             record_ref = run.save("run.json", dict(status=run.status, stop_reason=run.stop_reason,
                 stage_input_ref=run.fixed_ref, registry_ref=run.head, result_ref=result_ref,
+                resume=run.resume, boundary_environments=run.boundary_environments, progress_keys=sorted(run.progress),
                 materials_ref=materials_ref, finalisation_ref=None if final is None else final.record_ref,
                 git_operation_batch_refs=run.git_operation_batch_refs,
                 git_operation_followup_refs=run.git_operation_followup_refs,
