@@ -7,7 +7,7 @@ Do not infer exclusions from extensions, ignored status or a ``build*`` glob.
 """
 from collections.abc import Iterable
 
-ENVIRONMENT_DIRECTORY_ROOTS = (".venv", "build.env-runtime")
+ENVIRONMENT_DIRECTORY_ROOTS = (".venv", "build.env-runtime", ".env-tools")
 
 
 def under_roots(path: str, roots: Iterable[str]) -> bool:
