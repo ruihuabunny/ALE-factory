@@ -20,7 +20,7 @@ ALE-factory 将论文、科研代码仓库、基准数据和专业软件环境�
 - 预期的表格、图像、指标与科学结论；
 - 真实的软件工作流。
 
-ALE-factory 将每个可复现的科研项目作为一个**种子环境（seed environment）**：识别并复现完整科学工作流，为每个选定工作流构建原生任务，并可选地构建受控的完整工作流变体，保留私有参考证据并采用基于结果的验证。
+ALE-factory 将每个可复现的科研项目作为一个**种子环境（seed environment）**：识别并复现完整科学工作流，为每个选定工作流构建原生任务，复用原仓库已有的数据集和测试用例，保留私有参考证据并采用基于结果的验证。
 
 商用或需要许可证的专业软件，例如 Gurobi、MOSEK、CPLEX、MATLAB、COMSOL、ANSYS 和专业 EDA 工具，可以提供真实的专业软件使用场景，但并非必要条件。只要工作流可执行、多步骤、具有领域知识要求且可验证，纯开源技术栈同样可以产生高质量任务。
 
@@ -28,12 +28,11 @@ ALE-factory 将每个可复现的科研项目作为一个**种子环境（seed e
 
 ALE-factory 以真实科学复现工作流为来源，构建**完整工作流、长时程的 agent 任务**。一条任务不自动以单个 milestone、一张表格或一次孤立代码修改为边界。主要任务单位是**一个可复现工作流及其全部必要 milestone 依赖图**，包括达到科学终点所需的分支和集成步骤。
 
-工厂区分两条构建路径：
+当前构建路径是根据成功的原始复现生成**原生完整工作流任务**。将整个工作流的 milestones 转译为 agent 可见的目标和有意义的交付要求，同时隐藏参考实现步骤和私有中间答案。初始工作区必须确实要求 agent 完成工作，不能暴露已完成结果或私有参考解。
 
-- **原生完整工作流任务：** 直接根据成功的原始复现构建任务，无需合成变体。将整个工作流的 milestones 转译为 agent 可见的目标和有意义的交付要求，同时隐藏参考实现步骤和私有中间答案。初始工作区必须确实要求 agent 完成工作，不能包含已完成产物或容易取得、足以使任务退化的参考答案。
-- **受控完整工作流变体：** 可选地对同一工作流的初始状态施加有针对性、符合真实场景的改动，优先采用代码／组件缺失、部分实现或可重复的故障注入。完整工作流仍是任务单位；改动应使 agent 必须理解并恢复整体流程。任务专属参考重建或回放属于**第 6 阶段内部职责**，用于证明变换后的完整工作流可解。参考 patch 只是一种有效解，不是唯一允许的解。
+使用原仓库**已有的数据集、基准实例、配置和测试**覆盖选定工作流。同一任务可以包含多组已有 cases；cases 提供验收覆盖，不单独计作长时程任务。第 6 阶段整理输入及已有参考证据，第 7 阶段构建并审计 verifier。从原仓库已有数据集或实例中留出一部分作为 hidden tests，其余所选用例供 candidate 开发和调试。
 
-在任务已声明的输入域内，受控数值变化可以为**同一个完整工作流任务提供多组 hidden test cases**。第 6 阶段可使用固定的第 5 阶段成功实现运行这些 cases，保留私有参考结果；第 7 阶段确认其作为评测 ground truth 的适用性，并构建 verifier。这些 cases 增加测试覆盖，不单独计为新任务，也不作为长时程难度的证据。分布变化、科学假设变更及超出支持范围的数值要求，仍须在适当执行与科学证据建立新 ground truth 后再考虑纳入。
+**暂缓 variants construction：** 人工数值变更、刻意删除代码／组件和故障注入均不属于当前第 6 阶段范围。初期专注于将成功复现的工作流及其已有用例转化为可执行任务。
 
 **长时程来自相互依赖的决策，而不只是运行时间长或 milestone 数量多。** 初始任务应要求 agent 沿真实的产物依赖进行规划、实现、调试、集成、实验执行和故障恢复。真实分支保留为 DAG，不为无关操作虚构顺序依赖。
 
@@ -217,9 +216,9 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/stages/quality_suitability_triage/](src/stages/quality_suitability_triage/) | 第 3 阶段：分别评估科研质量与任务生产适用性 |
 | [src/stages/quality_suitability_triage/__init__.py](src/stages/quality_suitability_triage/__init__.py) | 声明 src/stages/quality_suitability_triage 包职责：第 3 阶段：分别评估科研质量与任务生产适用性；当前不导出运行对象 |
 | [src/stages/quality_suitability_triage/check_quality_suitability.py](src/stages/quality_suitability_triage/check_quality_suitability.py) | 分别评估科研质量与任务生产适用性；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | 遗留骨架／未来第 6 阶段迁移对象。第 6 阶段：为每个任务变体寻找并回放成功解 |
-| [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | 遗留骨架／未来第 6 阶段迁移对象。声明 src/stages/reference_reproduction 包职责：第 6 阶段：为每个任务变体寻找并回放成功解；当前不导出运行对象 |
-| [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | 遗留骨架／未来第 6 阶段迁移对象。为每个任务变体寻找并回放成功解；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/reference_reproduction/](src/stages/reference_reproduction/) | 遗留骨架／未来第 6 阶段迁移对象。第 6 阶段：为每个任务按需寻找并回放成功解 |
+| [src/stages/reference_reproduction/__init__.py](src/stages/reference_reproduction/__init__.py) | 遗留骨架／未来第 6 阶段迁移对象。声明 src/stages/reference_reproduction 包职责：第 6 阶段：为每个任务按需寻找并回放成功解；当前不导出运行对象 |
+| [src/stages/reference_reproduction/ref_reproduction_trajectory.py](src/stages/reference_reproduction/ref_reproduction_trajectory.py) | 遗留骨架／未来第 6 阶段迁移对象。为每个任务按需寻找并回放成功解；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [src/stages/repo_discovery/](src/stages/repo_discovery/) | 第 1 阶段：仓库发现、版本固定与论文关联；执行逻辑待实现 |
 | [src/stages/repo_discovery/__init__.py](src/stages/repo_discovery/__init__.py) | Discovery 阶段骨架说明，标明 `RepoManifest` 与 `RepoAssessment` 输出；无运行导出 |
 | [src/stages/repo_discovery/discover.py](src/stages/repo_discovery/discover.py) | 计划组织搜索、采集、分析与论文关联，汇总 `RepoManifest` 和准入评估；当前仍为职责骨架 |
@@ -230,10 +229,10 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/stages/reproducibility_analysis/](src/stages/reproducibility_analysis/) | 第 4 阶段：选择有限的科学复现目标并制定计划 |
 | [src/stages/reproducibility_analysis/__init__.py](src/stages/reproducibility_analysis/__init__.py) | 声明 src/stages/reproducibility_analysis 包职责：第 4 阶段：选择有限的科学复现目标并制定计划；当前不导出运行对象 |
 | [src/stages/reproducibility_analysis/reproducibility_analysis.py](src/stages/reproducibility_analysis/reproducibility_analysis.py) | 选择有限的科学复现目标并制定计划；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [src/stages/task_mining/](src/stages/task_mining/) | 遗留骨架／未来第 6 阶段迁移对象。第 6 阶段：挖掘任务变体并实际构建初始工作区 |
-| [src/stages/task_mining/__init__.py](src/stages/task_mining/__init__.py) | 遗留骨架／未来第 6 阶段迁移对象。声明 src/stages/task_mining 包职责：第 6 阶段：挖掘任务变体并实际构建初始工作区；当前不导出运行对象 |
+| [src/stages/task_mining/](src/stages/task_mining/) | 遗留骨架／未来第 6 阶段迁移对象。第 6 阶段：构建完整工作流任务并实际准备初始工作区 |
+| [src/stages/task_mining/__init__.py](src/stages/task_mining/__init__.py) | 遗留骨架／未来第 6 阶段迁移对象。声明 src/stages/task_mining 包职责：第 6 阶段：构建完整工作流任务并实际准备初始工作区；当前不导出运行对象 |
 | [src/stages/task_mining/build_task_workspace.py](src/stages/task_mining/build_task_workspace.py) | 遗留骨架／未来第 6 阶段迁移对象。第 6 阶段子步骤：调用沙箱构建任务初始状态并登记 manifest |
-| [src/stages/task_mining/propose_tasks.py](src/stages/task_mining/propose_tasks.py) | 遗留骨架／未来第 6 阶段迁移对象。挖掘任务变体并实际构建初始工作区；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
+| [src/stages/task_mining/propose_tasks.py](src/stages/task_mining/propose_tasks.py) | 遗留骨架／未来第 6 阶段迁移对象。构建完整工作流任务并实际准备初始工作区；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [src/stages/task_packaging/](src/stages/task_packaging/) | 第 8 阶段：将已有参考与验证器证据的候选任务打包并隔离公开与私有资源 |
 | [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 8 阶段：将已有参考与验证器证据的候选任务打包并隔离公开与私有资源；当前不导出运行对象 |
 | [src/stages/task_packaging/package_instance.py](src/stages/task_packaging/package_instance.py) | 确定性装配候选任务包，核对参考与验证器证据版本，隔离公开任务与私有评测资源 |
@@ -265,7 +264,7 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/sandbox/builder.py](src/sandbox/builder.py) | 构建可复现的数据源环境和必要的任务专用环境 |
 | [src/sandbox/resources.py](src/sandbox/resources.py) | 将时间、算力、网络和访问策略转换为后端执行限制 |
 | [src/sandbox/runner.py](src/sandbox/runner.py) | 在指定隔离上下文中执行受限命令并采集运行证据 |
-| [src/sandbox/workspace.py](src/sandbox/workspace.py) | 应用任务变换，固定初始工作区，并创建隔离恢复副本 |
+| [src/sandbox/workspace.py](src/sandbox/workspace.py) | 准备任务材料，固定初始工作区，并创建隔离恢复副本 |
 | [src/storage/__init__.py](src/storage/__init__.py) | 声明 src/storage 包职责：工件存储及版本化执行、依赖索引；当前不导出运行对象 |
 | [src/storage/artifacts.py](src/storage/artifacts.py) | 存取版本化工件并区分公开资源和内部参考证据 |
 | [src/storage/registry.py](src/storage/registry.py) | 持久化 source、task revision、attempt 和工件依赖索引 |
@@ -310,7 +309,7 @@ Discovery 的五份 JSON Schema 可由模型按需生成，映射和运行命令
 | [schemas/repo_env_building/source_baseline_result.schema.json](schemas/repo_env_building/source_baseline_result.schema.json) | [outputs/source_baseline_result/](outputs/source_baseline_result/); [outputs/source_baseline_result/.gitkeep](outputs/source_baseline_result/.gitkeep) | SourceBaselineResult 输出目录：原始实验结果与科学验收证据 |
 | [schemas/quality_suitability_triage/suitability_report.schema.json](schemas/quality_suitability_triage/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | SuitabilityReport 输出目录：分开记录科研质量与 ALE 适用性评估 |
 | [schemas/task_mining/task_spec.schema.json](schemas/task_mining/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | 遗留骨架／未来第 6 阶段迁移对象。TaskSpec 输出目录：任务目标、公开输入、交付要求和验收标准 |
-| [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | 遗留骨架／未来第 6 阶段迁移对象。TaskWorkspaceManifest 输出目录：已应用变换、实际环境、初始状态和恢复方法 |
+| [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | 遗留骨架／未来第 6 阶段迁移对象。TaskWorkspaceManifest 输出目录：工作区准备、实际环境、初始状态和恢复方法 |
 | [schemas/verifier_building/verifier_spec.schema.json](schemas/verifier_building/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | VerifierSpec 输出目录：可执行检查、隐藏输入、数值标准和评分策略 |
 
 </details>
@@ -338,7 +337,7 @@ flowchart TD
     B --> C["质量与适用性初筛"]
     C --> D["可复现性分析"]
     D --> E["环境构建与原始 baseline"]
-    E --> F["长时程任务与变体构建"]
+    E --> F["长时程任务构建"]
     F --> G["验证器构建"]
     G --> H["任务打包"]
     H --> I["候选 agent rollout"]
@@ -360,7 +359,7 @@ flowchart TD
 | **3. 质量与适用性初筛** | 分开评估科研质量与下游任务生产适用性 | `SuitabilityReport` |
 | **4. 可复现性分析** | 确定一个完整、可复现的科学工作流，明确 milestone／sequence 依赖、范围、预期结果与证据缺口 | `ReproductionPlan` |
 | **5. 环境构建与原始 baseline** | 按 repo 构建独立环境并执行原始工作流，保存成功的 milestone sequences、产物、状态及实际结果 | `EnvironmentManifest`、`SourceBaselineResult` 及现有执行记录 |
-| **6. 长时程任务与变体构建（Long-Horizon Tasks and Variants Construction）** | 根据第 4–5 阶段证据构建**完整工作流任务**，准备安全初始状态和 agent 可见目标；可选地构建并回放受控完整工作流变体，并在适用时准备私有 hidden cases 及参考结果 | `TaskSpec` / `TaskGraph`、逐任务 `TaskWorkspaceManifest`、构建来源链、私有 case／reference 证据，以及需要时的任务专属可行性证据 |
+| **6. 长时程任务构建（Long-Horizon Task Construction）** | 根据第 4–5 阶段证据构建**完整工作流任务**，准备求解前工作区与 agent 可见目标；选择原仓库已有数据集／测试，留出一部分用于隐藏评测，并整理适用参考结果 | `TaskSpec` / `TaskGraph`、逐任务 `TaskWorkspaceManifest`、构建来源链、公开／隐藏用例划分与私有参考证据，以及需要时的任务专属可行性证据 |
 | **7. 验证器构建** | 将科学成功条件与私有参考证据转化为稳健 verifier，核验 hidden cases 的 ground truth、比较标准、替代实现及防捷径能力 | `VerifierSpec` |
 | **8. 任务打包** | 将公开任务／初始工作区和私有评测资源固定为版本化候选包 | `ALEInstance` |
 | **9. 候选 agent rollout** | 从同一固定初始状态执行独立的被评测 agent 尝试，记录端到端结果、预算与失败 | `RolloutResult[]` |
@@ -389,7 +388,7 @@ agent 更适合承担不可避免的语义判断：
 - 将科研质量与 ALE 适用性分开；
 - 选择有意义的复现目标；
 - 挖掘真实的任务边界与任务图；
-- 提出保持原始语义的任务变换；
+- 明确完整工作流任务的边界、起始材料与交付要求；
 - 诊断参考执行或候选执行失败的原因；
 - 为领域专用科学结果设计验证逻辑。
 
@@ -399,7 +398,7 @@ agent 更适合承担不可避免的语义判断：
 
 每个阶段只接收已通过验证的强类型产物，并输出新的强类型产物。各 agent 通过 contracts 通信，而不是互相传递无结构总结。阶段读取所有必需的上游产物，不限于前一阶段的输出。
 
-第 4 阶段的 `ReproductionPlan` 与第 5 阶段的环境、原始 baseline 证据，共同输入第 6 阶段，用于构建原生完整工作流任务及可选变体。每个候选任务先实际构建为 `TaskWorkspaceManifest`，再执行任务专属可行性回放。早期 hidden cases 的参考运行可以使用固定的第 5 阶段成功快照；需要从构建后初始状态证明可解时，这些运行不能代替可行性回放。参考解验收与打包使用同一版本的任务定义与初始工作区。第 8 阶段将已验证资源装配为 `ALEInstance`，第 9 阶段消费该任务包，第 10 阶段结合相同版本的任务包、参考证据与 rollout 结果质检；其余产物依赖见上面的阶段表。
+第 4 阶段的 `ReproductionPlan` 与第 5 阶段的环境、原始 baseline 证据，共同输入第 6 阶段，用于构建原生完整工作流任务。每个候选任务先实际构建为 `TaskWorkspaceManifest`，再执行任务专属可行性回放。留出 cases 来自原仓库已有数据集或实例。可复用适用的第 5 阶段参考结果；仅在所选 cases 或起始状态未被覆盖时补充参考运行。参考解验收与打包使用同一版本的任务定义与初始工作区。第 8 阶段将已验证资源装配为 `ALEInstance`，第 9 阶段消费该任务包，第 10 阶段结合相同版本的任务包、参考证据与 rollout 结果质检；其余产物依赖见上面的阶段表。
 
 以下 schema 布局保留历史模块名称，尚未迁移为 10 阶段目标结构。`task_mining/` 与 `reference_reproduction/` 是遗留骨架，其逻辑职责现归第 6 阶段。本次 README 更新不修改 schema 名称或版本；最后的遗留 `paper_linking/` 已废弃，不计入生产阶段：
 
@@ -467,7 +466,7 @@ schemas/
 | 使用许可符合策略 | 代码、论文、数据、权重、依赖和打包产物满足配置的使用与分发策略。 | 各资源的来源和许可证据，以及适用的 `LicenseDecision`；仓库许可证不能代替外部资源的许可判断。 |
 | 成功可观测且稳定 | 有边界明确的目标、预期交付物和可执行验收规则，重复评测具有足够稳定性。 | 指标、有依据的数值容差或精确检查、科学不变量、种子与重复运行策略、verifier 检查及重复执行结果。 |
 | 已证明可解 | 选定工作流有通过验证的 baseline 或修复结果，构建后的任务有适用于其初始状态、科学要求和执行限制的参考证据。边界未改变的原生任务可复用适用的第 5 阶段证据；能力或要求改变时，由第 6 阶段获取任务专属证据。 | 原始失败／修复证据、`SourceBaselineResult`、初始状态来源，以及需要时的任务专属参考证据。 |
-| 实质工作与难度达标 | 原生或变体完整工作流任务包含有意义的专家工作，并达到指定目标 agent 下配置的难度区间。 | 公开工作区与捷径检查；所需理解、实现和调试步骤；有效 rollout 数、成功次数、失败诊断与成本。 |
+| 实质工作与难度达标 | 原生完整工作流任务包含有意义的专家工作，并达到指定目标 agent 下配置的难度区间。 | 公开工作区与捷径检查；所需理解、实现和调试步骤；有效 rollout 数、成功次数、失败诊断与成本。 |
 
 物理、化学、生物仍属于可接收领域：数值模拟、对给定实验数据的计算分析可以符合条件；必须重新合成材料或培养细胞才能完成的目标不符合第一版策略。按选定执行路径筛选，不按学科名称排除。
 
@@ -484,7 +483,7 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 | 3. `quality_suitability_triage`／`SuitabilityReport` | 仓库与论文证据、方法清晰度、工作流相关性、预计可验证性，以及明显的可行性或成本风险。 | 分开评估科研质量和生产适用性；未确定的运行要求交给第 4 阶段，论文声誉不能代替实测难度。 |
 | 4. `reproducibility_analysis`／`ReproductionPlan` | 选定实验／工作流 ID 与精确目标；论文到代码的对应关系；可能的任务类型；必要数据与依赖；有序命令；预期输出、指标与容差；种子；资源估计；已知故障与修复假设；待验证项目。 | 判断是否存在策略内可执行方案、是否进入修复调查，或是否存在已确认阻碍；为第 5 阶段列出具体检查。资源估计和 README 声明在执行验证前仍属未证实信息。 |
 | 5. `repo_env_building`／`EnvironmentManifest` + `SourceBaselineResult` | 第 4 阶段方案与待验证项；实际 CPU-only 安装、输入访问、reset／smoke 结果、有界原始实验执行、科学指标、资源测量以及失败／修复日志。 | 用实测确认或推翻可行性判断；安装成功或 smoke test 通过不能代替科学复现。失败的数据源可进入下文的有界修复路径。 |
-| 6. 长时程任务与变体构建／`TaskSpec`、`TaskGraph`、`TaskWorkspaceManifest`、私有构建／参考证据 | 完整工作流与 DAG、精确求解前状态、公开目标和约束、私有参考隔离、适用时的确定性变换、预算、reset 来源，适用的 baseline 或任务专属回放证据，以及已有 hidden cases 的输入、生成器和参考运行。 | 建立构建完整性与科学结果可行性，交接私有 case 证据及尚未解决的参考局限；核验变更资源和要求，未解决的可行性保持待验证／拒绝。本阶段不生成或审计 verifier。 |
+| 6. 长时程任务构建／`TaskSpec`、`TaskGraph`、`TaskWorkspaceManifest`、私有构建／参考证据 | 完整工作流与 DAG、精确求解前状态、公开目标和约束、私有参考隔离、工作区准备、预算、reset 来源、适用的 baseline 或任务专属回放证据，以及所选已有数据集／cases 的公开与隐藏划分及参考结果。 | 建立构建完整性与科学结果可行性，交接私有 case 证据及尚未解决的参考局限；核验变更资源和要求，未解决的可行性保持待验证／拒绝。本阶段不生成或审计 verifier。 |
 | 7. `verifier_building`／`VerifierSpec` | 第 6 阶段任务、初始状态 manifest、私有 case／reference 证据及其局限；科学成功条件、容差、可重复性、有效替代实现、有意义的错误及潜在捷径。 | 核验选定 hidden cases 及其 ground truth；利用已知正确和故意出错的实现，构建并审计可执行结果检查、误通过／误拒绝行为，以及部分得分与完整通过策略；构建成功不等于 verifier 已验收。 |
 | 8. `task_packaging`／`ALEInstance` | 已验证的任务定义、初始工作区、环境、参考结果、验证器、资源边界及其精确版本。 | 装配并固定可执行候选任务包，检查资源完整性和引用一致性；最终难度与质量准入仍待后续评估。 |
 | 9. `candidate_rollouts`／`RolloutResult[]` | 第 8 阶段的 `ALEInstance` 及固定任务／工作区／环境／验证器版本；模型与 harness 配置；工具与网络策略；试验种子和预算；结果、日志、成本与失败类别。 | 产生有效实测观察；区分基础设施／验证器故障和有效的候选任务失败，无效尝试仍保留用于诊断与成本统计。 |
@@ -498,7 +497,6 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 |---|---|---|
 | 原生完整工作流任务 | 可重复的求解前工作区提供足够信息，使 agent 完成选定工作流且无法直接取得答案。 | 任务边界未改变时可复用适用的第 5 阶段 baseline 证据；移除必要能力或改变求解要求时，由第 6 阶段补充任务专属可行性证据。第 7 阶段单独审计 verifier。 |
 | 修复／诊断（Repair / Diagnose） | 选定初始实现、配置、依赖集成或环境可以存在故障。 | 可重复的初始失败、独立明确的预期行为、已验证的修复，以及能区分损坏和修复状态的 verifier。候选得到损坏状态，修复方案作为私有参考证据保留。 |
-| 受控补全／组件缺失变体 | 扣留可恢复的实现或工作流组件，完整科学目标保持不变。 | 第 6 阶段执行任务专属参考重建，必要时回放完整工作流；第 7 阶段构建并审计 verifier。 |
 | 实验性扩展／分布变化／求解器迁移 | 第一版生产策略暂缓纳入。 | 必须先通过独立执行和适当证据建立新的科学 ground truth，才能考虑准入。 |
 
 对于天然损坏的数据源，第 4 阶段记录故障假设和有界修复计划，第 5 阶段保留原始失败并验证修复后的 baseline；第 6 阶段再从已记录的损坏快照构建完整工作流修复任务，并从同一快照出发，在任务限制内成功回放修复。agent 环境本身仍须能够启动，并提供尝试修复所需工具。若始终无法证明存在有效结果，应保留待验证或拒绝，不能把未解决的故障直接发布成难题。
@@ -519,7 +517,7 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 
 `pass` 表示一个检查项通过；`proceed` 表示按当前策略可进入后续步骤，均不代表最终发布获准。`unknown` 与 `needs_review` 保留待核验事项，不能满足强制 gate。`reject` 在当前策略下阻断指定对象及其依赖产物，并保留理由。本文其他位置的 `needs_validation` 是后续流程的概念性待核验状态，不是当前 discovery contract 的有效枚举值。
 
-一个任务未达到当前难度区间，不必否定整个母 repo；可以修改任务或转入另一个已配置的任务池，其他实验与任务变体仍独立判断。
+一个任务未达到当前难度区间，不必否定整个母 repo；可以修改任务或转入另一个已配置的任务池，其他实验与任务仍独立判断。
 
 ### 原始 baseline 与任务参考证据
 
@@ -530,15 +528,15 @@ GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使
 | 第 5 阶段 `SourceBaselineResult` 及执行记录 | 选定原始工作流能运行并满足科学成功条件 | 同一数据源版本、工作流、数据及各 repo 环境；只有仍覆盖原生任务的起始状态与要求时才能复用 |
 | 第 6 阶段私有构建／参考证据（遗留 `ReferenceResult` 骨架） | 从构建后的初始状态进行任务专属重建、修复或回放，证明可行性 | 一个任务版本、初始工作区、环境及执行策略 |
 
-第 5 阶段在安装和 smoke checks 后负责原始复现；仅通过 smoke check 不代表科学复现成功。第 6 阶段负责原生任务与可选变体的构建，包括必要的任务专属参考执行。选定工作流无需覆盖整篇论文，但任务必须保留该工作流的全部必要 milestones 和依赖。
+第 5 阶段在安装和 smoke checks 后负责原始复现；仅通过 smoke check 不代表科学复现成功。第 6 阶段负责原生完整工作流任务的构建，包括必要的任务专属参考执行。选定工作流无需覆盖整篇论文，但任务必须保留该工作流的全部必要 milestones 和依赖。
 
-任务边界未变时，原生任务可复用适用的第 5 阶段证据；若初始状态构建移除了必要能力或改变了求解要求，第 6 阶段必须补充可行性证据。变体的参考修复／重建及必要的完整回放，必须从候选 agent 将获得的同一变换后状态开始。最终解在任务允许的工具、网络策略和资源限制内执行，不能依赖仅参考执行器可访问的资源。
+任务边界未变时，原生任务可复用适用的第 5 阶段证据；若初始状态构建移除了必要能力或改变了求解要求，第 6 阶段必须补充可行性证据。需要时的任务专属参考回放，必须从候选 agent 将获得的同一初始状态开始。最终解在任务允许的工具、网络策略和资源限制内执行，不能依赖仅参考执行器可访问的资源。
 
 参考执行证明存在一种有效解。第 7 阶段单独构建和审计 verifier；回放成功本身不是评分策略，也不是实测难度结论。
 
-### 第 6 阶段：长时程任务与变体构建
+### 第 6 阶段：长时程任务构建
 
-**Long-Horizon Tasks and Variants Construction** 合并原任务挖掘与任务参考复现职责。
+**Long-Horizon Task Construction** 合并原任务挖掘与任务参考复现职责。
 
 #### 目标与构建单位
 
@@ -548,9 +546,9 @@ Milestone 通常是完整工作流任务的**内部节点**。单 milestone 练�
 
 使用第 4 阶段的 milestone／sequence DAG 和第 5 阶段的实测执行记录作为来源证据。保留精确 ID、依赖边、关联 repo／环境、论文版本、输入、输出、执行产物和 checkpoint 来源链。不能把只完成规划或执行失败的 milestone 当成已成功复现。
 
-#### 路径 A：原生完整工作流任务（默认）
+#### 构建原生完整工作流任务
 
-原生任务**无需合成变体**，直接从已验证的原始工作流构建：
+直接从已验证的原始工作流构建任务：
 
 1. 选择完整且符合准入条件的工作流及其已验证 milestone 依赖 DAG。
 2. 建立真实、可重复的**求解前初始工作区**。使用适当的原始快照或兼容的较早状态，保留必要 starter code 和数据，移除已生成实验结果，并使私有参考解不可访问。直接交付复现完成后的工作区无效。
@@ -560,53 +558,19 @@ Milestone 通常是完整工作流任务的**内部节点**。单 milestone 练�
 
 Agent 可见目标应当**保持高层次但信息充分**。可以隐藏具体实现步骤，但不能缺少必需输出、科学目标或约束。评测器使用的详细参考证据保持私有。
 
-#### 路径 B：受控完整工作流变体（可选）
+#### 已有数据集、测试用例与参考证据
 
-变体对已验证完整工作流的初始状态进行变换，保留科学目标和可靠 ground truth。第一版优先采用：
+第 6 阶段为声明的工作流选择并整理原仓库已有的 cases。数值计算与优化仓库通常已有多组数据集、问题规模、配置和测试，可直接提供初期验收覆盖，无需新增 case 生成流程。**同一个完整工作流任务可以包含多组已有 cases。** 公开任务必须说明要求的输入与行为；评测不能暗中增加超出任务范围的泛化要求。
 
-- 删除或扣留有实质作用但可恢复的实现组件；
-- 注入真实的算法、数值、集成或配置错误；
-- 移除必要的预处理、评测或工作流模块，同时保留足够的重建信息；
-- 必要时组合兼容改动，前提是仍可诊断、可求解。
+1. 识别相关的已有数据集、基准实例、配置和测试，保留其来源引用及所需输入／输出接口。
+2. 将所选 cases 映射到第 5 阶段执行记录与科学结果，复用适用的成功结果；未执行或失败的 case 不能仅因存在于仓库中就成为已验证的 ground truth。
+3. 所选 case 的证据不足时，保留缺口，并在用于评分前按需补充参考执行。保存真实输出、日志、实测指标及相关科学检查，包括可行性、残差和目标值。
+4. 将所选已有数据集或实例划分为 candidate 可见的开发用例和留出的 hidden tests。从 candidate 工作区与镜像中移除留出输入及其答案，由评测端保管这些材料、参考实现和结果。仅在评测时向提交的实现提供 hidden 输入；任务的访问策略应保持这一隔离。
+5. 将所选 cases、来源引用、适用参考结果与未解决局限交给第 7 阶段，由其决定评测适用性，并定义断言、数值容差和评分策略。第 8 阶段将通过验收的评测资源与任务包一并固定。
 
-变体不是强制要求。表面修改、简单参数调整或容易修复的语法错误，不能证明有意义的长时程难度。受控参数变化仍可用于原生任务和变体的 hidden cases，具体流程见下文。实验性扩展、新假设、分布变化、求解器迁移和超出支持范围的数值要求均**暂缓纳入**，直到能独立复现可靠的新科学 ground truth。
+整理已有 cases 不要求合成数值扰动、新建 case 生成器、刻意删减组件或注入故障。移除已生成答案、分离私有参考材料属于初始工作区准备。仅当适用的第 5 阶段证据不能证明所选起点可解时，才需补充任务专属回放。
 
-每个变体需要：
-
-1. 指定精确的基础工作流、原始状态及确定性变换或 patch。
-2. 构建独立版本的干净初始工作区，并保留变换来源。
-3. 确认预期差异或故障可观察，且并非仅得到一个无效、无法启动的环境。
-4. 在任务执行约束下，从同一变换后初始状态完成**任务专属参考修复／复现，并在必要时回放完整工作流**。命令、patch、产物、指标、尝试、故障诊断和干预均作为私有科学证据保留。
-5. 保留可重复的已知成功结果和明确的科学成功条件。参考 patch **不是唯一允许的解**；任何满足规定行为与科学结果的候选实现，都应有机会通过第 7 阶段 verifier。
-6. 无法证明可行性或 ground truth 时，在本策略下标记为待验证／拒绝，不能仅以“困难任务”为由发布。
-
-第 6 阶段可以执行**构建完整性检查**，例如快照身份、依赖引用、必需产物存在且非空、来源一致性，并可执行参考运行。它**不构建或审计任务 verifier**。
-
-#### Hidden test cases 与参考证据
-
-选定工作流及公开输入／输出 contract 后，第 6 阶段即可开始准备私有 cases。**同一个完整工作流任务可以有多组数值 cases，无需为每组 case 单独创建任务变体。** 公开任务必须说明支持的输入类型、参数范围及要求的行为；具体 hidden cases 和预期结果保持私有。只要求复现一个固定实验的任务，不能通过隐藏测试悄悄增加额外的泛化要求。
-
-1. 在候选工作区删减组件或注入故障前，固定第 5 阶段成功实现、环境及必需资源的私有副本。若任务改变了 baseline 未覆盖的行为，应使用经过验证的任务专属参考代码。
-2. 在已声明的科学和资源边界内，生成少量有明确覆盖目的的 cases，例如更换数据或系数、支持的尺寸与尺度、初始条件及合法边界情形。保留实际输入和可复现的生成器／配置／seed；单独一个 seed 不构成完整来源记录。
-3. 按适用的沙箱策略，在隔离工作区中用参考实现运行这些输入。使用干净的输出／缓存状态，重新生成受影响的中间与最终产物，避免误用 baseline 答案。记录任何适配脚本或实现修改，并重新核验受影响的行为。
-4. 保留 case ID、任务／工作流版本、输入与输出 hash、参考快照／patch 身份、环境及数据版本、命令、seeds、日志、实测资源消耗、输出和相关中间证据。记录失败、不稳定性及科学局限，不能悄悄将它们转成预期答案。
-5. 保存支持结果的适当科学证据。原配置 baseline 成功不代表每个新输入都正确；生成输出首先是 **reference results**，须评估其是否足以作为 ground truth。小规模解析解或可穷举实例、残差、有数学依据的变换关系及独立实现，都可补强证据。重复执行证明稳定性，不能独立证明正确性。
-6. 将 case pool 绑定到约定的任务接口与版本；接口或任务变化时，重新生成或核验受影响的 cases。将证据交给第 7 阶段，由其筛选 cases，构建可执行断言、比较规则和评分策略。第 8 阶段将通过验收的 cases、verifier 与任务包一起固定。
-
-根据工作流选用适当组合，不要求每个工作流包含下表全部类型：
-
-| Case 类型 | 构建／参考证据 | 主要覆盖目标 |
-|---|---|---|
-| 受控数值 cases | 使用固定的成功实现运行支持范围内的新输入 | 识别固定答案、忽略参数及对原始配置的过拟合 |
-| 小规模解析／可穷举实例 | 构造已知解或枚举可处理的小实例 | 提供独立的正确性依据 |
-| 变换关系测试（metamorphic testing） | 施加有数学依据的输入变换，保留预期输出关系 | 无需为每个输入单独获得精确答案，也能检查数学结构 |
-| 性质与残差 | 记录适用的可行性约束、方程残差、归一化或守恒关系 | 识别科学上无效的输出；必要条件须结合结果检查使用 |
-| 合法边界与结构变化 | 覆盖支持的尺寸、尺度、稀疏结构或退化情形 | 暴露固定形状假设、遗漏分支和数值不稳定性 |
-| 跨 milestone 依赖 cases | 改变上游输入，重新计算受影响的下游节点 | 识别旧中间产物及产物依赖集成故障 |
-
-每个 metamorphic relation 都须明确成立前提。例如，保持可行域不变，将完整优化目标乘以正数，会保持最优解集合并按比例缩放最优值；这不要求相同的求解轨迹，也不要求在多解情形下返回同一个具体解。
-
-Case 生成脚本、参考实现、预期输出和执行记录均为私有评测资源，不进入候选 agent 可访问的工作区或镜像。早期 case 生成提供评测证据；任务专属可行性回放仍负责证明候选 agent 的求解前初始状态可解。
+第 6 阶段可以检查构建完整性与必要引用，并按需执行参考运行，但**不构建或审计任务 verifier**。
 
 #### 任务边界与保密
 
@@ -617,15 +581,15 @@ Case 生成脚本、参考实现、预期输出和执行记录均为私有评测
 - 精确求解前初始工作区、reset 方法、允许资源及工具／网络策略；
 - 不泄露 oracle 答案的公开目标、交付物和约束；
 - 私有原始或任务专属参考记录，以及预期科学结果；
-- 已有私有 hidden-case pool、支持的输入域、参考来源及尚未解决的有效性局限；
-- 原生／变体类型、适用时的变换和完整来源链；
+- 所选原始数据集／cases、公开与隐藏划分、支持的输入域、参考来源及尚未解决的有效性局限；
+- 任务构建来源链，以及工作区准备和用例选择的来源引用；
 - 已知构建局限与尚未完成的可行性验证义务。
 
-**同一工作流的原生任务和变体必须归入同一数据划分**，其 case 生成器和参考输出一并归组，防止参考 patch、checkpoint 输出和近重复答案跨训练集与评测集泄漏。
+**同一工作流的任务和 cases 必须归入同一数据划分**，其原始数据集和参考输出一并归组，防止参考 patch、checkpoint 输出和近重复答案跨训练集与评测集泄漏。
 
 #### 第 6 阶段向第 7 阶段交接
 
-第 6 阶段交付任务规格、初始状态 manifest 和**私有构建／参考证据**，包括适用的 hidden-case 输入、生成脚本、参考运行及未解决局限，不交付可运行 verifier。第 7 阶段负责：
+第 6 阶段交付任务规格、初始状态 manifest 和**私有构建／参考证据**，包括已有公开／留出 case 输入、来源引用、参考运行及未解决局限，不交付可运行 verifier。第 7 阶段负责：
 
 - 将科学目标转化为可执行结果检查；
 - 筛选 hidden cases，确认参考数值或数学关系在已声明任务中的有效性；
@@ -643,7 +607,7 @@ Case 生成脚本、参考实现、预期输出和执行记录均为私有评测
 
 #### 从科学结论反向挖掘依赖
 
-仓库发现、质量初筛与可复现性分析共同选择一个边界明确的科学结论，反向追踪建立该结论所需的证据；第 6 阶段将已验证的完整原始工作流构建为原生任务或可选受控变体，保留全部必要 milestone 依赖。例如：
+仓库发现、质量初筛与可复现性分析共同选择一个边界明确的科学结论，反向追踪建立该结论所需的证据；第 6 阶段将已验证的完整原始工作流构建为原生完整工作流任务，保留全部必要 milestone 依赖。例如：
 
 | Milestone | 必须产出的内容 | 依赖与验收证据 |
 |---|---|---|
@@ -654,11 +618,11 @@ Case 生成脚本、参考实现、预期输出和执行记录均为私有评测
 
 优先保留真实的前后产物依赖。无关任务的堆叠，或更长的下载与现成脚本执行序列，并不足以形成目标难度。存在真实分支时保留 DAG，按依赖顺序执行，不强行串行化独立实验。终点是选定结论，不要求覆盖整篇论文所有主张。若实际证据不支持该结论，应修订目标或拒绝，不能为了“复现成功”制造一致结果。
 
-一个端到端父任务 `TaskSpec` 持有 milestone 图和最终交付目标；milestones 是任务内部工作单元，不自动拆成独立 benchmark 题目。可另外派生从明确提供的前序 checkpoint 开始的课程任务，每个变体拥有自己的任务身份、初始工作区和评测条件。公开说明写清目标、必要交付物与相关约束；工厂内部的详细求解计划和私有中间答案不随之公开。
+一个端到端父任务 `TaskSpec` 持有 milestone 图和最终交付目标；milestones 是任务内部工作单元，不自动拆成独立 benchmark 题目。可另外派生从明确提供的前序 checkpoint 开始的课程任务，每个练习拥有自己的任务身份、初始工作区和评测条件。公开说明写清目标、必要交付物与相关约束；工厂内部的详细求解计划和私有中间答案不随之公开。
 
 #### 按顺序复现，再验证完整执行
 
-第 5 阶段按计划中的 milestones 执行原始工作流，建立 `SourceBaselineResult`；第 6 阶段对变体，以及起点或要求未被原始证据覆盖的原生任务，执行任务专属重建／回放。原始 baseline 成功不能直接证明被移除或改变的组件可恢复。
+第 5 阶段按计划中的 milestones 执行原始工作流，建立 `SourceBaselineResult`；第 6 阶段对起点或要求未被原始证据覆盖的原生任务执行任务专属重建／回放。原始 baseline 成功不能直接证明被移除或改变的组件可恢复。
 
 1. 从固定任务工作区和环境开始，每个 milestone 执行前核对声明的输入与验收条件。
 2. 使用前序步骤实际产生且已验证的产物执行当前步骤，保存命令、patch、观察、输出、输入／输出工件引用、种子、检查结果、耗时和资源使用。
@@ -691,19 +655,19 @@ Case 生成脚本、参考实现、预期输出和执行记录均为私有评测
 |---|---|
 | `ReproductionPlan` | 选定结论、论文证据、milestone ID 与依赖、输入输出、验收条件、可行性缺口和预计累计预算 |
 | `SourceBaselineResult` | 原始 milestone 执行证据、中间产物、验证状态和实测成本 |
-| `TaskSpec` / `TaskGraph` + `TaskWorkspaceManifest` | 父任务及 milestone 归属、变换后的依赖、公开可见范围、固定起点／reset 策略和单独声明的课程 checkpoint |
+| `TaskSpec` / `TaskGraph` + `TaskWorkspaceManifest` | 父任务及 milestone 归属、任务内的依赖、公开可见范围、固定起点／reset 策略和单独声明的课程 checkpoint |
 | `ReferenceResult` | 各 milestone 的尝试与 checkpoint 来源链、干预记录、完整回放证据，以及 reference workflow／真实 agent rollout 的类型区别 |
 | `VerifierSpec` | 逐步检查、跨步骤一致性、最终结果条件，以及分开的部分得分／完整通过规则 |
 | `RolloutResult` / `DifficultyReport` | probe／完整运行模式、提供的辅助、配置及总预算、milestone 进展、端到端结果、失败诊断与成本 |
 | `ALEInstance` | 待评测的候选父任务、milestone 图、匹配的验证器与证据版本，以及分离的公开输入、私有参考证据和标记清楚的可选课程／轨迹导出 |
 
-第 8 阶段将整题作为一个评测单元打包。参考 checkpoints 默认私有，只有单独的课程变体可明确公开前序 checkpoint。父任务、milestone 变体和相关变异应分配到同一数据划分，避免训练中的 checkpoint 或中间答案泄漏到对应评测任务。
+第 8 阶段将整题作为一个评测单元打包。参考 checkpoints 默认私有，只有单独的课程练习可明确公开前序 checkpoint。同一工作流的任务、cases 和课程练习应分配到同一数据划分，避免训练中的 checkpoint 或中间答案泄漏到对应评测任务。
 
 ### 实际构建任务工作区
 
-第 6 阶段负责为每个原生任务或变体确定性地构建求解前工作区。遗留 `src/stages/task_mining/build_task_workspace.py`、`src/sandbox/workspace.py` 和 `builder.py` 是现有骨架／未来迁移对象，不代表新的第 6 阶段已经实现。构建 agent 明确初始状态要求和可选变换，阶段程序应用这些操作、检查构建完整性并输出 `TaskWorkspaceManifest`。这是内部构建操作，不新增生产阶段。
+第 6 阶段负责为每个原生完整工作流任务确定性地构建求解前工作区。遗留 `src/stages/task_mining/build_task_workspace.py`、`src/sandbox/workspace.py` 和 `builder.py` 是现有骨架／未来迁移对象，不代表新的第 6 阶段已经实现。构建 agent 明确初始状态要求与公开／私有资源边界，阶段程序应用这些操作、检查构建完整性并输出 `TaskWorkspaceManifest`。这是内部构建操作，不新增生产阶段。
 
-该 manifest 记录任务 ID 与版本、原始数据源和环境引用、已应用的变换及参数、实际任务环境、固定的初始工作区、公开资源清单和恢复方法。被扣留的参考资源保存在评测端，不进入候选 agent 的工作区或镜像。
+该 manifest 记录任务 ID 与版本、原始数据源和环境引用、工作区准备与用例选择、实际任务环境、固定的初始工作区、公开资源清单和恢复方法。被扣留的参考资源保存在评测端，不进入候选 agent 的工作区或镜像。
 
 第一版生产策略暂缓求解器迁移和实验性扩展。任何已准入任务若改变必要依赖，均需单独验证环境并提供任务专属可行性证据。每次 rollout 从同一初始状态开始，参考复现成功后的工作区不能成为候选 agent 的起点。第 8 阶段打包直接引用参考复现已验证的初始工作区与环境；第 9 阶段每次 rollout 都从包内固定起点恢复，第 10 阶段的质检决定绑定实际评测的同一任务包版本。
 
@@ -758,13 +722,13 @@ python -m src.contracts.models.repo_discovery.run validate-analysis /path/to/ana
 | 范围 | 执行单位 |
 |---|---|
 | 第 1–5 阶段 | 数据源版本及选定复现目标 |
-| 第 6 阶段 | 每个选定完整工作流产生原生任务及可选受控完整工作流变体，附带初始工作区与私有可行性证据 |
+| 第 6 阶段 | 每个选定完整工作流产生一个原生任务，附带初始工作区、已有公开／留出 cases 与私有参考证据 |
 | 第 7–10 阶段 | 每个构建后的任务版本独立经过验证器构建、打包、rollout 和最终筛选 |
 | 第 9 阶段内部 | 每个目标 agent 配置下的各次 rollout |
 
 执行记录必须包含 `source_id`、`task_id`（数据源阶段可为空）、`task_revision`、`stage_name`、`attempt_id`，以及输入产物版本和相关配置。rollout 记录还需要绑定被评测模型和 harness。具体的强类型执行记录模型仍待实现。
 
-持久化产物依赖关系，使一个变体失败时仅阻断其下游，同源的其他任务和已成功的数据源准备工作仍可复用。任务、环境或验证器改变后，使受影响的参考结果、评测或打包证据失效，并从最早受影响的阶段恢复。第 8 阶段依据当前版本的参考与验证器证据打包；第 10 阶段结合该任务包版本及匹配的 rollout 证据决定最终准入。任务内容变化后，需要重新打包并评测。
+持久化产物依赖关系，使一个任务失败时仅阻断其下游，同源的其他任务和已成功的数据源准备工作仍可复用。任务、环境或验证器改变后，使受影响的参考结果、评测或打包证据失效，并从最早受影响的阶段恢复。第 8 阶段依据当前版本的参考与验证器证据打包；第 10 阶段结合该任务包版本及匹配的 rollout 证据决定最终准入。任务内容变化后，需要重新打包并评测。
 
 现有按产物类型划分的 `outputs/` 可以保留，但路径或索引必须区分 source、task、revision 和 attempt，并保持内部参考产物对候选 agent 不可访问。大型下载、日志、镜像和参考输出放在运行存储中；Git 仓库仅在 `task_examples/` 保留小型精选示例。
 
@@ -883,7 +847,7 @@ provenance 是强制字段，因为数据发现规则、prompt、模型、环境
 
 ### 开发策略
 
-先选一组人工挑选的 repository–paper pair 和一个原生完整工作流任务，按需增加受控变体，端到端实现 contracts、原始 baseline、任务工作区、参考解回放、验证器、任务打包、候选 rollout 和质检。随后扩展到约 20–30 组高质量资源作为 development set，验证阶段校验、失败路径、重试和恢复。只有工厂稳定后，才扩展到数百或数千个项目。在下游 contracts 尚不可靠时就收集巨量仓库，只会形成原料库存，而不是可用的 ALE 数据。
+先选一组人工挑选的 repository–paper pair 和一个原生完整工作流任务，复用原仓库已有 cases 并留出一部分用于评测，端到端实现 contracts、原始 baseline、任务工作区、参考解回放、验证器、任务打包、候选 rollout 和质检。随后扩展到约 20–30 组高质量资源作为 development set，验证阶段校验、失败路径、重试和恢复。只有工厂稳定后，才扩展到数百或数千个项目。在下游 contracts 尚不可靠时就收集巨量仓库，只会形成原料库存，而不是可用的 ALE 数据。
 
 保留 `agents/`、`stages/`、`contracts/models/`、`contracts/validation/`、`runtime/` 和 `integrations/` 的职责分工。当前沿用 `src/` 包布局，已有 `requirement.lock`、discovery 示例配置与 loader；`.gitignore` 已排除根目录虚拟环境和 Python 缓存。增加 `pyproject.toml`、按需迁移包布局和排除生成的运行产物仍属后续工作。
 
@@ -919,7 +883,7 @@ workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与�
 - **已验证实验：** 资源许可与可用性通过、CPU-only 执行、Linux 环境可重建、实测资源符合预算、科学结果明确，并有正常 baseline 或已验证修复。
 - **可发布任务：** 初始工作区固定，公开信息充分，包含实质工作且没有暴露答案捷径，有适用的原始或任务专属可行性证据、稳定的私有验证，以及配置目标区间内的实测难度。
 
-原始 baseline 可以通过一条命令运行，并仍为任务变换提供有用素材。初始损坏的 repo 可以进入有界修复调查；未解决的原始故障不能直接进入发布任务池。准入和排除均针对明确的 repo、实验或任务粒度。
+原始 baseline 可以通过一条命令运行，并仍为任务构建提供有用素材。初始损坏的 repo 可以进入有界修复调查；未解决的原始故障不能直接进入发布任务池。准入和排除均针对明确的 repo、实验或任务粒度。
 
 ### 3. 原始科研资源包
 
@@ -939,7 +903,7 @@ workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与�
 
 ### 4. 原始 baseline 复现
 
-在任务变换前，由第 5 阶段的可信执行器运行选定的原始工作流，产出 `SourceBaselineResult`，并记录：
+在任务构建前，由第 5 阶段的可信执行器运行选定的原始工作流，产出 `SourceBaselineResult`，并记录：
 
 - 成功执行的命令与中间状态；
 - 输出文件及其 schema；
@@ -949,32 +913,23 @@ workflow 与 contracts 决定 ALE 数据能否批量生产；验证器质量与�
 - 表格、图像、日志和 checkpoints；
 - 环境与依赖信息。
 
-这些产物构成数据源级的**私有参考证据**，对被评测 agent 保持不可访问。第 6 阶段可为边界未变的原生任务复用这些证据；改变必要能力或要求，以及构建受控变体时，须从构建后的初始状态取得任务专属可行性证据。
+这些产物构成数据源级的**私有参考证据**，对被评测 agent 保持不可访问。第 6 阶段可为边界未变的原生任务复用这些证据；改变必要能力或要求时，须从构建后的初始状态取得任务专属可行性证据。
 
 ### 5. 完整工作流任务构建
 
 第 6 阶段使用第 4 阶段的完整 milestone／sequence DAG 和第 5 阶段实测执行，为每个选定工作流构建一个原生任务。工作流以科学终点界定范围，不以单次代码修改或单个 milestone 为边界。保留全部必要产物依赖与分支，以及 repo、环境、输入、输出和 checkpoint 来源链。
 
-公开任务说明科学目标、交付物、约束和高层 milestone 目标，隐藏参考实现步骤与私有中间答案，同时提供足够求解信息。详见[第 6 阶段：长时程任务与变体构建](#第-6-阶段长时程任务与变体构建)和[Sequential milestone 挖掘与逐步复现](#sequential-milestone-挖掘与逐步复现)。
+公开任务说明科学目标、交付物、约束和高层 milestone 目标，隐藏参考实现步骤与私有中间答案，同时提供足够求解信息。详见[第 6 阶段：长时程任务构建](#第-6-阶段长时程任务构建)和[Sequential milestone 挖掘与逐步复现](#sequential-milestone-挖掘与逐步复现)。
 
-### 6. 可选的受控任务变换
+### 6. 初始工作区与参考隔离
 
-原生任务无需合成变体，但每个任务都需要真实的求解前工作区。包含已完成输出或可访问参考解的复现后工作区无效。
+每个任务从可重复的求解前工作区开始，提供必要的源代码、数据和环境。移除已完成的实验输出，将私有参考实现与答案保留在 candidate 工作区之外。记录起始快照、公开资源和 reset 方法。复用适用的第 5 阶段证据，仅在所选起点或要求未被覆盖时补充任务专属回放。
 
-| 第一版操作 | 完整工作流目标 |
-|---|---|
-| 可恢复的组件缺失 | 重建有实质作用的缺失组件，并完成科学工作流 |
-| 部分实现 | 完成方法或集成，产出全部必要工作流交付物 |
-| 可重复故障注入 | 诊断并修复真实算法、数值、配置或集成故障，再完成工作流 |
-| 兼容改动组合 | 从多个有依据、组合后仍可诊断且可解的改动中恢复 |
+### 7. 复用已有验收用例
 
-第 6 阶段记录确定性变换，并从同一初始状态执行任务专属参考重建／回放，将已知成功结果作为私有证据保留。参考 patch 只是一种有效解；第 7 阶段 verifier 必须接受满足科学 contract 的替代实现。
+选择原仓库已有的数据集、基准实例、配置和测试，将其映射到选定工作流及已有成功参考结果，具体见[已有数据集、测试用例与参考证据](#已有数据集测试用例与参考证据)。开发子集对 candidate 可见，留出输入及答案在评测前由评测端保管。多个 cases 为同一任务提供覆盖，不另外生成任务。
 
-### 7. 变体族与暂缓的扩展
-
-受控变体可选，仍以完整工作流为任务单位。表面改动、简单参数变化或轻微语法错误不能证明有意义的长时程难度。已声明输入域内的数值变化，仍可为同一任务提供多组 [hidden cases 与参考结果](#hidden-test-cases-与参考证据)。同一工作流的原生任务、变体、私有 case 族和有辅助的 milestone 课程练习必须保留在同一数据划分。
-
-科学假设改变、新分布、超出支持范围的数值要求或规模，以及求解器迁移，在独立执行和适当证据建立新科学 ground truth 前，暂不纳入第一版生产策略。支持范围内的数值 hidden cases 按上述第 6 阶段参考证据流程构建。构建可行性归第 6 阶段，验证器校准归第 7 阶段，实测难度由第 9–10 阶段确定。
+第 6 阶段整理任务与参考材料，第 7 阶段构建并审计 verifier，第 9–10 阶段测量经验难度。同一工作流的任务、cases 和参考证据保留在同一数据划分。
 
 ## 任务单元
 
@@ -1020,7 +975,7 @@ grading:
   runtime_limit_seconds: 600
 ```
 
-以上 schema 为暂定设计。后续应支持确定性评分、必要时的 judge 评分、来源追踪、资源限制，以及从同一种子项目派生的多种任务变体。
+以上 schema 为暂定设计。后续应支持确定性评分、必要时的 judge 评分、来源追踪、资源限制，以及同一种子项目中的多个工作流任务与已有验收用例。
 
 ## 沙箱设计
 
@@ -1050,7 +1005,7 @@ agent 应获得完成任务所需的全部信息，但不能获得完整参考�
 
 ## 验证机制
 
-第 6 阶段准备[私有 hidden cases 与参考证据](#hidden-test-cases-与参考证据)，第 7 阶段将通过验收的证据转化为可运行 verifier；第 8 阶段将其版本及私有资源与公开任务一并固定。
+第 6 阶段选择原仓库已有数据集／实例，留出一部分作为 hidden tests，并整理[用例与参考证据](#已有数据集测试用例与参考证据)，第 7 阶段将通过验收的证据转化为可运行 verifier；第 8 阶段将其版本及私有资源与公开任务一并固定。
 
 验证应围绕可观测的结果，而不是检查提交代码是否与论文或参考实现相似。
 
@@ -1087,12 +1042,10 @@ Verifier 使用私有预期结果，并通过已声明接口向候选实现提�
 | 任务形式 | 所需工作 | 定位 |
 |---|---|---|
 | 原生完整工作流任务 | 从真实求解前状态进行规划、实现、集成、执行和恢复 | 默认构建路径 |
-| 受控缺失／补全变体 | 重建有实质作用的组件，同时完成同一工作流 | 第一版可选变体 |
-| 受控故障变体 | 诊断并修复可重复故障，恢复完整科学结果 | 第一版可选变体 |
 | 有辅助的 milestone／后续流程练习 | 从明确提供的 checkpoint 完成声明的子集 | 独立调试或课程研究 |
 | 分布变化、新科学要求或求解器迁移 | 建立并解决变化后的科学问题 | 新 ground truth 获独立证据支持前暂缓 |
 
-这些形式不预设难度等级。第 9–10 阶段通过有效重复 rollouts、整题成功率、失败模式和执行成本进行校准。更长运行时间、更多 milestones 或更少辅助，都不能直接证明 ALE 级难度。同一工作流的原生任务、变体和课程练习保持在同一数据划分。
+这些形式不预设难度等级。第 9–10 阶段通过有效重复 rollouts、整题成功率、失败模式和执行成本进行校准。更长运行时间、更多 milestones 或更少辅助，都不能直接证明 ALE 级难度。同一工作流的原生任务、cases 和课程练习保持在同一数据划分。
 
 ## 质量验收
 
@@ -1107,7 +1060,7 @@ Verifier 使用私有预期结果，并通过已声明接口向候选实现提�
 7. **稳定：** 在固定环境中重复执行可靠。
 8. **执行策略与成本可控：** 选定工作流为纯计算实验，可在支持的 CPU-only Linux 环境运行，执行时无需人工获取权限或依赖实时服务，且准备、执行和验证均满足明确预算。
 9. **难度达标：** 多次模型 rollout 将任务定位在目标难度区间。
-10. **真实：** 变换后的任务仍具有专家工作的代表性。
+10. **真实：** 构建的任务仍具有专家工作的代表性。
 
 这些 gate 按[各阶段负责的证据](#准入策略与分阶段核验证据)逐步关闭。第 8 阶段先打包已有参考与验证器证据的候选任务。第 10 阶段的 `DifficultyReport` 必须引用实际评测的同一任务包版本、当前准入决定和执行证据；仅已接受版本进入发布任务池。缺失强制证据时保持 `needs_validation`，不能视为通过。
 
@@ -1116,12 +1069,12 @@ Verifier 使用私有预期结果，并通过已声明接口向候选实现提�
 公开仓库会带来走捷径和 benchmark 数据污染风险。评测任务可能需要：
 
 - 禁用网络的沙箱；
-- 固定版本并经过变换的仓库快照；
+- 固定版本的求解前仓库快照；
 - 移除直接生成答案的脚本与已有产物；
 - 留出项目、commit、实例或私有扩展；
 - 相似性与来源检查；
 - 按项目族划分训练集和评测集；
-- 私有任务变换与隐藏测试。
+- 留出的原始数据集／实例与私有参考结果。
 
 公开项目任务仍可用于训练、原型开发和验证器开发。对评测可信度要求较高的场景，应采用更严格的留出与保密控制。
 
@@ -1133,7 +1086,7 @@ Verifier 使用私有预期结果，并通过已声明接口向候选实现提�
 
 ### 答案泄漏
 
-仓库可能已包含完整答案或一键复现路径。工厂必须对环境进行变换，并确认 agent 无法绕过预期工作。
+仓库可能已包含完整答案或一键复现路径。工厂必须准备合适的求解前工作区，并确认 agent 无法绕过预期工作。
 
 ### 验证过弱
 
@@ -1155,15 +1108,15 @@ Verifier 使用私有预期结果，并通过已声明接口向候选实现提�
 
 **运筹学／优化论文 + GitHub 实现 + Gurobi／MOSEK／COPT／CPLEX／OSQP／SCS + 基准实例。**
 
-基于这些资源运行参考实现并保留 private truth，再构造原生完整工作流任务及可选受控修复／补全变体，最终以可行性、目标值、最优性差距和运行时间进行验证。
+基于这些资源运行参考实现并保留 private truth，再构造原生完整工作流任务并复用已有基准用例，最终以可行性、目标值、最优性差距和运行时间进行验证。
 
-初期任务覆盖完整优化工作流，可选受控数学模型／组件恢复、预处理修复、求解器集成修复，以及可重复的正确性／性能故障。求解器迁移、新规模和改变后的科学要求，在新 ground truth 可独立复现前暂缓纳入。
+初期任务覆盖完整优化工作流，使用原仓库已有数据集、基准实例与测试配置，并留出一部分用于评测。求解器迁移、新规模和改变后的科学要求，在新 ground truth 可独立复现前暂缓纳入。
 
 后续可扩展到 ML systems、科学计算、控制、通信、EDA、计算生物学、地理空间分析等具有可执行专家工作流的领域。
 
 ## 与合成任务生成的关系
 
-ALE-factory 可以融合两类互补数据源：
+后续可以融合两类互补数据源；当前构建范围使用已有科研工作流和仓库用例：
 
 | 来源 | 主要优势 | 主要局限 |
 |---|---|---|
@@ -1179,7 +1132,7 @@ ALE-factory 可以融合两类互补数据源：
 - 定义任务、环境、溯源和验证器 schema；
 - 选择少量可复现的优化项目；
 - 固定原始资源包并建立参考执行流程；
-- 为每个选定工作流构建原生完整工作流任务，可选组件缺失或故障变体；
+- 为每个选定工作流构建原生完整工作流任务，并从已有数据集／实例中留出一部分作为 hidden tests；
 - 构建确定性数值验证器；
 - 验证沙箱隔离与泄漏防护。
 
@@ -1187,22 +1140,22 @@ ALE-factory 可以融合两类互补数据源：
 
 - 从论文与仓库提取实验目标；
 - 从参考执行轨迹挖掘工作流图；
-- 保留完整工作流任务边界，提出可选的受控变换；
+- 保留完整工作流任务边界，选择已有公开／隐藏验收用例；
 - 自动打包沙箱；
 - 使用模型执行结果校准难度；
 - 保存拒绝原因与任务生成谱系。
 
 ### 阶段 3 — 多领域规模化
 
-- 增加领域专用的变换库与验证器；
+- 增加领域专用的任务构建支持与验证器；
 - 在部署条件允许时支持需许可证的专业软件；
-- 构建留出项目与变异任务池；
+- 扩展项目覆盖与原始数据集／实例的留出池；
 - 比较不同模型规模和 agent harness 下的规模扩展表现；
 - 生产混合训练数据与抗污染评测集。
 
 ## 当前状态
 
-目标架构共有 **10 个生产阶段**，论文关联归入 `repo_discovery`，原任务挖掘和任务参考复现合并为**第 6 阶段：长时程任务与变体构建（Long-Horizon Tasks and Variants Construction）**。本次 README 更新不迁移实现路径、contracts、schemas、prompts、validators、agents 或 runtime。历史实现清单记录了 Codex CLI runner、GitHub 元数据／commit／快照接口、独立 search／analysis contracts、公共类型、两个对应 prompt、DiscoverySpec 0.2 YAML loader，以及五份 schema 的统一导出和 JSON 结构校验。Analysis 已包含结构化论文、数据集、workflow 与证据，manifest 和 assessment 保持 stage 组装职责。
+目标架构共有 **10 个生产阶段**，论文关联归入 `repo_discovery`，原任务挖掘和任务参考复现合并为**第 6 阶段：长时程任务构建（Long-Horizon Task Construction）**。本次 README 更新不迁移实现路径、contracts、schemas、prompts、validators、agents 或 runtime。历史实现清单记录了 Codex CLI runner、GitHub 元数据／commit／快照接口、独立 search／analysis contracts、公共类型、两个对应 prompt、DiscoverySpec 0.2 YAML loader，以及五份 schema 的统一导出和 JSON 结构校验。Analysis 已包含结构化论文、数据集、workflow 与证据，manifest 和 assessment 保持 stage 组装职责。
 
 本文其他位置的实现清单可能滞后于分支开发，规划代码修改前应核对实际源码。遗留 `task_mining` 与 `reference_reproduction` 模块仍是未来第 6 阶段迁移对象，其存在不代表合并阶段已实现。其他 README 和源码 docstring 可能保留历史编号；ALE exporter 的兼容性以实际下游交付规范为准。
 
