@@ -62,13 +62,13 @@ runtime:
 
   workers:
     reproduce_milestone:
-      timeout_s: 2400
+      timeout_s: 3000
       model: gpt-6.1-sol
       reasoning_effort: xhigh
       web_search: live
       network_access: true
     repair_milestone:
-      timeout_s: 2400
+      timeout_s: 3000
       model: gpt-6.1-sol
       reasoning_effort: xhigh
       web_search: live
