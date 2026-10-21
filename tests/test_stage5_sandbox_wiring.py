@@ -166,6 +166,92 @@ class WiringTests(unittest.TestCase):
         mounts = {m.host_path: m.mode for m in calls[0]["execution"].spec.mounts}
         self.assertEqual(mounts[self.manager.directory / "inputs"], "ro")
 
+    def test_document_indexes_preserve_versions_and_missing_reference_diagnostics(self):
+        old = self.f.save(b"old bytes")
+        captured = []
+
+        def method(**arguments):
+            runtime = arguments["runtime_context"]
+            descriptor = runtime["sandbox_execution"]["documents_index"]
+            path = Path(descriptor["guest_path"])
+            captured.append((path, path.read_bytes(), json.loads(path.read_bytes())))
+            return "ok"
+
+        with workspace_exclusive(self.owner) as access:
+            self.manager.call(method, access=access, runtime_context={}, request=old)
+            self.f.documents[old["ref"]] = b"new bytes"
+            new = dict(ref=old["ref"], sha256=sha256(b"new bytes").hexdigest())
+            missing = dict(ref="fixture://missing-document", sha256="0" * 64)
+            copies = [dict(source=old, stored=self.manager.input_copies[(old["ref"], old["sha256"])].model_dump(mode="json"))]
+            self.manager.call(method, access=access, runtime_context={"material_copies": copies},
+                              request=[old, new, missing])
+        first_path, first_bytes, _ = captured[0]
+        second_path, _, index = captured[1]
+        self.assertNotEqual(first_path, second_path)
+        self.assertEqual(first_path.read_bytes(), first_bytes)
+        for ref, expected in ((old, b"old bytes"), (new, b"new bytes")):
+            row = next(row for row in index["documents"]
+                       if row["ref"] == ref["ref"] and row["sha256"] == ref["sha256"])
+            self.assertEqual(Path(row["guest_path"]).read_bytes(), expected)
+        self.assertEqual(index["material_copies"], copies)
+        self.assertIn(missing["ref"], [row["ref"] for row in index["document_diagnostics"]])
+        mounts = {m.host_path: m.mode for m in self.sessions[0].spec.mounts}
+        self.assertEqual(mounts[first_path.parent], "ro")
+
+    def test_workers_read_large_file_maps_through_the_mounted_index(self):
+        runtime = self.f.runtime()
+        copies = []
+        for number in range(1200):
+            raw = f"material-{number}".encode()
+            stored = self.f.save(raw)
+            source = dict(ref="/original/" + ("long-directory/" * 50) + str(number), sha256=stored["sha256"])
+            self.f.documents[source["ref"]] = raw
+            copies.append(dict(source=source, stored=stored))
+        runtime["material_copies"] = copies
+        runtime["git_checkpoints"] = dict(input_commits={"a": "a" * 40},
+            operation_feedback=dict(requests=[{"operation": "commit", "repo_id": "a"}], results=[]),
+            pending_operations=[{"attempt_id": "old", "request_index": 0}])
+        before = deepcopy(runtime)
+        self.assertGreater(len(json.dumps(copies)), 1048576)
+        fixed, context, build, history = self.f.inputs()
+
+        def section(prompt, name):
+            return json.loads(prompt.split(f"### {name}\n\n```json\n", 1)[1].split("\n```", 1)[0])
+
+        def fake_codex(**arguments):
+            prompt = arguments["prompt"]
+            view = section(prompt, "runtime_context")
+            self.assertNotIn("material_copies", view)
+            self.assertNotIn("documents", view["sandbox_execution"])
+            self.assertNotIn("document_diagnostics", view["sandbox_execution"])
+            self.assertLess(len(prompt), 1048576)
+            self.assertEqual(view["git_checkpoints"], runtime["git_checkpoints"])
+            self.assertEqual(section(prompt, "BaselineReproductionHistoryContext"), history.model_dump(mode="json"))
+            self.assertIn("不要 cat 整份索引", prompt)
+            descriptor = view["sandbox_execution"]["documents_index"]
+            index = json.loads(Path(descriptor["guest_path"]).read_bytes())
+            self.assertEqual(descriptor["document_count"], len(index["documents"]))
+            self.assertEqual(index["material_copies"], copies)
+            target = copies[-1]["source"]
+            row = next(row for row in index["documents"]
+                       if row["ref"] == target["ref"] and row["sha256"] == target["sha256"])
+            self.assertEqual(Path(row["guest_path"]).read_bytes(), b"material-1199")
+            arguments["output_validator"](json.dumps(self.f.attempt()))
+            return self.f.root / "already-parsed.json"
+
+        with workspace_exclusive(self.owner) as access, patch.object(agent, "run_codex", side_effect=fake_codex):
+            for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
+                with self.subTest(action=action):
+                    request = self.f.request()
+                    request["action"] = action
+                    if action.endswith("milestone"):
+                        request["milestone_refs"] = [dict(sequence_id="s", milestone_id="m")]
+                    self.manager.call(getattr(agent, action), access=access, write_repo_ids=["a", "b"],
+                        stage_input=fixed, reproduction_context=context, env_build_result=build,
+                        history_context=history, request=request, runtime_context=runtime,
+                        workspace=self.f.workspace, run_dir=self.f.root / action, timeout_s=10)
+        self.assertEqual(runtime, before)
+
     def test_generated_documents_are_published_after_job_idle_and_raw_output_survives(self):
         class Result(BaseModel):
             manifest_ref: DocumentRef

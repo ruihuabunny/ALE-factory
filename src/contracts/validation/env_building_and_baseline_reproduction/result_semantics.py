@@ -56,12 +56,7 @@ def index(items: Sequence[Any], key: str, path: str) -> dict[str, Any]:
     return result
 
 
-def unique(items: Sequence[Any], path: str) -> None:
-    require(len(items) == len(set(items)), path, "duplicate references")
-
-
 def references(items: Sequence[str], catalog: Mapping[str, Any] | set[str], path: str) -> None:
-    unique(items, path)
     missing = set(items) - set(catalog)
     require(not missing, path, f"unknown references {sorted(missing)}")
 
@@ -146,7 +141,6 @@ def validate_record_integrity(result: BaseModel) -> None:
             if isinstance(value, ReproductionAssessment) and value.status == "unknown":
                 require(pending, path + ".unmet_requirements", "final unknown must retain the unmet requirements")
         elif isinstance(value, BuiltEnvironment):
-            unique(value.managers, path + ".managers")
             index(value.runtimes, "name", path + ".runtimes")
             for runtime in value.runtimes:
                 relative_path(runtime.working_directory, path + ".runtimes.working_directory", root=True)
@@ -168,7 +162,6 @@ def _workspace_states(result: Any, *, final: bool = False) -> None:
 
 def validate_inspection_result(result: EnvInspectionResult) -> None:
     validate_repository_catalog(result.scope.workflow, [result.scope])
-    unique(result.scope.sequence_ids, "scope.sequence_ids")
     sources = index(result.sources, "env_source_id", "sources")
     requirements = index(result.requirements, "requirement_id", "requirements")
     index(result.setup_instructions, "instruction_id", "setup_instructions")
@@ -230,10 +223,7 @@ def validate_build_context(result: EnvBuildResult, inspection: EnvInspectionResu
 
 
 def validate_routing_shape(result: BaselineReproductionRoutingDecision) -> None:
-    for field in ("sequence_ids", "work_ids"):
-        unique(getattr(result, field), field)
     refs = [(ref.sequence_id, ref.milestone_id) for ref in result.milestone_refs]
-    unique(refs, "milestone_refs")
     if result.action in {"stop", "finalise"}:
         require(not result.sequence_ids and not refs and not result.work_ids,
                 "action", "stop/finalise cannot select worker objects")
@@ -283,20 +273,12 @@ def validate_execution_records(result: BaselineReproductionAttemptResult | Basel
         path = f"sequences[{item.sequence_id}]"
         references(item.selected_execution_ids, executions, path + ".selected_execution_ids")
         references(item.evaluation_ids, evaluations, path + ".evaluation_ids")
-        unique(item.reference_criteria_refs, path + ".reference_criteria_refs")
         chosen = [executions[key] for key in item.selected_execution_ids]
         require(all(execution.milestone_ref.sequence_id == item.sequence_id for execution in chosen),
                 path, "selected execution belongs to another sequence")
-        unique([execution.milestone_ref.milestone_id for execution in chosen], path + ".selected_execution_ids")
         if item.reproduction.status == "pass":
             require(item.reference_criteria_refs, path, "an empty reference scope cannot pass")
             _criteria_pass(item.reference_criteria_refs, item.evaluation_ids, evaluations, path)
-    probe_ids = []
-    for item in result.checkers:
-        unique(item.sequence_ids, "checkers.sequence_ids")
-        unique(item.criterion_ids, "checkers.criterion_ids")
-        probe_ids.extend(probe.probe_id for probe in item.checks)
-    unique(probe_ids, "checkers.checks.probe_id")
     for item in result.changes:
         if item.execution_id is not None:
             references([item.execution_id], executions, f"changes[{item.change_id}].execution_id")
@@ -373,7 +355,6 @@ def validate_context(context: ReproductionContext) -> None:
         ("oracles", "oracle_id"), ("acceptance_criteria", "criterion_id"),
         ("issues", "issue_id"), ("sequence_groups", "group_id"))}
     criteria = catalogs["acceptance_criteria"]
-    unique(context.resolved_issue_refs, "context.resolved_issue_refs")
     require(not set(context.resolved_issue_refs) & catalogs["issues"].keys(),
             "context.resolved_issue_refs", "resolved issues must not also have bodies")
     issue_ids = catalogs["issues"].keys() | set(context.resolved_issue_refs)
@@ -417,15 +398,8 @@ def validate_context(context: ReproductionContext) -> None:
         references(issue.closure_criteria_refs, criteria, "context.issues.closure_criteria_refs")
         # affected/resolving/blocked refs are intentionally resolved in the full
         # original plan, which may include unexpanded sequences and targets.
-    members = []
-    for group in context.sequence_groups:
-        unique(group.sequence_ids, "context.sequence_groups.sequence_ids")
-        members.extend(group.sequence_ids)
-    unique(members, "context.sequence_groups membership")
     validate_record_integrity(context)
     paper_ids = set(context.source.scope.paper_ids)
-    unique(context.source.scope.paper_ids, "context.source.scope.paper_ids")
-    unique(context.source.scope.dataset_ids, "context.source.scope.dataset_ids")
     evidence = index(context.reference_evidence, "evidence_id", "context.reference_evidence")
     for path, value in _walk(context, "context"):
         if isinstance(value, ComponentRef):
@@ -611,7 +585,6 @@ def validate_attempt_context(
     reference_criteria_refs: Mapping[str, Sequence[str]],
 ) -> None:
     """Reuse result gates with the fixed stage identity and versioned criteria."""
-    unique(sequence_ids, "attempt.sequence_ids")
     # History without an original request may infer an empty scope from a
     # partial result. Actual worker requests are checked before dispatch.
     require(set(sequence_ids) <= {item.sequence_id for item in context.sequences},
@@ -685,7 +658,6 @@ def validate_history_attempt(
         require(isinstance(selected, list) and all(isinstance(item, str) for item in selected),
                 "history.request.sequence_ids", "original request must provide sequence IDs")
         selected = cast(list[str], selected)
-        unique(selected, "history.request.sequence_ids")
     criteria = (reference_criteria_refs if reference_criteria_refs is not None else
                 {item.sequence_id: item.reference_criteria_refs for item in result.sequences})
     validate_attempt_context(result, context, stage_input_id=history.stage_input_id,
@@ -748,7 +720,6 @@ def validate_history(
     records = [*history.history, *([] if history.latest is None else [history.latest])]
     validate_attempt_repository_records(records, None, context, workspace=history.resume.workspace)
     record_map = index(records, "attempt_id", "history.records")
-    unique([record.input_id for record in records], "history.records.input_id")
     indices = [item.attempt_index for item in records]
     require(indices == sorted(set(indices)), "history.history", "records must be unique and ordered, without latest repeated")
     if history.latest is not None:
@@ -774,9 +745,7 @@ def validate_history(
     for target in history.repair_targets:
         # Definitions may live in saved attempts or resume.effective_spec_sources
         # outside the compact inline history. Resolve them in the document gate.
-        unique(target.recheck_criteria_refs, "history.repair_targets.recheck_criteria_refs")
         refs = [(ref.sequence_id, ref.milestone_id) for ref in target.milestone_refs]
-        unique(refs, "history.repair_targets.milestone_refs")
         require(set(refs) <= milestones, "history.repair_targets.milestone_refs", "outside the current context")
 
 

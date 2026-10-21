@@ -240,12 +240,19 @@ class WorkflowSandbox:
                 control.raise_if_cancelled()
             with self.borrow(access, write_repo_ids=write_repo_ids) as execution:
                 runtime = dict(arguments["runtime_context"])
+                document_rows = [dict(ref=row["ref"], sha256=row["sha256"],
+                    guest_path=execution.guest_path(row["host_path"])) for row in documents]
+                index_path = self.directory / "inputs" / ("document-index-" + uuid4().hex + ".json")
+                write_json(index_path, dict(documents=document_rows,
+                    material_copies=runtime.get("material_copies", []),
+                    document_diagnostics=list(self.document_diagnostics)), record_root=self.directory)
                 runtime["sandbox_execution"] = dict(
                     backend="sbx", sandbox_name=execution.name,
                     environment_id=execution.spec.environment_id,
                     mounts=execution.spec.manifest(execution.options.paths)["mounts"],
-                    documents=[dict(ref=row["ref"], sha256=row["sha256"],
-                        guest_path=execution.guest_path(row["host_path"])) for row in documents],
+                    documents=document_rows,
+                    documents_index=dict(guest_path=execution.guest_path(index_path),
+                        document_count=len(document_rows), diagnostic_count=len(self.document_diagnostics)),
                     document_diagnostics=list(self.document_diagnostics),
                     git_policy="Stage owns checkpoint commits, parent/patch checks and restore. "
                         "Work on files in the current clone; do not commit, reset, switch branches, or push. "
