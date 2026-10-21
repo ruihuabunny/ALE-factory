@@ -209,6 +209,43 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(read_verified(source, self.store.read), b'{"version": 1}')
         self.assertEqual(self.store.binding((source.ref, source.sha256)), version1)
 
+    def test_document_reads_are_batched_per_commit(self):
+        copies, expected = {}, {}
+        # Reverse path order and binary bodies exercise cat-file's stream framing.
+        for repo_id in ("a", "b"):
+            for number in reversed(range(130 if repo_id == "a" else 3)):
+                path = self.repos[repo_id] / f"report {number:03d}.json"
+                raw = f"{repo_id}:{number}\n".encode() + b"\x00\xff\n"
+                path.write_bytes(raw)
+                source = DocumentRef(ref=str(path), sha256=sha256(raw).hexdigest())
+                stored = write_bytes(self.f.root / f"copy-{repo_id}-{number}", raw,
+                                     record_root=self.f.root)
+                copies[(source.ref, source.sha256)] = stored
+                expected[(source.ref, source.sha256)] = raw
+        self.store.capture(self.access, context={})
+        commands, original = [], self.store.commands
+
+        @contextmanager
+        def traced(access):
+            with original(access) as run:
+                def record(repo_id, arguments, **kwargs):
+                    commands.append((repo_id, arguments))
+                    return run(repo_id, arguments, **kwargs)
+                yield record
+
+        with patch.object(self.store, "commands", traced):
+            self.store.bind_documents(self.access, copies)
+        self.assertEqual([(repo, args[0]) for repo, args in commands], [
+            ("a", "ls-tree"), ("a", "cat-file"),
+            ("a", "ls-tree"), ("a", "cat-file"),
+            ("b", "ls-tree"), ("b", "cat-file"),
+        ])
+        for key, stored in copies.items():
+            self.assertEqual(self.store.read(DocumentRef(ref=key[0], sha256=key[1])), expected[key])
+            self.assertEqual(self.store.read(stored), expected[key])
+            repo_id = self.store.locate(key[0])[0]
+            self.assertEqual(self.store.binding(key)["commit"], self.store.heads[repo_id])
+
     def test_reopen_reads_git_version_after_cache_removed_and_restores(self):
         first = self.store.capture(self.access, context={"role": "initial"})
         path = self.repos["a"] / "report.json"

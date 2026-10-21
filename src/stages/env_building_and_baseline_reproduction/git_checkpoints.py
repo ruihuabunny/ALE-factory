@@ -34,6 +34,36 @@ if TYPE_CHECKING:
     from .sandbox_execution import WorkflowSandbox
 
 _EXCLUDED = frozenset({".git", ".venv", ".ale-papers", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"})
+_DOCUMENT_BATCH_SIZE = 128
+
+
+def _read_document_batch(run: Any, repo_id: str, commit: str,
+                         paths: list[str]) -> dict[str, bytes]:
+    """Read one fixed tree and its blobs with two serial Git calls."""
+    listing = run(repo_id, ["ls-tree", "-z", commit, "--", *paths])
+    entries = {}
+    for entry in listing.split(b"\0"):
+        if entry:
+            metadata, path = entry.split(b"\t", 1)
+            _, kind, oid = metadata.split()
+            entries[os.fsdecode(path)] = (kind, oid)
+    blobs = [(path, entries[path][1]) for path in dict.fromkeys(paths)
+             if path in entries and entries[path][0] == b"blob"]
+    result = {}
+    if blobs:
+        output = run(repo_id, ["cat-file", "--batch"],
+                     data=b"".join(oid + b"\n" for _, oid in blobs))
+        offset = 0
+        for path, _ in blobs:
+            end = output.index(b"\n", offset)
+            size = int(output[offset:end].split()[2])
+            offset = end + 1
+            result[path] = output[offset:offset + size]
+            offset += size + 1
+    for path in dict.fromkeys(paths):
+        if path in entries and entries[path][0] != b"blob":
+            result[path] = run(repo_id, ["show", "--no-ext-diff", "--no-textconv", f"{commit}:{path}"])
+    return result
 
 
 class GitCheckpointStore:
@@ -266,27 +296,32 @@ class GitCheckpointStore:
                    if key not in self._documents and self.locate(key[0]) is not None]
         if not pending or not self.heads:
             return
+        grouped = {}
+        for key, stored, location in pending:
+            assert location is not None
+            repo_id, relative = location
+            if repo_id not in self.heads or repo_ids is not None and repo_id not in repo_ids:
+                continue
+            grouped.setdefault((repo_id, self.heads[repo_id]), []).append((key, stored, relative))
         with self.commands(access) as run:
-            for key, stored, location in pending:
-                assert location is not None
-                repo_id, relative = location
-                if repo_id not in self.heads or repo_ids is not None and repo_id not in repo_ids:
-                    continue
-                commit = self.heads[repo_id]
-                listing = run(repo_id, ["ls-tree", "-z", commit, "--", relative])
-                if not listing:
-                    continue
-                raw = run(repo_id, ["show", "--no-ext-diff", "--no-textconv", f"{commit}:{relative}"])
-                # An older input may not belong to this checkpoint; its existing
-                # immutable copy remains available, without silently rebinding it.
-                if raw != local_reader(Path(stored.ref).parent)(stored):
-                    continue
-                content = GitDocumentBytes(raw)
-                binding = dict(repo_id=repo_id, commit=commit, path=relative,
-                               copy=stored.ref, copy_sha256=stored.sha256)
-                self._documents[key] = content
-                self._documents[(stored.ref, stored.sha256)] = content
-                self._bindings[key] = binding
+            for (repo_id, commit), documents in grouped.items():
+                for start in range(0, len(documents), _DOCUMENT_BATCH_SIZE):
+                    batch = documents[start:start + _DOCUMENT_BATCH_SIZE]
+                    contents = _read_document_batch(run, repo_id, commit, [row[2] for row in batch])
+                    for key, stored, relative in batch:
+                        if relative not in contents:
+                            continue
+                        raw = contents[relative]
+                        # An older input may not belong to this checkpoint; its existing
+                        # immutable copy remains available, without silently rebinding it.
+                        if raw != local_reader(Path(stored.ref).parent)(stored):
+                            continue
+                        content = GitDocumentBytes(raw)
+                        binding = dict(repo_id=repo_id, commit=commit, path=relative,
+                                       copy=stored.ref, copy_sha256=stored.sha256)
+                        self._documents[key] = content
+                        self._documents[(stored.ref, stored.sha256)] = content
+                        self._bindings[key] = binding
         if self.records:
             path = Path(self.records[-1]["directory"]) / ("document-bindings-" + uuid4().hex + ".json")
             write_json(path, [dict(source=dict(ref=k[0], sha256=k[1]), **v)
