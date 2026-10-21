@@ -347,6 +347,54 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
         self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
 
+    def test_router_omits_large_file_maps_but_keeps_decision_context(self):
+        self.f.retain(self.f.attempt())
+        options = self.baseline()
+        runtime = options["runtime_context"]
+        runtime["git_checkpoints"] = dict(
+            input_commits={"a": "a" * 40},
+            operation_feedback=dict(requests=[{"operation": "commit", "repo_id": "a"}],
+                                    results=[{"status": "failed", "error": "capture unavailable"}]),
+            operation_history=[{"attempt_id": "older", "operations": []}],
+            pending_operations=[{"attempt_id": "older", "request_index": 0}],
+        )
+        runtime["capture_recovery_feedback"] = {"error": "capture unavailable"}
+        runtime["material_copies"] = [dict(
+            source={"ref": "/original/" + str(i) + "/" + "x" * 400, "sha256": "a" * 64},
+            stored={"ref": "/retained/" + str(i) + "/" + "y" * 400, "sha256": "b" * 64},
+        ) for i in range(1200)]
+        runtime["sandbox_execution"] = dict(backend="sbx", mounts=[],
+            documents=[dict(**row["source"], guest_path=row["stored"]["ref"])
+                       for row in runtime["material_copies"]],
+            document_diagnostics=[{"ref": "/missing", "reason": "unavailable"}])
+        before = deepcopy(runtime)
+        self.assertGreater(len(json.dumps(runtime)), 1048576)
+        ref = self.f.save(self.f.history)
+        request = dict(request_id="route", history_context_ref=ref, allowed_actions=["stop"])
+        raw = dict(schema_version="0.3", stage_input_id="stage-input", reproduction_id="reproduction", request_id="route",
+            context_ref=self.f.fixed["context_ref"], history_context_ref=ref, action="stop", sequence_ids=[], milestone_refs=[],
+            work_ids=[], instructions=[], expected_progress=None, reason="Input gaps", stop_reason="blocked")
+        _, call = self.invoke(agent.route_baseline_reproduction, raw, **options, request=request)
+        view = section(call["prompt"], "router_runtime_context")
+        self.assertNotIn("material_copies", view)
+        self.assertNotIn("documents", view["sandbox_execution"])
+        self.assertEqual(view["git_checkpoints"], before["git_checkpoints"])
+        self.assertEqual(view["capture_recovery_feedback"], before["capture_recovery_feedback"])
+        self.assertEqual(view["sandbox_execution"]["document_diagnostics"],
+                         before["sandbox_execution"]["document_diagnostics"])
+        self.assertEqual(section(call["prompt"], "BaselineReproductionHistoryContext"),
+                         options["history_context"].model_dump(mode="json"))
+        self.assertEqual(runtime, before)
+        self.assertLess(len(call["prompt"]), 1048576)
+
+        # Workers still need the same original file maps to read saved materials.
+        _, worker_call = self.invoke(agent.reproduce_sequence, self.f.attempt(),
+                                     **self.worker(runtime_context=runtime))
+        worker_view = section(worker_call["prompt"], "runtime_context")
+        self.assertEqual(worker_view["material_copies"], before["material_copies"])
+        self.assertEqual(worker_view["sandbox_execution"], before["sandbox_execution"])
+        self.assertEqual(runtime, before)
+
     def routing_worker_case(self):
         ref = self.f.save(self.f.history)
         request = dict(request_id="route-worker", history_context_ref=ref,

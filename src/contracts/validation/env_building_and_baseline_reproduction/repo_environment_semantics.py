@@ -14,7 +14,7 @@ from ...models.env_building_and_baseline_reproduction.env_inspection import (
 from ...models.workspace import WorkspaceStateRef
 from .common import unique_ids
 from .result_semantics import (
-    require, unique, validate_build_context, validate_build_result,
+    require, validate_build_context, validate_build_result,
     validate_inspection_result,
 )
 
@@ -39,9 +39,6 @@ def _check_scope(scope: Any, result: Any) -> None:
 def validate_workflow_inspection_result(result: WorkflowEnvInspectionResult) -> None:
     catalog, bindings = _selection(result)
     keys = [repository_key(record.result.scope) for record in result.inspections]
-    unique(keys, "inspections.repo")
-    unique([record.result.input_id for record in result.inspections], "inspections.input_id")
-    unique([(record.inspection_ref.ref, record.inspection_ref.sha256) for record in result.inspections], "inspections.inspection_ref")
     require(set(keys) <= set(catalog), "inspections", "contains an unselected repo/version")
     for record in result.inspections:
         _check_scope(record.result.scope, result)

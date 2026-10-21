@@ -44,6 +44,24 @@ class BaselineAttemptGateTests(unittest.TestCase):
         self.assertIsNone(result.milestone_executions[0].output_state_ref)
         self.assertEqual(candidate.model_dump_json(), before)
 
+    def test_sequence_can_retain_multiple_executions_of_one_milestone_and_repeat_references(self):
+        candidate = self.raw()
+        earlier = candidate.milestone_executions[0]
+        earlier.execution_status = "completed"
+        earlier.attempt_index = 1
+        earlier.input_state_ref = WorkspaceStateRef.model_validate(self.f.state("earlier-execution"))
+        later = earlier.model_copy(deep=True)
+        later.execution_id = "later-execution"
+        later.attempt_index = 2
+        later.input_state_ref = WorkspaceStateRef.model_validate(self.f.initial)
+        candidate.milestone_executions.append(later)
+        for selection in (["execution", "later-execution"], ["execution", "later-execution", "execution"]):
+            with self.subTest(selection=selection):
+                candidate.sequences[0].selected_execution_ids = selection
+                before = candidate.model_dump_json()
+                self.assertEqual(self.gate()(before), candidate)
+                self.assertEqual(candidate.model_dump_json(), before)
+
     def test_semantic_error_is_rejected_without_repairing_the_candidate(self):
         candidate = self.raw()
         candidate.sequences[0].selected_execution_ids = ["missing-execution"]

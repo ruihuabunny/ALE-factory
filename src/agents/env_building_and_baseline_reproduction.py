@@ -205,7 +205,18 @@ def _run_agent(
     is_router = output_model is BaselineReproductionRoutingDecision
     runtime_section = "router_runtime_context" if is_router else "runtime_context"
     execution_section = "router_execution_context" if is_router else "adapter_execution_context"
-    inputs = [*sections, (runtime_section, access), (execution_section, {
+    documents_index = access.get("sandbox_execution", {}).get("documents_index")
+    runtime_view = access
+    if is_router or documents_index is not None:
+        # Keep the complete runtime for execution/validation. Router uses inline
+        # results; tool-using agents look up file maps in the mounted index.
+        runtime_view = {key: value for key, value in access.items() if key != "material_copies"}
+        if "sandbox_execution" in runtime_view:
+            omitted = {"documents", "documents_index" if is_router else "document_diagnostics"}
+            runtime_view["sandbox_execution"] = {
+                key: value for key, value in runtime_view["sandbox_execution"].items() if key not in omitted
+            }
+    inputs = [*sections, (runtime_section, runtime_view), (execution_section, {
         "runtime_workspace": str(runtime), "snapshot_root": str(source),
         "workspace_binding": workspace_binding,
         "repository_bindings": repository_bindings,
@@ -268,13 +279,19 @@ def _run_agent(
     if output_model is BaselineReproductionAttemptResult:
         prompt += "\n" + git_capture_handoff_prompt()
 
-    if execution is not None:
+    if execution is not None and not is_router:
         prompt += (
             "\n本次实际在 Docker Sandbox 内运行。sandbox_execution.mounts 给出 host_path → guest_path；"
             "执行命令、读取文件必须用 guest_path。固定绑定、输出记录和你写入的 JSON 文档中的 ref、"
             "workspace_ref、working_directory、argv_prefix 等身份路径使用对应 host_path，保持 contract 命名空间。"
-            "外部不可变文档通过 sandbox_execution.documents 中 ref+sha256 对应的 guest_path 读取；"
-            "副本路径不是新的权威 DocumentRef。factory 源码与 stage 私有记录不在挂载范围内。"
+            + ("外部文档的路径映射保存在 sandbox_execution.documents_index.guest_path 指向的只读 JSON 索引中。"
+               "索引 documents 数组的每行包含 ref、sha256、guest_path；用 Python 加载索引后按所需 ref+sha256 "
+               "筛选，只输出匹配行，再读取该 guest_path。不要 cat 整份索引、打印整个数组或逐个打开全部材料。"
+               "需要查原始引用与保存副本关系时，在索引 material_copies 中按 source.ref/source.sha256 查询；"
+               "索引 document_diagnostics 保存不可用材料的原因，仅在目标引用未找到时按 ref 查询。"
+               if documents_index is not None else
+               "外部不可变文档通过 sandbox_execution.documents 中 ref+sha256 对应的 guest_path 读取；")
+            + "副本路径不是新的权威 DocumentRef。factory 源码与 stage 私有记录不在挂载范围内。"
             "命令 cwd 是独立交换目录；repo 的命令必须显式 cd 到该 repo 的 guest_path。"
             "持久实验文件、manifest、命令日志写在获准 repo 中；交换目录仅用于临时 CLI 通信。"
             "已有环境的 argv_prefix 也须先按 mounts 映射到 guest_path 才能执行。\n"
