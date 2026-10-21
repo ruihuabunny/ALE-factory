@@ -536,6 +536,8 @@ Reference execution establishes a possible solution. Stage 7 separately builds a
 
 ### Stage 6 — Long-Horizon Task Construction
 
+Implementation details: [Stage 6 construction plan](docs/stage6_task_construction_plan.md) (Chinese). The initial version fixes the candidate starting point to the original Repo Discovery snapshot with selected held-out data removed; the successful Stage 5 repo remains private reference material.
+
 #### Purpose and unit of construction
 
 The central product of Stage 6 is **one task per selected complete workflow**, not one task per milestone. The workflow is the bounded reproducible target selected and executed by Stages 4–5; it need not include every experiment or claim in an entire paper. Its task graph covers **all required milestones and sequences of that workflow**, including necessary dependency branches, intermediate products and final scientific deliverables.
@@ -549,7 +551,7 @@ Use Stage 4's milestone/sequence DAG and Stage 5's measured execution records as
 Construct the task directly from a verified source workflow:
 
 1. Select the complete eligible workflow and its validated milestone dependency DAG.
-2. Establish an authentic, reproducible **pre-solution initial workspace**. Use an appropriate source snapshot or compatible earlier state, preserve essential starter code and data, remove generated experiment results, and ensure private reference solutions are inaccessible. Merely handing the agent a post-reproduction workspace is invalid.
+2. Establish the **pre-solution initial workspace** from an independent copy of each original Repo Discovery snapshot. Move the selected held-out datasets/instances to private evaluator storage while preserving the source code. Keep the original snapshot untouched. The successful Stage 5 repo is private reference material, not the candidate starting point.
 3. Generate a public task statement (`agent_must_do`) describing the overall scientific objective, externally observable deliverables, relevant constraints, and high-level milestone goals. **Do not copy detailed repair plans, exact commands, hidden intermediate answers, or reference implementations into the public instructions.**
 4. Retain a private mapping from public goals to the source milestone graph and Stage 5 evidence, including the original observed metrics, artifacts, provenance and justified tolerances.
 5. Record task initial-state provenance, reproducible reset procedure, environmental bounds, and the source evidence supporting feasibility. Stage 5 baseline evidence may be reused where the task boundary is unchanged; if the constructed starting state removes essential capabilities or changes the solution requirements, obtain new task-specific feasibility evidence before treating it as solved.
