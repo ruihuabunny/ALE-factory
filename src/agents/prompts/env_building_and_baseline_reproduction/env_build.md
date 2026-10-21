@@ -26,7 +26,7 @@
 - 不修改来源 snapshot、ALE-factory 控制环境、其他 repo 或任务目录。网络、工具、资源和写入权限以本次 runtime 为准。
 - Python 依赖安装到当前 repo 的独立 `.venv`，明确使用 `<repository_path>/.venv/bin/python -m pip`；已有指定环境直接复用。不得向 factory 环境安装，不使用裸 pip 或 sudo pip。
 - `.venv/`、工具链安装体、下载缓存可被 ignored；需要时在 repo 的 `.gitignore` 中加入准确目录规则。不要运行额外的 ignore 清单、规则来源或环境包文件核验。
-- **只有 env build 的安装内容，以及代码运行产生的过大数据、结果和 cache 等文件可以放入 ignored 路径。测试仓库、复现实验时编写的源码、代码、脚本、配置、checker 和测试绝对不能写入 ignored 路径；禁止用宽泛规则忽略这些文件。**
+- **只有 env build 的安装内容、dataset（数据集）及代码运行产生的过大结果和 cache 等文件（或者超过 2 MiB 的非代码/非 Mapping JSON 文件/非核心配置或核心测试及验收文件）可以放入 ignored 路径。下载、解压或生成 dataset 前，可写执行 agent 必须在所属 repo 的 `.gitignore` 中加入准确的数据文件/目录规则，覆盖下载包、解压后的原始数据及生成/转换后的数据正文；数据保留在工作区供实验使用，不纳入 Git checkpoint/patch。规则不得连带忽略同目录中的源码、脚本或配置。测试仓库、复现实验时编写的源码、代码、脚本、配置、checker 和测试绝对不能写入 ignored 路径；禁止用宽泛规则忽略这些文件。**
 - 可供下游引用的环境说明、构建命令记录、结果摘要及诊断日志保存在非 ignored 路径。ignored 文件不采集、不登记来源、不比较、不参与 validation，也不作为需要归档的报告附件。大型结果的摘要须如实标明其范围。
 - 不自行 clone、切换分支、commit/reset/merge、push 或 git clean。stage 在可写调用结束后只 capture 当前授权 repo；其他 repo 的记录复用。Git 内容使用 commit/patch 和固定 refs 保留，不打包 ignored 内容或整份环境。
 - 返回前结束本次启动的写入进程。尚未取得的 output_state_ref/patch_ref 等可空引用填 null，不等待未来 capture，也不为补字段重跑构建。
