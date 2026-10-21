@@ -17,6 +17,16 @@ from pydantic import BaseModel
 from ...models.reproducibility_analysis.common import DocumentRef
 
 ResultT = TypeVar("ResultT", bound=BaseModel)
+
+
+class GitDocumentBytes(bytes):
+    """Bytes resolved by the stage from a recorded Git object, not a live path.
+
+    Only the authorized reader constructs this marker. Legacy DocumentRef
+    digests remain transport metadata; the retained Git version is authoritative.
+    """
+
+
 WorkerAction = Literal["reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"]
 
 
@@ -106,23 +116,16 @@ def environment_binding_data(value: Any) -> Any:
     }
 
 
-def repository_observation_data(rows: Any) -> dict[str, Any]:
-    """Keep endpoints/environment facts and gap presence, not gap wording."""
-    return {row["repository"]["repo_id"]: {
-        **{key: row[key] for key in ("repository", "input_state_ref", "output_state_ref")},
-        "environment": environment_binding_data(row["environment"]),
-        "has_capture_gaps": bool(row["capture_gaps"]),
-    } for row in json_value(rows)}
-
-
 def attempt_record_identity(value: Any) -> dict[str, Any]:
-    """Bind a history entry to its call without comparing prose/source copies."""
+    """Bind the call identity/status; repo state is recorded by Git checkpoints.
+
+    State references, environments and capture gaps are observations, not part
+    of this call identity. Their copies need not be equal across reports.
+    """
     data = json_value(value)
-    identity = {key: data[key] for key in (
+    return {key: data[key] for key in (
         "attempt_id", "attempt_index", "input_id", "stage_input_id", "reproduction_id",
-        "contract_status", "execution_status", "input_state_ref", "output_state_ref")}
-    identity["repository_states"] = repository_observation_data(data["repository_states"])
-    return identity
+        "contract_status", "execution_status")}
 
 
 def _overlaps(left: Path, right: Path) -> bool:
@@ -143,7 +146,8 @@ def _repository_runtime_files(
     cannot enlarge it. These checks do not replace an execution sandbox.
     """
     from ...models.workspace import WorkspaceRef, WorkspaceRepositoryRef
-    from .workspace_semantics import validate_workspace, validate_repository_catalog, repository_data, canonical_path, under
+    from .workspace_semantics import (validate_workspace, validate_repository_catalog,
+        validate_repository_reference, validate_workspace_identity, canonical_path, under)
 
     ws = None if workspace_binding is None else WorkspaceRef.model_validate(workspace_binding)
     catalog = {} if ws is None else validate_workspace(ws)
@@ -153,10 +157,12 @@ def _repository_runtime_files(
         repo = WorkspaceRepositoryRef.model_validate(item["repository"])
         if repo.repo_id in bound:
             raise ValueError("Repository call bindings must have unique repo_id values.")
-        if ws is not None and (repo.repo_id not in catalog or repository_data(repo) != repository_data(catalog[repo.repo_id])):
-            raise ValueError("Repository call binding differs from the shared workspace catalog.")
-        if "workspace" in item and item["workspace"] != workspace_binding:
-            raise ValueError("Repository call bindings cannot allocate separate workspaces.")
+        if ws is not None:
+            validate_repository_reference(repo, catalog, "repository_bindings")
+            repo = catalog[repo.repo_id]  # Paths and write grants come from the registered workspace.
+        if "workspace" in item:
+            actual_workspace = None if item["workspace"] is None else WorkspaceRef.model_validate(item["workspace"])
+            validate_workspace_identity(actual_workspace, ws, "repository_bindings.workspace")
         bound[repo.repo_id] = repo
     validate_repository_catalog(None if ws is None else ws.workflow, list(bound.values()))
     if ws is not None and set(bound) != set(catalog):
@@ -166,8 +172,7 @@ def _repository_runtime_files(
     chosen = list(bound.values()) if selected is None else [WorkspaceRepositoryRef.model_validate(item) for item in selected]
     selected_ids = unique_ids([repo.repo_id for repo in chosen], "selected_repositories", nonempty=writable)
     for repo in chosen:
-        if repo.repo_id not in bound or repository_data(repo) != repository_data(bound[repo.repo_id]):
-            raise ValueError("Selected repository differs from the fixed catalog entry.")
+        validate_repository_reference(repo, bound, "selected_repositories")
     rows = access.get("repository_runtime")
     if not isinstance(rows, list) or len(rows) != len(bound):
         raise ValueError("repository_runtime must cover every fixed repo exactly once.")
@@ -181,8 +186,11 @@ def _repository_runtime_files(
         row = cast(dict[str, Any], row)  # snapshot_payload produces mutable JSON objects.
         require_keys(row, "repository", "workspace_id", "workspace_root", "snapshot_root")
         repo = WorkspaceRepositoryRef.model_validate(row["repository"])
-        if repo.repo_id not in bound or repo.repo_id in seen or repository_data(repo) != repository_data(bound[repo.repo_id]):
-            raise ValueError("repository_runtime contains a duplicate or changed repo binding.")
+        validate_repository_reference(repo, bound, "repository_runtime")
+        if repo.repo_id in seen:
+            raise ValueError("repository_runtime contains a duplicate repo binding.")
+        repo = bound[repo.repo_id]
+        row["repository"] = json_value(repo)
         seen.add(repo.repo_id)
         if "repo_id" in row and row["repo_id"] != repo.repo_id:
             raise ValueError("repository_runtime.repo_id differs from its fixed repository.")
@@ -221,8 +229,12 @@ def _repository_runtime_files(
             raise NotADirectoryError(root)
         canonical_path(repo.repo_path, "repository.repo_path")
         directory = root / repo.repo_path
-        if directory.resolve() != directory or (directory / ".venv").resolve() != directory / ".venv":
-            raise ValueError("Repo/venv paths cannot be symlinked into another repo or source.")
+        if directory.resolve() != directory:
+            raise ValueError("Repository paths cannot follow symlinks.")
+        # Read-only routing uses the upstream environment declaration. Only a
+        # selected writable call checks the venv path it will actually use.
+        if writable and repo.repo_id in selected_ids and (directory / ".venv").resolve() != directory / ".venv":
+            raise ValueError("Selected repo venv paths cannot follow symlinks.")
         if directory.exists() and not directory.is_dir():
             raise NotADirectoryError(directory)
         expected_repo = str(directory)

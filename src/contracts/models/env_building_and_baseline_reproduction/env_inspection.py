@@ -18,7 +18,7 @@ sequence 所需的全部 repo。跨 repo 的版本差异不自动构成依赖冲
 它们必须在同一 Python 进程内导入，仍需单独说明真实的兼容性要求。
 
 语义约定（后续由独立 validation 模块检查，不在模型中写 validator）：
-- scope 与 input_id 必须匹配调用方冻结的输入，不能由 agent 改写来源。
+- input_id 和 repo 来源身份沿用调用方输入；inspection_scope 描述无需逐字一致，sequence ID 引用须存在且非空。
 - 各目录 ID 分别唯一，source/requirement 引用必须可解析。
 - 路径相对于固定 snapshot；证据必须支持相应声明、条件与归属。
 - 声明、约束、推断分别保留；constraint 本身不要求安装对应软件。
@@ -87,7 +87,7 @@ class EnvInspectionScope(EnvRepositoryRef):
         description="本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
     )
     inspection_scope: NonEmptyStr = Field(
-        description="调用方声明的检查范围，如实验入口、子目录与相关构建用途。",
+        description="检查范围说明，如实验入口、子目录与相关构建用途；可按实际观察重新表述，不作逐字相等校验。",
     )
 
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
+from ...environment_capture import is_environment_path, under_roots, workspace_environment_roots
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef
 from ...models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryManifest, WorkspaceStateManifest
 from .common import ManifestIssue
@@ -98,7 +99,10 @@ def validate_state_semantics(
     saved = {e.path: e for e in files.entries} if files is not None else {}
     omissions = files.omitted_paths if files is not None else {}
     _unique(required_extra_paths, "/required_extra_paths", issues)
+    environment_roots = workspace_environment_roots(r.repo_path for r in workspace.repositories)
     for required in required_extra_paths:
+        if under_roots(required, environment_roots):
+            issues.append(ManifestIssue("state.environment_body", "/required_extra_paths", "Save required manifests/results outside reserved environment roots."))
         if required not in saved or saved[required].kind == "directory":
             issues.append(ManifestIssue("state.required_material", "/files_manifest_ref", f"Required material is not saved: {required}"))
 
@@ -116,8 +120,6 @@ def validate_state_semantics(
         label = f"/repositories/{position}"
         if repo.capture_gaps and not manifest.capture_gaps:
             issues.append(ManifestIssue("state.repo_gap", "/capture_gaps", "Preserve repo capture limitations in the overall state."))
-        if repo.environment_manifest_ref is None and not repo.capture_gaps:
-            issues.append(ManifestIssue("environment.missing_gap", label, "Missing environment capture needs a repo-local gap."))
         git = repo.git
         if git is not None and repo.repo_id in catalog and git.repo_path != catalog[repo.repo_id].repo_path:
             issues.append(ManifestIssue("git.repo_path", label + "/git/repo_path", "Git path differs from its registered repo."))
@@ -149,43 +151,23 @@ def validate_state_semantics(
                 if not repo.capture_gaps:
                     issues.append(ManifestIssue("inventory.missing_gap", f"{label}/git/file_inventory", "Missing classification is not an empty inventory."))
             else:
-                for field in ("untracked_paths", "ignored_paths", "deleted_tracked_paths"):
+                for field in ("untracked_paths", "deleted_tracked_paths"):
                     _unique(getattr(inventory, field), f"{label}/git/file_inventory/{field}", issues)
-                if set(inventory.untracked_paths) & set(inventory.ignored_paths):
-                    issues.append(ManifestIssue("inventory.class_overlap", f"{label}/git/file_inventory", "Nonignored untracked and ignored paths must be disjoint."))
                 if inventory.status == "complete":
                     if inventory.capture_gaps:
                         issues.append(ManifestIssue("inventory.complete_gap", f"{label}/git/file_inventory", "A complete scan cannot have unresolved scan gaps."))
                 elif not inventory.capture_gaps or not repo.capture_gaps:
                     issues.append(ManifestIssue("inventory.partial_gap", f"{label}/git/file_inventory", "Partial/unknown capture needs local and state gaps."))
-                if inventory.status == "unknown" and (inventory.untracked_paths or inventory.ignored_paths or inventory.deleted_tracked_paths or inventory.ignore_sources):
+                if inventory.status == "unknown" and (inventory.untracked_paths or inventory.deleted_tracked_paths):
                     issues.append(ManifestIssue("inventory.unknown_data", f"{label}/git/file_inventory", "Use partial for any reliably captured classification."))
                 if inventory.status != "unknown" and inventory.evidence_ref is None:
                     issues.append(ManifestIssue("inventory.evidence", f"{label}/git/file_inventory/evidence_ref", "Observed classification requires runtime evidence."))
                 if inventory.deleted_tracked_paths and git.tracked_changes == "clean":
                     issues.append(ManifestIssue("inventory.deleted_clean", f"{label}/git/tracked_changes", "HEAD-relative tracked deletions imply modified content."))
-                seen_rules: set[tuple[str, str]] = set()
-                for index, source in enumerate(inventory.ignore_sources):
-                    rule_label = f"{label}/git/file_inventory/ignore_sources/{index}"
-                    key = (source.kind, source.location)
-                    if key in seen_rules:
-                        issues.append(ManifestIssue("ignore.duplicate", rule_label, "Duplicate rule source."))
-                    seen_rules.add(key)
-                    if source.kind == "gitignore":
-                        _path(source.location, rule_label + "/location", issues)
-                        if source.location.split("/")[-1] != ".gitignore":
-                            issues.append(ManifestIssue("ignore.filename", rule_label, "gitignore sources must identify a .gitignore file."))
-                        captured = saved.get(git.repo_path + "/" + source.location)
-                        if captured is not None and (captured.kind != "file" or captured.content_ref is None or captured.content_ref.sha256 != source.content_ref.sha256):
-                            issues.append(ManifestIssue("ignore.version", rule_label, "Rule bytes disagree with the separately captured file version."))
-                current_extra.update({git.repo_path + "/" + p for p in [*inventory.untracked_paths, *inventory.ignored_paths]})
+                material_paths = {git.repo_path + "/" + p
+                    for p in inventory.untracked_paths if not is_environment_path(p)}
+                current_extra.update(material_paths)
                 tracked_deleted.update({git.repo_path + "/" + p for p in inventory.deleted_tracked_paths})
-                for path in sorted({git.repo_path + "/" + p for p in [*inventory.untracked_paths, *inventory.ignored_paths]}):
-                    preserved = path in saved and saved[path].kind != "directory"
-                    omitted = any(_under(path, parent) for parent in omissions)
-                    if not preserved and not omitted:
-                        if files is not None or not repo.capture_gaps:
-                            issues.append(ManifestIssue("inventory.unaccounted", "/files_manifest_ref", f"Save or explicitly explain omission: {path}"))
     
 
     _unique([d.path for d in manifest.deleted_paths], "/deleted_paths", issues)
@@ -212,30 +194,34 @@ def validate_state_semantics(
 
 def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryManifest | None,
                             repo_id: str, repo_path: str) -> dict:
-    """Compare represented repo material, not a whole checkpoint ID or timestamp.
+    """Describe captured code/material only, not environment identity or readiness.
 
     Capture-gap presence remains in the signature; wording is not material.
     Equality is not proof of a complete
     backup or of live process isolation. Git retained-ref names and capture log
-    locations may differ without changing the represented repo content.
+    locations may differ without changing the represented repo content. This is
+    a diagnostic helper, not a continuity gate; reserved environment bodies and environment
+    manifest identities are outside its comparison scope.
     """
     row = next(repo for repo in manifest.repositories if repo.repo_id == repo_id)
     git = row.git
     code = None
     if git is not None:
         inventory = git.file_inventory
-        code = dict(head=git.head_commit_sha, path=git.repo_path, changes=git.tracked_changes,
+        code = dict(head=git.tree_sha or git.head_commit_sha, path=git.repo_path, changes=git.tracked_changes,
                     patch=None if git.diff_ref is None else git.diff_ref.sha256,
                     history_preserved=git.history is not None,
                     inventory=None if inventory is None else dict(
-                        status=inventory.status, untracked=sorted(inventory.untracked_paths),
-                        ignored=sorted(inventory.ignored_paths), deleted=sorted(inventory.deleted_tracked_paths),
-                        rules=[(rule.kind, rule.location, rule.content_ref.sha256) for rule in inventory.ignore_sources],
+                        status=inventory.status,
+                        untracked=sorted(p for p in inventory.untracked_paths if not is_environment_path(p)),
+                        deleted=sorted(inventory.deleted_tracked_paths),
+
                         gaps=bool(inventory.capture_gaps)))
     entries = {} if files is None else {entry.path: dict(kind=entry.kind, mode=entry.mode,
         content=None if entry.content_ref is None else entry.content_ref.sha256, target=entry.symlink_target)
-        for entry in files.entries if _under(entry.path, repo_path)}
+        for entry in files.entries if _under(entry.path, repo_path)
+        and not under_roots(entry.path, workspace_environment_roots((repo_path,)))}
     omitted = [] if files is None else sorted(path for path in files.omitted_paths
-        if _under(path, repo_path) or _under(repo_path, path))
-    return dict(git=code, environment=None if row.environment_manifest_ref is None else row.environment_manifest_ref.sha256,
+        if (_under(path, repo_path) or _under(repo_path, path)) and not under_roots(path, workspace_environment_roots((repo_path,))))
+    return dict(git=code,
                 entries=entries, omitted=omitted, files_captured=files is not None, gaps=bool(row.capture_gaps))

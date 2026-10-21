@@ -1,8 +1,0 @@
-{
-  "chain": [
-    {
-      "type": "ValueError",
-      "message": "Captured artifact differs from the declared content hash."
-    }
-  ]
-}

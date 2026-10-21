@@ -37,21 +37,21 @@ class ReproductionRecordRef(ContractModel):
 
 
 class ReproductionArtifact(ContractModel):
-    """一个真实材料版本；计划 ID 与实际实例 ID 分开。
+    """一个可读取的产物；业务校验只要求 content_ref 存在且非空。
 
-    同一 artifact_id 的重试产物使用不同 instance_id。目录、环境或多个
-    文件使用 manifest，列明实际位置、内容摘要和材料关系；不把目录路径
-    当作文件哈希。记录存在不表示该版本已经通过验收。
+    工作区文件可随 repo 修改。stage 在本轮结束后保存独立副本并替换
+    汇总结果的 content_ref；hash 记录副本内容，不约束后续工作区版本。
+    ID、来源与状态都是说明信息，产物存在不表示科学结果通过验收。
     """
 
-    instance_id: NonEmptyStr = Field(description="本结果 artifacts 内唯一的实际版本 ID；不可重新指向另一份内容。")
-    artifact_id: NonEmptyStr | None = Field(description="对应 context.artifacts 的计划 ID；额外日志、checker、诊断材料等可为 null。")
+    instance_id: NonEmptyStr = Field(description="产物标签；可沿用历史标签，不要求与计划或其他轮次的身份绑定。")
+    artifact_id: NonEmptyStr | None = Field(description="可选计划标签；不要求属于 context.artifacts。")
     content_kind: Literal["file", "manifest"]
-    content_ref: DocumentRef = Field(description="实际不可变文件或 manifest 的位置及字节哈希；记录后不能覆盖该位置的内容。")
-    repository_ids: list[NonEmptyStr] = Field(description="实际产生/采集此版本涉及的固定 repo_id，可有多个；共享材料或外部来源为 []。复用时保留原来源归属，当前放置位置由 binding 记录。")
-    captured_state_ref: WorkspaceStateRef | None = Field(description="实际采集该版本时整个 workspace 的状态；外部材料或未能记录状态时 null，不能猜测。")
-    source_record_ref: ReproductionRecordRef | None = Field(description="复用产物时定位原执行/环境记录；直接取得或本轮新生成且无原记录时 null。")
-    description: NonEmptyStr = Field(description="实际材料内容及采集范围，说明部分产物或已知缺失。")
+    content_ref: DocumentRef = Field(description="可读取的文件或 manifest 引用；只检查存在且非空。工作区路径可变化，stage 保存本轮副本并记录其实际 hash。")
+    repository_ids: list[NonEmptyStr] = Field(description="可选来源说明，不参与 repo 归属、集合或产物可用性校验。")
+    captured_state_ref: WorkspaceStateRef | None = Field(description="可选采集时状态说明；不要求匹配当前 repo/workspace 状态。")
+    source_record_ref: ReproductionRecordRef | None = Field(description="可选来源说明；不作为保存、复用或展示产物的前提。")
+    description: NonEmptyStr = Field(description="材料内容、用途及已知问题；不影响引用的存在性校验。")
 
 
 class ObservedOutcome(ContractModel):
@@ -70,12 +70,13 @@ class CriterionEvaluationResult(ContractModel):
 
     同一 criterion 可以多次评估。effective_spec_ref=null 使用 context
     中原 criterion；非空定位带同一 criterion_id 的完整 AcceptanceCriterion。
-    这为填补 pending 或记录明确适配提供版本依据，不允许静默放宽原规则。
+    可修正或替代旧判据，也可引入 context 中没有的新 ID；采用的完整定义
+    必须实际保存并可读取，说明修订依据。旧评估保留当时的规格和结论。
     """
 
     evaluation_id: NonEmptyStr
-    criterion_id: NonEmptyStr = Field(description="原 context.acceptance_criteria 中的 ID。")
-    effective_spec_ref: DocumentRef | None
+    criterion_id: NonEmptyStr = Field(description="本评估采用的判据 ID，可来自 context 或 effective_spec_ref 指向的新／修订定义。")
+    effective_spec_ref: DocumentRef | None = Field(description="实际采用的完整 AcceptanceCriterion 文档；新增或修订判据时提供可读取且非空的引用，文档 criterion_id 与本评估一致；null 仅表示沿用 context 中该 ID 的定义。")
     specification_reason: NonEmptyStr | None = Field(description="采用额外生效规格的依据及与原规格的关系；沿用原规格时 null。")
     artifact_instance_ids: list[NonEmptyStr] = Field(description="实际接受检查的本结果材料实例，包括目标和所用参考材料。")
     repository_ids: list[NonEmptyStr] = Field(description="本次检查涉及的全部 repo_id，包括依赖/参考材料所在 repo；共享或外部检查可为 []，不能只记执行 checker 的 repo。")
@@ -125,7 +126,7 @@ class ReproductionCheckerResult(ContractModel):
 
     checker_artifact_instance_id: NonEmptyStr = Field(description="本结果 artifacts 中 checker 程序/目录 manifest 的 instance_id。")
     sequence_ids: list[NonEmptyStr] = Field(min_length=1)
-    criterion_ids: list[NonEmptyStr] = Field(description="计划支持的原判据 ID；声明支持不代表已证明覆盖全部错误。")
+    criterion_ids: list[NonEmptyStr] = Field(description="计划支持的判据 ID，可引用 context 或本结果 evaluation.effective_spec_ref 保存的新／修订定义；声明支持不代表已证明覆盖全部错误。")
     checks: list[CheckerProbeResult] = Field(description="已经做或明确尚未做的检查；[] 表示未记录自检，不阻止保留参考复现材料。")
 
 

@@ -14,21 +14,23 @@
 
 `PermissionAssessment` 逐材料范围、用途与动作记录 `allowed/conditional/prohibited/unknown`。`LicenseGateDecision` 则由 evaluator 按实际 policy 形成 `allow/review/reject`，二者不相互替代。`conditional` 的义务即使已经履行也保留；处理计划不冒充履行证据。
 
-## 当前下游分析入口
+## 当前工厂许可准入
 
 `quality_suitability_triage` 的 [connector](../../../stages/quality_suitability_triage/connect_license_gate.py) 对有效决定执行以下过滤：
 
 | `LicenseGateDecision.decision` | 处理 |
 | --- | --- |
-| `allow` | 继续准备 triage 分析，保留适用义务与原始范围 |
-| `review` | 继续准备 triage 分析，完整保留待查项、未知权限及未履行义务 |
+| `allow` | 放行后续分析、环境准备和复现实验，保留原始范围及记录 |
+| `review` | 与 allow 同等直接放行；待查项、未知权限、覆盖缺口和义务原样保留，不再次拦截 |
 | `reject` | 记录跳过及原始原因，不进入本轮 triage 分析 |
 
-过滤只控制是否继续分析，不将 `review` 改写为 `allow`，也不证明执行、修改或再分发已经获准。下游技术可行性、修复计划或质量检查通过，均不能关闭许可问题。新增/替换材料或扩大用途须重新核验相应范围。
+这是工厂对许可 review 的明确准入策略，不把原始 `review` 改写为 `allow`，也不把许可事实记录伪造为已核实。其他阶段的 review、真实技术约束和科学验收仍按各自规则处理。新增/替换材料或扩大用途按相应范围处理，不能悄悄扩大当前绑定。
+
+Stage 3–5 的所有 agent 调用（包括自定义角色 prompt）统一追加 [license_admission.md](../../../agents/prompts/shared/license_admission.md)。旧计划仅因许可 review 设置的 `c_license`、hard/precondition 或 blocked issue 按该策略解释为准入满足，并在结果中说明原 decision 及策略依据；历史报告、ID 和哈希保持原样，实际实验仍需运行和验证。
 
 `TriageInput` 保存许可决定的引用和哈希，调用方另行保留并提供完整决定。需要将未关闭许可问题带入复现分析时，应携带具体来源、范围、状态和处理要求，不能只复制一个总决定值。
 
-入口过滤与输入绑定/材料核验是不同职责。独立的 `validate_triage_input_semantics()` 还包含覆盖完整性、`LicenseInfo.pending_checks` 等更严格的准备检查；当前 triage stage 调用 policy/scope 校验，不调用该完整输入校验入口。后续接入时应明确采用的准备条件，不能把过滤通过当作所有检查已通过。
+入口过滤与输入绑定核验是不同职责。`validate_triage_input_semantics()` 保留来源、commit、workflow、重复 ID 和已提供材料身份的核对；覆盖不完整、许可 pending_checks、尚无许可评估记录不再成为第二道准入门槛。来源错配仍是输入错误，不能以 review 放行掩盖。
 
 ## 导出与验证
 

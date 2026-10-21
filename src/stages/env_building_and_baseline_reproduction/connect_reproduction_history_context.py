@@ -60,8 +60,8 @@ def initial_reproduction_resume(
     retains EVERY required repo, including missing builds as explicit null rows.
     The root workspace/state describe the complete workflow checkpoint. Each
     repo retains its own environment and state selector; no anchor repo supplies
-    workflow-wide execution state. Earlier repo checkpoints remain preparation
-    sources, with an explicit gap until runtime verifies their current state.
+    workflow-wide execution state. Without a final whole checkpoint, each repo
+    keeps its own saved endpoint and the whole-workspace capture gap stays explicit.
     A standalone atomic build is supported only for a single-repo workspace.
     """
     result_type = WorkflowEnvBuildResult if isinstance(env_build_result, WorkflowEnvBuildResult) else EnvBuildResult
@@ -112,7 +112,10 @@ def initial_reproduction_resume(
         else:
             if current.workspace_state_ref not in sources:
                 sources.append(current.workspace_state_ref)
-            if current.workspace_state_ref != state:
+            if state is None:
+                pending.append("No final whole-workspace checkpoint is available; "
+                               "this repo retains its own saved build endpoint reference.")
+            elif current.workspace_state_ref != state:
                 current = None
                 pending.append("The repository output state does not match the final workflow checkpoint; "
                                "runtime must verify its state and environment before reuse.")
@@ -188,8 +191,8 @@ def connect_reproduction_history_context(
     persistence. Each document read here is SHA-256 checked and cached for this
     preparation. The existing joint validator checks fixed input/context/build,
     complete index identity/order, retained results and original artifact sources.
-    The reader must also resolve reproduction_context.source.report_ref: the
-    original Stage 4 bytes are checked before validating projection fidelity.
+    The reader must also resolve reproduction_context.source.report_ref;
+    the Stage 4 report is read before validating retained reference availability.
     Optional request pointers locate original worker requests in saved inputs;
     their envelope shape is not guessed, nor replaced with today's request.
 

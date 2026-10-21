@@ -59,8 +59,8 @@ class WorkspaceLimitError(WorkspaceSafetyError):
 
 @dataclass(frozen=True, kw_only=True)
 class WorkspaceLimits:
-    max_file_bytes: int = 64 * 1024 * 1024
-    max_total_bytes: int = 256 * 1024 * 1024
+    max_file_bytes: int = 512 * 1024 * 1024
+    max_total_bytes: int = 2 * 1024 * 1024 * 1024
     max_entries: int = 100_000
     max_depth: int = 128
 
@@ -203,7 +203,8 @@ def _link_text(value: str | None) -> str:
     return value
 
 
-def _validate_links(links: dict[str, str], kinds: dict[str, str]) -> None:
+def _validate_links(links: dict[str, str], kinds: dict[str, str],
+                    opaque_directories: tuple[str, ...] = ()) -> None:
     # Resolve text against the selected tree, not against the host filesystem.
     # Expanding links BEFORE '..' is essential: lexical normalization alone is unsafe.
     for name, target in links.items():
@@ -223,6 +224,8 @@ def _validate_links(links: dict[str, str], kinds: dict[str, str]) -> None:
                 resolved.pop()
                 continue
             candidate = "/".join((*resolved, part))
+            if candidate in opaque_directories:
+                raise WorkspaceSafetyError(f"Symlink enters an uninspected environment: {name!r}")
             if candidate in links:
                 hops += 1
                 if hops > 40:
@@ -334,7 +337,10 @@ def _under(name: str, parent: str) -> bool:
 
 
 def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budget: _Budget,
-          *, contents: bool, guest_symlink_roots: tuple[str, ...] = ()) -> tuple[tuple[WorkspaceEntry, ...], WorkspaceAudit, int]:
+          *, contents: bool, guest_symlink_roots: tuple[str, ...] = (),
+          opaque_directories: tuple[str, ...] = ()) -> tuple[tuple[WorkspaceEntry, ...], WorkspaceAudit, int]:
+    if contents and opaque_directories:
+        raise WorkspaceSafetyError("Snapshots cannot omit environment contents implicitly.")
     entries: dict[str, WorkspaceEntry] = {}
     observations: list[tuple[str, tuple[int, ...], str | None]] = []
     kinds: dict[str, str] = {}
@@ -352,13 +358,16 @@ def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budg
         budget.entry(relative)
         info = os.stat(name, dir_fd=parent, follow_symlinks=False)
         target = None
+        if relative in opaque_directories and not stat.S_ISDIR(info.st_mode):
+            raise WorkspaceSafetyError(f"Guest environment must remain an ordinary directory: {relative!r}")
         if stat.S_ISDIR(info.st_mode):
             kind = "directory"
             child = os.open(name, _dir_flags(), dir_fd=parent)
             try:
                 if _fingerprint(os.fstat(child)) != _fingerprint(info):
                     raise WorkspaceSafetyError(f"Directory changed before scan: {relative!r}")
-                walk(child, relative)
+                if relative not in opaque_directories:
+                    walk(child, relative)
                 if _fingerprint(os.fstat(child)) != _fingerprint(info):
                     raise WorkspaceSafetyError(f"Directory changed during scan: {relative!r}")
             finally:
@@ -422,20 +431,27 @@ def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budg
             raise FileNotFoundError(f"Selected path is unavailable: {path!r}")
     # These links are guest-only environment entries: never dereference them on the host.
     _validate_links({p: t for p, t in links.items()
-                     if not any(p.startswith(root + "/") for root in guest_symlink_roots)}, kinds)
+                     if not any(p.startswith(root + "/") for root in guest_symlink_roots)}, kinds,
+                    opaque_directories)
     audit = WorkspaceAudit(root=root, observations=tuple(sorted(observations)))
     return tuple(entries.values()), audit, stat.S_IMODE(initial.st_mode) & 0o777
 
 
 def audit_workspace(root: Path, *, guest_symlink_roots: Sequence[str] = (), limits: WorkspaceLimits = WorkspaceLimits(),
                     timeout_s: float = 120.0,
-                    cancel_check: Callable[[], None] | None = None) -> WorkspaceAudit:
-    """Audit EVERY mounted entry; reject escaping links, hard links and devices.
+                    cancel_check: Callable[[], None] | None = None,
+                    inspect_guest_environment_contents: bool = True) -> WorkspaceAudit:
+    """Audit mounted entries; reject escaping links, hard links and devices.
 
     Relative internal/dangling symlinks are retained as text. Explicit guest-only
-    environment directories may contain interpreter links. All entries are still
-    inspected without following links; hard links/devices are always rejected.
+    environment directories may contain interpreter links. By default all entries
+    are inspected without following links; hard links/devices are rejected.
     This option does not apply to snapshots, materialization or file reads.
+    Persistent Git collection can inspect only the admitted environment directory
+    boundaries. Its body is outside Git capture; this does not establish package
+    equality or readiness. Initial mount audits and explicit file reads retain
+    their full checks. Links from inspected material into an opaque environment
+    are rejected because their eventual target cannot be established here.
     This is a filesystem boundary check, not a content/license/secret scanner.
     """
     path = canonical_path(root, "workspace root")
@@ -447,7 +463,8 @@ def audit_workspace(root: Path, *, guest_symlink_roots: Sequence[str] = (), limi
         if candidate.exists() and not candidate.is_dir():
             raise WorkspaceSafetyError("Guest environment must be an ordinary directory.")
     return _scan(path, (".",), (), _budget(limits, timeout_s, cancel_check),
-                 contents=False, guest_symlink_roots=roots)[1]
+                 contents=False, guest_symlink_roots=roots,
+                 opaque_directories=() if inspect_guest_environment_contents else roots)[1]
 
 
 def snapshot_workspace(root: Path, *, paths: Sequence[str], excluded_paths: Sequence[str] = (),
@@ -582,7 +599,7 @@ class GitCollectionCommand:
             raise TypeError("arguments must be a sequence of Git arguments.")
         args = tuple(self.arguments)
         verbs = {"rev-parse", "ls-files", "diff", "status", "check-ignore", "check-attr",
-                 "config", "remote", "for-each-ref", "bundle"}
+                 "config", "remote", "for-each-ref", "bundle", "show", "ls-tree", "cat-file"}
         if not args or not isinstance(args[0], str) or args[0] not in verbs:
             raise WorkspaceSafetyError("Unsupported Git collection command.")
         if any(not isinstance(a, (str, GitOutputPath)) or (isinstance(a, str) and "\0" in a) for a in args):
@@ -594,6 +611,33 @@ class GitCollectionCommand:
             raise ValueError("allowed_returncodes must be a nonempty integer sequence.")
         object.__setattr__(self, "arguments", args)
         object.__setattr__(self, "allowed_returncodes", codes)
+
+
+@dataclass(frozen=True, kw_only=True)
+class GitCheckpointCommand:
+    """Stage-owned local mutations; never accepted by a read-only collector."""
+
+    arguments: tuple[str, ...]
+    stdin: bytes | None = field(default=None, repr=False)
+    allowed_returncodes: tuple[int, ...] = (0,)
+    index_path: GitOutputPath | None = None
+
+    def __post_init__(self) -> None:
+        if not self.arguments or self.arguments[0] not in {"add", "commit", "reset", "merge", "update-ref", "read-tree", "write-tree", "apply"}:
+            raise WorkspaceSafetyError("Unsupported Git checkpoint command.")
+        if any(not isinstance(arg, str) or "\0" in arg for arg in self.arguments):
+            raise ValueError("Invalid Git checkpoint argument.")
+        if self.index_path is not None and not isinstance(self.index_path, GitOutputPath):
+            raise TypeError("Checkpoint index must use a private GitOutputPath.")
+        if self.arguments[0] in {"read-tree", "write-tree", "apply"}:
+            if self.index_path is None:
+                raise WorkspaceSafetyError("Patch verification requires a private index.")
+            if self.arguments[0] == "read-tree" and (len(self.arguments) != 2 or self.arguments[1].startswith("-")):
+                raise WorkspaceSafetyError("Patch verification can only load a tree into its private index.")
+            if self.arguments[0] == "write-tree" and len(self.arguments) != 1:
+                raise WorkspaceSafetyError("Patch verification only writes its private index tree.")
+            if self.arguments[0] == "apply" and ("--cached" not in self.arguments or "--index" in self.arguments):
+                raise WorkspaceSafetyError("Patch verification cannot modify working files.")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -653,7 +697,7 @@ def quiesce_workspace_writers(writers: Sequence[SandboxSession]) -> None:
 class GitCollector:
     execution: SandboxSession
     output_directory: Path
-    run: Callable[[GitCollectionCommand], GitCommandEvidence]
+    run: Callable[[GitCollectionCommand | GitCheckpointCommand], GitCommandEvidence]
     read_export: Callable[[str], bytes]
     setup_commands: tuple[GitCommandEvidence, ...]
 
@@ -667,6 +711,7 @@ def git_collection(
     limits: WorkspaceLimits = WorkspaceLimits(), sandbox_limits: SandboxLimits = SandboxLimits(),
     options: SbxOptions | None = None, cancel_check: Callable[[], None] | None = None,
     execution: SandboxSession | None = None,
+    writable: bool = False,
 ) -> Iterator[GitCollector]:
     """Run adaptive stage-owned Git queries in one serial collection context.
 
@@ -675,6 +720,8 @@ def git_collection(
     holds its workspace lock throughout, including bounded no-follow export reads.
     """
     budget = _budget(limits, timeout_s, cancel_check)
+    if writable and execution is None:
+        raise WorkspaceSafetyError("Checkpoint writes require the owning workflow session.")
     repo = canonical_path(repository, "repository")
     output = canonical_path(output_directory, "output_directory", must_exist=False)
     control = canonical_path(state_dir, "state_dir", must_exist=False)
@@ -690,7 +737,10 @@ def git_collection(
             if paths_overlap(output, mount.host_path) or paths_overlap(control, mount.host_path):
                 raise WorkspaceSafetyError("Collector output/records overlap a writer grant.")
     quiesce_workspace_writers(sessions)
-    initial = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
+    inspect_environment_contents = execution is None
+    initial = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits,
+        timeout_s=budget.check(), cancel_check=cancel_check,
+        inspect_guest_environment_contents=inspect_environment_contents)
     with _directory(repo / ".git"):
         pass  # No linked worktree, external gitdir, or submodule .git file.
     for pointer in (".git/commondir", ".git/objects/info/alternates", ".git/objects/info/http-alternates"):
@@ -728,6 +778,8 @@ def git_collection(
             "-c", "safe.directory=" + guest_repo, "-c", "core.hooksPath=/dev/null",
             "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
             "-c", "core.filemode=true", "-c", "core.attributesFile=/dev/null",
+            "-c", "core.autocrlf=false", "-c", "commit.gpgsign=false",
+            "-c", "user.name=ALE stage", "-c", "user.email=ale-stage@localhost",
             "-c", "core.excludesFile=/dev/null",
             "-c", "protocol.allow=never", "-c", "maintenance.auto=false", "-c", "gc.auto=0"]
 
@@ -778,11 +830,31 @@ def git_collection(
                     overrides.extend(("-c", key + "." + suffix + "=" + value))
         except (UnicodeError, ValueError) as exc:
             raise WorkspaceSafetyError("Cannot safely disable Git filters.") from exc
-        def run(request: GitCollectionCommand) -> GitCommandEvidence:
+        merge_config = observe([*prefix, "config", "--includes", "--name-only", "--null", "--get-regexp",
+                                r"^(merge\..*\.driver|branch\..*\.mergeoptions)$"])
+        setup.append(merge_config)
+        if merge_config.command.returncode not in (0, 1):
+            raise WorkspaceSafetyError("Cannot inspect Git merge configuration; see retained runner logs.")
+        try:
+            keys = merge_config.stdout.decode("utf-8", "strict").split("\0")
+            if merge_config.stdout and keys[-1] != "":
+                raise ValueError("Missing merge-configuration NUL terminator.")
+            for key in sorted({key for key in keys if key}):
+                if "=" in key or any(ord(c) < 32 for c in key):
+                    raise ValueError("Unrepresentable merge configuration key.")
+                value = "false" if key.startswith("merge.") else ""
+                overrides.extend(("-c", key + "=" + value))
+        except (UnicodeError, ValueError) as exc:
+            raise WorkspaceSafetyError("Cannot safely disable external Git merge configuration.") from exc
+        overrides.extend(("-c", "merge.autoStash=false", "-c", "rerere.enabled=false"))
+        def run(request: GitCollectionCommand | GitCheckpointCommand) -> GitCommandEvidence:
+            if isinstance(request, GitCheckpointCommand) and not writable:
+                raise WorkspaceSafetyError("Checkpoint writes require an explicit writable grant.")
             args = [execution.guest_path(output / arg.path) if isinstance(arg, GitOutputPath) else arg
                     for arg in request.arguments]
-            # A persistent workflow grants RW repos to its workers. Collection
-            # remains a trusted stage API with a strictly read-only Git grammar.
+            # A persistent workflow grants RW repos to its workers. Stage
+            # mutations require the explicit checkpoint grant above; config,
+            # remotes and bundle destinations keep their collection restrictions.
             if execution.options.workflow_lifetime:
                 verb, rest = args[0], args[1:]
                 if verb == "config" and not any(x in rest for x in ("--get", "--get-all", "--get-regexp", "--list")):
@@ -794,13 +866,20 @@ def git_collection(
                     raise WorkspaceSafetyError("Git bundles must use the private export directory.")
             pathspecs = [] if args[0] == "check-ignore" else ["--literal-pathspecs"]
             safety = ["--no-ext-diff", "--no-textconv"] if args[0] == "diff" else []
-            return observe([*prefix, *pathspecs, *overrides, args[0], *safety, *args[1:]], request.stdin)
+            command_prefix = prefix
+            if isinstance(request, GitCheckpointCommand) and request.index_path is not None:
+                command_prefix = list(prefix)
+                command_prefix.insert(command_prefix.index("git"),
+                    "GIT_INDEX_FILE=" + execution.guest_path(output / request.index_path.path))
+            return observe([*command_prefix, *pathspecs, *overrides, args[0], *safety, *args[1:]], request.stdin)
 
         collector = GitCollector(execution, output, run,
             lambda name: read_output(output / _relative(name), output), tuple(setup))
         yield collector
-        final = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits, timeout_s=budget.check(), cancel_check=cancel_check)
-        if initial != final:
+        final = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits,
+            timeout_s=budget.check(), cancel_check=cancel_check,
+            inspect_guest_environment_contents=inspect_environment_contents)
+        if not writable and initial != final:
             raise WorkspaceSafetyError("Repository changed during isolated collection.")
         if any(not session.quiescent for session in sessions):
             raise WorkspaceSafetyError("Writer restarted before collection finished.")

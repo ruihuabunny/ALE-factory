@@ -1,9 +1,9 @@
 """License evidence, policy, and decisions for fixed workflow materials.
 
 LicenseInfo 保存许可事实及覆盖缺口；LicenseGatePolicy 定义所需用途和动作；
-LicenseGateDecision 由 evaluator 生成。quality_suitability_triage 的当前入口
-过滤允许 allow/review 继续分析，reject 跳过；继续分析不改写原始许可决定、
-权限状态、待查项或义务，也不表示执行、修改或再分发已经获准。
+LicenseGateDecision 由 evaluator 生成。工厂许可准入对 allow/review 同等
+直接放行，reject 跳过；后续分析、构建和复现不因许可 review 再次阻塞。
+放行不改写原始许可决定、权限证据、待查项或义务的事实状态。
 """
 
 from __future__ import annotations
@@ -234,8 +234,8 @@ class LicenseGatePolicy(ContractModel):
     allow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。
     accepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。
     同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。
-    默认将未知、覆盖不完整及有条件授权送入 review。是否继续下游分析
-    由接收阶段的入口过滤决定；本 policy 的 review 不会因此改为 allow。
+    默认将未知、覆盖不完整及有条件授权记录为 review。工厂下游准入
+    将 allow/review 同等放行；原始 review 和未决事实不会因此改为 allow。
     """
 
     schema_version: SCHEMA_VERSION
@@ -265,10 +265,11 @@ class LicenseGateDecision(ContractModel):
     review 表示尚有待核对事实或义务；reject 表示未满足当前 policy。不能
     仅凭 reject 推断某许可证在法律上禁止商用，reason_summary 须说明原因。
 
-    当前 quality_suitability_triage 的入口过滤接收 allow/review，reject
-    跳过。该过滤仅允许继续分析，不把 review 改为 allow，不宣称许可缺口
-    已解决，也不构成执行、修改或再分发的通用授权。下游须保留 policy、
-    license_info、pending_checks 和 obligation_handling 的原始范围及状态。
+    工厂许可准入将 allow/review 同等直接放行，reject 跳过；后续阶段
+    不再以同一许可 review 或附带待查项阻止分析、环境构建和复现实验。
+    这不把 review 改为 allow，也不宣称许可事实已核实或义务已履行。
+    下游须保留 policy、license_info、pending_checks 和 obligation_handling
+    的原始范围及状态。其他阶段的 review 不适用本许可准入规则。
     模型结构校验不代替跨对象 semantic validation 或 evaluator 的决定。
     """
 
@@ -281,4 +282,4 @@ class LicenseGateDecision(ContractModel):
         description="本次决策实际覆盖的 scope_id；必须覆盖 policy 所需材料，不能自行缩小。"
     )
     obligation_handling: list[ObligationHandling]
-    pending_checks: list[NonEmptyStr] = Field(description="本次许可判断仍未解决的待查项；下游继续分析时也须保留，不视为已关闭。")
+    pending_checks: list[NonEmptyStr] = Field(description="本次许可判断仍未解决的待查项；allow/review 放行后继续保留，不重新阻断下游，也不视为已关闭。")

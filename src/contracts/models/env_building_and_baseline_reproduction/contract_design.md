@@ -34,6 +34,8 @@ workspace 内完成，并保存实际操作日志及新状态。身份登记、�
 
 ## 整体状态与 repo 状态
 
+许可准入对 `LicenseGateDecision` 的 allow/review 同等直接放行。全部 inspection、build、router、worker 和 finalise 调用统一追加 [许可准入规则](../../../agents/prompts/shared/license_admission.md)。旧计划仅由许可 review 及其待查项形成的门槛按当前策略视为准入满足，输出记录原决定、旧判据及策略依据，不重写历史报告或哈希。其他 review、实际依赖、预算、权限和科学验收规则保持独立；未运行的实验不能因此变成成功。
+
 | 类型/位置 | 含义 |
 | --- | --- |
 | `WorkspaceStateRef` | 整个 workspace 的一个不可变 checkpoint |
@@ -46,7 +48,7 @@ workspace 内完成，并保存实际操作日志及新状态。身份登记、�
 
 Git tracked 删除由各 repo 的 patch 表达。目录 manifest 的遗漏不自动意味着删除；
 旧字节、旧 manifest、日志和历史索引版本不可覆盖。每个 repo 保留自己的 HEAD、
-patch 基准、Git 对象、ignore 规则和环境材料；缺失项不能借其他 repo 补齐。
+patch 基准和 Git 对象；环境沿用已有记录，ignored 文件与规则不采集。
 
 新 checkpoint 中未改变的 repo 可以复用已保存材料，但要确认当前仍匹配。采集
 边界必须协调全部相关写入者，不能把不同时间的局部观察拼成“完整共同状态”。
@@ -64,13 +66,38 @@ patch 基准、Git 对象、ignore 规则和环境材料；缺失项不能借其
 input/output/check 状态用 RepositoryStateRef。`BuiltEnvironment` 显式带
 workspace_id/repo_id，环境目录为 `<repo_path>/.venv`，运行入口使用该 repo
 的实际解释器。workflow build 的根级 input/output 状态则是整体状态。
-较早完成的单 repo 构建检查不自动等同于 workflow 构建结束时仍有效。
+较早完成的单 repo 构建记录直接交接；workflow 不再次验证其环境。
+
+报告中的 WorkspaceRef 按非空 workspace_id 解析到已有登记，不比较副本的全文或列表顺序；
+实际执行和写入继续使用 stage 登记的 workspace。环境 inspection/build 的 scope 描述无需
+逐字一致；sequence 引用须存在且非空。build 只报告本轮涉及的 inspection issues，
+未涉及事项继续由 inspection_ref 保留，不要求复制全部处置。
 
 attempt、最终 result、history record 和 resume 的根级 workspace/state 都表示
 整个 workflow。根级 `environment` 和 anchor 兼容投影已移除，环境只放在
-repository_states/repository_resumes 的 repo 行中。这些数组必须显式提供且非空，
-覆盖完整固定目录；未准备 repo 保留 null、capture_gaps 或 pending_checks。
-可用 repo 行的状态引用定位相应根级 checkpoint，不能夹带另一轮的成功状态。
+repository_states/repository_resumes 的 repo 行中。这些数组必须显式提供，
+但可为固定目录的子集或空列表；未上报不表示删除、环境缺失或状态改变。
+已上报行的实际缺口保留 null、capture_gaps 或 pending_checks；固定目录仍由
+context/workspace 保留，stage 独立采集的观察不因 agent 部分上报而丢失。
+报告、runtime、history 索引及 finalise 之间不以状态引用、环境或缺口记录的
+结构相等判断 repo 状态身份。repo 状态记录及变更验证沿用 Git commit、patch
+和正反向应用检查；attempt 身份比较只包含调用 ID、序号及执行/校验状态。
+repo 行的状态引用须解析到所属 workspace/repo 的已有非空记录，无需等于
+外层 input/output/resume 的整体 checkpoint。整体产生新采集记录时，repo
+可以沿用旧 selector；仅修改 ignored items 时也不要求前后 Git 内容不同。
+stage 直接复制已保存的 Git checkpoint 引用到 assembled 根级终态，并补齐缺少的 repo 输出引用；
+已有 repo 引用可继续保留。commit、patch、reverse 信息沿用原记录，组装时不重新展开或
+核验整套 Git inventory。raw/assembled 不做字段副本相等比较，引用只检查存在且非空。
+attempt 的根级及逐 repo 输入引用也可选取已有的较早 checkpoint，无需等于
+当前 resume 的引用。多个恢复/组合来源沿用根级和逐 repo 的 source_state_refs
+列表，读取时逐项检查存在且非空；不要求落在裁剪后的内联 history 中。
+来源引用与实际合并结果分开记录，stage 自己的调用起点观察继续保留。
+
+repo 行的 `environment` 是历史来源：可直接给 `DocumentRef`，也兼容
+`BuiltEnvironment` 的 `manifest_ref`。只检查引用存在且非空，不要求属于
+当前 checkpoint/resume，不用历史的路径、环境 ID 或运行入口校验当前环境。
+首次 attempt 可为 null；声明的环境引用只需存在且非空，首次与后续采用相同规则。
+stage 的 capture 传递已有环境记录，不读取其安装内容、包清单或历史依赖。
 
 执行/评估/checker/产物增加显式 `repository_ids`，支持一次跨多个 repo；空数组
 只表示不涉及 repo 的共享/外部操作，既不是全部 repo，也不是未知归属。
@@ -96,39 +123,37 @@ schema 导出，供 registry/state 消费。旧格式不做默认空数组或 an
 | 根级 environment manifest | `repositories[i].environment_manifest_ref` |
 | 单 repo build 的 WorkspaceStateRef | RepositoryStateRef |
 | attempt/result/resume 根级 environment | 各 repo 行 environment |
-| 可省略/default=[] 的 repo 状态行 | 必填非空数组，完整覆盖目录并保留缺口 |
+| 可省略/default=[] 的 repo 状态行 | 数组字段必填，可为子集或空列表；只校验已上报行，固定目录独立保留 |
 
 已有旧记录应保存原始字节和版本，按实际来源/状态另行迁移，不改写旧材料。
-本次仅修改 contracts、导出 schemas 和结构检查；**原 validation、stage connectors、
-runtime 和 prompts 尚未适配，不能据此宣称 pipeline 已可运行**。
+contracts、schemas、validation、agent、prompt 和 stage 同步维护。
+运行路径和写入权限使用 stage 登记信息；env 报告副本不触发环境重新验收。
 
-## 下一步 validation 的具体迁移点
-
-目录均相对于 `src/contracts/validation/env_building_and_baseline_reproduction/`。
-
-| 模块 | 待替换的旧假设 |
-| --- | --- |
-| `repo_environment_semantics.py` | 不同 repo 必须有不同 workspace/root；改为同一 workspace，逐 repo_id 核对目录和独立环境 |
-| `repository_reproduction.py` | `_anchor`、repo 行 workspace、workspace_id→唯一 repo 映射；改为完整目录及整体 checkpoint 的 repo 选择器 |
-| `environment_preparation.py` | 每个 scope source 必须等于 context.source；改为匹配 context.repositories 中对应 repo |
-| `result_semantics.py` | workspace.source_*、根级共享环境和旧 state 引用形状 |
-| `semantics.py` | workspace 来源绑定与单个 manifest.git；改为逐 repo 核验、整体目录覆盖和共享材料路径 |
-| `common.py` | runtime 行唯一 workspace、固定 root/repo、anchor CLI；改为共享根及明确 repo 路径/cwd/解释器 |
-| `run.py` | 单个 Git/material closure；改为遍历全部 repo、解析 RepositoryStateRef、覆盖缺口及引用闭包 |
-
-这些校验仍须拒绝未知/重复 repo_id、目录遗漏、来源变更、paper 超范围、
-sequence 依赖遗漏、路径逃逸/祖先重叠、环境串 repo、状态条目串轮和错误哈希。
-允许两个 repo 共享 workspace_id 不等于放松这些约束。旧单 repo 的数据结构
-分支可以删除，但预算、状态真实性、证据/验收和引用闭包规则应保留。
-
-stage 的 create_workspace/build_repo_env、context/history/environment connectors
-及 agent prompts 随后需要同时改字段与路径。artifacts 保存不可变材料，
-workspace_state 逐 repo 采集后组装整体 manifest，registry 登记身份关系，
-attempt_history 追加整轮材料引用及前后状态；职责划分不变。
-
-结构检查（不包含上述语义核验或实际 Git/venv 构建）：
+结构检查与 schema 导出：
 
 ```bash
 python -m unittest scripts.manual_checks.check_workflow_workspace_contracts -v
 python -m src.contracts.models.env_building_and_baseline_reproduction.run export
 ```
+
+## Git request 跨轮上下文
+
+worker 的 `git_operation_requests` 与 stage 的执行回执分别保留。runtime 的
+`git_checkpoints.operation_feedback` 内联最近批次完整 requests/results；
+`operation_history` 保留较早批次的 attempt、操作、repo/目标、执行/处理状态和原始引用；
+`pending_operations` 保留全部未处理项的完整正文与后续动作。较早已处理项只内联摘要，原始文件不裁剪。
+
+可选 `git_operation_followups` 以原 attempt_id/request_index 定位，status 为
+pending/resolved/withdrawn，附 note 和 evidence_refs。resolved 需要已有非空证据；
+引用检查不证明科学成功，也不把原 failed/not_executed/unconfirmed 改成 completed。
+只有已接受且 completed 的 worker 反馈生效；无效反馈单独留诊断，不关闭原待办。
+没有反馈、无 Git 请求的新 attempt、新批次、空 resume.pending_checks 都不隐式关闭待办。
+重试仍需显式新 request，确认处理须等待实际结果；待办不新增 dispatch 硬门槛。
+
+## Env build 交接与 capture（当前规则）
+
+EnvBuildResult/WorkflowEnvBuildResult 的报告接收只使用结构解析与引用存在、非空条件；不另设 report_validation，不重查环境位置/身份、venv、包列表或 readiness 覆盖矩阵，不比较引用 SHA 或报告副本。构建报告直接进入 router/worker，具体运行错误由后续实际执行处理。
+
+每次 build 只 capture 当前授权 repo；其他 repo 的记录复用。Git 提供非 ignored 文件清单并保存 tracked 删除；不扫描/记录/比较 ignored 文件、规则或来源，不读取历史目录清单的 payload，也不做额外文件历史删除比较。Git 历史使用已有固定 checkpoint refs。旧 ignored 字段只兼容读取，不校验、不序列化。
+
+只有 env build 安装内容与过大的生成数据/结果/cache 可以被 ignored。复现实验源码、脚本、配置、checker 和测试绝对不能写入 ignored；可引用报告、日志及结果摘要也存放在非 ignored 路径。S02/S04 的控制逻辑保持不变；不加入上一版的报告抢救模块或 partial checkpoint 恢复系统。

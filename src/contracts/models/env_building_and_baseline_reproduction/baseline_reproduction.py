@@ -17,15 +17,15 @@ reproduction_id 标识整个 stage 调用，input_id 绑定固定 stage 输入�
 供 stage / 独立 validation 实现的约定：
 - stage 结束时，无论正常结束、预算/停止条件触发或异常，都尽量保存本结果。
   execution_status 仅说明运行如何结束；completed 不自动表示验收通过。
-- sequence.reproduction 评估固定参考范围，completion 评估原整条序列。
+- sequence.reproduction 评估实际采用的判据范围，completion 评估原整条序列。
   未完成的完整序列可以为 unknown，同时已满足的参考范围为 pass；
-  完成要求、reference_criteria_refs 和原 plan 的 all/any 语义不能缩减。
+  reference_criteria_refs 可随判据修订更新；原 plan 的 all/any 完成语义另行判断。
 - 从多轮中采用结果时，核对材料、状态、环境、生效规格与依赖的相容性。
   不能把不同工作区状态中的各自成功当作已经连贯运行的成功序列。
 - artifacts 保存实际不可变版本，包括保留的部分产物；所选参考版本由
   sequence 明确指出。结束时的 output_state_ref 不自动等于参考版本。
 - 根级 workspace 及 input/output_state_ref 表示整个 workflow 工作区及
-  stage 初始/结束整体状态。repository_states 完整保留各 repo 的对应条目、
+  stage 初始/结束整体状态。repository_states 按需保留已上报 repo 的对应条目、
   独立环境及采集缺口，不再使用 anchor repo 或根级共享环境。
 - 跨 attempt 的局部 execution/evaluation/artifact/issue/change ID 若冲突，
   stage 确定性规范化到最终结果命名空间，并同步改写内部引用。原计划对象
@@ -88,7 +88,7 @@ class SequenceReproductionResult(ContractModel):
     sequence_id: NonEmptyStr
     selected_execution_ids: list[NonEmptyStr] = Field(description="最终采用的逐 milestone 记录，含明确未执行项；引用本结果规范化后的 ID。")
     reference_artifact_instance_ids: list[NonEmptyStr] = Field(description="本结果中采用的实际参考版本；须与最终评估及状态相容。")
-    reference_criteria_refs: list[NonEmptyStr] = Field(description="从固定 stage 输入原样带入的参考判据 ID，不能挑选已通过项；空集不能支持 pass。")
+    reference_criteria_refs: list[NonEmptyStr] = Field(description="最终实际采用的判据 ID；可来自修订后的多个 attempt，不要求与初始输入或某轮历史的集合／顺序一致。引用 context 定义或本结果 evaluation.effective_spec_ref 保存的判据；空集不能支持 pass。")
     evaluation_ids: list[NonEmptyStr] = Field(description="最终结论采用的评估版本，引用本结果规范化后的 ID。")
     reproduction: ReproductionAssessment
     completion: ReproductionAssessment = Field(description="原整条 sequence 的最终完成情况；未达到全部必要要求为 unknown。")
@@ -130,8 +130,7 @@ class BaselineReproductionResult(ContractModel):
     input_state_ref: WorkspaceStateRef | None = Field(description="本次 stage 最初绑定的整个 workspace 状态。")
     output_state_ref: WorkspaceStateRef | None = Field(description="本次 stage 结束时整个 workspace 的实际状态，包含各 repo、共享材料及未完成修复。")
     repository_states: list[RepositoryExecutionState] = Field(
-        min_length=1,
-        description="每个固定 repo 的 stage 初始及最终状态条目、独立环境及采集缺口；完整覆盖共用 workspace 的固定目录，不挑选成功 repo，不把旧参考状态写成实际结束状态。",
+        description="已上报 repo 的 stage 初始及最终状态、环境及采集缺口；可为固定目录的子集或空列表。未上报不代表删除、环境缺失或状态改变，不把旧参考状态写成实际结束状态。",
     )
     execution_status: BaselineExecutionStatus = Field(description="stage 的实际结束方式，failed 仅指运行错误；验收结果单独记录。")
     stop_reason: NonEmptyStr = Field(description="目标达到、预算耗尽、停止条件、运行异常或取消等实际终止原因。")
@@ -139,7 +138,7 @@ class BaselineReproductionResult(ContractModel):
     artifacts: list[ReproductionArtifact]
     milestone_executions: list[MilestoneExecutionResult]
     criterion_evaluations: list[CriterionEvaluationResult]
-    sequences: list[SequenceReproductionResult] = Field(description="覆盖固定输入选中的全部序列；未达到要求最终为 unknown，不保留 open 等中间状态。")
+    sequences: list[SequenceReproductionResult] = Field(description="实际汇总的序列结果，可来自多个 attempt 或仅报告部分序列；未达到要求最终为 unknown，不保留 open 等中间状态。")
     checkers: list[ReproductionCheckerResult]
     changes: list[ReproductionChange]
     issues: list[ReproductionIssueResult]

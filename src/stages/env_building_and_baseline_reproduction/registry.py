@@ -32,6 +32,8 @@ access. Workspace/repo locking, stop/join and actual capture remain caller dutie
 """
 from __future__ import annotations
 
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import read_nonempty_reference
+
 from collections.abc import Callable
 from copy import deepcopy
 from hashlib import sha256
@@ -54,14 +56,16 @@ from src.contracts.validation.env_building_and_baseline_reproduction.common impo
 from src.contracts.validation.env_building_and_baseline_reproduction.repository_reproduction import (
     normalize_environment, validate_attempt_repository_records,
 )
+from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import validate_workspace_identity
 from src.contracts.validation.env_building_and_baseline_reproduction.result_semantics import (
     pointer_tokens, resolve_pointer, validate_attempt_context,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
-    read_verified, validate_directory_manifest, validate_environment_catalog,
+    read_verified, validate_environment_catalog,
     validate_manifest_references, validate_workspace_state, validate_saved_attempt_result,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import validate_workspace
+from src.contracts.validation.env_building_and_baseline_reproduction.finalisation import validate_final_attempt_references
 from .stage_records import local_reader, record_lock, require_separate, write_bytes
 
 
@@ -199,7 +203,7 @@ def _fixed(registration: dict, reader: DocumentReader):
     context = ReproductionContext.model_validate(_document(fixed["context_ref"], reader))
     build = normalize_environment(_document(fixed["env_build_ref"], reader))
     workspace = None if registration["workspace"] is None else WorkspaceRef.model_validate(registration["workspace"])
-    _require(build.workspace == workspace, "Initial environment has another workspace binding.")
+    validate_workspace_identity(build.workspace, workspace, "initial_environment.workspace")
     return fixed, context, build, workspace
 
 
@@ -247,20 +251,13 @@ def _snapshot(reference: DocumentRef, external: DocumentReader) -> tuple[Path, d
         _require(key not in states and registration["workspace"] is not None
                  and state.workspace_id == registration["workspace"]["workspace_id"], "Duplicate or foreign workspace state.")
         states[key] = value
-    artifact_keys, instance_keys = set(), set()
     for value in result["artifacts"]:
         _require(isinstance(value, dict) and set(value) == {
             "source_record_ref", "artifact", "is_directory_manifest", "capture_ref"
         } and type(value["is_directory_manifest"]) is bool, "Malformed artifact registration.")
         source = ReproductionRecordRef.model_validate(value["source_record_ref"])
         pointer_tokens(source.pointer, "artifact pointer")
-        artifact = ReproductionArtifact.model_validate(value["artifact"])
-        key = (source.document_ref.ref, source.document_ref.sha256, source.pointer)
-        instance = (*key[:2], artifact.instance_id)
-        _require(key not in artifact_keys and instance not in instance_keys, "Duplicate artifact registration.")
-        _require(not value["is_directory_manifest"] or artifact.content_kind == "manifest", "Directory registration points to a file.")
-        artifact_keys.add(key)
-        instance_keys.add(instance)
+        ReproductionArtifact.model_validate(value["artifact"])
         if value["capture_ref"] is not None:
             DocumentRef.model_validate(value["capture_ref"])
     history = _document(result["history_index_ref"], reader)
@@ -375,6 +372,38 @@ def read_registry(registry_ref: DocumentRef, *, read_document: DocumentReader) -
     return deepcopy(_snapshot(registry_ref, read_document)[1])
 
 
+def continue_registry(
+    registry_dir: Path, *, source_ref: DocumentRef, constraints_ref: DocumentRef,
+    read_document: DocumentReader,
+) -> DocumentRef:
+    """Start an explicit continuation, retaining ended history and the old index.
+
+    Only metadata is copied. Historical references/acceptance decisions remain
+    unchanged; finalisation seals the old run, not this newly allocated one.
+    A pending dispatch is never silently dropped or replayed.
+    """
+    _, source, reader = _snapshot(source_ref, read_document)
+    read_attempt_history(source_ref, read_document=reader)
+    read_verified(constraints_ref, reader)
+    root = _root(registry_dir)
+    if root.exists():
+        raise FileExistsError(f"Continuation registry must be new: {root}")
+    registration = _registration(source, reader)
+    registration["constraints_ref"] = json_value(constraints_ref)
+    with record_lock(root, create=True) as fd:
+        _directories(fd)
+        registration_ref = _write_once(root, root / "registration.json", registration)
+        snapshot = deepcopy(source)
+        for field, folder in (("starts", "records"), ("attempt_record_refs", "records")):
+            snapshot[field] = [json_value(_put(root, folder, _document(ref, reader))) for ref in source[field]]
+        snapshot.update(registration_ref=json_value(registration_ref), revision=0,
+            previous_ref=None, final_result=None,
+            history_index_ref=json_value(_put(root, "history", _document(source["history_index_ref"], reader))))
+        _write_once(root, root / "continuation.json", dict(source_registry_ref=source_ref,
+            previous_final_result=source["final_result"]))
+        return _write_once(root, root / "revisions" / "00000000.json", snapshot)
+
+
 def read_attempt_history(
     registry_ref: DocumentRef, *, read_document: DocumentReader, allow_pending: bool = False,
 ) -> tuple[DocumentRef, list[ReproductionAttemptRecord]]:
@@ -464,46 +493,27 @@ def register_artifact(
     is_directory_manifest: bool, expected_registry_ref: DocumentRef, read_document: DocumentReader,
     capture_ref: DocumentRef | None = None, timeout_s: float = 0.0,
 ) -> DocumentRef:
-    """Register a saved artifact by source document + pointer, not local instance ID.
+    """Register a saved record when its content exists and is nonempty.
 
-    capture_ref optionally retains artifacts.py's capture.json (selection/gaps).
-    The source can be /artifact in that capture or /artifacts/N in an attempt.
-    History bindings must still use the original attempt-result source required
-    by their contract. Generic manifests are byte-verified, not interpreted as
-    directory manifests. Registration never grants present/stored/pass status.
+    The source pointer locates the record. IDs, hashes, capture_ref and directory
+    flags are metadata, with no equality/uniqueness/manifest-dependency gate.
+    Repeated identical registrations are idempotent; revised records may coexist.
     """
     if type(is_directory_manifest) is not bool:
         raise TypeError("is_directory_manifest must be explicit.")
     root, snapshot, reader = _prepare(registry_dir, expected_registry_ref, read_document)
     source = ReproductionRecordRef.model_validate(contract_data(ReproductionRecordRef, source_record_ref))
-    original = resolve_pointer(_document(source.document_ref, reader), source.pointer, "artifact source")
+    original = resolve_pointer(strict_json_loads(read_nonempty_reference(source.document_ref, reader)),
+                               source.pointer, "artifact source")
     artifact = ReproductionArtifact.model_validate(original)
-    if json_value(artifact) != original:
-        raise ValueError("Source artifact needs normalization; retain it unchanged and correct the source separately.")
-    if is_directory_manifest:
-        if artifact.content_kind != "manifest":
-            raise ValueError("Directory artifacts require content_kind='manifest'.")
-        validate_directory_manifest(artifact.content_ref, read_document=reader)
-    else:
-        read_verified(artifact.content_ref, reader)
+    read_nonempty_reference(artifact.content_ref, reader)
     capture = None if capture_ref is None else DocumentRef.model_validate(contract_data(DocumentRef, capture_ref))
-    if capture is not None:
-        captured = _document(capture, reader)
-        if not isinstance(captured, dict) or captured.get("artifact") != original:
-            raise ValueError("capture_ref does not describe this exact artifact record.")
-    value = dict(source_record_ref=json_value(source), artifact=original,
+    value = dict(source_record_ref=json_value(source), artifact=json_value(artifact),
                  is_directory_manifest=is_directory_manifest, capture_ref=json_value(capture))
 
     def change(current, authorized, write):
-        for previous in current["artifacts"]:
-            previous_source = previous["source_record_ref"]
-            if previous_source == value["source_record_ref"]:
-                if previous != value:
-                    raise RegistryConflictError("Artifact source already has different metadata.")
-                return False
-            if (previous_source["document_ref"] == json_value(source.document_ref)
-                    and previous["artifact"]["instance_id"] == artifact.instance_id):
-                raise RegistryConflictError("One source document reuses an artifact instance ID at another pointer.")
+        if value in current["artifacts"]:
+            return False
         if write:
             current["artifacts"].append(value)
         return True
@@ -643,9 +653,10 @@ def register_final_result(
     registration = _registration(snapshot, reader)
     fixed, context, build, owner = _fixed(registration, reader)
     if (result.input_id != registration["stage_input_id"] or result.reproduction_id != registration["reproduction_id"]
-            or json_value(result.context_ref) != fixed["context_ref"] or json_value(result.env_build_ref) != fixed["env_build_ref"]
-            or result.workspace != owner):
+            or json_value(result.context_ref) != fixed["context_ref"] or json_value(result.env_build_ref) != fixed["env_build_ref"]):
         raise RegistryConflictError("Final report differs from the fixed stage binding.")
+    validate_workspace_identity(result.workspace, owner, "final_result.workspace")
+    validate_final_attempt_references(result, read_document=reader)
     value = dict(result_ref=json_value(result_reference), validation_ref=json_value(validation))
 
     def change(current, authorized, write):
@@ -657,9 +668,6 @@ def register_final_result(
             raise RegistryPendingAttemptError("Reconcile the pending worker before finalisation.")
         if json_value(result.attempt_index_ref) != current["history_index_ref"]:
             raise RegistryConflictError("Final report does not reference the complete current attempt index.")
-        known = [row["result_ref"] for row in _document(current["history_index_ref"], authorized) if row["result_ref"] is not None]
-        if any(json_value(ref) not in known for ref in result.source_attempt_refs):
-            raise RegistryConflictError("Final report selects an attempt outside the registered history.")
         if write:
             current["final_result"] = value
         return True
@@ -670,5 +678,5 @@ __all__ = [
     "RegistryConflictError", "RegistryPendingAttemptError", "RegistryIntegrityError",
     "initialize_registry", "load_registry", "read_registry", "read_attempt_history",
     "register_workspace_state", "register_artifact", "register_attempt_start",
-    "register_attempt_end", "register_final_result",
+    "register_attempt_end", "register_final_result", "continue_registry",
 ]

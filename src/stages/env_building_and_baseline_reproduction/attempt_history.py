@@ -43,8 +43,10 @@ from src.contracts.validation.env_building_and_baseline_reproduction.result_sema
     resolve_pointer, validate_attempt_context, validate_attempt_output_state_binding,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
-    read_verified, validate_manifest_references, validate_saved_attempt_result, validate_workspace_state,
+    read_verified, validate_manifest_references, validate_saved_attempt_result,
 )
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import read_nonempty_reference, validate_checkpoint_documents
+from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import validate_workspace_identity, validate_state_owner
 from .connect_reproduction_history_context import connect_reproduction_history_context
 from .registry import (
     RegistryIntegrityError, RegistryPendingAttemptError, read_attempt_history, read_registry,
@@ -92,8 +94,7 @@ def _inputs(snapshot: dict[str, Any], reader: DocumentReader):
     build = normalize_environment(_document(fixed["env_build_ref"], reader))
     workspace = (None if registration["workspace"] is None
                  else WorkspaceRef.model_validate(registration["workspace"]))
-    if build.workspace != workspace:
-        raise RegistryIntegrityError("Initial environment differs from the registered workspace.")
+    validate_workspace_identity(build.workspace, workspace, "initial_environment.workspace")
     return registration, fixed, context, build, workspace
 
 
@@ -168,7 +169,9 @@ def _saved_candidate(saved: SavedAttemptOutput, reader: DocumentReader):
         if candidate_ref is not None or diagnostics or saved.binding_ref is not None:
             raise ValueError("Missing raw output cannot have a candidate or parsing diagnostics.")
         return raw_ref, candidate_ref, diagnostics, None
-    raw = read_verified(raw_ref, reader)  # Read errors are not parse failures.
+    # Invalid raw output (including empty CLI output) is retained with parse
+    # diagnostics; accepted references still require nonempty content.
+    raw = read_verified(raw_ref, reader) if diagnostics else read_nonempty_reference(raw_ref, reader)
     try:
         candidate = BaselineReproductionAttemptResult.model_validate(strict_json_loads(raw))
     except ValueError as exc:
@@ -180,31 +183,31 @@ def _saved_candidate(saved: SavedAttemptOutput, reader: DocumentReader):
             raise ValueError("Parseable output must retain its candidate, without parsing-error diagnostics.")
         if candidate_ref != raw_ref:
             assembled = BaselineReproductionAttemptResult.model_validate(
-                strict_json_loads(read_verified(candidate_ref, reader)))
+                strict_json_loads(read_nonempty_reference(candidate_ref, reader)))
             validate_attempt_output_state_binding(candidate, assembled)
             candidate = assembled
     if saved.binding_ref is not None:
         if candidate is None or candidate_ref is None:
             raise ValueError("A terminal binding receipt requires a parseable candidate.")
-        expected = json_value(dict(schema_version="1", kind="attempt_output_state_binding",
-            raw_output_ref=raw_ref, result_ref=candidate_ref, output_state_ref=candidate.output_state_ref))
-        if _document(saved.binding_ref, reader) != expected:
-            raise ValueError("Terminal binding receipt differs from the saved raw/candidate/state references.")
+        read_nonempty_reference(saved.binding_ref, reader)
     return raw_ref, candidate_ref, diagnostics, candidate
 
 
 def bind_attempt_output_state(
     saved_output: SavedAttemptOutput, *, workspace: WorkspaceRef,
-    output_state_ref: WorkspaceStateRef, output_dir: Path,
-    read_document: DocumentReader,
+    output_state_ref: WorkspaceStateRef | None, output_dir: Path,
+    read_document: DocumentReader, artifact_content_refs: Mapping[int, DocumentRef] | None = None,
 ) -> SavedAttemptOutput:
     """Bind an already captured call endpoint; preserve the raw agent document.
 
     Call only after writers have stopped and stage has published the actual
-    terminal checkpoint. This does not capture state or infer process completion.
-    Only root/per-repo output_state_ref may be filled. Existing declarations,
-    environments, capture gaps and all nested scientific records are preserved;
-    a conflicting non-null declaration raises and leaves the raw file intact.
+    terminal checkpoint when available. Artifact copies can be bound even when
+    checkpoint capture failed. This does not infer process completion.
+    Copy the supplied saved checkpoint reference into the root endpoint and
+    missing repo selectors. Existing repo selectors remain historical references.
+    Commit/patch/reverse information stays in its original Git records; assembly
+    does not regenerate an inventory or revalidate those records' dependencies.
+    Raw bytes remain intact even when the root endpoint was already populated.
 
     output_dir is NEW under runs with an existing parent. The binding receipt can
     be referenced by the caller's validation report. The returned candidate still
@@ -215,22 +218,27 @@ def bind_attempt_output_state(
     if candidate is None or raw_ref is None:
         raise ValueError("Terminal state binding requires a parseable saved agent candidate.")
     owner = WorkspaceRef.model_validate(contract_data(WorkspaceRef, workspace))
-    state = WorkspaceStateRef.model_validate(contract_data(WorkspaceStateRef, output_state_ref))
-    if candidate.workspace != owner:
-        raise ValueError("Candidate workspace differs from the stage's registered workspace.")
-    validate_workspace_state(state, workspace=owner, read_document=read_document)
+    state = (None if output_state_ref is None else
+             WorkspaceStateRef.model_validate(contract_data(WorkspaceStateRef, output_state_ref)))
     body = candidate.model_dump(mode="json")
-    body["output_state_ref"] = state.model_dump(mode="json")
-    for row, original in zip(body["repository_states"], candidate.repository_states):
-        row["output_state_ref"] = RepositoryStateRef(
-            workspace_state_ref=state, repo_id=original.repository.repo_id).model_dump(mode="json")
+    if state is not None:
+        validate_workspace_identity(candidate.workspace, owner, "candidate.workspace")
+        validate_state_owner(state, owner, "output_state_ref")
+        validate_checkpoint_documents(state, read_document=read_document)
+        body["output_state_ref"] = state.model_dump(mode="json")
+        for row, original in zip(body["repository_states"], candidate.repository_states):
+            if original.output_state_ref is None:
+                row["output_state_ref"] = RepositoryStateRef(
+                    workspace_state_ref=state, repo_id=original.repository.repo_id).model_dump(mode="json")
+    for number, reference in (artifact_content_refs or {}).items():
+        body["artifacts"][number]["content_ref"] = reference.model_dump(mode="json")
     assembled = BaselineReproductionAttemptResult.model_validate(body)
     validate_attempt_output_state_binding(candidate, assembled)
     directory = _new_output_directory(output_dir)
     result_ref = write_json(directory / "assembled_result.json", assembled, record_root=directory)
     binding_ref = write_json(directory / "state_binding.json", dict(schema_version="1",
         kind="attempt_output_state_binding", raw_output_ref=raw_ref, result_ref=result_ref,
-        output_state_ref=state), record_root=directory)
+        output_state_ref=state, artifact_content_refs={str(i): ref for i, ref in (artifact_content_refs or {}).items()}), record_root=directory)
     return SavedAttemptOutput(raw_ref, result_ref, tuple(diagnostics), binding_ref)
 
 

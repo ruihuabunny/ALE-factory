@@ -56,6 +56,21 @@ class MultiRepoAgentTests(unittest.TestCase):
         options.update(updates)
         return options
 
+    def test_custom_worker_prompt_keeps_policy_and_legacy_license_record(self):
+        custom = self.f.root / "custom-worker.md"
+        custom.write_text("Execute the fixed supplied plan.", encoding="utf-8")
+        legacy = "license_gate=review; c_license: 缺项或仍为 review 不通过。"
+        for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
+            with self.subTest(action=action):
+                options = self.worker(action, prompt_path=custom)
+                options["request"]["instructions"].append(legacy)
+                before = deepcopy(options["request"])
+                _, call = self.invoke(getattr(agent, action), self.f.attempt(), **options)
+                self.assertIn("license-review-pass-v1", call["prompt"])
+                self.assertIn(legacy, call["prompt"])
+                self.assertEqual(options["request"], before)
+                self.assertEqual(call["sandbox"], "workspace-write")
+
     def unbound_runtime(self, repos) -> dict[str, Any]:
         return dict(snapshot_root=repos[0]["snapshot_ref"], repository_runtime=[dict(
             repository=deepcopy(repo), workspace_id=None, workspace_root=None,
@@ -77,7 +92,8 @@ class MultiRepoAgentTests(unittest.TestCase):
             row["input_state_ref"] = self.f.selector(row["repository"], self.f.initial)
         request = {key: deepcopy(terminal[key]) for key in ("workspace", "input_state_ref", "output_state_ref",
                    "repository_states", "execution_status", "stop_reason", "execution_log_ref")}
-        request.update(attempt_index_ref=self.f.history["history_index_ref"], instructions=["Summarise actual gaps"])
+        request.update(attempt_index_ref=self.f.history["history_index_ref"], instructions=["Summarise actual gaps"],
+                       record_catalog_ref=self.f.save({}), history_context_ref=self.f.save(self.f.history))
         final = {key: deepcopy(value) for key, value in terminal.items()
                  if key not in {"stage_input_id", "attempt_id", "attempt_index", "plan_progress"}}
         final.update(input_id=self.f.fixed["stage_input_id"], attempt_index_ref=request["attempt_index_ref"],
@@ -112,6 +128,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(access["writable_roots"], [])
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "high")
+        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
+        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
         options["runtime_context"] = self.unbound_runtime([self.f.repos[0]])
         with patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
             agent.inspect_environment(**options)
@@ -166,6 +184,8 @@ class MultiRepoAgentTests(unittest.TestCase):
                 self.assertEqual(call["reasoning_effort"], "xhigh" if action.endswith("milestone") else "max")
                 self.assertEqual(call["model"], "gpt-6-sol")
                 self.assertEqual(options["runtime_context"], before)
+                self.assertEqual(call["prompt"].count(agent.git_capture_handoff_prompt()), 1)
+                self.assertNotIn("每次 agent 函数返回", call["prompt"])
                 self.assertNotIn("environment", result.model_dump())
                 self.assertTrue(all("workspace" not in row.model_dump() for row in result.repository_states))
 
@@ -269,18 +289,17 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertTrue(all(row.capture_gaps for row in result.repository_states))
         self.assertEqual(section(call["prompt"], "adapter_execution_context")["writable_roots"], [])
 
-    def test_material_checks_allow_new_checkpoint_but_reject_unselected_repo_change(self):
+    def test_material_checks_resolve_references_without_signature_equality(self):
         workspaces = {"ws": model("workspace_ref", self.f.ws)}
         good = self.f.state("after-a", git_changes={"a": dict(head_commit_sha="d" * 40)})
         calls = []
         self.invoke(agent.reproduce_sequence, self.f.attempt("t", after=good),
             **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
         self.assertEqual(len(calls), 1)
-        bad = self.f.state("after-b", git_changes={"b": dict(head_commit_sha="e" * 40)})
-        with self.assertRaisesRegex(ValueError, r"repository_continuity\[b\]"):
-            self.invoke(agent.reproduce_sequence, self.f.attempt("t", after=bad),
-                **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
-        self.assertEqual(len(calls), 1)
+        later = self.f.state("after-b", git_changes={"b": dict(head_commit_sha="e" * 40)})
+        self.invoke(agent.reproduce_sequence, self.f.attempt("t", after=later),
+            **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
+        self.assertEqual(len(calls), 2)
 
     def test_registry_requires_reader_and_input_hash_failure_prevents_dispatch(self):
         with patch.object(agent, "run_codex") as run, self.assertRaisesRegex(ValueError, "both read_document"):
@@ -325,6 +344,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertNotIn("authorizations", section(call["prompt"], "routing_request"))
         self.assertNotIn("### adapter_execution_context\n", call["prompt"])
         self.assertNotIn("### runtime_context\n", call["prompt"])
+        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
+        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
 
     def routing_worker_case(self):
         ref = self.f.save(self.f.history)
@@ -393,9 +414,15 @@ class MultiRepoAgentTests(unittest.TestCase):
         for row in result.repository_states:
             assert row.input_state_ref is not None
             self.assertEqual(row.input_state_ref.workspace_state_ref.state_id, "initial")
-        self.assertEqual(len(section(call["prompt"], "complete_attempt_index")), 2)
+        self.assertEqual(len(section(call["prompt"], "attempt_reference_index")), 2)
+        self.assertNotIn('"latest_result":', call["prompt"])
+        self.assertNotIn('"history_results":', call["prompt"])
+        self.assertNotIn("### complete_attempt_index", call["prompt"])
+        self.assertNotIn("### stage_normalised_record_catalog", call["prompt"])
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "xhigh")
+        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
+        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
         self.assertNotIn("environment", section(call["prompt"], "fixed_output_bindings"))
 
     def test_finaliser_can_report_all_not_run_with_empty_complete_index(self):

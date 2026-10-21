@@ -28,15 +28,18 @@ from ...models.env_building_and_baseline_reproduction.reproduction_repository im
 from ...models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from ...models.reproducibility_analysis.common import DocumentRef, MilestoneRef
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
-from .workspace_semantics import validate_workspace, validate_state_owner, validate_repo_state, repository_data
+from .workspace_semantics import (
+    validate_workspace, validate_state_owner, validate_repo_state, validate_repository_reference,
+    validate_workspace_identity, match_catalog,
+)
 from ...models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from .common import (
     WorkerAction, contract_data, match_bindings, nonempty_text,
     require_keys, snapshot_payload, unique_ids,
-    attempt_record_identity, environment_binding_data, repository_observation_data,
+    attempt_record_identity,
 )
 from .result_semantics import (
-    require, validate_context, validate_history, validate_result_semantics,
+    require, validate_context, validate_history, validate_result_semantics, validate_environment_scope_reference,
 )
 
 from .repository_reproduction import (
@@ -56,8 +59,9 @@ def validate_workspace_binding(value: Any, state: Any, fixed: Mapping[str, Any])
         scope = EnvInspectionScope.model_validate(fixed)
         if ws is not None:
             catalog = validate_workspace(ws, workflow=scope.workflow)
-            require(scope.repo_id in catalog and repository_data(catalog[scope.repo_id]) == repository_data(scope),
-                    "workspace.repositories", "build scope differs from its fixed repo entry")
+            # The stage-owned catalog supplies execution paths. Inspection
+            # metadata may evolve or be copied without changing the repo ref.
+            validate_repository_reference(scope, catalog, "workspace.repositories")
         validate_repo_state(cast(RepositoryStateRef | None, observed), ws, scope.repo_id, "state")
     else:
         context = ReproductionContext.model_validate(fixed)
@@ -157,9 +161,11 @@ def validate_worker_request(
                           "context_ref": fixed["context_ref"],
                           "request_id": task["routing_request_id"],
                           "history_context_ref": contract_data(DocumentRef, task["history_context_ref"]),
-                          **{key: task[key] for key in (
-                              "action", "sequence_ids", "milestone_refs", "work_ids")}},
+                          **{key: task[key] for key in ("action", "milestone_refs", "work_ids")}},
                "routing")
+        require(set(decision["sequence_ids"]) <= {seq["sequence_id"] for seq in context["sequences"]},
+                "routing.sequence_ids", "unknown context sequence reference")
+        unique_ids(decision["sequence_ids"], "routing.sequence_ids")
     return task, decision
 
 
@@ -211,16 +217,37 @@ def validate_routing_decision(
 
 
 def validate_output_bindings(result: BaseModel, expected_bindings: Mapping[str, Any]) -> None:
-    """Bind identity/terminal facts without requiring copied narrative text."""
+    """Bind call fields; repo observations are not equality-based bindings."""
     actual = result.model_dump(mode="json")
     fixed = dict(expected_bindings)
     if "stop_reason" in fixed:
         nonempty_text(actual.get("stop_reason"), "output.stop_reason")
         fixed.pop("stop_reason")
-    if "repository_states" in fixed:
-        require(repository_observation_data(actual["repository_states"])
-                == repository_observation_data(fixed.pop("repository_states")),
-                "output.repository_states", "differs from the fixed endpoint/environment facts")
+    for field in ("repository_states", "input_state_ref", "output_state_ref"):
+        fixed.pop(field, None)
+    if "workspace" in fixed:
+        expected = fixed.pop("workspace")
+        validate_workspace_identity(getattr(result, "workspace"),
+            None if expected is None else WorkspaceRef.model_validate(expected), "output.workspace")
+    if "scope" in fixed and isinstance(result, (EnvInspectionResult, EnvBuildResult)):
+        validate_environment_scope_reference(result.scope, EnvInspectionScope.model_validate(fixed.pop("scope")))
+    if "sequence_ids" in fixed:
+        known = fixed.pop("sequence_ids")
+        unique_ids(actual["sequence_ids"], "output.sequence_ids")
+        require(set(actual["sequence_ids"]) <= set(known), "output.sequence_ids", "unknown sequence reference")
+    if "repositories" in fixed:
+        from ...models.env_building_and_baseline_reproduction.env_inspection import EnvRepositoryRef
+        match_catalog(result.repositories, [EnvRepositoryRef.model_validate(row) for row in fixed.pop("repositories")],
+                      "output.repositories")
+    if "sequence_repository_bindings" in fixed:
+        known = {row["sequence_id"]: {repo["repo_id"] for repo in row["repositories"]}
+                 for row in fixed.pop("sequence_repository_bindings")}
+        for row in actual["sequence_repository_bindings"]:
+            require(row["sequence_id"] in known and {repo["repo_id"] for repo in row["repositories"]} == known[row["sequence_id"]],
+                    "output.sequence_repository_bindings", "unknown sequence or changed repository requirements")
+    # Material checks resolve the cited inspection; its saved location need not
+    # equal the caller's copy of that reference.
+    fixed.pop("inspection_ref", None)
     match_bindings(actual, fixed, "output")
 
 
@@ -260,15 +287,13 @@ def validate_finalisation_request(
             task[key] = contract_data(model_type, task[key])
     if task["execution_status"] not in {"completed", "failed", "timed_out", "cancelled", "blocked"}:
         raise ValueError("Unknown stage execution_status.")
-    require(isinstance(task["repository_states"], list) and task["repository_states"],
-            "repository_states", "terminal facts require the full nonempty repo catalog")
+    require(isinstance(task["repository_states"], list),
+            "repository_states", "terminal observations must be a list (possibly empty)")
     task["repository_states"] = [contract_data(RepositoryExecutionState, item) for item in task["repository_states"]]
-    require(task["workspace"] == history["resume"]["workspace"]
-            and task["output_state_ref"] == history["resume"]["state_ref"],
-            "workspace", "terminal workspace/state differs from the actual prepared handoff")
-    terminal_environments = {row["repository"]["repo_id"]: environment_binding_data(row["environment"]) for row in task["repository_states"]}
-    resume_environments = {row["repository"]["repo_id"]: environment_binding_data(row["environment"]) for row in history["resume"]["repository_resumes"]}
-    require(terminal_environments == resume_environments, "repository_states.environment", "terminal environments differ from actual resume")
+    validate_workspace_identity(
+        None if task["workspace"] is None else WorkspaceRef.model_validate(task["workspace"]),
+        None if history["resume"]["workspace"] is None else WorkspaceRef.model_validate(history["resume"]["workspace"]),
+        "workspace")
     records = [contract_data(ReproductionAttemptRecord, item) for item in attempt_records]
     if env_build_result is not None:
         from types import SimpleNamespace

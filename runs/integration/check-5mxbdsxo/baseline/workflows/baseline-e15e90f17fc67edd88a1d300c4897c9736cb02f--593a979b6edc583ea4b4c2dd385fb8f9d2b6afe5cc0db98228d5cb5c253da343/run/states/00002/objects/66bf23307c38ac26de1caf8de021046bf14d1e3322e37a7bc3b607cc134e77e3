@@ -1,9 +1,0 @@
-# Observed partial build and rebuild inputs
-
-Target cwd: this workspace's `repos/source`; source identity: `github:69313892` at `1572ae068e9ce9ca723cf8223548ade1ff7acc29`.
-
-Completed: added exact `/.venv/` rule to repository `.gitignore` and verified it with `git check-ignore -v`; created `repos/source/.venv` with `/usr/bin/python3 -m venv .venv`; verified `.venv/bin/python` reports Python 3.12.3, a distinct prefix, `include-system-site-packages = false`, and pip 24.0. No Python distribution beyond pip was installed.
-
-Failed diagnostic: from `repos/source`, ran `.venv/bin/python -m pip install --disable-pip-version-check --no-input --quiet 'cmake>=3.18,<4'` in a bounded subprocess with inherited approved pip index settings and factory Python path variables removed. DNS resolution failed and pip exited 1. No CMake or OSQP build was produced.
-
-To continue from a clean location, use the fixed source version, add the exact ignore rule, create a new venv from an available compatible base interpreter, obtain an approved CMake >=3.18 and the declared QDLDL v0.1.8 source, then follow the inspected `source-cmake-unix` configure/build steps using the builtin CPU backend. Bind and inspect the separate paper-era benchmark repository before choosing a Python OSQP binding or cross-solver entrypoint. The existing venv is path-specific and has not been tested for relocation or clean rebuild.

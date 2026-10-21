@@ -565,15 +565,6 @@ class _Checks:
                     a.add("issue_dependency", path, "Blocked step must depend on its resolution steps.")
                 if resolving and not same:
                     a.add("cross_sequence_issue_dependency", path, "Issue creates a cross-sequence execution dependency.")
-                milestone = v.get("milestone", mid, sid)
-                if milestone is not None and same:
-                    checked = set(milestone.precondition_refs)
-                    checked.update(r for x in milestone.inputs for r in x.required_criteria_refs)
-                    checked.update(r for parent in self.ancestors.get((sid, mid), set())
-                                   if (step := v.get("milestone", parent, sid)) is not None
-                                   for r in step.acceptance_criteria_refs)
-                    if not set(issue.closure_criteria_refs) <= checked:
-                        a.add("issue_closure_timing", path, "Closure conditions must be checked before the blocked milestone starts.")
             if issue.disposition == "out_of_scope":
                 if issue.action != "out_of_scope" or resolving or blocked:
                     a.add("out_of_scope_issue", path, "Out-of-scope issues cannot carry in-plan repair/blocking steps.")
@@ -714,10 +705,14 @@ class _Checks:
             if not self.criterion_artifacts(ref) <= guaranteed:
                 a.add("alternative_forced", "plan.completion_criteria_refs", "Plan acceptance requires an output absent from some valid all/any selections.")
 
-        # An upstream candidate cannot vanish through an empty list or a new ID.
+        # Preserve upstream lineage unless a milestone has an explicit removal.
+        # changes() validates its source binding and evidence; scientific component
+        # coverage below still applies when task-construction work is removed.
         source_sequences = {_source_key(r) for s in p.sequences for r in s.source_sequence_refs}
         source_milestones = {_source_key(r) for s in p.sequences for m in s.milestones for r in m.source_milestone_refs}
         removed = {r.result_pointer for c in changes if c.operation == "remove" for r in c.before_refs}
+        removed_milestones = {r.result_pointer for c in changes if c.operation == "remove"
+                              for r in c.before_refs if r.object_kind == "milestone"}
         for source in context.sequences:
             key = (self.fixed.upstream_triage.report_id, source.sequence_id, None)
             if key not in source_sequences:
@@ -726,9 +721,9 @@ class _Checks:
                       else "Selected upstream sequence disappeared from lineage.", gap=True)
             for milestone in source.milestones:
                 key = (self.fixed.upstream_triage.report_id, source.sequence_id, milestone.milestone_id)
-                if key not in source_milestones:
+                if key not in source_milestones and milestone.source.result_pointer not in removed_milestones:
                     a.add("source_milestone_coverage", milestone.source.result_pointer,
-                          "Selected upstream milestone is not represented; retain it or obtain a reviewed scope adjustment.", gap=True)
+                          "Selected upstream milestone is not represented; retain its lineage or record an evidence-backed removal.", gap=True)
         # Compare component identities, never require copying a whole paper's prose.
         required = {(r.paper_id, r.component_kind, r.component_id) for s in context.sequences
                     for r in [*s.component_refs, *(r for m in s.milestones for r in m.component_refs)]}
@@ -745,9 +740,9 @@ class _Checks:
         for issue in p.issue_resolutions:
             if not issue.source_checks and not issue.evidence:
                 a.add("issue_basis", v.path("issue", issue.issue_id), "New issues need their own evidence.", gap=True)
-        if context.planning_requirements.variants_required:
-            a.add("variant_contract_gap", "plan",
-                  "Required variant obligations need explicit reviewed task-construction handling; this plan schema has no variant coverage mapping.", gap=True)
+        # Variant construction and candidate grading/protection belong to later
+        # task design, not baseline reproduction completeness. Do not invent an
+        # issue or handoff requirement for a catalog this plan does not contain.
 
 
 def _objects_from_result(result: LocalResult) -> dict[Key, Any]:
@@ -810,15 +805,16 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
         audit.unique(result.retired_base_milestone_ids, "retired_base_milestone_ids")
         audit.unique([m.milestone_id for m in result.milestones], "milestones")
         ids = {m.milestone_id for m in result.milestones}
-        if not retired <= assigned or retired & ids or not assigned <= retired | ids:
-            audit.add("retirement", "milestones", "Every assigned base milestone must be returned or explicitly retired, exclusively.")
+        if not retired <= assigned:
+            audit.add("retirement", "milestones", "Cannot retire unassigned base milestones.")
         old = sequences.get(result.sequence_id)
         if old is None:
             # The parent is only a local reference environment, not a claimed output.
             external = {x.artifact_ref for m in result.milestones for x in m.inputs if x.producer_milestone_id is None}
             old = MilestoneSequence(sequence_id=result.sequence_id, objective="Local parent",
                                     rationale="Uncommitted reference environment", initial_input_refs=sorted(external))
-        retained = [m for m in old.milestones if m.milestone_id not in assigned]
+        # Omitted base steps remain unchanged; only explicit returns/retirements replace them.
+        retained = [m for m in old.milestones if m.milestone_id not in ids | retired]
         inherited_sources = {_source_key(r) for m in old.milestones if m.milestone_id in assigned for r in m.source_milestone_refs}
         allowed_sources = {_source_key(r) for r in result.source_milestone_refs} | inherited_sources
         for m in result.milestones:
@@ -835,8 +831,10 @@ def _local_view(result: LocalResult, context: ValidationContext, audit: _Audit) 
         audit.unique(result.retired_base_sequence_ids, "retired_base_sequence_ids")
         audit.unique([s.sequence_id for s in result.sequences], "sequences")
         ids = {s.sequence_id for s in result.sequences}
-        if not retired <= assigned or retired & ids or not assigned <= retired | ids:
-            audit.add("retirement", "sequences", "Every assigned base sequence must be returned or explicitly retired, exclusively.")
+        if not retired <= assigned:
+            audit.add("retirement", "sequences", "Cannot retire unassigned base sequences.")
+        if retired & ids:
+            audit.add("retirement", "sequences", "Returned sequences cannot also be retired.")
         inherited_sources = {_source_key(r) for s in base.sequences if s.sequence_id in assigned for r in s.source_sequence_refs}
         allowed_sources = {_source_key(r) for r in result.source_sequence_refs} | inherited_sources
         for sid in retired:

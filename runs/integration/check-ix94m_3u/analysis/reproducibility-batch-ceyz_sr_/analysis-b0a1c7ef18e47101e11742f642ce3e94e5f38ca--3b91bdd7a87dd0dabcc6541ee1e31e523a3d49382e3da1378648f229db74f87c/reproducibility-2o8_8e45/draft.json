@@ -1,7 +1,0 @@
-{
-  "analysis_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0003/worker/output.json",
-  "base_plan_ref": {
-    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-ix94m_3u/analysis/reproducibility-batch-ceyz_sr_/analysis-b0a1c7ef18e47101e11742f642ce3e94e5f38ca--3b91bdd7a87dd0dabcc6541ee1e31e523a3d49382e3da1378648f229db74f87c/reproducibility-2o8_8e45/rounds/0003/worker/reproduction_plan.json",
-    "sha256": "02572a710c09f88a11cf6ce4320d5a0c5a14308e03a56fd4d746b1e3562ae4ad"
-  }
-}

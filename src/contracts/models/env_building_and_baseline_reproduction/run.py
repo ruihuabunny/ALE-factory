@@ -33,6 +33,8 @@ from ..workspace import WorkflowRef, WorkspaceRef, RepositoryStateRef
 from .baseline_reproduction import BaselineReproductionResult
 from .env_build import EnvBuildResult, WorkflowEnvBuildResult
 from .env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
+from .git_capture import GitCaptureRequest, GitCaptureResult
+from .git_operations import GitOperationRequestDocument, GitOperationResult
 from .reproduction_attempt import BaselineReproductionAttemptResult
 from .reproduction_context import ReproductionContext
 from .reproduction_history_context import BaselineReproductionHistoryContext
@@ -59,6 +61,10 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "baseline_reproduction_routing_decision": BaselineReproductionRoutingDecision,
     "directory_manifest": DirectoryManifest,
     "workspace_state_manifest": WorkspaceStateManifest,
+    "git_operation_request": GitOperationRequestDocument,
+    "git_operation_result": GitOperationResult,
+    "git_capture_request": GitCaptureRequest,
+    "git_capture_result": GitCaptureResult,
 }
 
 

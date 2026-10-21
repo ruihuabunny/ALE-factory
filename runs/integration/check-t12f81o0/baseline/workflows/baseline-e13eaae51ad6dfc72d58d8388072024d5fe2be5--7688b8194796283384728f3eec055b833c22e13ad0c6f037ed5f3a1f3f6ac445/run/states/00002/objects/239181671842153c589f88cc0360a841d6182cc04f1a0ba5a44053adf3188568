@@ -1,8 +1,0 @@
-[
-{
-  "directory": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/.ale-env-build/build/_deps/qdldl-build",
-  "command": "/usr/bin/cc  -I/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/.ale-env-build/build/_deps/qdldl-src/include -I/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/.ale-env-build/build/_deps/qdldl-build/include  -O3 -O3 -fPIC -o CMakeFiles/qdldlobject.dir/src/qdldl.c.o -c /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/.ale-env-build/build/_deps/qdldl-src/src/qdldl.c",
-  "file": "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-e13eaae51ad6dfc72d58d8388072024d/repos/source/.ale-env-build/build/_deps/qdldl-src/src/qdldl.c",
-  "output": "_deps/qdldl-build/CMakeFiles/qdldlobject.dir/src/qdldl.c.o"
-}
-]

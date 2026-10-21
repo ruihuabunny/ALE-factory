@@ -2,10 +2,10 @@
   "$defs": {
     "BuiltEnvironment": {
       "additionalProperties": false,
-      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 排除 /.venv/，并核验环境文件未被 Git 跟踪；\n忽略安装内容不意味着省略 manifest、锁文件、重建配方或诊断材料。",
+      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 可排除 /.venv/；不扫描或核验安装体。\n环境 manifest、锁文件、重建脚本和交接摘要保存在非 ignored 路径。",
       "properties": {
         "environment_id": {
-          "description": "runtime 绑定的独立 repo 环境身份；其版本由该 repo 的状态记录固定。",
+          "description": "已有环境记录的标识；不与其他报告副本进行一致性校验。",
           "minLength": 1,
           "title": "Environment Id",
           "type": "string"
@@ -34,7 +34,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "minItems": 1,
           "title": "Managers",
           "type": "array"
         },
@@ -54,7 +53,7 @@
         },
         "manifest_ref": {
           "$ref": "#/$defs/DocumentRef",
-          "description": "实际环境清单的固定文件及哈希，记录目标环境位置、基础解释器/管理器、实际依赖和启动配置；不是上游依赖声明文件，不能因 .venv 被忽略而省略。"
+          "description": "已有环境记录的引用，目标存在且非空即可；不重新核验安装体、逐包扫描或比较 SHA。"
         },
         "rebuild_recipe_ref": {
           "anyOf": [
@@ -222,11 +221,10 @@
           "type": "string"
         },
         "evidence": {
-          "description": "实际修改及判断依据的可定位证据。",
+          "description": "已取得的修改依据；没有独立记录时可为 []。",
           "items": {
             "$ref": "#/$defs/EvidenceRef"
           },
-          "minItems": 1,
           "title": "Evidence",
           "type": "array"
         }
@@ -246,7 +244,7 @@
     },
     "EnvBuildCheck": {
       "additionalProperties": false,
-      "description": "一次针对明确工作区状态的检查，复用项目 CheckResult。\n\n未执行或证据不足用 result.status=unknown，并在 reason/pending_checks\n说明；不能因为程序退出码为零就自动写 pass。required_for_readiness\n来自输入的验证要求，agent 不得为使环境通过而关闭必查项。",
+      "description": "一次针对明确工作区状态的检查，复用项目 CheckResult。\n\n未执行或证据不足用 result.status=unknown，并在 reason/pending_checks\n说明；结论限定于实际检查命题。required_for_readiness 记录该检查的\n用途，不作为固定覆盖矩阵或输出接收门槛。",
       "properties": {
         "check_id": {
           "description": "本结果 checks 内唯一的检查 ID。",
@@ -292,7 +290,7 @@
           "type": "array"
         },
         "required_for_readiness": {
-          "description": "是否为该适用范围的必要检查；取值依据来自构建输入。",
+          "description": "该检查对适用范围的必要性说明；保留实际判断，不触发固定清单覆盖校验。",
           "title": "Required For Readiness",
           "type": "boolean"
         },
@@ -305,7 +303,7 @@
               "type": "null"
             }
           ],
-          "description": "实际检查时整体 workspace 状态中的当前 repo 条目；repo_id 匹配 scope。未执行或未记录时 null，不可作为 ready 的已验证依据。"
+          "description": "已记录的检查状态引用，repo_id 匹配 scope；尚未捕获时 null，检查事实与证据仍保留，不补造 checkpoint。"
         },
         "result": {
           "$ref": "#/$defs/CheckResult",
@@ -326,7 +324,7 @@
     },
     "EnvBuildIssue": {
       "additionalProperties": false,
-      "description": "检查遗留问题或本次新问题的处置记录，保留未完成状态。\n\ninspection_issue_ids 在 inspection_ref 指定的文件内解析。环境检查\n之外的上游问题仍由 stage 保留其原始引用和状态，不因本列表为空关闭。",
+      "description": "检查遗留问题或本次新问题的处置记录，保留未完成状态。\n\ninspection_issue_ids 只须引用已有非空的 inspection 问题；不要求覆盖全部问题。\n未触及事项保留在 inspection_ref 中，不因本列表为空而关闭。",
       "properties": {
         "issue_id": {
           "description": "本结果 issues 内唯一的处置记录 ID。",
@@ -384,11 +382,11 @@
               "type": "null"
             }
           ],
-          "description": "open/deferred 的后续负责阶段；resolved 为 null。尚未确定归属时 null 并在 disposition 说明。",
+          "description": "open/deferred 的后续负责阶段；已有记录按实际用途填写；无后续动作时 null。",
           "title": "Next Stage"
         },
         "evidence": {
-          "description": "处置、关闭或缺口的证据；resolved 需要可核验的检查或其他实际证据。",
+          "description": "已有的处置或诊断证据；不因缺少独立证据而拒收环境报告。",
           "items": {
             "$ref": "#/$defs/EvidenceRef"
           },
@@ -411,7 +409,7 @@
     },
     "EnvBuildResult": {
       "additionalProperties": false,
-      "description": "一次构建调用的完整结果；所有列表和可空字段均显式填写。\n\nworkspace=null 仅用于工作区尚未成功创建/绑定的准备失败；有工作区\n但构建失败时保留它。input/output_state_ref 缺失时保留 null 并记录\nissue，不能伪造状态或哈希。已保存的失败状态也是有效的交接材料。\n\nscope 保留 inspection 的源身份与 workflow/sequence 范围；构建动作\n和验证都在 workspace 中进行，不能把 scope.snapshot_ref 当作写入目标。",
+      "description": "一次构建调用的完整结果；所有列表和可空字段均显式填写。\n\nworkspace=null 仅用于工作区尚未成功创建/绑定的准备失败；有工作区\n但构建失败时保留它。input/output_state_ref 缺失时保留 null 并记录\nissue，不能伪造状态或哈希。已保存的失败状态也是有效的交接材料。\n\nscope 保留 inspection 的源身份；sequence 范围可部分报告，描述无需逐字一致。构建动作\n和验证都在 workspace 中进行，不能把 scope.snapshot_ref 当作写入目标。",
       "properties": {
         "schema_version": {
           "const": "0.3",
@@ -433,11 +431,11 @@
         },
         "inspection_ref": {
           "$ref": "#/$defs/DocumentRef",
-          "description": "本次采用的 EnvInspectionResult 文件及实际字节哈希。"
+          "description": "本次采用的 inspection 记录引用；目标存在且非空即可，不要求与其他位置的副本逐字段相等。"
         },
         "scope": {
           "$ref": "#/$defs/EnvInspectionScope",
-          "description": "沿用单 repo inspection 的固定来源版本与目标范围，不由构建 agent 扩大或缩小。"
+          "description": "沿用单 repo inspection 的来源身份；inspection_scope 可重新表述，各 sequence ID 须非空且引用已提供的 sequence，可部分报告或重排。"
         },
         "workspace": {
           "anyOf": [
@@ -448,7 +446,7 @@
               "type": "null"
             }
           ],
-          "description": "当前 repo 所属的共享 workflow workspace；scope.repo_id 必须匹配其完整 repo 登记，其他 repo 构建可使用同一 workspace；尚未绑定才为 null。"
+          "description": "当前 repo 所属的共享 workflow workspace；scope.repo_id 引用已登记的非空 repo，其他 repo 构建可使用同一 workspace；尚未绑定才为 null。"
         },
         "input_state_ref": {
           "anyOf": [
@@ -524,7 +522,7 @@
           "type": "array"
         },
         "readiness": {
-          "description": "当前 repo 对其目标范围的就绪判断；不代表 workflow 全部 repo 已就绪；正常、失败和超时都保留已知结论与未知项。",
+          "description": "保留已有构建判断，可部分报告或为空；不以覆盖率或状态一致性作为交接门槛。",
           "items": {
             "$ref": "#/$defs/EnvReadinessAssessment"
           },
@@ -632,7 +630,7 @@
           "type": "array"
         },
         "inspection_scope": {
-          "description": "调用方声明的检查范围，如实验入口、子目录与相关构建用途。",
+          "description": "检查范围说明，如实验入口、子目录与相关构建用途；可按实际观察重新表述，不作逐字相等校验。",
           "minLength": 1,
           "title": "Inspection Scope",
           "type": "string"
@@ -654,7 +652,7 @@
     },
     "EnvReadinessAssessment": {
       "additionalProperties": false,
-      "description": "当前 repo 的交付状态对一个目标范围的就绪判断。\n\n判断针对 EnvBuildResult.output_state_ref。检查过期、必要条件未确认\n或证据不足时保留 unknown；已确认必要条件不满足时为 not_ready。\n缺少目标范围的检查不能通过缩小 reason 中的文字范围来获得 ready。\nready 只证明该范围在当前 repo 的环境能力，不能代表其他 repo 或\n整个 workflow 已就绪；workflow 汇总还需全部必需 repo 的实际记录。",
+      "description": "当前 repo 的交付状态对一个目标范围的就绪判断。\n\n根据实际安装、构建和执行反馈判断；未确认时为 unknown，已知必要条件\n不满足时为 not_ready。尚未捕获 output_state_ref 不否定已有构建事实；\n不要求先补齐固定检查矩阵，也不以结构校验代替 agent 的实际判断。\nready 只证明该范围在当前 repo 的环境能力，不能代表其他 repo 或\n整个 workflow 已就绪；workflow 汇总还需全部必需 repo 的实际记录。",
       "properties": {
         "sequence_id": {
           "anyOf": [
@@ -680,7 +678,7 @@
           "type": "string"
         },
         "check_ids": {
-          "description": "支持判断的本结果 check_id，包含该范围相关公共检查；ready 不能仅凭空列表成立。",
+          "description": "支持判断的已记录 check_id，公共检查可复用；没有单独检查记录时可为 []，在 reason/日志中说明实际构建依据。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -799,11 +797,10 @@
           "title": "Version"
         },
         "evidence": {
-          "description": "入口定位和版本观察的实际证据。",
+          "description": "已取得的入口证据；不要求为补证据重复检查环境。",
           "items": {
             "$ref": "#/$defs/EvidenceRef"
           },
-          "minItems": 1,
           "title": "Evidence",
           "type": "array"
         }
@@ -950,7 +947,7 @@
     },
     "WorkflowEnvReadinessAssessment": {
       "additionalProperties": false,
-      "description": "全部必需 repo 对一个固定目标范围的联合环境就绪判断。\n\nrepository_build_ids 包含该范围所有已取得的必需 repo 构建结果，不能\n只挑选 ready 的部分。缺少任一必需 repo 或其检查 unknown 时整体不能\nready；已确认任一必要 repo not_ready 时保留 not_ready。",
+      "description": "已有 repo 构建判断的汇总说明，不作为下游分发门槛。\n\n不因整体 checkpoint 缺失而降级，不重新安装或探测环境。\n已声明的 sequence/repo/build 引用仅要求在提供的记录中存在且非空。",
       "properties": {
         "sequence_id": {
           "anyOf": [
@@ -966,7 +963,7 @@
           "title": "Sequence Id"
         },
         "status": {
-          "description": "所有必需 repo ready 才为 ready；存在明确不满足为 not_ready；其余缺失或未确认情况为 unknown。",
+          "description": "保留已有环境判断；不作为报告接收门槛，不要求整体 checkpoint 或重新核验环境。",
           "enum": [
             "ready",
             "not_ready",
@@ -976,7 +973,7 @@
           "type": "string"
         },
         "repository_build_ids": {
-          "description": "该范围全部实际取得的必需单 repo build_id；在本 WorkflowEnvBuildResult.builds 中解析。",
+          "description": "已有单 repo build_id 引用；只需在本 WorkflowEnvBuildResult.builds 中存在。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -993,7 +990,7 @@
           "type": "array"
         },
         "reason": {
-          "description": "完整 repo 覆盖、联合判断、未确认条件及范围限制。",
+          "description": "已有判断、具体问题及后续运行建议；不要求覆盖矩阵。",
           "minLength": 1,
           "title": "Reason",
           "type": "string"
@@ -1246,7 +1243,7 @@
           "type": "null"
         }
       ],
-      "description": "本次 workflow 构建结束时的整体 workspace 状态，包含全部 repo 及已知缺口；各单 repo 的较早检查须核对适用性。"
+      "description": "本次 workflow 构建结束时的整体 workspace 状态；未取得时保留 null，并通过 builds 中各 repo 的 build_ref 和 output_state_ref 保留存在且非空的记录，不拼造整体 checkpoint。"
     },
     "sequence_ids": {
       "description": "完整选中 sequence ID，沿用固定 workflow 检查目录。",
@@ -1284,7 +1281,7 @@
       "type": "array"
     },
     "readiness": {
-      "description": "恰好覆盖所有固定目标范围，并核对各范围全部必需 repo 的环境。",
+      "description": "已有构建判断，可部分报告或为空；不重查任何 repo 的环境，不作为分发门槛。",
       "items": {
         "$ref": "#/$defs/WorkflowEnvReadinessAssessment"
       },

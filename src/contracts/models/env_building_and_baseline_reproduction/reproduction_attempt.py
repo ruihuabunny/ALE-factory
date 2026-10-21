@@ -24,7 +24,7 @@ stage/validation 后续负责核验身份、范围、引用闭包、状态与材
 - 输出状态是本轮真实结束状态，可能包含未完成修复；上一轮报告格式有
   问题不会撤销其实际文件修改。完整命令、失败、修复及资源记录保存为日志。
 - 根级 workspace 是整个 workflow 共用的唯一工作区，input/output_state_ref
-  是其整体状态；repository_states 必须完整列出固定 repo 的状态条目与各自
+  是其整体状态；repository_states 可按需列出固定 repo 的状态条目与各自
   环境，包括准备失败的 repo。没有根级共享 environment，也不保留 anchor 投影。
 - contract 校验通过、运行 completed 与科学验收通过分别判断。
   sequence/issue 的汇总不使用 fail/failed，实际差异仍保留。
@@ -39,6 +39,7 @@ from pydantic import Field
 from ..quality_suitability_triage.common import ContractModel, EvidenceRef, NonEmptyStr
 from ..reproducibility_analysis.common import DocumentRef
 from ..workspace import WorkspaceRef, WorkspaceStateRef
+from .git_operations import GitOperationFollowup, GitOperationRequest
 from .reproduction_repository import RepositoryExecutionState
 from .reproduction_common import (
     BaselineExecutionStatus,
@@ -64,12 +65,12 @@ class ReproductionAttemptAssessment(ContractModel):
 
 
 class SequenceAttemptResult(ContractModel):
-    """本轮对一条选中序列的进展；保留原完整义务与指定参考范围。"""
+    """一条原序列的进展，可汇总本轮与已引用的历史记录。"""
 
     sequence_id: NonEmptyStr
     selected_execution_ids: list[NonEmptyStr] = Field(description="本轮逐 milestone 采用的记录，包含明确未执行项；不能任意拼接不相容状态。")
     reference_artifact_instance_ids: list[NonEmptyStr] = Field(description="本轮 artifacts 中选用的参考版本；是否通过另由 reproduction 判断。")
-    reference_criteria_refs: list[NonEmptyStr] = Field(description="从固定输入原样带入，不按已通过项重新挑选；空集不能支持 pass。")
+    reference_criteria_refs: list[NonEmptyStr] = Field(description="本条结论实际采用的判据 ID；可重排、增删或替代，不要求等于初始输入或历史集合。引用 context 定义或本结果 evaluation.effective_spec_ref 保存的判据；空集不能支持 pass。")
     evaluation_ids: list[NonEmptyStr] = Field(description="本轮结论选用的评估版本，须匹配所用材料、环境与规格。")
     reproduction: ReproductionAttemptAssessment
     completion: ReproductionAttemptAssessment = Field(description="原整条 sequence 的完成进展，不因指定参考范围通过而自动通过。")
@@ -106,22 +107,29 @@ class BaselineReproductionAttemptResult(ContractModel):
     attempt_index: int = Field(ge=1, description="stage 内从 1 起的实际启动轮次；异常轮次也计数。")
     context_ref: DocumentRef
     env_build_ref: DocumentRef = Field(description="stage 初始环境结果；本轮当前环境由实际状态提供。")
-    workspace: WorkspaceRef | None = Field(description="本 workflow 唯一共用的工作区；未创建时 null，仍保留全部 repo 的准备缺口。")
-    input_state_ref: WorkspaceStateRef | None = Field(description="本轮开始时整个 workspace 的实际状态；各 repo 输入引用定位其中对应条目。")
+    workspace: WorkspaceRef | None = Field(description="本 workflow 唯一共用的工作区；未创建时 null，已知准备缺口如实记录。")
+    input_state_ref: WorkspaceStateRef | None = Field(description="本轮采用的已保存输入 checkpoint；目标须存在且非空，可引用较早历史，不要求等于 resume.state_ref。多个准备来源由 resume.source_state_refs 及逐 repo source_state_refs 记录；各 repo 输入引用可独立选择。")
     output_state_ref: WorkspaceStateRef | None = Field(description="本轮结束时整个 workspace 的实际状态，包含全部 repo 和共享材料；未取得时 null。")
     repository_states: list[RepositoryExecutionState] = Field(
-        min_length=1,
-        description="完整覆盖固定 repo 目录的逐 repo 状态与环境；repo_id 唯一，共享同一 workspace。未准备项仍保留 null 状态/环境及 capture_gaps，不以成功子集代替全体。",
+        description="已上报的逐 repo 状态与环境；可为固定目录的子集或空列表，repo_id 唯一。未上报不代表删除、环境缺失或状态改变；已上报行的实际缺口保留 null 与 capture_gaps。",
     )
     execution_status: BaselineExecutionStatus = Field(description="本轮调用的实际结束方式，与各范围的验收状态分开。")
     stop_reason: NonEmptyStr
-    execution_log_ref: DocumentRef | None
+    execution_log_ref: DocumentRef | None = Field(description="实际执行日志引用；提供时目标须存在且非空，不将声明的 SHA 与日志字节比较。日志可记录失败或未完成，不因可读就表示实验通过。")
     artifacts: list[ReproductionArtifact]
     milestone_executions: list[MilestoneExecutionResult]
     criterion_evaluations: list[CriterionEvaluationResult]
-    sequences: list[SequenceAttemptResult]
+    sequences: list[SequenceAttemptResult] = Field(description="实际报告的序列进展，可为部分结果或包含已引用的历史摘要；不要求与本轮选择集合相等。")
     checkers: list[ReproductionCheckerResult]
     changes: list[ReproductionChange]
+    git_operation_requests: list[GitOperationRequest] = Field(
+        default_factory=list,
+        description="交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
+    )
+    git_operation_followups: list[GitOperationFollowup] = Field(
+        default_factory=list,
+        description="对历史 Git request 的处理反馈；按原 attempt_id/request_index 定位。遗漏或 [] 不关闭旧待办；已解决/撤回后才压缩，原失败/未执行回执保持不变。只在本轮结果被 stage 接受且调用 completed 时采用。",
+    )
     issues: list[ReproductionAttemptIssue]
     plan_progress: ReproductionAttemptAssessment | None = Field(description="若本轮评估原完整计划，遵守原 all/any 条件；未评估时 null。")
     summary: NonEmptyStr

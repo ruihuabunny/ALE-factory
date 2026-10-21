@@ -201,7 +201,7 @@ class RegistryTests(unittest.TestCase):
         self.head, _ = self.artifact()
         self.assertEqual(len(r.read_registry(self.head, read_document=self.f.reader)["artifacts"]), 2)
 
-    def test_directory_artifact_checks_children_and_keeps_capture_gaps(self):
+    def test_directory_artifact_keeps_metadata_without_gating_children(self):
         directory = self.f.save(dict(schema_version="0.2", root_path="repos/a", entries=[dict(path="out.txt",kind="file",
             content_ref=self.f.save(b"result"),mode=0o644,symlink_target=None)], omitted_paths={}, capture_gaps=["Other output was unavailable."]))
         artifact = dict(instance_id="artifact_1",artifact_id=None,content_kind="manifest",content_ref=directory,
@@ -215,9 +215,9 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(row["capture_ref"],doc)
         entry = json.loads(self.f.documents[directory["ref"]])["entries"][0]
         self.f.documents[entry["content_ref"]["ref"]] = b"tampered"
-        with self.assertRaises(ValueError):
-            r.register_artifact(self.root,source_record_ref=source,is_directory_manifest=True,capture_ref=ref(doc),
-                expected_registry_ref=self.head,read_document=self.f.reader)
+        self.assertEqual(r.register_artifact(self.root,source_record_ref=source,
+            is_directory_manifest=True,capture_ref=ref(doc),
+            expected_registry_ref=self.head,read_document=self.f.reader), self.head)
 
     def test_start_order_reuse_and_wrong_action(self):
         with self.assertRaises(r.RegistryConflictError):

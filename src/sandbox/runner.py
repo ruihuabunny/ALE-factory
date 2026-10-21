@@ -516,7 +516,7 @@ class SandboxSession:
                     "--timeout", str(seconds), "--cleanup", str(self.options.cleanup_timeout_s), "--", *command)
                 invoke_timeout += self.options.cleanup_timeout_s + 3.0
             self._mark("running")  # Crash leaves a non-reusable marker.
-            args = ["exec", "--workdir", guest_cwd]
+            args = ["exec", "--user", "agent", "--workdir", guest_cwd]
             if stdin is not None:
                 args.append("--interactive")
             for key, value in environment.items():

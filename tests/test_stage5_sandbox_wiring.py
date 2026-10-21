@@ -25,6 +25,7 @@ from src.config.config_loader import load_baseline_reproduction_config, baseline
 from src.config.sandbox_options import BaselineSandboxOptions
 from src.contracts.models.workspace import WorkspaceRef
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.runtime.codex_runner import CodexRunControl, CodexRunCancelled
 from src.sandbox.resources import SbxPathMapping
 from src.sandbox.runner import SandboxSession, SandboxCommandResult, SandboxCleanupError, SbxOptions
@@ -197,6 +198,32 @@ class WiringTests(unittest.TestCase):
         preserved = self.manager.output_copies[(child_ref["ref"], child_ref["sha256"])]
         self.assertEqual(Path(preserved.ref).read_bytes(), b"captured command evidence")
 
+    def test_followup_evidence_is_retained_without_discarding_result_for_missing_reference(self):
+        repo = self.f.workspace / "repos/a"
+        evidence = repo / "followup-check.log"
+        evidence.write_bytes(b"actual repair check")
+        missing = dict(ref=str(repo / "missing-check.log"), sha256="0" * 64)
+        raw = self.f.attempt()
+        raw["git_operation_followups"] = [dict(attempt_id="older", request_index=0,
+            status="resolved", note="Record check evidence.", evidence_refs=[
+                dict(ref=str(evidence), sha256=sha256(evidence.read_bytes()).hexdigest()), missing])]
+        candidate = BaselineReproductionAttemptResult.model_validate(raw)
+        logs = self.manager.directory.parent / "followup-call"
+
+        def method(**arguments):
+            target = logs / "codex-fixture"
+            target.mkdir(parents=True)
+            (target / "result.json").write_text(candidate.model_dump_json())
+            return candidate
+
+        with workspace_exclusive(self.owner) as access:
+            result = self.manager.call(method, access=access, write_repo_ids=["a"], runtime_context={}, run_dir=logs)
+        refs = result.git_operation_followups[0].evidence_refs
+        self.assertFalse(Path(refs[0].ref).is_relative_to(self.f.workspace))
+        self.assertEqual(refs[1].model_dump(), missing)
+        evidence.write_text("later modification")
+        self.assertEqual(Path(refs[0].ref).read_bytes(), b"actual repair check")
+
     def test_build_adapter_separates_business_root_and_command_cwd_with_wsl_paths(self):
         self.manager.controller = SbxOptions(sbx_bin="sbx.exe", paths=SbxPathMapping(wsl_distribution="Ubuntu"),
             workflow_lifetime=True)
@@ -242,7 +269,7 @@ class WiringTests(unittest.TestCase):
         with self.assertRaises(files.WorkspaceSafetyError):
             files.audit_workspace(repo, guest_symlink_roots=(".venv",))
 
-    def test_git_capture_retains_binary_diff_bundle_and_ignored_files(self):
+    def test_git_capture_retains_binary_diff_and_fixed_ref_without_ignored_files(self):
         for row in self.f.repos:
             repo = self.f.workspace / row["repo_path"]
             def git(*args):
@@ -254,6 +281,7 @@ class WiringTests(unittest.TestCase):
             (repo / ".gitignore").write_text(".venv/\nignored.txt\n")
             git("add", ".")
             git("commit", "-qm", "fixture")
+            git("update-ref", "refs/ale/checkpoints/fixture/1", "HEAD")
             (repo / "file.bin").write_bytes(b"\x00changed")
             (repo / "ignored.txt").write_text("retained")
             (repo / ".venv/bin").mkdir(parents=True)
@@ -267,8 +295,10 @@ class WiringTests(unittest.TestCase):
         manifest = json.loads(Path(reference.manifest_ref).read_text())
         for row in manifest["repositories"]:
             self.assertEqual(row["git"]["tracked_changes"], "modified")
-            self.assertIsNotNone(row["git"]["history"]["bundle_ref"])
-            self.assertIn("ignored.txt", row["git"]["file_inventory"]["ignored_paths"])
+            self.assertEqual(row["git"]["history"]["kind"], "repository")
+            self.assertIsNone(row["git"]["history"]["bundle_ref"])
+            self.assertNotIn("ignored_paths", row["git"]["file_inventory"])
+            self.assertNotIn("ignore_sources", row["git"]["file_inventory"])
         self.assertTrue(all(s.quiescent for s in self.sessions))
         self.assertEqual(len(self.sessions), 1)
         self.assertFalse(self.sessions[0].stopped)
@@ -302,7 +332,7 @@ class WiringTests(unittest.TestCase):
         result = load_baseline_reproduction_config("configs/baseline_reproduction.yaml")
         self.assertEqual(result.max_codex_per_workflow, 1)
         self.assertIsInstance(result.sandbox, BaselineSandboxOptions)
-        self.assertEqual(baseline_runtime_snapshot(result)["sandbox"]["template"], "docker.io/library/ale-codex-base:v1")
+        self.assertEqual(baseline_runtime_snapshot(result)["sandbox"]["template"], "docker.io/library/ale-codex-base:mosek-gurobi-v1")
 
     def test_config_rejects_overlapping_codex_calls_in_one_workflow(self):
         with self.assertRaisesRegex(ValueError, "workflow attempts run serially"):

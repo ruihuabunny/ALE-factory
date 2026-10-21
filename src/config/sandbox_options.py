@@ -10,8 +10,8 @@ from src.sandbox.runner import SbxOptions
 
 @dataclass(frozen=True, kw_only=True)
 class BaselineSandboxOptions:
-    template: str = "docker.io/library/ale-codex-base:v1"
-    sbx_bin: str = "sbx.exe"
+    template: str = "docker.io/library/ale-codex-base:mosek-gurobi-v1"
+    sbx_bin: str = "/usr/bin/sbx"
     wsl_distribution: str | None = None
     cpus: int = 2
     memory_mib: int = 4096

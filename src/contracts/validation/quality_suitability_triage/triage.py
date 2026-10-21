@@ -12,8 +12,8 @@ manifest / LicenseGateDecision 的来源、版本、workflow 和材料身份绑�
   license_decision_sha256，再从同一份字节解析传入的两个模型。
 - 确认源码快照实际存在且对应固定 commit；搬移快照时另存本地访问路径，
   不在本函数中 resolve 或改写来源 snapshot_ref。
-- 通过 license gate 自身的校验/evaluator 核验决定；确认本次具体材料范围、
-  实际用途和义务仍被覆盖。材料 ID 存在不证明文件/章节/数据子集全部获准。
+- 使用 license gate 已生成的决定，allow/review 同等直接放行。保留原始
+  材料覆盖、用途和义务记录，不因许可待查项再次否决已准入的 workflow。
 - 解析并固定 policy.budget_profile_ref；解析失败属于准备错误，不能当作
   可延期的资源需求未知，也不能把非空引用字符串当作预算已加载。
 
@@ -160,8 +160,8 @@ def _collect_license_binding_issues(
     info = decision.license_info
     if decision.decision == "reject":
         issues.append("license_decision.decision: reject cannot enter triage")
-    if not decision.evaluated_scope:
-        issues.append("license_decision.evaluated_scope: must identify the evaluated scopes")
+    # The license gate owns evidence coverage. An admitted review may have no
+    # evaluated material scopes yet; identity bindings are checked below.
     check_unique(decision.evaluated_scope, "license_decision.evaluated_scope", issues)
 
     if info.schema_version != "0.2":
@@ -176,10 +176,8 @@ def _collect_license_binding_issues(
             issues.append(f"{path}.{field}: differs from triage_input.{field}")
     if info.repo_identity.model_dump(mode="json") != manifest.repo_identity.model_dump(mode="json"):
         issues.append(f"{path}.repo_identity: differs from manifest.repo_identity")
-    if info.coverage_status != "complete":
-        issues.append(f"{path}.coverage_status: incomplete coverage cannot support gate entry")
-    if info.pending_checks:
-        issues.append(f"{path}.pending_checks: unresolved license input checks block entry")
+    # allow/review both pass admission. Keep coverage_status and pending_checks
+    # in the input, but do not turn them into a second license gate here.
 
     licensed_workflows = check_unique(info.workflow_ids, f"{path}.workflow_ids", issues)
     if triage_input.scope.workflow_id not in licensed_workflows:
@@ -206,7 +204,8 @@ def _collect_license_binding_issues(
         for selected_id in sorted(set(selected)):
             record = licensed.get(selected_id)
             if record is None:
-                issues.append(f"{path}.{group}: missing selected {id_field}={selected_id!r}")
+                # Missing license evidence is retained upstream, not a new
+                # admission failure. Any present identity must still match.
                 continue
             reference = canonical.get(selected_id)
             if reference is None:

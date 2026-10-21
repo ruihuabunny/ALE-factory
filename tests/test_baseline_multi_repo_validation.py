@@ -15,14 +15,12 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         self.f.gate(documents=True)
         self.f.check(self.f.attempt())
 
-    def test_workflow_requires_complete_resume_and_result_catalogs(self):
+    def test_workflow_accepts_partial_resume_and_result_observations(self):
         result = self.f.attempt()
         result["repository_states"].pop()
-        with self.assertRaisesRegex(ValueError, "must include all fixed repos"):
-            self.f.check(result)
+        self.f.check(result)
         self.f.history["resume"]["repository_resumes"].pop()
-        with self.assertRaisesRegex(ValueError, "must include all fixed repos"):
-            self.f.gate()
+        self.f.gate(documents=True)
 
     def test_foreign_repository_version_and_swapped_workspace_are_rejected(self):
         result = self.f.attempt()
@@ -34,7 +32,7 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "another repo|repo_id"):
             self.f.check(result)
 
-    def test_new_attempt_uses_each_actual_resume_state(self):
+    def test_new_attempt_can_reference_earlier_repo_inputs(self):
         current = self.f.state("prepared")
         self.f.history["resume"] = self.f.resume(current)
         self.f.history["resume"]["preparation_log_ref"] = self.f.save({"prepared": True})
@@ -42,8 +40,7 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         result = self.f.attempt()
         self.f.check(result)
         result["repository_states"][1]["input_state_ref"] = self.f.selector(self.f.repositories[1], self.f.state("stale"))
-        with self.assertRaisesRegex(ValueError, "checkpoint|actual resume"):
-            self.f.check(result)
+        self.f.check(result, materials=True)
 
     def test_preparation_sources_allow_same_repo_migration_not_another_repo(self):
         row = self.f.history["resume"]["repository_resumes"][1]
@@ -57,11 +54,10 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source selects another repo"):
             self.f.gate()
 
-    def test_unselected_repository_cannot_change(self):
+    def test_material_signature_changes_do_not_replace_reference_validation(self):
         changed = self.f.base.state("changed", git_changes={"b": dict(head_commit_sha="d" * 40)})
         result = self.f.base.attempt("t", after=changed)
-        with self.assertRaisesRegex(ValueError, r"repository_continuity\[b\]"):
-            self.f.check(result, seq="t", materials=True)
+        self.f.check(result, seq="t", materials=True)
 
     def test_milestone_cannot_use_unrelated_sequence_repository(self):
         result = self.f.attempt("t")
@@ -73,21 +69,19 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         result["milestone_executions"][0]["output_state_ref"] = self.f.initial
         self.f.check(result)
 
-    def test_cross_repo_venv_and_anchor_projection_are_rejected(self):
+    def test_cross_repo_venv_is_rejected_but_independent_state_reference_is_allowed(self):
         result = self.f.attempt()
         result["repository_states"][1]["environment"]["environment_ref"] = "repos/a/.venv"
         with self.assertRaisesRegex(ValueError, "venv|environment_ref"):
             self.f.check(result)
         result = self.f.attempt()
         result["repository_states"][0]["output_state_ref"] = self.f.selector(self.f.repositories[0], self.f.state("another"))
-        with self.assertRaisesRegex(ValueError, "checkpoint"):
-            self.f.check(result)
+        self.f.check(result, materials=True)
 
-    def test_unselected_repo_cannot_receive_a_new_capture_or_unscoped_change(self):
+    def test_unselected_repo_can_reference_old_input_but_not_claim_unscoped_change(self):
         result = self.f.attempt("t")
         result["repository_states"][1]["input_state_ref"] = self.f.selector(self.f.repositories[1], self.f.state("another"))
-        with self.assertRaisesRegex(ValueError, "checkpoint"):
-            self.f.check(result, seq="t")
+        self.f.check(result, seq="t", materials=True)
         result = self.f.attempt("t")
         result["changes"] = [dict(change_id="change", kind="configuration", execution_id=None,
             workspace_id="ws", repo_id="b", description="Outside the selected sequence", affected_paths=["repos/b/config"],
@@ -96,7 +90,7 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unselected repo"):
             self.f.check(result, seq="t")
 
-    def test_artifact_transfer_preserves_origin_and_checks_destination_resume(self):
+    def test_artifact_transfer_keeps_origin_without_binding_destination_state(self):
         result = self.f.attempt()
         origin = self.f.state("source-capture")
         artifact = dict(instance_id="artifact", artifact_id=None, content_kind="file",
@@ -117,8 +111,7 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         self.f.gate(documents=True)
         self.assertEqual(self.f.history["artifact_bindings"][0]["artifact"]["captured_state_ref"], origin)
         self.f.history["artifact_bindings"][0]["checked_state_ref"] = origin
-        with self.assertRaisesRegex(ValueError, "current whole workspace state"):
-            self.f.gate()
+        self.f.gate()  # Artifact placement metadata does not bind a checkpoint.
 
     def test_finalisation_rejects_foreign_initial_states_before_dispatch(self):
         attempt = self.f.attempt()

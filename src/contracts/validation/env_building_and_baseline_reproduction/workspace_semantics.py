@@ -32,6 +32,18 @@ def repository_data(value: Any) -> dict[str, Any]:
             ("repo_id", "repo_path", "paper_ids", "source_id", "commit_sha", "snapshot_ref")}
 
 
+def validate_workflow_reference(actual: WorkflowRef, expected: WorkflowRef, label: str) -> None:
+    """Resolve a workflow ID without comparing copied paper metadata."""
+    nonempty_text(actual.workflow_id, label + ".workflow_id")
+    require(actual.workflow_id == expected.workflow_id, label, "unknown workflow reference")
+
+
+def validate_repository_reference(value: Any, catalog: Mapping[str, Any], label: str) -> None:
+    """Resolve a nonempty repo ID; the registered catalog owns execution paths."""
+    nonempty_text(value.repo_id, label + ".repo_id")
+    require(value.repo_id in catalog and catalog[value.repo_id] is not None, label, "unknown repository reference")
+
+
 def canonical_path(value: str, label: str, *, root: bool = False) -> str:
     if root and value == ".":
         return value
@@ -92,9 +104,11 @@ def validate_repository_catalog(workflow: WorkflowRef | None, repositories: Sequ
 
 
 def match_catalog(actual: Sequence[Any], expected: Sequence[Any], label: str) -> None:
-    require(len(actual) == len(expected) and
-            {r.repo_id: repository_data(r) for r in actual} == {r.repo_id: repository_data(r) for r in expected},
-            label, "must preserve every fixed repo ID, source, path and paper binding")
+    actual_ids = unique_ids([repo.repo_id for repo in actual], label + ".repo_id")
+    expected_catalog = {repo.repo_id: repo for repo in expected}
+    for repo in actual:
+        validate_repository_reference(repo, expected_catalog, label)
+    require(set(actual_ids) == set(expected_catalog), label, "must retain every registered repo reference")
 
 
 def validate_selection(workflow: WorkflowRef, repositories: Sequence[Any],
@@ -109,8 +123,7 @@ def validate_selection(workflow: WorkflowRef, repositories: Sequence[Any],
     for binding in bindings:
         keys = unique_ids([repo.repo_id for repo in binding.repositories], "sequence_repository_bindings.repositories", nonempty=True)
         for repo in binding.repositories:
-            require(repo.repo_id in catalog and repository_data(repo) == repository_data(catalog[repo.repo_id]),
-                    "sequence_repository_bindings.repositories", "binding differs from its complete catalog entry")
+            validate_repository_reference(repo, catalog, "sequence_repository_bindings.repositories")
         selected[binding.sequence_id] = set(keys)
     require(set().union(*selected.values()) == set(catalog), "repositories",
             "catalog must match all required repos of the fixed target scopes")
@@ -121,7 +134,7 @@ def validate_workspace(workspace: WorkspaceRef, *, workflow: WorkflowRef | None 
                        repositories: Sequence[Any] | None = None) -> dict:
     catalog = validate_repository_catalog(workspace.workflow, workspace.repositories)
     if workflow is not None:
-        require(workspace.workflow == workflow, "workspace.workflow", "differs from the fixed workflow definition")
+        validate_workflow_reference(workspace.workflow, workflow, "workspace.workflow")
     if repositories is not None:
         match_catalog(workspace.repositories, repositories, "workspace.repositories")
     nonempty_text(workspace.workspace_id, "workspace.workspace_id")
@@ -154,7 +167,7 @@ def validate_workspace_registry(workspaces: Mapping[str, WorkspaceRef]) -> None:
             require(parent_id not in visited, "workspace.parent_state_ref", "cyclic creation lineage")
             require(parent_id in workspaces, "workspace.parent_state_ref", "creation parent must be registered")
             parent = workspaces[parent_id]
-            require(parent.workflow == current.workflow, "workspace.parent_state_ref", "parent belongs to another workflow")
+            validate_workflow_reference(parent.workflow, current.workflow, "workspace.parent_state_ref")
             match_catalog(parent.repositories, current.repositories, "workspace.parent_state_ref.repositories")
             visited.add(parent_id)
             current = parent
@@ -165,16 +178,29 @@ def validate_state_owner(state: WorkspaceStateRef | None, workspace: WorkspaceRe
             label, "state must belong to the one bound workflow workspace")
 
 
+def validate_workspace_identity(actual: WorkspaceRef | None, expected: WorkspaceRef | None,
+                                label: str) -> None:
+    """Resolve a nonempty workspace ID against the supplied registered object."""
+    if actual is not None:
+        nonempty_text(actual.workspace_id, label + ".workspace_id")
+    if expected is not None:
+        nonempty_text(expected.workspace_id, label + ".registered_workspace_id")
+    require((actual is None and expected is None) or
+            (actual is not None and expected is not None and actual.workspace_id == expected.workspace_id),
+            label, "belongs to another execution workspace")
+
+
 def validate_repo_state(state: RepositoryStateRef | None, workspace: WorkspaceRef | None,
-                        repo_id: str, label: str, *, checkpoint: WorkspaceStateRef | None = None,
-                        match_checkpoint: bool = False) -> None:
+                        repo_id: str, label: str) -> None:
+    """Check ownership; the material reader resolves the referenced record.
+
+    A repo selector may retain an earlier checkpoint independently of the
+    enclosing whole-workspace observation.
+    """
     if state is None:
         return
     require(state.repo_id == repo_id, label + ".repo_id", "state selects another repo")
     validate_state_owner(state.workspace_state_ref, workspace, label)
-    if match_checkpoint:
-        require(checkpoint is not None and state.workspace_state_ref == checkpoint,
-                label, "repo state must select the corresponding whole-workspace checkpoint")
 
 
 def path_repository(path: str, catalog: Mapping[str, Any], label: str) -> str | None:

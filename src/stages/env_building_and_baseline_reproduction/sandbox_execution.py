@@ -21,17 +21,21 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 from src.config.sandbox_options import BaselineSandboxOptions
+from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
+from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
+from src.contracts.environment_capture import ENVIRONMENT_DIRECTORY_ROOTS
 from src.contracts.models.workspace import WorkspaceRef
 from src.sandbox.builder import probe_python_environment
 from src.sandbox.resources import AccessMode, SandboxLimits, SandboxMount, SandboxNetwork, SandboxSpec, canonical_path
 from src.sandbox.runner import SandboxCleanupError, SandboxSession, sandbox_session
 from src.sandbox.workspace import (
-    GitCollectionCommand, GitOutputPath, audit_workspace, git_collection,
+    GitCollectionCommand, GitCheckpointCommand, GitOutputPath, audit_workspace, git_collection,
     read_workspace_file,
 )
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import environment_history_reference, read_nonempty_reference
 from .stage_records import WorkspaceAccess, require_separate, write_bytes, write_json
-from .agent_boundary import AgentCallOutcome, AgentBoundaryHook, AgentBoundaryCaptureError
+from .agent_boundary import AgentCallOutcome, AgentBoundaryHook, AgentBoundaryCaptureError, AgentBoundaryStartHook
 
 T = TypeVar("T")
 
@@ -55,6 +59,8 @@ class WorkflowSandbox:
         self._context: Any = None
         self._closed = False
         self.output_copies: dict[tuple[str, str], DocumentRef] = {}
+        self.input_copies: dict[tuple[str, str], DocumentRef] = {}
+        self.document_diagnostics: list[dict[str, str]] = []
         self.directory.mkdir(parents=True, exist_ok=False)
         for name in ("control", "exchange", "inputs", "outputs", "collectors"):
             (self.directory / name).mkdir()
@@ -87,7 +93,7 @@ class WorkflowSandbox:
                 path = root / repo.repo_path
                 if path.is_dir():
                     canonical_path(path, "workflow repository")
-                    audit_workspace(path, guest_symlink_roots=(".venv",))
+                    audit_workspace(path, guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS)
                     mounts[path] = "rw"
             for path in self.snapshots.values():
                 if path.is_dir():
@@ -151,48 +157,71 @@ class WorkflowSandbox:
                 self._active = None
 
     def _documents(self, payload: Any) -> list[dict[str, str]]:
-        """Copy only hash-bound inputs through the stage's authorized reader."""
+        """Materialize readable, nonempty refs, preferring already retained copies."""
+        self.document_diagnostics = []
         seen: set[tuple[str, str]] = set()
         locations: list[dict[str, str]] = []
         total = 0
 
-        def walk(value: Any) -> None:
+        def walk(value: Any, *, artifact: bool = False) -> None:
             nonlocal total
             if isinstance(value, BaseModel):
                 value = value.model_dump(mode="json")
             if isinstance(value, Mapping):
+                if "instance_id" in value and "content_ref" in value and "content_kind" in value:
+                    walk(value["content_ref"], artifact=True)
+                    return
                 if isinstance(value.get("ref"), str) and isinstance(value.get("sha256"), str):
                     key = (value["ref"], value["sha256"])
                     if key in seen:
                         return
                     seen.add(key)
                     if len(seen) > 4096:
-                        raise ValueError("Sandbox input document graph is too large.")
+                        self.document_diagnostics.append(dict(ref=key[0], reason="Input expansion limit reached; reference was not materialized."))
+                        return
                     ref = DocumentRef(ref=key[0], sha256=key[1])
                     try:
-                        raw = self.read_document(ref)
-                    except (ValueError, OSError):
-                        return  # Existing validators retain missing-source diagnostics.
-                    if sha256(raw).hexdigest() != ref.sha256:
-                        raise ValueError("Sandbox input document hash mismatch.")
+                        cached = None if artifact else self.input_copies.get(key) or self.output_copies.get(key)
+                        raw = self._read_current_artifact(ref) if artifact else None
+                        if raw is None:
+                            raw = (read_workspace_file(Path(cached.ref).parent, Path(cached.ref).name).data
+                                   if cached is not None else self.read_document(ref))
+                        raw = read_nonempty_reference(ref, lambda _: raw)
+                    except (ValueError, OSError, KeyError, TypeError) as exc:
+                        self.document_diagnostics.append(dict(ref=ref.ref,
+                            reason=f"Referenced material is unavailable or empty: {exc}"))
+                        return
+                    digest = sha256(raw).hexdigest()
                     total += len(raw)
                     if total > 256 * 1024 * 1024:
-                        raise ValueError("Sandbox input documents exceed 256 MiB.")
-                    path = self.directory / "inputs" / ref.sha256
-                    if not path.exists():
+                        self.document_diagnostics.append(dict(ref=ref.ref, reason="Input expansion byte limit reached; reference was not materialized."))
+                        return
+                    if cached is not None and Path(cached.ref).is_relative_to(self.directory / "inputs"):
+                        path = Path(cached.ref)
+                    else:
+                        path = self.directory / "inputs" / digest
+                        if path.exists():
+                            # Refs are availability-only. Retain the bytes just
+                            # read without comparing or overwriting an old copy.
+                            path = path.with_name(digest + "-" + uuid4().hex)
                         with path.open("xb") as stream:
                             stream.write(raw)
-                    elif sha256(read_workspace_file(path.parent, path.name).data or b"").hexdigest() != ref.sha256:
-                        raise ValueError("Retained sandbox input was changed.")
+                    self.input_copies[key] = DocumentRef(ref=str(path), sha256=digest)
                     locations.append(dict(ref=ref.ref, sha256=ref.sha256, host_path=str(path)))
+                    if artifact:
+                        return  # Do not interpret manifest contents or metadata as dependencies.
                     try:
                         document = json.loads(raw)
                     except (ValueError, UnicodeError):
                         pass
                     else:
                         walk(document)
-                for item in value.values():
-                    walk(item)
+                # Saved directory indexes are records, not requests to reopen files.
+                if isinstance(value.get("root_path"), str) and isinstance(value.get("entries"), list):
+                    return
+                for key, item in value.items():
+                    if key not in {"ignored_paths", "ignore_sources", "ignored_provenance"}:
+                        walk(item)
             elif isinstance(value, (list, tuple)):
                 for item in value:
                     walk(item)
@@ -217,6 +246,11 @@ class WorkflowSandbox:
                     mounts=execution.spec.manifest(execution.options.paths)["mounts"],
                     documents=[dict(ref=row["ref"], sha256=row["sha256"],
                         guest_path=execution.guest_path(row["host_path"])) for row in documents],
+                    document_diagnostics=list(self.document_diagnostics),
+                    git_policy="Stage owns checkpoint commits, parent/patch checks and restore. "
+                        "Work on files in the current clone; do not commit, reset, switch branches, or push. "
+                        "Read historical documents through the supplied version copies. Empty patches and "
+                        "changes in ignored/untracked classification do not invalidate a call.",
                     scope_note="One persistent workflow VM owns all repo venvs and shared system packages. "
                         "RW mounts are the workflow boundary; this call may write only its CLI writable_roots.")
                 arguments["runtime_context"] = runtime
@@ -227,15 +261,17 @@ class WorkflowSandbox:
             return self._preserve_result(result, arguments.get("run_dir"), write_repo_ids)
 
     def _preserve_result(self, result: T, run_dir: Any, writers: Sequence[str]) -> T:
-        if not isinstance(result, BaseModel) or not writers:
+        if not isinstance(result, BaseModel):
             return result
         root = Path(self.workspace.workspace_ref)
-        roots = [root / repo.repo_path for repo in self.workspace.repositories if repo.repo_id in writers]
+        roots = [root / repo.repo_path for repo in self.workspace.repositories]
         copies: list[dict[str, Any]] = []
         retained: dict[tuple[str, str], DocumentRef] = {}
 
-        def preserve(value: Any) -> Any:
+        def preserve(value: Any, *, follow_document_references: bool = True) -> Any:
             if isinstance(value, dict):
+                if "instance_id" in value and "content_ref" in value and "content_kind" in value:
+                    return value  # Stage captures current bytes independently, including rejected outputs.
                 if set(value) == {"ref", "sha256"} and isinstance(value["ref"], str):
                     path = Path(value["ref"])
                     for host_root in roots:
@@ -246,20 +282,22 @@ class WorkflowSandbox:
                     admitted = next((p for p in roots if path.is_absolute() and path.is_relative_to(p)), None)
                     if admitted is not None:
                         key = (value["ref"], value["sha256"])
-                        if key not in retained and key in self.output_copies:
-                            retained[key] = self.output_copies[key]
+                        historical = self.output_copies.get(key) or self.input_copies.get(key)
+                        if key not in retained and historical is not None:
+                            retained[key] = historical
                             copies.append(dict(source=value, stored=retained[key]))
                         if key not in retained:
                             entry = read_workspace_file(admitted, path.relative_to(admitted).as_posix())
                             raw = entry.data
-                            if raw is None or sha256(raw).hexdigest() != value["sha256"]:
-                                raise ValueError("Sandbox output document differs from its declared hash.")
-                            destination = self.directory / "outputs" / value["sha256"]
+                            if raw is None:
+                                raise ValueError(f"Sandbox output document is unavailable: {path}")
+                            digest = sha256(raw).hexdigest()
+                            destination = self.directory / "outputs" / digest
                             if destination.exists():
                                 existing = read_workspace_file(destination.parent, destination.name).data
                                 if existing != raw:
                                     raise ValueError("Immutable sandbox output copy was changed.")
-                                stored = DocumentRef(ref=str(destination), sha256=value["sha256"])
+                                stored = DocumentRef(ref=str(destination), sha256=digest)
                             else:
                                 stored = write_bytes(destination, raw, record_root=self.directory)
                             retained[key] = stored
@@ -267,19 +305,47 @@ class WorkflowSandbox:
                             copies.append(dict(source=value, stored=stored))
                             # Keep authored document bytes/hash intact. Nested
                             # refs resolve through the persisted stage copy map.
-                            try:
-                                nested = json.loads(raw)
-                            except (ValueError, UnicodeError):
-                                pass
-                            else:
-                                preserve(nested)
+                            if follow_document_references:
+                                try:
+                                    nested = json.loads(raw)
+                                except (ValueError, UnicodeError):
+                                    pass
+                                else:
+                                    preserve(nested)
                         return retained[key].model_dump(mode="json")
-                return {key: preserve(item) for key, item in value.items()}
+                if isinstance(value.get("root_path"), str) and isinstance(value.get("entries"), list):
+                    return value
+                return {key: preserve(item) for key, item in value.items()
+                        if key not in {"ignored_paths", "ignore_sources", "ignored_provenance"}}
             if isinstance(value, list):
                 return [preserve(item) for item in value]
             return value
 
-        data = preserve(result.model_dump(mode="json"))
+        data = result.model_dump(mode="json")
+        followups = data.pop("git_operation_followups", []) if isinstance(result, BaselineReproductionAttemptResult) else None
+        histories = ([row.pop("environment") for row in data["repository_states"]]
+                     if isinstance(result, (BaselineReproductionAttemptResult, BaselineReproductionResult)) else None)
+        data = preserve(data)
+        if histories is not None:
+            for row, saved, environment in zip(result.repository_states, data["repository_states"], histories):
+                reference = environment_history_reference(row.environment)
+                if reference is not None:
+                    retained_reference = preserve(reference.model_dump(mode="json"), follow_document_references=False)
+                    environment = (retained_reference if isinstance(row.environment, DocumentRef)
+                                   else {**environment, "manifest_ref": retained_reference})
+                saved["environment"] = environment
+        if followups is not None:
+            for followup in followups:
+                evidence = []
+                for reference in followup["evidence_refs"]:
+                    try:
+                        evidence.append(preserve(reference))
+                    except (ValueError, OSError, KeyError, TypeError):
+                        # Retain the authored bad reference for stage feedback;
+                        # an optional disposition cannot discard other results.
+                        evidence.append(reference)
+                followup["evidence_refs"] = evidence
+            data["git_operation_followups"] = followups
         if not copies:
             return result
         assembled = type(result).model_validate(data)
@@ -301,6 +367,36 @@ class WorkflowSandbox:
         write_json(directory / "sandbox_document_copies.json", dict(copies=copies), record_root=directory)
         return cast(T, assembled)
 
+    def read_artifact(self, reference: DocumentRef, *, access: WorkspaceAccess) -> bytes | None:
+        """Read a declared artifact after any worker outcome, including rejection.
+
+        The stage saves these bytes independently of the full output contract.
+        None means the reference is outside the mounted workflow repositories;
+        it must then be resolved by the stage's existing authorized reader.
+        Cleanup failures and missing/unsafe files propagate, never fall back to
+        a different path or bypass the supervisor's stopped-writer boundary.
+        """
+        with self._gate:
+            self.ensure_quiescent()
+            access.require(self.workspace, exclusive_workspace=True)
+            return self._read_current_artifact(reference)
+
+    def _read_current_artifact(self, reference: DocumentRef) -> bytes | None:
+        """Resolve a mounted live path without consulting historical copy maps."""
+        root = Path(self.workspace.workspace_ref)
+        for repo in self.workspace.repositories:
+            host_root = root / repo.repo_path
+            guest_root = str(self.controller.paths.guest_path(host_root))
+            path = Path(reference.ref)
+            if reference.ref == guest_root or reference.ref.startswith(guest_root + "/"):
+                path = Path(str(host_root) + reference.ref[len(guest_root):])
+            if path.is_absolute() and path.is_relative_to(host_root):
+                entry = read_workspace_file(host_root, path.relative_to(host_root).as_posix())
+                if entry.data is None:
+                    raise ValueError(f"Sandbox artifact is unavailable: {reference.ref}")
+                return entry.data
+        return None
+
     def probe(self, access: WorkspaceAccess, *, repo_id: str, timeout_s: float,
               python_name: str = "python") -> dict[str, Any]:
         # Probe the VM in which the latest writable scope ran; never host Python.
@@ -315,15 +411,16 @@ class WorkflowSandbox:
                 record_path=str(result.record_path), reported=None if result.reported is None else asdict(result.reported))
 
     @contextmanager
-    def git(self, access: WorkspaceAccess, *, timeout_s: float) -> Iterator[Callable[..., subprocess.CompletedProcess[bytes]]]:
+    def git(self, access: WorkspaceAccess, *, timeout_s: float, writable: bool = False) -> Iterator[Callable[..., subprocess.CompletedProcess[bytes]]]:
         """Collect in the same idle VM, without creating or stopping collectors."""
-        with self.borrow(access) as execution, ExitStack() as stack:
+        writers = [repo.repo_id for repo in self.workspace.repositories] if writable else ()
+        with self.borrow(access, write_repo_ids=writers) as execution, ExitStack() as stack:
             deadline = time.monotonic() + timeout_s
             collector = None
             current: Path | None = None
 
             def run(repo: Path, arguments: Sequence[str], *, input_bytes: bytes | None = None,
-                    allowed: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[bytes]:
+                    allowed: tuple[int, ...] = (0,), index_path: Path | None = None) -> subprocess.CompletedProcess[bytes]:
                 nonlocal collector, current
                 registered = next((r for r in self.workspace.repositories
                     if Path(self.workspace.workspace_ref) / r.repo_path == repo), None)
@@ -340,7 +437,8 @@ class WorkflowSandbox:
                         template=self.options.template, output_directory=parent / "output",
                         state_dir=self.directory / "collectors" / parent.name,
                         writers=(), options=self.controller, execution=execution,
-                        guest_symlink_roots=(".venv",), timeout_s=max(0.001, deadline - time.monotonic())))
+                        guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS, writable=writable,
+                        timeout_s=max(0.001, deadline - time.monotonic())))
                     current = repo
                 assert collector is not None
                 args: list[Any] = list(arguments)
@@ -350,8 +448,11 @@ class WorkflowSandbox:
                     if not bundle.is_absolute() or not bundle.is_relative_to(self.directory.parent):
                         raise ValueError("Git bundle destination must belong to this run's private records.")
                     args[2] = GitOutputPath(path=sha256(str(bundle).encode()).hexdigest() + ".bundle")
-                result = collector.run(GitCollectionCommand(arguments=tuple(args), stdin=input_bytes,
-                    allowed_returncodes=allowed))
+                command_type = GitCheckpointCommand if args[0] in {"add", "commit", "reset", "merge", "update-ref", "read-tree", "write-tree", "apply"} else GitCollectionCommand
+                index_options = {} if index_path is None else {"index_path":
+                    GitOutputPath(path=sha256(str(index_path).encode()).hexdigest() + ".index")}
+                result = collector.run(command_type(arguments=tuple(args), stdin=input_bytes,
+                    allowed_returncodes=allowed, **index_options))
                 if bundle is not None and arguments[1] == "create" and result.command.returncode == 0:
                     bundle.write_bytes(collector.read_export(args[2].path))
                 stdout = result.stdout
@@ -366,7 +467,10 @@ class WorkflowSandbox:
 def call_agent(method: Callable[..., T], *, sandbox: WorkflowSandbox | None,
                access: WorkspaceAccess | None, write_repo_ids: Sequence[str] = (),
                after_call: AgentBoundaryHook | None = None, agent_role: str | None = None,
+               before_call: AgentBoundaryStartHook | None = None,
                **arguments: Any) -> T:
+    if before_call is not None:
+        before_call(access)
     result: Any = None
     error: BaseException | None = None
     try:

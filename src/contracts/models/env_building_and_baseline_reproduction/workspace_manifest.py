@@ -31,7 +31,7 @@ changes 承接。执行记录关联 input/output_state_ref；本 manifest 不反
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, Field, StringConstraints
 
@@ -124,15 +124,7 @@ class GitHistoryRef(ContractModel):
 
 
 class GitIgnoreSource(ContractModel):
-    """采集当前 repo 文件分类时实际生效的一份忽略规则及其原始字节。
-
-    gitignore 的 location 是 repo 相对路径（含各层 .gitignore）；其他类型
-    保存实际配置来源/命令参数位置。content_ref 固定实际规则字节，保留顺序、
-    注释、转义与否定模式；不能只保存规则文件名或重新格式化后的模式摘要。
-    缺失/不可读来源不伪造条目，inventory 标记 partial/unknown 并保留缺口。
-    .gitignore 中的规则不使已跟踪文件自动退出 Git；ignored 也不等于允许丢弃。
-    外部规则作为证据保存，不授权修改全局配置或向恢复工作区的 .git 写入文件。
-    """
+    """旧记录中的 ignore 规则字段兼容类型；新 capture 不采集或核验此信息。"""
 
     kind: Literal["gitignore", "info_exclude", "global_excludes", "command_line"]
     location: ManifestPath = Field(description="原始规则来源位置；gitignore 类型使用 repo 相对路径，其他类型可为实际外部路径或参数位置。")
@@ -140,37 +132,19 @@ class GitIgnoreSource(ContractModel):
 
 
 class GitFileInventory(ContractModel):
-    """runtime 在同一次状态采集中取得的当前 repo 文件分类清单。
+    """Git 提供的非 ignored 未跟踪文件及 tracked 删除路径。
 
-    所有 paths 使用 repo 相对路径，逐文件记录，不用折叠目录冒充完整枚举。
-    untracked_paths 专指未被忽略的未跟踪文件；ignored_paths 为被忽略的
-    未跟踪文件，两者互斥。扫描要显式考虑 .gitignore、info/exclude、全局
-    excludes 及所使用命令的额外规则，并保存实际生效规则版本。
-    可用 git status --porcelain=v2 -z --untracked-files=all --ignored=traditional
-    作为主要变化索引，区分 staged 与 unstaged；HEAD-relative 净差异仍需
-    git diff HEAD，不能把任一位置的 D 标记直接当作最终删除。必要时使用
-    带 NUL 分隔的 git ls-files --others --exclude-standard -z 与
-    git ls-files --others --ignored --exclude-standard -z 收集两类路径；
-    不解析人读输出，不因存在空格/换行而拆错路径，不把命令失败当空列表。
-
-    deleted_tracked_paths 是相对于记录的 HEAD、最终 tracked diff 中的删除
-    端点，包含 staged/unstaged 删除，重命名按旧路径删除和新路径增加理解。
-    git rm --cached 后原文件可能仍以 untracked/ignored 存在，因此删除列表
-    可与这两类路径重叠：Git patch 删除 tracked 版本，额外材料恢复现存版本。
-    它不表示对应磁盘路径必定不存在，也不代替额外文件的 WorkspacePathDeletion。
-
-    complete 指当前 repo 范围的分类与规则来源已完整采集，capture_gaps=[]；
-    partial/unknown 必须有缺口，unknown 的路径及规则列表为空。已取得的分类
-    使用 evidence_ref 保留原始机器输出、命令/cwd/退出信息；扫描工具的执行
-    记录不得反向嵌入当前 state hash。完整分类不等于所有内容已备份。
+    不枚举 ignored 文件、环境安装体或规则来源。ignored_paths/ignore_sources
+    仅兼容旧输入，不校验、不读取、不输出。complete 只表示所选非 ignored
+    范围的 Git 查询完成，不表示环境或全盘内容已核验。
     """
 
     status: Literal["complete", "partial", "unknown"]
     untracked_paths: list[ManifestPath]
-    ignored_paths: list[ManifestPath]
+    ignored_paths: Any = Field(default=None, exclude=True, description="旧输入兼容字段；不校验或输出。")
     deleted_tracked_paths: list[ManifestPath]
-    ignore_sources: list[GitIgnoreSource]
-    evidence_ref: DocumentRef | None = Field(description="实际文件分类和生效规则采集过程的固定原始记录；未取得时 null 并保留缺口。")
+    ignore_sources: Any = Field(default=None, exclude=True, description="旧输入兼容字段；不校验或输出。")
+    evidence_ref: DocumentRef | None = Field(description="非 ignored 文件清单查询的原始记录；未取得时 null 并保留缺口。")
     capture_gaps: list[NonEmptyStr]
 
 
@@ -189,7 +163,7 @@ class GitStateManifest(ContractModel):
     tracked_changes=unknown：未完成核对/无法形成一致差异，diff_ref=null，
     保留缺口；不能把 diff 命令失败视为空 patch 或 clean。
 
-    未跟踪/被忽略的新代码与必要输出通过 files_manifest_ref 保存，不能仅
+    非 ignored 的未跟踪代码与必要输出通过 files_manifest_ref 保存，不能仅
     凭 clean 宣称整个 workspace 无变化。该附加清单不得静默覆盖 HEAD+patch
     已定义的当前 repo 内容；交集与内容一致性由 validator 核验。
     Git filters、submodule、LFS 或其他机制影响恢复时，需额外材料或明确缺口。
@@ -197,6 +171,7 @@ class GitStateManifest(ContractModel):
 
     repo_path: ManifestPath = Field(description="当前 Git 仓库相对于 workspace 根的路径，如 repos/repo_a；必须匹配所属 repo_id 的登记路径，不等同于 workspace 根。")
     head_commit_sha: GitCommitSha = Field(description="runtime 实际观察的当前完整 HEAD SHA；不改写原始来源 SHA。")
+    tree_sha: GitCommitSha | None = Field(default=None, description="runtime 观察的 HEAD 文件树；只读调用的 checkpoint 可有不同 commit 而文件树相同。旧记录可为 null。")
     history: GitHistoryRef | None = Field(description="已保留的 Git 对象和历史；未形成真实引用时 null，并在状态 capture_gaps 说明。")
     tracked_changes: Literal["clean", "modified", "unknown"] = Field(description="当前 repo 已跟踪工作区内容相对于所记录 HEAD 的采集状态，不包含未跟踪文件/环境。")
     diff_ref: DocumentRef | None = Field(description="以 head_commit_sha 为基准的固定可应用 patch 及字节哈希；null 的含义由 tracked_changes 与 capture_gaps 限定。")
@@ -226,6 +201,9 @@ class RepositoryStateManifest(ContractModel):
     workspace_id 对应 WorkspaceRef 的完整目录解析来源版本和 repo_path。
     git.repo_path 必须匹配该登记，history、patch、ignore 规则不能串 repo。
     环境 manifest 属于当前 repo 的 .venv/运行环境，不是共享安装环境。
+    它是保存的环境记录，不是 .venv/build.env-runtime 文件树快照；允许后续加装/升级 package。
+    worker 与 stage 的记录可不同，只要求各自引用存在且非空。环境是否可用
+    由所需运行检查说明，Git capture 不证明包集合相等或科学验收通过。
     额外文件统一进入外层 files_manifest_ref，以完整 workspace 相对路径消歧。
     """
 
@@ -236,15 +214,15 @@ class RepositoryStateManifest(ContractModel):
 
 
 class WorkspaceStateManifest(ContractModel):
-    """一次整体 workflow workspace 采集，包含全部 repo 和共享材料。
+    """一次整体 workflow workspace 采集，包含 repo 登记及当前所选非 ignored 材料。
 
     repositories 必须恰好覆盖 WorkspaceRef.repositories，不因 clone/采集
-    失败遗漏 repo。各 repo 的 HEAD、历史、patch、ignore、环境分别保存；
+    失败遗漏 repo。各 repo 的 HEAD、历史、patch 和环境记录分别保存；
     共享文件和各 repo 额外文件由同一 files_manifest_ref 以 workspace 相对
     路径绑定。未改变 repo 的材料可复用，但整体修改产生新的 state_id。
 
-    runtime 必须在一致采集边界暂停或协调全部相关写入者；不能把不同时间
-    的局部观察直接拼成同一时刻完整状态。局部或失败采集如实保留缺口。
+    runtime 必须在一致采集边界暂停或协调全部相关写入者；本次仅重采集当前授权 repo，其余 repo 复用已保存的描述；
+    不重新读取其环境或文件内容。失败采集如实保留缺口。
     manifest 不含自身 hash，也不引用反向含本状态 hash 的结果/报告。
     capture_gaps=[] 不证明全盘备份、可恢复、环境 ready 或科学验收通过。
     """

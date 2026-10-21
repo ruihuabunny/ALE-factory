@@ -117,6 +117,37 @@ class FinaliseTests(unittest.TestCase):
             if row.result_ref is not None and (row.result_ref.ref, row.result_ref.sha256) in used]
         return BaselineReproductionResult.model_validate(result)
 
+    def test_available_source_aliases_reach_final_registration(self) -> None:
+        self.retain()
+        accepted = []
+
+        def agent(**kwargs):
+            result = self.report(kwargs)
+            self.assertTrue(result.source_attempt_refs)
+            result.source_attempt_refs = [ref(dict(self.f.save(self.reader(item)), sha256="0" * 64))
+                                          for item in result.source_attempt_refs]
+            kwargs["output_check"](result)
+            accepted.append(result.source_attempt_refs)
+            return result
+
+        with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent):
+            outcome = fz.finalise_baseline(**self.arguments(calls=1))
+        self.assertEqual(outcome.result_origin, "agent")
+        self.assertEqual(outcome.result.source_attempt_refs, accepted[0])
+        snapshot = registry.read_registry(outcome.registry_ref, read_document=self.reader)
+        self.assertIsNotNone(snapshot["final_result"])
+
+    def test_final_sources_must_still_be_available_and_nonempty(self) -> None:
+        from src.contracts.validation.env_building_and_baseline_reproduction.finalisation import validate_final_attempt_references
+        from types import SimpleNamespace
+        for content in (b"", b" \n"):
+            with self.subTest(content=content), self.assertRaisesRegex(ValueError, "empty"):
+                validate_final_attempt_references(SimpleNamespace(source_attempt_refs=[ref(self.f.save(content))]),
+                    read_document=self.reader)
+        with self.assertRaises(KeyError):
+            validate_final_attempt_references(SimpleNamespace(source_attempt_refs=[
+                DocumentRef(ref="fixture://missing", sha256="0" * 64)]), read_document=self.reader)
+
     def test_no_attempt_fallback_keeps_all_sequences_and_repositories(self) -> None:
         outcome = fz.finalise_baseline(**self.arguments())
         self.assertEqual(outcome.status, "completed")
@@ -167,6 +198,16 @@ class FinaliseTests(unittest.TestCase):
         self.assertEqual(len(outcome.result.repository_states), 3)
         self.assertTrue(all(row.environment is None and row.capture_gaps for row in outcome.result.repository_states))
 
+    def test_reordered_workspace_reference_reaches_final_registration(self) -> None:
+        def agent(**kwargs: Any) -> BaselineReproductionResult:
+            result = self.report(kwargs)
+            result.workspace.repositories.reverse()
+            return result
+        with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent):
+            outcome = fz.finalise_baseline(**self.arguments(calls=1))
+        self.assertEqual(outcome.result_origin, "agent")
+        self.assertIsNotNone(registry.read_registry(outcome.registry_ref, read_document=self.reader)["final_result"])
+
     def test_real_agent_adapter_accepts_frozen_inputs_and_rejects_bad_output(self) -> None:
         def runner(**kwargs: Any) -> Path:
             kwargs["output_validator"]("{}")
@@ -194,10 +235,61 @@ class FinaliseTests(unittest.TestCase):
             outcome = fz.finalise_baseline(**self.arguments(calls=2))
         self.assertEqual(len(seen), 2)
         correction = seen[1]["request"]["report_correction"]
-        self.assertEqual(correction["candidate"], {"bad_candidate": True})
+        self.assertNotIn("candidate", correction)
+        self.assertNotIn("raw_output_text", correction)
+        self.assertEqual(json.loads(self.reader(ref(correction["raw_output_ref"]))), {"bad_candidate": True})
         self.assertIn("original source pointer", json.dumps(correction["diagnostics"]))
         self.assertEqual(outcome.result_origin, "agent")
         self.assertEqual(registry.read_attempt_history(outcome.registry_ref, read_document=self.reader)[1], [])
+
+    def test_prompt_keeps_all_attempts_as_references_and_catalog_out_of_line(self) -> None:
+        markers = ["OLD_ATTEMPT_BODY_" * 1000, "LATEST_ATTEMPT_BODY_" * 1000]
+        for marker in markers:
+            attempt = self.f.attempt()
+            attempt["milestone_executions"][0]["summary"] = marker
+            self.retain(attempt)
+        with patch.object(fz.agents, "run_codex", side_effect=ValueError("Inspect prompt without a model")) as runner:
+            outcome = fz.finalise_baseline(**self.arguments(calls=1))
+        runner.assert_called_once()
+        prompt = runner.call_args.kwargs["prompt"]
+        for marker in markers:
+            self.assertNotIn(marker, prompt)
+        self.assertNotIn('"latest_result":', prompt)
+        self.assertNotIn('"history_results":', prompt)
+        self.assertNotIn("### stage_normalised_record_catalog", prompt)
+        def section(title: str) -> Any:
+            return json.JSONDecoder().raw_decode(prompt.split(f"### {title}\n\n```json\n", 1)[1])[0]
+        index = section("attempt_reference_index")
+        self.assertEqual([row["attempt_index"] for row in index], [1, 2])
+        for row in index:
+            self.assertIsNotNone(row["result_ref"])
+            self.assertNotIn("repository_states", row)
+        catalog_ref = ref(section("record_catalog_reference")["document_ref"])
+        catalog = json.loads(self.reader(catalog_ref))
+        self.assertEqual([row["record"]["summary"] for row in catalog["records"]["milestone_executions"][:2]], markers)
+        self.assertEqual(outcome.result_origin, "fallback")
+
+    def test_saved_catalog_and_attempt_results_are_materialized_for_sandbox(self) -> None:
+        from src.stages.env_building_and_baseline_reproduction.sandbox_execution import WorkflowSandbox
+        self.retain()
+        def agent(**kwargs: Any) -> BaselineReproductionResult:
+            sandbox = object.__new__(WorkflowSandbox)
+            sandbox.directory = self.root / "sandbox-documents"
+            (sandbox.directory / "inputs").mkdir(parents=True)
+            sandbox.input_copies, sandbox.output_copies = {}, {}
+            sandbox.read_document = kwargs["read_document"]
+            locations = sandbox._documents({"request": kwargs["request"]})
+            paths = {(row["ref"], row["sha256"]): Path(row["host_path"]) for row in locations}
+            catalog_ref = ref(kwargs["request"]["record_catalog_ref"])
+            self.assertEqual(json.loads(paths[(catalog_ref.ref, catalog_ref.sha256)].read_bytes()), kwargs["record_catalog"])
+            for record in kwargs["attempt_records"]:
+                assert record.result_ref is not None
+                saved = record.result_ref
+                self.assertEqual(paths[(saved.ref, saved.sha256)].read_bytes(), kwargs["read_document"](saved))
+            return self.report(kwargs)
+        with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent):
+            outcome = fz.finalise_baseline(**self.arguments(calls=1))
+        self.assertEqual(outcome.result_origin, "agent")
 
     def test_fabricated_fact_is_rejected_then_fallback_is_used(self) -> None:
         def agent(**kwargs: Any) -> BaselineReproductionResult:
@@ -237,7 +329,9 @@ class FinaliseTests(unittest.TestCase):
             originals.append(self.f.documents[self.f.history["latest"]["result_ref"]["ref"]])
         outcome = fz.finalise_baseline(**self.arguments())
         assert outcome.result is not None
-        self.assertEqual(len({row.instance_id for row in outcome.result.artifacts}), 2)
+        self.assertEqual(len(outcome.result.artifacts), 2)
+        self.assertEqual(len({row.content_ref.ref for row in outcome.result.artifacts}), 2)
+        self.assertEqual({row.instance_id for row in outcome.result.artifacts}, {"artifact_1"})
         self.assertEqual(len(outcome.result.source_attempt_refs), 2)
         self.assertEqual({row.output_artifact_instance_ids[0] for row in outcome.result.milestone_executions if row.output_artifact_instance_ids},
                          {row.instance_id for row in outcome.result.artifacts})
@@ -260,7 +354,7 @@ class FinaliseTests(unittest.TestCase):
         self.assertEqual(self.reader(ref(record["result_ref"])), original)
         self.assertEqual(registry.read_attempt_history(outcome.registry_ref, read_document=self.reader)[1][0].contract_status, "needs_revision")
 
-    def test_broken_directory_child_prevents_any_final_result(self) -> None:
+    def test_directory_child_changes_do_not_hide_manifest(self) -> None:
         child = self.f.save(b"verified directory content")
         manifest = self.f.save(dict(schema_version="0.2", root_path="repos/a", entries=[dict(path="result.txt", kind="file",
             content_ref=child, mode=0o644, symlink_target=None)], omitted_paths={}, capture_gaps=[]))
@@ -276,21 +370,21 @@ class FinaliseTests(unittest.TestCase):
         args = self.arguments()
         self.f.documents[child["ref"]] = b"tampered after registration"
         outcome = fz.finalise_baseline(**args)
-        self.assertIsNone(outcome.result)
-        self.assertIsNone(outcome.result_ref)
-        self.assertEqual(outcome.status, "failed")
-        self.assertFalse((args["run_dir"] / "result.json").exists())
-        self.assertIsNone(registry.read_registry(self.head, read_document=self.reader)["final_result"])
-        self.assertTrue((args["run_dir"] / "fallback_error.json").is_file())
+        self.assertIsNotNone(outcome.result)
+        self.assertIsNotNone(outcome.result_ref)
+        self.assertEqual(outcome.status, "completed")
+        self.assertEqual(outcome.result.artifacts[0].content_ref.ref, manifest["ref"])
+        self.assertTrue((args["run_dir"] / "result.json").exists())
 
-    def test_terminal_environment_and_state_must_match_final_history(self) -> None:
+    def test_no_attempt_terminal_environment_can_be_null(self) -> None:
         args = self.arguments()
         terminal = json.loads(self.reader(args["terminal_ref"]))
         terminal["repository_states"][1]["environment"] = None
         args["terminal_ref"] = ref(self.f.save(terminal))
         outcome = fz.finalise_baseline(**args)
-        self.assertEqual(outcome.status, "blocked")
-        self.assertIsNone(outcome.result)
+        self.assertEqual(outcome.status, "completed")
+        self.assertIsNotNone(outcome.result)
+        self.assertIsNone(outcome.result.repository_states[1].environment)
 
     def test_stale_history_does_not_publish_final_result(self) -> None:
         old = self.arguments()

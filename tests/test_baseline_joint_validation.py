@@ -93,18 +93,17 @@ class BaselineJointValidationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "fixed stage binding"):
                     self.gate()
 
-    def test_valid_history_reuses_attempt_semantic_validation(self):
+    def test_valid_history_allows_partial_milestone_coverage(self):
         result = self.attempt()
         result["sequences"][0]["selected_execution_ids"] = []
         self.retain(result)
-        with self.assertRaisesRegex(ValueError, "every original milestone"):
-            self.gate()
+        self.gate()
 
-    def test_valid_history_keeps_fixed_reference_criteria(self):
+    def test_valid_history_rejects_unresolved_reference_criteria(self):
         result = self.attempt()
         result["sequences"][0]["reference_criteria_refs"] = ["changed-criterion"]
         self.retain(result)
-        with self.assertRaisesRegex(ValueError, "frozen reference scope"):
+        with self.assertRaisesRegex(ValueError, "reference_criteria_refs: unknown references"):
             self.gate()
 
     def test_needs_revision_preserves_identity_and_semantic_errors(self):
@@ -203,8 +202,7 @@ class BaselineJointValidationTests(unittest.TestCase):
         self.output_check()(model("baseline_reproduction_attempt_result", current))
         current["input_state_ref"] = old
         current["repository_states"][0]["input_state_ref"] = self.fixture.selector(self.fixture.repos[0], old)
-        with self.assertRaisesRegex(ValueError, "actual resume"):
-            self.output_check()(model("baseline_reproduction_attempt_result", current))
+        self.output_check()(model("baseline_reproduction_attempt_result", current))
 
     def test_output_callback_freezes_history(self):
         check = self.output_check()

@@ -1,9 +1,0 @@
-{
-  "role": "repair_milestone",
-  "status": "completed",
-  "elapsed_s": 528.9646714539995,
-  "call_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-t12f81o0/baseline/workflows/baseline-2903e75042c8c2e984942e051b918719c1e93ba--07d0b9e91a94b0c0b1c45cf0b107d2c0ec4e98165f7f88d7ed0c88f1d03846f9/run/attempts/0001/agent",
-  "raw_origin": "runner_bytes",
-  "error_ref": null,
-  "finished_at": "2026-10-12T15:56:59.186118+00:00"
-}

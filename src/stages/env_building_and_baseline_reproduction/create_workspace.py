@@ -1,6 +1,6 @@
 """Create one workflow workspace: verify each source -> fork -> pinned clone.
 
-Each repo keeps its own Git history, .venv and ignored paper materials. Failed
+Each repo keeps its own Git history, .venv and local paper materials. Failed
 repos stay in the frozen workspace catalog. No agent, environment installation,
 push, reset, source-copy fallback or destructive cleanup runs here.
 """
@@ -149,14 +149,6 @@ def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Pat
     directory = repository / PAPER_DIRECTORY
     if directory.exists() or directory.is_symlink():
         raise FileExistsError(f"Reserved stage paper directory already exists: {directory}")
-    ignore = repository / ".gitignore"
-    previous = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
-    # Append last, so an upstream negation cannot un-ignore downloaded PDFs.
-    ignore.write_text(previous + ("\n" if previous and not previous.endswith("\n") else "")
-                      + f"\n# Local ALE reference papers\n/{PAPER_DIRECTORY}/\n", encoding="utf-8")
-    probe = git.run_git(["check-ignore", "-v", "--no-index", "--", f"{PAPER_DIRECTORY}/__ale_ignore_probe__"], cwd=repository)
-    if not probe.stdout.startswith(".gitignore:"):
-        raise ValueError("Paper materials must be ignored by the repo root .gitignore.")
     directory.mkdir()
     records = prepared.source_materials.get("upstream_source_materials", {}).get("paper_materials", [])
     indexed = {}

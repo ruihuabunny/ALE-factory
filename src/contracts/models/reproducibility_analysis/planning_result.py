@@ -250,16 +250,17 @@ class MilestonePlanningResult(_PlanningResultBase):
 
     一般请求以一个 milestone 为中心；拆分可返回多个步骤；合并只允许
     涉及调用方明确纳入本次请求的步骤。milestones 返回完整步骤定义，
-    同时保留本次被分配且未删除的旧步骤，不返回整条 sequence 的其他节点。
+    未返回且未显式退休的旧步骤由固定草稿保留，不必重复输出；不返回范围外节点。
 
     sequence_id 是本轮目标计划的父序列 ID。若该序列尚未形成草稿，ID 由
     调用方预先分配，归并方之后必须真正定义它，不能将未落地的父 ID
     当作有效最终引用。改变父序列、修改范围外步骤或重连它们应提交 followup。
 
-    base_milestone_ids 是固定草稿中本次被分配的步骤集合。非退休的这些 ID
-    应各有一个完整返回定义；改变 ID、拆分或合并后不再保留的旧 ID 必须
-    显式列入 retired_base_milestone_ids。该列表不是上游删除日志。
-    空输出和 coverage 缺口不能触发隐式删除，部分结果等待修订或归并。
+    base_milestone_ids 是固定草稿中本次被分配的步骤集合，不要求全部返回。
+    未返回且未退休的步骤沿用旧定义；返回的步骤必须提供完整定义。改变 ID、
+    拆分或合并后不再保留的旧 ID 必须显式列入 retired_base_milestone_ids。
+    该列表不是上游删除日志。空输出不删除旧步骤，也不表示修订完成；
+    未完成工作在 coverage/followups 中如实记录，等待修订或归并。
 
     source_milestone_refs 记录本次选中的上游范围；各输出步骤自己的
     source_milestone_refs 记录实际 lineage，二者不能按数组位置配对。
@@ -290,7 +291,9 @@ class SequencePlanningResult(_PlanningResultBase):
     不能只返回修改过的步骤。允许拆分一条、合并多条或提出新的序列。
     合并涉及的所有旧序列必须在调用方明确给定的 source/base 范围内。
 
-    base_sequence_ids 中未退休的每个 ID，应有一个完整返回定义。
+    base_sequence_ids 不要求全部返回；未返回且未退休的序列沿用固定草稿
+    中的旧定义，不必重复输出。返回的序列仍须包含完整定义。未完成的修订
+    在 coverage/followups 中如实记录，不因沿用旧定义而宣称修订完成。
     retired_base_sequence_ids 明确记录草稿中不再保留的旧序列 ID，
     不能仅通过未返回某条序列表达删除；没有草稿时两者都必须为 []。
     source_sequence_refs 是上游选择，输出内的 source_sequence_refs

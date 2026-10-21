@@ -160,7 +160,7 @@ decision = run_license_gate(
     workflow_ids=["workflow_1"],
 )
 
-if decision.decision == "allow":
+if decision.decision in {"allow", "review"}:
     # 调用后续 stage 的位置。
     pass
 ```
@@ -178,7 +178,7 @@ if decision.decision == "allow":
 - `obligation_handling.json`、`evaluation_checks.json`：本次 evaluator 的核验输入。
 - `license_info.json`、`license_gate_decision.json`：成功完成规则评估后的产物。
 
-CLI 退出码：`allow = 0`、程序错误 `= 1`、`review = 2`、`reject = 3`。业务上的 review/reject 是一次完成的评估，不是运行失败。
+CLI 退出码：`allow/review = 0`、程序错误 `= 1`、`reject = 3`。工厂准入对 allow/review 同等放行，输出 JSON 仍保留原始 review 和待查项；reject 是完成评估后的拒绝，不是运行异常。
 
 31 项标准库 `unittest` 测试已通过：覆盖拒绝优先级、空评估、缺失权限、条件义务、过期核验记录、输入绑定、配置优先级和 stage 落盘。测试使用实际 contracts 与 connector，mock 分析 agent；没有调用 Codex 或验证真实许可证条款。
 

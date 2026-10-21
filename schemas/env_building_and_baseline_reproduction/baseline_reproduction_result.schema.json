@@ -2,10 +2,10 @@
   "$defs": {
     "BuiltEnvironment": {
       "additionalProperties": false,
-      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 排除 /.venv/，并核验环境文件未被 Git 跟踪；\n忽略安装内容不意味着省略 manifest、锁文件、重建配方或诊断材料。",
+      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 可排除 /.venv/；不扫描或核验安装体。\n环境 manifest、锁文件、重建脚本和交接摘要保存在非 ignored 路径。",
       "properties": {
         "environment_id": {
-          "description": "runtime 绑定的独立 repo 环境身份；其版本由该 repo 的状态记录固定。",
+          "description": "已有环境记录的标识；不与其他报告副本进行一致性校验。",
           "minLength": 1,
           "title": "Environment Id",
           "type": "string"
@@ -34,7 +34,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "minItems": 1,
           "title": "Managers",
           "type": "array"
         },
@@ -54,7 +53,7 @@
         },
         "manifest_ref": {
           "$ref": "#/$defs/DocumentRef",
-          "description": "实际环境清单的固定文件及哈希，记录目标环境位置、基础解释器/管理器、实际依赖和启动配置；不是上游依赖声明文件，不能因 .venv 被忽略而省略。"
+          "description": "已有环境记录的引用，目标存在且非空即可；不重新核验安装体、逐包扫描或比较 SHA。"
         },
         "rebuild_recipe_ref": {
           "anyOf": [
@@ -200,7 +199,7 @@
     },
     "CriterionEvaluationResult": {
       "additionalProperties": false,
-      "description": "针对固定产物与规格的一次验收；支持未执行和有依据的复用。\n\n同一 criterion 可以多次评估。effective_spec_ref=null 使用 context\n中原 criterion；非空定位带同一 criterion_id 的完整 AcceptanceCriterion。\n这为填补 pending 或记录明确适配提供版本依据，不允许静默放宽原规则。",
+      "description": "针对固定产物与规格的一次验收；支持未执行和有依据的复用。\n\n同一 criterion 可以多次评估。effective_spec_ref=null 使用 context\n中原 criterion；非空定位带同一 criterion_id 的完整 AcceptanceCriterion。\n可修正或替代旧判据，也可引入 context 中没有的新 ID；采用的完整定义\n必须实际保存并可读取，说明修订依据。旧评估保留当时的规格和结论。",
       "properties": {
         "evaluation_id": {
           "minLength": 1,
@@ -208,7 +207,7 @@
           "type": "string"
         },
         "criterion_id": {
-          "description": "原 context.acceptance_criteria 中的 ID。",
+          "description": "本评估采用的判据 ID，可来自 context 或 effective_spec_ref 指向的新／修订定义。",
           "minLength": 1,
           "title": "Criterion Id",
           "type": "string"
@@ -221,7 +220,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "实际采用的完整 AcceptanceCriterion 文档；新增或修订判据时提供可读取且非空的引用，文档 criterion_id 与本评估一致；null 仅表示沿用 context 中该 ID 的定义。"
         },
         "specification_reason": {
           "anyOf": [
@@ -448,11 +448,10 @@
           "title": "Version"
         },
         "evidence": {
-          "description": "入口定位和版本观察的实际证据。",
+          "description": "已取得的入口证据；不要求为补证据重复检查环境。",
           "items": {
             "$ref": "#/$defs/EvidenceRef"
           },
-          "minItems": 1,
           "title": "Evidence",
           "type": "array"
         }
@@ -753,10 +752,11 @@
     },
     "RepositoryExecutionState": {
       "additionalProperties": false,
-      "description": "One repo's before/after observations, selected from whole workspace states.\n\nIn an attempt, available row references select the enclosing input/output\ncheckpoints respectively. The same rule applies to the stage's initial/final\ncheckpoints in a final result. Historical preparation sources belong in resume\nprovenance, not current state fields. Unchanged repo material may be reused in\na new whole checkpoint; a new state_id is not scientific progress.",
+      "description": "One repo's before/after observations, selected from whole workspace states.\n\nEach selector refers to an existing nonempty saved state for this repo in\nthe bound workspace. It may retain an earlier checkpoint independently of\nthe enclosing input/output checkpoint. A new whole-workspace observation\ndoes not require a new repo selector or different Git contents.",
       "properties": {
         "repository": {
-          "$ref": "#/$defs/EnvRepositoryRef"
+          "$ref": "#/$defs/EnvRepositoryRef",
+          "description": "引用登记 repo：repo_id 须存在且非空；不逐字比较复制的来源、路径、paper_ids 等元数据。真实执行路径和读写权限由 stage 的登记目录决定。"
         },
         "input_state_ref": {
           "anyOf": [
@@ -766,7 +766,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 和该 repo 的 resume.state_ref 选择已有前序 checkpoint。多个准备来源由对应 resume.source_state_refs 记录。"
         },
         "output_state_ref": {
           "anyOf": [
@@ -776,10 +777,14 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "repo 输出状态引用；目标记录须存在且非空，可沿用已有 checkpoint，不要求与根级 output_state_ref 相同。"
         },
         "environment": {
           "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
             {
               "$ref": "#/$defs/BuiltEnvironment"
             },
@@ -787,7 +792,8 @@
               "type": "null"
             }
           ],
-          "description": "当前 repo 的独立环境；workspace_id 和 repo_id 匹配外层 workspace 及本条登记。"
+          "description": "环境历史来源；可直接用 DocumentRef 引用已保存文档，也兼容 BuiltEnvironment 的 manifest_ref。引用只须存在且非空，不要求等于当前 checkpoint、resume 或 env build 的清单，不据此检查当前环境路径、归属或可执行性。首次 attempt 可为 null；首次直接文档引用仅允许 env_build/env_inspection 结果（单 repo 或 workflow），存在且非空即可，不引用上游 context 或 workspace 初始状态。后续已上报 repo 须提供非空历史引用，可引用前面 attempt 的记录。",
+          "title": "Environment"
         },
         "capture_gaps": {
           "description": "该 repo 未准备或未取得状态/环境的实际缺口，不借用其他 repo 的成功。",
@@ -832,10 +838,10 @@
     },
     "ReproductionArtifact": {
       "additionalProperties": false,
-      "description": "一个真实材料版本；计划 ID 与实际实例 ID 分开。\n\n同一 artifact_id 的重试产物使用不同 instance_id。目录、环境或多个\n文件使用 manifest，列明实际位置、内容摘要和材料关系；不把目录路径\n当作文件哈希。记录存在不表示该版本已经通过验收。",
+      "description": "一个可读取的产物；业务校验只要求 content_ref 存在且非空。\n\n工作区文件可随 repo 修改。stage 在本轮结束后保存独立副本并替换\n汇总结果的 content_ref；hash 记录副本内容，不约束后续工作区版本。\nID、来源与状态都是说明信息，产物存在不表示科学结果通过验收。",
       "properties": {
         "instance_id": {
-          "description": "本结果 artifacts 内唯一的实际版本 ID；不可重新指向另一份内容。",
+          "description": "产物标签；可沿用历史标签，不要求与计划或其他轮次的身份绑定。",
           "minLength": 1,
           "title": "Instance Id",
           "type": "string"
@@ -850,7 +856,7 @@
               "type": "null"
             }
           ],
-          "description": "对应 context.artifacts 的计划 ID；额外日志、checker、诊断材料等可为 null。",
+          "description": "可选计划标签；不要求属于 context.artifacts。",
           "title": "Artifact Id"
         },
         "content_kind": {
@@ -863,10 +869,10 @@
         },
         "content_ref": {
           "$ref": "#/$defs/DocumentRef",
-          "description": "实际不可变文件或 manifest 的位置及字节哈希；记录后不能覆盖该位置的内容。"
+          "description": "可读取的文件或 manifest 引用；只检查存在且非空。工作区路径可变化，stage 保存本轮副本并记录其实际 hash。"
         },
         "repository_ids": {
-          "description": "实际产生/采集此版本涉及的固定 repo_id，可有多个；共享材料或外部来源为 []。复用时保留原来源归属，当前放置位置由 binding 记录。",
+          "description": "可选来源说明，不参与 repo 归属、集合或产物可用性校验。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -883,7 +889,7 @@
               "type": "null"
             }
           ],
-          "description": "实际采集该版本时整个 workspace 的状态；外部材料或未能记录状态时 null，不能猜测。"
+          "description": "可选采集时状态说明；不要求匹配当前 repo/workspace 状态。"
         },
         "source_record_ref": {
           "anyOf": [
@@ -894,10 +900,10 @@
               "type": "null"
             }
           ],
-          "description": "复用产物时定位原执行/环境记录；直接取得或本轮新生成且无原记录时 null。"
+          "description": "可选来源说明；不作为保存、复用或展示产物的前提。"
         },
         "description": {
-          "description": "实际材料内容及采集范围，说明部分产物或已知缺失。",
+          "description": "材料内容、用途及已知问题；不影响引用的存在性校验。",
           "minLength": 1,
           "title": "Description",
           "type": "string"
@@ -1115,7 +1121,7 @@
           "type": "array"
         },
         "criterion_ids": {
-          "description": "计划支持的原判据 ID；声明支持不代表已证明覆盖全部错误。",
+          "description": "计划支持的判据 ID，可引用 context 或本结果 evaluation.effective_spec_ref 保存的新／修订定义；声明支持不代表已证明覆盖全部错误。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1291,7 +1297,7 @@
           "type": "array"
         },
         "reference_criteria_refs": {
-          "description": "从固定 stage 输入原样带入的参考判据 ID，不能挑选已通过项；空集不能支持 pass。",
+          "description": "最终实际采用的判据 ID；可来自修订后的多个 attempt，不要求与初始输入或某轮历史的集合／顺序一致。引用 context 定义或本结果 evaluation.effective_spec_ref 保存的判据；空集不能支持 pass。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1578,11 +1584,10 @@
       "description": "本次 stage 结束时整个 workspace 的实际状态，包含各 repo、共享材料及未完成修复。"
     },
     "repository_states": {
-      "description": "每个固定 repo 的 stage 初始及最终状态条目、独立环境及采集缺口；完整覆盖共用 workspace 的固定目录，不挑选成功 repo，不把旧参考状态写成实际结束状态。",
+      "description": "已上报 repo 的 stage 初始及最终状态、环境及采集缺口；可为固定目录的子集或空列表。未上报不代表删除、环境缺失或状态改变，不把旧参考状态写成实际结束状态。",
       "items": {
         "$ref": "#/$defs/RepositoryExecutionState"
       },
-      "minItems": 1,
       "title": "Repository States",
       "type": "array"
     },
@@ -1637,7 +1642,7 @@
       "type": "array"
     },
     "sequences": {
-      "description": "覆盖固定输入选中的全部序列；未达到要求最终为 unknown，不保留 open 等中间状态。",
+      "description": "实际汇总的序列结果，可来自多个 attempt 或仅报告部分序列；未达到要求最终为 unknown，不保留 open 等中间状态。",
       "items": {
         "$ref": "#/$defs/SequenceReproductionResult"
       },

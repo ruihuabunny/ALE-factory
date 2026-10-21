@@ -164,7 +164,7 @@
           "type": "array"
         },
         "inspection_scope": {
-          "description": "调用方声明的检查范围，如实验入口、子目录与相关构建用途。",
+          "description": "检查范围说明，如实验入口、子目录与相关构建用途；可按实际观察重新表述，不作逐字相等校验。",
           "minLength": 1,
           "title": "Inspection Scope",
           "type": "string"
