@@ -1,28 +1,4 @@
-"""Goal: Collect versioned repository metadata and source artifacts through a GitHub client.
-
-Planned inputs:
-    Repository identities, discovery filters, pinned revisions, and client configuration.
-Planned outputs:
-    Repository metadata, source snapshots, license evidence, and dependency-file references.
-
-Responsibilities:
-    Resolve and retain exact source revisions and evidence locations.
-    Retrieve objective data for discovery, license gating, and environment preparation.
-    Report access and retrieval failures without treating unavailable data as a negative research result.
-    Leave relevance judgments to agents and resource admission decisions to stages.
-
-Related modules:
-    src/stages/repo_discovery/discover.py
-    src/stages/env_building_and_baseline_reproduction/
-    src/contracts/models/
-    src/storage/artifacts.py
-    src/runtime/codex_runner.py
-    src/agents/
-
-This module is a documentation scaffold; its types and runtime behavior are not implemented yet.
-"""
-
-"""GitHub API integration: repository metadata, immutable archives and forks.
+"""GitHub API integration: repository metadata, immutable archives, forks and private task repos.
 
 Fork operations are remote HTTP requests. Local Git commands live in git.py.
 Workspace IDs, manifests, budgets and lifecycle remain stage/runtime concerns.
@@ -253,4 +229,93 @@ class GitHubClient:
                 time.sleep(min(poll_interval_s, remaining))
 
 
-            
+    def get_authenticated_user(self) -> dict[str, Any]:
+        """Return the account used for personal repository creation."""
+        response = self._client.get("/user")
+        response.raise_for_status()
+        return response.json()
+
+    def create_private_repository(
+        self,
+        name: str,
+        *,
+        organization: str | None = None,
+        description: str = "",
+    ) -> dict[str, Any]:
+        """Create an independent, empty private repository (not a fork).
+
+        A name collision is an error; this method never takes over a repository
+        or changes the visibility of an existing one.
+        """
+        if not self.token:
+            raise ValueError("Creating a private repository requires a GitHub token.")
+        endpoint = (
+            f"/orgs/{quote(organization, safe='')}/repos"
+            if organization is not None else "/user/repos"
+        )
+        response = self._client.post(
+            endpoint,
+            json={"name": name, "private": True, "auto_init": False,
+                  "description": description},
+        )
+        response.raise_for_status()
+        repository = response.json()
+        if repository.get("private") is not True or repository.get("fork"):
+            raise ValueError("GitHub did not return an independent private repository.")
+        return repository
+
+    def ensure_private_repository(
+        self,
+        name: str,
+        *,
+        publication_key: str,
+        organization: str | None = None,
+        description: str = "ALE-factory candidate snapshot",
+    ) -> dict[str, Any]:
+        """Create or resume this publication's private repository.
+
+        The stage persists publication_key BEFORE the request. An opaque marker
+        in the description lets a retry recover creation whose HTTP response was
+        lost. An unrelated same-name repository is never reused. The marker is
+        an operation identifier, not a token or reference answer.
+        """
+        if not self.token:
+            raise ValueError("Private repository publication requires a GitHub token.")
+        if not publication_key or any(c in publication_key for c in "\r\n[]"):
+            raise ValueError("publication_key must be a nonempty single-line identifier.")
+        owner = organization or self.get_authenticated_user()["login"]
+        marker = f"[ale-publication:{publication_key}]"
+
+        def read_existing() -> dict[str, Any] | None:
+            try:
+                return self.get_repository(owner, name)
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code != 404:
+                    raise
+                return None
+
+        def owned_target(repository: dict[str, Any]) -> dict[str, Any]:
+            if (repository.get("private") is not True
+                    or repository.get("fork")
+                    or marker not in (repository.get("description") or "")):
+                raise FileExistsError(
+                    f"{owner}/{name} exists but is not this private publication."
+                )
+            return repository
+
+        existing = read_existing()
+        if existing is not None:
+            return owned_target(existing)
+        try:
+            return owned_target(self.create_private_repository(
+                name, organization=organization,
+                description=f"{description} {marker}".strip(),
+            ))
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 422:
+                raise
+            # Another attempt with the same persisted key may have created it.
+            existing = read_existing()
+            if existing is None:
+                raise
+            return owned_target(existing)
