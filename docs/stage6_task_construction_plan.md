@@ -1,271 +1,283 @@
 # Stage 6 — Long-Horizon Task Construction
 
-状态：设计与实施计划，尚未实现。本文保留 2026-10-21 确定的第一版范围，并补充 2026-10-23 确定的两个 agent、taskspace 构造与 GitHub private 发布设计；不表示相关 agent、contract 或集成接口已经存在。
+状态：设计与实施计划。本文按 2026-10-23 的讨论更新为 **Eval 优先、agent judge 验收**：Stage 6 联合构造公开复现任务、私有验收 rubric、参考上下文及 candidate 起点；后续 rollout 结束后由 judge 检查提交。本文描述实施目标，不表示相关 agent、contract、工具或衔接已经实现。
 
-## 1. 确定的任务形式
+**当前范围：Eval 优先推进；RL 暂缓；SFT 保留为后续考虑方向。** 本版取代强制构建 hidden-test hard verifier 的旧方案，不要求每个 workflow 划分 hidden cases、生成参考输入替换接口或编写专用评分程序。
 
-第一版任务要求 candidate **从 Repo Discovery 返回的原始 repo snapshot 出发，复现 Stage 4 选定、Stage 5 已成功执行的原 workflow**。一个选定完整 workflow 对应一个任务，保留其必要的 milestone／sequence 依赖，不把每个 milestone 或每份数据集拆成独立任务。
+## 1. 确定的任务形式与评测路线
 
-Candidate repo 的起点固定为：**Discovery 原始 snapshot 的独立副本，移除选定的 hidden 数据集／实例。** 不从 Stage 5 成功 repo 回退选择起点，不把 Stage 5 新写的复现脚本、修复代码或最终答案回填到 candidate。
+第一版任务要求 candidate **从 Repo Discovery 返回的原始 repo snapshot 出发，复现 Stage 4 选定、Stage 5 已成功执行的原 workflow**。一个选定完整 workflow 对应一个任务，保留必要的 milestone／sequence 科学目标和依赖，不把每个 milestone 或每份数据集拆成独立任务。
 
-Stage 6 的主体工作只有四类：准备 candidate 材料、划分公开／隐藏数据、保存成功参考材料、生成任务说明。使用两个 agent：task prompt agent 负责 milestone sequence 的 abstraction，hidden-case agent 负责识别可划分的完整数值 case。固定 seed 的抽样、文件复制／移动和 GitHub private 发布由确定性工具执行，stage 负责编排与记录。构造完成后，将 candidate repo 的文件快照上传到独立的 GitHub private repository。
+Candidate repo 的起点为 Discovery 原始 snapshot 的独立副本，保留选定 workflow 所需的公开材料。Stage 5 新写的复现脚本、修复代码、运行结果和私有答案只进入 reference，不回填 candidate。当前不执行强制 public／hidden 数据划分，hidden-case agent 不进入本版主流程。
 
-当前不做 variants construction：不合成新的数值实例，不人为删减实现组件，也不注入故障。原 repo 已有的数据集、基准实例和测试配置提供初期覆盖。
+Eval 统一采用能够读取文件、搜索证据、运行命令和数值工具的 **agent judge**。Stage 6 生成固定 rubric 和参考材料入口；judge 在 candidate 结束后围绕公开完成条件检查实际提交。现成测试、数值计算或必要重跑可以作为取证工具，不要求预先为每个任务自动构造 hard verifier。
+
+当前不做 variants construction：不合成数值实例、不人为删减实现组件、不注入故障。任务范围使用原 repo 已有的数据、实验和科学目标。
 
 | 材料 | 来源 | 作用 |
 |---|---|---|
-| Candidate repo | Discovery 原始 snapshot，移除留出数据 | Candidate 完成原 workflow 的起点 |
-| Hidden tests | 从同一 snapshot 留出的已有数据集／实例 | 在声明的任务范围内评测提交的实现 |
-| Reference repo | Stage 5 成功复现状态的代码 | 私有参考实现与参考结果生成入口 |
-| Reference outputs | Stage 5 已有且适用于相应实例的真实结果 | Stage 7 建立结果比较的依据 |
-| Task prompt | 原 workflow 目标、输入／输出要求与执行约束 | Candidate 可见的任务说明 |
+| Candidate repo | Discovery 原始 snapshot 的独立副本 | Candidate 完成原 workflow 的起点 |
+| `reproduction/` 入口 | Stage 在各 candidate repo 中准备 | Candidate 保存复现结果与必要说明；judge 优先取证的位置 |
+| Reference repo／outputs | Stage 5 成功状态、代码和真实产物 | 私有成功参考与科学核验依据 |
+| Reproducibility context | Stage 4 选定定义与 Stage 5 生效记录的最小投影 | 为 task prompt、rubric 和 judge 提供相关上下文 |
+| Task prompt | 抽象后的 milestone sequences、完成条件与必要约束 | Candidate 可见的复现任务 |
+| Judge rubric | 公开任务要求及其科学依据 | 在 rollout 前固定逐项验收与汇总规则 |
 
 ## 2. 阶段职责
+
+沿用合并 Stage 6／7 后的九阶段编号：
 
 | 阶段 | 本方案中的职责 |
 |---|---|
 | Repo Discovery | 提供原始 repo snapshot 及来源引用 |
-| Stage 4 | 提供选定 workflow、milestone／sequence 关系、科学目标与验收要求 |
-| Stage 5 | 提供成功复现的状态、代码、产物、执行记录与环境信息 |
-| Stage 6 | 创建 taskspace、划分数据、保存 reference、写 prompt、发布 candidate repo |
-| Stage 7 | 利用 hidden 数据与 reference 构建、运行和审计 verifier，制定比较规则与评分策略 |
-| Stage 8 | 装配公开任务、环境和私有评测资源 |
-| Stage 9–10 | 执行 candidate rollouts，测量难度并质检 |
+| Stage 4 | 提供选定 workflow、milestone／sequence 定义、真实依赖及科学验收要求 |
+| Stage 5 | 提供成功复现状态、代码、产物、执行记录、环境信息和生效规格修订 |
+| Stage 6 | 创建 taskspace、收集 reference、装配 context、构造任务与 rubric、准备结果入口、发布 candidate repo |
+| Stage 7 | 装配已确定的公开任务、candidate 起点、环境与私有 judge 材料 |
+| Stage 8 | 执行独立 candidate rollouts，保存最终提交，调用 judge 并按固定规则汇总结论 |
+| Stage 9 | 结合提交、证据和 judge 结果进行难度与质量评估，检查误接受和误拒绝 |
 
-Stage 6 不重复完成 Stage 5 的全部科学复现，不负责最终判分，也不把“材料已经构造完成”等同于“verifier 已验证”或“任务已达到 ALE 难度”。
+Stage 6 不重复执行完整 Stage 5。构造完成不等于 candidate 已通过验收，也不等于 judge 可靠性或任务难度已获得实测确认。
 
-## 3. Taskspace 目录
+SFT 后续可复用 Stage 5 复现记录与共享 context，数据选择和整理方式单独设计。本版不增加 RL reward、训练接口或 RL rollout 流程。
 
-在现有 `ALE-factory-workspaces/workspaces` 旁增加同级目录 `ALE-factory-workspaces/taskspaces`。按当前代码的默认根路径约定：
+## 3. Taskspace 目录与材料边界
+
+在现有 `ALE-factory-workspaces/workspaces` 旁使用同级目录 `ALE-factory-workspaces/taskspaces`：
 
 - Stage 5 workspace 根目录：`project_root.parent / "ALE-factory-workspaces" / "workspaces"`。
 - Stage 6 taskspace 根目录：`project_root.parent / "ALE-factory-workspaces" / "taskspaces"`。
 - 单任务目录：`taskspaces/<workflow_id>/<task_id>/`。
 
-采用 `task_id`，不采用 `verifier_id`；任务材料先于 verifier 产生，修改 verifier 不应改变任务目录身份。任务版本记录在 manifest 中。
-
-下表路径均相对于 `taskspaces/<workflow_id>/<task_id>/`：
+任务身份使用 `task_id`；rubric 修订与任务版本在 manifest 中绑定。下表路径均相对于单任务目录，具体文件名为实施约定草案：
 
 | 相对路径 | 内容 | Candidate 可见 |
 |---|---|---|
-| `candidate/repos/<repo_id>/` | 原始 snapshot 副本，已移出 hidden 数据 | 是 |
-| `candidate/TASK.md` | 完整任务说明 | 是 |
-| `verifier/hidden_tests/<repo_id>/` | 留出的完整数值 case，保留原 repo 内的相对路径结构 | 否 |
-| `verifier/reference/repos/<repo_id>/` | Stage 5 成功状态的参考 repo，包括必要脚本、数据和 repo 内运行产物 | 否 |
-| `verifier/reference/runs/` | 对应 Stage 5 workflow 的执行记录、报告及保存在 runs 中的 runtime 产物 | 否 |
+| `candidate/repos/<repo_id>/` | Discovery snapshot 的独立副本 | 是 |
+| `candidate/repos/<repo_id>/reproduction/` | Candidate 复现结果与说明的统一入口 | 是 |
+| `candidate/TASK.md` | 公开任务正文及 stage 拼接的运行、提交约定 | 是 |
+| `verifier/reference/repos/<repo_id>/` | Stage 5 成功状态的参考代码、数据和必要产物 | 否 |
+| `verifier/reference/runs/` | 对应 workflow 的成功报告、执行记录及必要 runtime 产物 | 否 |
+| `verifier/reproducibility_report_context.json` | 最小复现上下文与私有引用入口 | 否 |
+| `verifier/judge_rubric.json` | 固定的逐项验收与汇总约定 | 否 |
 | `task_spec.json` | 任务身份、公开要求、workflow 与环境引用 | 否；由 stage 提取公开部分 |
-| `construction_manifest.json` | 起点、路径映射、reference 引用、发布结果与未完成项 | 否 |
-| `records/` | Agent 输出和构造／发布操作回执 | 否 |
+| `construction_manifest.json` | Candidate／reference 映射、结果入口、发布结果及构造缺口 | 否 |
+| `records/` | 构造 agent 输出和文件、发布操作回执 | 否 |
 
-私有材料统一归入 `verifier/`，替代早期草案中的 `artifact_judge/` 和任务根目录下的 `hidden_test/`。Stage 6 只准备 hidden cases 与 reference 材料；可执行 verifier、数值比较规则和评分逻辑由 Stage 7 生成。
+保留 `verifier/` 作为私有评测材料目录，内部职责转为 rubric、reference 和 judge 上下文；本版不再要求生成 `hidden_tests/` 或专用可执行评分器。
 
-多 repo workflow 保留 `<repo_id>` 层级，不将多个 repo 混成一个源码目录。需要导出的每个 candidate repo 分别记录 private repository URL 和 commit。
+多 repo workflow 保留 `<repo_id>` 层级，各 repo 分别设置和记录 `reproduction/` 入口，不将多个 repo 混成一个源码目录。Candidate sandbox 只获得 `candidate/` 或其独立 rollout 副本，不挂载整个 taskspace、`verifier/` 或 Stage 5 原工作区。
 
-Candidate sandbox 只获得 `candidate/` 或其独立 rollout 副本，不挂载 `<task_id>/`、`verifier/` 或 Stage 5 原工作区。两个构造 agent 属于可信构造端，在单独 sandbox 中按职责读取必要材料；task prompt agent 使用最小计划投影和公开资源摘要，hidden-case agent 按需读取 snapshot 与参考覆盖摘要。它们与被评测 candidate 的材料权限不同。
+构造 agent 与 judge 属于可信评测端，按职责读取私有材料；candidate 不具备相同权限。执行 candidate 代码进行取证时，应在提交的独立运行副本中进行，私有参考答案不进入该代码可访问的运行范围。
 
-## 4. 最小执行流程
+## 4. 最小构造流程
 
-### 4.1 准备上游引用与独立副本
+### 4.1 准备上游引用、candidate 副本与结果入口
 
-Stage 读取 Discovery snapshot、Stage 4 workflow 和 Stage 5 成功记录的引用，创建新的 taskspace，并从 Discovery snapshot 复制 candidate repo。
+Stage 读取 Discovery snapshot、Stage 4 选定 workflow 和 Stage 5 明确采用的成功记录，创建 taskspace，并从原始 snapshot 复制 candidate repo。原始 snapshot 与 Stage 5 工作区均保持只读。
 
-原始 snapshot 与 Stage 5 工作区均不做就地修改。隐藏数据只从新建的 candidate 副本移出。原始源码保持原状；任务说明写在 `candidate/TASK.md`，不覆盖原 repo 的 README 或配置。
+Stage 在每个 candidate repo 中准备 `reproduction/`，记录 `repo_id`、taskspace 中的位置及 candidate sandbox 内的对应位置。若原 repo 已有同名目录，保留其中原文件，不清空或覆盖原内容。仅创建目录本身不代表已有复现结果。
 
-### 4.2 Hidden-case agent 识别可划分的完整 case
+任务说明放在 `candidate/TASK.md`，不覆盖来源 repo 的 README、源码或配置。Rollout 使用该初始 candidate 的独立副本，candidate 新生成的结果属于本次提交，不写回后续 rollouts 的起点。
 
-Hidden-case agent 读取原始 snapshot 的数据／数值测试组织、相关 workflow 定义，以及 Stage 5 已有参考结果的覆盖摘要，返回：
+### 4.2 收集 Stage 5 成功参考材料
 
-- 可用于划分的已有 dataset、benchmark instance、数值测试 case 及其来源；
-- 每个 case 的完整文件成员和依赖分组；
-- 必须保留的公共 loader、格式定义、共享配置与开发样例；
-- 已有参考结果覆盖的 case、参考入口和具体缺口。
+Stage 调用 taskspace 工具，从两类位置收集选定 workflow 的私有参考材料：
 
-Agent 负责理解哪些材料构成一个独立 case，以及哪些划分仍属于已声明的 workflow 范围；不直接随机删除文件，不执行 Git，也不创建远端仓库。输入以摘要和文件引用为主，按需读取，不内联完整 Stage 5 历史、全部产物和执行日志。
-
-### 4.3 工具固定 seed 抽样并执行划分
-
-Stage 调用 taskspace 工具，在 agent 标明的可留出 case 池内按记录的 seed 和划分参数抽样。公开部分保留必要的开发／调试 case；随机单位为完整 case 或不可拆分的依赖组，不是任意文件。
-
-工具将选中成员从 candidate 副本移到 `verifier/hidden_tests/<repo_id>/`，记录 case、源路径、目标路径、seed、抽样参数和实际选择结果。先保全 hidden 文件，再移除 candidate 中的副本。
-
-失败时保留可恢复材料与操作回执。重试使用已保存的划分，不重新抽样，不删除 Discovery 原 snapshot。划分参数可配置，不预设所有 repo 共用一个留出比例。
-
-### 4.4 Task prompt agent 生成 milestone sequence 的 abstraction
-
-Task prompt agent 的主要输入来自 Stage 4 选定 workflow 的 milestone sequences。现有 sequence 包含多个 plan 级 ID 引用，因此不能只传 `analysis.plan.sequences` 的裸 JSON；stage 提取并解析相关定义，形成最小输入：
-
-- 选定 sequences 的 objective、milestones、真实依赖关系及适用的 sequence group 语义；
-- 所引用的 targets、输入／输出 artifact 定义、必要 protocols 和验收要求；
-- 实际划分后 candidate 可见 repo、论文、公开数据与运行约束的摘要。
-
-不传整个 Stage 4 report，不内联 Stage 5 逐轮历史或详细解题轨迹。若 Stage 5 已形成影响任务接口或验收的生效修订，由 stage 提供相关规格摘要及引用，不让 agent 凭空推断，也不把私有结果当作公开要求。
-
-Agent 输出公开任务说明和抽象后的高层 milestone 目标，保留科学目标、必要依赖、交付物与成功条件，隐去参考实施步骤、完整命令、修复答案和私有中间结果。必要的数学条件、方法限制、输出格式和公开验收规则仍须写明。可附供 stage／Stage 7 使用的原 sequence／milestone 到抽象目标的私有映射；该映射不进入公开 prompt。
-
-### 4.5 工具保存 Stage 5 成功参考材料
-
-Stage 调用 taskspace 工具，从两类位置收集对应 workflow 的私有参考材料：
-
-| 来源 | 复制内容 | Taskspace 目标 |
+| 来源 | 收集内容 | Taskspace 目标 |
 |---|---|---|
-| `ALE-factory/ALE-factory-workspaces/workspaces/...` | 成功复现对应的 repo 状态、复现脚本、必要数据及 repo 内运行产物 | `verifier/reference/repos/<repo_id>/` |
-| `ALE-factory/ALE-factory/runs/...` | 对应 workflow 的执行记录、报告、结果文件、artifact 及必要的 runtime 引用材料 | `verifier/reference/runs/` |
+| Stage 5 workspace | 成功复现状态的 repo、脚本、必要数据及 repo 内产物 | `verifier/reference/repos/<repo_id>/` |
+| 项目 runs 与相关 runtime 目录 | 对应报告、执行记录、结果文件及必要引用材料 | `verifier/reference/runs/` |
 
-按 Stage 5 明确采用的成功记录选择参考状态，不能默认当前工作目录、当前 HEAD 或最后一次 attempt 就是成功版本。若需恢复，使用已有状态恢复能力在独立目录准备，不回滚原工作区。
+按成功记录选择参考状态，不能默认当前 HEAD、当前目录或最后一个 attempt 就是成功版本。需要恢复时，在独立目录使用已有恢复能力，不回滚原工作区。
 
-复制范围不能仅由 Git 跟踪文件或 Git 采集排除规则决定：被 gitignore 的数据、实验结果和 runtime 产物也可能是必要参考材料。保存实际文件并记录原路径、taskspace 路径、所属 repo／case、成功状态及运行来源；保留原始记录中的引用，通过路径映射关联搬迁后的文件，不伪装成重新执行。
+收集范围不只取 Git 跟踪文件：被 gitignore 的实验数据、结果或 runtime 产物也可能是必要证据。保存实际材料并记录原路径、taskspace 路径和来源；保留原始引用，通过映射关联搬迁位置，不伪装成重新运行。
 
-仅收集本 workflow 所需材料，不复制全部项目 runs。若相关记录还引用其他 attempt 或运行目录中的必要产物，则一并收集这些明确引用的材料。缺失项保留具体位置与来源，不将仅有 JSON pointer 的记录视为已复制的实际产物。
+只收集本 workflow 及其明确引用的必要材料，不复制全部项目 runs。保存完整轨迹或大型产物作为磁盘材料，不等于将它们全部内联进 agent 上下文。缺失材料记录具体位置和来源，单独的 JSON pointer 不代表实际文件已经收集。
 
-### 4.6 落盘任务说明与 manifest
+### 4.3 Stage 装配 ReproducibilityReportContext
 
-Stage 将 task prompt agent 的公开说明写入 `candidate/TASK.md`，保存任务规格、数据划分、私有目标映射、reference 路径映射和构造结果。这里仅固定任务及材料，不生成评分器。
+共享 context 主要从已有结构化记录与文件操作回执装配，不增加一个必须先通读全部 trajectory／diff 的摘要 agent。最小内容包括：
 
-两个 agent 各自负责自己的语义输出，文件工具负责具体操作。若操作回执暴露明确问题，将相关回执和文件引用交给对应 agent 定向修订；不额外引入复杂 router 或重复全量分析。发布重试不触发无关的数据重选或 prompt 重写。
+- 选定 sequences、相关 milestones、真实依赖及适用的 group 语义。
+- 所引用的科学目标、输入／输出定义、必要 protocols 和验收要求。
+- Stage 5 已采用、会影响公开任务的生效规格修订。
+- 成功参考状态、报告、产物及运行记录的引用。
+- Candidate 可见材料的入口、环境约束和具体已知缺口。
 
-### 4.7 发布 candidate repo
+既有记录不足以确定某项科学条件时，仅针对该缺口读取相应材料。大目录和历史日志通过索引文件或引用按需访问，不把全部文件清单、完整 Stage 4 report、Stage 5 attempts、trajectory 或 workspace diff 塞进 context。
 
-本地 candidate 材料准备完成后，才创建／使用该任务专属的 GitHub private repository，并上传移除 hidden 数据后的最终文件快照。
+共享 context 供 task prompt agent、rubric agent 和后续 judge 使用；它包含私有引用，不能整体暴露给 candidate。文件入口说明不扩展成公开的 repo 用途导览。
 
-原始 snapshot 来源历史、hidden 数据、reference 代码、参考答案和构造记录不进入发布历史。发布成功后保存 repository URL 与 commit；下游使用这个固定起点获取 candidate 代码。
+### 4.4 Task prompt agent 抽象 milestone sequences
 
-## 5. Hidden 数据划分
+Task prompt agent 接收 context 中与任务定义相关的最小投影及必要文件引用。公开正文采用以下结构：
 
-Hidden tests 直接来自原 repo 的已有数据，不新增数值生成器。划分单位优先是独立数据集、实例或完整实验输入组，而不是任意随机文件。
+- `title`、`objective`。
+- `milestone_sequences`：各序列的 `sequence_id`、`objective`、`milestones`。
+- 每个 milestone 的 `milestone_id`、`objective`、`completion_criteria`、`depends_on`。
+- `execution_constraints`；按需提供补充科学定义的公开文档。
 
-一个实例若同时依赖矩阵、标签、索引和实例专属配置，应整体选择并记录这些成员。数值测试中的 case 专属 fixture、输入与参考断言可作为同一组保存在私有侧；全任务共用的加载器、测试工具、格式定义和必要公共元数据仍留给 candidate。不为隐藏某个 case 删除公共实现组件，也不把共享测试文件中不可分离的部分按任意行切开。不可拆分的数据文件可以整体留出，不为凑比例随意改写其内容。
+目标可以合并或拆分上游 milestones，保留达到科学终点所需的工作与真实依赖。安装命令、临时修复、参考脚本位置和完整执行路线不机械地转成必做步骤；candidate 可在预算内自行规划、探索、调试、重复运行和恢复。
 
-Agent 输出可留出 case 池及分组，工具完成固定 seed 的选择。构造记录同时保存 case 池、抽样参数、seed 和最终 public／hidden case ID；续接使用已保存结果，不依赖重新调用 agent 或再次抽样来重建本任务。
+完成条件明确应完成什么以及需要保留哪些实际结果或说明。取消为 hard-verifier 重跑额外规定的脚本入口、函数签名、文件名、目录布局和统一 JSON 格式；任务本身必需的数学条件、方法、数值容差或输入输出格式仍须公开。
 
-不预设所有 repo 统一的留出比例。公开部分应足以理解输入格式、开发和调试，hidden 部分覆盖同一已声明任务范围。固定实验任务不能通过留出数据暗中增加未说明的新算法、输入域或科学要求。
+Agent 输出的来源映射与具体问题仅供构造端使用。涉及私有答案的参考材料不能直接作为公开正文。
 
-每个 hidden case 至少记录：
+### 4.5 Stage 拼接运行与 reproduction/ 提交约定
 
-| 字段 | 含义 |
-|---|---|
-| `case_id` | 本任务内的实例标识 |
-| `repo_id` | 来源 repo |
-| `source_ref` | 原数据集／实例或相应配置的引用 |
-| `members` | 每个文件的 `original_path` 与 `verifier/hidden_tests/` 下的 `hidden_path` 对应关系 |
-| `reference_ref` | 已有参考结果或参考运行入口；不足时明确记录 |
+Stage 在渲染最终 `candidate/TASK.md` 时，拼接实际工作区入口、预算和运行约束，以及统一的结果提交约定。Task prompt agent 不自行编造 host 路径或 runtime 目录。
 
-若原 repo 的数据不足以形成有效划分，记录具体缺口并修订选择；不因此自动生成变体，也不把整个来源 repo 判为无效。
+候选任务中的这段约定至少表达：
 
-这些数据在上游可能公开，hidden 指的是当前任务中 candidate 的可见范围。Stage 8–9 的挂载、访问凭据与网络策略需要保持该划分，不能让 candidate 从上游重新取回留出数据或直接访问 reference。Stage 6 提供对应来源和隔离要求，不把公开数据改称为从未公开的数据。
+> 请在各 repo 的 `reproduction/` 中保存与本次任务相关的最终复现结果、图表、必要运行记录和简要说明。文件名和组织方式可按任务需要选择。源码修改可以保留在 repo 的正常位置。若已有工具的产物必须保存在其他位置，请在 `reproduction/` 中说明其 repo 内相对位置及生成方式，使评测者能够定位和核查。完成结论应有实际产物或执行证据支持。
+
+Stage 将模板中的 repo 入口和结果目录替换为 candidate sandbox 内的实际位置或相对路径，不写入 host 私有 taskspace 路径。多 repo 任务逐一说明各自入口。
+
+统一目录用于定位与收集，不要求 candidate 创建固定文件名的报告、复制所有中间缓存或搬动大型数据。Judge 从该入口开始检查，必要时继续查看源码、其他产物和本次执行记录。
+
+目录路径同时写入 manifest，并在后续 `EvalAgentJudgeInput` 中传入本次 candidate 副本的对应位置。Git 不保存空目录，发布或 clone 后由装配工具重新确保入口存在；不依赖初始 commit 自动携带空目录。
+
+### 4.6 Rubric agent 构造并固定验收约定
+
+Rubric agent 读取公开任务草案、context 和按需取得的参考材料，输出逐项验收 rubric。至少包含 criterion 标识、对应公开 milestone、判断命题、完成条件、证据要求、参考引用和适用条件；顶层定义整体通过或评分汇总规则。
+
+Rubric 与 task prompt 在 Stage 6 内定向协调。发现缺失的公开科学条件时，交给 task prompt agent 修订后再固定两者；不在私有 rubric 中新增未向 candidate 声明的科学要求、提交接口或文件格式。
+
+Rubric 围绕结果和真实执行证据验收。Stage 5 参考实现是一种成功证据，不要求 candidate 复刻其算法选择、代码布局、文件命名或操作顺序，除非该条件本来就是公开任务要求。
+
+Rubric 在 candidate rollout 前固定并与任务版本绑定。对同一任务的多个 candidate 使用同一版规则，不针对某份 candidate 的结果临时生成通过标准。
+
+### 4.7 落盘与发布 candidate repo
+
+Stage 保存公开任务、固定 rubric、context、来源映射、reference 路径映射及构造回执，再发布 candidate 的初始文件快照。
+
+构造端采用 task prompt agent 与 rubric agent 两个语义入口；文件准备、context 装配、路径拼接和发布由 stage／确定性工具负责。操作失败时保存材料与回执，只对具体问题定向修订，不增加复杂 router 或重复全量分析。
+
+发布重试复用已有 candidate、prompt、rubric 和参考记录，不重新构造无关材料。后续 Stage 7 装配固定的任务修订，Stage 8 执行 candidate 和 judge。
+
+## 5. Agent judge 的实际评测流程
+
+以下是 Stage 6 需要定义、由后续 rollout 执行的衔接：
+
+1. Candidate 从声明的初始副本开始，接收最终 `TASK.md`，并在对应 `reproduction/` 中留下复现结果入口。
+2. Candidate 结束或运行预算耗尽后，保存本次最终工作区及可用产物、运行状态和日志引用；保留真实完成程度。
+3. Stage 装配 `EvalAgentJudgeInput`：任务、固定 rubric、context、candidate 最终状态引用及各 repo 的实际结果入口。
+4. Judge 逐 criterion 读取必要材料并取证，按需运行提交实现、现成测试或数值计算；不要求一次性读入整个 Stage 5 或 candidate 历史。
+5. Judge 返回每项 `pass / fail / inconclusive`、理由、证据位置及无法确定的事项；运行故障单独记录。
+6. Stage 按固定 rubric 汇总整体结论，保存任务／rubric 修订、judge 配置、执行记录和结果引用。
+
+Candidate 的自述不能单独证明完成。证据不足允许返回 `inconclusive`，不把无法判定自动写成通过。Candidate 未完成要求与 judge 自身运行故障分别记录。
+
+Judge 可以在独立运行副本中检查和重跑，但不修复 candidate 的实现后再评分。参考代码和参考产物按需用于比较或理解，实际结论仍需绑定到当前 candidate 提交的证据。
+
+评测结果属于基于证据的 agent-judge 验收，不表述为确定性 hidden-test 正确率。后续质检可用已经人工审查的成功提交和明确失败提交检查误接受、误拒绝及结论稳定性。
 
 ## 6. Reference 与运行环境
 
-Stage 5 已成功执行的结果可直接作为相应实例的参考证据。若某个 hidden case 尚未运行，不凭空填入期望答案；记录 reference repo、输入映射和生成结果的入口，由 Stage 7 构建 verifier 时按需执行参考实现。
+Stage 5 已成功执行的结果可作为对应科学目标的参考证据。参考材料不足以支撑某项判断时，记录具体缺口；不得填造参考数值，也不默认重跑整个 workflow。
 
-第一版 Stage 6 不因留出数据再强制跑一遍完整 Stage 5，也不重新核验全部环境。将第 4.5 节对应的 repo、runs 与实际 runtime 产物复制到 taskspace，保留足够代码、输入关系和执行信息，使下游可以使用已有成功实现；manifest 不只保留指向原工作区的外部路径。
+收集成功 repo、runs 与必要 runtime 产物，保留代码、数据关系及执行信息。Manifest 不只留下无法在下游访问的外部 host 路径；context 保持紧凑，通过 taskspace 路径映射定位实际参考文件。
 
-源码／数据复制与运行环境复用分开处理。当前 `src/sandbox/workspace.py` 的 snapshot／materialize 接口不保证搬家后的 `.venv` 或 build 缓存可以运行。这些环境／缓存可以在私有侧作为复用材料保留，同时记录原环境位置和启动方式；Stage 6 不因此承诺搬迁后直接可执行，也不新增一轮环境复验。环境装配由后续实现接线；不把 Stage 5 的 `.venv`、build 缓存、运行日志或凭据混入 candidate Git 导出。
+源码／数据收集与环境复用分开处理。当前 snapshot／materialize 能力不自动保证搬迁后的 `.venv` 或 build 缓存可执行；私有侧可以保留复用材料及原环境信息，实际装配由运行层处理。本方案不新增一轮全量环境复验，也不把 Stage 5 的环境目录、build 缓存、运行日志或凭据混入 candidate Git 导出。
 
-环境资源不能让 candidate 间接读取或导入 `verifier/reference/` 中的私有实现。Candidate 源码仍严格来自 Discovery snapshot；Stage 5 环境准备信息与成功代码保持不同的用途。
+Candidate 环境不能间接读取或导入 `verifier/reference/` 中的私有实现。Judge 需要执行不可信提交时，将可执行副本与私有参考读取上下文分开，原提交和参考材料保留用于审计。
 
-## 7. 公开任务说明
+## 7. 公开任务说明与 judge rubric 的衔接
 
-`candidate/TASK.md` 应让 candidate 明确知道需要复现哪个 workflow，并至少包含：
+最终 `candidate/TASK.md` 至少说明：
 
-1. 科学目标与任务范围。
-2. 可见 repo、论文和公开数据的位置。
-3. 输入格式与要求支持的同类实例范围，包括存在留出评测数据这一事实。
-4. 要求实现或提供的运行入口，以及输出文件、指标和格式。
-5. 环境、工具、网络与资源约束。
+1. 完整 workflow 的科学目标和任务范围。
+2. 抽象后的 milestone sequences、可观察完成条件和必要依赖。
+3. 必要的科学定义、方法、输入范围或原任务确有的格式要求。
+4. Stage 提供的可见工作区入口、运行环境和约束。
+5. 各 repo 的 `reproduction/` 结果入口与提交约定。
 
-Task prompt agent 将 milestone sequence 转为高层目标与交付要求，保持完整 workflow 的必要分支和 producer–consumer 依赖；不把相互独立的分支强行串行，也不要求 candidate 复刻参考实现的具体执行顺序。参考准备专用步骤不机械地全部转成 candidate 必做项，任务仍保留达到科学终点所需的工作。
+公开正文不整理逐文件用途、参考实现路线或代码修复导览。科学定义和缺失的必要条件可以按需补充；参考答案、私有路径和内部评分实现不进入公开材料。
 
 | Stage 4 的具体计划 | 公开任务中的 abstraction |
 |---|---|
-| 调用指定脚本生成矩阵，再执行参考命令 | 准备符合规定数学条件的实验实例，提供可重复运行的入口 |
-| 使用某个参考脚本检查 residual | 独立核验计算结果，并输出规定的数值指标 |
-| 将指定中间文件拼成结果表 | 汇总各实验结果，提交包含规定指标和格式的结果表 |
+| 调用某脚本生成矩阵，再执行参考命令 | 准备符合规定数学条件的实验实例并实际完成求解，保留可核查的结果 |
+| 使用某个参考脚本检查 residual | 独立核验计算结果，保留所需指标及其依据 |
+| 将指定中间文件拼成固定结果表 | 汇总实验结果和必要结论，采用能够检查所需内容的组织方式 |
 
-抽象不删除必要的数学条件、科学方法约束或交付格式，也不向 candidate 暴露参考修复答案。公开说明不照抄 Stage 5 详细解题轨迹、完整命令序列或参考答案，不包含 hidden 文件清单、私有路径或其期望结果。
-
-Stage 7 沿用该输入／输出约定构建 verifier。若评测需要不同接口，应先形成明确的任务修订，再同步公开说明，不能只在隐藏评分代码里增加要求。
+Judge 以公开完成条件为验收边界，私有 rubric 说明如何取得证据及汇总判断。若 rubric 暴露出任务条件不完整，先在 Stage 6 修订公开任务和对应规则，再开始该修订的 rollout。
 
 ## 8. Snapshot 发布到 GitHub private
 
-上传是 Stage 拥有的 integrations 操作，两个构造 agent 均不持有创建仓库和 push 的凭据。GitHub 接口负责创建／读取 private repository，Git 接口负责干净文件树的初始化、commit 与 push；stage 负责编排和保存回执。
+上传属于 stage 拥有的 integrations 操作，构造 agent 不持有创建仓库或 push 的凭据。GitHub 接口负责独立 private repository 的创建／读取，Git 接口负责干净文件树的初始化、commit 与 push；stage 保存回执。
 
-实施时采用以下流程：
+实施流程：
 
-1. 从已经完成划分的 candidate repo 文件树准备独立导出目录。
-2. 不携带原 `.git`，在导出目录建立新的 Git 历史和初始 commit。
-3. 创建独立的 private repository；不使用现有 `ensure_fork()` 代替任务快照发布。
-4. 将初始 commit 推送到目标仓库，保存 URL、commit 和发布回执。
+1. 从已准备好的 candidate repo 文件树建立独立导出目录。
+2. 不携带原 `.git`，建立新的 Git 历史和初始 commit。
+3. 创建独立 private repository，不使用 `ensure_fork()` 代替任务快照发布。
+4. 上传初始 commit，保存 repository URL、commit 和发布回执。
+5. 下游从固定快照装配 candidate，并确保各 repo 的 `reproduction/` 入口存在。
 
-不能先 push 完整 repo 再提交删除 hidden 数据的 commit；这种方式仍会把留出数据保存在 candidate 可取得的历史中。
+原始历史、Stage 5 私有实现、reference、context、rubric、judge 记录和后续 candidate 运行结果不进入该初始发布快照。每个 repo 分别记录 URL 和 commit；`candidate/TASK.md` 作为独立公开任务资源随 package 装配。
 
-每个导出的 repo 只包含 candidate 可见的源码与公开数据。`candidate/TASK.md` 作为独立任务资源保留，由下游与 repo 一起装配；本地 host 私有路径不写入公开 repo。
+Stage 5 的 Git 采集排除规则不自动决定 Stage 6 的公开材料。发布失败或遇到存储限制时，保留已有材料和具体错误，不静默丢弃任务必需文件，也不在本版引入新的大文件存储平台。
 
-Stage 5 的 Git 采集排除规则不自动决定 Stage 6 的公开资源清单。发布失败或遇到存储限制时，保留已经完成的本地 taskspace 和具体错误；不能静默丢掉任务必需数据并宣称发布完成，也不在本方案中引入新的大文件存储平台。
-
-重试只继续未完成的发布步骤，不重新选数据或重写 prompt。目标仓库与任务的对应关系由发布记录维护，不覆盖无关仓库，不强制推送改写他人的历史。Source commit 与 candidate publish commit 用于定位，不要求两者相等。
+重试仅继续未完成操作，不覆盖无关仓库，不强制改写其他历史。Source commit 与 candidate publish commit 用于定位，不要求两者相等。
 
 ## 9. 最小 contract 与记录
 
-下列名称为实施草案，最终字段在编码时对齐现有 contract 风格；本文不直接创建 schema 或变更既有版本。
+以下名称及字段为设计约定，本文不直接创建或修改 schema。除已有 `eval/task_prompt.py` 外，先补齐共享 context、rubric、judge 输入和 judge 结果四类 contract；输入和结果可以放在同一文件。
 
-| 记录 | 最小内容 |
+| 文件／记录 | 最小内容 |
 |---|---|
-| Hidden-case agent 输出 | 可留出 case 池、完整成员与依赖分组、公开保留材料、已有参考结果覆盖和具体缺口 |
-| 划分操作记录 | Seed、抽样参数、实际 public／hidden case ID、逐文件源／目标映射及操作状态 |
-| Task prompt agent 输入投影 | 选定 sequences、相关引用的定义、实际公开资源和执行约束摘要 |
-| Task prompt agent 输出 | 公开任务说明、抽象 milestone 目标、可选的私有来源映射及具体问题 |
-| Reference 收集回执 | 所采用的成功状态／运行记录、repo 与 runs 产物的原路径／taskspace 路径、复制状态和缺口 |
-| `TaskSpec` | `task_id`、`workflow_id`、任务版本、公开目标、输入／输出要求、约束和上游引用 |
-| `TaskWorkspaceManifest` | Candidate 路径、Discovery snapshot 引用、数据划分记录、verifier/reference 位置与路径映射、环境引用、GitHub 发布回执和未完成项 |
-| Stage 构造结果 | TaskSpec／manifest／prompt 引用，以及各构造操作的完成或失败记录 |
+| `task_construction/reproducibility_report_context.py` | 选定科学定义、Stage 5 生效规格、成功参考引用、证据索引入口和已知缺口；共享给 task prompt、rubric 和 judge |
+| `task_construction/eval/task_prompt.py` | 公开 milestone sequences、完成条件、必要依赖与约束；按需补充文档，私有保存来源映射和 issues |
+| `task_construction/eval/judge_rubric.py` | 逐项 criteria、公开 milestone 绑定、取证要求、参考引用、适用条件及固定汇总规则 |
+| `task_construction/eval/agent_judge.py`：输入 | 任务／rubric／context 引用、本次 candidate 最终状态、各 repo 的 `reproduction/` 实际位置和运行记录引用 |
+| 同上：结果 | 每项结论、理由、实际证据与无法确定的事项，以及 judge 执行故障 |
+| Reference 收集回执 | 成功状态来源、实际材料与原路径／taskspace 路径映射、操作结果及缺口 |
+| `TaskSpec`／`TaskWorkspaceManifest` | 任务身份和修订、candidate 起点、公开任务、结果入口、私有评测材料、环境与发布引用 |
+| Stage 构造记录 | Context／prompt／rubric 引用及文件、发布操作的完成或失败回执 |
 
-Milestone／sequence 图通过 Stage 4 的现有引用关联；task prompt agent 的实际输入提供所需定义的最小投影，不在每份输出中重复嵌套完整图。Stage 5 历史结果与日志在上下文中保持引用形式；被选中的实际参考文件仍按第 4.5 节复制，不能用上下文引用代替材料收集。
+任务、workflow 和运行身份、目录位置、预算由 stage 负责。科学摘要与磁盘材料的角色分开：context 不复制完整历史，参考材料收集也不能仅用一份摘要代替实际文件。
 
-校验集中在必要结构、路径范围、所需文件存在且非空，以及复制／移动／发布操作是否完成。明确 hidden 文件未进入 candidate 导出材料。不要增加重复历史对象的逐字段相等要求，也不要在 Stage 6 重新引入全量 hash 对比、环境复验或科学身份的反复核验。
-
-引用到多个历史记录时，可以保留相关记录并明确本次采用的来源；不要求历史对象唯一或内容完全相同。Git commit 用于固定发布版本，不是要求来源 repo、工作区和新 private repo 身份一致。
+校验限于必要结构、路径范围、实际所需文件存在且非空及操作回执。允许保留多份相关历史引用和具体缺口，不增加引用唯一性、历史对象逐字段相等、全量 hash 比较、环境复验或反复科学身份检查。目录用于定位，实际科学验收交给 judge 围绕固定 criteria 取证。
 
 ## 10. 实施模块与顺序
 
-当前已有能力包括：
-
-- `src/sandbox/workspace.py`：选择文件制作 snapshot、在新目录 materialize／restore；不负责 GitHub 上传或环境迁移。
-- `src/integrations/github.py`：仓库元数据、commit 解析、snapshot 下载与 fork 操作；尚无独立 private repo 快照发布接口。
-- `src/integrations/git.py`：`run_git()` 与 pinned clone；尚无本方案的快照发布封装。
-- `src/stages/env_building_and_baseline_reproduction/create_workspace.py`：现有 Stage 5 workspace 根目录约定。
-
-建议新增统一的 `task_construction` 实现，旧 `task_mining`／`reference_reproduction` 骨架按职责迁移，而不保留两个独立生产阶段：
+使用统一的 `task_construction` 实现，旧 `task_mining`、`reference_reproduction` 和 `verifier_building` 骨架按职责迁移。旧 hidden-case、数据划分或 hard-verifier 占位文件可以保留，但不成为本版执行依赖。
 
 | 模块 | 计划职责 |
 |---|---|
-| `src/contracts/models/task_construction/` | 两个 agent 的输入／输出、任务规格、workspace manifest 与操作回执 |
-| `src/agents/task_construction.py` 及对应 prompts | 两个独立入口：hidden-case agent 识别 case；task prompt agent 生成 sequence abstraction 与公开任务说明 |
-| `src/stages/task_construction/` | 上游收集、最小计划投影、两个 agent 与确定性工具的编排、落盘和续接 |
-| `src/integrations/taskspaces.py`（拟新增） | Taskspace 文件工具：复制 Discovery snapshot、固定 seed 抽样与移动、收集 Stage 5 成功 repo／runs／runtime 产物并返回路径映射 |
-| `src/integrations/github.py` | 新增独立 private repository 的创建／读取能力 |
-| `src/integrations/git.py` | 新增干净文件快照的 Git 初始化、commit 与 push 封装 |
+| `src/contracts/models/task_construction/` | Context、Eval prompt、rubric、judge 输入／结果和构造记录 |
+| `src/agents/task_construction.py` 及 prompts | Task prompt 与 rubric 构造入口；按需读取材料，协调具体规格缺口 |
+| Judge agent 及对应 prompt（位置待实现时确定） | 读取固定 rubric 和本次提交，使用工具取证，返回逐项结果 |
+| `src/stages/task_construction/` | 上游收集、context 装配、构造调用、TASK.md 拼接、落盘、续接与发布编排 |
+| `src/integrations/taskspaces.py`（拟新增） | 复制初始 snapshot、准备结果入口、收集成功参考材料并返回路径映射 |
+| `src/integrations/github.py`／`git.py` | 独立 private repo 的快照发布和回执 |
+| 后续 packaging／rollout 层 | 恢复初始副本、确保结果入口、保存最终提交、装配 judge 输入并汇总验收结果 |
 
 按以下顺序实施：
 
-1. 确定两个 agent 的最小输入／输出与操作回执，接入 Discovery snapshot、Stage 4 选定计划及 Stage 5 成功记录。
-2. 实现 taskspace 文件工具，准备 candidate 独立副本，保持上游只读。
-3. 接入 hidden-case agent，工具固定 seed 划分并保存实际结果。
-4. 构造包含必要引用定义与实际公开资源的最小输入，接入 task prompt agent，生成 abstraction 和 `TASK.md`。
-5. 接入 Stage 5 成功 repo、对应 runs 与 runtime 产物的收集，保存私有 reference 和 manifest。
-6. 补齐 private repo 发布和失败续接；上传重试复用既有划分与 prompt。
-7. 用一个已成功复现的 workflow 完成端到端构造，检查 candidate 材料、数据映射、私有隔离、参考材料收集和远端快照；随后交接 Stage 7。
+1. 确定共享 context 与 Eval prompt 的输入投影和字段。
+2. 实现 taskspace 准备、`reproduction/` 入口及 Stage 5 成功参考材料收集。
+3. 接入 task prompt agent，生成 milestone sequence abstraction；由 stage 拼接实际入口和运行、提交约定。
+4. 设计并接入 rubric agent，定向协调公开条件，固定任务／rubric 修订。
+5. 实现 judge 输入和结果 contract，接通工具取证与固定规则汇总。
+6. 补齐 private repo 发布和失败续接；重试复用已有材料。
+7. 用一个已成功复现的 workflow 检查构造到 package／rollout／judge 的最小衔接，结合已审查成功提交和明确失败提交观察判分行为，再交后续难度与质量评估。
+
+本轮先落实 Eval；SFT 的轨迹选择和整理另行讨论，RL 暂不实施。
 
 ## 11. Stage 6 完成条件
 
-完成时应能直接找到并使用以下材料：
+构造完成时，应能找到并用于后续装配：
 
-- 来自 Discovery snapshot、已移出 hidden 数据的 candidate repo。
-- 由选定 milestone sequences 抽象而来的 `TASK.md` 与任务规格，保留必要依赖、科学条件和交付要求。
-- 留出数据、完整 case 分组、seed／实际划分记录及其与原 repo 的路径映射。
-- `verifier/reference/` 中实际保存的 Stage 5 成功 repo、已有结果、对应 runs／runtime 产物和执行入口信息，附来源及路径映射。
-- Candidate private repo URL、固定 commit 与成功发布记录。
-- 串联以上资源的 manifest，以及尚需 Stage 7 处理的具体参考结果缺口。
+- 来自 Discovery snapshot 的 candidate 初始副本及各 repo 的 `reproduction/` 入口约定。
+- 由选定 milestone sequences 抽象得到的公开任务，以及 stage 拼接后的最终 `TASK.md`。
+- 与公开任务一致、在 rollout 前固定的 judge rubric 和汇总规则。
+- 共享 ReproducibilityReportContext、私有来源映射与按需读取的证据入口。
+- 实际收集的 Stage 5 成功 repo、必要产物与执行记录，以及原路径／taskspace 路径映射。
+- Candidate private repo 的固定 commit、发布回执及串联上述材料的 manifest。
+- 明确记录的构造缺口与可继续的失败操作。
 
-本地构造完成但上传失败时，保留本地产物，标记发布未完成并支持继续上传。尚未生成全部 hidden 参考结果不等于任务材料构造失败，但这些实例在具备足够参考依据前不能作为可靠评分依据。
+本地构造完成但发布失败时，保留产物，记录未完成操作并支持续接；不宣称远端发布成功。科学依据不足以明确任务或 rubric 时，保存具体缺口并定向修订，不通过虚构期望结果补齐。
 
-Stage 7 接收这些材料后，负责生成可执行 verifier、确定容差与评分规则、运行所需参考计算并验证评分行为。Stage 6 到此结束。
+Stage 7 装配这份固定修订，Stage 8 获取本次 candidate 最终提交并执行 agent judge，Stage 9 根据实际证据和结果评估难度与质量。Stage 6 不以生成专用 hard verifier、完成 hidden-case 划分或产出 RL 数据为完成条件。
