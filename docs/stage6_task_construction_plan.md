@@ -4,6 +4,8 @@
 
 **当前范围：Eval 优先推进；RL 暂缓；SFT 保留为后续考虑方向。** 本版取代强制构建 hidden-test hard verifier 的旧方案，不要求每个 workflow 划分 hidden cases、生成参考输入替换接口或编写专用评分程序。
 
+后续训练路线已记录于 [长程任务 Verifier Cold Start 与迭代 SFT / RL 方案](verifier_cold_start_and_iterative_rl_plan.md)：使用 Stage 5 成功复现进行能力初始化与核验 SFT，评估并冻结 verifier 后支持 solver RL，随难度提升补充监督并迭代。该路线补充长期训练设计，当前 Stage 6 仍以任务与评测材料构造为主，完成 SFT / RL 训练不作为本阶段完成条件。
+
 ## 1. 确定的任务形式与评测路线
 
 第一版任务要求 candidate **从 Repo Discovery 返回的原始 repo snapshot 出发，复现 Stage 4 选定、Stage 5 已成功执行的原 workflow**。一个选定完整 workflow 对应一个任务，保留必要的 milestone／sequence 科学目标和依赖，不把每个 milestone 或每份数据集拆成独立任务。
