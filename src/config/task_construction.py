@@ -17,20 +17,11 @@ def _local_path(value: str | Path, root: Path) -> Path:
     return (path if path.is_absolute() else root / path).resolve()
 
 
-def load_task_construction_config(
+def _read_config(
     config_path: str | Path,
     *,
     project_root: str | Path | None = None,
-) -> dict[str, Any]:
-    """Return arguments for run_eval_task_construction from one YAML file.
-
-    Relative config paths use the supplied project_root or the installed project
-    root. YAML may specify project_root relative to that root; an explicit
-    argument takes precedence. All host input/output paths then use this resolved
-    project root, including when the config file is stored elsewhere. Taskspace
-    destination paths and reference exclusions stay relative to their own repos.
-    Only the YAML file is read here; materials and agents belong to the stage.
-    """
+) -> tuple[dict[str, Any], Path]:
     base = Path(project_root).expanduser().resolve() if project_root is not None else _PROJECT_ROOT
     source = _local_path(config_path, base)
     if source.suffix.lower() not in {".yaml", ".yml"}:
@@ -39,10 +30,15 @@ def load_task_construction_config(
     if not isinstance(raw, Mapping):
         raise ValueError(f"Task-construction config must be a mapping: {source}")
     settings = dict(raw)
+    root = base if project_root is not None else _local_path(settings.get("project_root") or base, base)
+    return settings, root
+
+
+def _resolve_task_options(raw: Mapping[str, Any], root: Path) -> dict[str, Any]:
+    settings = dict(raw)
     required = {"report_path", "workflow_id", "task_id", "repositories"}
     if missing := required - settings.keys():
         raise ValueError(f"Missing task-construction config fields: {sorted(missing)}")
-    root = base if project_root is not None else _local_path(settings.get("project_root") or base, base)
     settings["project_root"] = root
     for name in (
         "report_path", "baseline_result_path", "taskspaces_root", "run_dir",
@@ -66,4 +62,57 @@ def load_task_construction_config(
     return settings
 
 
-__all__ = ["load_task_construction_config"]
+def load_task_construction_config(
+    config_path: str | Path,
+    *,
+    project_root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Load one task's YAML as resolved stage arguments.
+
+    Relative config paths use project_root or the installed project root. YAML
+    may declare project_root; the explicit argument takes precedence. All host
+    paths use that final root, while repo-internal destinations stay relative.
+    Only configuration is read here; materials and agents belong to the stage.
+    """
+    raw, root = _read_config(config_path, project_root=project_root)
+    return _resolve_task_options(raw, root)
+
+
+def load_task_construction_batch_config(
+    config_path: str | Path,
+    *,
+    project_root: str | Path | None = None,
+    output_root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Resolve YAML inputs + shared runtime for sequential task construction.
+
+    Each input overrides shared stage arguments; lists and mappings are replaced
+    as whole values. runtime.output_root holds batch indexes and default job
+    logs. Relative paths use the final project root, including explicit CLI
+    output_root overrides. A flat single-task YAML remains a one-item batch.
+    """
+    raw, root = _read_config(config_path, project_root=project_root)
+    if "inputs" not in raw:
+        inputs = [_resolve_task_options(raw, root)]
+        configured_output = "runs/task_construction"
+    else:
+        entries = raw["inputs"]
+        runtime = raw.get("runtime", {})
+        if not isinstance(entries, list) or not entries:
+            raise ValueError("inputs must be a nonempty list of task mappings.")
+        if not isinstance(runtime, Mapping):
+            raise ValueError("runtime must be a mapping.")
+        shared = dict(runtime)
+        configured_output = shared.pop("output_root", "runs/task_construction")
+        inputs = []
+        for entry in entries:
+            if not isinstance(entry, Mapping):
+                raise ValueError("Each inputs entry must be a task mapping.")
+            inputs.append(_resolve_task_options({**shared, **entry}, root))
+    return {
+        "project_root": root, "inputs": inputs,
+        "output_root": _local_path(output_root if output_root is not None else configured_output, root),
+    }
+
+
+__all__ = ["load_task_construction_config", "load_task_construction_batch_config"]

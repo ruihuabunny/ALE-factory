@@ -3,11 +3,11 @@
 The caller supplies the Stage 4 report and explicit per-repo original/successful
 source paths. This entry does not select historical success states, build
 rubrics, judge candidates or publish GitHub repositories.
+Construction checks live in contracts.validation.task_construction.eval.
 """
 
 from __future__ import annotations
 
-import argparse
 from collections.abc import Mapping, Sequence
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
@@ -22,8 +22,13 @@ from urllib.parse import quote
 from uuid import uuid4
 
 from ....agents.task_construction import write_eval_task_prompt
+from ....config.task_construction_options import TaskRepositoryInput
 from ....contracts.models.task_construction.eval.task_prompt import EvalTaskPromptResult
 from ....contracts.models.task_construction.run import export_schemas
+from ....contracts.validation.task_construction.eval.eval_construction import (
+    validate_candidate_repository_layout, validate_construction_inputs,
+    validate_construction_paths, validate_renderable_task_prompt, validate_taskspace_path,
+)
 from ....integrations.taskspaces import (
     collect_reference_repository, prepare_candidate_repository, resolve_taskspaces_root,
 )
@@ -37,17 +42,6 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 _PROMPT_PATH = _PROJECT_ROOT / "src/agents/prompts/task_construction/eval_task_prompt_writing.md"
 ReasoningEffort = Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
 WebSearch = Literal["disabled", "cached", "live"]
-
-
-@dataclass(frozen=True)
-class TaskRepositoryInput:
-    repo_id: str
-    snapshot_path: str | Path
-    reference_repository_path: str | Path
-    reference_source_ref: str | None = None
-    candidate_relative_path: str | Path | None = None
-    reference_relative_path: str | Path | None = None
-    reference_exclude_paths: Sequence[str | Path] = ()
 
 
 @dataclass(frozen=True)
@@ -81,22 +75,6 @@ def _write_json(path: Path, value: Any) -> None:
     _write_text(path, json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
 
 
-def _safe_child(root: Path, relative: str | Path) -> Path:
-    path = Path(relative)
-    if (path.is_absolute() or not path.parts or ".." in path.parts
-            or "\\" in str(relative)):
-        raise ValueError(f"Expected a nonempty relative taskspace path: {relative}")
-    destination = root / path
-    if not destination.resolve().is_relative_to(root.resolve()):
-        raise ValueError(f"Taskspace path escapes its root: {relative}")
-    current = root
-    for part in path.parts:
-        current = current / part
-        if current.is_symlink():
-            raise ValueError(f"Taskspace path traverses a symlink: {current}")
-    return destination
-
-
 @contextmanager
 def _task_lock(task: Path) -> Iterator[None]:
     descriptor = os.open(task / ".construction.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -110,9 +88,7 @@ def _task_lock(task: Path) -> Iterator[None]:
 
 def _render_task(result: EvalTaskPromptResult, repositories: list[dict[str, Any]],
                  candidate_instructions: Sequence[str]) -> str:
-    prompt = result.task_prompt
-    if prompt is None:
-        raise ValueError("A null task prompt cannot be rendered.")
+    prompt = validate_renderable_task_prompt(result)
     lines = [f"# {prompt.title}", "", prompt.objective, ""]
     for sequence in prompt.milestone_sequences:
         lines.extend([f"## {sequence.sequence_id}", "", sequence.objective, ""])
@@ -202,37 +178,28 @@ def run_eval_task_construction(
     candidate_instructions; timeout_s is the WRITING agent's budget, not the
     candidate's. This stage does not invent candidate budgets or environments.
     """
-    if not repositories:
-        raise ValueError("At least one repository source pair is required.")
-    if execution is not None and sandbox_template is not None:
-        raise ValueError("Supply execution or sandbox_template, not both.")
-    for label, value in (("workflow_id", workflow_id), ("task_id", task_id)):
-        if (not value or value in {".", ".."} or any(c in value for c in "/\\\0\n\r")):
-            raise ValueError(f"{label} must be one nonempty path component.")
+    validate_construction_inputs(
+        workflow_id=workflow_id, task_id=task_id, repositories=repositories,
+        execution=execution,
+        sandbox_template=sandbox_template,
+    )
     project = Path(project_root or _PROJECT_ROOT).expanduser().resolve()
     root = resolve_taskspaces_root(taskspaces_root, project_root=project)
-    task = _safe_child(root, Path(workflow_id) / task_id)
+    task = validate_taskspace_path(root, Path(workflow_id) / task_id)
     invocation_id = uuid4().hex
-    record_dir = _safe_child(task, Path("records/construction") / invocation_id)
+    record_dir = validate_taskspace_path(task, Path("records/construction") / invocation_id)
     logs = (
         Path(run_dir).expanduser().resolve() if run_dir is not None
         else project / "runs/task_construction" / workflow_id / task_id / invocation_id
     )
-    if logs.is_relative_to(task) or task.is_relative_to(logs):
-        raise ValueError("Agent logs/control records must be separate from the taskspace.")
-    for repository in repositories:
-        for location in (repository.snapshot_path, repository.reference_repository_path):
-            source = Path(location).expanduser().resolve(strict=True)
-            if any(output.is_relative_to(source) or source.is_relative_to(output)
-                   for output in (task, logs)):
-                raise ValueError("Taskspace and agent logs must not overlap an input source.")
+    validate_construction_paths(task, logs, repositories)
     task.mkdir(parents=True, exist_ok=True)
     record_dir.mkdir(parents=True)
     logs.mkdir(parents=True, exist_ok=True)
     manifest_path = task / "construction_manifest.json"
     record_path = record_dir / "run.json"
-    context_path = _safe_child(task, "verifier/reproducibility_report_context.json")
-    context_snapshot = _safe_child(task, Path("verifier/contexts") / invocation_id / "reproducibility_report_context.json")
+    context_path = validate_taskspace_path(task, "verifier/reproducibility_report_context.json")
+    context_snapshot = validate_taskspace_path(task, Path("verifier/contexts") / invocation_id / "reproducibility_report_context.json")
     result_path = record_dir / "task_prompt_agent_result.json"
     call_id = input_id if input_id is not None else f"task-prompt:{task_id}:{invocation_id}"
     state: dict[str, Any] = {
@@ -254,17 +221,9 @@ def run_eval_task_construction(
             _write_json(context_path, context.model_dump(mode="json"))
             _write_json(context_snapshot, context.model_dump(mode="json"))
             state.update(context_path=str(context_path), context_snapshot_path=str(context_snapshot), report_copy=str(report_copy))
-            candidate_root = _safe_child(task, "candidate")
-            verifier_root = _safe_child(task, "verifier")
-            repo_locations: list[Path] = []
-            managed = [candidate_root / name for name in ("TASK.md", "task_prompt.json", "documents")]
-            for source in repositories:
-                relative = source.candidate_relative_path
-                location = _safe_child(candidate_root, relative if relative is not None else Path("repos") / source.repo_id)
-                if any(location.is_relative_to(other) or other.is_relative_to(location)
-                       for other in (*managed, *repo_locations)):
-                    raise ValueError("Candidate repos must be separate from each other and stage-owned public files.")
-                repo_locations.append(location)
+            candidate_root = validate_taskspace_path(task, "candidate")
+            verifier_root = validate_taskspace_path(task, "verifier")
+            validate_candidate_repository_layout(candidate_root, repositories)
             for source in repositories:
                 candidate = prepare_candidate_repository(
                     source.snapshot_path, workflow_id=workflow_id, task_id=task_id,
@@ -290,12 +249,12 @@ def run_eval_task_construction(
                 })
                 _write_json(record_path, state)
             if baseline_result_path is not None:
-                baseline_copy = _safe_child(task, "verifier/reference/reports/baseline_result.json")
+                baseline_copy = validate_taskspace_path(task, "verifier/reference/reports/baseline_result.json")
                 baseline_copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(Path(baseline_result_path).expanduser(), baseline_copy)
                 state["baseline_result_copy"] = str(baseline_copy)
 
-            workspace = _safe_child(task, "agent_workspace")
+            workspace = validate_taskspace_path(task, "agent_workspace")
             workspace.mkdir(exist_ok=True)
             chosen_schema = Path(schema_path).expanduser() if schema_path is not None else None
             if chosen_schema is None:
@@ -343,29 +302,29 @@ def run_eval_task_construction(
                 )
             _write_json(result_path, result.model_dump(mode="json"))
             public_task = None
-            document_root = _safe_child(candidate_root, "documents")
+            document_root = validate_taskspace_path(candidate_root, "documents")
             documents = []
             if result.task_prompt is not None:
                 # Resolve every document destination before writing any public output.
                 documents = [
-                    (_safe_child(document_root, document.path), document.content)
+                    (validate_taskspace_path(document_root, document.path), document.content)
                     for document in result.supporting_documents
                 ]
                 for destination, content in documents:
                     _write_text(destination, content)
-                _write_json(_safe_child(candidate_root, "task_prompt.json"), result.task_prompt.model_dump(mode="json"))
-                public_task = _safe_child(candidate_root, "TASK.md")
+                _write_json(validate_taskspace_path(candidate_root, "task_prompt.json"), result.task_prompt.model_dump(mode="json"))
+                public_task = validate_taskspace_path(candidate_root, "TASK.md")
                 task_text = _render_task(result, state["repositories"], candidate_instructions)
                 _write_text(record_dir / "TASK.md", task_text)
                 _write_text(public_task, task_text)
             else:
                 # These files are stage-owned and prior responses remain in records/.
                 for name in ("TASK.md", "task_prompt.json"):
-                    _safe_child(candidate_root, name).unlink(missing_ok=True)
+                    validate_taskspace_path(candidate_root, name).unlink(missing_ok=True)
             new_document_paths = {path for path, _ in documents}
             for old_document in previous_manifest.get("supporting_document_paths", []):
                 relative = Path(old_document).relative_to(document_root)
-                old_path = _safe_child(document_root, relative)
+                old_path = validate_taskspace_path(document_root, relative)
                 if old_path not in new_document_paths:
                     old_path.unlink(missing_ok=True)
             state["supporting_document_paths"] = [str(path) for path, _ in documents]
@@ -389,23 +348,4 @@ def run_eval_task_construction(
             raise
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--request", type=Path, required=True, help="Construction request JSON; paths use the caller's cwd.")
-    args = parser.parse_args(argv)
-    try:
-        request = json.loads(args.request.expanduser().read_bytes())
-        request["repositories"] = [TaskRepositoryInput(**item) for item in request["repositories"]]
-        result = run_eval_task_construction(**request)
-    except Exception as exc:
-        parser.exit(1, f"{type(exc).__name__}: {exc}\n")
-    print(json.dumps({
-        "status": result.status, "taskspace_path": str(result.taskspace_path),
-        "task_prompt_path": None if result.task_prompt_path is None else str(result.task_prompt_path),
-        "manifest_path": str(result.manifest_path), "agent_result_path": str(result.agent_result_path),
-        "run_dir": str(result.run_dir),
-    }, ensure_ascii=False, indent=2))
-    return 0 if result.status == "constructed" else 2
-
-
-__all__ = ["TaskRepositoryInput", "EvalTaskConstructionRun", "run_eval_task_construction", "main"]
+__all__ = ["TaskRepositoryInput", "EvalTaskConstructionRun", "run_eval_task_construction"]
