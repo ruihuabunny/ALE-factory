@@ -209,7 +209,7 @@ def _run_agent(
     runtime_view = access
     if is_router or documents_index is not None:
         # Keep the complete runtime for execution/validation. Router uses inline
-        # results; tool-using agents look up file maps in the mounted index.
+        # summaries; tool-using agents look up file maps in the mounted index.
         runtime_view = {key: value for key, value in access.items() if key != "material_copies"}
         if "sandbox_execution" in runtime_view:
             omitted = {"documents", "documents_index" if is_router else "document_diagnostics"}
@@ -332,6 +332,40 @@ def _run_agent(
 def _baseline_sections(fixed: Any, context: Any, build: Any, history: Any) -> list[tuple[str, Any]]:
     return [("stage_input", fixed), ("ReproductionContext", context),
             ("initial_WorkflowEnvBuildResult" if "repositories" in build else "initial_EnvBuildResult", build), ("BaselineReproductionHistoryContext", history)]
+
+
+def _routing_sections(
+    fixed: Any, context: Any, build: Any, history: dict[str, Any], *,
+    read_document: DocumentReader | None = None,
+) -> list[tuple[str, Any]]:
+    """Use existing attempt summaries without changing saved/validated history."""
+    def attempt_view(record: dict[str, Any], result: Any) -> dict[str, Any]:
+        # Older stage records contain only a generic end-of-call message. Read
+        # their saved result on the host when it is not already inlined; only
+        # the existing summary is projected into the router's prompt.
+        if result is None and read_document is not None and record["result_ref"] is not None:
+            try:
+                result = json.loads(read_document(DocumentRef.model_validate(record["result_ref"])))
+            except (OSError, ValueError, KeyError, TypeError):
+                # Summary lookup adds no dispatch gate. Keep the saved runtime
+                # summary/status/diagnostics if the result cannot be read.
+                result = None
+        summary = result.get("summary") if isinstance(result, dict) else None
+        view = {key: record[key] for key in (
+            "attempt_id", "attempt_index", "summary", "execution_status", "contract_status",
+            "result_ref", "raw_output_ref", "validation_ref", "execution_log_ref", "diagnostics",
+        )}
+        if isinstance(summary, str) and summary.strip():
+            view["summary"] = summary
+        return view
+
+    history_view = {key: value for key, value in history.items()
+                    if key not in {"latest", "history", "latest_result", "history_results"}}
+    history_view["latest"] = (None if history["latest"] is None else
+                              attempt_view(history["latest"], history["latest_result"]))
+    history_view["history"] = [attempt_view(record, history["history_results"].get(record["attempt_id"]))
+                               for record in history["history"]]
+    return _baseline_sections(fixed, context, build, history_view)
 
 
 def _scope_repository(scope: Mapping[str, Any]) -> dict[str, Any]:
@@ -751,7 +785,8 @@ def route_baseline_reproduction(
         prompt_path=prompt_path if prompt_path is not None else _PROMPT_DIR / "router.md",
         schema_path=schema_path if schema_path is not None else _SCHEMA_DIR / "baseline_reproduction_routing_decision.schema.json",
         output_model=BaselineReproductionRoutingDecision,
-        sections=_baseline_sections(fixed, context, build, history) + [("routing_request", task)],
+        sections=_routing_sections(fixed, context, build, history, read_document=read_document)
+                 + [("routing_request", task)],
         expected_bindings=expected, runtime_context=runtime_context,
         workspace_binding=history["resume"]["workspace"], writable=False,
         repository_bindings=[{"repository": repo} for repo in context["repositories"]],

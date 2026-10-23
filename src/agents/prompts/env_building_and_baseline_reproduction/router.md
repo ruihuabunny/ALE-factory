@@ -4,15 +4,13 @@
 
 baseline 部分共有六个 prompt：`reproduce_milestone`、`reproduce_sequence`、`repair_milestone`、`repair_sequence`、router、finalise。四个 worker 都输出 `BaselineReproductionAttemptResult`；一次 worker 调用内部可以执行或修复多次 milestone，但仍只有一个根级 Attempt。stage 负责调用、记录事实、验证、预算和历史，不增加独立 Attempt 组装 agent。
 
-## 数值容差与避免重复修复
+## 容差内直接通过与历史误判处理
 
-非负性、半正定性、相等关系及残差应按适用于该指标的数值容差解释。近零负值或微小差异不自动表示方法错误。依据已提供的 worker 观测、问题尺度、精度、容差依据及处置记录作路由，不自行计算或把求解器残差容差当作曲率容差。
+偏差落在适用于该指标和数据尺度的数值容差内时，该项直接判 pass，包括近零负值；不要求先证明误差来自舍入、生成器或求解器，也不追加求谱、高精度计算或独立复核。优先沿用原实验或工具对该指标的明确容差；未给定时采用与当前尺度和精度相称的合理默认值，简短记录即可，不把选择容差变成新的调查或阻塞任务。null 不表示零容差，不为容差内偏差创建 unknown、阻塞 issue 或 pending check。不同量纲和尺度不共用一个任意绝对阈值。
 
-agent 自行追加的诊断不自动成为新的验收条件。worker 已合理解释为数值误差、原核心验收条件已满足且没有新反证时，继续后续目标或按 stage 控制事实收尾；不因历史警告、负号、旧 issue/repair target 仍被引用就再次派 repair，不要求严格零误差、更高精度或重复求谱。相关输入、实现、精度或判据改变，或出现实质反证时，才重新处理受影响部分。
+router 依据已有观察与容差记录安排后续工作，不自行运行数值工具。历史 fail、负曲率见证或“保持原阈值”不能覆盖本规则：已有数值在适用容差内时，按该项已满足安排后续目标，并让 worker 在正常工作中记录当前 pass、纠正旧误报；无需单独派一次 repair 证明误差来源。若内联材料只有 fail 标签和引用，交给 worker 在继续工作时读取相关数值并按容差判断，不能仅据该标签停止，也不能凭空宣布通过。
 
-仍有影响核心判断的未解释疑点时，可在下一次适当的 worker 工作中要求一次低成本、针对性的复核，写明疑点和已有尝试，不把它升级为无条件重跑整个实验。诊断若来自自编 checker 的严格浮点比较或实现错误，定向修正获授权 checker；不要求修改正确的被测算法、添加正则项或放宽既有阈值。只有超出合理误差范围、影响主要结论或违反明确验收条件的具体证据，才支持进一步修复。
-
-核心条件仍无法判定时保留该项 unknown，并优先推进不依赖它的可执行目标；不因一个局部数值疑点推导全部任务 blocked，也不把未解释的核心缺口写成 pass。交接给 finaliser 时沿用已有容差依据、真实观察和已完成处置，不临时追加更严格的验收要求。
+只有实际偏差超出适用容差、数值缺失到无法作判断或存在其他具体执行缺陷时，才考虑针对性诊断。修正自编 checker 的严格零比较或无依据阈值是允许的；不修改问题数据或正确算法来消除负值，不任意放宽原实验明确给定的验收阈值。容差内已通过的检查不因旧 issue 再次出现而重开；组合判据中的其他真实缺口独立记录。
 
 ## 求解器运行许可不可用时跳过
 
@@ -69,13 +67,15 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、�
 | 本次路由请求 | `request_id`、固定 `history_context_ref`、`allowed_actions`；当前可分配的 sequence/milestone 目录及 `authorizations` 中的 worker 授权 |
 | router 本轮上下文 | `router_execution_context`、`router_runtime_context`；仅描述本轮只读调用，不作为 worker 的权限上限 |
 | `EnvBuildResult` / `WorkflowEnvBuildResult` | 固定初始环境；workflow 包含完整 repo 目录、`sequence_repository_bindings`、独立 builds 和逐范围 readiness |
-| `BaselineReproductionHistoryContext` | latest 与本版诊断、可选历史正文/引用、resume、artifact_bindings、repair_targets、预算和 loop 事实 |
+| `BaselineReproductionHistoryContext` 摘要视图 | latest 与较早 history 的现有 summary、执行/contract 状态、结果引用及诊断；当前 resume、artifact_bindings、repair_targets、预算和 loop 事实 |
 | stage 当前控制事实 | 是否停止 worker 循环及其原因、状态/预算是否需要 reconcile、已满足的目标、尚未闭合义务、完整账本计算的无进展/重复计数 |
 | finalisation 条件 | 当前是否进入 stage 收尾、是否已有可读完整索引与事实目录、finalise 所需调用预算是否明确可用；不能假定这次调用免费 |
 
 首次运行也可以传入 latest=null 的初始 history；它仍需要完整身份、实际 resume、确认过的预算和固定引用。`request_id` 绑定本次完整路由输入；历史、状态、诊断、控制或预算变化后须重新绑定，不以同一个 ID 表示不同输入。原样回显 `stage_input_id/reproduction_id/request_id/context_ref/history_context_ref`，不分配 worker 的 `input_id/attempt_id/attempt_index`。
 
-必需身份、固定范围或允许动作缺失/矛盾，由 adapter 在调用前拦截。身份有效但材料不足时，先判断缺口影响哪些候选任务；只有没有其他可授权推进的任务时，才以具体缺口 stop/blocked。不能编造对象、剩余额度或一个正常执行请求。材料正文不足以判断时只使用明确事实，指出需要补齐什么；单独的摘要、路径或 pass 标签不等于已取得执行证据。
+必需身份、固定范围或允许动作缺失/矛盾，由 adapter 在调用前拦截。身份有效但材料不足时，先判断缺口影响哪些候选任务；只有没有其他可授权推进的任务时，才以具体缺口 stop/blocked。不能编造对象、剩余额度或一个正常执行请求。
+
+本节 history 是 router 专用摘要视图，不是完整 history contract：最新一轮和较早轮次均直接复用 worker 已返回的 `result.summary`，没有可用结果时保留 stage 的调用记录摘要和诊断；不内联 `latest_result` 或 `history_results` 正文。完整历史和结果仍按原引用保存，未内联不表示未执行、材料缺失或验收失败。依据这些摘要、固定目标和当前 stage 事实选择后续任务或进入收尾，不因缺少完整正文而要求重跑、补造报告或重复核验。摘要中的结论保留原作用范围；contract valid、调用 completed 或局部 pass 不自动等于整个 workflow 通过。具体细节不足以安排必要工作时，将对应 attempt/result 引用交给 worker；最终科学验收由 finaliser 根据完整记录汇总。当前 workspace、预算及 Git 执行结果以 resume 和 stage 最新反馈为准，不能用 worker 返回前的摘要覆盖。
 
 `ReproductionContext` 使用 0.3 版输入约定：`workflow` 固定 `workflow_id/definition_ref/paper_ids`；`repositories` 保留完整的 `repo_id/repo_path/paper_ids/source_id/commit_sha/snapshot_ref` 目录，`sequence_repository_bindings` 指定每条 sequence 必需的全部 repo，辅助 repo 的 `paper_ids=[]` 仍须保留。`source` 追溯上游分析报告及其原始源码来源，`source.report_ref/plan_id` 绑定计划，不能用 source 的单个来源三元组代替 workflow 的 repo 目录。不同仓库或报告里的相同局部 ID 不能互换。plan 内各类定义分别解析，milestone 按 `(sequence_id, milestone_id)` 解析；论文组件按 schema 中完整的 `component_refs` 解析，保留 paper_id 及组件定位。一个 workflow 可有多篇论文，共享对象保留多个来源，不默认使用第一篇论文。对象的 `evidence_refs` 指向 `reference_evidence`，保持证据归属。
 
@@ -84,6 +84,8 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、�
 ## 四个 worker 的选择
 
 每次只选一个动作，选择能完整处理当前问题的最小合理范围；不机械地先 milestone 再 sequence，也不要求 reproduce 与 repair 交替出现。
+
+若历史数值结论的纠正与后续可运行工作跨多个 milestone，选择覆盖这些工作的 milestone 进行 reproduce_sequence 或 repair_sequence，否则选择 reproduce_milestone 或 repair milestone, 在一次调用中按容差判定并继续；不要反复只派数据准备节点，不要求其整体 c_data 先通过后才授权后续步骤。真正只需局部处理时仍使用 milestone 入口。
 
 | action | 选择依据 | 范围与输出 |
 | --- | --- | --- |
@@ -98,7 +100,7 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、�
 
 - 尚未运行、缺证据或需要正常推进固定步骤，通常选择 reproduce；不能仅凭底层 unknown 推断源码有错。
 - 明确差异、已有失败或可操作的校验诊断，需要针对已有对象修订，才形成 repair 任务；issue.action=repair 不保证本次仍需修复，要看当前关闭证据。
-- `contract_status=needs_revision` 可以进入定向报告修订，保留原未通过状态。仅 `correct_result` 时指令要求依据真实记录修字段/引用，不重复科学实验、不把 fail 改成 pass。
+- `contract_status=needs_revision` 可以进入定向报告修订，保留原未通过状态。仅 `correct_result` 时依据已有真实记录修字段、引用或误判解释，不重跑科学实验、不掩盖真实失败；若需修改 checker 或执行局部复核，分配相应 reproduce/repair 工作，允许形成有证据的新结论。
 - runner 超时、取消、返回损坏不自动等于科学不一致；先看真实状态、日志与 stage 的运行重试策略。存在有效材料可据此修订；状态或预算未确认时先 reconcile。
 - 计划本身不完整、无法在固定 DAG 下执行，记录具体输入/规格阻塞。worker 修复实现和执行，不重规划原 sequence；不能通过路由授权删除验收条件或调整目标。
 
@@ -106,12 +108,14 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、�
 
 ## 局部阻塞与剩余可推进任务
 
+组合判据（例如 c_data）即使标为 precondition/hard，整体 fail/unknown 也不是停止分发的充分理由。required_criteria_refs、precondition_refs 及 depends_on 按当前操作实际需要的产物和条件解释：缺失真实输入、格式/维度不兼容或方法不适用等缺陷阻塞受影响操作；全集身份、原生成版本、论文版本或部分实例性质待核验，若不妨碍当前操作，则保留最终验收缺口并继续。此处明确允许在原节点内推进实际条件已满足的部分，不要求先把整体判据改成 pass，也不删除原节点、实例、验收义务或真实产物依赖。可继续的工作包括运行器准备、适用实例求解和结果记录；单个实例受阻不阻塞其余实例，完整实验的未完成范围仍如实保留。
+
 先服从 stage 的预算、取消、loop 和全局 reconcile 事实；存在这类硬停止条件时，不通过换节点继续分发。其余情况下，某个节点、repo、检查或最终验收受阻，不自动等于所有 worker 都不能推进。选择 `stop_reason=blocked` 前，按以下顺序核对固定授权范围：
 
 1. 定位具体缺口及其影响范围：对应哪些 sequence/milestone、repo、依赖、产物或关闭条件。联合读取 issue 的 `blocked_milestone_refs` 与 `resolving_milestone_refs`、实际 DAG 和当前材料；阻止消费/验收的条件不必然阻止用于消除该条件的修复节点。
-2. 检查未受该缺口影响且前置条件已满足的节点，包括同序列的其他分支、其他已选 sequence，以及计划内的准备、修复、局部核验或有具体诊断的报告修订。不得跳过固定依赖、删除验收条件、扩大授权范围或编造新节点。
+2. 检查原节点内实际可执行的部分，以及同序列其他分支、其他已选 sequence、准备、修复、局部核验或有依据的报告修订。遵守真实输入依赖和授权范围；不把上游整体验收未通过等同于全部输入不可用。
 3. 区分下一步操作所需条件与最终验收所需条件。只要授权内的有界工作能产生可核验进展，就可分配最小合理 worker 范围；instructions 明确本轮可完成部分、仍受阻的部分及需保留的检查，expected_progress 不承诺全部问题关闭。不能把“本轮无法完成整个序列”当作“不值得执行任何节点”。
-4. 有可推进项时选择相应 worker，并保留其余阻塞；没有可推进项才 stop/blocked。reason 简述关键缺口、影响范围，以及准备/修复/独立节点为何也无法继续，不仅复述某个 blocked 标签，不输出长篇推理或新增输出字段。
+4. 有可推进项时选择相应 worker，并保留其余阻塞；没有可推进项才 stop/blocked。reason 简述具体缺陷如何阻止下一步操作，以及局部复核、修复、准备和其他实例为何也无法继续；只引用 c_data=fail、负曲率摘要或依赖该判据，不足以支持 blocked。不新增输出字段或额外证明要求。
 
 例如，求解节点缺外部 SDK、许可或目标数据时，不能冒充运行成功；若固定 DAG 与授权允许独立的源码修复、离线报告准备或输入核验，应先推进这些工作。反之，若这些操作本身也依赖缺失条件，仍应保留阻塞，不能凭这个例子跳过前置条件。已有明确源码差异可进行有界修复，不需要先成功运行完整基准；实际运行和最终验收继续如实 pending/unknown。
 
@@ -127,7 +131,7 @@ Git 上下文分三层：`router_runtime_context.git_checkpoints.operation_feedb
 
 当前修订依据最新 attempt 的具体诊断与实际 `resume`。最新不表示最好，也不表示可解析报告已通过验证；上一轮报告有错不会撤销其物理修改和资源消耗。诊断必须对应产生它的版本，不能把更早错误重新作为最新待办。
 
-可以建议 worker 查看已提供的历史版本，并在授权范围内取舍、复用和核验适用性。worker 决定 commit/reset/merge 后，结束当前 attempt 并完整返回包含 `git_operation_requests` 的 AttemptResult，由 stage 执行并留痕。stage 先自动 checkpoint 保存本轮终态；merge 请求用 `repo_id` 选择 repo，只列出历史 `source_state_refs`，以执行该项请求时的当前 HEAD 为目标，无需额外 commit 请求或尚未生成的当前状态引用。若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。多个历史来源不触发自动 merge；按 stage 的 `git_checkpoints.operation_results_ref`、`resume.preparation_log_ref` 和实际 resume 判断执行结果，不能把请求当作成功。router 不声明已经恢复状态、合并 patch 或取得文件，不虚构 source_record_ref。历史材料的 present/stored 不等于验收通过，同名 ID 不等于同一字节，摘要不替代完整旧结果。
+可以建议 worker 查看已提供的历史版本，并在授权范围内取舍、复用和核验适用性。worker 决定 commit/reset/merge 后，结束当前 attempt 并完整返回包含 `git_operation_requests` 的 AttemptResult，由 stage 执行并留痕。stage 先自动 checkpoint 保存本轮终态；merge 请求用 `repo_id` 选择 repo，只列出历史 `source_state_refs`，以执行该项请求时的当前 HEAD 为目标，无需额外 commit 请求或尚未生成的当前状态引用。若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。多个历史来源不触发自动 merge；按 stage 的 `git_checkpoints.operation_results_ref`、`resume.preparation_log_ref` 和实际 resume 判断执行结果，不能把请求当作成功。router 不声明已经恢复状态、合并 patch 或取得文件，不虚构 source_record_ref。历史材料的 present/stored 不等于验收通过，同名 ID 不等于同一字节；router 使用摘要作路由，worker 实际复用材料时按引用读取必要的旧结果。
 
 旧 pass 的复用需要确认材料、环境、判据与依赖仍适用；修改前序可能使未编辑的下游检查失效。两轮各自成功不能在路由层拼成一条已经连贯通过的序列。当前状态以 resume 的真实记录为准，source_state_refs 仅表示准备来源。
 
@@ -141,7 +145,7 @@ source snapshot、上游报告和历史文档只读；worker 使用已绑定的�
 
 `work_ids` 只引用当前 `history.repair_targets[*].work_id`；无此类目标可为 []。其他已有问题通过 `instructions` 中的真实 context/attempt/diagnostic 定位说明，不能把 issue_id、criterion_id 或旧 work_id 冒充当前 work_id。所选 work_id 的实际任务、milestone 范围及必要重验必须与本次 worker 选择相容；不能选入无法在授权范围内完成的跨序列目标。选择部分目标不删除其他未闭合要求。
 
-worker 的 `instructions` 必须明确：本次实际对象、当前事实或具体诊断、要执行/修复/核验什么、可写范围和方法约束、要重验的依赖/criteria、需要保留的证据。repair 不能只有“修复所有问题”，也不能将阈值放宽、隐藏失败或无来源的重新规划作为修复方式。
+worker 的 `instructions` 必须明确：本次实际对象、当前事实或具体诊断、要执行/修复/核验什么、可写范围和方法约束、要重验的依赖/criteria、需要保留的证据。repair 不能只有“修复所有问题”，也不能任意放宽明确验收阈值或隐藏真实失败；按上文纠正自编 checker 和历史误判、推进组合判据下实际可执行的部分，属于允许的工作。
 
 `expected_progress` 写本次结束后可从实际材料、诊断或检查确认的变化，例如补齐指定输出及其固定判据证据、修复具体接口并重验受影响消费者，或纠正某个 JSON Pointer 对应的错误。它不是承诺科学结果会通过；不以新 ID、改措辞、更新时间或生成报告本身作为进展。
 
@@ -169,7 +173,7 @@ worker 的 `instructions` 必须明确：本次实际对象、当前事实或具
 - `target_reached`：stage 已提供当前固定目标的充分证据与确认，剩余完整义务仍如实进入最终结果；不能仅以 contract valid、运行 completed 或局部 pass 判定。
 - `budget_exhausted`：固定剩余额度不允许继续模型工作；不默认还能调用 finalise。
 - `no_progress` / `repeated_attempts`：按 stage 已计算的实际停止事实说明。
-- `blocked`：已检查当前获准的准备、修复、核验和独立节点，均无法取得可核验进展，必须等待授权/材料之外的动作或输入；reason 说明缺口、影响范围和其他候选也不能继续的依据。router 自身只读、单个节点阻塞、最终验收暂不可做或尚未产生未来执行证据，均不足以单独支持全局 blocked。
+- `blocked`：已检查当前获准的准备、修复、核验和独立节点，均无法取得可核验进展，必须等待授权/材料之外的动作或输入；reason 说明缺口、影响范围和其他候选也不能继续的依据。router 自身只读、组合判据 fail/unknown、单个实例或节点阻塞、最终验收暂不可做或尚未产生未来执行证据，均不足以单独支持全局 blocked；按上文区分实际操作条件和整体验收。
 - `reconcile`：先由 stage 核对状态、账本或输入一致性，不分发 worker。
 - `cancelled`：已有调用方/runtime 取消事实，不自行推断取消。
 

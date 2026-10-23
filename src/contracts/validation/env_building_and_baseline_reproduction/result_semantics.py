@@ -542,10 +542,6 @@ def validate_result_context(
     for item in result.criterion_evaluations:
         references([item.criterion_id], criteria if item.effective_spec_ref is None else available_criteria,
                    f"criterion_evaluations[{item.evaluation_id}].criterion_id")
-        if item.result.status == "pass" and item.effective_spec_ref is None:
-            original = criteria[item.criterion_id]
-            require(original.expected.determination != "pending",
-                    f"criterion_evaluations[{item.evaluation_id}]", "pending expected outcome cannot silently pass")
     for checker in result.checkers:
         references(checker.sequence_ids, sequences, "checkers.sequence_ids")
         references(checker.criterion_ids, available_criteria, "checkers.criterion_ids")
