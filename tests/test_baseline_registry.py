@@ -16,6 +16,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_hi
 )
 from src.contracts.models.workspace import WorkspaceStateRef
 from src.stages.env_building_and_baseline_reproduction import registry as r
+from src.stages.env_building_and_baseline_reproduction.attempt_history import SavedAttemptOutput, build_attempt_record
 from src.stages.env_building_and_baseline_reproduction.connect_reproduction_history_context import connect_reproduction_history_context
 from src.stages.env_building_and_baseline_reproduction.stage_records import (
     LockTimeoutError, RecordPublicationError, local_reader, record_lock,
@@ -140,6 +141,23 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(r.RegistryPendingAttemptError):
             r.register_final_result(self.root, result_ref=ref(self.terminal(history)), validation_ref=None,
                 expected_registry_ref=self.head, read_document=self.f.reader)
+
+    def test_attempt_record_reuses_worker_summary_and_keeps_timeout_fallback(self):
+        self.head = self.start()
+        candidate = self.f.attempt()
+        candidate["summary"] = "Prepared inputs; solver work remains."
+        candidate_ref = ref(self.f.save(candidate))
+        for has_result in (True, False):
+            with self.subTest(has_result=has_result):
+                saved = SavedAttemptOutput(candidate_ref, candidate_ref, ()) if has_result else SavedAttemptOutput(None, None, ())
+                record = build_attempt_record(self.head, saved_output=saved,
+                    contract_status="needs_revision" if has_result else "unavailable", validation_ref=None,
+                    diagnostics=[], execution_status="completed" if has_result else "timed_out",
+                    input_state_ref=WorkspaceStateRef.model_validate(self.f.initial), output_state_ref=None,
+                    repository_states=[], execution_log_ref=None, summary="Worker timed out; checkpoint retained.",
+                    read_document=self.reader)
+                self.assertEqual(record.summary, candidate["summary"] if has_result else "Worker timed out; checkpoint retained.")
+                self.assertEqual(record.contract_status, "needs_revision" if has_result else "unavailable")
 
     def test_timeout_without_result_and_bad_candidate_are_retained(self):
         first = self.record()

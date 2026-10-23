@@ -67,13 +67,15 @@ worker 授权不等于执行条件已具备，不证明网络、SDK、依赖、�
 | 本次路由请求 | `request_id`、固定 `history_context_ref`、`allowed_actions`；当前可分配的 sequence/milestone 目录及 `authorizations` 中的 worker 授权 |
 | router 本轮上下文 | `router_execution_context`、`router_runtime_context`；仅描述本轮只读调用，不作为 worker 的权限上限 |
 | `EnvBuildResult` / `WorkflowEnvBuildResult` | 固定初始环境；workflow 包含完整 repo 目录、`sequence_repository_bindings`、独立 builds 和逐范围 readiness |
-| `BaselineReproductionHistoryContext` | latest 与本版诊断、可选历史正文/引用、resume、artifact_bindings、repair_targets、预算和 loop 事实 |
+| `BaselineReproductionHistoryContext` 摘要视图 | latest 与较早 history 的现有 summary、执行/contract 状态、结果引用及诊断；当前 resume、artifact_bindings、repair_targets、预算和 loop 事实 |
 | stage 当前控制事实 | 是否停止 worker 循环及其原因、状态/预算是否需要 reconcile、已满足的目标、尚未闭合义务、完整账本计算的无进展/重复计数 |
 | finalisation 条件 | 当前是否进入 stage 收尾、是否已有可读完整索引与事实目录、finalise 所需调用预算是否明确可用；不能假定这次调用免费 |
 
 首次运行也可以传入 latest=null 的初始 history；它仍需要完整身份、实际 resume、确认过的预算和固定引用。`request_id` 绑定本次完整路由输入；历史、状态、诊断、控制或预算变化后须重新绑定，不以同一个 ID 表示不同输入。原样回显 `stage_input_id/reproduction_id/request_id/context_ref/history_context_ref`，不分配 worker 的 `input_id/attempt_id/attempt_index`。
 
-必需身份、固定范围或允许动作缺失/矛盾，由 adapter 在调用前拦截。身份有效但材料不足时，先判断缺口影响哪些候选任务；只有没有其他可授权推进的任务时，才以具体缺口 stop/blocked。不能编造对象、剩余额度或一个正常执行请求。材料正文不足以判断时只使用明确事实，指出需要补齐什么；单独的摘要、路径或 pass 标签不等于已取得执行证据。
+必需身份、固定范围或允许动作缺失/矛盾，由 adapter 在调用前拦截。身份有效但材料不足时，先判断缺口影响哪些候选任务；只有没有其他可授权推进的任务时，才以具体缺口 stop/blocked。不能编造对象、剩余额度或一个正常执行请求。
+
+本节 history 是 router 专用摘要视图，不是完整 history contract：最新一轮和较早轮次均直接复用 worker 已返回的 `result.summary`，没有可用结果时保留 stage 的调用记录摘要和诊断；不内联 `latest_result` 或 `history_results` 正文。完整历史和结果仍按原引用保存，未内联不表示未执行、材料缺失或验收失败。依据这些摘要、固定目标和当前 stage 事实选择后续任务或进入收尾，不因缺少完整正文而要求重跑、补造报告或重复核验。摘要中的结论保留原作用范围；contract valid、调用 completed 或局部 pass 不自动等于整个 workflow 通过。具体细节不足以安排必要工作时，将对应 attempt/result 引用交给 worker；最终科学验收由 finaliser 根据完整记录汇总。当前 workspace、预算及 Git 执行结果以 resume 和 stage 最新反馈为准，不能用 worker 返回前的摘要覆盖。
 
 `ReproductionContext` 使用 0.3 版输入约定：`workflow` 固定 `workflow_id/definition_ref/paper_ids`；`repositories` 保留完整的 `repo_id/repo_path/paper_ids/source_id/commit_sha/snapshot_ref` 目录，`sequence_repository_bindings` 指定每条 sequence 必需的全部 repo，辅助 repo 的 `paper_ids=[]` 仍须保留。`source` 追溯上游分析报告及其原始源码来源，`source.report_ref/plan_id` 绑定计划，不能用 source 的单个来源三元组代替 workflow 的 repo 目录。不同仓库或报告里的相同局部 ID 不能互换。plan 内各类定义分别解析，milestone 按 `(sequence_id, milestone_id)` 解析；论文组件按 schema 中完整的 `component_refs` 解析，保留 paper_id 及组件定位。一个 workflow 可有多篇论文，共享对象保留多个来源，不默认使用第一篇论文。对象的 `evidence_refs` 指向 `reference_evidence`，保持证据归属。
 
@@ -129,7 +131,7 @@ Git 上下文分三层：`router_runtime_context.git_checkpoints.operation_feedb
 
 当前修订依据最新 attempt 的具体诊断与实际 `resume`。最新不表示最好，也不表示可解析报告已通过验证；上一轮报告有错不会撤销其物理修改和资源消耗。诊断必须对应产生它的版本，不能把更早错误重新作为最新待办。
 
-可以建议 worker 查看已提供的历史版本，并在授权范围内取舍、复用和核验适用性。worker 决定 commit/reset/merge 后，结束当前 attempt 并完整返回包含 `git_operation_requests` 的 AttemptResult，由 stage 执行并留痕。stage 先自动 checkpoint 保存本轮终态；merge 请求用 `repo_id` 选择 repo，只列出历史 `source_state_refs`，以执行该项请求时的当前 HEAD 为目标，无需额外 commit 请求或尚未生成的当前状态引用。若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。多个历史来源不触发自动 merge；按 stage 的 `git_checkpoints.operation_results_ref`、`resume.preparation_log_ref` 和实际 resume 判断执行结果，不能把请求当作成功。router 不声明已经恢复状态、合并 patch 或取得文件，不虚构 source_record_ref。历史材料的 present/stored 不等于验收通过，同名 ID 不等于同一字节，摘要不替代完整旧结果。
+可以建议 worker 查看已提供的历史版本，并在授权范围内取舍、复用和核验适用性。worker 决定 commit/reset/merge 后，结束当前 attempt 并完整返回包含 `git_operation_requests` 的 AttemptResult，由 stage 执行并留痕。stage 先自动 checkpoint 保存本轮终态；merge 请求用 `repo_id` 选择 repo，只列出历史 `source_state_refs`，以执行该项请求时的当前 HEAD 为目标，无需额外 commit 请求或尚未生成的当前状态引用。若前序请求已执行 reset 等操作，则以其执行后的 HEAD 为准。多个历史来源不触发自动 merge；按 stage 的 `git_checkpoints.operation_results_ref`、`resume.preparation_log_ref` 和实际 resume 判断执行结果，不能把请求当作成功。router 不声明已经恢复状态、合并 patch 或取得文件，不虚构 source_record_ref。历史材料的 present/stored 不等于验收通过，同名 ID 不等于同一字节；router 使用摘要作路由，worker 实际复用材料时按引用读取必要的旧结果。
 
 旧 pass 的复用需要确认材料、环境、判据与依赖仍适用；修改前序可能使未编辑的下游检查失效。两轮各自成功不能在路由层拼成一条已经连贯通过的序列。当前状态以 resume 的真实记录为准，source_state_refs 仅表示准备来源。
 

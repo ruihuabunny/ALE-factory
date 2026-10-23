@@ -289,7 +289,8 @@ def build_attempt_record(
         validation_ref=validation_ref, contract_status=contract_status,
         diagnostics=[*parse_diagnostics, *diagnostics], execution_status=execution_status,
         input_state_ref=input_state_ref, output_state_ref=output_state_ref,
-        repository_states=list(repository_states), execution_log_ref=execution_log_ref, summary=summary,
+        repository_states=list(repository_states), execution_log_ref=execution_log_ref,
+        summary=candidate.summary if candidate is not None else summary,
     )))
     if record.contract_status == "valid":
         if candidate is None or record.validation_ref is None:

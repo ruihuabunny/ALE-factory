@@ -382,8 +382,12 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(view["capture_recovery_feedback"], before["capture_recovery_feedback"])
         self.assertEqual(view["sandbox_execution"]["document_diagnostics"],
                          before["sandbox_execution"]["document_diagnostics"])
-        self.assertEqual(section(call["prompt"], "BaselineReproductionHistoryContext"),
-                         options["history_context"].model_dump(mode="json"))
+        history = section(call["prompt"], "BaselineReproductionHistoryContext")
+        self.assertNotIn("latest_result", history)
+        self.assertNotIn("history_results", history)
+        self.assertEqual(history["latest"]["summary"], self.f.history["latest_result"]["summary"])
+        for key in ("resume", "budget", "loop", "artifact_bindings", "repair_targets"):
+            self.assertEqual(history[key], options["history_context"].model_dump(mode="json")[key])
         self.assertEqual(runtime, before)
         self.assertLess(len(call["prompt"]), 1048576)
 
@@ -394,6 +398,57 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(worker_view["material_copies"], before["material_copies"])
         self.assertEqual(worker_view["sandbox_execution"], before["sandbox_execution"])
         self.assertEqual(runtime, before)
+
+    def test_router_reuses_latest_and_old_summaries_without_result_bodies(self):
+        for label in ("Earlier worker summary", "Latest worker summary"):
+            result = self.f.attempt()
+            result["summary"] = label
+            result["milestone_executions"][0]["summary"] = "DETAILED_RESULT_ONLY" * 60000
+            self.f.retain(result)
+        original = deepcopy(self.f.history)
+        for inline_older in (True, False):
+            with self.subTest(inline_older=inline_older):
+                self.f.history = deepcopy(original)
+                if not inline_older:
+                    self.f.history["history_results"] = {}
+                options = self.baseline()
+                before = options["history_context"].model_dump(mode="json")
+                ref = self.f.save(self.f.history)
+                request = dict(request_id="route", history_context_ref=ref, allowed_actions=["stop"])
+                raw = dict(schema_version="0.3", stage_input_id="stage-input", reproduction_id="reproduction",
+                    request_id="route", context_ref=self.f.fixed["context_ref"], history_context_ref=ref,
+                    action="stop", sequence_ids=[], milestone_refs=[], work_ids=[], instructions=[],
+                    expected_progress=None, reason="Input gaps", stop_reason="blocked")
+                _, call = self.invoke(agent.route_baseline_reproduction, raw, **options,
+                                      request=request, read_document=self.f.reader)
+                history = section(call["prompt"], "BaselineReproductionHistoryContext")
+                self.assertEqual(history["latest"]["summary"], "Latest worker summary")
+                self.assertEqual(history["history"][0]["summary"], "Earlier worker summary")
+                self.assertEqual(history["history"][0]["result_ref"], original["history"][0]["result_ref"])
+                self.assertNotIn("latest_result", history)
+                self.assertNotIn("history_results", history)
+                self.assertNotIn("DETAILED_RESULT_ONLY", call["prompt"])
+                self.assertLess(len(call["prompt"]), 200000)
+                self.assertEqual(options["history_context"].model_dump(mode="json"), before)
+        # The router projection does not trim the worker's authoritative history.
+        _, call = self.invoke(agent.reproduce_sequence, self.f.attempt(), **self.worker())
+        self.assertEqual(section(call["prompt"], "BaselineReproductionHistoryContext")["latest_result"],
+                         self.baseline()["history_context"].model_dump(mode="json")["latest_result"])
+
+    def test_router_keeps_runtime_summary_and_diagnostics_without_result(self):
+        record = self.f.retain()
+        record.update(summary="Worker timed out; checkpoint retained.", execution_status="timed_out",
+                      contract_status="unavailable", result_ref=None, validation_ref=None)
+        record["diagnostics"] = [dict(category="execution", source_ref=dict(
+            document_ref=self.f.save({"error": "timeout"}), pointer="/error"), message="Worker timed out.")]
+        self.f.history["latest_result"] = None
+        before = deepcopy(self.f.history)
+        history = dict(agent._routing_sections(self.f.fixed, self.f.context, self.f.build,
+            self.f.history, read_document=self.f.reader))["BaselineReproductionHistoryContext"]
+        for key in ("summary", "execution_status", "contract_status", "result_ref", "diagnostics"):
+            self.assertEqual(history["latest"][key], record[key])
+        self.assertEqual(history["resume"], before["resume"])
+        self.assertEqual(self.f.history, before)
 
     def routing_worker_case(self):
         ref = self.f.save(self.f.history)
