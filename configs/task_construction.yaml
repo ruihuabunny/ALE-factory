@@ -1,0 +1,17 @@
+# All relative host paths use the project root, not this YAML file's directory.
+report_path: /absolute/path/to/stage4/reproducibility_report.json
+workflow_id: replace-with-workflow-id
+task_id: eval-task-001
+sequence_ids:
+  - replace-with-selected-sequence-id
+repositories:
+  - repo_id: source
+    snapshot_path: /absolute/path/to/discovery/source-root-or-snapshot.tar.gz
+    reference_repository_path: /absolute/path/to/selected-stage5-successful-repo
+    reference_source_ref: selected-success-report-or-state-ref
+baseline_result_path: null
+timeout_s: 600
+model: gpt-6-sol
+reasoning_effort: xhigh
+sandbox_template: docker.io/library/ale-codex-base:mosek-v1
+candidate_instructions: []
