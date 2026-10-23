@@ -48,7 +48,7 @@ from src.contracts.models.reproducibility_analysis.agent_context import (
 )
 from src.contracts.models.reproducibility_analysis.common import DocumentRef, SourceSequenceRef
 from src.contracts.models.reproducibility_analysis.planning_result import (
-    MilestonePlanningResult, PlanningObjectRef, SequencePlanningResult,
+    MilestonePlanningResult, PlanningObjectKind, PlanningObjectRef, SequencePlanningResult,
 )
 from src.contracts.models.reproducibility_analysis.report import ReproducibilityAnalysis, ReproducibilityReport
 from src.contracts.models.reproducibility_analysis.handoff import (
@@ -66,7 +66,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ACTIONS: tuple[RoutingAction, ...] = (
     "plan_milestone", "repair_milestone", "plan_sequence", "repair_sequence", "finalize", "stop",
 )
-_SHARED = {
+_SHARED: dict[str, tuple[PlanningObjectKind, str]] = {
     "targets": ("target", "target_id"), "protocols": ("protocol", "protocol_id"),
     "artifacts": ("artifact", "artifact_id"), "oracles": ("oracle", "oracle_id"),
     "acceptance_criteria": ("criterion", "criterion_id"),
@@ -163,7 +163,7 @@ class _Run:
         self.analysis: ReproducibilityAnalysis | None = None
         self.analysis_complete = False
         self.base_key: str | None = None
-        self.bindings = {
+        self.bindings: dict[str, tuple[SourceSequenceRef, ...]] = {
             f"{self.plan_id}:source:{i}": (SourceSequenceRef(
                 report_id=self.context.upstream_triage.report_id, sequence_id=sequence.sequence_id),)
             for i, sequence in enumerate(self.context.sequences, start=1)
@@ -177,7 +177,14 @@ class _Run:
         }
         for i, gap in enumerate(self.context.preparation_gaps):
             self.add_feedback("preparation", gap.description, True,
-                              {"pointer": f"/preparation_gaps/{i}", "gap": _json(gap)})
+                              {"pointer": f"/preparation_gaps/{i}", "gap": _json(gap),
+                               "required_action": (
+                                   "Assess the source gap's effect on the fixed scope. Use available evidence "
+                                   "for bounded planning and retain unresolved obligations in the plan. "
+                                   "This feedback blocks declaring planning complete, not every planning call. "
+                                   "If required information cannot be obtained by an allowed planning call, "
+                                   "identify the missing material or external action before stopping."
+                               )})
 
     def add_feedback(self, source, message, blocks, details):
         key = f"feedback-{len(self.feedback) + 1:04d}"
@@ -275,6 +282,7 @@ class _Run:
         common = {"triage_context": self.context, "materials": self.materials, "routing": routing}
         selected = [self.available[key] for key in decision.selected_result_request_ids]
         request = None
+        kwargs: dict[str, Any]
         if decision.action == "finalize":
             sequences = tuple(item for item in selected if isinstance(item, SequencePlanningResult))
             milestones = tuple(item for item in selected if isinstance(item, MilestonePlanningResult))
@@ -282,7 +290,7 @@ class _Run:
                 plan_id=self.plan_id, id_namespace=namespace, integration_instructions=tuple(decision.instructions))
         else:
             _, level = decision.action.split("_", 1)
-            req = dict(request_id=worker_id, id_namespace=namespace,
+            req: dict[str, Any] = dict(request_id=worker_id, id_namespace=namespace,
                 writable_objects=tuple(decision.writable_objects), instructions=tuple(decision.instructions))
             sources = {item.sequence_id: item for item in self.context.sequences}
             bases = {item.sequence_id: item for item in self.materials.base_plan.sequences} if self.materials.base_plan else {}
@@ -327,6 +335,13 @@ class _Run:
             resolved |= not item.resolved
             self.feedback[key] = replace(item, resolved=True,
                 details={**item.details, "resolution": reason, "resolved_by": worker_id})
+            if item.source == "stale_result":
+                old_id = item.details.get("request_id")
+                entry = self.catalog.get(old_id) if isinstance(old_id, str) else None
+                if entry is not None and entry["status"] == "stale":
+                    revised = any(d.request_id == old_id for d in result.candidate_dispositions)
+                    entry.update(status="superseded" if revised else "absorbed",
+                                 reason=reason, resolved_by=worker_id)
         progressed = progress_key not in self.seen_progress or resolved
         self.seen_progress.add(progress_key)
         if not isinstance(result, ReproducibilityAnalysis) and not progressed:
@@ -334,9 +349,11 @@ class _Run:
             return False
         for key, reason in outcome.superseded_results.items():
             self.retire(key, "superseded", reason)
+            self.catalog[key]["resolved_by"] = worker_id
         for key in decision.selected_result_request_ids:
             if key in self.available:
                 self.retire(key, "absorbed", f"Validated integration by {worker_id}.")
+                self.catalog[key]["resolved_by"] = worker_id
         if isinstance(result, ReproducibilityAnalysis):
             self.catalog[worker_id].update(status="draft")
             # Unselected old-base results cannot be relabelled with the new hash.
@@ -386,6 +403,7 @@ class _Run:
             base_plan_ref=item["base_plan_ref"], status=item["status"],
         ) for key, item in self.catalog.items()
             if item["status"] == "available" or (item["status"] == "stale" and key in unresolved_stale)]
+        planning_complete = self.completed()
         deferred = []
 
         def defer(kind, identity, ref, pointer, why, action, closure, blocks):
@@ -396,12 +414,27 @@ class _Run:
                 required_action=action, closure_condition=closure, blocks_execution=blocks,
             ))
 
-        if status != "completed":
+        if status != "completed" and not planning_complete:
+            gaps = []
+            if self.analysis is None:
+                gaps.append("No globally validated analysis has been retained.")
+            else:
+                coverage = self.analysis.coverage
+                if coverage.status != "pass":
+                    gaps.append(f"Planning coverage is {coverage.status}: {coverage.reason}")
+                gaps.extend(coverage.pending_checks)
+                if not self.analysis_complete:
+                    gaps.append("The current analysis has not passed global planning completion checks.")
+            gaps.extend(f"{item.feedback_id}: {item.message}" for item in feedback
+                        if item.blocks_planning and not item.resolved)
+            gaps.extend(f"Candidate {item.request_id} remains {item.status}." for item in pending)
             defer("planning", self.context.input_id, context_ref, "",
-                f"Stage ended with {reason}; current planning has not been released as complete.",
-                "Complete planning for the fixed input and selected scope using the retained analysis, "
-                "candidates, upstream concerns and feedback before executing the affected workflow.",
-                "Obtain a globally validated current plan covering the fixed scope and all planning blockers.", True)
+                f"Stage ended with {reason}; retained planning gaps: " + " ".join(dict.fromkeys(gaps)),
+                "Resolve the listed planning gaps and validate the current plan for the fixed scope. "
+                "Keep already-planned future measurements, repairs and verification as open execution "
+                "issues with their own owners, prerequisites and closure evidence.",
+                "Obtain a globally complete current plan with all planning blockers and candidates "
+                "disposed of; future execution results are not required to certify planning coverage.", True)
         for index, item in enumerate(feedback):
             if not item.resolved:
                 action = item.details.get("required_action") or item.message
@@ -424,7 +457,7 @@ class _Run:
                 for item in self.analysis.plan.issue_resolutions if item.disposition == "open"], error=error,
         )
         report = validation.validate_report(report, fixed_input=self.prepared.reproducibility_input,
-            last_analysis=self.analysis, planning_complete=self.completed(), feedback=feedback, pending_results=pending)
+            last_analysis=self.analysis, planning_complete=planning_complete, feedback=feedback, pending_results=pending)
         _write_json(self.run_dir / "reproducibility_report.json", report)
         self.save(status=status, phase="done" if error is None else "failed", stop_reason=reason,
             report_path=str(self.run_dir / "reproducibility_report.json"),
@@ -615,9 +648,9 @@ def run_reproducibility_analysis(
         control.cancel()
         try:
             cancelled = isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit))
-            exc.reproducibility_stage_result = run.finish(
+            setattr(exc, "reproducibility_stage_result", run.finish(
                 "cancelled" if cancelled else "failed", "cancelled" if cancelled else "runtime_error",
-                error=StageError(type=type(exc).__name__, message=str(exc)))
+                error=StageError(type=type(exc).__name__, message=str(exc))))
         except Exception as log_error:
             exc.add_note(f"Could not save stage failure: {log_error}")
         exc.add_note(f"Reproducibility run artifacts: {run_dir}")

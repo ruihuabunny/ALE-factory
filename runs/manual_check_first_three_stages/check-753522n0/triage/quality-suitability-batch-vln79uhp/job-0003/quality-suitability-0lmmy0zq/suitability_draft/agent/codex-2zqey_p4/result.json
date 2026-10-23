@@ -1,0 +1,1483 @@
+{
+  "schema_version": "0.1",
+  "scope_id": "quality-suitability-batch-vln79uhp-0003",
+  "execution": {
+    "requirements": [
+      {
+        "requirement_id": "exec_cpu",
+        "kind": "hardware",
+        "phase": "experiment",
+        "description": "在 CPU 上构建并运行 SCIP，对范围内实例执行结构检测及 Off、Convex、Full 比较。论文使用 Xeon 集群；其 64 GiB 节点配置尚不能视为当前任务的最低需求。",
+        "necessity": "required",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "p15",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+            "summary": "论文声明使用 Xeon CPU 集群、SoPlex、Ipopt 和三种求解设置。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          }
+        ]
+      },
+      {
+        "requirement_id": "exec_cpu_grade",
+        "kind": "hardware",
+        "phase": "grading",
+        "description": "拟议的日志解析、指标重算和抽样求解核验均需 CPU；抽样求解是否能在评分预算内完成尚未确定。",
+        "necessity": "required",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "rcheck",
+            "location": "Makefile，第1042–1049行；check/check.sh，第111–191行；check/run.sh，第29–46行",
+            "summary": "通用测试入口按实例和设置启动求解，并生成逐实例日志，可作为离线评分输入。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "exec_data_acquisition",
+        "kind": "network",
+        "phase": "setup",
+        "description": "若调用方未预先提供锁定的数据快照及依赖包，准备阶段可能需要网络获取；运行阶段没有已确认的联网需求。",
+        "necessity": "unknown",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "rdata",
+            "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test、MINLP_qplib.test，开头",
+            "summary": "两份通用清单指向快照之外的压缩实例文件，未提供论文所用数据快照。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "resource_estimates": [
+      {
+        "phase": "setup",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "需取得历史实例、核对版本并构建 SCIP、SoPlex 和 Ipopt；缺少目标硬件上的获取、构建及数据规模测量，不能据论文集群配置给出当前 8 核、16 GiB 环境的端到端界。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "rbuild",
+            "location": "INSTALL，第26–52、204–235行；CMakeLists.txt，第72–75、267、425–438行",
+            "summary": "构建说明及 CMake 配置展示 SoPlex 和 Ipopt 的集成路径。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "experiment",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "论文方案为 186 个命中实例各含原始及四次排列，共 930 个评测项；三种设置约需 2790 次求解，且此前还需扫描 1703 个实例。单次求解设一小时限制。check/check.sh 可用 MAXJOBS 排队并发，但每次求解的核数、内存、目标 CPU 耗时、有效并发数及排队开销未知。论文的一小时单次上限、历史超时数量和累计求解时间都不是本预算环境下整体经过时间的上下界。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "p16",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1–5.2、Table 1",
+            "summary": "论文给出 186 个命中实例，并对每例采用四次排列形成 930 个评测项。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          },
+          {
+            "evidence_id": "rjobs",
+            "location": "check/check.sh，第111–191行",
+            "summary": "测试脚本按实例、排列和设置遍历任务，用 MAXJOBS 控制同时启动的作业数。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "experiment",
+        "resource": "memory",
+        "unit": "GiB",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "论文报告集群每节点 64 GiB，但没有各求解任务峰值或并发占用；不能将作者节点容量当作当前 16 GiB 预算内的需求下界或上界。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "p15",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+            "summary": "论文报告实验节点配置为 64 GiB 内存。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          }
+        ]
+      },
+      {
+        "phase": "experiment",
+        "resource": "disk",
+        "unit": "GiB",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "目标数据文件、构建产物以及约 2790 次求解日志的大小均未确定，无法与 20 GiB 实验磁盘预算作数值比较。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "rdata",
+            "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test、MINLP_qplib.test，开头",
+            "summary": "快照仅给出外部实例路径清单，未给出目标实例文件及其大小。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "grading",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "拟离线核验清单、检测记录与求解日志，并可能抽样重跑。尚无 930×3 日志的大小、解析耗时或可在 300 秒内完成的抽样方案；完整实验不能无依据地计入评分时段。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "rcheck",
+            "location": "Makefile，第1042–1049行；check/check.sh，第111–191行；check/run.sh，第29–46行",
+            "summary": "通用测试流程支持逐实例运行和日志输出，但没有该论文实验的评分耗时测量。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "cpu_compatibility": {
+      "status": "pass",
+      "scope": "固定范围的算法与实验是否具有 CPU 执行路径；不涉及预算内完成时间。",
+      "reason": "论文实验使用 Xeon CPU，快照为 CPU 求解器源码；未见此范围必须使用 GPU 的步骤。具体构建和运行仍待验证。",
+      "evidence": [
+        {
+          "evidence_id": "p15",
+          "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+          "summary": "论文声明实验运行于 Xeon CPU 集群。",
+          "basis": "declared",
+          "source_version": "出版社正式版本"
+        }
+      ],
+      "pending_checks": [
+        "后续在目标 CPU 环境核验依赖构建及求解器实际运行。"
+      ]
+    },
+    "code_only_compatibility": {
+      "status": "pass",
+      "scope": "固定 workflow 是否要求重新进行现实物理实验。",
+      "reason": "目标是对既有 MINLP 模型作计算求解和统计；所需实体是数据文件及软件，不涉及新的物理采集。",
+      "evidence": [
+        {
+          "evidence_id": "p15",
+          "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+          "summary": "论文将实验定义为在 MINLPLib 实例上运行 SCIP 的计算比较。",
+          "basis": "declared",
+          "source_version": "出版社正式版本"
+        }
+      ],
+      "pending_checks": []
+    },
+    "runtime_accessibility": {
+      "status": "unknown",
+      "scope": "在禁止运行期登录和实时服务的条件下，实验与评分能否离线完成。",
+      "reason": "源码测试入口和日志处理可在本地运行，但数据及依赖尚未准备，未确认所有目标实例、许可记录和求解依赖都能在 setup 阶段预置。",
+      "evidence": [
+        {
+          "evidence_id": "rcheck",
+          "location": "Makefile，第1042–1049行；check/check.sh，第111–191行",
+          "summary": "测试入口调用本地程序和实例路径，未显示必须调用实时服务。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确认 MINLPLib、QPLIB、SoPlex、Ipopt 及评分参考材料可在运行前合法取得并离线预置。",
+        "核验拟采用的评分流程不会在运行期访问登录服务或实时 API。"
+      ]
+    },
+    "resource_feasibility": {
+      "status": "unknown",
+      "scope": "固定范围的 setup、experiment、grading 能否分别满足已给定的 8 核、16 GiB、20 GiB 及 1800/14400/300 秒预算。",
+      "reason": "论文集群硬件和单实例一小时时限不能转换成目标机器上 2790 次求解的端到端耗时；数据、构建、内存及日志规模也未知。没有有效数值下界证明超预算，也没有可支持的调度上界证明预算内可完成。",
+      "evidence": [
+        {
+          "evidence_id": "p15",
+          "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+          "summary": "作者使用 Xeon 集群、64 GiB 节点内存及一小时单实例时限。",
+          "basis": "declared",
+          "source_version": "出版社正式版本"
+        },
+        {
+          "evidence_id": "rjobs",
+          "location": "check/check.sh，第111–191行",
+          "summary": "测试脚本支持受 MAXJOBS 限制的并发排队，核数不直接等于可并行任务数。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "取得目标实例及目标 CPU 上的单任务时间、峰值内存和磁盘需求，以依赖与并发限制建立整体调度界。",
+        "量测或论证 setup 与 grading 的端到端资源需求，并与各自阶段预算比较。"
+      ]
+    }
+  },
+  "materials": {
+    "requirements": [
+      {
+        "material_id": "mat_minlplib",
+        "kind": "dataset",
+        "name": "论文使用的 MINLPLib 历史实例快照及完整 1703 项清单",
+        "dataset_id": "data_1",
+        "version_requirement": "需与论文 §5 的历史实例集合一致；版本尚未锁定",
+        "required_phases": ["setup", "experiment", "grading"],
+        "acquisition_method": "调用方预先提供锁定快照，或在 setup 阶段从上游取得并记录文件身份；获取方式尚未确认",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "1703 项完整名单、版本和文件校验信息",
+          "与快照通用 1598 项清单的关系",
+          "该历史实例版本的使用许可记录"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "p15",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5.1",
+            "summary": "论文以 1703 个 MINLPLib 实例为结构检测总体。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          },
+          {
+            "evidence_id": "rdata",
+            "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头",
+            "summary": "快照通用清单标为 1598 项，列出外部压缩 OSiL 文件路径。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_qplib",
+        "kind": "dataset",
+        "name": "论文 MINLPLib 集合中的 QPLIB 实例及其身份映射",
+        "dataset_id": "data_2",
+        "version_requirement": "需确认论文所用 QPLIB 子集、格式和历史版本",
+        "required_phases": ["setup", "experiment", "grading"],
+        "acquisition_method": "优先随锁定 MINLPLib 快照预置；若须单独获取，应在 setup 阶段取得并记录映射",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "QPLIB 子集是否已包含于目标 MINLPLib 快照",
+          "目标文件版本、格式及使用许可记录",
+          "与快照 453 项通用 QPLIB 清单的关系"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "p15q",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+            "summary": "论文说明 MINLPLib 实验实例包含 QPLIB 实例。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          },
+          {
+            "evidence_id": "rdataq",
+            "location": "check/testset/README.md，第33–34行；check/testset/MINLP_qplib.test，开头",
+            "summary": "快照另有 453 项 QPLIB 通用路径清单，未提供其与论文子集的映射。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_snapshot",
+        "kind": "other",
+        "name": "指定 commit 的 SCIP perspective 处理器与通用测试源码",
+        "dataset_id": null,
+        "version_requirement": "1186233411ce4685375e270633cea7ca82e35c50",
+        "required_phases": ["setup", "experiment"],
+        "acquisition_method": "调用方提供的固定源码快照",
+        "availability": "available",
+        "component_refs": [],
+        "missing_information": [
+          "论文实际使用的 SCIP 开发版与此 commit 的差异"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "rhandler",
+            "location": "src/scip/cons_expr_nlhdlr_perspective.c，第16–46、1664–1845、2928–2989行",
+            "summary": "快照含结构检测、割分离和 convexonly 参数实现。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_paper",
+        "kind": "other",
+        "name": "A computational study of perspective cuts 正式论文",
+        "dataset_id": null,
+        "version_requirement": "出版社正式版本",
+        "required_phases": ["setup", "grading"],
+        "acquisition_method": "调用方提供的本地 PDF",
+        "availability": "available",
+        "component_refs": [],
+        "missing_information": [
+          "完整实验配置和原始日志未随论文提供"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "p17",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3",
+            "summary": "论文提供三设置的求解数量及受影响子集的时间、节点数汇总。",
+            "basis": "observed",
+            "source_version": "出版社正式版本"
+          }
+        ]
+      },
+      {
+        "material_id": "mat_settings",
+        "kind": "configuration",
+        "name": "Off、Convex、Full 完整参数文件、时限、间隙、排列和异常排除规则",
+        "dataset_id": null,
+        "version_requirement": "需匹配论文 §5 的三设置及 3600 秒、0.01% 间隙条件",
+        "required_phases": ["setup", "experiment", "grading"],
+        "acquisition_method": "查找作者原配置，或依据论文与处理器参数重建并独立核验",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "三设置除 perspective 开关之外的完整参数",
+          "原始排列种子与数值异常排除名单",
+          "作者是否使用快照中的通用 Makefile 测试入口"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "p15",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+            "summary": "论文定义 Off、Convex、Full 与实验时限和最优性间隙。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          },
+          {
+            "evidence_id": "rparam",
+            "location": "src/scip/cons_expr_nlhdlr_perspective.c，第2968–2970行；check/configuration_tmpfile_setup_scip.sh，第57行",
+            "summary": "快照含 convexonly 参数；通用测试脚本预期从 settings 目录读取设置文件，本次快照未见论文专用设置文件。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_soplex",
+        "kind": "package",
+        "name": "SoPlex LP 求解器",
+        "dataset_id": null,
+        "version_requirement": "论文使用 5.0.1.3；实际可构建兼容版本需确认",
+        "required_phases": ["setup", "experiment"],
+        "acquisition_method": "setup 阶段预先取得、构建或由调用方提供",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标版本包、构建兼容性和许可适用范围"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "p15s",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+            "summary": "论文声明使用 SoPlex 5.0.1.3。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          },
+          {
+            "evidence_id": "rbuild",
+            "location": "INSTALL，第26–52行；CMakeLists.txt，第267行",
+            "summary": "源码构建路径包含外部 SoPlex 依赖。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_ipopt",
+        "kind": "package",
+        "name": "Ipopt NLP 求解器",
+        "dataset_id": null,
+        "version_requirement": "论文使用 3.12.13；实际可构建兼容版本需确认",
+        "required_phases": ["setup", "experiment"],
+        "acquisition_method": "setup 阶段预先取得、构建或由调用方提供",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标版本包、构建兼容性和许可适用范围",
+          "若缺失 Ipopt，相关源码测试会跳过；不能据此视作已验证"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "p15i",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+            "summary": "论文声明使用 Ipopt 3.12.13。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          },
+          {
+            "evidence_id": "rbuildi",
+            "location": "CMakeLists.txt，第425–438行；tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+            "summary": "构建可链接 Ipopt；已知 perspective 测试在 Ipopt 不可用时跳过。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_build",
+        "kind": "build_tool",
+        "name": "CMake 或 Make、C/C++ 编译器及构建环境",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": ["setup"],
+        "acquisition_method": "由目标 CPU 环境预置",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标环境中工具及编译器版本",
+          "8 核、16 GiB、1800 秒 setup 预算下的构建耗用"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "rbuildtools",
+            "location": "CMakeLists.txt，开头及第67–75行；INSTALL，第26–52行；Makefile，第1042–1049行",
+            "summary": "快照提供 CMake/Make 构建和通用测试入口。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_grade_refs",
+        "kind": "other",
+        "name": "受保护的参考清单、原始日志或独立核验输入",
+        "dataset_id": null,
+        "version_requirement": "须匹配锁定的目标实例、设置和求解器版本",
+        "required_phases": ["grading"],
+        "acquisition_method": "由调用方在评分侧预置；当前未提供",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "可独立核对全量检测及逐实例结果的参考材料",
+          "参考材料和隐藏输入的访问隔离方式"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "p17",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3",
+            "summary": "论文只给出汇总结果；这些数值不能作为改变数据或求解器版本后的逐实例真值。",
+            "basis": "inferred",
+            "source_version": "出版社正式版本"
+          }
+        ]
+      }
+    ],
+    "data_availability": {
+      "status": "unknown",
+      "scope": "固定范围内 data_1 与 data_2 的具体实验实例是否可取得并与论文版本对齐。",
+      "reason": "官方来源与快照通用路径清单已知，但 1703 项历史集合、186 项命中名单及 QPLIB 子集尚未锁定，实例文件未随快照提供。许可 review 不等于技术不可获得。",
+      "evidence": [
+        {
+          "evidence_id": "rdata",
+          "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test、MINLP_qplib.test，开头",
+          "summary": "通用清单分别为 1598 和 453 项，引用外部文件；与论文 1703 项总体的对应关系未建立。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "取得论文历史实例文件、完整清单、版本与校验信息。",
+        "核对 QPLIB 子集及两份通用清单和论文实例的关系。"
+      ]
+    },
+    "dependency_feasibility": {
+      "status": "unknown",
+      "scope": "固定范围的构建、运行、日志汇总和评分依赖能否在目标环境准备完成。",
+      "reason": "源码及构建说明可读，但 SoPlex、Ipopt、构建工具、完整设置和评分参考材料尚未确认可获得或兼容；静态版本声明不证明安装成功。上游许可 review 对外部依赖的身份和用途覆盖仍有待补充。",
+      "evidence": [
+        {
+          "evidence_id": "rbuild",
+          "location": "INSTALL，第26–52、204–235行；CMakeLists.txt，第267、425–438行",
+          "summary": "构建路径依赖外部 LP/NLP 求解器。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确认 SoPlex、Ipopt 及构建工具的获取、版本、兼容性和 setup 资源需求。",
+        "取得完整论文设置及评分侧参考材料，并延续上游许可 review 的适用范围核验。"
+      ]
+    }
+  },
+  "task_construction": {
+    "sequential_milestone_candidates": [
+      {
+        "sequence_id": "seq_1",
+        "objective": "在固定 MINLPLib/QPLIB 范围内重建结构检测样本，并对命中实例执行 Off、Convex、Full 比较，提交可核验的求解数量、时间和分支定界节点数。",
+        "component_refs": [],
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "objective": "核对并形成论文实验的实例清单：标明 1703 项来源、QPLIB 子集、文件身份、格式和筛选规则，为后续检测提供确定输入。",
+            "component_refs": [],
+            "depends_on": [],
+            "inputs": [
+              {
+                "description": "指定 commit 的通用测试清单及论文 §5 的实例定义。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "rdata",
+                    "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test、MINLP_qplib.test，开头",
+                    "summary": "快照提供通用实例路径清单，但与论文样本数量未对齐。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "论文实际使用的历史实例文件、版本和完整名单。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "p15",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5.1",
+                    "summary": "论文给出 1703 项总体，但未在已提供材料中给出可核验的全量文件名单。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "instance_manifest",
+                "kind": "dataset",
+                "description": "带实例 ID、来源、QPLIB 映射、文件校验和纳入依据的锁定清单。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "p15",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5.1",
+                    "summary": "结构检测以明确的 MINLPLib 实例总体为输入。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "新建实例身份与筛选清单及其构建逻辑；不改写原始实例文件"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m1 的工作内容、输出格式目标和进入下一阶段的接口。",
+              "reason": "清单应明确实例身份、来源和文件校验，并作为检测阶段的唯一输入；历史文件是否取得仍是材料可行性待查项。",
+              "evidence": [
+                {
+                  "evidence_id": "p15",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5.1",
+                  "summary": "论文明确结构检测总体为 1703 项。",
+                  "basis": "declared",
+                  "source_version": "出版社正式版本"
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "objective": "基于 m1 的锁定清单实现或配置结构检测记录，区分凸约束、非凸约束及两者兼有的实例，并输出进入三设置比较的命中集合。",
+            "component_refs": [],
+            "depends_on": ["seq_1.m1"],
+            "inputs": [
+              {
+                "description": "已锁定的实例身份与文件映射。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "instance_manifest"
+                },
+                "component_refs": [],
+                "evidence": []
+              },
+              {
+                "description": "指定快照中的 perspective 处理器和论文结构条件。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "rhandler",
+                    "location": "src/scip/cons_expr_nlhdlr_perspective.c，第1664–1845、2928–2989行",
+                    "summary": "源码包含结构检测和处理器注册。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "detection_records",
+                "kind": "dataset",
+                "description": "逐实例的检测状态、可定位约束及凸/非凸类别记录，包括失败和子问题检测标记。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "p16",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1、Table 1",
+                    "summary": "论文区分主问题检测和仅在子问题中检测，并给出三类命中统计。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  }
+                ]
+              },
+              {
+                "artifact_id": "selected_instances",
+                "kind": "dataset",
+                "description": "含适用结构、用于排列和三设置求解的实例 ID 清单及其分类。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "p16",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1–5.2",
+                    "summary": "论文以 186 个主问题命中实例进入后续比较。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "结构检测调用、记录导出及分类逻辑；不修改论文要求的适用结构定义"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m2 的检测、分类及向求解阶段交付的产物。",
+              "reason": "逐实例记录和命中清单有明确用途；全量结果是否符合论文仍须取得数据并执行核验。",
+              "evidence": [
+                {
+                  "evidence_id": "p16",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1–5.2",
+                  "summary": "论文说明检测类别及后续选择命中实例的关系。",
+                  "basis": "declared",
+                  "source_version": "出版社正式版本"
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "objective": "针对 m2 命中实例构造原始及四次排列，配置 Off、Convex、Full，执行求解并按论文规则汇总求解数量、时间和分支定界节点数。",
+            "component_refs": [],
+            "depends_on": ["seq_1.m2"],
+            "inputs": [
+              {
+                "description": "上一阶段的命中实例及类别。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m2",
+                  "artifact_id": "selected_instances"
+                },
+                "component_refs": [],
+                "evidence": []
+              },
+              {
+                "description": "逐实例检测记录，用于核对比较集合和检测统计。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m2",
+                  "artifact_id": "detection_records"
+                },
+                "component_refs": [],
+                "evidence": []
+              },
+              {
+                "description": "论文的三设置定义和快照通用测试入口。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "p15",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+                    "summary": "论文定义 Off、Convex、Full，以及一小时和 0.01% 的实验限制。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  },
+                  {
+                    "evidence_id": "rcheck",
+                    "location": "Makefile，第1042–1049行；check/check.sh，第111–191行",
+                    "summary": "快照可按测试集、设置和排列组织运行。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "description": "完整作者设置、排列种子及异常排除记录。",
+                "origin": "unknown",
+                "upstream_output": null,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "p16",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.2",
+                    "summary": "论文声明四次排列并排除数值异常，但已提供材料没有完整执行配置。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "setting_config",
+                "kind": "configuration",
+                "description": "可审计的 Off、Convex、Full 参数、排列、时限、间隙及异常处理配置。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "p15",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5",
+                    "summary": "三种设置和求解限制决定比较条件。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  }
+                ]
+              },
+              {
+                "artifact_id": "run_records",
+                "kind": "dataset",
+                "description": "逐实例、逐排列、逐设置的原始求解记录，包含状态、时间、节点数和异常。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "rcheck",
+                    "location": "check/check.sh，第111–191行；check/run.sh，第29–46行",
+                    "summary": "通用流程按实例与设置生成逐次运行日志。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "comparison_summary",
+                "kind": "report",
+                "description": "结构检测、三设置求解数量，以及按明确样本与统计规则计算的时间和分支定界节点数比较。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "p17",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3",
+                    "summary": "论文报告三设置的求解数量、时间和节点数汇总。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "三设置参数文件、排列与求解编排、日志解析及统计汇总代码"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m3 的配置、逐次记录和比较报告交付边界。",
+              "reason": "三项必要产物及其关系明确；原始作者配置、实际运行资源及结果正确性另待核验。",
+              "evidence": [
+                {
+                  "evidence_id": "p17",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3",
+                  "summary": "论文定义需要比较的求解数量、时间和节点指标。",
+                  "basis": "declared",
+                  "source_version": "出版社正式版本"
+                }
+              ],
+              "pending_checks": []
+            }
+          }
+        ],
+        "final_outputs": [
+          {
+            "milestone_id": "seq_1.m1",
+            "artifact_id": "instance_manifest"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "detection_records"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "selected_instances"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "setting_config"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "run_records"
+          },
+          {
+            "milestone_id": "seq_1.m3",
+            "artifact_id": "comparison_summary"
+          }
+        ],
+        "completion_criteria": [
+          "实例清单覆盖经核定的论文 MINLPLib 总体，并交代 QPLIB 子集及与快照通用清单的差异。",
+          "检测记录可追溯到每个实例和约束，明确主问题命中、类别及子问题专有命中。",
+          "Off、Convex、Full 在同一锁定命中集合及排列上运行，逐次记录可核对。",
+          "求解数量、时间和节点数按声明的纳入、异常排除及统计公式从逐次记录重算；与论文报告值的差异须解释，而非将论文数值直接当作新运行真值。"
+        ],
+        "variant_probes": [
+          {
+            "variant_id": "seq_1.v1",
+            "axis": "evaluation_protocol",
+            "milestone_ids": ["seq_1.m2", "seq_1.m3"],
+            "proposed_change": "在保留整体三设置指标的同时，按论文 Table 1 的凸约束专有、凸与非凸兼有、非凸约束专有三类分别报告配对求解状态、时间和节点结果。",
+            "expected_agent_work": "实现互斥分类、将逐次运行映射到类别，分别应用同一异常排除与统计规则，再核对分组与总体之间的实例覆盖关系。",
+            "validity_requirements": [
+              "仍覆盖原固定范围的总体检测及 Off、Convex、Full 比较。",
+              "类别须由实际检测记录产生，不以论文的 89、53、44 数字强制修正。",
+              "保持原始实例、排列、设置及 CPU/code-only/运行期限制；新增分组不能要求更大预算或新数据来源。"
+            ],
+            "verification_idea": "用逐实例检测标签检查三类互斥且并集等于主问题命中集合；从受保护的逐次记录独立重算各类指标，并核对分组计数与总体的一致性。论文 89、53、44 只用于相同历史设置下的对照。",
+            "feasibility": {
+              "status": "unknown",
+              "scope": "该单轴评估协议变体在原范围与预算下的静态可行性。",
+              "reason": "论文给出三类定义和历史计数，额外分组工作明确；但历史数据、检测记录、异常排除规则及目标预算下的运行可行性尚未确认。",
+              "evidence": [
+                {
+                  "evidence_id": "p16",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，Table 1、§5.2",
+                  "summary": "论文给出三类检测计数 89、53、44 及总体 186，并说明后续比较集合。",
+                  "basis": "declared",
+                  "source_version": "出版社正式版本"
+                }
+              ],
+              "pending_checks": [
+                "取得锁定实例及逐实例检测记录，确认类别可独立重算。",
+                "确认新增分组统计在既定实验及评分预算内完成。"
+              ]
+            }
+          }
+        ],
+        "scope_alignment": {
+          "status": "pass",
+          "scope": "seq_1 的拟议目标与固定 workflow_1 核心范围是否一致。",
+          "reason": "序列覆盖实例结构检测和 Off、Convex、Full 的求解数量、时间、节点比较，包含 data_1、data_2 的身份映射；此项仅判断设计覆盖，不证明材料和执行可行。",
+          "evidence": [
+            {
+              "evidence_id": "p15",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5–5.1",
+              "summary": "论文将检测及三设置定义为实验核心。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            },
+            {
+              "evidence_id": "p17",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3",
+              "summary": "论文报告三设置的求解数量、时间和节点数。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequence_boundary_clarity": {
+          "status": "pass",
+          "scope": "seq_1 的起点、最终产物和静态完成标准。",
+          "reason": "由实例身份清单进入检测，再由命中集合进入三设置运行和汇总；必要最终产物和核验标准已列明。实际数据及参考结果仍待取得。",
+          "evidence": [
+            {
+              "evidence_id": "p16",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1–5.2",
+              "summary": "论文实验顺序从总体检测转入命中实例的排列与求解比较。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequential_dependency_clarity": {
+          "status": "pass",
+          "scope": "seq_1 的里程碑之间是否存在实质产物依赖。",
+          "reason": "m2 必须消费 m1 锁定的实例文件映射；m3 必须消费 m2 的命中清单和检测记录，才能确定运行总体及汇总分母。",
+          "evidence": [
+            {
+              "evidence_id": "p16",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1–5.2",
+              "summary": "论文只在检测出适用结构的实例上进行后续排列和三设置比较。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "substantive_work_potential": {
+          "status": "pass",
+          "scope": "seq_1 是否具有有意义的实现和实验设计工作；不评价实测 agent 难度。",
+          "reason": "需要解决历史数据身份对齐、检测记录导出、三设置与排列编排、异常处理和可追溯统计，超出机械执行现成命令。",
+          "evidence": [
+            {
+              "evidence_id": "rdata",
+              "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test、MINLP_qplib.test，开头",
+              "summary": "快照通用清单与论文总体未对齐。",
+              "basis": "observed",
+              "source_version": null
+            },
+            {
+              "evidence_id": "rparam",
+              "location": "src/scip/cons_expr_nlhdlr_perspective.c，第2968–2970行；check/configuration_tmpfile_setup_scip.sh，第57行",
+              "summary": "快照有部分处理器参数和通用设置入口，但未见论文三设置的完整配置。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "后续通过实际任务试做评估工作量及难度。"
+          ]
+        },
+        "variant_potential": {
+          "status": "unknown",
+          "scope": "seq_1 是否已有至少一个符合允许轴、可核验且静态可行的实质变体。",
+          "reason": "评估协议变体有明确分组工作和验证关系，但其可行性仍依赖缺失的历史实例、检测记录和资源核验，当前不能计作 feasible probe。",
+          "evidence": [
+            {
+              "evidence_id": "p16",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，Table 1、§5.2",
+              "summary": "论文提供三类结构及后续比较关系，支持具体变体设想。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": [
+            "取得数据和检测记录后核验 seq_1.v1 的分组正确性及预算适用性。"
+          ]
+        }
+      }
+    ]
+  },
+  "task_verification": [
+    {
+      "sequence_id": "seq_1",
+      "milestones": [
+        {
+          "milestone_id": "seq_1.m1",
+          "target_artifact_ids": ["instance_manifest"],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m1_source_identity",
+              "kind": "other",
+              "description": "锁定的历史实例文件及受保护的完整名单，可用于独立核对 ID、格式、哈希和 QPLIB 映射。",
+              "limitations": [
+                "当前未提供历史完整名单及实例文件。",
+                "论文的 1703 总数不能单独证明每一条清单身份正确。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "p15",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5.1",
+                  "summary": "论文说明总体规模和 QPLIB 来源，但未给出逐文件真值。",
+                  "basis": "declared",
+                  "source_version": "出版社正式版本"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "在参考名单取得后，逐项核对清单 ID、文件校验、格式和 QPLIB 映射；检查无重复、无缺失，并与受保护的目标名单比较。仅检查计数 1703 不足以验收身份正确性。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "从受保护名单抽取含 QPLIB 与非 QPLIB 的条目，检查 ID 到文件与校验的映射；该测试须在真实目标名单锁定后生成。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 采用 policy 允许的 hard 模式及可判定的清单目标。",
+            "reason": "模式属于允许集合；身份核验可设计为确定性比较，但具体参考名单是否足够仍另行待查。",
+            "evidence": [
+              {
+                "evidence_id": "rdata",
+                "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test、MINLP_qplib.test，开头",
+                "summary": "清单具有可逐项比较的实例路径结构。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m1 全量清单身份的硬核验。",
+            "reason": "可以定义逐项比较，但尚无历史真值名单和文件校验记录，不能只凭总数验收核心目标。",
+            "evidence": [
+              {
+                "evidence_id": "rdata",
+                "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头",
+                "summary": "现有通用清单为 1598 项，与论文总体不同。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得并隔离目标历史名单及文件校验记录，定义逐项比较规则。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的 hard 模式。",
+            "reason": "本里程碑不采用 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的 hard 模式。",
+            "reason": "本里程碑不采用 hybrid 合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m1 的历史实例身份 oracle。",
+            "reason": "论文总体数量可定位，但独立逐实例真值尚未提供。",
+            "evidence": [
+              {
+                "evidence_id": "p15",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5.1",
+                "summary": "论文给出 1703 项总体而非完整可验证名单。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "取得目标历史实例名单、文件哈希和 QPLIB 子集映射。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "unknown",
+            "scope": "论文及通用清单是否足以作为 m1 的参考材料。",
+            "reason": "论文数量与快照通用清单不一致，缺少历史文件级映射。",
+            "evidence": [
+              {
+                "evidence_id": "rdata",
+                "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头",
+                "summary": "通用清单的 1598 项不能直接替代论文 1703 项总体。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确认论文历史样本与快照清单的版本和筛选差异。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m1 的受保护实例映射测试。",
+            "reason": "测试构造方法明确，但目标实例和可信身份尚未锁定。",
+            "evidence": [
+              {
+                "evidence_id": "rdata",
+                "location": "check/testset/MINLP_minlplib.test、MINLP_qplib.test，开头",
+                "summary": "现有路径可提示测试形式，不能充当历史真值。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得并隔离真实历史实例，建立隐藏条目的预期映射。"
+            ]
+          }
+        },
+        {
+          "milestone_id": "seq_1.m2",
+          "target_artifact_ids": ["detection_records", "selected_instances"],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m2_structural_predicate",
+              "kind": "mathematical_property",
+              "description": "针对已核定的半连续开关结构，使用独立构造的满足与不满足条件的实例检查检测标签，并检查分类互斥、命中清单与记录一致。",
+              "limitations": [
+                "构造案例不能代替 1703 项目标数据的全量检测真值。",
+                "论文 Table 1 数字只适用于作者原数据和设置。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "p16",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1、Table 1",
+                  "summary": "论文定义主问题检测及凸、非凸类别，并报告历史计数。",
+                  "basis": "declared",
+                  "source_version": "出版社正式版本"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "以独立标注的半连续结构正反例检查逐约束检测；核对 selected_instances 恰为主问题适用实例、三类互斥且计数相加等于命中数，并检查子问题专有检测未混入 Table 1 口径。全量准确性仍需真实样本的参考检测依据。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "构造含凸约束、非凸约束、两者兼有和不满足半连续条件的隐藏小实例；预期标签由显式变量界和约束结构独立推导，且不得以论文汇总数替代逐例判定。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m2 的 hard 评分模式。",
+            "reason": "hard 在允许模式内，产物为结构化逐实例记录和命中清单；完整核验的 oracle 仍待落实。",
+            "evidence": [
+              {
+                "evidence_id": "p16",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1、Table 1",
+                "summary": "检测类别及集合关系可形成硬性判定条件。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 对逐实例检测和命中集合的核心正确性硬核验。",
+            "reason": "数学正反例与集合不变量可识别部分错误，但缺少全量目标数据的独立参考结果及可运行的评分构建。",
+            "evidence": [
+              {
+                "evidence_id": "rhandler",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第1664–1845行",
+                "summary": "处理器提供实际检测路径，但当前未运行或验证全量记录。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "为锁定的目标实例建立独立检测真值或可信复核方法。",
+              "确认隐藏构造案例可在评分预算内执行。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的 hard 模式。",
+            "reason": "本里程碑不采用 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的 hard 模式。",
+            "reason": "本里程碑不采用 hybrid 合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 的构造例及全量实例检测 oracle。",
+            "reason": "构造例可由结构条件推导，论文历史计数可作同设置对照；当前没有足以覆盖全量检测的独立真值。",
+            "evidence": [
+              {
+                "evidence_id": "p16",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1、Table 1",
+                "summary": "论文报告 186 个主问题命中和三个检测类别。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "核定真实实例、完整检测设置及独立复核来源。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "unknown",
+            "scope": "论文和快照处理器对 m2 全量检测评分的技术充分性。",
+            "reason": "源码可用于理解检测路径，但把被评任务依赖的处理器直接当成唯一参考实现，无法独立证明逐实例结果正确；论文仅给出汇总。",
+            "evidence": [
+              {
+                "evidence_id": "rhandler",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第1664–1845行",
+                "summary": "快照含检测实现。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "p16",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，Table 1",
+                "summary": "论文提供汇总计数而非逐实例标注。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "取得独立逐实例标签或建立可审查的结构推导复核流程。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m2 的隐藏正反结构例。",
+            "reason": "小实例可根据论文条件设计，但其预期类别、求解格式和实际运行成本尚未逐例核验。",
+            "evidence": [
+              {
+                "evidence_id": "p16",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1",
+                "summary": "论文说明结构分类及主问题检测口径。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "编制独立标注的隐藏实例，并在后续阶段核验预期标签及执行成本。"
+            ]
+          }
+        },
+        {
+          "milestone_id": "seq_1.m3",
+          "target_artifact_ids": ["setting_config", "run_records", "comparison_summary"],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m3_metric_recompute",
+              "kind": "mathematical_property",
+              "description": "在逐次记录真实且设置一致的前提下，按论文的纳入规则独立重算三设置求解数、时间与节点汇总。",
+              "limitations": [
+                "从提交的日志重算只能验证汇总计算，不能证明日志由真实求解产生。",
+                "论文 Table 2–3 数值仅适用于作者原实例、版本、配置及硬件条件。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "p17",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3、§5.2",
+                  "summary": "论文给出三设置的求解数量及受影响子集的移位几何均值，时间移位 1 秒、节点移位 100。",
+                  "basis": "declared",
+                  "source_version": "出版社正式版本"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "核对三设置参数确实分别关闭 perspective、只启用凸约束、启用凸及非凸约束，并保持其余参数一致；检查每个命中实例具有原始及四次排列的配对记录。",
+            "从可信逐次记录独立计算求解状态数；依论文异常排除和受影响子集定义，分别用 1 秒、100 节点移位重算时间及节点几何均值，比较至由日志精度支持的容差。",
+            "逐次记录真实性需由受保护的运行证明或抽样独立重跑核验；仅有文件和可重算的自提交数值不足以验收实验核心。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "使用受保护的少量逐次日志夹具，覆盖超时、数值失败、设置间结果不一致和配对缺失，预期统计值由独立计算取得；这仅验证统计程序。",
+            "若评分预算允许，对隐藏目标实例和固定设置抽样独立求解，并以求解状态、容差内目标值及节点记录核对提交日志；抽样阈值须在版本和硬件确定后制定。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m3 的 hard 评分模式。",
+            "reason": "hard 属允许模式，配置及统计具有可形式化条件；实验记录真实性的硬核验尚未解决。",
+            "evidence": [
+              {
+                "evidence_id": "p17",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3、§5.2",
+                "summary": "论文定义求解状态与统计指标，可形成硬性核算规则。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m3 对配置、求解记录真实性和指标的完整硬核验。",
+            "reason": "指标重算与部分配置一致性可静态设计；缺少完整原设置、可信逐次记录和 300 秒内的真实性核验方案。",
+            "evidence": [
+              {
+                "evidence_id": "rcheck",
+                "location": "check/check.sh，第111–191行；check/run.sh，第29–46行",
+                "summary": "通用流程可产生日志，但不能单凭提交的日志证明实际运行。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "取得完整设置和可信日志来源，明确日志真实性校验机制。",
+              "验证抽样独立重跑或替代证明是否满足 300 秒评分预算。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m3 的 hard 模式。",
+            "reason": "本里程碑不采用 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m3 的 hard 模式。",
+            "reason": "本里程碑不采用 hybrid 合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m3 的统计与真实求解 oracle。",
+            "reason": "数学重算可判断汇总是否符合给定日志，但目前没有独立来源证明该日志和目标实例求解结果真实；论文历史数值不能迁移到不同设置。",
+            "evidence": [
+              {
+                "evidence_id": "p17",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3、§5.2",
+                "summary": "论文表格提供作者设置下的历史比较值。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "锁定实例、求解器版本、完整设置及独立日志来源或可承担的复核求解。"
+            ]
+          },
+          "reference_material_sufficiency": {
+            "status": "unknown",
+            "scope": "论文表格和快照通用脚本是否足以验收 m3 全部核心结果。",
+            "reason": "论文说明公式与历史结果，通用脚本提供运行框架；缺少原始日志、完整配置和逐实例参考。",
+            "evidence": [
+              {
+                "evidence_id": "p17",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，Table 2–3",
+                "summary": "论文汇总数值不能替代逐实例记录。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "取得作者配置、原始日志和统计程序，或建立同等独立核验材料。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "seq_1.m3 的隐藏日志夹具及抽样求解测试。",
+            "reason": "统计夹具可设计；真实求解的隐藏输入、期望值和 300 秒内的执行能力尚未确认，夹具本身不足以验收求解真实性。",
+            "evidence": [
+              {
+                "evidence_id": "p17",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=17，§5.2",
+                "summary": "论文给出异常排除与受影响子集统计口径。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "建立受保护日志夹具及独立预期值。",
+              "核验隐藏抽样求解的版本、数值容差和评分耗时。"
+            ]
+          }
+        }
+      ],
+      "protected_artifacts": [
+        "锁定的 1703 项实例参考名单、文件校验和 QPLIB 子集映射",
+        "独立标注的隐藏半连续结构实例及预期类别",
+        "作者原始逐实例日志、独立核验日志及隐藏统计夹具的答案",
+        "评分程序与参考汇总；若候选任务要求实现检测或统计逻辑，应隔离相应完整参考实现"
+      ],
+      "randomness_controls": [
+        "锁定实例文件、三设置、求解器版本、排列种子及运行次序记录。",
+        "对求解状态和数值异常分别记录；比较时使用同一实例与排列配对。",
+        "后续执行阶段检验不同运行次序、目标 CPU 和数值波动对评分阈值的影响。"
+      ],
+      "grading_repeatability": {
+        "status": "unknown",
+        "scope": "seq_1 的评分在固定数据、设置与 CPU 环境下是否可重复。",
+        "reason": "固定输入和独立重算可提高确定性，但求解器数值波动、排列种子、异常排除及运行时间稳定性尚未实测。",
+        "evidence": [
+          {
+            "evidence_id": "p16",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.2",
+            "summary": "论文采用四次排列以观察性能变化，并排除数值问题。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          }
+        ],
+        "pending_checks": [
+          "锁定排列种子、软件版本及排除规则后，重复运行代表性实例并制定有依据的容差。"
+        ]
+      },
+      "answer_isolation_feasibility": {
+        "status": "unknown",
+        "scope": "seq_1 的隐藏名单、参考标签、日志和评分实现能否与 agent 可读内容隔离。",
+        "reason": "需要保护的对象已明确，但当前材料未证明调用方能以独立权限边界提供任务工作区和 grader；快照还包含通用统计源码，须审查哪些部分会直接暴露拟验收实现。",
+        "evidence": [
+          {
+            "evidence_id": "rcheck",
+            "location": "Makefile，第1042–1049行；check/check.sh，第111–191行；check/run.sh，第29–46行",
+            "summary": "快照包含可读的通用测试和日志处理入口。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "确定任务可读快照、可编辑目标与评分侧文件的实际访问边界。",
+          "审查原仓库通用统计实现和任何原始结果文件是否会泄露参考答案。"
+        ]
+      },
+      "coverage": {
+        "status": "pass",
+        "scope": "seq_1 已声明的三个里程碑及全部 required_for_acceptance 产物是否都有对应评分分析。",
+        "reason": "m1、m2、m3 各有一份评分分析，其 target_artifact_ids 覆盖全部六项必要产物；各评分方法能否实际实施仍由对应 unknown 保留。",
+        "evidence": [
+          {
+            "evidence_id": "p16",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=16，§5.1–5.2",
+            "summary": "论文将实例检测与后续比较相连接，支持逐阶段评分对象划分。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "coverage": {
+    "status": "unknown",
+    "scope": "整个固定 scope 的执行、材料、顺序候选、评分及质量组件绑定覆盖；本对象为 draft 中间草稿。",
+    "reason": "已静态分析 paper_1、workflow_1、data_1、data_2 和一个覆盖核心目标的候选，所有 component_refs 按 draft 要求留空。质量分析仍在并行，不能确认实验、评估和步骤的最终组件覆盖；历史数据、依赖、完整配置与许可 review 也尚未解决。",
+    "evidence": [
+      {
+        "evidence_id": "p15",
+        "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf#page=15，§5–5.1",
+        "summary": "论文定义固定范围的三设置、实例总体和执行条件。",
+        "basis": "declared",
+        "source_version": "出版社正式版本"
+      },
+      {
+        "evidence_id": "rdata",
+        "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test、MINLP_qplib.test，开头",
+        "summary": "快照通用清单与论文总体未对齐，实例文件不在快照内。",
+        "basis": "observed",
+        "source_version": null
+      }
+    ],
+    "pending_checks": [
+      "finalization 时按 paper_1 绑定已校验质量分析中的真实实验、评估和步骤 ID，复核其 unknown/fail 与候选判断；若没有对应组件，保持缺口。",
+      "补齐 1703 项历史 MINLPLib 实例、186 项命中名单和 QPLIB 子集映射，以及所需数据版本与许可记录。",
+      "确认 SoPlex、Ipopt、完整三设置、排列参数、原始日志及 8 核/16 GiB 目标上的资源调度。",
+      "保留上游 license gate 的 review：核对实际修改者资格、论文再分发内容、历史数据及外部依赖的用途和义务覆盖。"
+    ]
+  }
+}

@@ -5,7 +5,8 @@ verify overlapping work without relying on a wall-clock speedup threshold.
 Run: python -m unittest discover -s tests -p 'test_triage_concurrency.py' -v
 """
 
-from dataclasses import dataclass
+from typing import Any, cast
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -22,14 +23,17 @@ from src.contracts.models.quality_suitability_triage.ALE_suitability import Comp
 from src.contracts.models.quality_suitability_triage.research_quality import QualityAnalysis
 from src.contracts.models.quality_suitability_triage.report import TriageReport
 from src.contracts.models.quality_suitability_triage.triage import TriagePolicy
+from src.contracts.validation.quality_suitability_triage.triage import validate_triage_input_semantics
+from src.contracts.validation.quality_suitability_triage.common import TriageSemanticError
 from src.contracts.models.repo_discovery.repo_discovery_analysis import RepoManifest
 from src.contracts.models.repo_discovery.common import EvidenceRef
+from src.integrations.papers import PaperClient
 from src.stages.quality_suitability_triage import batch, collection
 from src.stages.quality_suitability_triage import quality_suitability_triage as stage
 from scripts.manual_checks.manual_check_first_three_stages import check_triage
 
 
-def unknown():
+def unknown() -> dict[str, Any]:
     return dict(status="unknown", scope="Synthetic static scope", reason="Insufficient test evidence",
                 evidence=[], pending_checks=["Verify the synthetic scope"])
 
@@ -86,9 +90,11 @@ class TriageConcurrencyTests(unittest.TestCase):
         self.policy = TriagePolicy(policy_id="test", policy_version="1", budget_profile_ref="test-budget")
         self.budget = dict(profile_ref="test-budget", limits=[
             dict(phase="experiment", resource="wall_time", unit="seconds", maximum=60)])
-        self.runtime = dict(output_root=self.root / "output", workspace=stage.PROJECT_ROOT,
+        self.runtime: dict[str, Any] = dict(output_root=self.root / "output", workspace=stage.PROJECT_ROOT,
                             max_quality_workers=2, max_workflow_workers=2, max_codex_processes=4)
-        self.prepared = self.collect("w1")
+        prepared = self.collect("w1")
+        assert isinstance(prepared, collection.PreparedTriageInput)
+        self.prepared = prepared
         budget_path = self.root / "budget.json"
         budget_path.write_text(json.dumps(self.budget), encoding="utf-8")
         self.config_path = self.root / "config.yaml"
@@ -106,7 +112,7 @@ class TriageConcurrencyTests(unittest.TestCase):
         return collection.collect_triage_input(
             self.manifest_path, self.decision_path, workflow_id=workflow_id, scope_id=f"scope-{workflow_id}",
             policy=self.policy, budget_loader=lambda ref: self.budget,
-            snapshot_root=self.snapshot_root, paper_client=FakePapers(), project_root=stage.PROJECT_ROOT)
+            snapshot_root=self.snapshot_root, paper_client=cast(PaperClient, FakePapers()), project_root=stage.PROJECT_ROOT)
 
     def quality(self, **kwargs):
         triage_input, manifest, pid = kwargs["triage_input"], kwargs["manifest"], kwargs["paper_id"]
@@ -140,6 +146,58 @@ class TriageConcurrencyTests(unittest.TestCase):
     def run_stage(self, **overrides):
         return stage.run_quality_suitability_triage(self.prepared, runtime_config={**self.runtime, **overrides})
 
+    def test_license_allow_and_review_pass_without_overriding_triage_decisions(self):
+        with patch.object(stage, "analyze_research_quality", side_effect=self.quality), \
+                patch.object(stage, "analyze_ale_suitability", side_effect=self.suitability):
+            result = self.run_stage(parallel_analyses=False)
+        assert result.report is not None
+        original = self.decision.model_dump_json()
+        for license_status in ("allow", "review", "reject"):
+            for triage_status in ("allow", "review", "reject"):
+                with self.subTest(license=license_status, triage=triage_status):
+                    candidate = replace(result,
+                        license_decision=self.decision.model_copy(update={"decision": license_status}),
+                        report=result.report.model_copy(update={"decision": triage_status}))
+                    self.assertEqual(candidate.can_proceed,
+                        license_status in {"allow", "review"} and triage_status == "allow")
+                    self.assertFalse(replace(candidate, status="skipped").can_proceed)
+                    self.assertFalse(replace(candidate, report=None).can_proceed)
+        self.assertEqual(self.decision.model_dump_json(), original)
+
+    def test_license_review_coverage_gaps_do_not_become_a_second_gate(self):
+        original = self.decision.model_dump_json()
+        # This fixture has incomplete coverage, pending checks, no evaluated
+        # scopes and no per-paper license records, but correct input identity.
+        validate_triage_input_semantics(self.prepared.triage_input,
+            manifest=self.manifest, license_decision=self.decision)
+        self.assertEqual(self.decision.model_dump_json(), original)
+        rejected = self.decision.model_copy(update={"decision": "reject"})
+        with self.assertRaisesRegex(TriageSemanticError, "reject cannot enter"):
+            validate_triage_input_semantics(self.prepared.triage_input,
+                manifest=self.manifest, license_decision=rejected)
+
+    def test_review_still_requires_correct_source_and_workflow_bindings(self):
+        for update in ({"commit_sha": "b" * 40}, {"manifest_sha256": "c" * 64},
+                       {"workflow_ids": ["different-workflow"]}):
+            with self.subTest(update=update), self.assertRaises(TriageSemanticError):
+                decision = self.decision.model_copy(update={"license_info":
+                    self.decision.license_info.model_copy(update=update)})
+                validate_triage_input_semantics(self.prepared.triage_input,
+                    manifest=self.manifest, license_decision=decision)
+
+    def test_triage_custom_prompt_keeps_license_policy_and_original_decision(self):
+        path = self.root / "custom-triage.md"
+        path.write_text("Use this custom quality prompt.", encoding="utf-8")
+        original = self.decision.model_dump_json()
+        prompt = agents._build_prompt(prompt_path=path,
+            triage_input=self.prepared.triage_input, manifest=self.manifest,
+            license_decision=self.decision, source_dir=Path(self.manifest.snapshot_ref),
+            workspace=self.root, paper_materials=[], sections=[], output_name="QualityAnalysis")
+        self.assertIn("license-review-pass-v1", prompt)
+        self.assertIn('"decision": "review"', prompt)
+        self.assertIn('"coverage_status": "incomplete"', prompt)
+        self.assertEqual(self.decision.model_dump_json(), original)
+
     def test_papers_and_suitability_overlap_then_bind_and_keep_scope_order(self):
         barrier = Barrier(3)  # two paper analyses and one suitability draft
         finished = Event()
@@ -172,10 +230,13 @@ class TriageConcurrencyTests(unittest.TestCase):
                 patch.object(stage, "analyze_ale_suitability", side_effect=suitability):
             result = self.run_stage()
         self.assertEqual(result.status, "completed")
+        assert result.report is not None
+        assert result.report_path is not None
         self.assertEqual(finalizations, [True])
         self.assertEqual([q.paper_id for q in result.report.quality_analyses], ["p2", "p1"])
         self.assertEqual(result.report.triage_input.model_dump(mode="json"), before)
-        self.assertFalse(result.can_proceed)  # upstream review cannot be upgraded
+        self.assertEqual(result.can_proceed, result.report.decision == "allow")
+        self.assertEqual(result.license_decision.decision, "review")
         saved = TriageReport.model_validate_json(result.report_path.read_text())
         self.assertEqual(saved, result.report)
         self.assertTrue((result.run_dir / "suitability_draft.raw.json").is_file())
@@ -209,6 +270,8 @@ class TriageConcurrencyTests(unittest.TestCase):
                 patch.object(stage, "analyze_ale_suitability", side_effect=suitability):
             result = self.run_stage()
         self.assertEqual(result.status, "completed")
+        assert result.report is not None
+        assert result.report_path is not None
         self.assertEqual(result.report.decision, "reject")
         self.assertTrue(result.report_path.is_file())
         for paper in result.report.quality_analyses:
@@ -233,6 +296,8 @@ class TriageConcurrencyTests(unittest.TestCase):
                 patch.object(stage, "analyze_ale_suitability", side_effect=self.suitability) as suitability:
             result = self.run_stage(parallel_analyses=False, max_quality_workers=1)
         self.assertEqual(result.status, "completed")
+        assert result.report is not None
+        assert result.report_path is not None
         self.assertEqual(suitability.call_count, 1)
         self.assertIsNone(suitability.call_args.kwargs["draft_analysis"])
         self.assertFalse((result.run_dir / "suitability_draft.raw.json").exists())
@@ -280,7 +345,7 @@ class TriageConcurrencyTests(unittest.TestCase):
 
         def collect(**kwargs):
             self.assertEqual(running, 0)  # shared PDF preparation precedes worker launch
-            result = collection.collect_triage_input(**kwargs, paper_client=FakePapers())
+            result = collection.collect_triage_input(**kwargs, paper_client=cast(PaperClient, FakePapers()))
             collected.append(result)
             return result
 
@@ -328,7 +393,7 @@ class TriageConcurrencyTests(unittest.TestCase):
 
     def test_batch_interrupt_cancels_running_and_queued_workflows(self):
         def collect(**kwargs):
-            return collection.collect_triage_input(**kwargs, paper_client=FakePapers())
+            return collection.collect_triage_input(**kwargs, paper_client=cast(PaperClient, FakePapers()))
 
         def blocked_agent(**kwargs):
             while True:
@@ -350,14 +415,15 @@ class TriageConcurrencyTests(unittest.TestCase):
     def test_license_reject_skips_without_model_calls(self):
         self.decision.decision = "reject"
         self.decision_path.write_text(self.decision.model_dump_json(), encoding="utf-8")
-        self.prepared = self.collect("w1")
+        prepared = self.collect("w1")
+        assert isinstance(prepared, collection.SkippedTriageInput)
         with patch.object(stage, "analyze_research_quality") as quality, \
                 patch.object(stage, "analyze_ale_suitability") as suitability:
-            result = self.run_stage()
+            result = stage.run_quality_suitability_triage(prepared, runtime_config=self.runtime)
         quality.assert_not_called()
         suitability.assert_not_called()
         self.assertEqual(result.status, "skipped")
-        check_triage(result, self.prepared)
+        check_triage(result, prepared)
 
     def test_draft_cannot_invent_component_ids(self):
         def suitability(**kwargs):

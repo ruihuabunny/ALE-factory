@@ -59,15 +59,16 @@ flowchart TD
 | 06 任务挖掘与工作区构建 | [task_mining/propose_tasks.py](stages/task_mining/propose_tasks.py) | [task_mining.py](agents/task_mining.py) | [task_mining.py](contracts/models/task_mining.py) | `TaskSpec[]` / `TaskGraph` + 每个任务的 `TaskWorkspaceManifest` |
 | 07 任务变体参考复现 | [reference_reproduction/ref_reproduction_trajectory.py](stages/reference_reproduction/ref_reproduction_trajectory.py) | [reference_reproduction.py](agents/reference_reproduction.py) | [reference_reproduction.py](contracts/models/reference_reproduction.py) | `ReferenceResult` |
 | 08 验证器构建 | [verifier_building/build_verifier.py](stages/verifier_building/build_verifier.py) | [verifier_building.py](agents/verifier_building.py) | [verifier_building.py](contracts/models/verifier_building.py) | `VerifierSpec` |
-| 09 候选 agent rollout | [candidate_rollouts/run_rollouts.py](stages/candidate_rollouts/run_rollouts.py) | [candidate_rollouts.py](agents/candidate_rollouts.py) | [candidate_rollouts.py](contracts/models/candidate_rollouts.py) | `RolloutResult[]` |
-| 10 难度与质量筛选 | [difficulty_quality_filtering/filter_difficulty_quality.py](stages/difficulty_quality_filtering/filter_difficulty_quality.py) | [difficulty_quality_filtering.py](agents/difficulty_quality_filtering.py) | [difficulty_quality_filtering.py](contracts/models/difficulty_quality_filtering.py) | `DifficultyReport` |
-| 11 任务打包 | [task_packaging/package_instance.py](stages/task_packaging/package_instance.py) | 无，确定性装配 | [task_packaging.py](contracts/models/task_packaging.py) | `ALEInstance` |
+| 09 任务打包 | [task_packaging/package_instance.py](stages/task_packaging/package_instance.py) | 无，确定性装配 | [task_packaging.py](contracts/models/task_packaging.py) | `ALEInstance` |
+| 10 候选 agent rollout | [candidate_rollouts/run_rollouts.py](stages/candidate_rollouts/run_rollouts.py) | [candidate_rollouts.py](agents/candidate_rollouts.py) | [candidate_rollouts.py](contracts/models/candidate_rollouts.py) | `RolloutResult[]` |
+| 11 难度与质量筛选 | [difficulty_quality_filtering/filter_difficulty_quality.py](stages/difficulty_quality_filtering/filter_difficulty_quality.py) | [difficulty_quality_filtering.py](agents/difficulty_quality_filtering.py) | [difficulty_quality_filtering.py](contracts/models/difficulty_quality_filtering.py) | `DifficultyReport` |
 
 流程按表中顺序推进，每个阶段读取自身需要的全部上游产物，而不只是前一阶段的输出。
 Search 与 analysis 是 discovery 阶段内的两个子步骤：search 只读取仓库 README、许可文件和论文元数据；analysis 基于固定快照核验实现、论文关联、数据与 workflow。两者各有 prompt 和输出 contract，都不直接输出准入 `decision`。
 第 5 阶段提供原始目标的科学复现证据；第 6 阶段实际构建候选任务工作区；第 7 阶段证明每个变体可解。
 `TaskGraph` 需区分一个父任务内部的 milestone 依赖与不同任务变体之间的关系。用于证明一个选定结论的 milestone 链保留在同一端到端 `TaskSpec` 中，不自动拆成独立题目。独立目标或课程变体另建 `TaskSpec`；每个任务版本分别产生初始工作区、参考结果、验证器、rollout 记录和难度报告。
-任务修改后，需要重新执行受影响的下游阶段，通过验收后才能打包。
+第 9 阶段消费任务定义、初始工作区、环境、参考结果和验证器，生成固定的候选 `ALEInstance`；第 10 阶段基于该包执行 rollout；第 11 阶段结合任务包、参考证据和 rollout 结果完成质检并决定准入。打包时不要求尚未产生的 rollout 成绩或 `DifficultyReport`，后续报告关联同一任务包版本。
+任务修改后，重新执行受影响的参考／验证器检查、打包、rollout 与质检；通过最终准入的版本才进入发布任务池。
 新增论文、数据或模型资源也需要重新检查许可；初次通过仓库许可准入不代表后续所有资源自动获准。
 
 ## 原始 baseline 与任务变体参考执行
@@ -96,9 +97,9 @@ Search 与 analysis 是 discovery 阶段内的两个子步骤：search 只读取
 | 06 任务挖掘与工作区构建 | 将变换后的整条链建成一个父任务，固定起点和可见资源；课程变体单独声明 checkpoint 辅助。 |
 | 07 任务变体参考复现 | 使用实际前序产物逐步求解，检查每次衔接、保存 checkpoints，最后从干净起点按任务限制回放整条链。 |
 | 08 验证器构建 | 审计逐步产物、跨步骤一致性和最终结论，分别报告部分得分与完整通过；验收失败退回修复。 |
-| 09 候选 agent rollout | 先做标明条件的局部 probes，再对有潜力的整题按固定总预算重复 rollout；中途不提供私有 checkpoint。 |
-| 10 难度与质量筛选 | 分开记录 probe 与整题成绩；结合模型、harness、推理强度、预算、有效尝试与失败原因决定准入。 |
-| 11 任务打包 | 保留父任务及内部 milestones，分离公开输入与私有参考证据，标记课程／轨迹导出，并将相关变体放入同一数据划分。 |
+| 09 任务打包 | 将已有参考与验证器证据的候选父任务及内部 milestones 固定为可执行包，分离公开输入与私有参考证据，标记课程／轨迹导出，并将相关变体放入同一数据划分。 |
+| 10 候选 agent rollout | 消费第 9 阶段任务包，先做标明条件的局部 probes，再从包内固定起点按总预算进行独立整题 rollout；中途不提供私有 checkpoint。 |
+| 11 难度与质量筛选 | 审查同一任务包版本及其参考、验证器与 rollout 证据，分开记录 probe 与整题成绩；结合模型、harness、预算和失败原因决定准入。 |
 
 `ReferenceResult` 计划记录各 milestone 的输入输出引用、真实命令与观察、checkpoint 来源、尝试、干预及完整回放结果。构造阶段可以局部重试，但上游版本变化必须使受影响后继失效；完整回放重新生成中间产物，并使用累计执行预算。参考搜索成本与回放、候选评测成本分开记录。
 
@@ -121,7 +122,7 @@ Search 与 analysis 是 discovery 阶段内的两个子步骤：search 只读取
 | 初始工作区快照与公开资源清单 | 为参考解回放、候选执行和打包提供统一输入 |
 | 恢复方法 | 使每次 rollout 从相同初始状态开始 |
 
-迁移类任务可能改变依赖，需要在本步骤构建并验证任务专用环境。参考解回放和候选 rollout 都绑定 manifest 中的实际环境。第 11 阶段引用已评测的工作区与环境，不能静默重新生成另一份初始状态。
+迁移类任务可能改变依赖，需要在本步骤构建并验证任务专用环境。参考解回放和候选 rollout 都绑定 manifest 中的实际环境。第 9 阶段引用参考复现已验证的初始工作区与环境；第 10 阶段从包内固定起点运行，第 11 阶段质检同一任务包版本，不能静默重新生成另一份初始状态。
 
 候选 agent 仅获得公开资源。构建工作区或镜像时不得把完整参考仓库、参考运行结果或隐藏测试一并带入。各次 rollout 使用独立工作区，不能继承上一轮或参考执行完成后的状态。
 
@@ -161,7 +162,7 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | 第 1–5 阶段 | 数据源版本及选定目标 |
 | 第 6 阶段 | 一个数据源派生多个任务与初始工作区 |
 | 第 7–11 阶段 | 每个任务版本独立推进 |
-| 第 9 阶段内部 | 指定模型和 harness 配置下的各次 rollout |
+| 第 10 阶段内部 | 指定模型和 harness 配置下的各次 rollout |
 
 `RunContext`、`StageRun` 等记录需要明确保存 `source_id`、`task_id`（数据源阶段可为空）、`task_revision`、`stage_name`、`attempt_id`、输入工件版本和配置；rollout 还需绑定目标模型、harness 和执行策略。
 
@@ -258,7 +259,7 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [contracts/models/reproducibility_analysis.py](contracts/models/reproducibility_analysis.py) | 描述 ReproductionPlan：复现目标、执行步骤和成功标准 |
 | [contracts/models/cli.py](contracts/models/cli.py) | 维护阶段导出器注册表并一键导出所有已注册阶段的 schema |
 | [contracts/models/task_mining.py](contracts/models/task_mining.py) | 描述 TaskSpec、TaskGraph、TaskWorkspaceManifest：任务定义、依赖及初始状态 |
-| [contracts/models/task_packaging.py](contracts/models/task_packaging.py) | 描述 ALEInstance：通过验收的版本化任务与公开、私有资源 |
+| [contracts/models/task_packaging.py](contracts/models/task_packaging.py) | 描述 ALEInstance：用于 rollout 与质检的版本化候选任务包及公开、私有资源 |
 | [contracts/validation/](contracts/validation/) | 已有 discovery 离线结构测试；跨对象业务语义校验仍待实现 |
 | [contracts/validation/__init__.py](contracts/validation/__init__.py) | 校验包的空入口 |
 | [contracts/validation/test_repo_discovery_contracts.py](contracts/validation/test_repo_discovery_contracts.py) | 校验模型导出、schema 一致性、配置读取、JSON 结构校验及命令入口 |
@@ -273,11 +274,11 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | 文件／文件夹 | 作用 |
 |---|---|
 | [stages/__init__.py](stages/__init__.py) | 声明 src/stages 包职责：11 个生产阶段及其内部子步骤；当前不导出运行对象 |
-| [stages/candidate_rollouts/](stages/candidate_rollouts/) | 第 9 阶段：隔离运行候选 agent 并记录评测结果 |
-| [stages/candidate_rollouts/__init__.py](stages/candidate_rollouts/__init__.py) | 声明 src/stages/candidate_rollouts 包职责：第 9 阶段：隔离运行候选 agent 并记录评测结果；当前不导出运行对象 |
+| [stages/candidate_rollouts/](stages/candidate_rollouts/) | 第 10 阶段：隔离运行候选 agent 并记录评测结果 |
+| [stages/candidate_rollouts/__init__.py](stages/candidate_rollouts/__init__.py) | 声明 src/stages/candidate_rollouts 包职责：第 10 阶段：隔离运行候选 agent 并记录评测结果；当前不导出运行对象 |
 | [stages/candidate_rollouts/run_rollouts.py](stages/candidate_rollouts/run_rollouts.py) | 隔离运行候选 agent 并记录评测结果；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [stages/difficulty_quality_filtering/](stages/difficulty_quality_filtering/) | 第 10 阶段：按实测结果执行难度与质量准入 |
-| [stages/difficulty_quality_filtering/__init__.py](stages/difficulty_quality_filtering/__init__.py) | 声明 src/stages/difficulty_quality_filtering 包职责：第 10 阶段：按实测结果执行难度与质量准入；当前不导出运行对象 |
+| [stages/difficulty_quality_filtering/](stages/difficulty_quality_filtering/) | 第 11 阶段：按实测结果执行难度与质量准入 |
+| [stages/difficulty_quality_filtering/__init__.py](stages/difficulty_quality_filtering/__init__.py) | 声明 src/stages/difficulty_quality_filtering 包职责：第 11 阶段：按实测结果执行难度与质量准入；当前不导出运行对象 |
 | [stages/difficulty_quality_filtering/filter_difficulty_quality.py](stages/difficulty_quality_filtering/filter_difficulty_quality.py) | 按实测结果执行难度与质量准入；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 | [stages/license_gate/](stages/license_gate/) | 第 2 阶段：按策略执行资源许可准入 |
 | [stages/license_gate/__init__.py](stages/license_gate/__init__.py) | 声明 src/stages/license_gate 包职责：第 2 阶段：按策略执行资源许可准入；当前不导出运行对象 |
@@ -303,9 +304,9 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [stages/task_mining/__init__.py](stages/task_mining/__init__.py) | 声明 src/stages/task_mining 包职责：第 6 阶段：挖掘任务变体并实际构建初始工作区；当前不导出运行对象 |
 | [stages/task_mining/build_task_workspace.py](stages/task_mining/build_task_workspace.py) | 第 6 阶段子步骤：调用沙箱构建任务初始状态并登记 manifest |
 | [stages/task_mining/propose_tasks.py](stages/task_mining/propose_tasks.py) | 挖掘任务变体并实际构建初始工作区；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
-| [stages/task_packaging/](stages/task_packaging/) | 第 11 阶段：将通过验收的任务打包并隔离公开与私有资源 |
-| [stages/task_packaging/__init__.py](stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 11 阶段：将通过验收的任务打包并隔离公开与私有资源；当前不导出运行对象 |
-| [stages/task_packaging/package_instance.py](stages/task_packaging/package_instance.py) | 确定性装配已验收资源，核对版本并隔离公开任务与私有评测资源 |
+| [stages/task_packaging/](stages/task_packaging/) | 第 9 阶段：将已有参考与验证器证据的候选任务打包并隔离公开与私有资源 |
+| [stages/task_packaging/__init__.py](stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 9 阶段：将已有参考与验证器证据的候选任务打包并隔离公开与私有资源；当前不导出运行对象 |
+| [stages/task_packaging/package_instance.py](stages/task_packaging/package_instance.py) | 确定性装配候选任务包，核对参考与验证器证据版本，隔离公开任务与私有评测资源 |
 | [stages/verifier_building/](stages/verifier_building/) | 第 8 阶段：构建并审计科学结果验证器 |
 | [stages/verifier_building/__init__.py](stages/verifier_building/__init__.py) | 声明 src/stages/verifier_building 包职责：第 8 阶段：构建并审计科学结果验证器；当前不导出运行对象 |
 | [stages/verifier_building/build_verifier.py](stages/verifier_building/build_verifier.py) | 构建并审计科学结果验证器；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
@@ -363,7 +364,7 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 
 ## 实现顺序与工程准备
 
-先用一个人工选择的数据源和一个任务跑通 contracts、原始 baseline、工作区构建、参考解回放、验证器、rollout 和打包，再扩展为批处理与自动发现。
+先用一个人工选择的数据源和一个任务跑通 contracts、原始 baseline、工作区构建、参考解回放、验证器、任务打包、rollout 和质检，再扩展为批处理与自动发现。
 
 当前沿用 `src/` 包布局。尚无 `pyproject.toml`；未来若迁移到 `src/ale_factory/`，需同步更新导入和文档路径。已实现的 discovery 模型与配置读取依赖 Pydantic 2 和 PyYAML，运行命令使用现有 `.venv`。
 

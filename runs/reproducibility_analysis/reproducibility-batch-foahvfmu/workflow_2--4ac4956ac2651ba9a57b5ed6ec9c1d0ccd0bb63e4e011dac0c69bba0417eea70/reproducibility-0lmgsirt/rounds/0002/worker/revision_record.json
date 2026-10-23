@@ -1,0 +1,283 @@
+{
+  "id_namespace": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002:new",
+  "request_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt/rounds/0002/worker/request.json",
+    "sha256": "a56d5c96631f2f8f57beceb7e17bbd0b359e1ac44b8a2111f199a8df5693a394"
+  },
+  "result_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt/rounds/0002/worker/output.json",
+    "sha256": "994cad80d94fed077977f887463f704579ba3fbae333995d0692f275311e9e2d"
+  },
+  "revision_of_request_id": null,
+  "scope": {
+    "base_milestone_ids": [],
+    "base_plan_ref": null,
+    "base_sequence_ids": [],
+    "input_id": "workflow_2",
+    "plan_id": "plan-67ad9bebce2d40a3be4632fa6c635a55",
+    "result_type": "analysis",
+    "sequence_id": null,
+    "source_milestone_refs": [],
+    "source_sequence_refs": [],
+    "writable_objects": []
+  },
+  "summary": "采用 worker:0001 的完整 seq_1 方案，保留检测夹具到割检查的同序列依赖，并建立单序列 all 组和计划级验收。原 sepa1 注释 fail、上游 review 与 0 viable sequences 决定均未改写；feedback-0001 交由 license_gate，feedback-0002 交由 quality_suitability_triage。无基线草稿或撤销对象。依赖、隔离、评分、资源及可选变体仍待未来核验。",
+  "validation_issues": [
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "candidate_absorption",
+        "path": "selected_results",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "selected_results: Selected result 'plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001' was changed/dropped. Replan it explicitly before marking it absorbed."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "followup_disposition",
+        "path": "selected_results",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "selected_results: Selected followup needs exact preservation at workflow scope or a supported issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/decision_reasons/0",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/decision_reasons/0: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/decision_reasons/1",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/decision_reasons/1: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/deferred_checks/0",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/deferred_checks/0: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/deferred_checks/1",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/deferred_checks/1: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/deferred_checks/2",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/deferred_checks/2: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/coverage",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/coverage: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/evaluations/0/design_rigor",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/evaluations/0/design_rigor: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/evaluations/0/evaluation_method/1/specification_check",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/evaluations/0/evaluation_method/1/specification_check: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/experiment_evaluation_alignments/0/assessment",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/experiment_evaluation_alignments/0/assessment: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/experiments/0/experiment_method/2/specification_check",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/experiments/0/experiment_method/2/specification_check: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/experiments/0/method_rigor",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/experiments/0/method_rigor: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/experiments/0/paper_method_vs_implementation",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/experiments/0/paper_method_vs_implementation: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/paper_code_alignment/checks/8/assessment",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/paper_code_alignment/checks/8/assessment: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/quality_analyses/0/analysis/source_reliability/source_traceability/paper_repo_alignment",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/quality_analyses/0/analysis/source_reliability/source_traceability/paper_repo_alignment: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/sequence_decisions/0/decision_reasons/0",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/sequence_decisions/0/decision_reasons/0: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/sequence_decisions/0/decision_reasons/1",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/sequence_decisions/0/decision_reasons/1: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/sequence_decisions/0/decision_reasons/2",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/sequence_decisions/0/decision_reasons/2: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/sequence_decisions/0/decision_reasons/3",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/sequence_decisions/0/decision_reasons/3: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/sequence_decisions/0/decision_reasons/4",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/sequence_decisions/0/decision_reasons/4: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/suitability_analysis/execution/runtime_accessibility",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/suitability_analysis/execution/runtime_accessibility: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/substantive_work_potential",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/substantive_work_potential: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/suitability_analysis/task_verification/0/milestones/0/reference_material_sufficiency",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/suitability_analysis/task_verification/0/milestones/0/reference_material_sufficiency: Retained check/reason/deferred obligation has no issue disposition."
+    },
+    {
+      "blocks_planning": false,
+      "details": {
+        "code": "source_issue_coverage",
+        "path": "/suitability_analysis/task_verification/0/milestones/1/reference_material_sufficiency",
+        "scope": "analysis",
+        "validator": "reproducibility-semantics-v1"
+      },
+      "message": "/suitability_analysis/task_verification/0/milestones/1/reference_material_sufficiency: Retained check/reason/deferred obligation has no issue disposition."
+    }
+  ],
+  "validation_ref": {
+    "ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt/rounds/0002/worker/validation.json",
+    "sha256": "759cc1a9b4ccc27a53575c94895872f5840f38c87edcadfb4de3f7dc7ae9d508"
+  },
+  "validation_status": "rejected",
+  "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+}

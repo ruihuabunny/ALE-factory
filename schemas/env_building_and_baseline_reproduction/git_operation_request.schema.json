@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "GitCommitRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "before_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
+        },
+        "operation": {
+          "const": "commit",
+          "title": "Operation",
+          "type": "string"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "本地 commit 的说明；null 时由 stage 生成。",
+          "title": "Message"
+        }
+      },
+      "required": [
+        "before_state_ref",
+        "operation"
+      ],
+      "title": "GitCommitRequest",
+      "type": "object"
+    },
+    "GitMergeRequest": {
+      "additionalProperties": false,
+      "description": "Merge historical sources into the selected repo's execution-time HEAD.\n\nStage first checkpoints the ended attempt automatically. If earlier requests\nmove HEAD, their actual result is the target of this merge. The agent does\nnot supply a current-state reference or request another commit for merging.",
+      "properties": {
+        "operation": {
+          "const": "merge",
+          "title": "Operation",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "执行 merge 的 repo；目标固定为该请求执行时的当前 HEAD。stage 已自动保存 attempt checkpoint；若前序请求改变 HEAD，则使用前序操作后的 HEAD。agent 不填写当前状态 ref，也不必额外提交 commit request。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "source_state_refs": {
+          "description": "要合入当前 HEAD 的一个或多个已保存历史 Git 身份；只列历史来源，不列尚未生成的本轮终态。不要求最新、相邻、不同 tree 或出现在内联 history 中。",
+          "items": {
+            "$ref": "#/$defs/RepositoryStateRef"
+          },
+          "minItems": 1,
+          "title": "Source State Refs",
+          "type": "array"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "本地 merge commit 的说明；null 时由 stage 生成。",
+          "title": "Message"
+        }
+      },
+      "required": [
+        "operation",
+        "repo_id",
+        "source_state_refs"
+      ],
+      "title": "GitMergeRequest",
+      "type": "object"
+    },
+    "GitResetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "before_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
+        },
+        "operation": {
+          "const": "reset",
+          "title": "Operation",
+          "type": "string"
+        },
+        "target_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "请求恢复的已保存 Git 身份；stage 先保存本轮真实终态，再执行 reset。Git 操作不声明恢复未收录文件或整个环境。"
+        }
+      },
+      "required": [
+        "before_state_ref",
+        "operation",
+        "target_state_ref"
+      ],
+      "title": "GitResetRequest",
+      "type": "object"
+    },
+    "RepositoryStateRef": {
+      "additionalProperties": false,
+      "description": "一个整体状态中的 repo 条目，不创建独立 repo workspace。\n\nvalidator 按 (workspace_state_ref, repo_id) 定位 manifest.repositories\n中唯一条目，并核对该状态对应 WorkspaceRef 的固定 repo 登记。\n同一整体状态下各 repo 通过 repo_id 区分；引用存在不代表材料完整。",
+      "properties": {
+        "workspace_state_ref": {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        "repo_id": {
+          "description": "所引用整体状态中实际登记的 repo_id。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_state_ref",
+        "repo_id"
+      ],
+      "title": "RepositoryStateRef",
+      "type": "object"
+    },
+    "WorkspaceStateRef": {
+      "additionalProperties": false,
+      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
+      "properties": {
+        "workspace_id": {
+          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "state_id": {
+          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
+          "minLength": 1,
+          "title": "State Id",
+          "type": "string"
+        },
+        "manifest_ref": {
+          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "state_id",
+        "manifest_ref",
+        "manifest_sha256"
+      ],
+      "title": "WorkspaceStateRef",
+      "type": "object"
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/GitCommitRequest"
+    },
+    {
+      "$ref": "#/$defs/GitResetRequest"
+    },
+    {
+      "$ref": "#/$defs/GitMergeRequest"
+    }
+  ],
+  "description": "Standalone schema for the same request union embedded in an attempt.",
+  "title": "GitOperationRequestDocument"
+}

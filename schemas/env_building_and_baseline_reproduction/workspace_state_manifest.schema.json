@@ -1,0 +1,429 @@
+{
+  "$defs": {
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "GitFileInventory": {
+      "additionalProperties": false,
+      "description": "Git 提供的非 ignored 未跟踪文件及 tracked 删除路径。\n\n不枚举 ignored 文件、环境安装体或规则来源。ignored_paths/ignore_sources\n仅兼容旧输入，不校验、不读取、不输出。complete 只表示所选非 ignored\n范围的 Git 查询完成，不表示环境或全盘内容已核验。",
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "untracked_paths": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Untracked Paths",
+          "type": "array"
+        },
+        "ignored_paths": {
+          "default": null,
+          "description": "旧输入兼容字段；不校验或输出。",
+          "title": "Ignored Paths"
+        },
+        "deleted_tracked_paths": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Deleted Tracked Paths",
+          "type": "array"
+        },
+        "ignore_sources": {
+          "default": null,
+          "description": "旧输入兼容字段；不校验或输出。",
+          "title": "Ignore Sources"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "非 ignored 文件清单查询的原始记录；未取得时 null 并保留缺口。"
+        },
+        "capture_gaps": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Capture Gaps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "untracked_paths",
+        "deleted_tracked_paths",
+        "evidence_ref",
+        "capture_gaps"
+      ],
+      "title": "GitFileInventory",
+      "type": "object"
+    },
+    "GitHistoryRef": {
+      "additionalProperties": false,
+      "description": "保存实际 commit/tree/blob 对象及其可达历史的两种最小方式。\n\nkind=repository：repository_ref 指向 runtime 登记的持久 Git 对象存储，\nretained_ref 是其中为该状态保留、不可移动/删除的 ref，直接解析到所记录\nhead_commit_sha；bundle_ref=null。普通可移动的工作分支、远端 URL 或\ngit log 文本本身不能证明历史对象已保留。存储可共享，无需每状态复制仓库。\nkind=bundle：bundle_ref 指向实际保存的自包含 Git bundle，覆盖所记录\nHEAD 及其可达历史；repository_ref/retained_ref=null。此最小版本不使用\n带外部前置对象依赖的增量 bundle，避免增加依赖链 contract。\n\n不保证包含所有分支/reflog、索引或工作区文件。submodule 的独立对象库、\nLFS 实体和外部数据不因当前 repo 历史存在而自动可用；需另存材料或记录缺口。\n历史引用由 runtime 登记并核验，agent 不生成虚构的仓库、ref 或 bundle。",
+      "properties": {
+        "kind": {
+          "enum": [
+            "repository",
+            "bundle"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "repository_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "repository 模式的已登记 Git 对象存储；bundle 模式为 null。",
+          "title": "Repository Ref"
+        },
+        "retained_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "repository 模式为此状态保留的固定 Git ref；bundle 模式为 null。",
+          "title": "Retained Ref"
+        },
+        "bundle_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "bundle 模式的自包含归档及实际字节哈希；repository 模式为 null。"
+        }
+      },
+      "required": [
+        "kind",
+        "repository_ref",
+        "retained_ref",
+        "bundle_ref"
+      ],
+      "title": "GitHistoryRef",
+      "type": "object"
+    },
+    "GitStateManifest": {
+      "additionalProperties": false,
+      "description": "当前 repo 在采集时的 HEAD、已跟踪内容差异及真实历史引用。\n\nhead_commit_sha 是当前 HEAD；原始 commit_sha 仍在 WorkspaceRef.repositories 的对应 repo 登记。\ndiff_ref 以该 HEAD 为基准保存已跟踪文件最终工作区内容的可应用 patch，\n包含新增到索引的文件、修改、删除、类型/执行位变化及二进制改动；须关闭\nexternal diff/textconv，不能把人读摘要当恢复 patch。它不保存暂存区与\n工作区的分别状态、冲突索引或中途编辑顺序。\n\ntracked_changes=clean：已核对该范围与 HEAD 无差异，diff_ref=null。\ntracked_changes=modified：已观察到差异；正常采集应有完整 diff_ref；\n未能保存时允许 null，但 WorkspaceStateManifest.capture_gaps 必须说明。\ntracked_changes=unknown：未完成核对/无法形成一致差异，diff_ref=null，\n保留缺口；不能把 diff 命令失败视为空 patch 或 clean。\n\n非 ignored 的未跟踪代码与必要输出通过 files_manifest_ref 保存，不能仅\n凭 clean 宣称整个 workspace 无变化。该附加清单不得静默覆盖 HEAD+patch\n已定义的当前 repo 内容；交集与内容一致性由 validator 核验。\nGit filters、submodule、LFS 或其他机制影响恢复时，需额外材料或明确缺口。",
+      "properties": {
+        "repo_path": {
+          "description": "当前 Git 仓库相对于 workspace 根的路径，如 repos/repo_a；必须匹配所属 repo_id 的登记路径，不等同于 workspace 根。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "head_commit_sha": {
+          "description": "runtime 实际观察的当前完整 HEAD SHA；不改写原始来源 SHA。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Head Commit Sha",
+          "type": "string"
+        },
+        "tree_sha": {
+          "anyOf": [
+            {
+              "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "runtime 观察的 HEAD 文件树；只读调用的 checkpoint 可有不同 commit 而文件树相同。旧记录可为 null。",
+          "title": "Tree Sha"
+        },
+        "history": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GitHistoryRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "已保留的 Git 对象和历史；未形成真实引用时 null，并在状态 capture_gaps 说明。"
+        },
+        "tracked_changes": {
+          "description": "当前 repo 已跟踪工作区内容相对于所记录 HEAD 的采集状态，不包含未跟踪文件/环境。",
+          "enum": [
+            "clean",
+            "modified",
+            "unknown"
+          ],
+          "title": "Tracked Changes",
+          "type": "string"
+        },
+        "diff_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "以 head_commit_sha 为基准的固定可应用 patch 及字节哈希；null 的含义由 tracked_changes 与 capture_gaps 限定。"
+        },
+        "file_inventory": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GitFileInventory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际 untracked/ignored/删除项及 ignore 规则清单；未采集时 null，在状态 capture_gaps 说明。"
+        }
+      },
+      "required": [
+        "repo_path",
+        "head_commit_sha",
+        "history",
+        "tracked_changes",
+        "diff_ref",
+        "file_inventory"
+      ],
+      "title": "GitStateManifest",
+      "type": "object"
+    },
+    "RepositoryStateManifest": {
+      "additionalProperties": false,
+      "description": "整体 workspace 状态中的一个登记 repo；即使准备失败也保留条目。\n\nrepo_id 在同一 WorkspaceStateManifest.repositories 中唯一，按外层\nworkspace_id 对应 WorkspaceRef 的完整目录解析来源版本和 repo_path。\ngit.repo_path 必须匹配该登记，history、patch、ignore 规则不能串 repo。\n环境 manifest 属于当前 repo 的 .venv/运行环境，不是共享安装环境。\n它是保存的环境记录，不是 .venv/build.env-runtime 文件树快照；允许后续加装/升级 package。\nworker 与 stage 的记录可不同，只要求各自引用存在且非空。环境是否可用\n由所需运行检查说明，Git capture 不证明包集合相等或科学验收通过。\n额外文件统一进入外层 files_manifest_ref，以完整 workspace 相对路径消歧。",
+      "properties": {
+        "repo_id": {
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "git": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GitStateManifest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "该 repo 实际 Git 状态；未 clone 或采集失败时 null，并明确 capture_gaps。"
+        },
+        "environment_manifest_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "该 repo 实际保存的环境材料清单及哈希；未取得时 null，不代表 ready；不反向引用包含本状态的结果。"
+        },
+        "capture_gaps": {
+          "description": "该 repo 的 Git、环境或必要材料采集缺口；缺失 repo 仍保留条目和原因。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Capture Gaps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "repo_id",
+        "git",
+        "environment_manifest_ref",
+        "capture_gaps"
+      ],
+      "title": "RepositoryStateManifest",
+      "type": "object"
+    },
+    "WorkspacePathDeletion": {
+      "additionalProperties": false,
+      "description": "相对于一份已保存状态，额外材料路径确实消失的事实记录。\n\npath 是 workspace 相对路径；previous_state_ref 必须能定位先前实际存在\n的条目，evidence_ref 保存实际删除/前后核验记录。不得仅因清单不再列出、\n被 gitignore 隐藏或选择范围改变就推断删除；引用的旧材料仍保持不可变。\n本列表记录终态缺失，不记录已删除后又重建同路径的中间事件；后者进执行日志。\n不重复记录已由 tracked patch 表达的删除。恢复器须核对基准版本和授权范围，\n不能直接把本字段变成任意 rm/rmtree 指令，更不能清理 snapshot 或 .git。",
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "previous_state_ref": {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        "evidence_ref": {
+          "$ref": "#/$defs/DocumentRef"
+        }
+      },
+      "required": [
+        "path",
+        "previous_state_ref",
+        "evidence_ref"
+      ],
+      "title": "WorkspacePathDeletion",
+      "type": "object"
+    },
+    "WorkspaceStateRef": {
+      "additionalProperties": false,
+      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
+      "properties": {
+        "workspace_id": {
+          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "state_id": {
+          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
+          "minLength": 1,
+          "title": "State Id",
+          "type": "string"
+        },
+        "manifest_ref": {
+          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "state_id",
+        "manifest_ref",
+        "manifest_sha256"
+      ],
+      "title": "WorkspaceStateRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "一次整体 workflow workspace 采集，包含 repo 登记及当前所选非 ignored 材料。\n\nrepositories 必须恰好覆盖 WorkspaceRef.repositories，不因 clone/采集\n失败遗漏 repo。各 repo 的 HEAD、历史、patch 和环境记录分别保存；\n共享文件和各 repo 额外文件由同一 files_manifest_ref 以 workspace 相对\n路径绑定。未改变 repo 的材料可复用，但整体修改产生新的 state_id。\n\nruntime 必须在一致采集边界暂停或协调全部相关写入者；本次仅重采集当前授权 repo，其余 repo 复用已保存的描述；\n不重新读取其环境或文件内容。失败采集如实保留缺口。\nmanifest 不含自身 hash，也不引用反向含本状态 hash 的结果/报告。\ncapture_gaps=[] 不证明全盘备份、可恢复、环境 ready 或科学验收通过。",
+  "properties": {
+    "schema_version": {
+      "const": "0.3",
+      "default": "0.3",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "workspace_id": {
+      "description": "实际登记的共享 workflow workspace ID，与外层引用一致。",
+      "minLength": 1,
+      "title": "Workspace Id",
+      "type": "string"
+    },
+    "state_id": {
+      "description": "整个 workspace 的本次固定状态 ID，旧 manifest 不覆盖。",
+      "minLength": 1,
+      "title": "State Id",
+      "type": "string"
+    },
+    "captured_at": {
+      "description": "runtime 完成本次一致采集的带时区时间；不由 agent 估计。",
+      "format": "date-time",
+      "title": "Captured At",
+      "type": "string"
+    },
+    "repositories": {
+      "description": "所有登记 repo 的状态条目；repo_id 唯一并完整覆盖目录，未取得材料也保留缺口条目。",
+      "items": {
+        "$ref": "#/$defs/RepositoryStateManifest"
+      },
+      "minItems": 1,
+      "title": "Repositories",
+      "type": "array"
+    },
+    "files_manifest_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "已保存的 repo 额外文件及共享材料的固定 DirectoryManifest，root_path='.'，路径相对于整个 workspace；未取得时 null。"
+    },
+    "deleted_paths": {
+      "description": "额外材料的已证实删除，使用完整 workspace 相对路径；各 repo 的 tracked 删除由其 Git patch 表达，旧材料不覆盖。",
+      "items": {
+        "$ref": "#/$defs/WorkspacePathDeletion"
+      },
+      "title": "Deleted Paths",
+      "type": "array"
+    },
+    "capture_gaps": {
+      "description": "整体采集边界、共享材料及各 repo 中影响恢复的已知缺口；不把未采集 repo 当 clean。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Capture Gaps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "workspace_id",
+    "state_id",
+    "captured_at",
+    "repositories",
+    "files_manifest_ref",
+    "deleted_paths",
+    "capture_gaps"
+  ],
+  "title": "WorkspaceStateManifest",
+  "type": "object"
+}

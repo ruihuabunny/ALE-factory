@@ -595,7 +595,7 @@
     },
     "DecisionRecordContext": {
       "additionalProperties": false,
-      "description": "evaluator 的原始原因；可以没有对应的单一 CheckResult。",
+      "description": "evaluator 的原始原因；规则/对象关联不要求对应单一 CheckResult。",
       "properties": {
         "record_id": {
           "description": "本 context 的 decision_records 目录键。",
@@ -625,7 +625,7 @@
           "description": "原始规则路径、对象、动作及文字；action 不等于事实 status。"
         },
         "check_refs": {
-          "description": "明确可关联的原始检查；evaluator 独有缺口可为 []。",
+          "description": "同一规则及完整对象身份下的相关原始检查，可有多条；不声明每条检查都触发此原因，也不改写其状态。evaluator 独有缺口可为 []。",
           "items": {
             "minLength": 1,
             "type": "string"

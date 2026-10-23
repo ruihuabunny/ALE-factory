@@ -1,0 +1,2648 @@
+{
+  "$defs": {
+    "AcceptanceCriterion": {
+      "additionalProperties": false,
+      "description": "某个可观察对象的验收命题；在 plan 中定义一次，由各层引用。\n\nrole 区分前置条件、执行/产物有效性与来源命题的支持情况；观察到与\n论文不一致的结果应如实记录，不能为了让 claim_agreement 通过而改写\n结果。criterion 本身没有执行状态，后续结果 contract 再记录观察与结论。\n\nverification_method 说明如何取得 observable，required_evidence 说明\n需要保存哪些证据。grading_mode=hybrid 时 aggregation_rule 说明如何\n合并硬检查和判断结果。pending_issue_refs 说明尚缺的规格或核验证据。",
+      "properties": {
+        "criterion_id": {
+          "description": "在当前 plan.acceptance_criteria 中唯一，供各层验收和前置条件引用。",
+          "minLength": 1,
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "role": {
+          "description": "区分启动前提、产物正确性、协议有效性和来源命题是否得到支持；本字段不是执行结果。",
+          "enum": [
+            "precondition",
+            "artifact_correctness",
+            "protocol_validity",
+            "claim_agreement"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "target_artifact_refs": {
+          "description": "引用当前 plan.artifacts 中被检查的产物；每个 ID 必须非空且可解析，允许与 expected.reference_artifact_ref 或 oracle.artifact_refs 重合。[] 表示未绑定具体产物，不表示验收已完整。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Target Artifact Refs",
+          "type": "array"
+        },
+        "observable": {
+          "description": "需要实际取得并检查的量、状态、结构或行为。",
+          "minLength": 1,
+          "title": "Observable",
+          "type": "string"
+        },
+        "expected": {
+          "$ref": "#/$defs/ExpectedOutcome",
+          "description": "声明预期及确定程度；不保存执行后的观测值。"
+        },
+        "comparison": {
+          "$ref": "#/$defs/ComparisonRule",
+          "description": "如何将实际观察与预期比较，包括适用的容差与标准化约定。"
+        },
+        "oracle_refs": {
+          "description": "引用 plan.oracles 的 oracle_id；[] 表示未显式绑定依据，不证明判定可靠。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Oracle Refs",
+          "type": "array"
+        },
+        "verification_method": {
+          "description": "说明如何取得 observable 并实施比较；是验证方案，不是已运行的 checker。",
+          "minLength": 1,
+          "title": "Verification Method",
+          "type": "string"
+        },
+        "grading_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "hard",
+                "llm",
+                "hybrid"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "hard 为硬检查，llm 为判断，hybrid 为组合；null 表示尚未确定，不自动当作 hard。",
+          "title": "Grading Mode"
+        },
+        "aggregation_rule": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "组合硬检查和判断结果的规则；hybrid 时需说明，null 表示未声明。",
+          "title": "Aggregation Rule"
+        },
+        "repetitions": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "计划执行的重复次数；null 表示未指定，不自动等于一次。",
+          "title": "Repetitions"
+        },
+        "required_evidence": {
+          "description": "验收时需要保存的记录或材料；这是证据要求，不是已取得的证据。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Required Evidence",
+          "type": "array"
+        },
+        "pending_issue_refs": {
+          "description": "引用 plan.issue_resolutions 的 issue_id，记录预期、规则或实施条件中仍待解决的事项。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Issue Refs",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "role",
+        "observable",
+        "expected",
+        "comparison",
+        "verification_method"
+      ],
+      "title": "AcceptanceCriterion",
+      "type": "object"
+    },
+    "ArtifactSource": {
+      "additionalProperties": false,
+      "description": "已有材料的位置与已知版本；缺少摘要不等于已冻结或已取得材料。",
+      "properties": {
+        "location": {
+          "description": "已有材料的路径或可定位来源；记录位置不证明材料已取得。",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "来源的已知版本或 release；null 表示未另行标注版本。",
+          "title": "Source Version"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "已有材料的已知内容摘要；null 表示未提供摘要，不表示已冻结或已核验。",
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "location"
+      ],
+      "title": "ArtifactSource",
+      "type": "object"
+    },
+    "CheckResult": {
+      "additionalProperties": false,
+      "description": "限定范围的检查结果；不直接表示最终准入决定。\n\npass/fail 需要支持证据；unknown 需要明确的待查事项。pass 可以保留\nscope 之外的后续执行检查，pending_checks 非空不自动阻断准入。\nnot_applicable 的适用性理由写入 reason；它是否可接受由 policy 决定。\n本地校验不能证明证据真实或论证成立，也不能代替完整的语义验证。",
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "scope": {
+          "description": "检查命题、对象及实际覆盖范围。",
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "reason": {
+          "description": "结论依据、限制或不适用理由。",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "scope",
+        "reason"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "ClaimRef": {
+      "additionalProperties": false,
+      "description": "定位某个具体来源命题；命题可以来自论文，也可以来自仓库材料。",
+      "properties": {
+        "statement": {
+          "description": "待检验的具体来源命题；记录该命题不表示已认定为真。",
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        },
+        "location": {
+          "description": "命题在论文或仓库材料中的可定位位置，如章节、页码或源码路径。",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "该命题来源的已知版本；null 表示未另行标注。",
+          "title": "Source Version"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "statement",
+        "location"
+      ],
+      "title": "ClaimRef",
+      "type": "object"
+    },
+    "ComparisonRule": {
+      "additionalProperties": false,
+      "description": "比较规则的声明。numeric/range/statistical 所需参数须有依据。\n\nnull tolerance 表示未指定，不能由调用方静默替换成零。rule 说明数值\n比较的范数、尺度、相对误差分母、NaN/缺失值处理、统计量等适用内容。\ntolerance_basis 区分来源要求、理论推导和后续校准；未校准不是已稳定。",
+      "properties": {
+        "kind": {
+          "description": "选择精确、数值、区间、性质、统计或 rubric 比较；具体判定方式写入 rule。",
+          "enum": [
+            "exact",
+            "numeric",
+            "range",
+            "property",
+            "statistical",
+            "rubric"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "rule": {
+          "description": "明确比较对象、范数/尺度、边界、缺失值处理或统计判定；公式文本不自动执行。",
+          "minLength": 1,
+          "title": "Rule",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "被比较量的单位；null 表示未声明，不自动推断为无量纲。",
+          "title": "Unit"
+        },
+        "normalization": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "比较前采用的标准化、排序或变量对齐约定；null 表示未声明。",
+          "title": "Normalization"
+        },
+        "absolute_tolerance": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "绝对误差容差，单位与被比较量一致；null 表示未指定，不能自动替换成零。",
+          "title": "Absolute Tolerance"
+        },
+        "relative_tolerance": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "相对误差比例，分母与尺度在 rule 中说明；null 表示未指定，不能自动替换成零。",
+          "title": "Relative Tolerance"
+        },
+        "lower_bound": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "区间比较的下界；开闭性由 rule 说明，null 表示未指定。",
+          "title": "Lower Bound"
+        },
+        "upper_bound": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "区间比较的上界；开闭性由 rule 说明，null 表示未指定。",
+          "title": "Upper Bound"
+        },
+        "tolerance_basis": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "容差来自来源要求、理论推导还是后续校准；null 不表示阈值已经可靠。",
+          "title": "Tolerance Basis"
+        }
+      },
+      "required": [
+        "kind",
+        "rule"
+      ],
+      "title": "ComparisonRule",
+      "type": "object"
+    },
+    "ComponentRef": {
+      "additionalProperties": false,
+      "description": "引用已有质量分析中的组件，不复制论文、实验或评估定义。",
+      "properties": {
+        "paper_id": {
+          "minLength": 1,
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "component_kind": {
+          "enum": [
+            "experiment",
+            "evaluation"
+          ],
+          "title": "Component Kind",
+          "type": "string"
+        },
+        "component_id": {
+          "minLength": 1,
+          "title": "Component Id",
+          "type": "string"
+        },
+        "step_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step Id"
+        }
+      },
+      "required": [
+        "paper_id",
+        "component_kind",
+        "component_id"
+      ],
+      "title": "ComponentRef",
+      "type": "object"
+    },
+    "DeferredWorkItem": {
+      "additionalProperties": false,
+      "description": "未进入最终 plan 的待办；已有执行问题由 report.open_issue_refs 引用。",
+      "properties": {
+        "item_id": {
+          "minLength": 1,
+          "title": "Item Id",
+          "type": "string"
+        },
+        "source_kind": {
+          "enum": [
+            "planning",
+            "feedback",
+            "candidate"
+          ],
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "source_id": {
+          "description": "对应 input_id、feedback_id 或候选 request_id。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_ref": {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        "source_pointer": {
+          "description": "相对于 source_ref 的 JSON Pointer；空字符串表示整个文档。",
+          "title": "Source Pointer",
+          "type": "string"
+        },
+        "owner_stage": {
+          "description": "实际处理责任；交给 stage 5 不会把未完成规划自动改为执行任务。",
+          "minLength": 1,
+          "title": "Owner Stage",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "required_action": {
+          "minLength": 1,
+          "title": "Required Action",
+          "type": "string"
+        },
+        "closure_condition": {
+          "description": "未来关闭待办所需的结果或证据；不是已完成声明。",
+          "minLength": 1,
+          "title": "Closure Condition",
+          "type": "string"
+        },
+        "blocks_execution": {
+          "description": "是否须先处理此规划缺口；false 也不单独授权执行。",
+          "title": "Blocks Execution",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_id",
+        "source_kind",
+        "source_id",
+        "source_ref",
+        "source_pointer",
+        "owner_stage",
+        "reason",
+        "required_action",
+        "closure_condition",
+        "blocks_execution"
+      ],
+      "title": "DeferredWorkItem",
+      "type": "object"
+    },
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "EnvRepositoryRef": {
+      "additionalProperties": false,
+      "description": "workflow 内冻结的 repo 绑定，复用共享来源/路径/多论文映射。\n\n检查仍面向该 repo 的只读 snapshot；repo_path 只是后续在同一 workflow\nworkspace 内的计划位置，不能据此声称 clone 或环境构建已成功。",
+      "properties": {
+        "source_id": {
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "commit_sha": {
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "snapshot_ref": {
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
+          "minLength": 1,
+          "title": "Snapshot Ref",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "commit_sha",
+        "snapshot_ref",
+        "repo_id",
+        "repo_path",
+        "paper_ids"
+      ],
+      "title": "EnvRepositoryRef",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "properties": {
+        "evidence_id": {
+          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "证据内容及它支持的具体判断",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "basis": {
+          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "enum": [
+            "observed",
+            "declared",
+            "inferred"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "title": "Source Version"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "location",
+        "summary",
+        "basis"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "ExecutionRequirement": {
+      "additionalProperties": false,
+      "description": "一个有材料依据的执行需求；unknown 不能被当作 optional。",
+      "properties": {
+        "requirement_id": {
+          "minLength": 1,
+          "title": "Requirement Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "hardware",
+            "physical_process",
+            "credential",
+            "network",
+            "external_service",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "phase": {
+          "enum": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "necessity": {
+          "default": "unknown",
+          "enum": [
+            "required",
+            "optional",
+            "unknown"
+          ],
+          "title": "Necessity",
+          "type": "string"
+        },
+        "component_refs": {
+          "items": {
+            "$ref": "#/$defs/ComponentRef"
+          },
+          "title": "Component Refs",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "requirement_id",
+        "kind",
+        "phase",
+        "description"
+      ],
+      "title": "ExecutionRequirement",
+      "type": "object"
+    },
+    "ExpectedOutcome": {
+      "additionalProperties": false,
+      "description": "明确应成立的关系、数值或产物参照，允许仍待确定。\n\ndescription 支持矩阵、集合、数学性质等不能用单一 scalar 表示的预期。\nreference_artifact_ref 可引用未来构造的参考产物；此时消费者需要等待\n其产生和验收。scalar_value=null 不表示零；expected 尚未确定时使用\npending 状态并通过所属 criterion.pending_issue_refs 记录确定办法。",
+      "properties": {
+        "description": {
+          "description": "应成立的数值、关系、集合或性质；不是运行后的实际观察。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "determination": {
+          "description": "specified 表示预期已写明；pending 表示尚待确定，去向由所属 criterion 的 pending_issue_refs 记录。",
+          "enum": [
+            "specified",
+            "pending"
+          ],
+          "title": "Determination",
+          "type": "string"
+        },
+        "scalar_value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "可选的标量预期；null 表示未给出标量，不等于零，非标量预期由描述或参考产物表达。",
+          "title": "Scalar Value"
+        },
+        "reference_artifact_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "非 null 时引用当前 plan.artifacts 中存在的非空 artifact_id；允许与 target_artifact_refs 重合，也允许沿用历史 attempt 保留到当前计划的产物。具体比较内容与版本由 description、comparison 和 verification_method 说明，不凭 ID 相同判定比较无效。null 表示未绑定；计划产物仍需生成与验收。",
+          "title": "Reference Artifact Ref"
+        },
+        "derivation": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "预期值或性质的推导说明；null 表示未提供推导，不能据此假定预期成立。",
+          "title": "Derivation"
+        }
+      },
+      "required": [
+        "description",
+        "determination"
+      ],
+      "title": "ExpectedOutcome",
+      "type": "object"
+    },
+    "MaterialRequirement": {
+      "additionalProperties": false,
+      "description": "所需数据、权重、配置或软件；不声称可获得就等于获得授权。\n\ndataset_id 只引用已知 manifest ID，不能为未识别数据集编造上游身份。\n新发现的必要材料仍要进入相应的上游检查。获取需要登录与运行需要登录\n是不同事实，分别记录在 acquisition_method 和 ExecutionRequirement。",
+      "properties": {
+        "material_id": {
+          "minLength": 1,
+          "title": "Material Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "dataset",
+            "weights",
+            "configuration",
+            "package",
+            "runtime",
+            "build_tool",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Id"
+        },
+        "version_requirement": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version Requirement"
+        },
+        "required_phases": {
+          "items": {
+            "enum": [
+              "setup",
+              "experiment",
+              "grading"
+            ],
+            "type": "string"
+          },
+          "title": "Required Phases",
+          "type": "array"
+        },
+        "acquisition_method": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acquisition Method"
+        },
+        "availability": {
+          "default": "unknown",
+          "enum": [
+            "available",
+            "unavailable",
+            "unknown"
+          ],
+          "title": "Availability",
+          "type": "string"
+        },
+        "component_refs": {
+          "items": {
+            "$ref": "#/$defs/ComponentRef"
+          },
+          "title": "Component Refs",
+          "type": "array"
+        },
+        "missing_information": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "material_id",
+        "kind",
+        "name"
+      ],
+      "title": "MaterialRequirement",
+      "type": "object"
+    },
+    "MilestoneInput": {
+      "additionalProperties": false,
+      "description": "引用一个已有材料或当前 sequence 内前序步骤的产物。\n\nproducer_milestone_id=null 表示外部提供，非 null 则引用同一 sequence\n的真实生产者。depends_on 记录顺序，artifact_ref 与 description 解释\n消费的具体产物及必要性。后续执行消费实际产物，不能重新生成一个同名\n文件冒充前序结果。required_criteria_refs 指定消费前必须通过的条件。",
+      "properties": {
+        "artifact_ref": {
+          "description": "引用当前 plan.artifacts 的 artifact_id，标明本步骤消费的具体材料状态。",
+          "minLength": 1,
+          "title": "Artifact Ref",
+          "type": "string"
+        },
+        "producer_milestone_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "同一 sequence 内生成该产物的 milestone_id；null 表示外部提供的输入，不表示生产者未知。",
+          "title": "Producer Milestone Id"
+        },
+        "description": {
+          "description": "说明使用该输入的方式，以及它对当前步骤的必要性。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "required_criteria_refs": {
+          "description": "引用 plan.acceptance_criteria 的 criterion_id，消费该输入前须满足；[] 表示未另列输入专属条件。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Required Criteria Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "artifact_ref",
+        "description"
+      ],
+      "title": "MilestoneInput",
+      "type": "object"
+    },
+    "MilestoneRef": {
+      "additionalProperties": false,
+      "description": "当前计划内的里程碑引用；与 SourceMilestoneRef 的命名空间分开。",
+      "properties": {
+        "sequence_id": {
+          "description": "当前最终 plan.sequences 中的 sequence_id。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "milestone_id": {
+          "description": "在指定最终 sequence 的 milestones 中解析的 milestone_id。",
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "milestone_id"
+      ],
+      "title": "MilestoneRef",
+      "type": "object"
+    },
+    "OracleSpec": {
+      "additionalProperties": false,
+      "description": "预期结果的依据及其限制，不把参考源码自动当作独立真值。\n\nproposed 表示仍需构造或推导的 oracle；located 表示定位到已有依据，\n不代表已验证正确或可执行。冲突通过 issue 记录。独立性相对于被核验\n的实现和被检验的命题说明，不能仅因放在另一个文件就标 independent。",
+      "properties": {
+        "oracle_id": {
+          "description": "在当前 plan.oracles 中唯一，供验收条件引用。",
+          "minLength": 1,
+          "title": "Oracle Id",
+          "type": "string"
+        },
+        "kind": {
+          "description": "预期结果的依据类型；reference_implementation 不自动意味着独立或正确。",
+          "enum": [
+            "reference_implementation",
+            "paper_result",
+            "mathematical_property",
+            "trusted_solver",
+            "known_answer",
+            "evaluation_rubric",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "availability": {
+          "default": "unknown",
+          "description": "located 为已定位依据，proposed 为仍待构造或推导，unknown 为未知；均不代表已执行验证。",
+          "enum": [
+            "located",
+            "proposed",
+            "unknown"
+          ],
+          "title": "Availability",
+          "type": "string"
+        },
+        "artifact_refs": {
+          "description": "引用 plan.artifacts 中承载 oracle 的材料；[] 可用于纯数学等无具体产物的依据。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Artifact Refs",
+          "type": "array"
+        },
+        "independence": {
+          "default": "unknown",
+          "description": "相对于被核验实现和命题的独立性，由 independence_reason 说明依据；不凭 artifact ID 重合推断独立性。unknown 表示尚未确认。",
+          "enum": [
+            "independent",
+            "shared_source",
+            "unknown"
+          ],
+          "title": "Independence",
+          "type": "string"
+        },
+        "independence_reason": {
+          "description": "说明是否共享实现、数据或推导来源，不能仅用文件位置证明独立性。",
+          "minLength": 1,
+          "title": "Independence Reason",
+          "type": "string"
+        },
+        "limitations": {
+          "description": "已知的适用范围与限制；[] 不构成无局限的保证。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "pending_issue_refs": {
+          "description": "引用 plan.issue_resolutions 的 issue_id，定位 oracle 尚缺的材料、推导或确认工作。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Issue Refs",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "oracle_id",
+        "kind",
+        "description",
+        "independence_reason"
+      ],
+      "title": "OracleSpec",
+      "type": "object"
+    },
+    "ProtocolAssumption": {
+      "additionalProperties": false,
+      "description": "适用性前提与待确认事项；声明前提不代表已经验证成立。",
+      "properties": {
+        "statement": {
+          "description": "协议成立所需的前提，声明它不等于已验证成立。",
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        },
+        "justification": {
+          "description": "前提适用于当前目标的依据及已知限制。",
+          "minLength": 1,
+          "title": "Justification",
+          "type": "string"
+        },
+        "pending_issue_refs": {
+          "description": "引用 plan.issue_resolutions 的 issue_id，记录仍待确认的前提；[] 不自动证明前提成立。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Issue Refs",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "statement",
+        "justification"
+      ],
+      "title": "ProtocolAssumption",
+      "type": "object"
+    },
+    "ProtocolParameter": {
+      "additionalProperties": false,
+      "description": "一项固定参数；value 保留来源文本，不把公式或表达式自动执行。",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "description": "参数值的来源文本，包括必要的精度或表达式；作为数据保存，不自动执行。",
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "适用单位；null 表示未声明单位，不能据此推断为无量纲。",
+          "title": "Unit"
+        },
+        "basis": {
+          "description": "说明参数取值来自来源要求、推导还是明确的计划选择。",
+          "minLength": 1,
+          "title": "Basis",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "basis"
+      ],
+      "title": "ProtocolParameter",
+      "type": "object"
+    },
+    "ReproductionArtifactContext": {
+      "additionalProperties": false,
+      "description": "输入材料/计划产物的规格；实际输出位置、版本和哈希由执行结果绑定。",
+      "properties": {
+        "artifact_id": {
+          "minLength": 1,
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "code",
+            "dataset",
+            "model",
+            "configuration",
+            "environment",
+            "numerical_result",
+            "diagnostic",
+            "report",
+            "figure",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "origin": {
+          "description": "已有材料或计划输出；均不单独证明实际可用。",
+          "enum": [
+            "provided",
+            "milestone_output"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "content_spec": {
+          "description": "完整保留格式、维度、单位、变量身份及其他内容要求。",
+          "minLength": 1,
+          "title": "Content Spec",
+          "type": "string"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Format"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "原材料位置和已知版本；不能给未来输出编造路径/哈希。"
+        },
+        "intended_exposure": {
+          "description": "最终任务包装的可见性意图；agent_visible 指未来解题者，不代表工厂必须隐藏参考答案。",
+          "enum": [
+            "agent_visible",
+            "protected",
+            "undecided"
+          ],
+          "title": "Intended Exposure",
+          "type": "string"
+        },
+        "component_refs": {
+          "description": "原材料关联的论文/组件/步骤；共享材料的多个来源全部保留。",
+          "items": {
+            "$ref": "#/$defs/ComponentRef"
+          },
+          "title": "Component Refs",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "description": "原材料规格的顶层证据 ID，引用 reference_evidence。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "kind",
+        "origin",
+        "description",
+        "content_spec",
+        "format",
+        "source",
+        "intended_exposure",
+        "component_refs",
+        "evidence_refs"
+      ],
+      "title": "ReproductionArtifactContext",
+      "type": "object"
+    },
+    "ReproductionContextSource": {
+      "additionalProperties": false,
+      "description": "固定上游报告及计划的来源，不表示 workflow 只有一个执行 repo。\n\nsource_id/commit_sha/snapshot_ref 保留报告的原始 provenance；实际全部\n执行 repo 由 ReproductionContext.repositories 绑定，不能强制每个 repo\n都匹配此三元组。跨独立报告的计划合并不由此 contract 隐式完成。",
+      "properties": {
+        "report_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "完整 ReproducibilityReport 的可解析位置与实际字节 SHA-256。"
+        },
+        "report_id": {
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "upstream_triage": {
+          "$ref": "#/$defs/TriageReportRef",
+          "description": "原 report.input.upstream_triage；限定 source checks、候选 sequence/milestone 和 deferred_checks 的报告命名空间。"
+        },
+        "triage_context_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "原 report.context_ref；按需取得上游论文/组件/数据集定义，不把局部 ID 当全局身份。"
+        },
+        "input_id": {
+          "description": "上游 report.input.input_id；不是新 baseline 调用的 input_id。",
+          "minLength": 1,
+          "title": "Input Id",
+          "type": "string"
+        },
+        "plan_id": {
+          "description": "上游 report.analysis.plan.plan_id；与 report_ref 共同绑定该计划版本。",
+          "minLength": 1,
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "source_id": {
+          "description": "上游报告原始来源的稳定 source_id，保留 provenance；不是 workspace 身份，也不替代完整 repositories 目录。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "commit_sha": {
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "snapshot_ref": {
+          "description": "固定原源码快照的只读来源；baseline 在外层指定的 workspace 执行。",
+          "minLength": 1,
+          "title": "Snapshot Ref",
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/TriageScope",
+          "description": "原 report.input.scope，保留 workflow、全部论文/数据集及范围说明。"
+        },
+        "report_status": {
+          "description": "原报告终止状态；completed 不代表已复现。",
+          "enum": [
+            "completed",
+            "stopped",
+            "failed",
+            "cancelled"
+          ],
+          "title": "Report Status",
+          "type": "string"
+        },
+        "stop_reason": {
+          "description": "原停止原因；提前停止不能被裁剪隐藏。",
+          "minLength": 1,
+          "title": "Stop Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_ref",
+        "report_id",
+        "upstream_triage",
+        "triage_context_ref",
+        "input_id",
+        "plan_id",
+        "source_id",
+        "commit_sha",
+        "snapshot_ref",
+        "scope",
+        "report_status",
+        "stop_reason"
+      ],
+      "title": "ReproductionContextSource",
+      "type": "object"
+    },
+    "ReproductionIssueContext": {
+      "additionalProperties": false,
+      "description": "保留每个问题的实际处理义务及逐论文来源检查映射。\n\n同一根因的不同记录不按名称或共同 criterion 启发式合并；保留原 issue_id，\n支持执行结果逐项回填。owner_stage 是原责任归属，不自动给当前 agent\n分配全部跨阶段工作；handoff/out_of_scope 不等于执行修复已成功。\naffected_target_refs 和两种 milestone refs 在完整 source.plan_id 中解析；\n它们不会自动把未选中的 sequence 加入本次执行。closure_criteria_refs\n的定义则需要随 context 提供，便于保留真实关闭要求和条件。",
+      "properties": {
+        "issue_id": {
+          "minLength": 1,
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "source_checks": {
+          "description": "原问题的全部来源检查，包括 paper_id、object_ids、report_id 与 pointer；空 paper_id 不推断为第一篇论文。",
+          "items": {
+            "$ref": "#/$defs/SourceCheckRef"
+          },
+          "title": "Source Checks",
+          "type": "array"
+        },
+        "category": {
+          "enum": [
+            "defect",
+            "evidence_gap",
+            "conflict",
+            "access_gap",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "finding": {
+          "description": "原具体问题、影响与已知范围，保留 fail/unknown 事实。",
+          "minLength": 1,
+          "title": "Finding",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "repair",
+            "verify",
+            "clarify",
+            "handoff",
+            "out_of_scope"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "handling_reason": {
+          "description": "保留处置理由及其中的适用条件，不把条件性/可选工作改成必做。",
+          "minLength": 1,
+          "title": "Handling Reason",
+          "type": "string"
+        },
+        "owner_stage": {
+          "minLength": 1,
+          "title": "Owner Stage",
+          "type": "string"
+        },
+        "disposition": {
+          "description": "原未解决/范围外状态；已解决问题仅按需保留在 resolved_issue_refs，不携带正文。",
+          "enum": [
+            "open",
+            "out_of_scope"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "analysis_check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CheckResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "原静态分析检查及证据关联；不表示本阶段已执行或复现通过。"
+        },
+        "affected_target_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Affected Target Refs",
+          "type": "array"
+        },
+        "resolving_milestone_refs": {
+          "items": {
+            "$ref": "#/$defs/MilestoneRef"
+          },
+          "title": "Resolving Milestone Refs",
+          "type": "array"
+        },
+        "blocked_milestone_refs": {
+          "description": "须等待问题关闭的步骤；不能用处理问题的步骤替代。",
+          "items": {
+            "$ref": "#/$defs/MilestoneRef"
+          },
+          "title": "Blocked Milestone Refs",
+          "type": "array"
+        },
+        "closure_criteria_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Closure Criteria Refs",
+          "type": "array"
+        },
+        "required_evidence": {
+          "description": "未来关闭问题必须取得的证据，不能作为已取得证据输出。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Required Evidence",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "description": "原问题顶层证据 ID，引用 reference_evidence；保留逐问题的证据归属。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "issue_id",
+        "source_checks",
+        "category",
+        "finding",
+        "action",
+        "handling_reason",
+        "owner_stage",
+        "disposition",
+        "analysis_check",
+        "affected_target_refs",
+        "resolving_milestone_refs",
+        "blocked_milestone_refs",
+        "closure_criteria_refs",
+        "required_evidence",
+        "evidence_refs"
+      ],
+      "title": "ReproductionIssueContext",
+      "type": "object"
+    },
+    "ReproductionMilestoneContext": {
+      "additionalProperties": false,
+      "description": "当前 sequence 中一个完整执行步骤，保留其输入与验收关系。\n\n工厂可以使用参考解反复执行和修复。kind/purpose 不决定步骤是否删除，\n也不表示未来解题 agent 已在答案隔离条件下完成过这个步骤。",
+      "properties": {
+        "milestone_id": {
+          "description": "原 milestone ID；在所属 sequence 内唯一。",
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "source_milestone_refs": {
+          "description": "原上游步骤的完整命名空间；不改成当前 plan 的步骤 ID。",
+          "items": {
+            "$ref": "#/$defs/SourceMilestoneRef"
+          },
+          "title": "Source Milestone Refs",
+          "type": "array"
+        },
+        "objective": {
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "prepare",
+            "repair",
+            "clarify",
+            "reproduce",
+            "verify",
+            "aggregate"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "purpose": {
+          "enum": [
+            "reference_preparation",
+            "task_candidate",
+            "both"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "rationale": {
+          "description": "原步骤的设计目的和适用边界；与 operation 一同原样保留。",
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "target_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Target Refs",
+          "type": "array"
+        },
+        "protocol_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Protocol Refs",
+          "type": "array"
+        },
+        "component_refs": {
+          "description": "原步骤对应的全部论文/实验/评估组件；同名 exp_1 等按 paper_id 区分。",
+          "items": {
+            "$ref": "#/$defs/ComponentRef"
+          },
+          "title": "Component Refs",
+          "type": "array"
+        },
+        "depends_on": {
+          "description": "同一 sequence 的真实前序 milestone ID；保留原依赖。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        },
+        "inputs": {
+          "description": "保留 artifact、生产者和 required_criteria_refs；不重造同名产物替代消费。",
+          "items": {
+            "$ref": "#/$defs/MilestoneInput"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "precondition_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Precondition Refs",
+          "type": "array"
+        },
+        "operation": {
+          "description": "原操作及必要方法约束；修复和核验均为待执行工作。",
+          "minLength": 1,
+          "title": "Operation",
+          "type": "string"
+        },
+        "expected_output_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Expected Output Refs",
+          "type": "array"
+        },
+        "acceptance_criteria_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Acceptance Criteria Refs",
+          "type": "array"
+        },
+        "editable_targets": {
+          "description": "保留原修改范围；[] 不等于可任意修改。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Editable Targets",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "description": "原步骤顶层证据 ID，引用 reference_evidence。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "milestone_id",
+        "source_milestone_refs",
+        "objective",
+        "kind",
+        "purpose",
+        "rationale",
+        "target_refs",
+        "protocol_refs",
+        "component_refs",
+        "depends_on",
+        "inputs",
+        "precondition_refs",
+        "operation",
+        "expected_output_refs",
+        "acceptance_criteria_refs",
+        "editable_targets",
+        "evidence_refs"
+      ],
+      "title": "ReproductionMilestoneContext",
+      "type": "object"
+    },
+    "ReproductionProtocolContext": {
+      "additionalProperties": false,
+      "description": "保留方法参数、前提、步骤、评价方式、需求及资源估计中的来源关联。\n\n复用参数和前提子类型，保留 basis/justification、未决问题及条件文字。\n材料的 availability 是上游静态观察，不以 env 构建结果覆盖这里的历史值。\n当前材料和环境是否可用由外层输入及实际检查提供。",
+      "properties": {
+        "protocol_id": {
+          "minLength": 1,
+          "title": "Protocol Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "input_artifact_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Input Artifact Refs",
+          "type": "array"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/ProtocolParameter"
+          },
+          "title": "Parameters",
+          "type": "array"
+        },
+        "assumptions": {
+          "items": {
+            "$ref": "#/$defs/ProtocolAssumption"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "procedure": {
+          "description": "完整保留科学过程和方法约定，不能裁成仅有命令名称的列表。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Procedure",
+          "type": "array"
+        },
+        "evaluation_method": {
+          "minLength": 1,
+          "title": "Evaluation Method",
+          "type": "string"
+        },
+        "randomness_controls": {
+          "description": "保留种子、重复和对齐约定；[] 不证明确定性。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Randomness Controls",
+          "type": "array"
+        },
+        "execution_requirements": {
+          "items": {
+            "$ref": "#/$defs/ExecutionRequirement"
+          },
+          "title": "Execution Requirements",
+          "type": "array"
+        },
+        "material_requirements": {
+          "items": {
+            "$ref": "#/$defs/MaterialRequirement"
+          },
+          "title": "Material Requirements",
+          "type": "array"
+        },
+        "resource_estimates": {
+          "description": "原静态估计及其中的组件/证据绑定；不作为本阶段实际预算或已测消耗。",
+          "items": {
+            "$ref": "#/$defs/ResourceEstimate"
+          },
+          "title": "Resource Estimates",
+          "type": "array"
+        },
+        "schedule_assumptions": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Schedule Assumptions"
+        },
+        "pending_issue_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Issue Refs",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "description": "原协议顶层证据 ID；参数、前提和需求子模型仍保留自身完整证据。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "protocol_id",
+        "description",
+        "input_artifact_refs",
+        "parameters",
+        "assumptions",
+        "procedure",
+        "evaluation_method",
+        "randomness_controls",
+        "execution_requirements",
+        "material_requirements",
+        "resource_estimates",
+        "schedule_assumptions",
+        "pending_issue_refs",
+        "evidence_refs"
+      ],
+      "title": "ReproductionProtocolContext",
+      "type": "object"
+    },
+    "ReproductionSequenceContext": {
+      "additionalProperties": false,
+      "description": "一条被选中的完整序列；数组顺序不代替 DAG 和实际产物连续性。",
+      "properties": {
+        "sequence_id": {
+          "description": "最终 plan 的原 sequence ID，与上游 triage 候选 ID 区分。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "source_sequence_refs": {
+          "description": "原候选的 report_id/sequence_id 绑定；不根据名称或单篇论文重猜来源。",
+          "items": {
+            "$ref": "#/$defs/SourceSequenceRef"
+          },
+          "title": "Source Sequence Refs",
+          "type": "array"
+        },
+        "objective": {
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "rationale": {
+          "description": "原序列的目标组织和范围说明，不按单篇论文重新摘要。",
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "target_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Target Refs",
+          "type": "array"
+        },
+        "protocol_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Protocol Refs",
+          "type": "array"
+        },
+        "initial_input_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Initial Input Refs",
+          "type": "array"
+        },
+        "milestones": {
+          "description": "保留该 sequence 全部步骤；原计划为空时保留 [] 并交输入校验处理，不解释为完成。",
+          "items": {
+            "$ref": "#/$defs/ReproductionMilestoneContext"
+          },
+          "title": "Milestones",
+          "type": "array"
+        },
+        "final_output_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Final Output Refs",
+          "type": "array"
+        },
+        "completion_criteria_refs": {
+          "description": "原整体验收条件；不由局部通过的数量替代。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Completion Criteria Refs",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "description": "原序列顶层证据 ID，引用 reference_evidence。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "source_sequence_refs",
+        "objective",
+        "rationale",
+        "target_refs",
+        "protocol_refs",
+        "initial_input_refs",
+        "milestones",
+        "final_output_refs",
+        "completion_criteria_refs",
+        "evidence_refs"
+      ],
+      "title": "ReproductionSequenceContext",
+      "type": "object"
+    },
+    "ReproductionTargetContext": {
+      "additionalProperties": false,
+      "description": "保留目标边界、来源命题及逐论文组件映射；修订过程从原报告回查。",
+      "properties": {
+        "target_id": {
+          "minLength": 1,
+          "title": "Target Id",
+          "type": "string"
+        },
+        "objective": {
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "target_kind": {
+          "enum": [
+            "paper_result",
+            "method_property",
+            "workflow_behavior"
+          ],
+          "title": "Target Kind",
+          "type": "string"
+        },
+        "scope": {
+          "description": "目标覆盖条件和边界；方法性质复现不能扩大为整篇论文复现。",
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "scope_change_reason": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "沿用原值；非空不自动授权扩大范围。",
+          "title": "Scope Change Reason"
+        },
+        "claims": {
+          "description": "原始来源命题及定位，供工厂读取参考依据。",
+          "items": {
+            "$ref": "#/$defs/ClaimRef"
+          },
+          "title": "Claims",
+          "type": "array"
+        },
+        "component_refs": {
+          "description": "原目标的全部论文/组件/步骤绑定；允许跨多篇论文，不按 component_id 单独去重。",
+          "items": {
+            "$ref": "#/$defs/ComponentRef"
+          },
+          "title": "Component Refs",
+          "type": "array"
+        },
+        "protocol_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Protocol Refs",
+          "type": "array"
+        },
+        "acceptance_criteria_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Acceptance Criteria Refs",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "description": "原对象顶层 evidence 的 ID，正文在 reference_evidence 中；[] 仅表示原对象未提供。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "target_id",
+        "objective",
+        "target_kind",
+        "scope",
+        "scope_change_reason",
+        "claims",
+        "component_refs",
+        "protocol_refs",
+        "acceptance_criteria_refs",
+        "evidence_refs"
+      ],
+      "title": "ReproductionTargetContext",
+      "type": "object"
+    },
+    "ResourceEstimate": {
+      "additionalProperties": false,
+      "description": "静态材料支持的区间估计，不是本阶段实际运行测量。\n\ncpu_cores 使用 cores，memory/disk 使用 GiB，wall_time 使用 seconds；\n上下界均为 None 表示没有可用数值，不能解释为零或无限预算。单位、\nlower_bound <= upper_bound 和预算比较由语义验证/evaluator 负责。\n多个阶段的峰值内存不可简单相加；基准硬件差异必须在 basis 中说明。",
+      "properties": {
+        "phase": {
+          "enum": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "resource": {
+          "enum": [
+            "cpu_cores",
+            "memory",
+            "disk",
+            "wall_time"
+          ],
+          "title": "Resource",
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "cores",
+            "GiB",
+            "seconds"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "lower_bound": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "在所声明范围、目标硬件和允许的执行方式下有依据成立的资源需求下界。对于 wall_time，允许并发时不能把串行累计耗时直接当作下界；某个执行方案的耗时或一次历史测量也不自动构成下界。无法支持有效下界时为 null。",
+          "title": "Lower Bound"
+        },
+        "upper_bound": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "在明确执行方案及其适用条件下有依据成立的资源需求上界。对于 wall_time，须考虑任务依赖、并发限制和资源竞争。未知时为 null；上界超过预算本身不能证明必然超预算。",
+          "title": "Upper Bound"
+        },
+        "basis": {
+          "minLength": 1,
+          "title": "Basis",
+          "type": "string"
+        },
+        "component_refs": {
+          "items": {
+            "$ref": "#/$defs/ComponentRef"
+          },
+          "title": "Component Refs",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "phase",
+        "resource",
+        "unit",
+        "basis"
+      ],
+      "title": "ResourceEstimate",
+      "type": "object"
+    },
+    "SequenceGroup": {
+      "additionalProperties": false,
+      "description": "一个计划内必需完成的序列组，明确 all 与 any 的组合语义。\n\nall：组内全部序列共同完成该组目标。any：组内序列是可替代方案，\n至少一条完整完成该组目标。计划中的全部 groups 都是必需的。\ntarget_refs 定义组的共同目标，防止把目标不同的序列误作替代方案。\n第一版每条 sequence 归属一个 group；具体执行选择由后续 stage 记录。",
+      "properties": {
+        "group_id": {
+          "description": "在当前 plan.sequence_groups 中唯一。",
+          "minLength": 1,
+          "title": "Group Id",
+          "type": "string"
+        },
+        "target_refs": {
+          "description": "引用 plan.targets 的 target_id；any 组中的每个备选都应完整覆盖这些共同目标。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Target Refs",
+          "type": "array"
+        },
+        "sequence_ids": {
+          "description": "引用当前 plan.sequences 的 sequence_id；组内至少一条，每条序列归属一个组。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sequence Ids",
+          "type": "array"
+        },
+        "completion_mode": {
+          "description": "all 要求组内全部序列完成；any 要求至少一条完整完成。计划中的全部组均需满足。",
+          "enum": [
+            "all",
+            "any"
+          ],
+          "title": "Completion Mode",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_id",
+        "sequence_ids",
+        "completion_mode",
+        "reason"
+      ],
+      "title": "SequenceGroup",
+      "type": "object"
+    },
+    "SequenceRepositoryBinding": {
+      "additionalProperties": false,
+      "description": "调用方冻结的一个目标范围所必需的全部 repo 环境。\n\n不由 agent 减少依赖以取得 ready。同一 repo 可服务多个 sequence，\n在各绑定中沿用同一 repo_id 及完整目录条目，stage 可复用其独立环境。\nworkflow 未选具体 sequence 时仅允许一条 sequence_id=null 的绑定。",
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "最终 plan 的选中 sequence ID；仅 workflow 的 sequence_ids=[] 时为 null。",
+          "title": "Sequence Id"
+        },
+        "repositories": {
+          "description": "该范围全部必需的 repo 目录条目；repo_id 唯一且逐字段匹配完整目录，不因检查/构建缺失而删除。",
+          "items": {
+            "$ref": "#/$defs/EnvRepositoryRef"
+          },
+          "minItems": 1,
+          "title": "Repositories",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "repositories"
+      ],
+      "title": "SequenceRepositoryBinding",
+      "type": "object"
+    },
+    "SourceCheckRef": {
+      "additionalProperties": false,
+      "description": "精确定位上游检查/原因，保留事实状态与准入动作的区别。\n\nresult_pointer 是相对于该报告根的 JSON Pointer，定位实际结果或原因；\ncheck_path 是对应的规则路径。二者不互相替代，也不作为代码执行。\ndecision_reason 未必对应单一 CheckResult，此时 original_status 为 null，\n不能从 review/reject 自动推导 fail。paper_id 用于跨论文消歧。",
+      "properties": {
+        "report_id": {
+          "description": "包含该检查或原因的上游 TriageReport.report_id。",
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "result_pointer": {
+          "description": "相对于完整上游报告根的 JSON Pointer，如 /deferred_checks/0；不是裁剪视图中的位置。",
+          "minLength": 1,
+          "title": "Result Pointer",
+          "type": "string"
+        },
+        "check_path": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "对应的上游规则路径；null 表示未绑定具体规则，不代替 result_pointer。",
+          "title": "Check Path"
+        },
+        "paper_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "质量检查所属的上游论文 ID；非论文专属记录可为 null。",
+          "title": "Paper Id"
+        },
+        "object_ids": {
+          "description": "检查定位的上游对象 ID，按原记录的范围解析；[] 不表示检查已通过。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Object Ids",
+          "type": "array"
+        },
+        "original_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "pass",
+                "fail",
+                "unknown",
+                "not_applicable"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "保留原 CheckResult 状态；原因记录无单一检查状态时为 null，不能从 review 推断 fail。",
+          "title": "Original Status"
+        }
+      },
+      "required": [
+        "report_id",
+        "result_pointer"
+      ],
+      "title": "SourceCheckRef",
+      "type": "object"
+    },
+    "SourceMilestoneRef": {
+      "additionalProperties": false,
+      "description": "保留上游步骤的来源身份，可有多个来源；不编码拆分/合并操作。",
+      "properties": {
+        "report_id": {
+          "description": "所属上游 TriageReport.report_id。",
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "sequence_id": {
+          "description": "上游 milestone 所属候选的 sequence_id。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "milestone_id": {
+          "description": "在该上游 sequence 内解析的 milestone_id，保留原值。",
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id",
+        "sequence_id",
+        "milestone_id"
+      ],
+      "title": "SourceMilestoneRef",
+      "type": "object"
+    },
+    "SourceSequenceRef": {
+      "additionalProperties": false,
+      "description": "引用上游候选的来源身份；修订操作和变更理由由 PlanChange 记录。",
+      "properties": {
+        "report_id": {
+          "description": "所属上游 TriageReport.report_id，沿用原始报告身份。",
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "sequence_id": {
+          "description": "该上游报告中候选序列的 sequence_id，不是本轮新序列 ID。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id",
+        "sequence_id"
+      ],
+      "title": "SourceSequenceRef",
+      "type": "object"
+    },
+    "TriageReportRef": {
+      "additionalProperties": false,
+      "description": "固定上游报告的引用；report_id 与 decision 由 stage 从该报告提取。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "report_id": {
+          "description": "从所引用 TriageReport 提取的原始 report_id，与 ref 和 sha256 对应。",
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "decision": {
+          "description": "上游报告的原始决定；allow/review/reject 均可继续分析，reject 进入 repair 规划，由 router/stage 分流，不由 agent 改写。",
+          "enum": [
+            "allow",
+            "review",
+            "reject"
+          ],
+          "title": "Decision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256",
+        "report_id",
+        "decision"
+      ],
+      "title": "TriageReportRef",
+      "type": "object"
+    },
+    "TriageScope": {
+      "additionalProperties": false,
+      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，TriageReport.quality_analyses 通过\nPaperQualityAnalysis 将 paper_id 与 analysis 逐份绑定；相关分析共同\n覆盖本范围，缺失论文的分析按 policy 的覆盖规则处理。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
+      "properties": {
+        "scope_id": {
+          "minLength": 1,
+          "title": "Scope Id",
+          "type": "string"
+        },
+        "workflow_id": {
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "paper_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Paper Ids",
+          "type": "array"
+        },
+        "dataset_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Dataset Ids",
+          "type": "array"
+        },
+        "description": {
+          "description": "选定方法、工作流部分或候选目标的边界；不能代替结构化 ID。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope_id",
+        "workflow_id",
+        "paper_ids",
+        "dataset_ids",
+        "description"
+      ],
+      "title": "TriageScope",
+      "type": "object"
+    },
+    "WorkflowRef": {
+      "additionalProperties": false,
+      "description": "固定 workflow 定义及论文范围；局部 ID 在 definition_ref 内解析。",
+      "properties": {
+        "workflow_id": {
+          "description": "固定定义中的 workflow ID；不能凭不同报告中同名 workflow_1 合并工作区。",
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "definition_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "包含该 workflow 定义及完整论文范围的固定输入/报告/清单及实际哈希；不指向运行中改写的结果。"
+        },
+        "paper_ids": {
+          "description": "该 workflow 的全部论文 ID，在 definition_ref 命名空间内唯一；支持多篇，[] 表示未绑定论文。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "definition_ref",
+        "paper_ids"
+      ],
+      "title": "WorkflowRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "供工厂参考复现使用的固定上游执行视图，不含本次执行结果。\n\nsource.report_ref + source.plan_id 定义所有原 ID 的命名空间；sequences\n本身就是本次选择，不另维护一份容易漂移的 selected_sequence_ids。\n根级 definitions 集中保存并供 ID 引用，不在每个 milestone 重复嵌入。\n\nAcceptanceCriterion、ExpectedOutcome、ComparisonRule 和 OracleSpec\n沿用上游语义：预期、容差、归一化、重复次数和 pending 均保持原值。\n复现得到的 observed、参考产物及 checker 状态写入执行结果，不反写\n这些预期。尚未确定的规格需有依据地确定和记录，不能静默补零或 pass。\n\n此 context 允许覆盖多阶段的参考准备工作；选择哪些步骤复用前置证据、\n实际执行或继续交接，由 stage 和执行结果明确记录。最终任务是否隔离、\nverifier 完成哪些自检与参考复现结论相互区分，不自动修改原完成条件。",
+  "properties": {
+    "schema_version": {
+      "const": "0.3",
+      "default": "0.3",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "workflow": {
+      "$ref": "#/$defs/WorkflowRef",
+      "description": "本次执行唯一绑定的固定 workflow 定义及全部论文范围；与 workspace、inspection、build 沿用同一绑定。"
+    },
+    "repositories": {
+      "description": "该 workflow 完整的固定 repo 目录，含各自源码版本、repo_path 和多论文绑定；辅助 repo 可无论文归属。",
+      "items": {
+        "$ref": "#/$defs/EnvRepositoryRef"
+      },
+      "minItems": 1,
+      "title": "Repositories",
+      "type": "array"
+    },
+    "sequence_repository_bindings": {
+      "description": "完整覆盖所选 sequence 的 repo 绑定，可一条 sequence 使用多个 repo，也可多个 sequence 共享 repo；不从 source 的单个三元组推断。",
+      "items": {
+        "$ref": "#/$defs/SequenceRepositoryBinding"
+      },
+      "minItems": 1,
+      "title": "Sequence Repository Bindings",
+      "type": "array"
+    },
+    "source": {
+      "$ref": "#/$defs/ReproductionContextSource"
+    },
+    "objective": {
+      "description": "原 plan.objective；当前实际执行范围由 sequences 明确。",
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "planning_coverage": {
+      "description": "原 analysis.coverage.status；静态规划覆盖，不是执行就绪或复现结论。",
+      "enum": [
+        "pass",
+        "fail",
+        "unknown",
+        "not_applicable"
+      ],
+      "title": "Planning Coverage",
+      "type": "string"
+    },
+    "planning_pending_checks": {
+      "description": "原 analysis.coverage.pending_checks，保留未显式进入 issue 的待查提示。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Planning Pending Checks",
+      "type": "array"
+    },
+    "sequences": {
+      "description": "调用方选中的完整最终序列；至少一条，不默认全选。",
+      "items": {
+        "$ref": "#/$defs/ReproductionSequenceContext"
+      },
+      "minItems": 1,
+      "title": "Sequences",
+      "type": "array"
+    },
+    "targets": {
+      "items": {
+        "$ref": "#/$defs/ReproductionTargetContext"
+      },
+      "title": "Targets",
+      "type": "array"
+    },
+    "protocols": {
+      "items": {
+        "$ref": "#/$defs/ReproductionProtocolContext"
+      },
+      "title": "Protocols",
+      "type": "array"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/ReproductionArtifactContext"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "oracles": {
+      "description": "参考依据、适用范围、来源共享情况和定位；允许使用作者实现与论文结果。",
+      "items": {
+        "$ref": "#/$defs/OracleSpec"
+      },
+      "title": "Oracles",
+      "type": "array"
+    },
+    "acceptance_criteria": {
+      "description": "所有入选验收及关闭条件的原规格，完整保留预期与比较方式。",
+      "items": {
+        "$ref": "#/$defs/AcceptanceCriterion"
+      },
+      "title": "Acceptance Criteria",
+      "type": "array"
+    },
+    "issues": {
+      "description": "全部上游 open 问题，以及入选定义仍引用的 out_of_scope 记录；不包含 resolved_by_analysis 正文，相似未解决问题不合并。",
+      "items": {
+        "$ref": "#/$defs/ReproductionIssueContext"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "resolved_issue_refs": {
+      "description": "保留定义仍引用的已解决 issue ID；只提供 source.report_ref/source.plan_id 内的定位，不携带正文、不重新进入 repair。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Resolved Issue Refs",
+      "type": "array"
+    },
+    "sequence_groups": {
+      "description": "原计划全部组及完整成员，按 source.plan_id 解析；不能裁短 all/any 的成员。",
+      "items": {
+        "$ref": "#/$defs/SequenceGroup"
+      },
+      "title": "Sequence Groups",
+      "type": "array"
+    },
+    "plan_completion_criteria_refs": {
+      "description": "原 plan.completion_criteria_refs；定义随 context 提供，不意味着本次已覆盖整个 plan。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Plan Completion Criteria Refs",
+      "type": "array"
+    },
+    "deferred_items": {
+      "description": "原 report.deferred_items；保留实际 blocks_execution，未完成规划不会自动变成可执行步骤。",
+      "items": {
+        "$ref": "#/$defs/DeferredWorkItem"
+      },
+      "title": "Deferred Items",
+      "type": "array"
+    },
+    "reference_evidence": {
+      "description": "被移出对象字段的必要来源定位集合，按原 evidence_id 去重；完整审计链仍在固定报告。",
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "title": "Reference Evidence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "workflow",
+    "repositories",
+    "sequence_repository_bindings",
+    "source",
+    "objective",
+    "planning_coverage",
+    "planning_pending_checks",
+    "sequences",
+    "targets",
+    "protocols",
+    "artifacts",
+    "oracles",
+    "acceptance_criteria",
+    "issues",
+    "resolved_issue_refs",
+    "sequence_groups",
+    "plan_completion_criteria_refs",
+    "deferred_items",
+    "reference_evidence"
+  ],
+  "title": "ReproductionContext",
+  "type": "object"
+}

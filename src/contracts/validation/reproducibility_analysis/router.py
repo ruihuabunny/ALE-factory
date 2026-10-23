@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping, Sequence
-from typing import get_args
+from typing import Any, Literal, cast, get_args
 
 from ...models.reproducibility_analysis.agent_context import (
     LocalResult, MilestonePlanningRequest, ReproducibilityMaterials,
@@ -138,7 +138,7 @@ def validate_routing_decision(
         return
 
     mode, level = decision.action.split("_", 1)
-    common = dict(request_id="router-selection-check", id_namespace="router-selection-check",
+    common: dict[str, Any] = dict(request_id="router-selection-check", id_namespace="router-selection-check",
                   writable_objects=tuple(decision.writable_objects), instructions=tuple(decision.instructions))
     if level == "milestone":
         if decision.sequence_id is None or decision.source_sequence_refs or decision.base_sequence_ids or selected:
@@ -162,7 +162,7 @@ def validate_routing_decision(
         worker = SequencePlanningRequest(**common, source_sequence_refs=tuple(decision.source_sequence_refs),
                                          base_sequence_ids=tuple(decision.base_sequence_ids))
         source_ids = {item.sequence_id for item in decision.source_sequence_refs}
-        for result in selected:
+        for result in cast(Sequence[MilestonePlanningResult], selected):
             mapped = {item.sequence_id for item in request.sequence_bindings.get(result.sequence_id, ())}
             new_parent = (not decision.source_sequence_refs and not decision.base_sequence_ids
                           and result.sequence_id in request.sequence_bindings and not mapped
@@ -171,7 +171,7 @@ def validate_routing_decision(
                     and not (source_ids and mapped and mapped <= source_ids) and not new_parent):
                 raise ValueError("Selected milestone result lies outside the selected sequence scope.")
         has_target = bool(decision.source_sequence_refs or decision.base_sequence_ids or selected)
-    validate_planning_request(worker, mode, context, materials)
+    validate_planning_request(worker, cast(Literal["plan", "repair"], mode), context, materials)
     if mode == "repair" and not has_target:
         raise ValueError("repair requires an identifiable existing source/draft target or selected result.")
 

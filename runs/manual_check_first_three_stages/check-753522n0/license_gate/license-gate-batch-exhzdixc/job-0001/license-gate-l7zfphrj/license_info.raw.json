@@ -1,0 +1,314 @@
+{
+  "schema_version": "0.2",
+  "manifest_ref": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/manual_check_first_three_stages/check-753522n0/repo_discovery/candidates/0001/repo_manifest.json",
+  "manifest_sha256": "8ee4ea91ebca517c5bb5760e4d46e6bbdc4744a2f31c9c93264bd657d3079484",
+  "workflow_ids": [
+    "workflow_1",
+    "workflow_2"
+  ],
+  "repo_identity": {
+    "source_id": "github:69313892",
+    "repo_url": "https://github.com/osqp/osqp",
+    "owner": "osqp",
+    "name": "osqp"
+  },
+  "commit_sha": "1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+  "repo_licenses": [
+    {
+      "assessment_id": "repo_1",
+      "license_name": "Apache License 2.0",
+      "license_expression": "Apache-2.0",
+      "selected_expression": "Apache-2.0",
+      "license_evidence": [
+        {
+          "evidence_id": "repo_license",
+          "location": "LICENSE:1-5,189-201",
+          "summary": "固定快照的根许可文件载有 Apache License 2.0 原文及 OSQP 版权与授权声明；该声明不代替第三方材料的单独授权。",
+          "quote": "Licensed under the Apache License, Version 2.0",
+          "source_version": null
+        },
+        {
+          "evidence_id": "repo_grant",
+          "location": "LICENSE:66-71,89-128",
+          "summary": "第 2 节授权制作衍生作品；第 4 节规定再分发时适用的许可副本、修改标记和通知保留条件。",
+          "quote": null,
+          "source_version": null
+        }
+      ],
+      "applicable_scope": {
+        "scope_id": "scope_repo_osqp",
+        "applicable_scope": "两个所选 workflow 使用的 OSQP 自有求解器、示例入口、测试及构建源码；不包括 AMD 子目录、构建时获取的外部组件及预置问题中的第三方数据权利。",
+        "locations": [
+          "src",
+          "include",
+          "examples/osqp_demo.c",
+          "tests/primal_dual_infeasibility",
+          "CMakeLists.txt"
+        ],
+        "applicable_evidence": [
+          {
+            "evidence_id": "repo_license",
+            "location": "LICENSE:1-5,189-201",
+            "summary": "固定快照的根许可文件载有 Apache License 2.0 原文及 OSQP 版权与授权声明；该声明不代替第三方材料的单独授权。",
+            "quote": "Licensed under the Apache License, Version 2.0",
+            "source_version": null
+          },
+          {
+            "evidence_id": "repo_workflows",
+            "location": "examples/osqp_demo.c:6-13,186-203；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:1-8,53-107",
+            "summary": "示例调用 OSQP 设置及求解接口；测试源码调用同一接口检查不可行性状态，确定本次使用的仓库源码范围。",
+            "quote": null,
+            "source_version": null
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "scenario": "academic",
+          "action": "modify",
+          "status": "allowed",
+          "reason_summary": "Apache-2.0 授权修改该范围的 OSQP 自有源码；本项仅评估修改，已读条款中的许可副本、修改标记及通知条件针对再分发。",
+          "evidence": [
+            {
+              "evidence_id": "repo_grant",
+              "location": "LICENSE:66-71,89-128",
+              "summary": "第 2 节授权制作衍生作品；第 4 节规定再分发时适用的许可副本、修改标记和通知保留条件。",
+              "quote": null,
+              "source_version": null
+            }
+          ],
+          "obligations": [],
+          "pending_checks": []
+        }
+      ]
+    },
+    {
+      "assessment_id": "repo_2",
+      "license_name": "BSD 3-Clause License",
+      "license_expression": "BSD-3-Clause",
+      "selected_expression": "BSD-3-Clause",
+      "license_evidence": [
+        {
+          "evidence_id": "amd_license",
+          "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-22",
+          "summary": "AMD 随附文件将其许可标为 BSD 三条款，允许修改；列出的版权声明保留及禁止背书条件涉及再分发或推广。",
+          "quote": "AMD License: BSD 3-clause:",
+          "source_version": null
+        }
+      ],
+      "applicable_scope": {
+        "scope_id": "scope_repo_amd",
+        "applicable_scope": "固定快照中随内置线性系统求解后端使用的 AMD 源码及头文件；不包括构建时另外获取的 QDLDL。",
+        "locations": [
+          "algebra/_common/lin_sys/qdldl/amd/src",
+          "algebra/_common/lin_sys/qdldl/amd/include"
+        ],
+        "applicable_evidence": [
+          {
+            "evidence_id": "amd_license",
+            "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-22",
+            "summary": "AMD 随附文件将其许可标为 BSD 三条款，允许修改；列出的版权声明保留及禁止背书条件涉及再分发或推广。",
+            "quote": "AMD License: BSD 3-clause:",
+            "source_version": null
+          },
+          {
+            "evidence_id": "amd_build",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:27-48",
+            "summary": "内置后端构建配置将 AMD 的 C 源码与头文件列入线性系统求解器源文件。",
+            "quote": null,
+            "source_version": null
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "scenario": "academic",
+          "action": "modify",
+          "status": "allowed",
+          "reason_summary": "BSD-3-Clause 原文允许修改 AMD；当前要求仅为修改，已读条款未对此动作单独触发再分发义务。",
+          "evidence": [
+            {
+              "evidence_id": "amd_license",
+              "location": "algebra/_common/lin_sys/qdldl/amd/LICENSE:1-22",
+              "summary": "AMD 随附文件将其许可标为 BSD 三条款，允许修改；列出的版权声明保留及禁止背书条件涉及再分发或推广。",
+              "quote": "AMD License: BSD 3-clause:",
+              "source_version": null
+            }
+          ],
+          "obligations": [],
+          "pending_checks": []
+        }
+      ]
+    }
+  ],
+  "papers": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "2020 年期刊正式版本",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "paper_licenses": [
+        {
+          "assessment_id": "paper_1_assessment",
+          "license_name": null,
+          "license_expression": null,
+          "selected_expression": null,
+          "license_evidence": [
+            {
+              "evidence_id": "paper_rights",
+              "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Rights and permissions；About this article",
+              "summary": "出版社将目标论文标为 2020 年 2 月 20 日的正式版本；权利栏目指向转载许可申请，所读页面未给出允许再分发全文的开放许可。",
+              "quote": "Reprints and permissions",
+              "source_version": "Version of record: 20 February 2020"
+            }
+          ],
+          "applicable_scope": {
+            "scope_id": "scope_paper_1",
+            "applicable_scope": "与两个所选 workflow 关联的 OSQP 论文 2020 年期刊正式版本正文；不包括仓库代码和数据集。",
+            "locations": [
+              "https://link.springer.com/article/10.1007/s12532-020-00179-2"
+            ],
+            "applicable_evidence": [
+              {
+                "evidence_id": "paper_rights",
+                "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Rights and permissions；About this article",
+                "summary": "出版社将目标论文标为 2020 年 2 月 20 日的正式版本；权利栏目指向转载许可申请，所读页面未给出允许再分发全文的开放许可。",
+                "quote": "Reprints and permissions",
+                "source_version": "Version of record: 20 February 2020"
+              }
+            ]
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "redistribute",
+              "status": "unknown",
+              "reason_summary": "已确认期刊正式版本及其权利栏目，但未取得适用于拟再分发内容和方式的授权条款，无法确认许可路径或义务。",
+              "evidence": [
+                {
+                  "evidence_id": "paper_rights",
+                  "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，Rights and permissions；About this article",
+                  "summary": "出版社将目标论文标为 2020 年 2 月 20 日的正式版本；权利栏目指向转载许可申请，所读页面未给出允许再分发全文的开放许可。",
+                  "quote": "Reprints and permissions",
+                  "source_version": "Version of record: 20 February 2020"
+                }
+              ],
+              "obligations": [],
+              "pending_checks": [
+                "明确拟再分发的是正式论文全文、节选还是链接及其传播方式，并取得适用于该版本和方式的授权原文。"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "Maros–Mészáros convex quadratic programming test set",
+        "url": null,
+        "persistent_id": null,
+        "version": null
+      },
+      "dataset_licenses": [
+        {
+          "assessment_id": "dataset_1_assessment",
+          "license_name": null,
+          "license_expression": null,
+          "selected_expression": null,
+          "license_evidence": [
+            {
+              "evidence_id": "dataset_readme",
+              "location": "https://www.doc.ic.ac.uk/~im/00README.QP，Introduction；Acknowledgements",
+              "summary": "原作者站点说明测试集由 QPDATA1、QPDATA2、QPDATA3 组成，来自多个贡献来源，并称集合可能增添问题；所读说明未列出使用许可。",
+              "quote": null,
+              "source_version": null
+            }
+          ],
+          "applicable_scope": {
+            "scope_id": "scope_dataset_1",
+            "applicable_scope": "workflow_1 中标为源自 Maros–Mészáros 测试集的预置问题数据；与原始问题的版本及转换对应关系尚未证实。",
+            "locations": [
+              "examples/problems/cvxqp2_s.c",
+              "examples/problems/qpcblend.c",
+              "examples/problems/qptest.c",
+              "examples/problems/hs21.c",
+              "examples/problems/hs35.c",
+              "examples/problems/primalc1.c"
+            ],
+            "applicable_evidence": [
+              {
+                "evidence_id": "dataset_usage",
+                "location": "examples/osqp_demo.c:82-122；examples/problems/cvxqp2_s.c:1-5,45-47",
+                "summary": "示例源码把六个预置问题标为来自 Maros–Mészáros 问题集；CVXQP2_S 的生成式 C 文件包含问题维度和数据定义。该声明尚不能证明与原始实例完全一致。",
+                "quote": null,
+                "source_version": null
+              },
+              {
+                "evidence_id": "dataset_readme",
+                "location": "https://www.doc.ic.ac.uk/~im/00README.QP，Introduction；Acknowledgements",
+                "summary": "原作者站点说明测试集由 QPDATA1、QPDATA2、QPDATA3 组成，来自多个贡献来源，并称集合可能增添问题；所读说明未列出使用许可。",
+                "quote": null,
+                "source_version": null
+              }
+            ]
+          },
+          "permissions": [
+            {
+              "scenario": "academic",
+              "action": "execute",
+              "status": "unknown",
+              "reason_summary": "已定位 workflow_1 使用的预置问题及原作者的集合说明，但未确定实例版本、转换关系或适用于实验使用的授权条款。",
+              "evidence": [
+                {
+                  "evidence_id": "dataset_usage",
+                  "location": "examples/osqp_demo.c:82-122；examples/problems/cvxqp2_s.c:1-5,45-47",
+                  "summary": "示例源码把六个预置问题标为来自 Maros–Mészáros 问题集；CVXQP2_S 的生成式 C 文件包含问题维度和数据定义。该声明尚不能证明与原始实例完全一致。",
+                  "quote": null,
+                  "source_version": null
+                },
+                {
+                  "evidence_id": "dataset_readme",
+                  "location": "https://www.doc.ic.ac.uk/~im/00README.QP，Introduction；Acknowledgements",
+                  "summary": "原作者站点说明测试集由 QPDATA1、QPDATA2、QPDATA3 组成，来自多个贡献来源，并称集合可能增添问题；所读说明未列出使用许可。",
+                  "quote": null,
+                  "source_version": null
+                }
+              ],
+              "obligations": [],
+              "pending_checks": [
+                "核对六个预置实例对应的原始文件、版本与转换过程，并取得该版本及相关贡献内容允许用于实验的授权依据。"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "coverage_status": "incomplete",
+  "checked_scope": [
+    "scope_repo_osqp",
+    "scope_repo_amd",
+    "scope_paper_1"
+  ],
+  "pending_checks": [
+    "workflow_1 的 Maros–Mészáros 预置实例尚未与固定版本的原始数据及其各来源授权建立对应关系；需更新 data_1 的版本信息并核验许可。",
+    "workflow_1 的内置后端构建配置在 algebra/_common/lin_sys/qdldl/qdldl.cmake:6-20 指定另行获取 QDLDL v0.1.8；其外部代码及许可尚未纳入本次输入或完成核验，需调用方补充必要材料范围。",
+    "workflow_2 的 tests/CMakeLists.txt:38-44 指定另行获取 Catch2 v2.13.6，且测试需 Python、NumPy、SciPy；外部依赖的实际版本与许可使用范围尚未纳入本次输入，需在确定构建环境后补充核验。"
+  ]
+}

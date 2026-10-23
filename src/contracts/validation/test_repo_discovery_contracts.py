@@ -13,6 +13,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -242,7 +243,7 @@ class RepoDiscoveryContractTests(unittest.TestCase):
         for validator, fixture, changes in cases:
             for path, value in changes:
                 payload = fixture()
-                target = payload
+                target: Any = payload
                 for part in path[:-1]:
                     target = target[part]
                 target[path[-1]] = value

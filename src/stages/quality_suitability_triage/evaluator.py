@@ -37,7 +37,7 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
-from typing import Literal, TypeVar
+from typing import Any, Literal, TypeVar, cast
 
 from pydantic import BaseModel
 
@@ -145,7 +145,7 @@ class _Target:
     object_ids: tuple[str, ...]
 
 
-def _field(root: BaseModel, path: str) -> object:
+def _field(root: BaseModel, path: str) -> Any:
     value: object = root
     for name in path.split("."):
         if not isinstance(value, BaseModel) or name not in type(value).model_fields:
@@ -179,15 +179,16 @@ def _quality_ids(path: str, owners: tuple[BaseModel, ...], paper_id: str) -> tup
         return (paper_id,)
     item = owners[-1]
     if path.startswith("source_reliability.source_traceability.datasets."):
-        return (item.dataset_id,) if item.dataset_id is not None else ()
+        return (getattr(item, "dataset_id"),) if getattr(item, "dataset_id") is not None else ()
     if path == "experiment_evaluation_alignments":
-        return item.experiment_id, item.evaluation_id
+        return getattr(item, "experiment_id"), getattr(item, "evaluation_id")
     if path == "paper_code_alignment.checks":
-        return (item.component_id,) if item.step_id is None else (item.component_id, item.step_id)
+        return ((getattr(item, "component_id"),) if getattr(item, "step_id") is None
+                else (getattr(item, "component_id"), getattr(item, "step_id")))
     if path.startswith("experiments."):
-        return (item.experiment_step_id if ".experiment_method." in path else item.experiment_id,)
+        return (getattr(item, "experiment_step_id" if ".experiment_method." in path else "experiment_id"),)
     if path.startswith("evaluations."):
-        return (item.evaluation_step_id if ".evaluation_method." in path else item.evaluation_id,)
+        return (getattr(item, "evaluation_step_id" if ".evaluation_method." in path else "evaluation_id"),)
     raise TypeError(f"Missing quality object-address mapping: {path!r}")
 
 
@@ -211,15 +212,15 @@ def _targets(
         if not isinstance(rule, CheckRule):
             raise TypeError(f"Expected CheckRule at suitability.{path}")
         for check, owners in _expand(suitability, result_path):
-            sequence_id = owners[0].sequence_id if owners else None
+            sequence_id = getattr(owners[0], "sequence_id") if owners else None
             if not owners:
                 ids = (triage_input.scope.scope_id,)
             elif path.startswith("task_construction.variants."):
-                ids = (owners[-1].variant_id,)
+                ids = (getattr(owners[-1], "variant_id"),)
             elif ".milestones." in path:
-                ids = (owners[-1].milestone_id,)
+                ids = (getattr(owners[-1], "milestone_id"),)
             else:
-                ids = (sequence_id,)
+                ids = (cast(str, sequence_id),)
             yield _Target(f"suitability.{path}", rule, check, None, sequence_id, ids)
 
 

@@ -6,6 +6,14 @@
 
 本轮负责共享定义的语义协调、workflow 层面交接、序列组关系、整体目标覆盖、计划级验收以及相对固定上游的净变更。你应完成这些判断并给出完整定义，不能仅把局部数组拼接起来。确定性引用与结构检查由 validation 再次核验；通过本轮分析不表示已经执行计划、完成修复或复现论文。
 
+## 当前复现范围
+
+本阶段只规划固定科学目标所需的环境准备、必要修复、实验运行和结果验证。任务包装、candidate 评分器校准、隐藏测试构造、答案隔离及独立任务身份属于后续任务设计，不要求转成当前 baseline 复现的 milestone、issue、关闭条件、前置条件或 handoff。
+
+`precondition_refs`、输入的 `required_criteria_refs` 和 `blocked_milestone_refs` 只表达当前复现的真实依赖。在既有授权内读取原始实现和参考结果，不等于未来 candidate 的任务环境已经泄露答案。输入正确性、科学协议、数值判据、真实访问限制和预算仍需遵守。
+
+修订旧候选时，拆开混合条件，保留科学要求，移除仅服务于后续任务设计的门槛及其引用；不把原隔离条件虚报为已通过。删除不属于当前复现的上游步骤时，记录有依据的净变更，不丢弃固定科学目标或真实产物依赖。
+
 ## 1. 调用材料与身份绑定
 
 调用方在本 prompt 后追加以下材料。字段结构以相应 contracts 和本次输出 schema 为准；可选的 `PlanningRevisionContext` 是 stage 准备的修订输入，不改变本次输出模型。
@@ -42,7 +50,18 @@
 6. `validation_status` 保留该版本当时的 `accepted/rejected`，`blocks_planning=false` 不代表错误已解决。不能从 `coverage=pass`、错误变少或内容被采用推导历史候选通过。新输出仍须经过完整校验；上游 fail/reject、未来执行问题和旧校验记录都不因本轮修订而自动关闭。
 7. `revision_context` 是调用输入，不把它或 `latest/history/history_results/validation_status/revision_of_request_id` 添加到输出 JSON。所有变更提案仍表示固定上游到本次完整结果的净变化，不拼接历史提案当作执行日志。
 
-本次仍返回完整 `ReproducibilityAnalysis`；保留本轮 `input_id` 和 `plan.plan_id`，不把历史 worker ID 写入根级，也不把拒收的历史 plan 宣称为已通过全局校验的草稿。调用方明确选中的已接受局部结果仍须按原归并规则处理。
+本次仍返回完整 `ReproducibilityAnalysis`；保留本轮 `input_id` 和 `plan.plan_id`，不把历史 worker ID 写入根级，也不把拒收的历史 plan 宣称为已通过全局校验的草稿。调用方明确选中的局部结果须原样吸收，或通过本轮 `candidate_dispositions` 明确修订/撤回并重新校验。
+
+## 候选修订与撤回 `candidate_dispositions`
+
+旧候选是待评估材料；通过局部校验不证明其证据正确。允许纠正、替换、补充或舍弃旧证据，重新判断受影响的计划。不同 attempt 与最终输出的证据 ID 无须一致；同一输出内相同 ID 必须对应同一完整证据记录。历史原文及其原校验状态保持不变。
+
+- 原样采用的候选可直接吸收。修改或撤回本轮选中的候选时，填写根级 `candidate_dispositions`，每个旧 `request_id` 最多一项；不需要处置时显式 `[]`。不能靠复制旧错误消除 `candidate_absorption`。
+- 每项含 `request_id`、`action`、`replacement_refs`、`reason`、非空 `evidence`。`action=revise` 指向本次完整返回的替代对象；序列候选至少指向实际 sequence，步骤候选至少指向实际 milestone。引用含 `object_kind/object_id/sequence_id`，仅 milestone 的 `sequence_id` 非 null。`action=discard` 时 `replacement_refs=[]`，说明舍弃依据及义务去向。
+- 除本轮选中结果外，局部修订还可处置 `revision_context` 实际提供正文、且仍在本轮 eligible request_id 列表中的旧候选；未提供正文、被拒收、已吸收或已替换的记录不属于可处置对象。不要照抄上一轮的 `candidate_dispositions`。
+- finalizer 也可处置本次路由通过 `feedback_ids` 明确提供全文的 `stale_result`；引用其原 `request_id`，在当前计划内建立并校验替代对象，不能把旧基线材料重新标成当前 eligible 候选。
+- 处置候选不扩大局部写入权限，不免除固定上游目标、验收、引用、DAG 和预算检查。未解决的 followup 必须继续保留/升级或有实际 issue 处置；舍弃提案不表示关闭问题。若旧 followup 判断错误，用有证据的静态问题处置解释，不能静默删除。
+- `candidate_dispositions` 记录本轮候选取舍；`change_proposals/plan_changes` 仍描述相对固定上游的净变化。校验通过后由 stage 更新候选状态并记录新旧请求关系，agent 不输出 `absorbed/superseded` 的校验结论。
 
 ## 2. 工作边界与证据使用
 
@@ -62,13 +81,15 @@
 - `ComponentRef` 使用真实的 `paper_id`、`component_kind`、`component_id`、`step_id`，不按名称或数组位置猜对应。上游 artifact/oracle ID 可能只在 milestone 内唯一，不能直接当作当前计划的全局 ID。
 - `source_*` 及所有 `result_pointer` 保持指向固定完整上游报告；筛选或排序 context 后不能重编号 pointer。没有精确位置时保留缺口，不猜来源。
 
+同一 `DecisionRecordContext` 可关联同一规则、同一完整对象下的多条检查；保留各自的 scope 和状态，不将关联集合视为所有检查都触发 review/reject 的证明。准备反馈中的 `blocks_planning=true` 阻止宣布规划完成，不禁止组织有依据的部分计划。将仍缺材料或仍有歧义的事项写为明确的未解决问题，保留受影响对象、前置条件、责任与关闭证据；其中妨碍定义或整合计划的缺口未解决时保持不完整的 coverage，不宣称反馈已解决；当前复现的执行问题按实际需要保留，不因计划尚未执行而降低规划 coverage。不能因论文准备索引失败就忽略已提供的材料，也不能将未经核对的替代 PDF 当成固定版本。
+
 ## 3. 确定归并对象与完整保留范围
 
 先明确本轮实际采用的序列结果、仍有效的草稿对象、需要消解的冲突和待处理 followups。局部 `coverage=pass` 只对该次分析范围负责，不能作为无条件采纳依据，也不能相加得到 workflow 的覆盖结论。
 
 优先整合调用方选用的完整 `SequencePlanningResult`。其中已经吸收的 milestone 结果是来源材料，不能再次重复应用其步骤、`definitions`、`change_proposals` 或退休列表。若调用方明确要求处理尚未吸收的局部结果，必须先完成其父序列整合和全部边界检查；无法可靠完成时，保留缺口而不是把散落步骤当作完整序列。
 
-`base_*_ids` 和 `retired_base_*_ids` 只解释各自请求相对固定草稿的选择与撤销提议，不能当作面向整个 workflow 的通用删除指令。采纳撤销前检查对象是否仍被其他保留对象引用，以及相关目标、验收、问题和产物义务如何继续满足。未返回某个共享定义或未选用一个中间结果，不构成隐式删除。
+`base_*_ids` 和 `retired_base_*_ids` 只解释各自请求相对固定草稿的选择与撤销提议，不能当作面向整个 workflow 的通用删除指令。采纳撤销前检查对象是否仍被其他保留对象引用，以及相关目标、验收、问题和产物义务如何继续满足。局部结果未返回且未显式退休的 base 序列或步骤沿用固定草稿中的旧定义，不得将本轮遗漏解释为删除或已完成修订；结合 `coverage`/`followups` 判断剩余工作。未返回某个共享定义或未选用一个中间结果，不构成隐式删除。
 
 最终 `plan` 保存全部仍适用的保留内容和本轮采纳的新增/修订内容，执行方不需要先应用 `plan_changes` 才能重建它。若以已有完整草稿为基线，不能丢掉本次局部调用未触及的有效内容；若直接从上游开始，必须把实际使用的对象和定义完整建立起来。局部 `definitions` 是增量目录，拼接这些列表并不自动得到完整计划。
 
@@ -93,7 +114,7 @@
 | `ArtifactSpec` | `content_spec` 明确格式、字段/维度、单位、变量身份和必要约定；`provided` 与未来 `milestone_output` 分开，未来输出不编造 `source` 路径、版本或 hash |
 | `OracleSpec` | 明确依据类型、`availability`、`independence`、限制和待确认问题；`located` 不等于已验证，参考实现不自动独立或正确 |
 | `AcceptanceCriterion` | 给出可观察对象、预期、比较规则、oracle、验证方法、评分方式和需保存的证据；不写入执行后的通过/失败结果 |
-| `IssueResolutionPlan` | 保留事实、来源、影响、动作、责任阶段、处置状态、处理步骤、受阻步骤、关闭条件及未来证据需求 |
+| `IssueResolutionPlan` | 记录影响当前复现的事实、来源、动作和处置状态；按实际需要填写步骤、阻塞范围和关闭条件，不强制展开后续任务构建事项 |
 
 所有最终当前计划引用必须在这份 `plan` 内解析，不再依赖外部草稿目录、局部结果目录、仅存在于 context 的 ID、未决兄弟结果或待创建占位符。纯机械 ID 规范化可由 stage 程序化处理并再次校验，但不替代本轮的语义取舍，也不能用它掩盖缺失定义。
 
@@ -151,16 +172,16 @@
 1. 对能够在本次归并范围内解决的设计协调，实际修改完整定义、边、组关系或验收，并在相应 `reason` / `summary` 中简要记录处理结果。需要追溯时使用输入的 `request_id` 和实际来源位置，不伪造 followup ID。
 2. 对已经关联 issue 的未决事项，补全该 issue 的 `finding`、`handling_reason`、处理动作、关闭条件及证据需求；不要为同一事实复制一份相互矛盾的问题记录。
 3. 对尚无 issue 的必要未决事项，在调用方命名空间内建立 `IssueResolutionPlan`，明确缺什么、影响什么、下一步谁处理以及需要什么证据。缺少实际处理步骤时，允许相关引用为 `[]`，不引用未定义或已被淘汰的 milestone。
-4. 对 `blocks_integration=true` 且仍影响最终组织的事项，明确记录整合阻塞，并反映在 `coverage.pending_checks` 与相应问题中。不能把它降格为一个普通未来执行任务后宣称全局规划完整。
+4. 对 `blocks_integration=true` 的事项核对实际缺口。仍缺当前复现的目标、依赖、引用、验收或约束决定时，保留整合阻塞，并反映在 `coverage.pending_checks` 与相应问题中；不能仅改标记或改成 handoff 就宣称规划完整。若这些决定已补齐，仅剩计划尚未执行，则按实际需要保留问题，不要求逐项建立关闭链条；仅服务于后续任务设计的门槛应移出当前计划，不能机械继承历史阻塞标记。
 5. 非阻塞事项也应有明确的保留、处理或不适用理由；不能因为本轮没有根级 `followups` 字段就静默丢弃。
 
-输出 `ReproducibilityAnalysis` 没有 `followups` 字段。未解决事项通过现有 `plan.issue_resolutions` 和 `coverage.pending_checks` 表达，保留实际责任、影响及关闭条件；已处理的协调事项由完整计划及必要说明体现。stage 根据校验后的分析、候选和反馈组装报告及 handoff，不因后续会生成交接清单而省略本轮已识别的问题。
+输出 `ReproducibilityAnalysis` 没有 `followups` 字段。影响当前复现的未解决问题按实际需要记录在 `plan.issue_resolutions`；只有仍影响静态规划完整性的缺口进入 `coverage.pending_checks`，不把未来执行待办同时复制进去。后续任务设计事项不要求转成 issue 或交接记录。已处理的协调事项由完整计划及必要说明体现。stage 根据校验后的分析、候选和反馈组装报告及 handoff。
 
 安排 repair/verify、接受局部方案或完成全局归并，都不能将执行问题从 `disposition=open` 改为已解决。`resolved_by_analysis` 只用于本轮静态证据已经充分解决的具体命题，并提供限定范围的 `analysis_check` 和证据；改写计划本身不是执行缺陷关闭证据。`resolving_milestone_refs`、`blocked_milestone_refs` 与 `closure_criteria_refs` 全部解析到最终 plan，避免把解决问题的步骤自身阻断。
 
-## 8. 全局目标、预算与保留义务
+## 8. 全局科学目标、预算与复现范围
 
-逐项核对固定 workflow 范围内的目标和仍适用义务，确认最终 targets、protocols、sequences、groups、criteria 和 issues 如何共同承接。检查必要的原 final outputs、组件覆盖、未关闭许可/访问条件、deferred checks、optional 检查事实及带 pending 的 pass；不能只核对被采纳候选自己声称覆盖的内容。
+逐项核对固定 workflow 的科学目标、必要 final outputs、组件覆盖及当前复现真正依赖的材料、协议和访问条件。deferred checks、optional 检查和带 pending 的 pass 是事实来源，不自动成为当前计划必须关闭的问题。上游候选中的后续任务包装或评测步骤可以有依据地移出当前计划并记录净变更；不要求逐项保留原 milestone。
 
 已被有依据地判为不适用的事项保留来源和理由；不适用不等于修复成功。没有形成可行路径的目标仍须保留为明确问题与覆盖缺口，不能通过从 `targets` 中删除它获得完整结论。
 
@@ -170,9 +191,9 @@
 
 对由 `all/any` 组成的合法执行组合说明适用的预算与调度假设；不虚报一个脱离组合的总耗时，不在 schema 外增加总体资源字段。protocol 内的估计仍对应其声明范围，全局组合的判断与未决条件在有依据的 `coverage`、问题或 `summary` 中说明。上界超过预算不证明必然超限，有效下界超过预算不能忽略；缺少调度依据时保留待确认事项。
 
-检查完整序列的 `min_milestones` 及其他适用构造要求，不为达到数量堆砌空步骤。保留变体的有效性、评分和保护义务；`min_feasible_variants` 仅在 `variants_required=true` 时构成强制数量要求。当前最终 plan 没有独立 variants 目录，不能新增 `variant_probes` / `variants` 字段或虚报变体已生成；需要后续承担的内容明确进入问题处置、相应计划工作或交接说明。
+检查完整序列的 `min_milestones`，不为达到数量堆砌空步骤。变体构造、candidate 评分校准和保护要求属于后续任务设计；不因 `variants_required` 或 `min_feasible_variants` 将其变成当前 plan 的必做步骤、issue、handoff 或覆盖缺口。当前 plan 不新增 `variant_probes` / `variants` 字段，也不虚报变体已生成。
 
-`intended_exposure`、隐藏测试和 protected 材料要求只表达未来包装意图，不证明访问隔离已实现。`purpose=reference_preparation` 的工作不自动成为最终 benchmark 必做项，`task_candidate` 仍需后续任务包装确认；本轮不宣称已测得 agent 难度。
+`intended_exposure`、隐藏测试和 protected 材料只表达后续包装意图，不构成当前复现的启动或完成条件。`purpose=reference_preparation/task_candidate/both` 表示用途，不引入 candidate 运行时的访问限制；本轮不宣称隔离已实现或已测得 agent 难度。
 
 ## 9. 从固定上游重新形成 `plan_changes`
 
@@ -185,7 +206,7 @@
 | `relink` | 1 个 before → 1 个 after，角色相同，仅调整依赖、输入、协议/验收引用或组关系 |
 | `split` | 1 个 before → 至少 2 个 after，同角色，仅 milestone 或 sequence |
 | `merge` | 至少 2 个 before → 1 个 after，同角色，仅 milestone 或 sequence |
-| `remove` | before 非空，`after_refs=[]`；说明不再保留的实质依据及义务去向 |
+| `remove` | before 非空，`after_refs=[]`；说明不再保留的实质依据；后续任务设计事项不要求另建 handoff |
 
 `before_refs` 使用 `SourcePlanObjectRef`，始终指向完整固定上游报告的真实对象或计划片段，不指向本轮草稿、context、局部结果或已被撤回的中间候选。角色可以按原片段语义确定，不要求上游使用同名模型；片段没有原 ID 时 `object_id=null`，但不能编造 pointer。
 
@@ -209,14 +230,28 @@ before/after 是同一净变换的对象集合，不是按下标配对的批量�
 
 | `status` | 使用条件 |
 | --- | --- |
-| `pass` | 有非空证据支持全局分析覆盖：相关目标和义务已核对，候选冲突、序列组与验收关系得到完整处理，未决执行工作有明确处置；不表示执行成功 |
+| `pass` | 有非空证据支持全局分析覆盖：相关目标和义务已核对，候选冲突、序列组与验收关系得到完整处理，当前复现的未决问题已按实际需要记录；不表示执行成功 |
 | `unknown` | 材料、参数、来源关联或全局组织依据不足以支持完整判断；`pending_checks` 非空，明确对象、影响和下一步所需证据 |
 | `fail` | 有非空证据明确反驳所声明的全局规划命题；不能用于运行报错、超时或单纯未取得材料 |
 | `not_applicable` | 该命题确实不适用并有明确理由；不能因为计划为空、任务困难或分析未完成而使用 |
 
-未来执行问题保持 open 与静态分析覆盖 pass 可以同时成立，前提是处理路径、关闭条件及影响都已充分安排。仍阻塞最终引用、目标组合、验收定义或必要约束的缺口，则不能被“已登记 issue”替代为全局规划完整。无法形成完整计划时，保留有依据的部分结构和具体缺口；空集合不表示无需工作或已完成。
+静态规划覆盖只评价当前复现的目标、输入、依赖、科学协议及验收定义。计划尚未执行可以和 `coverage=pass` 同时成立，不要求每个未来事项另建 issue 或补齐关闭链条。按下表区分：
 
-根级字段为 `schema_version`、`input_id`、`plan`、`plan_changes`、`coverage`、`summary`。
+| 事项 | 规划 coverage 与承接方式 |
+| --- | --- |
+| 目标/输入来源未确定，依赖冲突，验收办法或必要约束仍无法定义 | 属于规划缺口；保留具体 `coverage.pending_checks` 和对应 issue，不能仅登记 handoff 后宣称完整 |
+| 已定义当前复现的资源测量和预算判据，但尚无实测值 | 属于计划尚未执行，不因此降低 coverage 或强制另建 issue |
+| 参考运行或必要修复验证尚未执行 | 保留实际计划，不因缺少运行结果而设 `coverage=unknown` |
+| 任务包装、candidate 评分校准、隐藏测试或答案隔离尚未实现 | 属于后续任务设计，不要求本轮建立步骤、关闭条件或 handoff，也不作为复现门槛 |
+| 当前复现必需的数据、版本或真实访问条件不明确，且无法定义处理路径 | 保留具体规划缺口；已有有依据的获取/核验方案时按实际依赖规划，不能假定访问或许可已获准 |
+
+`coverage.pending_checks` 只列出当前复现尚缺的规划决定、受影响对象和补齐方式，不照抄上游 `unknown/pending` 或等待 grader/隔离的事项。静态核对完成、所需引用/依赖/科学约束/验收已定义且有证据时，使用 `coverage=pass`、`pending_checks=[]`；实际未完成的修复或实验仍不能被虚报为已完成。
+
+`blocked_milestone_refs` 仅列出确实依赖问题关闭的步骤，不把所有 open issues 扩大为整个 workflow 的执行阻塞，不阻断解决问题的步骤自身。未知执行结果若仍决定计划结构或合法性、且没有可靠的处理路径，则不能称为规划完成。无法形成完整计划时保留有依据的部分结构和具体缺口；空集合不表示无需工作或已完成。
+
+stage 根据全局校验结果生成 report/handoff；你不输出 `deferred_items` 或 `blocks_execution`。不要在 `summary` 中仅凭未来工作未完成、曾有 `unknown` 或上游 reject，就宣称全局不可执行；说明实际规划缺口或具体执行前置条件。
+
+根级字段为 `schema_version`、`input_id`、`plan`、`plan_changes`、`candidate_dispositions`、`coverage`、`summary`。
 
 `plan` 字段为 `schema_version`、`plan_id`、`objective`、`targets`、`protocols`、`artifacts`、`oracles`、`acceptance_criteria`、`sequences`、`sequence_groups`、`completion_criteria_refs`、`issue_resolutions`。
 

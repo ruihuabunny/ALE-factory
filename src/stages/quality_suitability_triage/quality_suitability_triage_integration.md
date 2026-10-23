@@ -165,7 +165,7 @@ python -m src.contracts.models.quality_suitability_triage.run validate triage_re
 | `review` | 是，保留原决定与待查项 |
 | `reject` | 否，collection 返回 skipped |
 
-`review` 被允许进入分析不代表许可已获准。最终是否能够进入下一阶段，还要通过 stage 的 `can_proceed` 判断。
+许可 `review` 与 `allow` 在工厂准入上同等直接放行，原始许可事实和待查记录保留。`can_proceed` 仍独立检查运行状态和 triage 自身的决定。
 
 ### 4.3 connect_ale_workspace.py
 
@@ -366,12 +366,12 @@ Suitability agent 接收完整的原始 `budget_profile`；evaluator 接收 `res
 
 ```python
 status == "completed"
-and license_decision.decision == "allow"
+and license_decision.decision in {"allow", "review"}
 and report is not None
 and report.decision == "allow"
 ```
 
-许可 review 即使得到 triage allow，`can_proceed` 仍为 false。下游持久化交接时须保留许可上下文，不能只读取 `TriageReport.decision`。
+许可 review 加 triage allow 时，`can_proceed` 为 true；许可原 decision 仍为 review。triage 自身的 review/reject 不会因许可放行而变成 allow。下游持久化交接时保留完整许可上下文。
 
 ## 8. 配置入口与 batch 处理
 
@@ -433,7 +433,7 @@ python -m src.stages.quality_suitability_triage.batch --config configs/quality_s
 | --- | --- | --- |
 | `0` | 可继续 | 全部任务可继续 |
 | `1` | 执行异常 | 执行错误或保留的上游失败 |
-| `2` | review，或许可仍为 review | 存在 completed 但不可继续的任务，且无更高优先级错误/reject |
+| `2` | triage review | 存在 completed 但不可继续的任务，且无更高优先级错误/reject |
 | `3` | triage reject | 存在 triage reject，且无执行错误 |
 | `4` | skipped | 空批次或存在 skipped，且无上述更高优先级结果 |
 | `130` | — | batch 中断 |
@@ -456,7 +456,7 @@ Manual check 的成功标准也不同：至少产生一份完整报告且无执�
 ## 9. 阅读当前实现时需要保留的边界
 
 1. **以实际代码导入为准。** `common.py`、`triage.py` 的部分说明仍保留 suitability policy 尚待迁移的旧文字；当前 `SuitabilityPolicy` 和 `ExecutionConstraints` 已由 `suitability_policy.py` 定义并导入。
-2. **分析准入与下游准入分开。** 当前许可过滤器允许 allow/review 进入 triage，最终 `can_proceed` 要求许可和 triage 同时 allow；不能用部分旧注释中的 allow-only 描述覆盖实际行为。
+2. **许可准入与其他阶段判断分开。** 许可 allow/review 始终同等放行；`can_proceed` 另要求运行 completed 且 triage 为 allow。许可的待查记录继续保存，不能据此重设许可门槛；triage review/reject 仍由下游各自的规划/修订规则处理。
 3. **统一 validation 入口存在，不代表 stage 已调用它。** 当前集成采用逐步校验，collection 负责新增的上游配对检查。文档中的调用顺序对应实际实现。
 4. **输入绑定和静态分析都有边界。** 哈希绑定固定的是读取的文件；workspace connector 不核验源码快照内容完整性。Python validators 不证明自然语言证据真实，静态资源估计也不是运行实测。
 5. **延期事项有归属。** 下游只应接收整体获准报告中的公共延期项，以及实际选中序列对应的延期项，不能无条件执行报告中的整张清单。

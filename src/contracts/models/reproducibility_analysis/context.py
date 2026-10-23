@@ -115,13 +115,13 @@ class CheckContext(ContractModel):
 
 
 class DecisionRecordContext(ContractModel):
-    """evaluator 的原始原因；可以没有对应的单一 CheckResult。"""
+    """evaluator 的原始原因；规则/对象关联不要求对应单一 CheckResult。"""
 
     record_id: NonEmptyStr = Field(description="本 context 的 decision_records 目录键。")
     source: ReportRecordRef = Field(description="定位根级或 SequenceDecision 内的一条原始 decision_reason。")
     sequence_id: NonEmptyStr | None = Field(description="原因所在父序列；根级原因显式为 null，不能根据 object_ids 猜。")
     reason: DecisionReason = Field(description="原始规则路径、对象、动作及文字；action 不等于事实 status。")
-    check_refs: list[NonEmptyStr] = Field(description="明确可关联的原始检查；evaluator 独有缺口可为 []。")
+    check_refs: list[NonEmptyStr] = Field(description="同一规则及完整对象身份下的相关原始检查，可有多条；不声明每条检查都触发此原因，也不改写其状态。evaluator 独有缺口可为 []。")
 
 
 class DeferredRecordContext(ContractModel):

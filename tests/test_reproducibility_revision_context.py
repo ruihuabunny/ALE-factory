@@ -3,6 +3,7 @@
 Use real collection, router and semantic validators. Historical outcomes are
 produced by those validators, then saved with the same envelope as stage files.
 """
+from typing import Any
 from dataclasses import replace
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -26,7 +27,7 @@ from src.contracts.models.reproducibility_analysis.report import Reproducibility
 from src.contracts.models.reproducibility_analysis.revision_context import (
     PlanningRevisionContext, PlanningRevisionRecord, PlanningRevisionScope,
 )
-from src.contracts.models.reproducibility_analysis.router import ReproductionRoutingDecision
+from src.contracts.models.reproducibility_analysis.router import ReproductionRoutingDecision, RoutingAction
 from src.contracts.models.reproducibility_analysis.sequence import MilestoneSequence
 from src.contracts.validation.reproducibility_analysis import run as validation
 from src.contracts.validation.reproducibility_analysis.common import json_value
@@ -52,19 +53,19 @@ class RevisionContextTests(unittest.TestCase):
             selected_source_sequence_ids=[], budget_path=fixture.root / "budget.json")
         self.documents = {}
 
-    def context(self, worker_id, action="plan_sequence", *, materials=None, writable=()):
+    def context(self, worker_id, action: RoutingAction="plan_sequence", *, materials=None, writable=()):
         materials = materials or self.prepared.materials
         request = ReproductionRoutingRequest(request_id="route-" + worker_id,
             allowed_actions=(action, "stop"), remaining_calls=10, remaining_rounds=10,
             remaining_seconds=100, sequence_bindings={"new-parent": ()}, writable_objects=writable)
-        decision = ReproductionRoutingDecision(input_id=self.prepared.triage_context.input_id,
+        decision = ReproductionRoutingDecision.model_validate(dict(input_id=self.prepared.triage_context.input_id,
             request_id=request.request_id, base_plan_ref=materials.base_plan_ref, action=action,
             sequence_id="new-parent" if action.endswith("_milestone") else None,
             source_milestone_refs=[], base_milestone_ids=[], source_sequence_refs=[], base_sequence_ids=[],
             writable_objects=list(writable), selected_result_request_ids=[], feedback_ids=[],
             instructions=["Retain the fixed scope; correct the remaining defects."],
-            reason="Offline revision", expected_progress="A corrected candidate", stop_reason=None)
-        common = dict(request_id=worker_id, id_namespace=worker_id + ":new",
+            reason="Offline revision", expected_progress="A corrected candidate", stop_reason=None))
+        common: dict[str, Any] = dict(request_id=worker_id, id_namespace=worker_id + ":new",
             instructions=tuple(decision.instructions), writable_objects=writable)
         local = (None if action == "finalize" else
                  MilestonePlanningRequest(**common, sequence_id="new-parent") if action.endswith("_milestone")
@@ -74,7 +75,7 @@ class RevisionContextTests(unittest.TestCase):
             routing=RoutingHandoff(request=request, decision=decision), worker_request=local,
             worker_request_id=worker_id, plan_id="revision-plan", id_namespace=common["id_namespace"])
 
-    def arguments(self, context):
+    def arguments(self, context) -> dict[str, Any]:
         args = dict(triage_context=context.triage_context, materials=context.materials, routing=context.routing)
         if context.revision_context is not None:
             args["revision_context"] = context.revision_context
@@ -96,21 +97,21 @@ class RevisionContextTests(unittest.TestCase):
                 operation="Inspect the prepared source", depends_on=[ns + ":a"])]
         sequence = MilestoneSequence(sequence_id=ns + ":sequence", objective="Bounded source preparation",
             rationale="Retain explicit dependencies", milestones=milestones)
-        common = dict(input_id=context.triage_context.input_id, coverage=fixtures.unknown(),
+        common: dict[str, Any] = dict(input_id=context.triage_context.input_id, coverage=fixtures.unknown(),
             summary="Unexecuted candidate with declared gaps")
         if context.worker_request is None:
-            return ReproducibilityAnalysis(**common,
+            return ReproducibilityAnalysis.model_validate(dict(**common,
                 plan=ReproductionPlan(plan_id=context.plan_id, objective="Bounded plan", sequences=[sequence]),
-                plan_changes=[])
+                plan_changes=[]))
         common.update(request_id=context.worker_request.request_id,
             mode=context.routing.decision.action.split("_", 1)[0], base_plan_ref=context.materials.base_plan_ref,
             definitions={name: [] for name in ("targets", "protocols", "artifacts", "oracles",
                 "acceptance_criteria", "issue_resolutions")}, change_proposals=[], followups=[])
         if isinstance(context.worker_request, MilestonePlanningRequest):
-            return MilestonePlanningResult(**common, sequence_id=context.worker_request.sequence_id,
-                source_milestone_refs=[], base_milestone_ids=[], milestones=milestones, retired_base_milestone_ids=[])
-        return SequencePlanningResult(**common, source_sequence_refs=[], base_sequence_ids=[],
-            sequences=[sequence], retired_base_sequence_ids=[])
+            return MilestonePlanningResult.model_validate(dict(**common, sequence_id=context.worker_request.sequence_id,
+                source_milestone_refs=[], base_milestone_ids=[], milestones=milestones, retired_base_milestone_ids=[]))
+        return SequencePlanningResult.model_validate(dict(**common, source_sequence_refs=[], base_sequence_ids=[],
+            sequences=[sequence], retired_base_sequence_ids=[]))
 
     def document(self, path, value):
         raw = json.dumps(json_value(value), ensure_ascii=False, allow_nan=False, default=str).encode()
@@ -197,7 +198,10 @@ class RevisionContextTests(unittest.TestCase):
         current = self.attach(self.context("third"), revision)
         self.assertEqual(revision.history_results, {})
         merged = latest.latest_result.model_copy(deep=True, update={"request_id": "third"})
-        merged.sequences.append(self.candidate(first).sequences[0])
+        earlier = self.candidate(first)
+        assert isinstance(merged, SequencePlanningResult)
+        assert isinstance(earlier, SequencePlanningResult)
+        merged.sequences.append(earlier.sequences[0])
         self.assertTrue(validation.validate_run_output(merged, current).accepted)
         # Removing the older record removes its ID inheritance, even if files remain.
         only_latest = self.attach(self.context("third"), latest)
@@ -233,6 +237,7 @@ class RevisionContextTests(unittest.TestCase):
             with self.subTest(invalid_original=invalid_original):
                 old = self.context("old")
                 candidate = self.candidate(old)
+                assert isinstance(candidate, SequencePlanningResult)
                 candidate.sequences[0].sequence_id = "foreign:sequence" if invalid_original else "old:new:sequence"
                 revision = self.archive(old, candidate)
                 current = self.attach(self.context("new"), revision)
@@ -249,6 +254,7 @@ class RevisionContextTests(unittest.TestCase):
         revision = self.archive(old, self.candidate(old))
         current = self.attach(self.context("new"), revision)
         moved = revision.latest_result.model_copy(deep=True, update={"request_id": "new"})
+        assert isinstance(moved, SequencePlanningResult)
         moved.sequences[0].sequence_id = "new:new:moved"
         self.assertIn("new_id_namespace", self.codes(validation.validate_run_output(moved, current)))
 
@@ -260,6 +266,7 @@ class RevisionContextTests(unittest.TestCase):
             base_plan_ref=self.document("base.json", base))
         old = self.context("old", materials=materials)
         candidate = self.candidate(old)
+        assert isinstance(candidate, SequencePlanningResult)
         candidate.definitions.artifacts = [artifact.model_copy(update={"content_spec": "Unauthorized changes"})]
         revision = self.archive(old, candidate)
         current = self.attach(self.context("new", materials=materials), revision)
@@ -310,6 +317,7 @@ class RevisionContextTests(unittest.TestCase):
                 self.reject_revision(self.attach(self.context("new"), edited), "Revision scope changed")
         self.reject_revision(self.attach(old, revision), "fresh worker request_id")
         current = self.context("new")
+        assert current.worker_request is not None
         current = replace(current, id_namespace=old.id_namespace,
             worker_request=replace(current.worker_request, id_namespace=old.id_namespace))
         self.reject_revision(self.attach(current, revision), "fresh namespace")

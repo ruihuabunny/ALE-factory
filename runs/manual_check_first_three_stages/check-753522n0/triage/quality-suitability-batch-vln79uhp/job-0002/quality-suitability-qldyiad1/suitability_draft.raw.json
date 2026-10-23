@@ -1,0 +1,1122 @@
+{
+  "schema_version": "0.1",
+  "scope_id": "quality-suitability-batch-vln79uhp-0002",
+  "execution": {
+    "requirements": [
+      {
+        "requirement_id": "exec_cpu_experiment",
+        "kind": "hardware",
+        "phase": "experiment",
+        "description": "使用 CPU 和 builtin 代数后端构建、运行构造 QP 的状态及证书测试；CUDA 后端不是该范围的必要条件。",
+        "necessity": "required",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "cpu_backend",
+            "location": "CMakeLists.txt:59-99",
+            "summary": "单元测试可启用，代数后端默认是 builtin，CUDA 是另一个可选后端。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "exec_cpu_grading",
+        "kind": "hardware",
+        "phase": "grading",
+        "description": "拟议硬评分需要在 CPU 上生成小型 QP、运行测试程序并检查状态和证书。",
+        "necessity": "required",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "grading_cpu_basis",
+            "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；CMakeLists.txt:59-99",
+            "summary": "现有测试调用本地 OSQP 接口检查状态；构建配置提供 builtin 后端。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "requirement_id": "exec_setup_network",
+        "kind": "network",
+        "phase": "setup",
+        "description": "原构建配置通过 FetchContent 获取 QDLDL v0.1.8 和 Catch2 v2.13.6；若未预先提供固定版本，准备阶段需要网络。",
+        "necessity": "unknown",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "fetch_dependencies",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-23；tests/CMakeLists.txt:35-45",
+            "summary": "两个构建脚本分别声明了 QDLDL 与 Catch2 的远程获取步骤；尚不清楚目标环境是否预置依赖。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "resource_estimates": [
+      {
+        "phase": "setup",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "准备阶段包括取得两个固定版本依赖、Python 包检查、生成测试数据及 C/C++ 构建。可按依赖顺序执行，但没有目标 CPU 上的下载、生成或编译耗时与并发配置，不能给出端到端数值边界；预算上限为 1800 秒。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "setup_steps",
+            "location": "tests/CMakeLists.txt:4-75；algebra/_common/lin_sys/qdldl/qdldl.cmake:1-23",
+            "summary": "配置要求 Python、NumPy、SciPy，获取 Catch2 与 QDLDL，并生成测试数据。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "experiment",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "候选先生成并验证 QP 及数学见证，再运行依赖这些输入的状态和证书测试，两个里程碑不能完全并行。病例数量、单病例迭代数及目标 CPU 耗时未测，不能把测试数量或 8 核预算换算为经过时间；预算上限为 14400 秒。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "experiment_steps",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+            "summary": "现有流程先定义和生成 QP 数据，再设置求解器并检查四类状态。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "grading",
+        "resource": "wall_time",
+        "unit": "seconds",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "拟议评分先校验生成输入及解析见证，再编译或运行状态回归及隐藏病例。预期运行一次测试程序并逐病例检查，但隐藏病例数量、编译是否计入评分阶段、单任务资源和目标 CPU 耗时均未确定；不能证明符合 300 秒上限。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "grading_steps",
+            "location": "tests/CMakeLists.txt:69-113；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+            "summary": "构建脚本生成测试数据并构建测试程序；现有测试逐病例调用求解器。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "phase": "experiment",
+        "resource": "memory",
+        "unit": "GiB",
+        "lower_bound": null,
+        "upper_bound": null,
+        "basis": "源码中的原始联合测试仅使用小型构造矩阵，但候选的生成病例数、构建峰值和目标环境开销未定；不能由矩阵维度推断整个实验阶段的峰值内存。预算上限为 16 GiB。",
+        "component_refs": [],
+        "evidence": [
+          {
+            "evidence_id": "small_matrices",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:1-29",
+            "summary": "原始测试数据定义了 2 变量、3 条约束的小型矩阵和四组上界。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "cpu_compatibility": {
+      "status": "pass",
+      "scope": "固定 workflow_2 的构造 QP 状态及证书测试在 CPU-only 约束下的静态构建路径。",
+      "reason": "builtin 后端为默认选项，所选测试调用本地求解器 API；未见该范围必须使用 CUDA 的步骤。实际构建仍待后续核验。",
+      "evidence": [
+        {
+          "evidence_id": "cpu_check",
+          "location": "CMakeLists.txt:59-99；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+          "summary": "默认 builtin 后端与所选本地 C++ 测试构成 CPU 执行路径。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "code_only_compatibility": {
+      "status": "pass",
+      "scope": "固定 workflow_2 的输入构造、求解和评分是否需要新的物理过程。",
+      "reason": "输入由 Python 数组构造，测试通过软件求解器完成；未发现现实实验或物理设备步骤。",
+      "evidence": [
+        {
+          "evidence_id": "code_only",
+          "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+          "summary": "生成器定义数值矩阵，测试设置并求解这些矩阵。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "runtime_accessibility": {
+      "status": "pass",
+      "scope": "依赖已在 setup 阶段备妥后，实验和评分运行期对登录或实时外部服务的需求。",
+      "reason": "所选测试只调用本地求解器和本地数据。FetchContent 是准备阶段的获取步骤；其能否完成另由依赖及资源检查处理。",
+      "evidence": [
+        {
+          "evidence_id": "runtime_local",
+          "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；tests/CMakeLists.txt:35-45",
+          "summary": "测试执行使用本地 API；远程依赖获取位于构建配置中。",
+          "basis": "inferred",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "resource_feasibility": {
+      "status": "unknown",
+      "scope": "在 8 CPU 核、16 GiB 内存、20 GiB 磁盘及 setup 1800 秒、experiment 14400 秒、grading 300 秒上限内完成固定范围。",
+      "reason": "构建、生成、测试及评分的目标硬件耗时和峰值资源没有有效上下界；现有静态材料既不能证明满足预算，也没有有效下界证明必然超限。",
+      "evidence": [],
+      "pending_checks": [
+        "确定依赖的预置或获取方案及目标 CPU 上的构建调度，取得 setup 的端到端耗时、内存与磁盘依据。",
+        "确定病例数量、求解设置和测试调度，取得 experiment 的端到端耗时及峰值资源依据。",
+        "明确 grading 是否包含构建和隐藏病例数量，核验完整评分流程能否在 300 秒内完成。"
+      ]
+    }
+  },
+  "materials": {
+    "requirements": [
+      {
+        "material_id": "mat_qp_definitions",
+        "kind": "dataset",
+        "name": "workflow_2 的本地构造 QP 输入定义",
+        "dataset_id": null,
+        "version_requirement": "固定快照中的生成器定义",
+        "required_phases": [
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "从固定快照的生成器读取矩阵、边界和原始病例设置；候选新增病例由 agent 生成",
+        "availability": "available",
+        "component_refs": [],
+        "missing_information": [
+          "生成的 C++ 数据文件未在快照中出现，实际生成结果尚未核验。",
+          "该局部构造输入未列入 scope.dataset_ids；调用方需确认是否需要补充上游数据材料身份及用途核验。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "qp_source",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；tests/primal_dual_infeasibility/CMakeLists.txt:1-25",
+            "summary": "生成器直接定义 P、q、A、l、四组上界及预期值，构建配置声明生成测试数据。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_solver_source",
+        "kind": "other",
+        "name": "固定快照的 OSQP 求解器、公开 API 和证书文档",
+        "dataset_id": null,
+        "version_requirement": "commit 1572ae068e9ce9ca723cf8223548ade1ff7acc29",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "调用方提供的 snapshot_root",
+        "availability": "available",
+        "component_refs": [],
+        "missing_information": [],
+        "evidence": [
+          {
+            "evidence_id": "solver_material",
+            "location": "include/public/osqp_api_types.h:163-171；include/public/osqp_api_functions.h:280-294；docs/solver/index.rst:112-155",
+            "summary": "公开结构提供两类不可行证书数组，文档列出证书条件。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_test_configuration",
+        "kind": "configuration",
+        "name": "单元测试 CMake 配置及生成步骤",
+        "dataset_id": null,
+        "version_requirement": "固定快照配置；builtin 后端、启用单元测试",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "调用方提供的 snapshot_root",
+        "availability": "available",
+        "component_refs": [],
+        "missing_information": [
+          "候选新增病例和测试模块尚未接入构建配置。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "test_config",
+            "location": "CMakeLists.txt:59-99；tests/CMakeLists.txt:4-75；tests/primal_dual_infeasibility/CMakeLists.txt:1-25",
+            "summary": "配置定义 builtin 后端、测试开关、依赖和测试数据生成目标。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_qdldl",
+        "kind": "package",
+        "name": "QDLDL",
+        "dataset_id": null,
+        "version_requirement": "v0.1.8",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "构建时 FetchContent 获取，或由调用方预先提供该固定版本",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标环境是否预置该版本及其构建可用性未确认。",
+          "上游 license gate 指出其外部代码和适用许可尚未纳入材料核验。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "qdldl_dep",
+            "location": "algebra/_common/lin_sys/qdldl/qdldl.cmake:1-23",
+            "summary": "builtin 线性系统构建声明获取 QDLDL v0.1.8。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_catch2",
+        "kind": "package",
+        "name": "Catch2",
+        "dataset_id": null,
+        "version_requirement": "v2.13.6",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "构建时 FetchContent 获取，或由调用方预先提供该固定版本",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标环境是否预置该版本及其构建可用性未确认。",
+          "上游 license gate 要求补充外部依赖的版本及使用范围核验。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "catch_dep",
+            "location": "tests/CMakeLists.txt:35-45",
+            "summary": "测试配置声明通过 FetchContent 获取 Catch2 v2.13.6。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_python",
+        "kind": "runtime",
+        "name": "Python",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "目标环境预置或准备阶段配置",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标环境的 Python 版本和可用性未确认。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "python_dep",
+            "location": "tests/CMakeLists.txt:4-15,69-75",
+            "summary": "测试配置要求 Python，并用它执行测试数据生成脚本。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_numpy",
+        "kind": "package",
+        "name": "NumPy",
+        "dataset_id": null,
+        "version_requirement": null,
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "目标 Python 环境预置或准备阶段获取",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标环境的实际版本和可用性未确认。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "numpy_dep",
+            "location": "tests/CMakeLists.txt:13-20；tests/primal_dual_infeasibility/generate_problem.py:1-3",
+            "summary": "配置检查 NumPy，所选生成器导入 NumPy。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_scipy",
+        "kind": "package",
+        "name": "SciPy",
+        "dataset_id": null,
+        "version_requirement": ">=0.17.0，具体兼容版本未确认",
+        "required_phases": [
+          "setup",
+          "experiment",
+          "grading"
+        ],
+        "acquisition_method": "目标 Python 环境预置或准备阶段获取",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标环境的实际版本和可用性未确认。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "scipy_dep",
+            "location": "tests/CMakeLists.txt:22-30；tests/primal_dual_infeasibility/generate_problem.py:1-3",
+            "summary": "配置要求 SciPy 不低于 0.17.0，所选生成器使用其稀疏矩阵接口。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      },
+      {
+        "material_id": "mat_cmake",
+        "kind": "build_tool",
+        "name": "CMake 与支持 C++14 的编译工具链",
+        "dataset_id": null,
+        "version_requirement": "支持该快照 CMake 配置和 C++14",
+        "required_phases": [
+          "setup",
+          "grading"
+        ],
+        "acquisition_method": "目标环境预置或准备阶段配置",
+        "availability": "unknown",
+        "component_refs": [],
+        "missing_information": [
+          "目标环境的工具版本、编译器和实际构建结果未确认。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "build_tool",
+            "location": "CMakeLists.txt:59-99；tests/CMakeLists.txt:32-34,69-113",
+            "summary": "测试通过 CMake 构建，并指定 C++14 标准。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "data_availability": {
+      "status": "pass",
+      "scope": "固定 workflow_2 原始构造 QP 的输入定义是否可从给定快照读取；不涵盖生成产物、执行结果或新增隐藏病例。",
+      "reason": "所选生成器直接给出矩阵、边界及预期类别，足以作为候选病例设计的现有输入来源。局部生成数据未登记为 scope 数据集，身份和用途核验仍需调用方处理。",
+      "evidence": [
+        {
+          "evidence_id": "data_available",
+          "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34",
+          "summary": "固定快照包含可行、原始不可行、对偶不可行及混合病例的构造参数。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确认局部生成的 QP 输入是否需要补充到上游数据材料及许可覆盖范围。"
+      ]
+    },
+    "dependency_feasibility": {
+      "status": "unknown",
+      "scope": "固定 workflow_2 及拟议评分所需的软件、运行时和构建依赖在目标环境中能否取得并构建。",
+      "reason": "源码及配置可读，但 QDLDL、Catch2、Python、NumPy、SciPy 和编译工具链的目标环境可用性未经确认；上游 license gate 对外部依赖覆盖仍为 review。",
+      "evidence": [],
+      "pending_checks": [
+        "核验 QDLDL v0.1.8 与 Catch2 v2.13.6 的预置或准备阶段获取路径、版本和适用范围。",
+        "核验 Python、NumPy、SciPy、CMake 与 C++14 编译工具链的目标环境版本及构建兼容性。"
+      ]
+    }
+  },
+  "task_construction": {
+    "sequential_milestone_candidates": [
+      {
+        "sequence_id": "seq_1",
+        "objective": "在固定 workflow_2 内扩展构造 QP 的状态分类测试：先生成带独立数学见证的可行、原始不可行和对偶不可行病例，再用这些病例实现状态与返回证书的回归检查并记录结果。",
+        "component_refs": [],
+        "milestones": [
+          {
+            "milestone_id": "seq_1.m1",
+            "objective": "实现可复用的小型 QP 病例生成及见证校验，分别给出可行解与 KKT 信息、原始不可行证书、对偶不可行方向，并保留原测试的数值设置作为对照。",
+            "component_refs": [],
+            "depends_on": [],
+            "inputs": [
+              {
+                "description": "固定快照中的 QP 生成器、OSQP 问题格式、证书条件及原始测试设置。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "m1_input",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；docs/solver/index.rst:112-155",
+                    "summary": "现有生成器定义三类主要病例；文档给出两类不可行证书条件。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "fixture_generator",
+                "kind": "code",
+                "description": "生成可行、仅原始不可行、仅对偶不可行 QP 及相应解析见证的代码，提供后续测试可消费的稳定接口。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "generator_target",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；tests/primal_dual_infeasibility/CMakeLists.txt:1-25",
+                    "summary": "现有目录已有生成脚本及将生成数据接入测试的构建边界。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "validated_fixtures",
+                "kind": "dataset",
+                "description": "由生成代码给出的病例矩阵、预期类别、见证和独立数学校验记录。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "fixture_output",
+                    "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，Section 2.1，式 (12)–(13)",
+                    "summary": "现有输入为构造矩阵；论文给出可作为独立校验依据的不可行证书条件。",
+                    "basis": "inferred",
+                    "source_version": "2020 年期刊正式版本"
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "tests/primal_dual_infeasibility 下的病例生成模块及其数据接口；必要时调整该目录的构建接线",
+              "不修改求解器核心实现"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m1 的输入、允许修改范围与两个必需产物的静态边界。",
+              "reason": "生成器、病例数据及数学见证均有明确输出；现有生成脚本和证书条件提供接口及验收依据。具体文件名和评分实现仍待后续任务构建。",
+              "evidence": [
+                {
+                  "evidence_id": "m1_boundary",
+                  "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；docs/solver/index.rst:112-155",
+                  "summary": "可定位现有病例生成方式与证书判定条件。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "objective": "消费 m1 的病例及见证，扩展 C++ 回归测试，检查求解状态、可行病例的解条件和不可行病例的返回证书，并产出逐病例结果。",
+            "component_refs": [],
+            "depends_on": [
+              "seq_1.m1"
+            ],
+            "inputs": [
+              {
+                "description": "m1 的病例生成代码，用于重新生成确定性病例及评分时的变体。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "fixture_generator"
+                },
+                "component_refs": [],
+                "evidence": []
+              },
+              {
+                "description": "m1 已校验的矩阵、预期类别和见证，是状态测试与证书断言的输入。",
+                "origin": "milestone_output",
+                "upstream_output": {
+                  "milestone_id": "seq_1.m1",
+                  "artifact_id": "validated_fixtures"
+                },
+                "component_refs": [],
+                "evidence": []
+              },
+              {
+                "description": "固定快照的公开求解接口、证书数组和现有 Catch2 测试结构。",
+                "origin": "provided",
+                "upstream_output": null,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "m2_input",
+                    "location": "include/public/osqp_api_functions.h:280-294；include/public/osqp_api_types.h:163-171；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+                    "summary": "API 暴露两类证书数组，现有测试示范 setup、solve 和状态断言。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "expected_outputs": [
+              {
+                "artifact_id": "classification_tests",
+                "kind": "code",
+                "description": "覆盖三类单一预期状态并独立核验返回证书的可执行回归测试代码；混合不可行情形单独标注允许状态。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "test_output",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；include/public/osqp_api_types.h:163-171",
+                    "summary": "现有测试检查状态但没有直接检查证书向量；API 提供证书数组。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ]
+              },
+              {
+                "artifact_id": "classification_results",
+                "kind": "numerical_result",
+                "description": "逐病例记录输入标识、预期与实际状态、可行条件或证书残差及测试结果。",
+                "required_for_acceptance": true,
+                "component_refs": [],
+                "evidence": [
+                  {
+                    "evidence_id": "result_output",
+                    "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；docs/solver/index.rst:112-155",
+                    "summary": "现有测试提供状态断言，文档提供可报告的证书关系。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ]
+              }
+            ],
+            "editable_targets": [
+              "tests/primal_dual_infeasibility 下的 C++ 回归测试及该目录构建接线",
+              "逐病例结果输出模块；不修改求解器核心实现"
+            ],
+            "task_boundary_clarity": {
+              "status": "pass",
+              "scope": "seq_1.m2 的真实上游输入、允许修改范围及两个必需产物。",
+              "reason": "m2 必须使用 m1 病例和见证，产出可执行断言及逐病例状态、证书结果；现有 API 和测试入口可定位。",
+              "evidence": [
+                {
+                  "evidence_id": "m2_boundary",
+                  "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；include/public/osqp_api_functions.h:280-294",
+                  "summary": "所选测试已具备求解及状态检查入口，API 说明证书输出位置。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          }
+        ],
+        "final_outputs": [
+          {
+            "milestone_id": "seq_1.m1",
+            "artifact_id": "fixture_generator"
+          },
+          {
+            "milestone_id": "seq_1.m1",
+            "artifact_id": "validated_fixtures"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "classification_tests"
+          },
+          {
+            "milestone_id": "seq_1.m2",
+            "artifact_id": "classification_results"
+          }
+        ],
+        "completion_criteria": [
+          "每个单一类别病例都有可独立校验的数学见证；可行病例满足边界及 KKT 条件，原始不可行病例满足 Aᵀv=0 与严格负支持函数，对偶不可行病例满足 Ps=0、qᵀs<0 和约束方向条件。",
+          "测试逐病例调用 OSQP 并核对预期状态；不可行状态还检查返回证书，不以原有状态断言替代证书验证。",
+          "逐病例结果能与同一输入和测试运行对应；原测试的混合不可行情形不被错误地强制归为唯一类别。"
+        ],
+        "variant_probes": [
+          {
+            "variant_id": "seq_1.v1",
+            "axis": "problem_structure",
+            "milestone_ids": [
+              "seq_1.m1",
+              "seq_1.m2"
+            ],
+            "proposed_change": "给每个三类基础 QP 拼接一个独立、严格凸且可行的小型块，形成块对角 P 和分块约束 A；保持原块的类别。",
+            "expected_agent_work": "实现分块病例生成、见证或可行解的扩展映射，并让回归测试检查扩展后的状态和证书。",
+            "validity_requirements": [
+              "附加块必须自身可行且有有限最优值，不能引入新的不可行或无界方向。",
+              "保留基础病例的凸 QP 假设、单一预期类别、固定 workflow_2 用途和 CPU/code-only 约束。",
+              "固定为小型有限维块；改变规模后的耗时和资源需求仍需按现有预算重新核验。"
+            ],
+            "verification_idea": "对扩展矩阵重新计算可行 KKT 关系，或把基础原始证书补零、基础对偶方向补零后检查完整块矩阵上的证书式；再检查求解器状态及返回证书。原病例的固定数值结果不直接作为扩展病例真值。",
+            "feasibility": {
+              "status": "pass",
+              "scope": "seq_1.v1 对小型凸 QP 的数学构造和静态可判定性，不包含构建成功或预算通过。",
+              "reason": "独立可行且有界块不改变基础块的不可行性或无界方向；见证可分块扩展，因而能为变体重新建立 oracle。",
+              "evidence": [
+                {
+                  "evidence_id": "variant_math",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，Section 2.1，式 (12)–(13)；tests/primal_dual_infeasibility/generate_problem.py:1-34",
+                  "summary": "论文给出仅由 QP 矩阵和向量决定的证书条件；现有病例是小型构造矩阵，支持分块扩展的数学推断。",
+                  "basis": "inferred",
+                  "source_version": "2020 年期刊正式版本"
+                }
+              ],
+              "pending_checks": [
+                "后续任务构建时核验所选附加块在目标求解设置下的数值稳定性与预算。"
+              ]
+            }
+          }
+        ],
+        "scope_alignment": {
+          "status": "unknown",
+          "scope": "seq_1 是否与 paper_1 已校验质量分析中的实验、评估及步骤完整对齐。",
+          "reason": "方案覆盖固定 workflow_2 的三类 QP 状态和证书主题，且没有引入 Maros–Mészáros 基准；质量分析尚在并行进行，草稿不能绑定真实组件或确认其完整覆盖。",
+          "evidence": [
+            {
+              "evidence_id": "alignment_basis",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，Section 3.3",
+              "summary": "所选测试覆盖可行、原始不可行和对偶不可行状态；论文讨论不可行证书。",
+              "basis": "observed",
+              "source_version": "2020 年期刊正式版本"
+            }
+          ],
+          "pending_checks": [
+            "取得 paper_1 的已校验质量分析后，按真实 experiment、evaluation 和 step ID 核对该方案对固定范围的覆盖并绑定组件引用。"
+          ]
+        },
+        "sequence_boundary_clarity": {
+          "status": "pass",
+          "scope": "seq_1 从现有 QP 测试材料出发，到病例生成、回归代码及逐病例结果的起终点。",
+          "reason": "两个里程碑各有明确产物，最终输出和数学及状态验收标准均已列明。",
+          "evidence": [
+            {
+              "evidence_id": "sequence_boundary",
+              "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+              "summary": "原流程有分开的数据生成和状态测试环节，可据此确定候选起点及最终产物。",
+              "basis": "inferred",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "sequential_dependency_clarity": {
+          "status": "pass",
+          "scope": "seq_1.m1 与 seq_1.m2 的产物依赖。",
+          "reason": "m2 的状态和证书断言消费 m1 生成的矩阵、预期类别及见证；缺少这些输入就无法逐病例建立独立正确性判断。",
+          "evidence": [
+            {
+              "evidence_id": "dependency_basis",
+              "location": "tests/primal_dual_infeasibility/CMakeLists.txt:1-25；tests/CMakeLists.txt:69-75；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-23",
+              "summary": "现有构建先生成测试数据，再将其头文件用于测试。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "substantive_work_potential": {
+          "status": "pass",
+          "scope": "seq_1 相对现有状态断言的静态新增工作。",
+          "reason": "候选要求设计可证明类别的新增病例、实现见证校验及检查求解器实际返回证书。原测试主要检查预期状态，未完成这些工作；实际 agent 难度尚未测量。",
+          "evidence": [
+            {
+              "evidence_id": "substantive_basis",
+              "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；include/public/osqp_api_types.h:163-171",
+              "summary": "现有不可行病例只有状态断言，公开 API 另提供证书数组，可形成新增实现和校验工作。",
+              "basis": "inferred",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "variant_potential": {
+          "status": "pass",
+          "scope": "seq_1 在 policy 允许的 problem_structure 轴上是否有至少一个具体、可静态核验的变体。",
+          "reason": "seq_1.v1 指定了小型分块构造、受影响的两个里程碑、类别保持条件及重新验证证书的办法；结论限于数学构造潜力。",
+          "evidence": [
+            {
+              "evidence_id": "variant_potential_basis",
+              "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，Section 2.1，式 (12)–(13)；tests/primal_dual_infeasibility/generate_problem.py:1-34",
+              "summary": "证书条件和构造矩阵为小型分块变体的独立校验提供依据。",
+              "basis": "inferred",
+              "source_version": "2020 年期刊正式版本"
+            }
+          ],
+          "pending_checks": []
+        }
+      }
+    ]
+  },
+  "task_verification": [
+    {
+      "sequence_id": "seq_1",
+      "milestones": [
+        {
+          "milestone_id": "seq_1.m1",
+          "target_artifact_ids": [
+            "fixture_generator",
+            "validated_fixtures"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m1_certificate_relations",
+              "kind": "mathematical_property",
+              "description": "对每个生成病例直接检查凸性、可行点及 KKT 条件，或检查论文式 (12)–(13) 的原始／对偶不可行证书；预期类别由独立见证建立。",
+              "limitations": [
+                "数值实现需明确浮点容差与严格负间隔；接近边界的病例不能只靠状态标签判定。",
+                "混合不可行病例不能作为唯一类别的 oracle。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "m1_oracle",
+                  "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，Section 2.1，式 (12)–(13)；docs/solver/index.rst:112-155",
+                  "summary": "论文和仓库文档给出两类证书的代数条件。",
+                  "basis": "observed",
+                  "source_version": "2020 年期刊正式版本"
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "对生成代码运行的每个病例，检查 P 对称半正定、矩阵尺寸和 l≤u；可行病例用所报 x、y 检查边界、驻点和互补关系；原始不可行病例检查非零 v、Aᵀv≈0 及 uᵀv₊+lᵀv₋<0；对偶不可行病例检查非零 s、Ps≈0、qᵀs<0 与每条有限或无限边界对应的 As 符号条件。容差须结合 OSQPFloat 精度、证书范数归一化及明确的负间隔设定，并用故意错误的标签、零见证和符号翻转病例检验区分能力。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "使用私有的二维或三维小型构造 QP，以及 seq_1.v1 的独立可行块扩展；每个隐藏病例先由同一数学关系独立证明类别，再检查生成器接口是否能输出相应矩阵、标签和有效见证。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m1 的 hard 模式是否在本次 policy 允许范围内。",
+            "reason": "policy 允许 hard；两个必需产物均有代数关系可作硬条件。",
+            "evidence": [
+              {
+                "evidence_id": "m1_mode",
+                "location": "docs/solver/index.rst:112-155；tests/primal_dual_infeasibility/generate_problem.py:1-34",
+                "summary": "证书公式与生成矩阵支持对产物进行可执行的代数检查。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "pass",
+            "scope": "对 m1 生成代码和病例数据进行独立代数检查的静态可实现性。",
+            "reason": "每类病例都有可计算的矩阵等式、不等式或 KKT 条件；精度阈值需在实现时按数值类型具体化，尚未构建 grader。",
+            "evidence": [
+              {
+                "evidence_id": "m1_hard",
+                "location": "docs/solver/index.rst:112-155；tests/osqp_tester.h:13-15",
+                "summary": "证书条件明确，现有测试还区分双精度与单精度容差。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "评分实现时确定归一化方式、严格负间隔和 float/double 容差。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的 hard 模式。",
+            "reason": "该模式不包含 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m1 的 hard 模式。",
+            "reason": "该模式不包含软硬评分合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "m1 三类小型构造 QP 的类别是否有独立于状态标签的正确性依据。",
+            "reason": "可行解及 KKT、原始不可行证书和对偶不可行方向分别构成可计算见证；仅适用于满足相应假设和严格间隔的病例。",
+            "evidence": [
+              {
+                "evidence_id": "m1_oracle_check",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，Section 2.1，式 (12)–(13)",
+                "summary": "论文列出两类不可行证书的数学条件。",
+                "basis": "observed",
+                "source_version": "2020 年期刊正式版本"
+              }
+            ],
+            "pending_checks": []
+          },
+          "reference_material_sufficiency": {
+            "status": "pass",
+            "scope": "m1 采用的证书数学关系和仓库文档是否足以写出静态评分条件；不判断论文再分发授权或本地 PDF 准备完成。",
+            "reason": "正式论文同版本的作者站点 PDF 与固定快照文档均列出适用公式。调用方的 paper_material 仍是 needs_resolution，任务交付若需本地正文须另行解决。",
+            "evidence": [
+              {
+                "evidence_id": "m1_reference",
+                "location": "https://cse.lab.imtlucca.it/~bemporad/publications/papers/osqp-paper.pdf，Section 2.1，式 (12)–(13)；docs/solver/index.rst:112-155",
+                "summary": "同版本论文与快照文档明确给出原始和对偶不可行证书条件。",
+                "basis": "observed",
+                "source_version": "2020 年期刊正式版本"
+              }
+            ],
+            "pending_checks": [
+              "若后续任务要求向 agent 提供正式论文正文，解决 paper_1 的 needs_resolution 及再分发用途待查项。"
+            ]
+          },
+          "hidden_test_feasibility": {
+            "status": "pass",
+            "scope": "m1 使用带独立数学见证的小型隐藏病例检验生成器的静态可行性。",
+            "reason": "隐藏病例能先按明确代数条件建立类别，并通过分块扩展得到与原输入不同的有效病例；隐藏病例尚未生成。",
+            "evidence": [
+              {
+                "evidence_id": "m1_hidden",
+                "location": "docs/solver/index.rst:112-155；tests/primal_dual_infeasibility/generate_problem.py:1-34",
+                "summary": "证书公式和原始小型构造提供隐藏病例的构造与校验基础。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        {
+          "milestone_id": "seq_1.m2",
+          "target_artifact_ids": [
+            "classification_tests",
+            "classification_results"
+          ],
+          "proposed_grading_mode": "hard",
+          "oracle_candidates": [
+            {
+              "oracle_id": "m2_witness_and_api",
+              "kind": "mathematical_property",
+              "description": "m1 独立见证确定病例类别；对 OSQP 返回的状态和证书，再依据公开 API 与原始／对偶不可行条件检查。可行病例检查边界及 KKT 条件。",
+              "limitations": [
+                "原仓库固定病例的状态断言不是新增病例的真值。",
+                "求解器数值误差和迭代终止可能影响实际状态，需明确精度、迭代上限及不可判定结果处理。"
+              ],
+              "evidence": [
+                {
+                  "evidence_id": "m2_oracle",
+                  "location": "include/public/osqp_api_functions.h:280-294；include/public/osqp_api_types.h:163-171；docs/solver/index.rst:112-155",
+                  "summary": "API 规定状态后证书的输出位置，文档给出证书关系。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ]
+            }
+          ],
+          "hard_verification_ideas": [
+            "在固定设置下编译并运行 m2 测试，对每个 m1 病例核对实际状态与由见证确定的类别；独立重新计算 solver->solution 中证书的等式和不等式残差，并核对逐病例结果与真实运行一致。用私有的状态错误、证书置零或证书符号错误注入检验测试确实能失败。混合不可行病例仅允许其数学上成立的类别集合，不强制单一标签。"
+          ],
+          "llm_judge_criteria": [],
+          "hybrid_aggregation_idea": null,
+          "hidden_test_ideas": [
+            "将数学上先行验证的小型分块病例送入测试接口，并在私有构建中注入错误状态或无效证书；预期结果由病例见证与证书公式确定，检查回归代码是否识别错误。"
+          ],
+          "grading_mode_compatibility": {
+            "status": "pass",
+            "scope": "seq_1.m2 的 hard 模式是否在本次 policy 允许范围内。",
+            "reason": "policy 允许 hard；状态、返回证书和逐病例结果都可提出明确的可执行判定条件。",
+            "evidence": [
+              {
+                "evidence_id": "m2_mode",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；include/public/osqp_api_types.h:163-171",
+                "summary": "现有测试已有状态断言，API 还公开可独立核验的证书数组。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hard_verifier_feasibility": {
+            "status": "unknown",
+            "scope": "在目标环境及 300 秒 grading 预算内，对 m2 代码和逐病例结果执行完整硬评分。",
+            "reason": "数学判定条件明确，但私有错误注入、构建接线及评分阶段是否需重新编译尚未确定；缺少目标 CPU 的端到端耗时依据。",
+            "evidence": [
+              {
+                "evidence_id": "m2_hard_basis",
+                "location": "tests/CMakeLists.txt:69-113；include/public/osqp_api_functions.h:280-294",
+                "summary": "构建脚本说明测试程序的生成路径，API 说明证书输出；未提供评分构建或运行测量。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确定私有错误注入与候选测试接口，验证它不会改变真实病例 oracle。",
+              "确认 grading 的构建和运行范围，并取得在 300 秒上限内完成的目标硬件依据。"
+            ]
+          },
+          "llm_judge_feasibility": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的 hard 模式。",
+            "reason": "该模式不包含 LLM 评分。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "hybrid_aggregation_clarity": {
+            "status": "not_applicable",
+            "scope": "seq_1.m2 的 hard 模式。",
+            "reason": "该模式不包含软硬评分合并。",
+            "evidence": [],
+            "pending_checks": []
+          },
+          "oracle_feasibility": {
+            "status": "pass",
+            "scope": "m2 对确定性小型病例的预期类别和返回证书进行独立判定的静态依据。",
+            "reason": "病例类别由 m1 数学见证建立；返回证书可用同一矩阵重新计算，而无需把求解器自身状态当作真值。",
+            "evidence": [
+              {
+                "evidence_id": "m2_oracle_check",
+                "location": "docs/solver/index.rst:112-155；include/public/osqp_api_types.h:163-171",
+                "summary": "文档定义证书关系，公开解结构包含原始和对偶不可行证书。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "reference_material_sufficiency": {
+            "status": "pass",
+            "scope": "m2 采用的 API 和证书公式作为静态评分参考材料的技术充分性。",
+            "reason": "固定快照给出了状态测试入口、证书输出位置和代数判定式；不以论文固定数值结果作为新病例答案。",
+            "evidence": [
+              {
+                "evidence_id": "m2_reference",
+                "location": "tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；include/public/osqp_api_functions.h:280-294；docs/solver/index.rst:112-155",
+                "summary": "测试、API 和证书文档共同界定了评分对象与判定关系。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "hidden_test_feasibility": {
+            "status": "unknown",
+            "scope": "m2 私有病例与故障注入能否通过候选测试接口稳定执行并识别错误。",
+            "reason": "隐藏病例的数学 oracle 可构造，但候选接口、私有构建隔离和错误注入机制尚未实现或核验。",
+            "evidence": [
+              {
+                "evidence_id": "m2_hidden_basis",
+                "location": "tests/primal_dual_infeasibility/CMakeLists.txt:1-25；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+                "summary": "目录配置与现有测试提供接入位置，但没有私有病例或故障注入接口。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "确定私有病例注入接口，并确认候选测试能够消费未公开的 m1 格式病例。",
+              "在后续允许执行的阶段核验错误状态及无效证书注入能被可靠识别。"
+            ]
+          }
+        }
+      ],
+      "protected_artifacts": [
+        "新增小型隐藏 QP 的矩阵、预期类别和数学见证",
+        "私有错误注入配置及评分程序",
+        "用于判定新增代码的参考实现和预期逐病例结果"
+      ],
+      "randomness_controls": [
+        "基础病例使用确定性矩阵；分块变体固定附加块和病例顺序。",
+        "若扩展为随机参数病例，固定种子并保存生成参数；数值阈值按 OSQPFloat 精度及证书范数确定。",
+        "后续执行阶段重复运行状态与证书检查，确认边界病例没有不稳定分类。"
+      ],
+      "grading_repeatability": {
+        "status": "unknown",
+        "scope": "seq_1 在目标 CPU、指定精度和求解设置下的评分运行稳定性。",
+        "reason": "确定性输入与固定设置可计划，但尚未构建、运行或重复评分；迭代终止、数值阈值和依赖版本的影响未知。",
+        "evidence": [],
+        "pending_checks": [
+          "固定精度、缩放、抛光、容差和迭代上限，并在目标 CPU 上重复运行基础与隐藏病例。",
+          "核验状态及证书残差在所选阈值下稳定，尤其检查接近严格不等式边界的病例。"
+        ]
+      },
+      "answer_isolation_feasibility": {
+        "status": "unknown",
+        "scope": "seq_1 的隐藏病例、参考结果、错误注入及 grader 与 agent 可读快照之间的隔离。",
+        "reason": "可把新增私有材料置于 agent 工作区之外；但当前只提供固定快照和静态方案，尚未确认任务构建器能实施独立文件访问边界。原测试中的基础状态标签可见，因此隐藏验收必须使用新增且独立证明的病例。",
+        "evidence": [
+          {
+            "evidence_id": "isolation_basis",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:18-31；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+            "summary": "现有生成器及测试公开基础病例的标签和预期状态，不能充当隐藏答案。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "确认后续任务环境能把新增隐藏病例、参考实现及 grader 存于 agent 不可读、不可修改的独立位置。",
+          "核验任务提供材料不会包含新增隐藏病例或错误注入配置。"
+        ]
+      },
+      "coverage": {
+        "status": "pass",
+        "scope": "seq_1 已声明的两个里程碑及四个 required_for_acceptance 产物是否各有对应评分分析。",
+        "reason": "m1 的生成代码与病例数据、m2 的回归代码与逐病例结果均列入相应 target_artifact_ids；局部评分可行性未知已分别保留。",
+        "evidence": [
+          {
+            "evidence_id": "verification_coverage_basis",
+            "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136",
+            "summary": "所选流程具有数据生成和状态测试两个可定位环节，评分分析分别覆盖对应产物。",
+            "basis": "inferred",
+            "source_version": null
+          }
+        ],
+        "pending_checks": []
+      }
+    }
+  ],
+  "coverage": {
+    "status": "unknown",
+    "scope": "固定 scope_id 的执行、材料、候选序列、评分方案及 paper_1 质量组件绑定的草稿覆盖。",
+    "reason": "已检查 workflow_2 的测试、生成器、API、证书文档和构建依赖，并给出一个覆盖三类 QP 的候选序列及逐里程碑评分分析。当前为 draft：PaperQualityAnalysis 尚未返回，所有 component_refs 按要求为空，不能确认组件和步骤覆盖；调用方的 paper_1 本地材料仍为 needs_resolution，局部生成数据和外部构建依赖也需补充上游处理。",
+    "evidence": [
+      {
+        "evidence_id": "top_coverage",
+        "location": "tests/primal_dual_infeasibility/generate_problem.py:1-34；tests/primal_dual_infeasibility/test_primal_dual_infeasibility.cpp:11-136；tests/CMakeLists.txt:4-75",
+        "summary": "固定快照包含所选流程的数据生成、状态测试与构建依赖入口。",
+        "basis": "observed",
+        "source_version": null
+      }
+    ],
+    "pending_checks": [
+      "取得 paper_1 的已校验质量分析，按 paper_id 绑定真实实验、评估和步骤 ID，复核候选与评分对质量组件的覆盖；不能据并行结果尚未返回推定质量失败。",
+      "解决 paper_1 正式论文材料的 needs_resolution；若任务分发论文正文，另须处理上游 license gate 对再分发用途的 review。",
+      "确认局部构造 QP 输入是否需要补充上游数据材料身份和用途核验；保留上游 license gate 对外部依赖材料及适用范围的 review。",
+      "取得目标环境的依赖、构建、运行资源和评分隔离依据，复核预算、评分稳定性及隐藏测试可执行性。"
+    ]
+  }
+}

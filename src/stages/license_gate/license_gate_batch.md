@@ -67,9 +67,9 @@ report = run_license_gate_batch("configs/license_gate.yaml", jobs)
 
 批次统计分别记录 `allow`、`review`、`reject`、`failed`。某个任务失败时其 decision 为 null，避免把运行错误混成许可证拒绝。只有运行失败才使批次状态变为 partial/failed；review/reject 仍属于成功完成的评估。
 
-后续 stage 应从 `report["items"]` 中取 `status == "completed"` 且 `decision == "allow"` 的项，使用其 `decision_ref`、`manifest_ref` 和 `workflow_ids`。批次没有一个覆盖全部仓库的准入决定。空批次明确记录 `total: 0`，没有任何 allow 项。
+后续 stage 应从 `report["items"]` 中取 `status == "completed"` 且 `decision in {"allow", "review"}` 的项，使用其 `decision_ref`、`manifest_ref` 和 `workflow_ids`。两种许可决定同等直接放行，原始 review 和待查记录保留。批次没有一个覆盖全部仓库的准入决定。空批次明确记录 `total: 0`，没有可推进项。
 
-CLI 退出码：有任务运行失败为 1；否则有 reject 为 3；否则有 review 为 2；其余为 0。这些退出码用于监控批处理，不能代替逐项读取准入决定。
+CLI 退出码：有任务运行失败为 1；否则有 reject 为 3；allow/review 均为 0。原始决定及各类计数保留，退出码不能代替逐项读取记录。
 
 实际核验接口仍沿用单份 stage 的 `verification_provider`；新增批处理不会补全尚未实现的事实核验。未提供核验时，仍按原 evaluator 产生 review/reject。
 

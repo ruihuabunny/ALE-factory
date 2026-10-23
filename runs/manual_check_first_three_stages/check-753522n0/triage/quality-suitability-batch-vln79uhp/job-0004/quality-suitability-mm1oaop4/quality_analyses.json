@@ -1,0 +1,1059 @@
+[
+  {
+    "paper_id": "paper_1",
+    "analysis": {
+      "schema_version": "0.1",
+      "assessment_scope": "固定仓库快照 1186233411ce4685375e270633cea7ca82e35c50 的 workflow_2：以论文《A computational study of perspective cuts》第 3–4 节为方法依据，静态核验 sepa1 构造性测试中的半连续结构检测、关断值及两条 perspective 割的系数断言。该 workflow 未选定论文第 5 节的 MINLPLib 性能结果；本轮不执行测试。",
+      "source_reliability": {
+        "source_traceability": {
+          "paper": {
+            "title": "A computational study of perspective cuts",
+            "url": "https://link.springer.com/article/10.1007/s12532-023-00246-4",
+            "doi": "10.1007/s12532-023-00246-4",
+            "arxiv_id": null,
+            "version": "出版社正式版本",
+            "authors": [
+              "Ksenia Bestuzheva",
+              "Ambros Gleixner",
+              "Stefan Vigerske"
+            ],
+            "publication_venue": "Mathematical Programming Computation",
+            "publication_year": 2023
+          },
+          "repo": {
+            "source_id": "github:663455244",
+            "repo_url": "https://github.com/KBestuzheva/SCIP-perspective-cuts",
+            "owner": "KBestuzheva",
+            "name": "SCIP-perspective-cuts"
+          },
+          "datasets": [],
+          "paper_repo_alignment": {
+            "status": "pass",
+            "scope": "workflow_2 所用论文方法与固定快照中的 perspective 处理器及 sepa1 测试的来源关联。",
+            "reason": "论文正式版本指定该仓库为代码地址；快照中可定位署名作者的处理器及调用其检测和分离回调的测试。来源关联已支持，论文研究时所用开发版与此 commit 的逐文件同一性仍待核对。",
+            "evidence": [
+              {
+                "evidence_id": "ev_be178a8a6fea777bda76cdf4",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第27页，Code availability",
+                "summary": "论文将 KBestuzheva/SCIP-perspective-cuts 指定为公开代码地址。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              },
+              {
+                "evidence_id": "ev_aac4df0f4d1ad3eebf248319",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第16–18、2928–2945行；tests/src/cons/expr/nlhdlr_perspective.c，第16–25、415–416行",
+                "summary": "快照含署名 Ksenia Bestuzheva 的 perspective 处理器和对应的构造性测试。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "如需精确追溯研究版本，核对论文所用 SCIP 开发版与固定 commit 的差异。"
+            ]
+          },
+          "dataset_coverage": {
+            "status": "not_applicable",
+            "scope": "workflow_2 的 sepa1 构造性测试是否需要已登记的外部研究数据集。",
+            "reason": "输入表达式、变量及指示变量界直接在测试源码内构造；当前目标不使用 workflow_1 的 MINLPLib 或 QPLIB 实例。",
+            "evidence": [
+              {
+                "evidence_id": "ev_41204afe8dc2582ace4c0210",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第90–107、437–458行",
+                "summary": "测试在源码中创建变量、表达式和两组指示变量界。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          }
+        },
+        "implementation_origin": "author",
+        "implementation_origin_check": {
+          "status": "pass",
+          "scope": "workflow_2 所用 perspective 处理器和构造性测试的实现者身份。",
+          "reason": "论文作者 Ksenia Bestuzheva 与两个相关源码文件的作者署名一致，论文还明确指向该仓库；判断限定于这些文件。",
+          "evidence": [
+            {
+              "evidence_id": "ev_478d79d30d50c33e0a441cdd",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第1、27页",
+              "summary": "论文列出 Ksenia Bestuzheva 为作者，并声明代码仓库地址。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            },
+            {
+              "evidence_id": "ev_583f2c301eb1bc1668273eb5",
+              "location": "src/scip/cons_expr_nlhdlr_perspective.c，第16–18行；tests/src/cons/expr/nlhdlr_perspective.c，第16–19行",
+              "summary": "处理器和测试文件均署名 Ksenia Bestuzheva。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        }
+      },
+      "experiments": [
+        {
+          "experiment_id": "exp_1",
+          "description": "sepa1 构造性案例：建立凸二次表达式及两个指示变量的隐含界，调用 perspective 检测、关断值初始化和割分离。",
+          "experiment_method": [
+            {
+              "experiment_step_id": "exp_1.step_1",
+              "description": "构造 f(x1,x2)=x1²+x1x2+x2² 及两组由 z1、z2 控制的隐含界。",
+              "experiment_inputs": [
+                "连续变量 x1、x2，二元变量 z1、z2",
+                "源码中列明的 x1、x2 上下界与表达式"
+              ],
+              "expected_outputs": [
+                "供检测与分离回调使用的表达式、约束及变量界"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "测试建立 SCIP 问题并创建连续变量和二元变量",
+                  "action": "解析二次表达式，添加分别依赖 z1、z2 的变量界"
+                }
+              ],
+              "experiment_assumptions": [
+                "z1、z2 为二元变量；各组隐含界在指标为零时将相关变量固定到关断值"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "sepa1 的人工输入、表达式和隐含界是否在材料中明确。",
+                "reason": "变量类型、表达式和两组界均由测试源码给出。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_32314e6c242febe79d0740a5",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第90–107、437–458行",
+                    "summary": "源码创建 x1、x2、z1、z2，解析 x1²+x1x2+x2²，并设置 z1、z2 对应的隐含界。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "experiment_step_id": "exp_1.step_2",
+              "description": "先取得凸处理器的参与信息，再检测共同指示变量并计算表达式关断值。",
+              "experiment_inputs": [
+                "exp_1.step_1 的表达式和隐含界",
+                "凸处理器的检测结果"
+              ],
+              "expected_outputs": [
+                "检测到 z1、z2 两个指示变量",
+                "对应关断值分别为 9 和 0"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "凸处理器已为该表达式提供下估计参与信息",
+                  "action": "调用 perspective 检测和分离初始化，保存指标及关断值"
+                }
+              ],
+              "experiment_assumptions": [
+                "perspective 检测需要另一非线性处理器提供适用的估计",
+                "z1=0 时 x1=3、x2=0；z2=0 时 x1=x2=0"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "sepa1 的检测前提、调用顺序和关断值预期是否明确。",
+                "reason": "测试显式调用凸处理器与 perspective 处理器，并断言两个指标和 9、0 两个关断值；处理器源码说明共同指标与估计回调条件。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_17ef9a6c41fd30dbb3342294",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第460–491行",
+                    "summary": "测试调用两个处理器，检查检测到两个指标及关断值 9、0。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "ev_6ad24b8a6e3a8550741a6ec6",
+                    "location": "src/scip/cons_expr_nlhdlr_perspective.c，第369–415、597–650、1690–1725、1816–1835行",
+                    "summary": "处理器从同一二元变量的隐含上下界确定半连续性，取共同指标，并要求其他处理器提供估计。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "experiment_step_id": "exp_1.step_3",
+              "description": "在指定测试点调用分离回调，对原估计加上关断修正项。",
+              "experiment_inputs": [
+                "x1=0、x2=4、z1=z2=0.5、辅助变量值 10",
+                "凸处理器产生的线性估计及两个关断值"
+              ],
+              "expected_outputs": [
+                "分离回调状态 SCIP_SEPARATED",
+                "两条分别对应 z1、z2 的割"
+              ],
+              "experiment_state_action_pairs": [
+                {
+                  "state": "测试点和凸处理器已初始化",
+                  "action": "调用 nlhdlrEnfoPerspective，将凸估计按两个指标分别扩展为割"
+                }
+              ],
+              "experiment_assumptions": [
+                "凸处理器产生对该凸二次表达式有效的下估计",
+                "sepa1 的分离部分仅在 Ipopt 可用时执行"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "sepa1 分离步骤的输入点、操作和预期割数是否明确。",
+                "reason": "测试给出点、调用参数和两条割的断言；处理器源码给出修正项计算与添加割的路径。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_0f7bf9e12476c965327c3d94",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第493–527行",
+                    "summary": "测试创建辅助变量、设置测试点、调用分离回调并断言状态和两条割。",
+                    "basis": "observed",
+                    "source_version": null
+                  },
+                  {
+                    "evidence_id": "ev_f078e47fb01a5df9bbf4dc2c",
+                    "location": "src/scip/cons_expr_nlhdlr_perspective.c，第2413–2455、2469–2511、2534–2553行",
+                    "summary": "处理器取得其他处理器的估计，计算关断修正系数并处理生成的割。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "后续执行时确认 Ipopt 可用且 sepa1 未被跳过。"
+                ]
+              }
+            }
+          ],
+          "method_specification": {
+            "status": "pass",
+            "scope": "sepa1 所采用的半连续结构检测与 perspective 割扩展方法的静态输入、操作和输出。",
+            "reason": "论文说明共同指标、隐含界、其他估计处理器及割扩展公式；固定快照给出相应调用和案例参数。",
+            "evidence": [
+              {
+                "evidence_id": "ev_e1223a59338133c5307e7607",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–10、13–15页，Theorem 1、§4.2–4.3",
+                "summary": "论文给出 φ̃=φ+[f(y0)−φ(y0)](1−z)，说明共同指标检测及从其他处理器取得有效估计。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              },
+              {
+                "evidence_id": "ev_98ae90e99669d933a8e8c3a9",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第369–415、597–650、2469–2511行",
+                "summary": "源码检查半连续隐含界及共同指标，并按关断值调整估计。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "paper_method_vs_implementation": {
+            "status": "pass",
+            "scope": "论文 Theorem 1 与 §4.2–4.3 中被 sepa1 采用的检测条件和割扩展公式，对照固定快照的相应代码路径。",
+            "reason": "代码对共同指标、其他估计处理器及关断修正项的处理与所读论文命题相符；结论限于该案例和所读路径。",
+            "evidence": [
+              {
+                "evidence_id": "ev_620553d2c602a91880effeb9",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–10、13–15页",
+                "summary": "论文要求有效的开态线性估计，并在关态加上 f(y0)−φ(y0) 的修正。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              },
+              {
+                "evidence_id": "ev_303e71769fd88ab780a94cb8",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第1690–1725、1816–1835、2475–2504行",
+                "summary": "源码检查估计参与及共同指标，并以关断表达式值和原估计在关断点的值构造修正项。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续运行核验该路径在指定构建中实际产生断言所列割。"
+            ]
+          },
+          "paper_method_vs_documentation": {
+            "status": "pass",
+            "scope": "论文割扩展公式与处理器源码第 2145–2150 行的公式注释；不将 sepa1 注释视为论文给出的具体算例。",
+            "reason": "处理器注释描述原估计加上关断修正项，与论文 Theorem 1 一致。sepa1 顶部注释的变量笔误另记于文档对实现检查。",
+            "evidence": [
+              {
+                "evidence_id": "ev_5bba83799607393782f0b570",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–10页，Theorem 1",
+                "summary": "论文声明 φ̃=φ+[f(y0)−φ(y0)](1−z)。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              },
+              {
+                "evidence_id": "ev_8a2a2a70e9615456140f0632",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第2145–2150行",
+                "summary": "处理器注释写出等价的割修正公式及开态、关态含义。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "documentation_vs_implementation": {
+            "status": "fail",
+            "scope": "sepa1 测试顶部对所分离表达式的注释，与该测试实际解析的表达式。",
+            "reason": "注释称交叉项为 x1*y1，实际解析的是 x1*x2；二者在同一测试设置下不是同一表达式。偏差限于测试说明，不能据此认定论文公式或处理器错误。",
+            "evidence": [
+              {
+                "evidence_id": "ev_62adddc20a96b7bf0577b123",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第415行",
+                "summary": "sepa1 注释称分离 x1²+x1*y1+x2²。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "ev_b83ae1ed9da9a1ca43939a57",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–439行",
+                "summary": "实际解析 x1²+x1*x2+x2²。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "method_rigor": {
+            "status": "pass",
+            "scope": "sepa1 所用割扩展在两个关断状态下的有效性依据，以及该具体凸二次案例的系数推导。",
+            "reason": "论文 Theorem 1 分别检查 z=0、1 的有效性；案例二次函数的 Hessian 为 [[2,1],[1,2]]，为正定矩阵，故测试点的梯度切线是有效下估计。以关断点 (3,0)、(0,0) 代入公式，可分别得到测试断言的 −13z1、−16z2 系数。此为静态数学核对，不证明一般实现正确。",
+            "evidence": [
+              {
+                "evidence_id": "ev_189bc0dc43122cc6df37bb90",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页，Theorem 1–2",
+                "summary": "论文给出割扩展在二元指标两种状态下有效的证明及凸情形的梯度切线解释。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              },
+              {
+                "evidence_id": "ev_97dbc94b6f99eda2aca1fdd7",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–458、503–527行",
+                "summary": "由源码中的二次式、关断点和测试点计算，可得到梯度 (4,8) 及断言中的两组割系数。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续执行核验实现路径和浮点结果；该单例不覆盖一般非凸情形。"
+            ]
+          },
+          "inconsistent_experiment_steps": [
+            {
+              "check_name": "documentation_vs_implementation",
+              "left": {
+                "step_id": "exp_1.step_1",
+                "aspect": "experiment_setup",
+                "statement": "sepa1 注释称输入表达式为 x1²+x1*y1+x2²。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_69299c00ca8ede76adbad7ee",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第415行",
+                    "summary": "测试说明中的交叉项为 x1*y1。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              "right": {
+                "step_id": "exp_1.step_1",
+                "aspect": "experiment_setup",
+                "statement": "sepa1 实际解析的输入表达式为 x1²+x1*x2+x2²。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_b6f2f9f7c9b8b0601aa1cfc3",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–439行",
+                    "summary": "测试调用解析器时使用 x1*x2 作为交叉项。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ]
+              },
+              "reason": "同一 sepa1 案例对交叉项的变量记载不同；实际断言对应解析后的 x1*x2 表达式。"
+            }
+          ]
+        }
+      ],
+      "evaluations": [
+        {
+          "evaluation_id": "eval_1",
+          "description": "sepa1 的静态断言设计：检查指标数和关断值，再检查分离状态、割数、行方向及各项系数。",
+          "experiment_ids": [
+            "exp_1"
+          ],
+          "evaluation_method": [
+            {
+              "evaluation_step_id": "eval_1.step_1",
+              "description": "检查检测参与状态、两个指示变量及其表达式关断值。",
+              "experiment_step_ids": [
+                "exp_1.step_1",
+                "exp_1.step_2"
+              ],
+              "evaluation_inputs": [
+                "perspective 检测与初始化后的表达式数据"
+              ],
+              "expected_outputs": [
+                "SEPABELOW",
+                "两个指示变量 z1、z2",
+                "关断值 9、0"
+              ],
+              "evaluation_state_action_pairs": [
+                {
+                  "state": "检测和关断值初始化已完成",
+                  "action": "以测试断言比较参与状态、指标身份及关断值"
+                }
+              ],
+              "evaluation_assumptions": [
+                "测试代码运行至断言处"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "sepa1 的结构检测指标及预期值定义。",
+                "reason": "断言明确给出参与方向、指标数量、身份及关断值。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_094806f85f8a1fa7c8e23cd9",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第477–491行",
+                    "summary": "测试断言 SEPABELOW、两个指标和 9、0 两个关断值。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              },
+              "evaluation_step_rigor": {
+                "status": "pass",
+                "scope": "对本案例半连续结构检测与关断值的局部检查是否适用。",
+                "reason": "指标身份和关断值由构造的界及表达式直接确定，断言可检验此案例的检测输出；不涵盖其他结构。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_b1ae80334b2623d5cc1301d9",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第444–458、477–491行",
+                    "summary": "界给出 z1=0 时 (x1,x2)=(3,0)、z2=0 时 (0,0)，对应表达式值为 9、0。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            },
+            {
+              "evaluation_step_id": "eval_1.step_2",
+              "description": "检查分离状态、两条割及其变量、系数和右端。",
+              "experiment_step_ids": [
+                "exp_1.step_3"
+              ],
+              "evaluation_inputs": [
+                "测试点 x1=0、x2=4、z1=z2=0.5、辅助变量值 10",
+                "分离回调返回的割"
+              ],
+              "expected_outputs": [
+                "SCIP_SEPARATED 与两条割",
+                "第一条：4x1+8x2−13z1−auxvar≤3",
+                "第二条：4x1+8x2−16z2−auxvar≤0"
+              ],
+              "evaluation_state_action_pairs": [
+                {
+                  "state": "凸估计和 perspective 分离回调已被调用",
+                  "action": "比较结果状态、割数，以及每条割的变量、系数和左右端"
+                }
+              ],
+              "evaluation_assumptions": [
+                "Ipopt 可用，测试未在分离前返回",
+                "SCIP 数值相等判定用于比较浮点系数"
+              ],
+              "missing_information": [],
+              "specification_check": {
+                "status": "pass",
+                "scope": "sepa1 的割系数与状态断言是否给出完整预期输出。",
+                "reason": "测试明确断言状态、割数、变量数、左右端及各系数。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_5c29ec4e4acb104e55137141",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第130–159、503–527行",
+                    "summary": "checkCut 使用 SCIP 数值相等判定比较行；sepa1 断言两条割的系数和右端。",
+                    "basis": "observed",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": [
+                  "后续执行时记录 Ipopt 可用性与测试实际状态。"
+                ]
+              },
+              "evaluation_step_rigor": {
+                "status": "pass",
+                "scope": "两条期望割对 sepa1 指定凸二次案例的公式适用性。",
+                "reason": "测试点的梯度为 (4,8)，原切线为 4x1+8x2−16≤auxvar；论文修正公式在两个关断点分别加入 13(1−z1)、16(1−z2)，得到断言所列两行。",
+                "evidence": [
+                  {
+                    "evidence_id": "ev_ad818ca2843e53a38de0076d",
+                    "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页，Theorem 1–2",
+                    "summary": "论文给出开态线性估计的关断修正公式。",
+                    "basis": "declared",
+                    "source_version": "出版社正式版本"
+                  },
+                  {
+                    "evidence_id": "ev_698c7402b333629b2a94a5fe",
+                    "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–458、503–527行",
+                    "summary": "按测试输入计算梯度与两个关断值，可静态推导断言中的两条割。",
+                    "basis": "inferred",
+                    "source_version": null
+                  }
+                ],
+                "pending_checks": []
+              }
+            }
+          ],
+          "design_specification": {
+            "status": "pass",
+            "scope": "workflow_2 指定案例的检测、关断值与割系数评估设计。",
+            "reason": "评估对象、测试点、预期状态、割数和逐项系数均明确；此局部构造性检查不需要论文性能比较的 baseline 或外部数据划分。",
+            "evidence": [
+              {
+                "evidence_id": "ev_1ebcb5885374673e2b7ead85",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–458、477–527行",
+                "summary": "源码完整给出局部案例设置与检测、割的断言。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "evaluation_consistency": {
+            "status": "pass",
+            "scope": "sepa1 评估步骤的输入、检测预期、关断值和割系数之间的静态自洽性。",
+            "reason": "由实际解析的 x1²+x1*x2+x2² 及两组关断点，可推导 9、0 和两条断言中的割；顶部注释的变量笔误已作为文档偏差单列。",
+            "evidence": [
+              {
+                "evidence_id": "ev_2909c4528a6fca0fffca72f5",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–458、483–491、503–527行",
+                "summary": "实际表达式、隐含界、测试点和断言形成可静态核算的一组案例。",
+                "basis": "inferred",
+                "source_version": null
+              }
+            ],
+            "pending_checks": []
+          },
+          "design_rigor": {
+            "status": "pass",
+            "scope": "该单一构造案例的评估能否检查 workflow_2 所要求的结构检测与割系数。",
+            "reason": "测试分别检查指标与关断值，并对照可由论文公式推导的两条割逐项核验；设计适用于此局部目标。Ipopt 不可用时 sepa1 会直接返回，因此后续执行必须确认测试确实运行。",
+            "evidence": [
+              {
+                "evidence_id": "ev_c60a248dd27e3f0613a95e7f",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第433–435、477–527行",
+                "summary": "测试有 Ipopt 可用性条件，并对检测及两条割设置具体断言。",
+                "basis": "observed",
+                "source_version": null
+              },
+              {
+                "evidence_id": "ev_a2177595699076ca72743c59",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–10、13–15页",
+                "summary": "论文方法给出该局部测试所需的结构条件和割系数依据。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "后续执行时确认 Ipopt 可用、sepa1 未被跳过，并记录断言结果。"
+            ]
+          },
+          "inconsistent_evaluation_steps": []
+        }
+      ],
+      "experiment_evaluation_alignments": [
+        {
+          "experiment_id": "exp_1",
+          "evaluation_id": "eval_1",
+          "assessment": {
+            "status": "pass",
+            "scope": "exp_1 的检测数据和两条候选割是否由 eval_1 的相应断言覆盖。",
+            "reason": "评估直接读取同一测试所产生的指标、关断值、分离状态及割，并以该案例的公式推导值比较；静态输入输出关系成立。",
+            "evidence": [
+              {
+                "evidence_id": "ev_5f8313db8aed89c7d14cf44d",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第477–527行",
+                "summary": "同一 sepa1 流程先产生检测数据，再调用分离回调并检查对应输出。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "pending_checks": [
+              "后续确认运行未因 Ipopt 缺失而跳过。"
+            ]
+          }
+        }
+      ],
+      "paper_code_alignment": {
+        "checks": [
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3",
+            "aspect": "mathematical_formulation",
+            "paper_statement": "Theorem 1 将有效开态估计 φ 扩展为 φ+[f(y0)−φ(y0)](1−z)。",
+            "code_observation": "处理器以 exprvals0、原行常数及关断变量值计算修正项，并添加对应指标系数。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_c0ef9c51d1b6a910636fdbbd",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–10页，Theorem 1",
+                "summary": "论文给出有效开态估计的关断扩展公式。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_7bb627db9ebb7b49e87abd45",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第2469–2504行",
+                "summary": "源码计算 f(y0)−φ(y0) 对应的修正量并加入 (1−z) 项。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "exp_1 所用割扩展公式的论文与代码对应。",
+              "reason": "所读公式与该代码路径相符。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_8ea43fb772f1c6196fe376b9",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–10页；src/scip/cons_expr_nlhdlr_perspective.c，第2469–2504行",
+                  "summary": "两侧均以关断函数值减去原估计在关断点的值构造指标修正。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_2",
+            "aspect": "computational_algorithm",
+            "paper_statement": "§4.2–4.3 要求识别共同指标，并由其他非线性处理器取得有效估计后扩展割。",
+            "code_observation": "代码取半连续变量的共同指标，检查其他估计处理器参与，再索取估计并扩展。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_8ab7cf2cc0319dbdc14a081c",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第13–15页，§4.2–4.3",
+                "summary": "论文说明共同指标检测及调用其他处理器的估计回调。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_d281379395d91dfdef9f0bfc",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第597–650、1700–1725、2413–2455行",
+                "summary": "源码求共同指标、检查估计参与并调用其他处理器生成行估计。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "exp_1 采用的检测与估计算法路径。",
+              "reason": "论文描述的关键顺序和条件可在固定快照定位。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_b525f809da4d89443cffda54",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第13–15页；src/scip/cons_expr_nlhdlr_perspective.c，第597–650、1700–1725、2413–2455行",
+                  "summary": "论文中的共同指标及其他处理器估计步骤与代码路径对应。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1",
+            "aspect": "assumption",
+            "paper_statement": "半连续变量在指标为零时固定到关断值；开态估计须对开态集合有效。",
+            "code_observation": "测试设置两个二元指标的隐含界，并先调用凸处理器提供下估计。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_06095638a9cceab190791d7c",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9、13–14页",
+                "summary": "论文陈述关断固定值及有效开态估计的前提。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_83a5d04648cd2b9adadd477f",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第444–465行；src/scip/cons_expr_nlhdlr_convex.c，第1898–1949行",
+                "summary": "测试设置指标界并调用凸处理器；凸处理器估计回调包含梯度估计路径。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "exp_1 局部案例满足所采用论文公式的可见前提。",
+              "reason": "构造界给出关断点，所用凸二次式允许有效梯度下估计。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_1db3599e09aed6e07374c708",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9、13页；tests/src/cons/expr/nlhdlr_perspective.c，第437–465行",
+                  "summary": "论文前提可对应到该测试的指标界及凸二次表达式。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_1",
+            "aspect": "experiment_setup",
+            "paper_statement": "§4.2 的结构检测需要非线性表达式、半连续变量的共同指标及其他处理器的估计。",
+            "code_observation": "sepa1 构造二次表达式、两组指标界，并初始化凸处理器参与信息。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_097b9fd205d09aa5ebb89520",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第13–14页，§4.2",
+                "summary": "论文给出结构检测的适用条件。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_60a08753031a86a695993996",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第437–479行",
+                "summary": "测试构造表达式、隐含界和凸处理器参与信息。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "exp_1 的构造设置与论文方法适用条件。",
+              "reason": "测试提供该局部方法所需的结构和估计来源；论文并未指定 sepa1 的具体变量名称。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_adcd54ba39b062a3235d6eca",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第13–14页；tests/src/cons/expr/nlhdlr_perspective.c，第437–479行",
+                  "summary": "代码设置符合论文所述局部检测前提。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "experiment",
+            "component_id": "exp_1",
+            "step_id": "exp_1.step_3",
+            "aspect": "output_definition",
+            "paper_statement": "§4.3 将扩展后的有效线性不等式交给 SCIP 核心考虑加入 LP 松弛。",
+            "code_observation": "处理器处理扩展后的行；sepa1 预期返回 SCIP_SEPARATED 和两条割。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_8287122935ba4850856dfec7",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第14–15页，§4.3",
+                "summary": "论文将扩展后的线性不等式定义为送交 SCIP 的割。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_017fe78304c7e1e1905319d1",
+                "location": "src/scip/cons_expr_nlhdlr_perspective.c，第2534–2553行；tests/src/cons/expr/nlhdlr_perspective.c，第515–527行",
+                "summary": "实现处理行估计，测试定义分离状态及两条割为预期输出。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "exp_1 的割输出类型与论文方法。",
+              "reason": "代码预期产物为扩展后的线性割，与论文描述对应；未据此声称已实际生成。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_215f310b715a88e4f807edfa",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第14–15页；tests/src/cons/expr/nlhdlr_perspective.c，第515–527行",
+                  "summary": "论文定义割输出，代码断言同类输出及局部数量。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "metric_definition",
+            "paper_statement": "Theorem 1–2 给出扩展割的系数计算依据；当前局部目标是核对检测结果和割系数。",
+            "code_observation": "测试比较指标数、关断值、分离状态、割数、行界和逐变量系数。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_72f15028131cd7f43f9a34cd",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页，Theorem 1–2",
+                "summary": "论文给出用于推导局部割系数的公式。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_e211abf1ff82230c3bcd803d",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第130–159、483–491、515–527行",
+                "summary": "代码用断言比较所选局部输出。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "eval_1 的局部检查量与论文割公式的关系。",
+              "reason": "关断值和系数是公式的直接可核算量；该检查不涉及论文求解时间等性能指标。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_4ba1b31d80f512c8505e2a85",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页；tests/src/cons/expr/nlhdlr_perspective.c，第483–527行",
+                  "summary": "测试所比对的关断值和割系数可由论文公式及构造输入推导。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null,
+            "aspect": "baseline_definition",
+            "paper_statement": null,
+            "code_observation": null,
+            "paper_evidence": [],
+            "code_evidence": [],
+            "assessment": {
+              "status": "not_applicable",
+              "scope": "eval_1 的局部构造性断言是否需要比较求解器或 Off、Convex、Full baseline。",
+              "reason": "workflow_2 只检查指定表达式的检测及割系数，未选定论文第 5 节的跨设置性能主张；此评估不设比较 baseline。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_3f107d14860bf2399f9ac62d",
+                  "location": "tests/src/cons/expr/nlhdlr_perspective.c，第477–527行",
+                  "summary": "测试仅断言单一案例的检测与割输出，没有比较设置。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "ground_truth",
+            "paper_statement": "Theorem 1 定义修正量 f(y0)−φ(y0)；凸情形可由有效梯度切线构造。",
+            "code_observation": "测试把关断值 9、0 与两条割的具体系数写作预期值。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_60aa715479105a42f828ca50",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页，Theorem 1–2",
+                "summary": "论文提供该局部预期值的数学推导规则。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_485ffab2df48ebcde813045e",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第483–491、520–527行",
+                "summary": "测试写明关断值与两条割的预期系数。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "eval_1 预期值的数学来源与测试断言。",
+              "reason": "由实际表达式、测试点及关断点代入论文公式可推出断言数值；这是静态核算，非运行结果。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_28b3245c98b8390a306669a5",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–11页；tests/src/cons/expr/nlhdlr_perspective.c，第437–458、483–527行",
+                  "summary": "论文公式与测试输入共同支持 9、0 和两条割的系数。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "experiment_setup",
+            "paper_statement": "§4.3 在适用结构和有效估计下，对指定待分离点生成并检查扩展割。",
+            "code_observation": "sepa1 构造点 (0,4,0.5,0.5)，设置辅助变量值 10，初始化凸估计后调用分离；Ipopt 不可用时返回。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_5ff84c56db69354442957600",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第14–15页，§4.3",
+                "summary": "论文描述在待分离点调用其他处理器估计并扩展割。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_864e4956814e2e1a22cf5e47",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第433–435、493–516行",
+                "summary": "测试给出 Ipopt 条件、辅助变量、测试点及分离调用。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "eval_1 的待分离点设置与论文方法步骤的对应。",
+              "reason": "测试实例化了论文描述的局部分离过程；后续执行须确认未被条件返回跳过。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_f559b45a23a975145edc17d2",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第14–15页；tests/src/cons/expr/nlhdlr_perspective.c，第493–516行",
+                  "summary": "论文的分离步骤可对应测试点、估计初始化和分离调用。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": [
+                "运行阶段记录 Ipopt 可用性与 sepa1 是否实际执行。"
+              ]
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": "eval_1.step_2",
+            "aspect": "output_definition",
+            "paper_statement": "扩展后的线性不等式是 perspective 割，可被送交 SCIP 核心。",
+            "code_observation": "测试将 SCIP_SEPARATED、两条割及其行系数定义为预期评估输出。",
+            "paper_evidence": [
+              {
+                "evidence_id": "ev_6d14ed90b4af2e6c501bd6be",
+                "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第14–15页，§4.3",
+                "summary": "论文定义生成物为经扩展的线性割。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "code_evidence": [
+              {
+                "evidence_id": "ev_c1b45bd1373bcfdd74472e3c",
+                "location": "tests/src/cons/expr/nlhdlr_perspective.c，第515–527行",
+                "summary": "测试定义局部预期状态和两条割的行内容。",
+                "basis": "observed",
+                "source_version": null
+              }
+            ],
+            "assessment": {
+              "status": "pass",
+              "scope": "eval_1 的评估产物与论文割定义。",
+              "reason": "测试检查论文方法所生成的同类线性割，并给出具体案例数值。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_189f619151bd95ce865e5651",
+                  "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第14–15页；tests/src/cons/expr/nlhdlr_perspective.c，第515–527行",
+                  "summary": "论文的割输出定义与测试断言的行对象相对应。",
+                  "basis": "inferred",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          },
+          {
+            "component_kind": "evaluation",
+            "component_id": "eval_1",
+            "step_id": null,
+            "aspect": "reported_result_traceability",
+            "paper_statement": null,
+            "code_observation": null,
+            "paper_evidence": [],
+            "code_evidence": [],
+            "assessment": {
+              "status": "not_applicable",
+              "scope": "eval_1 是否承担论文已报告表格或性能数值的追溯。",
+              "reason": "当前 workflow 没有选定论文表格结果；sepa1 的硬编码值是测试预期值，不是论文已报告结果。",
+              "evidence": [
+                {
+                  "evidence_id": "ev_6601cf7a8e8ba146f755f11a",
+                  "location": "tests/src/cons/expr/nlhdlr_perspective.c，第483–527行",
+                  "summary": "该文件给出测试断言及预期割，没有引用论文结果表格。",
+                  "basis": "observed",
+                  "source_version": null
+                }
+              ],
+              "pending_checks": []
+            }
+          }
+        ],
+        "coverage": {
+          "status": "pass",
+          "scope": "workflow_2 的 exp_1 五个必查方面及 eval_1 六个必查方面的静态论文—代码核验。",
+          "reason": "已逐项覆盖所要求的方面；baseline 与已报告结果追溯在本局部目标中确实不适用。sepa1 注释偏差已单列为失败，不影响检查覆盖这一结论。",
+          "evidence": [
+            {
+              "evidence_id": "ev_905b1002a257178228fcba7c",
+              "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第9–15页；src/scip/cons_expr_nlhdlr_perspective.c，第369–415、597–650、1690–1835、2145–2150、2413–2553行；tests/src/cons/expr/nlhdlr_perspective.c，第415–527行",
+              "summary": "论文方法段、处理器关键路径和 sepa1 构造与断言均已用于逐项对应检查。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "后续执行检查 Ipopt 可用性、测试是否被跳过及实际断言结果。"
+          ]
+        }
+      },
+      "coverage": {
+        "status": "pass",
+        "scope": "paper_1 在固定 workflow_2 中承担的方法依据、一个构造性实验组件、一个评估组件及其静态对应关系。",
+        "reason": "已读取可解析的论文正式版本相关方法页及固定快照中的测试、处理器和测试设施；完成当前目标所需的静态审查。已确认 sepa1 注释与实际表达式不一致。覆盖结论不表示测试已运行，也不扩展到论文第 5 节的性能实验；上游许可 review 及其义务和待查项仍按原结果处理。",
+        "evidence": [
+          {
+            "evidence_id": "ev_d872ca73b0181d4514338f49",
+            "location": "https://link.springer.com/content/pdf/10.1007/s12532-023-00246-4.pdf，第1、9–15、27页",
+            "summary": "已解析论文身份、方法公式、结构检测、分离说明及代码可用性声明。",
+            "basis": "observed",
+            "source_version": "出版社正式版本"
+          },
+          {
+            "evidence_id": "ev_270b317bb81d4c9acec29c6d",
+            "location": "tests/src/cons/expr/nlhdlr_perspective.c，第415–541行；src/scip/cons_expr_nlhdlr_perspective.c，第369–415、597–650、1690–1835、2413–2553行",
+            "summary": "已核对 sepa1 的构造、回调、预期输出和处理器关键路径。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "在后续执行阶段确认 Ipopt 可用、sepa1 未跳过，并保存实际测试结果。",
+          "如需精确研究版本追溯，核对论文所用开发版与本 commit；本轮不改变固定快照身份。",
+          "沿用上游 LicenseGateDecision 的 review、许可义务和待查项，由调用方处理。"
+        ]
+      }
+    }
+  }
+]

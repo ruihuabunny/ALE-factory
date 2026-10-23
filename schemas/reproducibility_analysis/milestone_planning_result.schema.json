@@ -22,7 +22,7 @@
           "type": "string"
         },
         "target_artifact_refs": {
-          "description": "引用 plan.artifacts 中被检查的对象；[] 表示未绑定具体产物，不表示验收已完整。",
+          "description": "引用当前 plan.artifacts 中被检查的产物；每个 ID 必须非空且可解析，允许与 expected.reference_artifact_ref 或 oracle.artifact_refs 重合。[] 表示未绑定具体产物，不表示验收已完整。",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -295,6 +295,104 @@
         "content_spec"
       ],
       "title": "ArtifactSpec",
+      "type": "object"
+    },
+    "CandidateDisposition": {
+      "additionalProperties": false,
+      "description": "Explain a revision or withdrawal of a supplied, identifiable candidate.\n\nThe validator binds request_id to the current selected inputs, an eligible\nlocal revision, or an explicitly supplied stale-result feedback record.\nHistorical source documents and validation outcomes remain unchanged.\nUnresolved followups must still be preserved or separately accounted for.",
+      "properties": {
+        "request_id": {
+          "description": "Original local candidate request_id, never an evidence ID.",
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "action": {
+          "description": "revise replaces the candidate with checked current definitions; discard withdraws its proposal.",
+          "enum": [
+            "revise",
+            "discard"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "replacement_refs": {
+          "description": "revise requires actual replacement objects returned in this output; discard requires [].",
+          "items": {
+            "$ref": "#/$defs/CandidateReplacementRef"
+          },
+          "title": "Replacement Refs",
+          "type": "array"
+        },
+        "reason": {
+          "description": "What was corrected or withdrawn, why, and the effect on the current plan.",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Evidence supporting this disposition; may correct or replace the prior candidate's evidence.",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request_id",
+        "action",
+        "reason",
+        "evidence"
+      ],
+      "title": "CandidateDisposition",
+      "type": "object"
+    },
+    "CandidateReplacementRef": {
+      "additionalProperties": false,
+      "description": "A replacement actually defined in this output, including issue definitions.",
+      "properties": {
+        "object_kind": {
+          "enum": [
+            "target",
+            "protocol",
+            "artifact",
+            "oracle",
+            "criterion",
+            "issue",
+            "sequence",
+            "milestone",
+            "sequence_group"
+          ],
+          "title": "Object Kind",
+          "type": "string"
+        },
+        "object_id": {
+          "minLength": 1,
+          "title": "Object Id",
+          "type": "string"
+        },
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Required only for a milestone's actual parent sequence.",
+          "title": "Sequence Id"
+        }
+      },
+      "required": [
+        "object_kind",
+        "object_id"
+      ],
+      "title": "CandidateReplacementRef",
       "type": "object"
     },
     "CheckResult": {
@@ -763,7 +861,7 @@
             }
           ],
           "default": null,
-          "description": "引用 plan.artifacts 的参考产物；null 表示未绑定。若引用计划产物，需待其生成与验收。",
+          "description": "非 null 时引用当前 plan.artifacts 中存在的非空 artifact_id；允许与 target_artifact_refs 重合，也允许沿用历史 attempt 保留到当前计划的产物。具体比较内容与版本由 description、comparison 和 verification_method 说明，不凭 ID 相同判定比较无效。null 表示未绑定；计划产物仍需生成与验收。",
           "title": "Reference Artifact Ref"
         },
         "derivation": {
@@ -1330,7 +1428,7 @@
         },
         "independence": {
           "default": "unknown",
-          "description": "相对于被核验实现和命题的独立性；unknown 表示尚未确认，不默认独立。",
+          "description": "相对于被核验实现和命题的独立性，由 independence_reason 说明依据；不凭 artifact ID 重合推断独立性。unknown 表示尚未确认。",
           "enum": [
             "independent",
             "shared_source",
@@ -2203,7 +2301,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "同一 sequence 内一组步骤的局部候选，可供 plan/repair 共用。\n\n一般请求以一个 milestone 为中心；拆分可返回多个步骤；合并只允许\n涉及调用方明确纳入本次请求的步骤。milestones 返回完整步骤定义，\n同时保留本次被分配且未删除的旧步骤，不返回整条 sequence 的其他节点。\n\nsequence_id 是本轮目标计划的父序列 ID。若该序列尚未形成草稿，ID 由\n调用方预先分配，归并方之后必须真正定义它，不能将未落地的父 ID\n当作有效最终引用。改变父序列、修改范围外步骤或重连它们应提交 followup。\n\nbase_milestone_ids 是固定草稿中本次被分配的步骤集合。非退休的这些 ID\n应各有一个完整返回定义；改变 ID、拆分或合并后不再保留的旧 ID 必须\n显式列入 retired_base_milestone_ids。该列表不是上游删除日志。\n空输出和 coverage 缺口不能触发隐式删除，部分结果等待修订或归并。\n\nsource_milestone_refs 记录本次选中的上游范围；各输出步骤自己的\nsource_milestone_refs 记录实际 lineage，二者不能按数组位置配对。\n新增草稿步骤可没有上游来源，仍由 request_id 和 base 选择明确对象。",
+  "description": "同一 sequence 内一组步骤的局部候选，可供 plan/repair 共用。\n\n一般请求以一个 milestone 为中心；拆分可返回多个步骤；合并只允许\n涉及调用方明确纳入本次请求的步骤。milestones 返回完整步骤定义，\n未返回且未显式退休的旧步骤由固定草稿保留，不必重复输出；不返回范围外节点。\n\nsequence_id 是本轮目标计划的父序列 ID。若该序列尚未形成草稿，ID 由\n调用方预先分配，归并方之后必须真正定义它，不能将未落地的父 ID\n当作有效最终引用。改变父序列、修改范围外步骤或重连它们应提交 followup。\n\nbase_milestone_ids 是固定草稿中本次被分配的步骤集合，不要求全部返回。\n未返回且未退休的步骤沿用旧定义；返回的步骤必须提供完整定义。改变 ID、\n拆分或合并后不再保留的旧 ID 必须显式列入 retired_base_milestone_ids。\n该列表不是上游删除日志。空输出不删除旧步骤，也不表示修订完成；\n未完成工作在 coverage/followups 中如实记录，等待修订或归并。\n\nsource_milestone_refs 记录本次选中的上游范围；各输出步骤自己的\nsource_milestone_refs 记录实际 lineage，二者不能按数组位置配对。\n新增草稿步骤可没有上游来源，仍由 request_id 和 base 选择明确对象。",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -2261,6 +2359,14 @@
         "$ref": "#/$defs/PlanningFollowup"
       },
       "title": "Followups",
+      "type": "array"
+    },
+    "candidate_dispositions": {
+      "description": "对本轮选中或修订上下文内仍 eligible 的旧候选作明确修订/撤回；原样吸收时 []。不复制历史处置记录，不改写历史原文或关闭未解决 followup。",
+      "items": {
+        "$ref": "#/$defs/CandidateDisposition"
+      },
+      "title": "Candidate Dispositions",
       "type": "array"
     },
     "coverage": {

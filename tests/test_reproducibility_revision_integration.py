@@ -73,6 +73,7 @@ class RevisionIntegrationTests(unittest.TestCase):
         model = (ReproducibilityAnalysis if final else MilestonePlanningResult
                  if schema.startswith("milestone_") else SequencePlanningResult)
         binding = final or payload
+        assert binding is not None
         namespace = binding["id_namespace"]
         milestone = lambda suffix: dict(milestone_id=namespace + ":" + suffix,
             objective="Inspect supplied source", kind="prepare", purpose="reference_preparation",
@@ -94,6 +95,7 @@ class RevisionIntegrationTests(unittest.TestCase):
             if selected:
                 body["plan"]["sequences"] = [s for candidate in selected for s in candidate["sequences"]]
         else:
+            assert payload is not None
             body = dict(**common, request_id=payload["request_id"], mode=payload["mode"],
                 base_plan_ref=payload["base_plan_ref"],
                 definitions={name: [] for name in ("targets", "protocols", "artifacts", "oracles",
@@ -187,9 +189,11 @@ class RevisionIntegrationTests(unittest.TestCase):
         for record in records:
             store.add(record)
         latest_only, documents, _ = store.prepare(records[-1].scope, history_request_ids=())
+        assert latest_only is not None
         self.assertEqual(latest_only.history, [])
         self.assertIn(records[0].request_ref.ref, documents)  # private transitive provenance
         partial, _, _ = store.prepare(records[-1].scope, history_request_ids=[records[0].worker_request_id])
+        assert partial is not None
         self.assertEqual([r.worker_request_id for r in partial.history], [records[0].worker_request_id])
 
     def test_plan_to_repair_keeps_candidate_but_rebinds_new_mode_and_request(self):
@@ -233,7 +237,7 @@ class RevisionIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "sha256 mismatch") as caught:
             self.run_stage(["plan_sequence"], ["cycle"])
         self.assertEqual(len(self.outputs), 1)
-        self.assertEqual(caught.exception.reproducibility_stage_result.status, "failed")
+        self.assertEqual(getattr(caught.exception, "reproducibility_stage_result").status, "failed")
 
     def test_rejected_local_revision_can_be_validated_then_selected_by_finalizer(self):
         self.select_available = True
@@ -257,6 +261,7 @@ class RevisionIntegrationTests(unittest.TestCase):
         self.assertEqual([r.validation_status for r in records], ["accepted", "rejected", "accepted"])
         self.assertEqual(self.routes[1]["request"].available_results, self.routes[2]["request"].available_results)
         self.assertEqual(self.revisions[2]["latest"]["worker_request_id"], records[1].worker_request_id)
+        assert result.report.analysis is not None
         self.assertEqual(result.report.analysis.plan.sequences[0].sequence_id, self.outputs[0].sequences[0].sequence_id)
 
 

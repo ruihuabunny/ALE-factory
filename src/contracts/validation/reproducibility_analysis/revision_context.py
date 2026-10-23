@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from hashlib import sha256
 import json
-from typing import Any
+from typing import Any, Literal, cast
 
 from pydantic import TypeAdapter
 
@@ -93,14 +93,15 @@ def _scope(context: ValidationContext) -> PlanningRevisionScope:
     cls = MilestonePlanningRequest if level == "milestone" else SequencePlanningRequest
     if not isinstance(request, cls):
         raise ValueError("Revision target and current worker request have different levels.")
-    validate_planning_request(request, mode, context.triage_context, context.materials)
+    validate_planning_request(request, cast(Literal["plan", "repair"], mode), context.triage_context, context.materials)
     if request.id_namespace != context.id_namespace:
         raise ValueError("Revision call changed the assigned worker namespace.")
+    selections: dict[str, Any] = {name: list(getattr(request, name, ())) for name in _SELECTIONS}
     return PlanningRevisionScope(
         input_id=context.materials.reproducibility_input.input_id, plan_id=context.plan_id,
-        result_type=level, base_plan_ref=context.materials.base_plan_ref,
-        sequence_id=request.sequence_id if level == "milestone" else None,
-        **{name: list(getattr(request, name, ())) for name in _SELECTIONS},
+        result_type=cast(Literal["milestone", "sequence"], level), base_plan_ref=context.materials.base_plan_ref,
+        sequence_id=cast(MilestonePlanningRequest, request).sequence_id if level == "milestone" else None,
+        **selections,
         writable_objects=list(request.writable_objects),
     )
 
@@ -120,7 +121,7 @@ def _compatible(scope: PlanningRevisionScope, current: PlanningRevisionScope) ->
 
 def _keys(result: RevisionResult) -> list[RevisionObjectKey]:
     container = result.plan if isinstance(result, ReproducibilityAnalysis) else result.definitions
-    keys = [(kind, getattr(obj, attr), None) for kind, (collection, attr) in _CATALOGS.items()
+    keys: list[RevisionObjectKey] = [(kind, getattr(obj, attr), None) for kind, (collection, attr) in _CATALOGS.items()
             for obj in getattr(container, collection, ())]
     if isinstance(result, MilestonePlanningResult):
         keys.extend(("milestone", m.milestone_id, result.sequence_id) for m in result.milestones)

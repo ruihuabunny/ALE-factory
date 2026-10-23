@@ -1,0 +1,1883 @@
+{
+  "$defs": {
+    "BuiltEnvironment": {
+      "additionalProperties": false,
+      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 可排除 /.venv/；不扫描或核验安装体。\n环境 manifest、锁文件、重建脚本和交接摘要保存在非 ignored 路径。",
+      "properties": {
+        "environment_id": {
+          "description": "已有环境记录的标识；不与其他报告副本进行一致性校验。",
+          "minLength": 1,
+          "title": "Environment Id",
+          "type": "string"
+        },
+        "workspace_id": {
+          "description": "所属共享 workflow workspace ID；多个 repo 环境可相同。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "该环境唯一所属的登记 repo_id；不能用 workspace_id 区分 repo。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "environment_ref": {
+          "description": "实际实验环境位置或 runtime 可解析引用；本地相对路径按 workspace 根解析，Python venv 为 <repo_path>/.venv，对应 <workspace_ref>/<repo_path>/.venv；不按 repo 根或 factory cwd 解析，不引用 factory 的控制环境。",
+          "minLength": 1,
+          "title": "Environment Ref",
+          "type": "string"
+        },
+        "managers": {
+          "description": "实际涉及的环境/包管理方式，如 venv、pip、conda、system。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Managers",
+          "type": "array"
+        },
+        "platform": {
+          "description": "实际观察到的操作系统、架构及相关平台条件。",
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "runtimes": {
+          "description": "已定位的运行入口；[] 表示尚未记录，不证明入口可用。",
+          "items": {
+            "$ref": "#/$defs/EnvRuntimeEntrypoint"
+          },
+          "title": "Runtimes",
+          "type": "array"
+        },
+        "manifest_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "已有环境记录的引用，目标存在且非空即可；不重新核验安装体、逐包扫描或比较 SHA。"
+        },
+        "rebuild_recipe_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "整理出的实际构建步骤及所需输入，明确目标 repo/cwd、独立环境创建位置和解释器入口；未保存时 null。不依赖 factory 环境或先前 shell 激活，也不假定 .venv 可跨路径直接搬运；存在该文件不表示已从干净状态重建验证。"
+        }
+      },
+      "required": [
+        "environment_id",
+        "workspace_id",
+        "repo_id",
+        "environment_ref",
+        "managers",
+        "platform",
+        "runtimes",
+        "manifest_ref",
+        "rebuild_recipe_ref"
+      ],
+      "title": "BuiltEnvironment",
+      "type": "object"
+    },
+    "CheckResult": {
+      "additionalProperties": false,
+      "description": "限定范围的检查结果；不直接表示最终准入决定。\n\npass/fail 需要支持证据；unknown 需要明确的待查事项。pass 可以保留\nscope 之外的后续执行检查，pending_checks 非空不自动阻断准入。\nnot_applicable 的适用性理由写入 reason；它是否可接受由 policy 决定。\n本地校验不能证明证据真实或论证成立，也不能代替完整的语义验证。",
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "scope": {
+          "description": "检查命题、对象及实际覆盖范围。",
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "reason": {
+          "description": "结论依据、限制或不适用理由。",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "scope",
+        "reason"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "CheckerProbeResult": {
+      "additionalProperties": false,
+      "description": "对实际 checker 版本的一项自检；允许尚未执行。",
+      "properties": {
+        "probe_id": {
+          "minLength": 1,
+          "title": "Probe Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "reference_acceptance",
+            "negative_control",
+            "repeatability",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "repository_ids": {
+          "description": "此次自检实际涉及的全部 repo_id；共享/外部自检可为 []，不按 checker 文件位置推断完整依赖。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Repository Ids",
+          "type": "array"
+        },
+        "checked_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "执行此次自检时整个 workspace 的实际状态；未取得时 null。"
+        },
+        "result": {
+          "$ref": "#/$defs/CheckResult",
+          "description": "说明具体案例、改动/错误类型、观察和范围；未做为 unknown，不扩大为全面可靠。"
+        },
+        "record_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "保存测试输入、checker 版本、实际调用及输出的固定记录；未执行时 null。"
+        }
+      },
+      "required": [
+        "probe_id",
+        "kind",
+        "repository_ids",
+        "checked_state_ref",
+        "result",
+        "record_ref"
+      ],
+      "title": "CheckerProbeResult",
+      "type": "object"
+    },
+    "CriterionEvaluationResult": {
+      "additionalProperties": false,
+      "description": "针对固定产物与规格的一次验收；支持未执行和有依据的复用。\n\n同一 criterion 可以多次评估。effective_spec_ref=null 使用 context\n中原 criterion；非空定位带同一 criterion_id 的完整 AcceptanceCriterion。\n可修正或替代旧判据，也可引入 context 中没有的新 ID；采用的完整定义\n必须实际保存并可读取，说明修订依据。旧评估保留当时的规格和结论。",
+      "properties": {
+        "evaluation_id": {
+          "minLength": 1,
+          "title": "Evaluation Id",
+          "type": "string"
+        },
+        "criterion_id": {
+          "description": "本评估采用的判据 ID，可来自 context 或 effective_spec_ref 指向的新／修订定义。",
+          "minLength": 1,
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "effective_spec_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际采用的完整 AcceptanceCriterion 文档；新增或修订判据时提供可读取且非空的引用，文档 criterion_id 与本评估一致；null 仅表示沿用 context 中该 ID 的定义。"
+        },
+        "specification_reason": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "采用额外生效规格的依据及与原规格的关系；沿用原规格时 null。",
+          "title": "Specification Reason"
+        },
+        "artifact_instance_ids": {
+          "description": "实际接受检查的本结果材料实例，包括目标和所用参考材料。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Artifact Instance Ids",
+          "type": "array"
+        },
+        "repository_ids": {
+          "description": "本次检查涉及的全部 repo_id，包括依赖/参考材料所在 repo；共享或外部检查可为 []，不能只记执行 checker 的 repo。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Repository Ids",
+          "type": "array"
+        },
+        "checked_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际检查时整个 workspace 的状态；外部决定或未执行时可为 null，不能用当前状态冒充旧检查状态。"
+        },
+        "execution_ids": {
+          "description": "提供执行证据的本结果 milestone_executions ID；独立评估或外部复用可为 []。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Execution Ids",
+          "type": "array"
+        },
+        "observation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际观察；没有观察时 null，不以 expected 填充。"
+        },
+        "result": {
+          "$ref": "#/$defs/CheckResult",
+          "description": "对该明确对象和规格的实际检查结果；fail 保留实际差异，供 repair 或最终验收汇总使用。未执行/证据不足为 unknown，not_applicable 需要依据。"
+        },
+        "execution_log_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际比较、命令或判断记录；未运行时 null，复用可指向原固定记录。"
+        },
+        "reused_from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReproductionRecordRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "直接复用的原评估/检查记录；本次新评估时 null。复用须重新确认适用性。"
+        }
+      },
+      "required": [
+        "evaluation_id",
+        "criterion_id",
+        "effective_spec_ref",
+        "specification_reason",
+        "artifact_instance_ids",
+        "repository_ids",
+        "checked_state_ref",
+        "execution_ids",
+        "observation",
+        "result",
+        "execution_log_ref",
+        "reused_from"
+      ],
+      "title": "CriterionEvaluationResult",
+      "type": "object"
+    },
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "EnvRepositoryRef": {
+      "additionalProperties": false,
+      "description": "workflow 内冻结的 repo 绑定，复用共享来源/路径/多论文映射。\n\n检查仍面向该 repo 的只读 snapshot；repo_path 只是后续在同一 workflow\nworkspace 内的计划位置，不能据此声称 clone 或环境构建已成功。",
+      "properties": {
+        "source_id": {
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "commit_sha": {
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "snapshot_ref": {
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
+          "minLength": 1,
+          "title": "Snapshot Ref",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "commit_sha",
+        "snapshot_ref",
+        "repo_id",
+        "repo_path",
+        "paper_ids"
+      ],
+      "title": "EnvRepositoryRef",
+      "type": "object"
+    },
+    "EnvRuntimeEntrypoint": {
+      "additionalProperties": false,
+      "description": "已定位的运行入口，使后续执行明确使用实际构建的环境。\n\nargv_prefix 是实际参数数组，例如 ['/abs/workspace/repos/repo_a/.venv/bin/python']，或\n['conda', 'run', '--prefix', '/abs/env', 'python']。调用方在数组末尾\n附加脚本与参数；不对数组元素再次进行 shell 展开。需要的环境配置\n由 BuiltEnvironment.manifest_ref 记录，不假设先前 shell 激活仍有效。",
+      "properties": {
+        "name": {
+          "description": "本环境内唯一的入口名称，如 python、Rscript、julia、solver。",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "argv_prefix": {
+          "description": "实际绑定的实验环境执行入口及必要前缀参数；默认 WSL/Linux venv 使用 <workspace绝对路径>/<repo_path>/.venv/bin/python，不依赖 factory 的 Python/pip 或先前 shell 激活。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv Prefix",
+          "type": "array"
+        },
+        "working_directory": {
+          "description": "该入口已检查的默认执行目录，相对于共享 workspace 根；使用登记的 repo_path 或其子目录，如 repos/repo_a/examples。与该 repo 的 .venv 目录分开记录，不按 ALE-factory 启动目录解析；实验可另行明确 cwd。",
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际查询到的版本；未查询或无法取得时 null。",
+          "title": "Version"
+        },
+        "evidence": {
+          "description": "已取得的入口证据；不要求为补证据重复检查环境。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "argv_prefix",
+        "working_directory",
+        "version",
+        "evidence"
+      ],
+      "title": "EnvRuntimeEntrypoint",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "properties": {
+        "evidence_id": {
+          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "证据内容及它支持的具体判断",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "basis": {
+          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "enum": [
+            "observed",
+            "declared",
+            "inferred"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "title": "Source Version"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "location",
+        "summary",
+        "basis"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "GitCommitRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "before_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
+        },
+        "operation": {
+          "const": "commit",
+          "title": "Operation",
+          "type": "string"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "本地 commit 的说明；null 时由 stage 生成。",
+          "title": "Message"
+        }
+      },
+      "required": [
+        "before_state_ref",
+        "operation"
+      ],
+      "title": "GitCommitRequest",
+      "type": "object"
+    },
+    "GitMergeRequest": {
+      "additionalProperties": false,
+      "description": "Merge historical sources into the selected repo's execution-time HEAD.\n\nStage first checkpoints the ended attempt automatically. If earlier requests\nmove HEAD, their actual result is the target of this merge. The agent does\nnot supply a current-state reference or request another commit for merging.",
+      "properties": {
+        "operation": {
+          "const": "merge",
+          "title": "Operation",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "执行 merge 的 repo；目标固定为该请求执行时的当前 HEAD。stage 已自动保存 attempt checkpoint；若前序请求改变 HEAD，则使用前序操作后的 HEAD。agent 不填写当前状态 ref，也不必额外提交 commit request。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "source_state_refs": {
+          "description": "要合入当前 HEAD 的一个或多个已保存历史 Git 身份；只列历史来源，不列尚未生成的本轮终态。不要求最新、相邻、不同 tree 或出现在内联 history 中。",
+          "items": {
+            "$ref": "#/$defs/RepositoryStateRef"
+          },
+          "minItems": 1,
+          "title": "Source State Refs",
+          "type": "array"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "本地 merge commit 的说明；null 时由 stage 生成。",
+          "title": "Message"
+        }
+      },
+      "required": [
+        "operation",
+        "repo_id",
+        "source_state_refs"
+      ],
+      "title": "GitMergeRequest",
+      "type": "object"
+    },
+    "GitOperationFollowup": {
+      "additionalProperties": false,
+      "description": "Worker disposition of a previous request; never rewrites its receipt.",
+      "properties": {
+        "attempt_id": {
+          "description": "原 Git request 所属的历史 attempt_id，取自 pending_operations 或 operation_history。",
+          "minLength": 1,
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "request_index": {
+          "description": "原 attempt.git_operation_requests 中从 0 开始的位置。",
+          "minimum": 0,
+          "title": "Request Index",
+          "type": "integer"
+        },
+        "status": {
+          "description": "pending：保留待办并说明下一步；resolved：已按实际证据处理；withdrawn：说明为何撤回原意图。均不改写原 Git 执行状态，不触发自动重试。",
+          "enum": [
+            "pending",
+            "resolved",
+            "withdrawn"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "note": {
+          "description": "具体处理依据或后续动作。重新提交 request 本身不代表旧问题已解决，须等待实际回执再确认。",
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "description": "处理依据的已有非空记录；resolved 至少引用一项实际回执、检查或修复记录。withdrawn/pending 可为空。",
+          "items": {
+            "$ref": "#/$defs/DocumentRef"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attempt_id",
+        "request_index",
+        "status",
+        "note"
+      ],
+      "title": "GitOperationFollowup",
+      "type": "object"
+    },
+    "GitResetRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "before_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "已保存的操作前来源；repo_id 选择要操作的 repo。可引用较早存在且非空的 Git 身份，不要求等于当前 HEAD、最新 checkpoint 或 attempt 输入。实际操作前状态由 stage 另行记录。"
+        },
+        "operation": {
+          "const": "reset",
+          "title": "Operation",
+          "type": "string"
+        },
+        "target_state_ref": {
+          "$ref": "#/$defs/RepositoryStateRef",
+          "description": "请求恢复的已保存 Git 身份；stage 先保存本轮真实终态，再执行 reset。Git 操作不声明恢复未收录文件或整个环境。"
+        }
+      },
+      "required": [
+        "before_state_ref",
+        "operation",
+        "target_state_ref"
+      ],
+      "title": "GitResetRequest",
+      "type": "object"
+    },
+    "MilestoneExecutionResult": {
+      "additionalProperties": false,
+      "description": "一次尝试、一次证据复用或一项明确的未执行记录。\n\n同一 milestone 的重试追加记录。completed 表示本次工作正常结束，\n科学/产物验收另查 evaluation_ids；reused 保留原证据及当前绑定。",
+      "properties": {
+        "execution_id": {
+          "description": "本结果内唯一的记录 ID；未执行记录也有 ID，状态明确标识其性质。",
+          "minLength": 1,
+          "title": "Execution Id",
+          "type": "string"
+        },
+        "milestone_ref": {
+          "$ref": "#/$defs/MilestoneRef"
+        },
+        "attempt_index": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "本次调用内该 milestone 的实际尝试序号；未运行或仅复用时 null。",
+          "title": "Attempt Index"
+        },
+        "execution_status": {
+          "enum": [
+            "completed",
+            "failed",
+            "timed_out",
+            "cancelled",
+            "blocked",
+            "not_run",
+            "reused"
+          ],
+          "title": "Execution Status",
+          "type": "string"
+        },
+        "repository_ids": {
+          "description": "本次执行或计划执行涉及的全部固定 repo_id，支持跨 repo 协作；只涉及共享/外部材料时 []，不隐含全部 repo。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Repository Ids",
+          "type": "array"
+        },
+        "input_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "本次执行开始前整个 workspace 的状态。"
+        },
+        "output_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "本次执行结束后整个 workspace 的状态，保留失败后的实际修改。"
+        },
+        "input_artifact_instance_ids": {
+          "description": "实际消费的 artifact instance_id，不是计划 artifact_id 或当前文件名。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Input Artifact Instance Ids",
+          "type": "array"
+        },
+        "output_artifact_instance_ids": {
+          "description": "本次实际生成或复用交付的 instance_id，失败后的部分材料也可保留。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Output Artifact Instance Ids",
+          "type": "array"
+        },
+        "evaluation_ids": {
+          "description": "相关 CriterionEvaluationResult；包括前置、局部验收及 unknown/失败记录。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evaluation Ids",
+          "type": "array"
+        },
+        "execution_log_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "本次实际操作的固定记录或索引；not_run/blocked 不伪造日志。"
+        },
+        "reused_from": {
+          "description": "reused 时的原记录及证据绑定，例如前轮执行或 EnvBuildResult 的检查；其他情况通常为 []。",
+          "items": {
+            "$ref": "#/$defs/ReproductionRecordRef"
+          },
+          "title": "Reused From",
+          "type": "array"
+        },
+        "summary": {
+          "description": "完成的实际工作、失败/未执行原因或复用适用性。",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "execution_id",
+        "milestone_ref",
+        "attempt_index",
+        "execution_status",
+        "repository_ids",
+        "input_state_ref",
+        "output_state_ref",
+        "input_artifact_instance_ids",
+        "output_artifact_instance_ids",
+        "evaluation_ids",
+        "execution_log_ref",
+        "reused_from",
+        "summary"
+      ],
+      "title": "MilestoneExecutionResult",
+      "type": "object"
+    },
+    "MilestoneRef": {
+      "additionalProperties": false,
+      "description": "当前计划内的里程碑引用；与 SourceMilestoneRef 的命名空间分开。",
+      "properties": {
+        "sequence_id": {
+          "description": "当前最终 plan.sequences 中的 sequence_id。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "milestone_id": {
+          "description": "在指定最终 sequence 的 milestones 中解析的 milestone_id。",
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "milestone_id"
+      ],
+      "title": "MilestoneRef",
+      "type": "object"
+    },
+    "ObservedOutcome": {
+      "additionalProperties": false,
+      "description": "实际观察；复杂数值、数组、多次运行及资源记录存入固定文件。",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "scalar_value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际标量值；非标量为 null。NaN/Infinity 可原样记为字符串并保留原始记录，不替换成零。",
+          "title": "Scalar Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际观察量的单位；null 表示未声明，不能自动当作无量纲。",
+          "title": "Unit"
+        },
+        "data_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "原始测量/结构化观测记录；没有单独文件时 null。重复结果不能只保留最有利一次。"
+        }
+      },
+      "required": [
+        "description",
+        "scalar_value",
+        "unit",
+        "data_ref"
+      ],
+      "title": "ObservedOutcome",
+      "type": "object"
+    },
+    "RepositoryExecutionState": {
+      "additionalProperties": false,
+      "description": "One repo's before/after observations, selected from whole workspace states.\n\nEach selector refers to an existing nonempty saved state for this repo in\nthe bound workspace. It may retain an earlier checkpoint independently of\nthe enclosing input/output checkpoint. A new whole-workspace observation\ndoes not require a new repo selector or different Git contents.",
+      "properties": {
+        "repository": {
+          "$ref": "#/$defs/EnvRepositoryRef",
+          "description": "引用登记 repo：repo_id 须存在且非空；不逐字比较复制的来源、路径、paper_ids 等元数据。真实执行路径和读写权限由 stage 的登记目录决定。"
+        },
+        "input_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RepositoryStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "repo 输入状态引用；目标记录须存在且非空，可独立于根级 input_state_ref 和该 repo 的 resume.state_ref 选择已有前序 checkpoint。多个准备来源由对应 resume.source_state_refs 记录。"
+        },
+        "output_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RepositoryStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "repo 输出状态引用；目标记录须存在且非空，可沿用已有 checkpoint，不要求与根级 output_state_ref 相同。"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "$ref": "#/$defs/BuiltEnvironment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "环境历史来源；可直接用 DocumentRef 引用已保存文档，也兼容 BuiltEnvironment 的 manifest_ref。引用只须存在且非空，不要求等于当前 checkpoint、resume 或 env build 的清单，不据此检查当前环境路径、归属或可执行性。首次 attempt 可为 null；首次直接文档引用仅允许 env_build/env_inspection 结果（单 repo 或 workflow），存在且非空即可，不引用上游 context 或 workspace 初始状态。后续已上报 repo 须提供非空历史引用，可引用前面 attempt 的记录。",
+          "title": "Environment"
+        },
+        "capture_gaps": {
+          "description": "该 repo 未准备或未取得状态/环境的实际缺口，不借用其他 repo 的成功。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Capture Gaps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "repository",
+        "input_state_ref",
+        "output_state_ref",
+        "environment",
+        "capture_gaps"
+      ],
+      "title": "RepositoryExecutionState",
+      "type": "object"
+    },
+    "RepositoryStateRef": {
+      "additionalProperties": false,
+      "description": "一个整体状态中的 repo 条目，不创建独立 repo workspace。\n\nvalidator 按 (workspace_state_ref, repo_id) 定位 manifest.repositories\n中唯一条目，并核对该状态对应 WorkspaceRef 的固定 repo 登记。\n同一整体状态下各 repo 通过 repo_id 区分；引用存在不代表材料完整。",
+      "properties": {
+        "workspace_state_ref": {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        "repo_id": {
+          "description": "所引用整体状态中实际登记的 repo_id。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_state_ref",
+        "repo_id"
+      ],
+      "title": "RepositoryStateRef",
+      "type": "object"
+    },
+    "ReproductionArtifact": {
+      "additionalProperties": false,
+      "description": "一个可读取的产物；业务校验只要求 content_ref 存在且非空。\n\n工作区文件可随 repo 修改。stage 在本轮结束后保存独立副本并替换\n汇总结果的 content_ref；hash 记录副本内容，不约束后续工作区版本。\nID、来源与状态都是说明信息，产物存在不表示科学结果通过验收。",
+      "properties": {
+        "instance_id": {
+          "description": "产物标签；可沿用历史标签，不要求与计划或其他轮次的身份绑定。",
+          "minLength": 1,
+          "title": "Instance Id",
+          "type": "string"
+        },
+        "artifact_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "可选计划标签；不要求属于 context.artifacts。",
+          "title": "Artifact Id"
+        },
+        "content_kind": {
+          "enum": [
+            "file",
+            "manifest"
+          ],
+          "title": "Content Kind",
+          "type": "string"
+        },
+        "content_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "可读取的文件或 manifest 引用；只检查存在且非空。工作区路径可变化，stage 保存本轮副本并记录其实际 hash。"
+        },
+        "repository_ids": {
+          "description": "可选来源说明，不参与 repo 归属、集合或产物可用性校验。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Repository Ids",
+          "type": "array"
+        },
+        "captured_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "可选采集时状态说明；不要求匹配当前 repo/workspace 状态。"
+        },
+        "source_record_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReproductionRecordRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "可选来源说明；不作为保存、复用或展示产物的前提。"
+        },
+        "description": {
+          "description": "材料内容、用途及已知问题；不影响引用的存在性校验。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instance_id",
+        "artifact_id",
+        "content_kind",
+        "content_ref",
+        "repository_ids",
+        "captured_state_ref",
+        "source_record_ref",
+        "description"
+      ],
+      "title": "ReproductionArtifact",
+      "type": "object"
+    },
+    "ReproductionAttemptAssessment": {
+      "additionalProperties": false,
+      "description": "本轮范围进展：open 可继续推进，unknown 表示本轮验收未通过。",
+      "properties": {
+        "status": {
+          "description": "pass 有充分通过证据；open 工作/检查/证据待补；unknown 本轮验收未达到要求，相当于 fail；not_applicable 须符合固定输入规则。",
+          "enum": [
+            "pass",
+            "open",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "scope": {
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "reason": {
+          "description": "本轮实际完成情况、差异和依据；unknown 不能掩盖已观察到的具体不一致。",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "description": "stage 若继续下一轮，需要处理的工作和核验；这不是启动下一轮的指令。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "scope",
+        "reason",
+        "evidence",
+        "pending_checks"
+      ],
+      "title": "ReproductionAttemptAssessment",
+      "type": "object"
+    },
+    "ReproductionAttemptIssue": {
+      "additionalProperties": false,
+      "description": "本轮实际问题与修复情况；未闭合事项留给 stage 判断是否继续。",
+      "properties": {
+        "issue_id": {
+          "minLength": 1,
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "sources": {
+          "description": "原 context/前轮/本轮诊断的固定来源；本轮新发现且无先前记录时 []。",
+          "items": {
+            "$ref": "#/$defs/ReproductionRecordRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "status": {
+          "description": "open 待处理/补证据；unknown 本轮修复或核验未满足关闭要求；resolved 已有关闭证据；out_of_scope 须有固定范围依据。",
+          "enum": [
+            "open",
+            "unknown",
+            "resolved",
+            "out_of_scope"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "evaluation_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evaluation Ids",
+          "type": "array"
+        },
+        "disposition": {
+          "description": "本轮实际处置与结果，不把下一步建议写成已完成。",
+          "minLength": 1,
+          "title": "Disposition",
+          "type": "string"
+        },
+        "next_action": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "若继续本 stage，建议的下一步工作；resolved/out_of_scope 通常为 null，不指定下游 stage。",
+          "title": "Next Action"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "issue_id",
+        "sources",
+        "status",
+        "description",
+        "evaluation_ids",
+        "disposition",
+        "next_action",
+        "evidence"
+      ],
+      "title": "ReproductionAttemptIssue",
+      "type": "object"
+    },
+    "ReproductionChange": {
+      "additionalProperties": false,
+      "description": "本轮真实实施的修复或配置/规格调整；完整差异可回查。",
+      "properties": {
+        "change_id": {
+          "minLength": 1,
+          "title": "Change Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "implementation",
+            "configuration",
+            "dependency",
+            "protocol",
+            "acceptance_specification",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "execution_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实施变更的本结果执行记录；调用级准备/评估调整可为 null，并由根级日志定位。",
+          "title": "Execution Id"
+        },
+        "workspace_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "本变更所属的共用 workflow workspace；纯外部调整为 null，不再用 workspace_id 区分 repo。",
+          "title": "Workspace Id"
+        },
+        "repo_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "变更所属的固定 repo_id；workspace 共享材料或纯外部调整显式 null。跨 repo 修改分别记录，不靠路径猜身份。",
+          "title": "Repo Id"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "affected_paths": {
+          "description": "整个 workspace 根下的相对路径，如 repos/repo_a/train.py；须属于 repo_id 的登记目录或明确的共享目录，外部调整可为 [] 并说明。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Affected Paths",
+          "type": "array"
+        },
+        "patch_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际差异或调整清单；无单独 patch 时 null，实际文件版本仍须保存。"
+        },
+        "method_impact": {
+          "enum": [
+            "none_identified",
+            "possible",
+            "confirmed",
+            "unknown"
+          ],
+          "title": "Method Impact",
+          "type": "string"
+        },
+        "impact_reason": {
+          "description": "对方法、参数、验收和既有检查适用性的影响；none_identified 不构成等价性证明。",
+          "minLength": 1,
+          "title": "Impact Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "change_id",
+        "kind",
+        "execution_id",
+        "workspace_id",
+        "repo_id",
+        "description",
+        "affected_paths",
+        "patch_ref",
+        "method_impact",
+        "impact_reason",
+        "evidence"
+      ],
+      "title": "ReproductionChange",
+      "type": "object"
+    },
+    "ReproductionCheckerResult": {
+      "additionalProperties": false,
+      "description": "实际保存的检查程序及其自检记录，供后续 verifier 工作复用。",
+      "properties": {
+        "checker_artifact_instance_id": {
+          "description": "本结果 artifacts 中 checker 程序/目录 manifest 的 instance_id。",
+          "minLength": 1,
+          "title": "Checker Artifact Instance Id",
+          "type": "string"
+        },
+        "sequence_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sequence Ids",
+          "type": "array"
+        },
+        "criterion_ids": {
+          "description": "计划支持的判据 ID，可引用 context 或本结果 evaluation.effective_spec_ref 保存的新／修订定义；声明支持不代表已证明覆盖全部错误。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Criterion Ids",
+          "type": "array"
+        },
+        "checks": {
+          "description": "已经做或明确尚未做的检查；[] 表示未记录自检，不阻止保留参考复现材料。",
+          "items": {
+            "$ref": "#/$defs/CheckerProbeResult"
+          },
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "checker_artifact_instance_id",
+        "sequence_ids",
+        "criterion_ids",
+        "checks"
+      ],
+      "title": "ReproductionCheckerResult",
+      "type": "object"
+    },
+    "ReproductionRecordRef": {
+      "additionalProperties": false,
+      "description": "定位一份固定文档中的具体记录，可用于复用和问题来源绑定。",
+      "properties": {
+        "document_ref": {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        "pointer": {
+          "description": "相对于该文档根的 JSON Pointer；空字符串表示完整文档，不是自由文本定位说明。",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_ref",
+        "pointer"
+      ],
+      "title": "ReproductionRecordRef",
+      "type": "object"
+    },
+    "SequenceAttemptResult": {
+      "additionalProperties": false,
+      "description": "一条原序列的进展，可汇总本轮与已引用的历史记录。",
+      "properties": {
+        "sequence_id": {
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "selected_execution_ids": {
+          "description": "本轮逐 milestone 采用的记录，包含明确未执行项；不能任意拼接不相容状态。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Selected Execution Ids",
+          "type": "array"
+        },
+        "reference_artifact_instance_ids": {
+          "description": "本轮 artifacts 中选用的参考版本；是否通过另由 reproduction 判断。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Reference Artifact Instance Ids",
+          "type": "array"
+        },
+        "reference_criteria_refs": {
+          "description": "本条结论实际采用的判据 ID；可重排、增删或替代，不要求等于初始输入或历史集合。引用 context 定义或本结果 evaluation.effective_spec_ref 保存的判据；空集不能支持 pass。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Reference Criteria Refs",
+          "type": "array"
+        },
+        "evaluation_ids": {
+          "description": "本轮结论选用的评估版本，须匹配所用材料、环境与规格。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Evaluation Ids",
+          "type": "array"
+        },
+        "reproduction": {
+          "$ref": "#/$defs/ReproductionAttemptAssessment"
+        },
+        "completion": {
+          "$ref": "#/$defs/ReproductionAttemptAssessment",
+          "description": "原整条 sequence 的完成进展，不因指定参考范围通过而自动通过。"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "selected_execution_ids",
+        "reference_artifact_instance_ids",
+        "reference_criteria_refs",
+        "evaluation_ids",
+        "reproduction",
+        "completion"
+      ],
+      "title": "SequenceAttemptResult",
+      "type": "object"
+    },
+    "WorkflowRef": {
+      "additionalProperties": false,
+      "description": "固定 workflow 定义及论文范围；局部 ID 在 definition_ref 内解析。",
+      "properties": {
+        "workflow_id": {
+          "description": "固定定义中的 workflow ID；不能凭不同报告中同名 workflow_1 合并工作区。",
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "definition_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "包含该 workflow 定义及完整论文范围的固定输入/报告/清单及实际哈希；不指向运行中改写的结果。"
+        },
+        "paper_ids": {
+          "description": "该 workflow 的全部论文 ID，在 definition_ref 命名空间内唯一；支持多篇，[] 表示未绑定论文。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "definition_ref",
+        "paper_ids"
+      ],
+      "title": "WorkflowRef",
+      "type": "object"
+    },
+    "WorkspaceRef": {
+      "additionalProperties": false,
+      "description": "一个 workflow 执行实例的共享根及完整 repo 目录。\n\n跨轮保持 workspace_id；一个 workspace 只能绑定一个固定 workflow。\n内部各 repo 共享此身份，各自使用登记路径、Git 和 .venv。不能因某个\nrepo clone 失败删除其固定目录条目，准备结果另行保留缺口。\nparent_state_ref 只记录创建时实际使用的整体父状态，不改成上轮状态。",
+      "properties": {
+        "workspace_id": {
+          "description": "runtime 分配的 workflow workspace 稳定 ID；跨轮不变，独立派生副本使用新 ID。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "workspace_ref": {
+          "description": "共享根目录绝对路径或可解析引用，如 workspaces/<workspace_id>；不是其中任一 repo 目录。",
+          "minLength": 1,
+          "title": "Workspace Ref",
+          "type": "string"
+        },
+        "workflow": {
+          "$ref": "#/$defs/WorkflowRef",
+          "description": "此 workspace 唯一所属的固定 workflow 及论文范围。"
+        },
+        "repositories": {
+          "description": "workflow 必需的完整 repo 目录，repo_id 唯一；各自路径独立但全部位于同一 workspace 根。",
+          "items": {
+            "$ref": "#/$defs/WorkspaceRepositoryRef"
+          },
+          "minItems": 1,
+          "title": "Repositories",
+          "type": "array"
+        },
+        "parent_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "创建时实际采用的整体父状态；直接从各 repo 源码快照创建时显式 null，null 不表示血缘未知；派生关系逐 repo 核验，不自指或成环。"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "workspace_ref",
+        "workflow",
+        "repositories",
+        "parent_state_ref"
+      ],
+      "title": "WorkspaceRef",
+      "type": "object"
+    },
+    "WorkspaceRepositoryRef": {
+      "additionalProperties": false,
+      "description": "workspace 内一个 repo 的固定身份、来源和计划位置。\n\nrepo_id 在所属 workflow/workspace 内唯一；repo_path 相对于 workspace\n根，规范布局为 repos/<repo_id>，其 venv 为 <repo_path>/.venv。\n条目可以在 clone 前冻结，不证明目录或环境已准备完成。每个 repo/版本\n在固定目录中登记一次，可被多篇论文、多条 sequence 共同使用。",
+      "properties": {
+        "source_id": {
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "commit_sha": {
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "snapshot_ref": {
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
+          "minLength": 1,
+          "title": "Snapshot Ref",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "commit_sha",
+        "snapshot_ref",
+        "repo_id",
+        "repo_path",
+        "paper_ids"
+      ],
+      "title": "WorkspaceRepositoryRef",
+      "type": "object"
+    },
+    "WorkspaceStateRef": {
+      "additionalProperties": false,
+      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
+      "properties": {
+        "workspace_id": {
+          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "state_id": {
+          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
+          "minLength": 1,
+          "title": "State Id",
+          "type": "string"
+        },
+        "manifest_ref": {
+          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "state_id",
+        "manifest_ref",
+        "manifest_sha256"
+      ],
+      "title": "WorkspaceStateRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "一次 agent 调用的中间结果，不是 stage 最终交付。\n\ninput_id 绑定本轮请求，stage_input_id 绑定整个 stage 的固定输入。\n每轮新建本对象；同一轮 milestone 重试通过 milestone_executions\n追加记录。超时/异常仍尽量保存实际产物、状态及可解析的部分结果。",
+  "properties": {
+    "schema_version": {
+      "const": "0.3",
+      "default": "0.3",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stage_input_id": {
+      "minLength": 1,
+      "title": "Stage Input Id",
+      "type": "string"
+    },
+    "reproduction_id": {
+      "description": "整个 stage 调用的稳定 ID，所有 attempt 与最终结果共同沿用。",
+      "minLength": 1,
+      "title": "Reproduction Id",
+      "type": "string"
+    },
+    "input_id": {
+      "description": "产生本 attempt 的固定 agent 请求 ID；不是 stage_input_id。",
+      "minLength": 1,
+      "title": "Input Id",
+      "type": "string"
+    },
+    "attempt_id": {
+      "description": "stage 为本轮分配的唯一 ID；独立于 milestone execution_id。",
+      "minLength": 1,
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "attempt_index": {
+      "description": "stage 内从 1 起的实际启动轮次；异常轮次也计数。",
+      "minimum": 1,
+      "title": "Attempt Index",
+      "type": "integer"
+    },
+    "context_ref": {
+      "$ref": "#/$defs/DocumentRef"
+    },
+    "env_build_ref": {
+      "$ref": "#/$defs/DocumentRef",
+      "description": "stage 初始环境结果；本轮当前环境由实际状态提供。"
+    },
+    "workspace": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkspaceRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "本 workflow 唯一共用的工作区；未创建时 null，已知准备缺口如实记录。"
+    },
+    "input_state_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "本轮采用的已保存输入 checkpoint；目标须存在且非空，可引用较早历史，不要求等于 resume.state_ref。多个准备来源由 resume.source_state_refs 及逐 repo source_state_refs 记录；各 repo 输入引用可独立选择。"
+    },
+    "output_state_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "本轮结束时整个 workspace 的实际状态，包含全部 repo 和共享材料；未取得时 null。"
+    },
+    "repository_states": {
+      "description": "已上报的逐 repo 状态与环境；可为固定目录的子集或空列表，repo_id 唯一。未上报不代表删除、环境缺失或状态改变；已上报行的实际缺口保留 null 与 capture_gaps。",
+      "items": {
+        "$ref": "#/$defs/RepositoryExecutionState"
+      },
+      "title": "Repository States",
+      "type": "array"
+    },
+    "execution_status": {
+      "description": "本轮调用的实际结束方式，与各范围的验收状态分开。",
+      "enum": [
+        "completed",
+        "failed",
+        "timed_out",
+        "cancelled",
+        "blocked"
+      ],
+      "title": "Execution Status",
+      "type": "string"
+    },
+    "stop_reason": {
+      "minLength": 1,
+      "title": "Stop Reason",
+      "type": "string"
+    },
+    "execution_log_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "实际执行日志引用；提供时目标须存在且非空，不将声明的 SHA 与日志字节比较。日志可记录失败或未完成，不因可读就表示实验通过。"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/ReproductionArtifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "milestone_executions": {
+      "items": {
+        "$ref": "#/$defs/MilestoneExecutionResult"
+      },
+      "title": "Milestone Executions",
+      "type": "array"
+    },
+    "criterion_evaluations": {
+      "items": {
+        "$ref": "#/$defs/CriterionEvaluationResult"
+      },
+      "title": "Criterion Evaluations",
+      "type": "array"
+    },
+    "sequences": {
+      "description": "实际报告的序列进展，可为部分结果或包含已引用的历史摘要；不要求与本轮选择集合相等。",
+      "items": {
+        "$ref": "#/$defs/SequenceAttemptResult"
+      },
+      "title": "Sequences",
+      "type": "array"
+    },
+    "checkers": {
+      "items": {
+        "$ref": "#/$defs/ReproductionCheckerResult"
+      },
+      "title": "Checkers",
+      "type": "array"
+    },
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/ReproductionChange"
+      },
+      "title": "Changes",
+      "type": "array"
+    },
+    "git_operation_requests": {
+      "description": "交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/GitCommitRequest"
+          },
+          {
+            "$ref": "#/$defs/GitResetRequest"
+          },
+          {
+            "$ref": "#/$defs/GitMergeRequest"
+          }
+        ]
+      },
+      "title": "Git Operation Requests",
+      "type": "array"
+    },
+    "git_operation_followups": {
+      "description": "对历史 Git request 的处理反馈；按原 attempt_id/request_index 定位。遗漏或 [] 不关闭旧待办；已解决/撤回后才压缩，原失败/未执行回执保持不变。只在本轮结果被 stage 接受且调用 completed 时采用。",
+      "items": {
+        "$ref": "#/$defs/GitOperationFollowup"
+      },
+      "title": "Git Operation Followups",
+      "type": "array"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/ReproductionAttemptIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "plan_progress": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReproductionAttemptAssessment"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "若本轮评估原完整计划，遵守原 all/any 条件；未评估时 null。"
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "stage_input_id",
+    "reproduction_id",
+    "input_id",
+    "attempt_id",
+    "attempt_index",
+    "context_ref",
+    "env_build_ref",
+    "workspace",
+    "input_state_ref",
+    "output_state_ref",
+    "repository_states",
+    "execution_status",
+    "stop_reason",
+    "execution_log_ref",
+    "artifacts",
+    "milestone_executions",
+    "criterion_evaluations",
+    "sequences",
+    "checkers",
+    "changes",
+    "issues",
+    "plan_progress",
+    "summary"
+  ],
+  "title": "BaselineReproductionAttemptResult",
+  "type": "object"
+}

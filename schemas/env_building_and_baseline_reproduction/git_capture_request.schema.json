@@ -1,0 +1,87 @@
+{
+  "$defs": {
+    "WorkspaceStateRef": {
+      "additionalProperties": false,
+      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
+      "properties": {
+        "workspace_id": {
+          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "state_id": {
+          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
+          "minLength": 1,
+          "title": "State Id",
+          "type": "string"
+        },
+        "manifest_ref": {
+          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "state_id",
+        "manifest_ref",
+        "manifest_sha256"
+      ],
+      "title": "WorkspaceStateRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "capture_id": {
+      "description": "Stage 分配的本次采集标识。",
+      "minLength": 1,
+      "title": "Capture Id",
+      "type": "string"
+    },
+    "phase": {
+      "description": "本次采集边界：worker 结束、Git requests 执行后、环境构建结束或续接已有 run。",
+      "enum": [
+        "attempt_end",
+        "post_operations",
+        "environment_build",
+        "resume"
+      ],
+      "title": "Phase",
+      "type": "string"
+    },
+    "workspace_id": {
+      "description": "实际采集所属的 workflow workspace。",
+      "minLength": 1,
+      "title": "Workspace Id",
+      "type": "string"
+    },
+    "input_state_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "已有的输入状态引用；缺失时 null，不要求等于最新 checkpoint。"
+    }
+  },
+  "required": [
+    "capture_id",
+    "phase",
+    "workspace_id"
+  ],
+  "title": "GitCaptureRequest",
+  "type": "object"
+}

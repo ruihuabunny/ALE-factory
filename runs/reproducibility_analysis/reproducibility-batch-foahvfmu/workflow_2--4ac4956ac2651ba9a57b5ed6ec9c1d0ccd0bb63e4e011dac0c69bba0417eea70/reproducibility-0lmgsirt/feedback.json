@@ -1,0 +1,476 @@
+[
+  {
+    "blocks_planning": false,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": false,
+        "reason": "上游 license gate 的 review 和外部依赖适用义务不由单序列候选决定。",
+        "related_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_license"
+        ],
+        "required_action": "归并时保留原 review；交由 license_gate 核对实际依赖身份、用途、修改者资格及再分发材料，并在最终准入前取得正式结论。",
+        "source_object_refs": [
+          {
+            "object_id": "seq_1",
+            "object_kind": "sequence",
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0"
+          }
+        ],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/0",
+      "request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001",
+      "resolution": "The exact followup is accounted for by a checked issue disposition.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003"
+    },
+    "feedback_id": "feedback-0001",
+    "message": "归并时保留原 review；交由 license_gate 核对实际依赖身份、用途、修改者资格及再分发材料，并在最终准入前取得正式结论。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "followup": {
+        "affected_object_refs": [
+          {
+            "object_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:s_case",
+            "object_kind": "sequence",
+            "sequence_id": null
+          }
+        ],
+        "blocks_integration": false,
+        "reason": "组件级缺项原因、论文—代码覆盖记录和全局 0 viable sequences 决定需要完整报告范围的复核。",
+        "related_issue_refs": [
+          "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001:new:i_alignment"
+        ],
+        "required_action": "核对原 decision reasons 与组件检查的映射；在执行证据取得后重新评估可行候选计数、整体目标覆盖和序列组关系，保留原始 review 及其来源。",
+        "source_object_refs": [
+          {
+            "object_id": "seq_1",
+            "object_kind": "sequence",
+            "report_id": "triage-dc1b1786eba142fcb8c5fa7b72a168f3",
+            "result_pointer": "/suitability_analysis/task_construction/sequential_milestone_candidates/0"
+          }
+        ],
+        "target_scope": "workflow"
+      },
+      "pointer": "/followups/1",
+      "request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001",
+      "resolution": "The exact followup is accounted for by a checked issue disposition.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003"
+    },
+    "feedback_id": "feedback-0002",
+    "message": "核对原 decision reasons 与组件检查的映射；在执行证据取得后重新评估可行候选计数、整体目标覆盖和序列组关系，保留原始 review 及其来源。",
+    "resolved": true,
+    "source": "followup"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "candidate_absorption",
+      "path": "selected_results",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0003",
+    "message": "selected_results: Selected result 'plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001' was changed/dropped. Replan it explicitly before marking it absorbed.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "followup_disposition",
+      "path": "selected_results",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0004",
+    "message": "selected_results: Selected followup needs exact preservation at workflow scope or a supported issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/decision_reasons/0",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0005",
+    "message": "/decision_reasons/0: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/decision_reasons/1",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0006",
+    "message": "/decision_reasons/1: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/deferred_checks/0",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0007",
+    "message": "/deferred_checks/0: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/deferred_checks/1",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0008",
+    "message": "/deferred_checks/1: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/deferred_checks/2",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0009",
+    "message": "/deferred_checks/2: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/coverage",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0010",
+    "message": "/quality_analyses/0/analysis/coverage: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/evaluations/0/design_rigor",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0011",
+    "message": "/quality_analyses/0/analysis/evaluations/0/design_rigor: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/evaluations/0/evaluation_method/1/specification_check",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0012",
+    "message": "/quality_analyses/0/analysis/evaluations/0/evaluation_method/1/specification_check: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/experiment_evaluation_alignments/0/assessment",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0013",
+    "message": "/quality_analyses/0/analysis/experiment_evaluation_alignments/0/assessment: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/experiments/0/experiment_method/2/specification_check",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0014",
+    "message": "/quality_analyses/0/analysis/experiments/0/experiment_method/2/specification_check: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/experiments/0/method_rigor",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0015",
+    "message": "/quality_analyses/0/analysis/experiments/0/method_rigor: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/experiments/0/paper_method_vs_implementation",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0016",
+    "message": "/quality_analyses/0/analysis/experiments/0/paper_method_vs_implementation: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/paper_code_alignment/checks/8/assessment",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0017",
+    "message": "/quality_analyses/0/analysis/paper_code_alignment/checks/8/assessment: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/quality_analyses/0/analysis/source_reliability/source_traceability/paper_repo_alignment",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0018",
+    "message": "/quality_analyses/0/analysis/source_reliability/source_traceability/paper_repo_alignment: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/sequence_decisions/0/decision_reasons/0",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0019",
+    "message": "/sequence_decisions/0/decision_reasons/0: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/sequence_decisions/0/decision_reasons/1",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0020",
+    "message": "/sequence_decisions/0/decision_reasons/1: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/sequence_decisions/0/decision_reasons/2",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0021",
+    "message": "/sequence_decisions/0/decision_reasons/2: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/sequence_decisions/0/decision_reasons/3",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0022",
+    "message": "/sequence_decisions/0/decision_reasons/3: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/sequence_decisions/0/decision_reasons/4",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0023",
+    "message": "/sequence_decisions/0/decision_reasons/4: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/suitability_analysis/execution/runtime_accessibility",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0024",
+    "message": "/suitability_analysis/execution/runtime_accessibility: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/substantive_work_potential",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0025",
+    "message": "/suitability_analysis/task_construction/sequential_milestone_candidates/0/substantive_work_potential: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/suitability_analysis/task_verification/0/milestones/0/reference_material_sufficiency",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0026",
+    "message": "/suitability_analysis/task_verification/0/milestones/0/reference_material_sufficiency: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  },
+  {
+    "blocks_planning": false,
+    "details": {
+      "code": "source_issue_coverage",
+      "path": "/suitability_analysis/task_verification/0/milestones/1/reference_material_sufficiency",
+      "resolution": "This module rechecked the full current plan; the prior diagnostic no longer applies.",
+      "resolved_by": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0003",
+      "scope": "analysis",
+      "validator": "reproducibility-semantics-v1",
+      "worker_request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0002"
+    },
+    "feedback_id": "feedback-0027",
+    "message": "/suitability_analysis/task_verification/0/milestones/1/reference_material_sufficiency: Retained check/reason/deferred obligation has no issue disposition.",
+    "resolved": true,
+    "source": "validation"
+  }
+]

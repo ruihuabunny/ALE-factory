@@ -1,0 +1,52 @@
+# Integration 总入口；从项目根目录运行：
+#   python scripts/manual_checks/manual_check_first_five_stages.py --check-only
+#   python scripts/manual_checks/manual_check_first_five_stages.py
+# 显式选另一份总配置：--config configs/configs.yaml
+# 所有相对路径均相对于 ALE-factory 开发仓库根目录，与启动目录无关。
+schema_version: "0.1"
+
+# 各阶段的 policy、model、effort、timeout 等继续在对应 YAML 中维护。
+# 后续阶段在这里追加入口，并在对应 integration runner 中接入执行/交接。
+# first_five runner 仅执行下面五个阶段；配置新增条目不会自动执行新阶段。
+stages:
+  repo_discovery:
+    config: configs/repo_discovery.yaml
+  license_gate:
+    config: configs/license_gate.yaml
+  quality_suitability_triage:
+    config: configs/quality_suitability_triage.yaml
+  reproducibility_analysis:
+    config: configs/reproducibility_analysis.yaml
+  env_building_and_baseline_reproduction:
+    config: configs/baseline_reproduction.yaml
+
+# 显式 CLI > 本节 > 各阶段 YAML / batch 默认值。
+# 输出路径及上游输入由 integration runner 接管；不用手抄前一阶段的路径。
+manual_check:
+  output_root: runs/integration
+  max_candidates: 2          # null = 使用 repo_discovery YAML 的顶层 max_candidates
+  max_job_workers: 2         # Stage 2--5 workflow 并发；null = 各阶段默认值
+  max_codex_processes: 2     # 每个 stage batch 的共享进程额度；null = 各阶段默认值
+
+  # Stage 5：每个 workflow 一个 workspace，每个 repo 独立 .venv。
+  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  fork_organization: null    # null = 当前 GitHub 身份；token 从环境/gh 读取
+  # 本配置明确采用单来源 repo 联调，仅适用于不依赖额外独立 repo 的 workflow。
+  # 多 repo 时设 false，并将 baseline_bindings 设为完整目录/序列绑定文件路径。
+  source_repo_only: true
+  baseline_bindings: null
+
+# 默认从 discovery 开始。复用前三阶段只需设置 first_three_check。
+# 单独指定后续 batch 时，必须同时绑定相应的前序产物；不会扫描 runs 猜测。
+# --no-reuse 忽略本节；此时仍可通过 CLI 显式指定要复用的产物。
+reuse:
+  first_three_check: null
+  discovery_run: null
+  license_batch: null
+  triage_batch: null
+  analysis_batch: null
+
+# Stage 2 的旧 runtime.discovery_run、Stage 3 的旧 runtime.license_batch 和
+# Stage 4 的独立 inputs 不用于此链路；输入始终来自本次或明确复用的上游。
+# 实验资源预算仍由各 stage 的 budget_profile/budget_path 引用，Stage 5 继承
+# Stage 4 已固定的预算；manual_check 中的并发和 agent 时限不替换科学约束。

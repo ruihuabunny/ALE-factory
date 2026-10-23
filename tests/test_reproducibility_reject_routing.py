@@ -5,6 +5,7 @@ Partial outputs deliberately retain unknown coverage, not execution success.
 Run: python -m unittest discover -s tests -p 'test_reproducibility_reject_routing.py' -v
 """
 
+from typing import Any
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -76,8 +77,8 @@ class RejectedReportPlanningTests(unittest.TestCase):
             allowed_actions=("plan_sequence", "repair_sequence", "repair_milestone", "finalize", "stop"),
             remaining_calls=4, remaining_rounds=3, remaining_seconds=60,
             sequence_bindings={"current-seq": ()})
-        self.runtime = dict(workspace=self.root, run_dir=self.root / "logs", timeout_s=1)
-        self.coverage = dict(status="unknown", scope="Synthetic planning scope",
+        self.runtime: dict[str, Any] = dict(workspace=self.root, run_dir=self.root / "logs", timeout_s=1)
+        self.coverage: dict[str, Any] = dict(status="unknown", scope="Synthetic planning scope",
             reason="Acceptance evidence is still missing", pending_checks=["Obtain acceptance evidence"])
 
     def decision(self, action="repair_sequence", **updates):
@@ -107,11 +108,11 @@ class RejectedReportPlanningTests(unittest.TestCase):
                 "targets", "protocols", "artifacts", "oracles", "acceptance_criteria", "issue_resolutions")},
             change_proposals=[], followups=[], coverage=self.coverage, summary="Partial repair planning")
         if level == "sequence":
-            return SequencePlanningResult(**common, source_sequence_refs=[self.source_ref],
-                base_sequence_ids=[], sequences=[], retired_base_sequence_ids=[])
-        return MilestonePlanningResult(**common, sequence_id="current-seq",
+            return SequencePlanningResult.model_validate(dict(**common, source_sequence_refs=[self.source_ref],
+                base_sequence_ids=[], sequences=[], retired_base_sequence_ids=[]))
+        return MilestonePlanningResult.model_validate(dict(**common, sequence_id="current-seq",
             source_milestone_refs=[self.step_ref], base_milestone_ids=[],
-            milestones=[], retired_base_milestone_ids=[])
+            milestones=[], retired_base_milestone_ids=[]))
 
     def validate_decision(self, decision, **overrides):
         validate_routing_decision(decision, request=overrides.get("request", self.request),
@@ -125,6 +126,23 @@ class RejectedReportPlanningTests(unittest.TestCase):
                 inp = self.inp.model_copy(update={"upstream_triage": ref})
                 context = self.context.model_copy(update={"upstream_triage": ref})
                 validate_materials(context, replace(self.materials, reproducibility_input=inp))
+
+    def test_custom_planning_prompt_keeps_license_policy_and_other_reject(self):
+        prompt_path = self.root / "custom-plan.md"
+        prompt_path.write_text("Use the supplied planning request.", encoding="utf-8")
+        materials = replace(self.materials, source_materials={
+            "license_decision": {"decision": "review", "pending_checks": ["Unverified license scope"]}})
+        before = dict(materials.source_materials)
+        expected = self.decision()
+        with self.runner(expected) as runner:
+            agents.route_reproduction_analysis(self.context, materials=materials,
+                request=self.request, prompt_path=prompt_path, **self.runtime)
+        prompt = runner.call_args.kwargs["prompt"]
+        self.assertIn("license-review-pass-v1", prompt)
+        self.assertIn('"decision": "review"', prompt)
+        self.assertEqual(materials.source_materials, before)
+        self.assertEqual(self.context.upstream_triage.decision, "reject")
+        self.assertEqual(runner.call_args.kwargs["sandbox"], "read-only")
 
     def test_rejected_report_routes_to_both_repair_adapters(self):
         from src.contracts.models.reproducibility_analysis.common import SourceSequenceRef
@@ -140,14 +158,16 @@ class RejectedReportPlanningTests(unittest.TestCase):
                         request=request, **self.runtime)
                 handoff = RoutingHandoff(decision=accepted, request=request)
                 expected = self.local_result(level)
-                common = dict(request_id="worker-1", id_namespace="worker-1", instructions=self.instructions)
+                common: dict[str, Any] = dict(request_id="worker-1", id_namespace="worker-1", instructions=self.instructions)
                 with self.runner(expected):
                     if level == "sequence":
+                        assert isinstance(expected, SequencePlanningResult)
                         worker = SequencePlanningRequest(**common, source_sequence_refs=tuple(expected.source_sequence_refs))
                         result = agents.repair_sequence_reproduction(None, self.context, self.root,
                             self.context.sequences[0], None, materials=self.materials, request=worker,
                             routing=handoff, run_dir=self.root / "logs", timeout_s=1)
                     else:
+                        assert isinstance(expected, MilestonePlanningResult)
                         worker = MilestonePlanningRequest(**common, sequence_id="current-seq",
                             source_milestone_refs=tuple(expected.source_milestone_refs))
                         result = agents.repair_milestone_reproduction(None, self.context, self.root,
@@ -160,11 +180,12 @@ class RejectedReportPlanningTests(unittest.TestCase):
 
     def test_rejected_report_can_finalize_partial_repair_results(self):
         local = self.local_result("sequence")
+        assert isinstance(local, SequencePlanningResult)
         request = replace(self.request, available_results=(local,))
         decision = self.decision("finalize", selected_result_request_ids=[local.request_id])
-        expected = ReproducibilityAnalysis(input_id=self.inp.input_id,
+        expected = ReproducibilityAnalysis.model_validate(dict(input_id=self.inp.input_id,
             plan=dict(plan_id="plan-1", objective="Partial repair plan"),
-            plan_changes=[], coverage=self.coverage, summary="Keep the outstanding evidence gap")
+            plan_changes=[], coverage=self.coverage, summary="Keep the outstanding evidence gap"))
         with self.runner(expected):
             result = agents.finalize_reproduction_plan(self.context, [local], materials=self.materials,
                 plan_id="plan-1", id_namespace="final-1", integration_instructions=self.instructions,

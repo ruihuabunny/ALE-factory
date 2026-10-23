@@ -1,0 +1,1340 @@
+{
+  "$defs": {
+    "BuiltEnvironment": {
+      "additionalProperties": false,
+      "description": "结束状态中实际观察到的环境；对象存在本身不代表已经 ready。\n\nmanifest 保存实际平台、包/工具版本、来源及启动配置，并明确采集范围\n与缺口。完整依赖清单通过文件引用提供，不把所有包逐项复制进结果。\n多个 runtime 可以共同组成当前 repo 的一个实验环境；其他 repo 的\n环境在其自己的 EnvBuildResult 中保存，不能合成一个共享安装环境。\n\n每个 Python repo 的 venv 位于 workspace/<repo_path>/.venv，与 factory 控制环境分离。\nrepo 根的 .gitignore 可排除 /.venv/；不扫描或核验安装体。\n环境 manifest、锁文件、重建脚本和交接摘要保存在非 ignored 路径。",
+      "properties": {
+        "environment_id": {
+          "description": "已有环境记录的标识；不与其他报告副本进行一致性校验。",
+          "minLength": 1,
+          "title": "Environment Id",
+          "type": "string"
+        },
+        "workspace_id": {
+          "description": "所属共享 workflow workspace ID；多个 repo 环境可相同。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "该环境唯一所属的登记 repo_id；不能用 workspace_id 区分 repo。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "environment_ref": {
+          "description": "实际实验环境位置或 runtime 可解析引用；本地相对路径按 workspace 根解析，Python venv 为 <repo_path>/.venv，对应 <workspace_ref>/<repo_path>/.venv；不按 repo 根或 factory cwd 解析，不引用 factory 的控制环境。",
+          "minLength": 1,
+          "title": "Environment Ref",
+          "type": "string"
+        },
+        "managers": {
+          "description": "实际涉及的环境/包管理方式，如 venv、pip、conda、system。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Managers",
+          "type": "array"
+        },
+        "platform": {
+          "description": "实际观察到的操作系统、架构及相关平台条件。",
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "runtimes": {
+          "description": "已定位的运行入口；[] 表示尚未记录，不证明入口可用。",
+          "items": {
+            "$ref": "#/$defs/EnvRuntimeEntrypoint"
+          },
+          "title": "Runtimes",
+          "type": "array"
+        },
+        "manifest_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "已有环境记录的引用，目标存在且非空即可；不重新核验安装体、逐包扫描或比较 SHA。"
+        },
+        "rebuild_recipe_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "整理出的实际构建步骤及所需输入，明确目标 repo/cwd、独立环境创建位置和解释器入口；未保存时 null。不依赖 factory 环境或先前 shell 激活，也不假定 .venv 可跨路径直接搬运；存在该文件不表示已从干净状态重建验证。"
+        }
+      },
+      "required": [
+        "environment_id",
+        "workspace_id",
+        "repo_id",
+        "environment_ref",
+        "managers",
+        "platform",
+        "runtimes",
+        "manifest_ref",
+        "rebuild_recipe_ref"
+      ],
+      "title": "BuiltEnvironment",
+      "type": "object"
+    },
+    "CheckResult": {
+      "additionalProperties": false,
+      "description": "限定范围的检查结果；不直接表示最终准入决定。\n\npass/fail 需要支持证据；unknown 需要明确的待查事项。pass 可以保留\nscope 之外的后续执行检查，pending_checks 非空不自动阻断准入。\nnot_applicable 的适用性理由写入 reason；它是否可接受由 policy 决定。\n本地校验不能证明证据真实或论证成立，也不能代替完整的语义验证。",
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "scope": {
+          "description": "检查命题、对象及实际覆盖范围。",
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "reason": {
+          "description": "结论依据、限制或不适用理由。",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "scope",
+        "reason"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "EnvBuildChange": {
+      "additionalProperties": false,
+      "description": "本次已实施的配方调整或源码/配置修复；不记录尚未执行的建议。\n\n常规安装过程和安装后的包清单分别由执行日志及环境 manifest 记录，\n不要求逐包建立 change。方法影响是待后续核验的判断，不是等价性证明。",
+      "properties": {
+        "change_id": {
+          "description": "本结果 changes 内唯一的改动 ID。",
+          "minLength": 1,
+          "title": "Change Id",
+          "type": "string"
+        },
+        "kind": {
+          "description": "实际修改的类别。",
+          "enum": [
+            "dependency_adjustment",
+            "build_configuration",
+            "compatibility_patch",
+            "method_or_protocol_change",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "description": "改了什么、为什么改以及适用范围。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "affected_paths": {
+          "description": "相对于整个 workspace 根且位于 scope.repo_path 内的受影响路径；本记录仅归属 scope.repo_id，不借单 repo 构建修改其他 repo；外部调整可为 [] 并说明。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Affected Paths",
+          "type": "array"
+        },
+        "patch_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际修改的固定 diff/patch；无 patch 时 null，源码/配置变化仍须在状态材料中可恢复。"
+        },
+        "method_impact": {
+          "description": "对方法/实验协议的影响判断；none_identified 只表示未发现影响，不证明科学结果等价。",
+          "enum": [
+            "none_identified",
+            "possible",
+            "confirmed",
+            "unknown"
+          ],
+          "title": "Method Impact",
+          "type": "string"
+        },
+        "impact_reason": {
+          "description": "影响判断的依据及需要 baseline 再核验的事项。",
+          "minLength": 1,
+          "title": "Impact Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "description": "已取得的修改依据；没有独立记录时可为 []。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "change_id",
+        "kind",
+        "description",
+        "affected_paths",
+        "patch_ref",
+        "method_impact",
+        "impact_reason",
+        "evidence"
+      ],
+      "title": "EnvBuildChange",
+      "type": "object"
+    },
+    "EnvBuildCheck": {
+      "additionalProperties": false,
+      "description": "一次针对明确工作区状态的检查，复用项目 CheckResult。\n\n未执行或证据不足用 result.status=unknown，并在 reason/pending_checks\n说明；结论限定于实际检查命题。required_for_readiness 记录该检查的\n用途，不作为固定覆盖矩阵或输出接收门槛。",
+      "properties": {
+        "check_id": {
+          "description": "本结果 checks 内唯一的检查 ID。",
+          "minLength": 1,
+          "title": "Check Id",
+          "type": "string"
+        },
+        "kind": {
+          "description": "检查的环境能力或行为类别。",
+          "enum": [
+            "runtime",
+            "dependency",
+            "compilation",
+            "data_access",
+            "entrypoint",
+            "smoke_test",
+            "rebuild",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "针对的 scope.sequence_ids 成员；null 表示当前 repo 的公共检查，适用于该 repo 本次全部选中序列，不代表其他 repo 已检查。",
+          "title": "Sequence Id"
+        },
+        "requirement_ids": {
+          "description": "对应固定 inspection 中的 requirement_id；检查整体能力时可为 []。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Requirement Ids",
+          "type": "array"
+        },
+        "required_for_readiness": {
+          "description": "该检查对适用范围的必要性说明；保留实际判断，不触发固定清单覆盖校验。",
+          "title": "Required For Readiness",
+          "type": "boolean"
+        },
+        "checked_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RepositoryStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "已记录的检查状态引用，repo_id 匹配 scope；尚未捕获时 null，检查事实与证据仍保留，不补造 checkpoint。"
+        },
+        "result": {
+          "$ref": "#/$defs/CheckResult",
+          "description": "实际结论、范围、证据及待查事项；日志证据需定位本轮执行。"
+        }
+      },
+      "required": [
+        "check_id",
+        "kind",
+        "sequence_id",
+        "requirement_ids",
+        "required_for_readiness",
+        "checked_state_ref",
+        "result"
+      ],
+      "title": "EnvBuildCheck",
+      "type": "object"
+    },
+    "EnvBuildIssue": {
+      "additionalProperties": false,
+      "description": "检查遗留问题或本次新问题的处置记录，保留未完成状态。\n\ninspection_issue_ids 只须引用已有非空的 inspection 问题；不要求覆盖全部问题。\n未触及事项保留在 inspection_ref 中，不因本列表为空而关闭。",
+      "properties": {
+        "issue_id": {
+          "description": "本结果 issues 内唯一的处置记录 ID。",
+          "minLength": 1,
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "inspection_issue_ids": {
+          "description": "关联的原 EnvInspectionIssue.issue_id；本次新问题为 []。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Inspection Issue Ids",
+          "type": "array"
+        },
+        "status": {
+          "description": "仍未解决、已有关闭证据或交后续处理；deferred 仍未解决。",
+          "enum": [
+            "open",
+            "resolved",
+            "deferred"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "description": {
+          "description": "问题内容、实际影响范围和阻塞情况。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "check_ids": {
+          "description": "关联的本结果检查 ID；无法关联时 [] 并保留其他证据。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Check Ids",
+          "type": "array"
+        },
+        "disposition": {
+          "description": "已实施的处理与关闭依据，或后续需要完成的动作和关闭条件。",
+          "minLength": 1,
+          "title": "Disposition",
+          "type": "string"
+        },
+        "next_stage": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "open/deferred 的后续负责阶段；已有记录按实际用途填写；无后续动作时 null。",
+          "title": "Next Stage"
+        },
+        "evidence": {
+          "description": "已有的处置或诊断证据；不因缺少独立证据而拒收环境报告。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "issue_id",
+        "inspection_issue_ids",
+        "status",
+        "description",
+        "check_ids",
+        "disposition",
+        "next_stage",
+        "evidence"
+      ],
+      "title": "EnvBuildIssue",
+      "type": "object"
+    },
+    "EnvBuildResult": {
+      "additionalProperties": false,
+      "description": "一次构建调用的完整结果；所有列表和可空字段均显式填写。\n\nworkspace=null 仅用于工作区尚未成功创建/绑定的准备失败；有工作区\n但构建失败时保留它。input/output_state_ref 缺失时保留 null 并记录\nissue，不能伪造状态或哈希。已保存的失败状态也是有效的交接材料。\n\nscope 保留 inspection 的源身份；sequence 范围可部分报告，描述无需逐字一致。构建动作\n和验证都在 workspace 中进行，不能把 scope.snapshot_ref 当作写入目标。",
+      "properties": {
+        "schema_version": {
+          "const": "0.3",
+          "default": "0.3",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "input_id": {
+          "description": "本次固定构建输入的 ID；与 inspection.input_id 的关联由 input 明确记录。",
+          "minLength": 1,
+          "title": "Input Id",
+          "type": "string"
+        },
+        "build_id": {
+          "description": "stage/runtime 分配的本次构建调用 ID；外层重试使用新 ID。",
+          "minLength": 1,
+          "title": "Build Id",
+          "type": "string"
+        },
+        "inspection_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "本次采用的 inspection 记录引用；目标存在且非空即可，不要求与其他位置的副本逐字段相等。"
+        },
+        "scope": {
+          "$ref": "#/$defs/EnvInspectionScope",
+          "description": "沿用单 repo inspection 的来源身份；inspection_scope 可重新表述，各 sequence ID 须非空且引用已提供的 sequence，可部分报告或重排。"
+        },
+        "workspace": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "当前 repo 所属的共享 workflow workspace；scope.repo_id 引用已登记的非空 repo，其他 repo 构建可使用同一 workspace；尚未绑定才为 null。"
+        },
+        "input_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RepositoryStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "本次修改前整体 workspace 状态中的当前 repo 条目；不是创建时的 parent_state_ref。"
+        },
+        "output_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RepositoryStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "本次结束时整体 workspace 状态中的当前 repo 条目，包含失败后的状态；不得把局部采集冒充完整 workspace。"
+        },
+        "execution_status": {
+          "description": "completed 为正常结束；failed 为执行错误；timed_out/cancelled/blocked 保留实际终止原因，与 readiness 分开。",
+          "enum": [
+            "completed",
+            "failed",
+            "timed_out",
+            "cancelled",
+            "blocked"
+          ],
+          "title": "Execution Status",
+          "type": "string"
+        },
+        "execution_log_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "包含实际命令、cwd、退出码、时间及工具输出的固定记录或索引；未获得时 null 并说明缺口。"
+        },
+        "selected_recipe_ids": {
+          "description": "采用的 inspection.setup_instructions.recipe_id；无现成方案时 []，实际构建方法仍需记录。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Selected Recipe Ids",
+          "type": "array"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BuiltEnvironment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "共享 workspace 内当前 repo 的独立环境；位置为 <repo_path>/.venv。未形成可引用记录时 null，不借用其他 repo 的 environment/解释器。"
+        },
+        "checks": {
+          "description": "已执行及明确未执行的检查记录；保留失败与未知，不只保存 pass。",
+          "items": {
+            "$ref": "#/$defs/EnvBuildCheck"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "readiness": {
+          "description": "保留已有构建判断，可部分报告或为空；不以覆盖率或状态一致性作为交接门槛。",
+          "items": {
+            "$ref": "#/$defs/EnvReadinessAssessment"
+          },
+          "title": "Readiness",
+          "type": "array"
+        },
+        "changes": {
+          "description": "本次实际配方调整和修复；没有相关改动时显式 []。",
+          "items": {
+            "$ref": "#/$defs/EnvBuildChange"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "issues": {
+          "description": "inspection 问题的处置与本轮新问题，包含有证据的 resolved 和仍未完成的事项。",
+          "items": {
+            "$ref": "#/$defs/EnvBuildIssue"
+          },
+          "title": "Issues",
+          "type": "array"
+        },
+        "summary": {
+          "description": "概括执行结果、适用范围与限制；不能代替 readiness、检查或问题记录。",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input_id",
+        "build_id",
+        "inspection_ref",
+        "scope",
+        "workspace",
+        "input_state_ref",
+        "output_state_ref",
+        "execution_status",
+        "execution_log_ref",
+        "selected_recipe_ids",
+        "environment",
+        "checks",
+        "readiness",
+        "changes",
+        "issues",
+        "summary"
+      ],
+      "title": "EnvBuildResult",
+      "type": "object"
+    },
+    "EnvInspectionScope": {
+      "additionalProperties": false,
+      "description": "一次单 repo 检查所服务的 workflow/sequence 范围。\n\nsequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage\n候选 ID 混用。只列出本 repo 所服务的选中序列，不代表该 workflow 的\n其他 repo 已被检查。[] 仅表示本 repo 的声明 workflow 范围。",
+      "properties": {
+        "source_id": {
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "commit_sha": {
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "snapshot_ref": {
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
+          "minLength": 1,
+          "title": "Snapshot Ref",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        },
+        "workflow": {
+          "$ref": "#/$defs/WorkflowRef",
+          "description": "所属固定 workflow 及完整论文范围；与当前 repo 的 paper_ids 和上层目录联合校验。"
+        },
+        "sequence_ids": {
+          "description": "本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Sequence Ids",
+          "type": "array"
+        },
+        "inspection_scope": {
+          "description": "检查范围说明，如实验入口、子目录与相关构建用途；可按实际观察重新表述，不作逐字相等校验。",
+          "minLength": 1,
+          "title": "Inspection Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "commit_sha",
+        "snapshot_ref",
+        "repo_id",
+        "repo_path",
+        "paper_ids",
+        "workflow",
+        "sequence_ids",
+        "inspection_scope"
+      ],
+      "title": "EnvInspectionScope",
+      "type": "object"
+    },
+    "EnvReadinessAssessment": {
+      "additionalProperties": false,
+      "description": "当前 repo 的交付状态对一个目标范围的就绪判断。\n\n根据实际安装、构建和执行反馈判断；未确认时为 unknown，已知必要条件\n不满足时为 not_ready。尚未捕获 output_state_ref 不否定已有构建事实；\n不要求先补齐固定检查矩阵，也不以结构校验代替 agent 的实际判断。\nready 只证明该范围在当前 repo 的环境能力，不能代表其他 repo 或\n整个 workflow 已就绪；workflow 汇总还需全部必需 repo 的实际记录。",
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "具体目标序列；仅 scope.sequence_ids=[] 时用 null 表示当前 repo 对 workflow 范围的环境就绪，不代替整体判断。",
+          "title": "Sequence Id"
+        },
+        "status": {
+          "description": "该明确范围的 ready、not_ready 或 unknown。",
+          "enum": [
+            "ready",
+            "not_ready",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "check_ids": {
+          "description": "支持判断的已记录 check_id，公共检查可复用；没有单独检查记录时可为 []，在 reason/日志中说明实际构建依据。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Check Ids",
+          "type": "array"
+        },
+        "reason": {
+          "description": "覆盖情况、判断依据、阻塞或尚未确认的条件。",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "status",
+        "check_ids",
+        "reason"
+      ],
+      "title": "EnvReadinessAssessment",
+      "type": "object"
+    },
+    "EnvRepositoryRef": {
+      "additionalProperties": false,
+      "description": "workflow 内冻结的 repo 绑定，复用共享来源/路径/多论文映射。\n\n检查仍面向该 repo 的只读 snapshot；repo_path 只是后续在同一 workflow\nworkspace 内的计划位置，不能据此声称 clone 或环境构建已成功。",
+      "properties": {
+        "source_id": {
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "commit_sha": {
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "snapshot_ref": {
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
+          "minLength": 1,
+          "title": "Snapshot Ref",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "commit_sha",
+        "snapshot_ref",
+        "repo_id",
+        "repo_path",
+        "paper_ids"
+      ],
+      "title": "EnvRepositoryRef",
+      "type": "object"
+    },
+    "EnvRuntimeEntrypoint": {
+      "additionalProperties": false,
+      "description": "已定位的运行入口，使后续执行明确使用实际构建的环境。\n\nargv_prefix 是实际参数数组，例如 ['/abs/workspace/repos/repo_a/.venv/bin/python']，或\n['conda', 'run', '--prefix', '/abs/env', 'python']。调用方在数组末尾\n附加脚本与参数；不对数组元素再次进行 shell 展开。需要的环境配置\n由 BuiltEnvironment.manifest_ref 记录，不假设先前 shell 激活仍有效。",
+      "properties": {
+        "name": {
+          "description": "本环境内唯一的入口名称，如 python、Rscript、julia、solver。",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "argv_prefix": {
+          "description": "实际绑定的实验环境执行入口及必要前缀参数；默认 WSL/Linux venv 使用 <workspace绝对路径>/<repo_path>/.venv/bin/python，不依赖 factory 的 Python/pip 或先前 shell 激活。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv Prefix",
+          "type": "array"
+        },
+        "working_directory": {
+          "description": "该入口已检查的默认执行目录，相对于共享 workspace 根；使用登记的 repo_path 或其子目录，如 repos/repo_a/examples。与该 repo 的 .venv 目录分开记录，不按 ALE-factory 启动目录解析；实验可另行明确 cwd。",
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "实际查询到的版本；未查询或无法取得时 null。",
+          "title": "Version"
+        },
+        "evidence": {
+          "description": "已取得的入口证据；不要求为补证据重复检查环境。",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "argv_prefix",
+        "working_directory",
+        "version",
+        "evidence"
+      ],
+      "title": "EnvRuntimeEntrypoint",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "properties": {
+        "evidence_id": {
+          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "证据内容及它支持的具体判断",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "basis": {
+          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "enum": [
+            "observed",
+            "declared",
+            "inferred"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "title": "Source Version"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "location",
+        "summary",
+        "basis"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "RepositoryBuildRecord": {
+      "additionalProperties": false,
+      "description": "一份已保存的单 repo 构建结果；汇总中选择该 repo 当前交付状态。",
+      "properties": {
+        "build_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "单 repo EnvBuildResult 的固定文件及实际字节哈希；各重试原记录由 stage 另存。"
+        },
+        "result": {
+          "$ref": "#/$defs/EnvBuildResult",
+          "description": "原构建文档的完整内容；保留 workspace、状态、独立环境、检查、失败及未知项。"
+        }
+      },
+      "required": [
+        "build_ref",
+        "result"
+      ],
+      "title": "RepositoryBuildRecord",
+      "type": "object"
+    },
+    "RepositoryStateRef": {
+      "additionalProperties": false,
+      "description": "一个整体状态中的 repo 条目，不创建独立 repo workspace。\n\nvalidator 按 (workspace_state_ref, repo_id) 定位 manifest.repositories\n中唯一条目，并核对该状态对应 WorkspaceRef 的固定 repo 登记。\n同一整体状态下各 repo 通过 repo_id 区分；引用存在不代表材料完整。",
+      "properties": {
+        "workspace_state_ref": {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        "repo_id": {
+          "description": "所引用整体状态中实际登记的 repo_id。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_state_ref",
+        "repo_id"
+      ],
+      "title": "RepositoryStateRef",
+      "type": "object"
+    },
+    "SequenceRepositoryBinding": {
+      "additionalProperties": false,
+      "description": "调用方冻结的一个目标范围所必需的全部 repo 环境。\n\n不由 agent 减少依赖以取得 ready。同一 repo 可服务多个 sequence，\n在各绑定中沿用同一 repo_id 及完整目录条目，stage 可复用其独立环境。\nworkflow 未选具体 sequence 时仅允许一条 sequence_id=null 的绑定。",
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "最终 plan 的选中 sequence ID；仅 workflow 的 sequence_ids=[] 时为 null。",
+          "title": "Sequence Id"
+        },
+        "repositories": {
+          "description": "该范围全部必需的 repo 目录条目；repo_id 唯一且逐字段匹配完整目录，不因检查/构建缺失而删除。",
+          "items": {
+            "$ref": "#/$defs/EnvRepositoryRef"
+          },
+          "minItems": 1,
+          "title": "Repositories",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "repositories"
+      ],
+      "title": "SequenceRepositoryBinding",
+      "type": "object"
+    },
+    "WorkflowEnvReadinessAssessment": {
+      "additionalProperties": false,
+      "description": "已有 repo 构建判断的汇总说明，不作为下游分发门槛。\n\n不因整体 checkpoint 缺失而降级，不重新安装或探测环境。\n已声明的 sequence/repo/build 引用仅要求在提供的记录中存在且非空。",
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "固定选中 sequence ID；仅 workflow 的 sequence_ids=[] 时为 null。",
+          "title": "Sequence Id"
+        },
+        "status": {
+          "description": "保留已有环境判断；不作为报告接收门槛，不要求整体 checkpoint 或重新核验环境。",
+          "enum": [
+            "ready",
+            "not_ready",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "repository_build_ids": {
+          "description": "已有单 repo build_id 引用；只需在本 WorkflowEnvBuildResult.builds 中存在。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Repository Build Ids",
+          "type": "array"
+        },
+        "missing_repositories": {
+          "description": "尚未取得构建记录的必需 repo 版本；不以其他 repo 的成功代替。",
+          "items": {
+            "$ref": "#/$defs/EnvRepositoryRef"
+          },
+          "title": "Missing Repositories",
+          "type": "array"
+        },
+        "reason": {
+          "description": "已有判断、具体问题及后续运行建议；不要求覆盖矩阵。",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "status",
+        "repository_build_ids",
+        "missing_repositories",
+        "reason"
+      ],
+      "title": "WorkflowEnvReadinessAssessment",
+      "type": "object"
+    },
+    "WorkflowRef": {
+      "additionalProperties": false,
+      "description": "固定 workflow 定义及论文范围；局部 ID 在 definition_ref 内解析。",
+      "properties": {
+        "workflow_id": {
+          "description": "固定定义中的 workflow ID；不能凭不同报告中同名 workflow_1 合并工作区。",
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "definition_ref": {
+          "$ref": "#/$defs/DocumentRef",
+          "description": "包含该 workflow 定义及完整论文范围的固定输入/报告/清单及实际哈希；不指向运行中改写的结果。"
+        },
+        "paper_ids": {
+          "description": "该 workflow 的全部论文 ID，在 definition_ref 命名空间内唯一；支持多篇，[] 表示未绑定论文。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "definition_ref",
+        "paper_ids"
+      ],
+      "title": "WorkflowRef",
+      "type": "object"
+    },
+    "WorkspaceRef": {
+      "additionalProperties": false,
+      "description": "一个 workflow 执行实例的共享根及完整 repo 目录。\n\n跨轮保持 workspace_id；一个 workspace 只能绑定一个固定 workflow。\n内部各 repo 共享此身份，各自使用登记路径、Git 和 .venv。不能因某个\nrepo clone 失败删除其固定目录条目，准备结果另行保留缺口。\nparent_state_ref 只记录创建时实际使用的整体父状态，不改成上轮状态。",
+      "properties": {
+        "workspace_id": {
+          "description": "runtime 分配的 workflow workspace 稳定 ID；跨轮不变，独立派生副本使用新 ID。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "workspace_ref": {
+          "description": "共享根目录绝对路径或可解析引用，如 workspaces/<workspace_id>；不是其中任一 repo 目录。",
+          "minLength": 1,
+          "title": "Workspace Ref",
+          "type": "string"
+        },
+        "workflow": {
+          "$ref": "#/$defs/WorkflowRef",
+          "description": "此 workspace 唯一所属的固定 workflow 及论文范围。"
+        },
+        "repositories": {
+          "description": "workflow 必需的完整 repo 目录，repo_id 唯一；各自路径独立但全部位于同一 workspace 根。",
+          "items": {
+            "$ref": "#/$defs/WorkspaceRepositoryRef"
+          },
+          "minItems": 1,
+          "title": "Repositories",
+          "type": "array"
+        },
+        "parent_state_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceStateRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "创建时实际采用的整体父状态；直接从各 repo 源码快照创建时显式 null，null 不表示血缘未知；派生关系逐 repo 核验，不自指或成环。"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "workspace_ref",
+        "workflow",
+        "repositories",
+        "parent_state_ref"
+      ],
+      "title": "WorkspaceRef",
+      "type": "object"
+    },
+    "WorkspaceRepositoryRef": {
+      "additionalProperties": false,
+      "description": "workspace 内一个 repo 的固定身份、来源和计划位置。\n\nrepo_id 在所属 workflow/workspace 内唯一；repo_path 相对于 workspace\n根，规范布局为 repos/<repo_id>，其 venv 为 <repo_path>/.venv。\n条目可以在 clone 前冻结，不证明目录或环境已准备完成。每个 repo/版本\n在固定目录中登记一次，可被多篇论文、多条 sequence 共同使用。",
+      "properties": {
+        "source_id": {
+          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "commit_sha": {
+          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
+          "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "snapshot_ref": {
+          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
+          "minLength": 1,
+          "title": "Snapshot Ref",
+          "type": "string"
+        },
+        "repo_id": {
+          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "repo_path": {
+          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "minLength": 1,
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "paper_ids": {
+          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "commit_sha",
+        "snapshot_ref",
+        "repo_id",
+        "repo_path",
+        "paper_ids"
+      ],
+      "title": "WorkspaceRepositoryRef",
+      "type": "object"
+    },
+    "WorkspaceStateRef": {
+      "additionalProperties": false,
+      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
+      "properties": {
+        "workspace_id": {
+          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
+          "minLength": 1,
+          "title": "Workspace Id",
+          "type": "string"
+        },
+        "state_id": {
+          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
+          "minLength": 1,
+          "title": "State Id",
+          "type": "string"
+        },
+        "manifest_ref": {
+          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "manifest_sha256": {
+          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "state_id",
+        "manifest_ref",
+        "manifest_sha256"
+      ],
+      "title": "WorkspaceStateRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "workflow 的 repo 环境汇总；由 stage 组装，不由单 repo agent 输出。\n\n每个固定 repo_id 至多保留一个当前交付结果；历史重试在原构建记录中\n保存。同一 repo 可服务多个 sequence；不同 repo/版本各自拥有独立\nrepo 路径、Git 状态与 venv，并共享同一个 workflow workspace。\n此对象不产生共用的 environment，\n不推断跨 repo 的同进程兼容性或科学复现成功。",
+  "properties": {
+    "schema_version": {
+      "const": "0.3",
+      "default": "0.3",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "input_id": {
+      "description": "本次固定 workflow 环境构建输入 ID；各单 repo 调用有独立 input_id/build_id。",
+      "minLength": 1,
+      "title": "Input Id",
+      "type": "string"
+    },
+    "build_id": {
+      "description": "stage 分配的 workflow 汇总调用 ID；不替换单 repo 的 build_id。",
+      "minLength": 1,
+      "title": "Build Id",
+      "type": "string"
+    },
+    "inspection_ref": {
+      "$ref": "#/$defs/DocumentRef",
+      "description": "固定 WorkflowEnvInspectionResult 的原文档及实际字节哈希。"
+    },
+    "workflow": {
+      "$ref": "#/$defs/WorkflowRef",
+      "description": "沿用 workflow 检查目录的固定定义和论文范围。"
+    },
+    "workspace": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkspaceRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "本次构建涉及的唯一共享 workflow workspace；其 repo 目录与固定 repositories 一致；尚未建立时 null。"
+    },
+    "input_state_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "本次 workflow 构建开始前的整体 workspace 状态。"
+    },
+    "output_state_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkspaceStateRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "本次 workflow 构建结束时的整体 workspace 状态；未取得时保留 null，并通过 builds 中各 repo 的 build_ref 和 output_state_ref 保留存在且非空的记录，不拼造整体 checkpoint。"
+    },
+    "sequence_ids": {
+      "description": "完整选中 sequence ID，沿用固定 workflow 检查目录。",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Sequence Ids",
+      "type": "array"
+    },
+    "repositories": {
+      "description": "固定的全部必需 repo 版本；缺少构建结果时也保留。",
+      "items": {
+        "$ref": "#/$defs/EnvRepositoryRef"
+      },
+      "minItems": 1,
+      "title": "Repositories",
+      "type": "array"
+    },
+    "sequence_repository_bindings": {
+      "description": "完整 sequence→repo 需求绑定，沿用 workflow 检查目录，不为取得 ready 删除依赖。",
+      "items": {
+        "$ref": "#/$defs/SequenceRepositoryBinding"
+      },
+      "minItems": 1,
+      "title": "Sequence Repository Bindings",
+      "type": "array"
+    },
+    "builds": {
+      "description": "实际取得并选定的逐 repo 交付结果；不同 repo 分开安装，缺失项不伪造成功记录。",
+      "items": {
+        "$ref": "#/$defs/RepositoryBuildRecord"
+      },
+      "title": "Builds",
+      "type": "array"
+    },
+    "readiness": {
+      "description": "已有构建判断，可部分报告或为空；不重查任何 repo 的环境，不作为分发门槛。",
+      "items": {
+        "$ref": "#/$defs/WorkflowEnvReadinessAssessment"
+      },
+      "title": "Readiness",
+      "type": "array"
+    },
+    "execution_status": {
+      "description": "workflow 构建/汇总调用的实际结束方式；completed 不等于所有 repo ready。",
+      "enum": [
+        "completed",
+        "failed",
+        "timed_out",
+        "cancelled",
+        "blocked"
+      ],
+      "title": "Execution Status",
+      "type": "string"
+    },
+    "execution_log_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "workflow 调度与各 repo 调用的固定日志或索引；未取得时 null，单 repo 日志仍保留在各结果中。"
+    },
+    "summary": {
+      "description": "逐 repo 的环境、就绪范围、失败/缺失、后续动作及跨 repo 交接限制。",
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "input_id",
+    "build_id",
+    "inspection_ref",
+    "workflow",
+    "workspace",
+    "input_state_ref",
+    "output_state_ref",
+    "sequence_ids",
+    "repositories",
+    "sequence_repository_bindings",
+    "builds",
+    "readiness",
+    "execution_status",
+    "execution_log_ref",
+    "summary"
+  ],
+  "title": "WorkflowEnvBuildResult",
+  "type": "object"
+}

@@ -13,7 +13,8 @@ Responsibilities:
 
 Related modules:
     src/stages/repo_discovery/discover.py
-    src/contracts/models/repo_discovery/
+    src/stages/env_building_and_baseline_reproduction/
+    src/contracts/models/
     src/storage/artifacts.py
     src/runtime/codex_runner.py
     src/agents/
@@ -21,11 +22,19 @@ Related modules:
 This module is a documentation scaffold; its types and runtime behavior are not implemented yet.
 """
 
+"""GitHub API integration: repository metadata, immutable archives and forks.
+
+Fork operations are remote HTTP requests. Local Git commands live in git.py.
+Workspace IDs, manifests, budgets and lifecycle remain stage/runtime concerns.
+"""
+
+
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 from tempfile import TemporaryDirectory
+import time
 import httpx
 
 @dataclass(eq=False)
@@ -41,6 +50,7 @@ class GitHubClient:
         headers = {
             "Accept": "application/vnd.github+json",
             "User-Agent": "data-synthesis",
+            "X-GitHub-Api-Version": "2026-03-10",
         }
 
         if self.token:
@@ -104,4 +114,143 @@ class GitHubClient:
             temporary_path.replace(destination)
 
         return destination
+
+    def create_fork(
+        self,
+        owner: str,
+        repo: str,
+        *,
+        organization: str | None = None,
+        name: str | None = None,
+    ) -> dict[str, Any]:
+        """请求 GitHub 创建 fork；202 仅表示受理，尚不保证可以 clone。"""
+        if not self.token:
+            raise ValueError("Creating a fork requires an authenticated GitHub token.")
+
+        # 全部分支便于保留来源历史；固定 SHA 仍由 clone 后的检查保证。
+        body: dict[str, Any] = {"default_branch_only": False}
+        if organization is not None:
+            body["organization"] = organization
+        if name is not None:
+            body["name"] = name
+        response = self._client.post(
+            f"/repos/{owner}/{repo}/forks",
+            json=body,
+            follow_redirects=True,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def ensure_fork(
+        self,
+        owner: str,
+        repo: str,
+        *,
+        organization: str | None = None,
+        name: str | None = None,
+        wait_timeout_s: float = 180.0,
+        poll_interval_s: float = 2.0,
+    ) -> dict[str, Any]:
+        """复用同一 fork network 中的目标仓库，或创建后有界等待。
+
+        organization=None 时 fork 到 token 所属用户；组织目标显式指定。
+        返回 GitHub 仓库元数据，其中 clone_url 可以交给本地 Git。
+        同名但来源不相符的仓库会报错，不会覆盖。
+        """
+        if not self.token:
+            raise ValueError("ensure_fork requires an authenticated GitHub token.")
+        if wait_timeout_s <= 0 or poll_interval_s <= 0:
+            raise ValueError("Timeout and polling interval must be positive.")
+
+        source = self.get_repository(owner, repo)
+        if organization is None:
+            response = self._client.get("/user")
+            response.raise_for_status()
+            fork_owner = response.json()["login"]
+        else:
+            fork_owner = organization
+        fork_name = name or source["name"]
+
+        if source["owner"]["login"].casefold() == fork_owner.casefold():
+            raise ValueError(
+                "The source already belongs to the destination owner; "
+                "clone it directly instead of trying to fork it again."
+            )
+
+        # GET 仓库详情中的 source 指向整个 fork network 的根仓库。
+        source_root_id = (source.get("source") or source)["id"]
+
+        def read_target(timeout_s: float) -> dict[str, Any] | None:
+            response = self._client.get(
+                f"/repos/{fork_owner}/{fork_name}",
+                follow_redirects=True,
+                timeout=timeout_s,
+            )
+            if response.status_code == 404:
+                return None
+            response.raise_for_status()
+            return response.json()
+
+        def check_identity(target: dict[str, Any]) -> None:
+            target_root = target.get("source") or target.get("parent") or {}
+            matches = (
+                target.get("fork") is True
+                and target_root.get("id") == source_root_id
+                and target["owner"]["login"].casefold() == fork_owner.casefold()
+                and target["name"].casefold() == fork_name.casefold()
+            )
+            if not matches:
+                raise ValueError(
+                    f"{fork_owner}/{fork_name} exists, but is not a matching fork."
+                )
+
+        existing = read_target(self.timeout_s)
+        creation_error: httpx.HTTPStatusError | None = None
+        if existing is not None:
+            check_identity(existing)
+        else:
+            try:
+                self.create_fork(
+                    owner, repo, organization=organization, name=fork_name,
+                )
+            except httpx.HTTPStatusError as exc:
+                # 另一个 worker 可能刚创建了同一个 fork。
+                # 仅允许稍后读到且验证通过的目标；其他错误立即交给调用方。
+                if exc.response.status_code != 422:
+                    raise
+                creation_error = exc
+
+        deadline = time.monotonic() + wait_timeout_s
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(
+                    f"Fork {fork_owner}/{fork_name} was not ready within "
+                    f"{wait_timeout_s} seconds."
+                ) from creation_error
+
+            target = read_target(min(self.timeout_s, remaining))
+            if target is not None:
+                check_identity(target)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    continue
+                # 元数据存在不等于 Git 对象可用；再检查默认分支提交。
+                # 这里只等 fork 可用，不用它的默认分支替代 discovery 的 SHA。
+                branch = quote(target["default_branch"], safe="")
+                response = self._client.get(
+                    f"/repos/{fork_owner}/{fork_name}/commits/{branch}",
+                    follow_redirects=True,
+                    timeout=min(self.timeout_s, remaining),
+                )
+                if response.status_code == 200:
+                    return target
+                if response.status_code not in (404, 409):
+                    response.raise_for_status()
+
+            remaining = deadline - time.monotonic()
+            if remaining > 0:
+                time.sleep(min(poll_interval_s, remaining))
+
+
             

@@ -68,10 +68,10 @@ class SnapshotTests(unittest.TestCase):
             }],
             "search_scope": [], "pending_checks": [],
         })
-        self.analysis_result = RepoDiscoveryAnalysis(
+        self.analysis_result = RepoDiscoveryAnalysis.model_validate(dict(
             schema_version="0.2", repo_probe={}, candidate_workflows=[],
             paper_hints=[], dataset_hints=[], scan_scope=["README.md"], pending_checks=[],
-        )
+        ))
         self.search_path = self.temp / "search.json"
         self.search_path.write_text(self.search_result.model_dump_json(), encoding="utf-8")
 

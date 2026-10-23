@@ -1,0 +1,29 @@
+{
+  "action": "finalize",
+  "base_milestone_ids": [],
+  "base_plan_ref": null,
+  "base_sequence_ids": [],
+  "expected_progress": "形成可供全局语义校验的完整 analysis，明确映射所选序列、原始 review 原因、全局 followup 与尚待执行的验收义务。",
+  "feedback_ids": [
+    "feedback-0001",
+    "feedback-0002"
+  ],
+  "input_id": "workflow_2",
+  "instructions": [
+    "归并所选、已通过局部校验的序列结果，建立 workflow_2 的目标覆盖、序列组关系及全局验收映射；保留检测夹具到割检查的产物依赖和独立数学验收依据。",
+    "保留 sepa1 注释 x1*y1 与实际解析式 x1*x2 的原始 fail；计划中的脚手架修正及隔离验收只表示后续处理安排，不改写上游判断。",
+    "按 feedback-0001 保留 license review，并将依赖身份、用途、修改者资格及再分发义务交由 license_gate 正式处理。按 feedback-0002 映射组件级检查与原 decision reasons，保留 0 viable sequences 的原始决定及待复核事项，不自行重新判定准入。",
+    "保留依赖与 Ipopt 非跳过状态、答案隔离、受控错误评分、重复稳定性和三阶段资源测量等后续执行义务；可选缩放变体保持待验证。不得将局部 coverage=pass 或尚未执行的验收写成全局验证通过。"
+  ],
+  "reason": "固定范围的序列候选已通过局部校验，剩余事项主要是 workflow 归并与全局交接，适合进入 finalize。",
+  "request_id": "plan-67ad9bebce2d40a3be4632fa6c635a55:router:0002",
+  "schema_version": "0.1",
+  "selected_result_request_ids": [
+    "plan-67ad9bebce2d40a3be4632fa6c635a55:worker:0001"
+  ],
+  "sequence_id": null,
+  "source_milestone_refs": [],
+  "source_sequence_refs": [],
+  "stop_reason": null,
+  "writable_objects": []
+}

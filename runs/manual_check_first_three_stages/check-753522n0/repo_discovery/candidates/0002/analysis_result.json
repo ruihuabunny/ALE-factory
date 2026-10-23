@@ -1,0 +1,811 @@
+{
+  "schema_version": "0.2",
+  "repo_summary": "固定快照是一份 SCIP 求解器源码，包含用于混合整数非线性规划的 perspective 非线性处理器、处理器注册、参数及单元测试，也包含通用 MINLP 测试清单和测试脚本。关联论文研究半连续变量结构下的 perspective cuts，包括凸与非凸约束。快照未见论文实验专用配置或完整实例数据，现有材料不足以确认论文全部实验可由此快照直接重建。",
+  "repo_probe": {
+    "topic_relevance": {
+      "status": "pass",
+      "reason": "已检查的处理器源码和论文均针对混合整数非线性优化；此结论仅涉及 optimisation 主题。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "src/scip/cons_expr_nlhdlr_perspective.c，第16–46、1664–1845、2928–2989行",
+          "summary": "源码定义 perspective 非线性处理器，含结构检测、凸约束限定参数及分离回调注册。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": []
+    },
+    "source_reliability": {
+      "status": "pass",
+      "reason": "出版社正式论文的代码可用性栏指向该仓库；快照中的处理器文件署名与论文作者相符。初查支持来源关联，不证明整个快照与论文实验版本逐文件一致。",
+      "evidence": [
+        {
+          "evidence_id": "e2",
+          "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，Code availability",
+          "summary": "论文将 https://github.com/KBestuzheva/SCIP-perspective-cuts 列为公开代码地址。",
+          "basis": "declared",
+          "source_version": "出版社正式版本"
+        },
+        {
+          "evidence_id": "e1",
+          "location": "src/scip/cons_expr_nlhdlr_perspective.c，第16–46、1664–1845、2928–2989行",
+          "summary": "源码定义 perspective 非线性处理器，含结构检测、凸约束限定参数及分离回调注册。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "核对论文所用开发版 SCIP 与指定 commit 的具体差异。"
+      ]
+    },
+    "data_reliability": {
+      "status": "unknown",
+      "reason": "快照有指向外部 MINLPLib 和 QPLIB 文件的测试清单，但未核验实例文件或论文所用数据版本；通用 MINLPLib 清单与论文报告的实例数不同。",
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头；check/testset/MINLP_qplib.test，开头",
+          "summary": "README 记载 MINLP_minlplib 为 1598 项、MINLP_qplib 为 453 项；清单引用仓库外的压缩实例路径。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "取得论文实验实例清单及数据快照，核对筛选规则与版本。"
+      ]
+    },
+    "method_rigor": {
+      "status": "unknown",
+      "reason": "静态检查确认处理器具有检测、分离及 convexonly 控制路径，也看到针对生成割的断言；尚未完成算法正确性或完整实验条件核验。",
+      "evidence": [
+        {
+          "evidence_id": "e1",
+          "location": "src/scip/cons_expr_nlhdlr_perspective.c，第16–46、1664–1845、2928–2989行",
+          "summary": "源码定义 perspective 非线性处理器，含结构检测、凸约束限定参数及分离回调注册。",
+          "basis": "observed",
+          "source_version": null
+        },
+        {
+          "evidence_id": "e4",
+          "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+          "summary": "sepa1 测试构造含两个指示变量的表达式，并断言检测到的变量、关断值、割数与割系数；测试在 Ipopt 不可用时跳过。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "逐项对照论文方法条件与实现，并在后续阶段运行有意义的验证。"
+      ]
+    },
+    "result_reliability": {
+      "status": "unknown",
+      "reason": "论文有可定位的结果，快照有通用测试设施，但本轮未发现对应论文实验的完整设置、结果文件或执行记录。",
+      "evidence": [
+        {
+          "evidence_id": "e5",
+          "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+          "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+          "basis": "declared",
+          "source_version": "出版社正式版本"
+        }
+      ],
+      "pending_checks": [
+        "定位论文实验配置、原始日志与汇总脚本。"
+      ]
+    }
+  },
+  "candidate_workflows": [
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_1",
+        "name": "MINLPLib 上的 perspective cuts 对比评测",
+        "summary": "在含适用半连续结构的 MINLP 实例上比较 Off、Convex、Full 设置的结构检测、求解数量、时间和分支定界节点数。",
+        "entrypoint": "Makefile 的 test 目标，经 check/check.sh 调用测试流程；这只是通用候选入口",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [
+          "data_1",
+          "data_2"
+        ],
+        "paper_result_refs": [
+          {
+            "paper_id": "paper_1",
+            "location": "§5.1，Table 1",
+            "summary": "论文报告在 1703 个 MINLPLib 实例中检测到 186 个具有适用约束的实例；快照提供相关处理器和通用清单，但清单是否对应论文样本尚未确认。",
+            "status": "unconfirmed",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+                "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "查找 1703 个原始实例与 186 个入选实例的名单。"
+            ]
+          },
+          {
+            "paper_id": "paper_1",
+            "location": "§5.2，Table 2–3",
+            "summary": "论文报告四次排列后形成 930 个评测项，Convex 求解 764 项、Full 求解 759 项，并比较 672 个受影响评测项的时间及节点数；当前未确认快照能产生相同结果。",
+            "status": "unconfirmed",
+            "evidence": [
+              {
+                "evidence_id": "e5",
+                "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+                "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+                "basis": "declared",
+                "source_version": "出版社正式版本"
+              }
+            ],
+            "pending_checks": [
+              "定位三组设置、排列参数、原始日志和汇总规则。"
+            ]
+          }
+        ],
+        "inputs": [
+          "MINLPLib 实例；论文测试集包含其中的 QPLIB 实例",
+          "Off、Convex、Full 三组处理器设置；快照仅确认存在 convexonly 参数，未定位三组完整设置文件",
+          "论文采用四次变量与约束排列、3600 秒时限和 0.01% 最优性间隙限值"
+        ],
+        "expected_outputs": [
+          "通用测试脚本产生逐实例 .out、.err 日志",
+          "候选汇总指标：适用结构数量、求解数量、时间、根节点界及分支定界节点数；论文数值为作者报告值"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": null,
+        "requires_live_service_at_runtime": null,
+        "preparation_notes": [
+          "需准备与论文一致的外部 MINLPLib 实例、SoPlex 及 Ipopt；论文记载 SoPlex 5.0.1.3、Ipopt 3.12.13。",
+          "需核对论文所用开发版 SCIP、配置文件、实例筛选与排列设置。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e6",
+            "location": "Makefile，第1042–1049行；check/check.sh，第14–87行；check/run.sh，第29–46行",
+            "summary": "Makefile 的 test 目标传入测试集和设置名；check/check.sh 组织运行，check/run.sh 定义逐实例 .out、.err 输出。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e3",
+            "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头；check/testset/MINLP_qplib.test，开头",
+            "summary": "README 记载 MINLP_minlplib 为 1598 项、MINLP_qplib 为 453 项；清单引用仓库外的压缩实例路径。",
+            "basis": "observed",
+            "source_version": null
+          },
+          {
+            "evidence_id": "e5",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+            "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          }
+        ],
+        "pending_checks": [
+          "通用清单的 1598 项与论文的 1703 项不一致；查明版本与筛选关系。",
+          "确认三组设置的具体参数及测试入口。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "候选流程比较优化求解器对混合整数非线性规划实例的表现。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+              "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "论文正式版本与快照中的通用测试入口均可定位；入口是否为论文实际使用的入口尚未确认。",
+          "evidence": [
+            {
+              "evidence_id": "e6",
+              "location": "Makefile，第1042–1049行；check/check.sh，第14–87行；check/run.sh，第29–46行",
+              "summary": "Makefile 的 test 目标传入测试集和设置名；check/check.sh 组织运行，check/run.sh 定义逐实例 .out、.err 输出。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "确认论文实验调用命令。"
+          ]
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "清单可定位，但其版本和实例集合与论文实验尚未对齐。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头；check/testset/MINLP_qplib.test，开头",
+              "summary": "README 记载 MINLP_minlplib 为 1598 项、MINLP_qplib 为 453 项；清单引用仓库外的压缩实例路径。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对论文使用的数据快照和完整名单。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "论文说明排列、时限和排除数值异常的规则；快照尚未找到实现这些论文实验条件的完整配置。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+              "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": [
+            "取得完整实验配置及排除名单。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "已定位论文表格和通用日志格式，未定位该论文的原始日志或汇总产物，也未运行评测。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+              "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": [
+            "取得逐实例记录并核对表格汇总。"
+          ]
+        }
+      }
+    },
+    {
+      "workflow_info": {
+        "workflow_id": "workflow_2",
+        "name": "Perspective 处理器的构造性单元测试",
+        "summary": "用人工构造的半连续变量及指示变量表达式，检查结构检测和生成割的系数。",
+        "entrypoint": "tests/src/cons/expr/nlhdlr_perspective.c 中的 Criterion 测试；具体测试运行命令尚未确认",
+        "paper_refs": [
+          "paper_1"
+        ],
+        "dataset_refs": [],
+        "paper_result_refs": [],
+        "inputs": [
+          "测试文件内构造的变量、表达式和指示变量界",
+          "sepa1 测试需可用的 Ipopt，否则代码直接跳过该测试"
+        ],
+        "expected_outputs": [
+          "测试断言：检测到两个指示变量、预期关断值、两个割及其系数"
+        ],
+        "requires_gpu": false,
+        "requires_physical_experiment": false,
+        "requires_login_at_runtime": null,
+        "requires_live_service_at_runtime": null,
+        "preparation_notes": [
+          "准备可运行 Criterion 测试的 SCIP 构建及 Ipopt；本轮未安装或构建。"
+        ],
+        "evidence": [
+          {
+            "evidence_id": "e4",
+            "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+            "summary": "sepa1 测试构造含两个指示变量的表达式，并断言检测到的变量、关断值、割数与割系数；测试在 Ipopt 不可用时跳过。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "确认测试运行命令及该测试与论文具体示例的对应关系；目前没有可确认的论文图表结果引用。"
+        ]
+      },
+      "workflow_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "测试直接针对用于非线性优化的 perspective 割处理器。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+              "summary": "sepa1 测试构造含两个指示变量的表达式，并断言检测到的变量、关断值、割数与割系数；测试在 Ipopt 不可用时跳过。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "测试及其断言可在固定快照源码中直接定位。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+              "summary": "sepa1 测试构造含两个指示变量的表达式，并断言检测到的变量、关断值、割数与割系数；测试在 Ipopt 不可用时跳过。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "not_applicable",
+          "reason": "该测试使用源码中构造的表达式，没有外部研究数据集。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+              "summary": "sepa1 测试构造含两个指示变量的表达式，并断言检测到的变量、关断值、割数与割系数；测试在 Ipopt 不可用时跳过。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "method_rigor": {
+          "status": "pass",
+          "reason": "限定于 sepa1 的静态初查：测试明确构造输入并逐项断言检测及割系数；尚未执行测试，也不能由单个案例证明一般正确性。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+              "summary": "sepa1 测试构造含两个指示变量的表达式，并断言检测到的变量、关断值、割数与割系数；测试在 Ipopt 不可用时跳过。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "后续确认测试未被跳过，并检查其他边界案例。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "断言定义了预期结果，但没有本次执行记录。",
+          "evidence": [
+            {
+              "evidence_id": "e4",
+              "location": "tests/src/cons/expr/nlhdlr_perspective.c，第416–527行",
+              "summary": "sepa1 测试构造含两个指示变量的表达式，并断言检测到的变量、关断值、割数与割系数；测试在 Ipopt 不可用时跳过。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "在允许执行的后续阶段记录测试结果和跳过情况。"
+          ]
+        }
+      }
+    }
+  ],
+  "paper_hints": [
+    {
+      "paper_id": "paper_1",
+      "paper_identity": {
+        "title": "A computational study of perspective cuts",
+        "url": "https://link.springer.com/article/10.1007/s12532-023-00246-4",
+        "doi": "10.1007/s12532-023-00246-4",
+        "arxiv_id": null,
+        "version": "出版社正式版本",
+        "authors": [
+          "Ksenia Bestuzheva",
+          "Ambros Gleixner",
+          "Stefan Vigerske"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2023
+      },
+      "identity_status": "confirmed",
+      "research_problem": "评估通用混合整数非线性规划求解器中，针对半连续变量开关结构的 perspective cuts 的适用范围与计算影响。",
+      "contribution_summary": "作者提出对有效线性不等式作 perspective 加强，以覆盖凸和非凸非线性约束，并在 SCIP 中实现结构检测与割分离，报告 MINLPLib 上的计算比较。",
+      "repo_relation": {
+        "relation_type": "implements",
+        "implementation_origin": "author",
+        "status": "confirmed",
+        "implementation_scope": "固定快照包含论文核心的 perspective 非线性处理器、SCIP 注册及测试；论文全部实验数据、专用配置和结果记录的覆盖程度尚未确认。",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，Code availability",
+            "summary": "论文将 https://github.com/KBestuzheva/SCIP-perspective-cuts 列为公开代码地址。",
+            "basis": "declared",
+            "source_version": "出版社正式版本"
+          },
+          {
+            "evidence_id": "e1",
+            "location": "src/scip/cons_expr_nlhdlr_perspective.c，第16–46、1664–1845、2928–2989行",
+            "summary": "源码定义 perspective 非线性处理器，含结构检测、凸约束限定参数及分离回调注册。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ],
+        "pending_checks": [
+          "核对论文实验所用开发版与指定 commit；静态关联不证明算法忠实性或实验复现。"
+        ]
+      },
+      "paper_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "论文直接研究混合整数非线性优化中的割平面。",
+          "evidence": [
+            {
+              "evidence_id": "e7",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，标题、作者、摘要及规范引用",
+              "summary": "正式论文为 Mathematical Programming Computation 15 卷 703–731 页（2023），三位作者；摘要说明研究 perspective cuts 在通用 MINLP 求解器中的计算影响。",
+              "basis": "observed",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "身份、DOI、期刊与年份直接由出版社正式版本核验。",
+          "evidence": [
+            {
+              "evidence_id": "e7",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，标题、作者、摘要及规范引用",
+              "summary": "正式论文为 Mathematical Programming Computation 15 卷 703–731 页（2023），三位作者；摘要说明研究 perspective cuts 在通用 MINLP 求解器中的计算影响。",
+              "basis": "observed",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "论文说明使用 MINLPLib 及其中的 QPLIB 实例，但未确认当时数据快照和完整实例文件。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+              "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": [
+            "核验论文当时的 MINLPLib 数据快照及筛选名单。"
+          ]
+        },
+        "method_rigor": {
+          "status": "pass",
+          "reason": "在已读 §3–5 的初查范围内，论文给出适用结构、三组设置、排列策略、时限和异常排除规则；这不构成完整方法审查。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+              "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": [
+            "核查原始实例选择、完整参数和统计程序。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "论文结果可对应其报告的设置和样本，但本轮未检查原始运行记录或独立验证。",
+          "evidence": [
+            {
+              "evidence_id": "e5",
+              "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，§5.1–5.2，Table 1–3",
+              "summary": "论文报告结构检测及 Off、Convex、Full 三设置的求解表现，并说明实例筛选与排列方法。",
+              "basis": "declared",
+              "source_version": "出版社正式版本"
+            }
+          ],
+          "pending_checks": [
+            "取得原始日志和统计脚本后核对论文表格。"
+          ]
+        }
+      },
+      "venue_match": {
+        "status": "pass",
+        "reason": "出版社正式版本列于指定期刊 Mathematical Programming Computation。",
+        "evidence": [
+          {
+            "evidence_id": "e7",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，标题、作者、摘要及规范引用",
+            "summary": "正式论文为 Mathematical Programming Computation 15 卷 703–731 页（2023），三位作者；摘要说明研究 perspective cuts 在通用 MINLP 求解器中的计算影响。",
+            "basis": "observed",
+            "source_version": "出版社正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "出版社规范引用年份为 2023，属于输入的年份集合。",
+        "evidence": [
+          {
+            "evidence_id": "e7",
+            "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，标题、作者、摘要及规范引用",
+            "summary": "正式论文为 Mathematical Programming Computation 15 卷 703–731 页（2023），三位作者；摘要说明研究 perspective cuts 在通用 MINLP 求解器中的计算影响。",
+            "basis": "observed",
+            "source_version": "出版社正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e7",
+          "location": "https://link.springer.com/article/10.1007/s12532-023-00246-4，标题、作者、摘要及规范引用",
+          "summary": "正式论文为 Mathematical Programming Computation 15 卷 703–731 页（2023），三位作者；摘要说明研究 perspective cuts 在通用 MINLP 求解器中的计算影响。",
+          "basis": "observed",
+          "source_version": "出版社正式版本"
+        }
+      ],
+      "pending_checks": [
+        "取得论文实验的完整配置与结果材料，确认本快照覆盖范围。"
+      ]
+    }
+  ],
+  "dataset_hints": [
+    {
+      "dataset_id": "data_1",
+      "dataset_identity": {
+        "name": "MINLPLib",
+        "url": "https://www.minlplib.org/",
+        "persistent_id": null,
+        "version": null
+      },
+      "identity_status": "confirmed",
+      "usage_summary": "论文计算实验的主要实例库；快照有引用外部 OSiL 压缩实例的通用测试清单。",
+      "paper_refs": [
+        "paper_1"
+      ],
+      "access_notes": [
+        "已访问项目主页；本轮未下载实例。",
+        "网站实例集合持续更新，论文使用的数据版本尚未确定。"
+      ],
+      "dataset_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "数据集收录混合整数及连续非线性规划测试模型。",
+          "evidence": [
+            {
+              "evidence_id": "e8",
+              "location": "https://www.minlplib.org/，主页",
+              "summary": "网站说明 MINLPLib 收录 MINLP/NLP 问题实例，提供多种格式，并记录持续更新。",
+              "basis": "observed",
+              "source_version": "主页标示更新于2026-09-14"
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "已核验数据集官方网站及论文中的来源指向；此处仅确认来源可追溯。",
+          "evidence": [
+            {
+              "evidence_id": "e8",
+              "location": "https://www.minlplib.org/，主页",
+              "summary": "网站说明 MINLPLib 收录 MINLP/NLP 问题实例，提供多种格式，并记录持续更新。",
+              "basis": "observed",
+              "source_version": "主页标示更新于2026-09-14"
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "未锁定论文使用的实例版本，且快照通用清单与论文数量不一致。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头；check/testset/MINLP_qplib.test，开头",
+              "summary": "README 记载 MINLP_minlplib 为 1598 项、MINLP_qplib 为 453 项；清单引用仓库外的压缩实例路径。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "确定论文使用的数据快照和实例哈希。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "仅阅读主页对实例来源和格式的概述，未检查具体模型的收集、转换或筛选方法。",
+          "evidence": [
+            {
+              "evidence_id": "e8",
+              "location": "https://www.minlplib.org/，主页",
+              "summary": "网站说明 MINLPLib 收录 MINLP/NLP 问题实例，提供多种格式，并记录持续更新。",
+              "basis": "observed",
+              "source_version": "主页标示更新于2026-09-14"
+            }
+          ],
+          "pending_checks": [
+            "阅读数据集文档及所用实例说明。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "尚未核验论文结果使用的具体实例版本或结果记录。",
+          "evidence": [],
+          "pending_checks": [
+            "用锁定的实例名单核对论文逐实例结果。"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "e8",
+          "location": "https://www.minlplib.org/，主页",
+          "summary": "网站说明 MINLPLib 收录 MINLP/NLP 问题实例，提供多种格式，并记录持续更新。",
+          "basis": "observed",
+          "source_version": "主页标示更新于2026-09-14"
+        },
+        {
+          "evidence_id": "e3",
+          "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头；check/testset/MINLP_qplib.test，开头",
+          "summary": "README 记载 MINLP_minlplib 为 1598 项、MINLP_qplib 为 453 项；清单引用仓库外的压缩实例路径。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确认论文的 1703 个实例与快照通用清单的关系。"
+      ]
+    },
+    {
+      "dataset_id": "data_2",
+      "dataset_identity": {
+        "name": "QPLIB",
+        "url": "https://qplib.zib.de/",
+        "persistent_id": null,
+        "version": null
+      },
+      "identity_status": "confirmed",
+      "usage_summary": "论文称 MINLPLib 测试实例中包含 QPLIB 实例；快照另有 QPLIB 通用测试清单。",
+      "paper_refs": [
+        "paper_1"
+      ],
+      "access_notes": [
+        "已访问项目主页；本轮未下载实例。",
+        "网站展示后续解点和属性更新，论文使用的历史版本尚未确定。"
+      ],
+      "dataset_probe": {
+        "topic_relevance": {
+          "status": "pass",
+          "reason": "QPLIB 是二次规划实例库，属于优化研究数据。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://qplib.zib.de/，主页与 History and updates",
+              "summary": "网站介绍 QPLIB 二次规划实例库，并列出实例属性与解点的历次更新。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "source_reliability": {
+          "status": "pass",
+          "reason": "已核验项目主页及其版本变动记录；来源可追溯。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://qplib.zib.de/，主页与 History and updates",
+              "summary": "网站介绍 QPLIB 二次规划实例库，并列出实例属性与解点的历次更新。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": []
+        },
+        "data_reliability": {
+          "status": "unknown",
+          "reason": "未确认论文所用 QPLIB 子集或历史数据版本。",
+          "evidence": [
+            {
+              "evidence_id": "e3",
+              "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头；check/testset/MINLP_qplib.test，开头",
+              "summary": "README 记载 MINLP_minlplib 为 1598 项、MINLP_qplib 为 453 项；清单引用仓库外的压缩实例路径。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "核对论文 QPLIB 子集、格式和版本。"
+          ]
+        },
+        "method_rigor": {
+          "status": "unknown",
+          "reason": "本轮只读主页和更新历史，未检查实例筛选与构建细节。",
+          "evidence": [
+            {
+              "evidence_id": "e9",
+              "location": "https://qplib.zib.de/，主页与 History and updates",
+              "summary": "网站介绍 QPLIB 二次规划实例库，并列出实例属性与解点的历次更新。",
+              "basis": "observed",
+              "source_version": null
+            }
+          ],
+          "pending_checks": [
+            "阅读数据文档并核对论文所用子集。"
+          ]
+        },
+        "result_reliability": {
+          "status": "unknown",
+          "reason": "未核验具体 QPLIB 实例与论文结果的逐项对应。",
+          "evidence": [],
+          "pending_checks": [
+            "取得论文实例和原始结果记录后核对。"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "evidence_id": "e9",
+          "location": "https://qplib.zib.de/，主页与 History and updates",
+          "summary": "网站介绍 QPLIB 二次规划实例库，并列出实例属性与解点的历次更新。",
+          "basis": "observed",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "确认 QPLIB 在论文 MINLPLib 测试集中的具体覆盖范围。"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "e1",
+      "location": "src/scip/cons_expr_nlhdlr_perspective.c，第16–46、1664–1845、2928–2989行",
+      "summary": "源码定义 perspective 非线性处理器，含结构检测、凸约束限定参数及分离回调注册。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e10",
+      "location": "src/scip/cons_expr.c，第16210–16211行；src/CMakeLists.txt，第72行",
+      "summary": "表达式约束处理器注册 perspective 处理器，CMake 源文件清单纳入该实现。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e3",
+      "location": "check/testset/README.md，第33–34行；check/testset/MINLP_minlplib.test，开头；check/testset/MINLP_qplib.test，开头",
+      "summary": "README 记载 MINLP_minlplib 为 1598 项、MINLP_qplib 为 453 项；清单引用仓库外的压缩实例路径。",
+      "basis": "observed",
+      "source_version": null
+    },
+    {
+      "evidence_id": "e11",
+      "location": "COPYING，标题及第1–3条；license/ZIB-license-information，开头",
+      "summary": "快照含 ZIB Academic License 条款及单独的商业许可说明；具体使用和再分发范围尚需进一步核验。",
+      "basis": "observed",
+      "source_version": null
+    }
+  ],
+  "scan_scope": [
+    "列出固定快照根目录及部分文件路径；确认根目录无 README 或 CITATION 文件，未全文阅读整个源码树。",
+    "定向阅读 src/scip/cons_expr_nlhdlr_perspective.c 的声明、检测和注册部分，以及 src/scip/cons_expr.c、src/CMakeLists.txt 的注册线索。",
+    "阅读 tests/src/cons/expr/nlhdlr_perspective.c 的设置和 sepa1 测试；未执行测试。",
+    "阅读 Makefile 的 test 目标、check/check.sh 开头、check/run.sh 的输出部分、check/testset/README.md 及两份实例清单开头；扫描相关路径，未阅读所有清单项。",
+    "阅读 COPYING 开头、license/ZIB-license-information 开头及 INSTALL 开头。",
+    "读取 Springer 正式论文网页的元数据、摘要、§1、§5 及代码和数据可用性栏目；未逐页核对 PDF。",
+    "读取 MINLPLib 与 QPLIB 项目主页；未下载或检查具体实例。"
+  ],
+  "pending_checks": [
+    "确认论文实验所用 SCIP 开发版与指定 commit 的关系，以及全部论文实验配置和原始日志的位置。",
+    "核对论文 1703 个 MINLPLib 实例、186 个适用实例与快照 1598 项通用清单的版本和筛选差异。",
+    "确认外部实例、SoPlex 和 Ipopt 的获取条件及相应许可范围；本轮没有作许可准入判断。",
+    "本轮仅作静态检查，未构建、安装依赖、运行测试或复现实验。"
+  ]
+}

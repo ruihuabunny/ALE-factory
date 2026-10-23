@@ -1,0 +1,14 @@
+{
+  "input_id": "workflow_2",
+  "status": "completed",
+  "job_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70",
+  "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt",
+  "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt/reproducibility_report.json",
+  "stop_reason": "completed",
+  "calls": 7,
+  "rounds": 3,
+  "error": null,
+  "elapsed_seconds": 4886.6445616559995,
+  "started_at": "2026-10-03T11:09:11.819892+00:00",
+  "finished_at": "2026-10-03T12:30:38.464445+00:00"
+}

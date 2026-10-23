@@ -657,7 +657,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "由 stage 组装的单个 workflow 输入，不直接从 policy YAML 生成。\n\nstage 解析引用并向 agent 提供该范围的实际材料。它须验证：\n- manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；\n- scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；\n- 入口过滤接收 LicenseGateDecision 的 allow/review，reject 跳过；\n- 保留许可决定对材料、用途和义务的实际覆盖及未决事项，review 不代表\n  所有权限已获准；本输入的许可引用指向完整原决定，不只保留 decision；\n- 新增、替换或扩大的材料范围及用途须重新进行相应许可核验；\n- policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。\n入口过滤通过只表示可继续分析准备；来源绑定、材料范围和许可义务仍\n按各自职责核对，未关闭的许可问题不能由质量/适用性 pass 自动消除。\n这些跨产物条件不是本模型的格式校验能够独立证明的。",
+  "description": "由 stage 组装的单个 workflow 输入，不直接从 policy YAML 生成。\n\nstage 解析引用并向 agent 提供该范围的实际材料。它须验证：\n- manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；\n- scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；\n- 许可准入将 LicenseGateDecision 的 allow/review 同等直接放行，reject 跳过；\n- 保留许可决定对材料、用途和义务的实际覆盖及未决事项，review 不代表\n  所有权限已获准；本输入的许可引用指向完整原决定，不只保留 decision；\n- 新增、替换或扩大的材料范围及用途须重新进行相应许可核验；\n- policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。\n许可 review 及附带待查记录不再阻断后续分析、构建和复现；来源绑定和\n其他阶段的准入规则独立核对。许可事实原样保留，不因放行自动消除。\n这些跨产物条件不是本模型的格式校验能够独立证明的。",
   "properties": {
     "schema_version": {
       "const": "0.1",

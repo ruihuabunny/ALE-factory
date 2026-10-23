@@ -1,0 +1,128 @@
+{
+  "repo_url": "https://github.com/osqp/osqp",
+  "readme": {
+    "read_status": "read",
+    "summary": "README 将 OSQP 描述为求解凸二次规划的数值优化软件包，并给出目标函数与约束形式。",
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "https://github.com/osqp/osqp/blob/master/README.md#L191-L203",
+        "summary": "README 自述 OSQP 的用途及其求解的二次规划形式。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": []
+  },
+  "code_license": {
+    "read_status": "read",
+    "declarations": [
+      {
+        "license_expression": "Apache-2.0",
+        "applies_to": "许可文件所称的 OSQP 软件作品；未核定仓库内其他材料或第三方组件",
+        "evidence": [
+          {
+            "evidence_id": "e2",
+            "location": "https://github.com/osqp/osqp/blob/master/LICENSE#L589-L595；#L885-L903",
+            "summary": "根目录 LICENSE 含 Apache License Version 2.0 全文，末尾的 OSQP 版权及授权声明也明确指向 Apache License 2.0。",
+            "basis": "observed",
+            "source_version": null
+          }
+        ]
+      }
+    ],
+    "pending_checks": []
+  },
+  "paper_hints": [
+    {
+      "paper_identity": {
+        "title": "OSQP: an operator splitting solver for quadratic programs",
+        "url": "https://link.springer.com/article/10.1007/s12532-020-00179-2",
+        "doi": "10.1007/s12532-020-00179-2",
+        "arxiv_id": null,
+        "version": "出版社正式版本",
+        "authors": [
+          "Bartolomeo Stellato",
+          "Goran Banjac",
+          "Paul Goulart",
+          "Alberto Bemporad",
+          "Stephen Boyd"
+        ],
+        "publication_venue": "Mathematical Programming Computation",
+        "publication_year": 2020
+      },
+      "identity_status": "confirmed",
+      "repo_relation_claim": "出版社元数据页称论文介绍了名为 OSQP 的开源 C 实现；仓库 README 自称 OSQP 软件包，并提示引用相关论文。两处材料未直接核验当前仓库对论文实现的覆盖程度。",
+      "venue_match": {
+        "status": "pass",
+        "reason": "出版社页面将该论文正式版本列于指定期刊。",
+        "evidence": [
+          {
+            "evidence_id": "e3",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、期刊及作者栏",
+            "summary": "出版社页面列出论文标题、五位作者及期刊 Mathematical Programming Computation。",
+            "basis": "observed",
+            "source_version": "出版社正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "year_match": {
+        "status": "pass",
+        "reason": "出版社的卷页及规范引用年份为 2020，属于指定年份集合。",
+        "evidence": [
+          {
+            "evidence_id": "e4",
+            "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，About this article / Cite this article",
+            "summary": "规范引用为 Mathematical Programming Computation 第 12 卷、第 637–672 页（2020）；页面注明正式版本日期为 2020 年 2 月 20 日。",
+            "basis": "observed",
+            "source_version": "出版社正式版本"
+          }
+        ],
+        "pending_checks": []
+      },
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，标题、期刊及作者栏",
+          "summary": "出版社页面列出论文标题、五位作者及期刊 Mathematical Programming Computation。",
+          "basis": "observed",
+          "source_version": "出版社正式版本"
+        },
+        {
+          "evidence_id": "e5",
+          "location": "https://link.springer.com/article/10.1007/s12532-020-00179-2，摘要；https://github.com/osqp/osqp/blob/master/README.md#L191-L209",
+          "summary": "出版社摘要称论文介绍开源 C 实现 OSQP；仓库 README 自称 OSQP 软件包并提示引用相关论文。据此形成仓库与论文的初步关联线索。",
+          "basis": "inferred",
+          "source_version": null
+        }
+      ],
+      "pending_checks": [
+        "在固定仓库快照上核验这篇论文与当前仓库实现的具体关系。"
+      ]
+    }
+  ],
+  "topic_match": {
+    "status": "pass",
+    "reason": "已读 README 明确描述凸二次规划求解，符合 optimisation 主题；这里只判断研究主题。",
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "location": "https://github.com/osqp/osqp/blob/master/README.md#L191-L203",
+        "summary": "README 自述 OSQP 的用途及其求解的二次规划形式。",
+        "basis": "declared",
+        "source_version": null
+      }
+    ],
+    "pending_checks": []
+  },
+  "discovery_evidence": [],
+  "scan_scope": [
+    "输入 seed 指向仓库根 URL；查看仓库页面，并读取 master 分支 README.md 内容。",
+    "读取 master 分支根目录 LICENSE 内容；未读取其他仓库文件。",
+    "读取 Springer 论文元数据页的身份、期刊、年份及摘要信息；未分析论文正文。"
+  ],
+  "pending_checks": [
+    "README 与 LICENSE 使用可变的 master URL，尚未固定或核验仓库快照。"
+  ]
+}

@@ -215,8 +215,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         parser.exit(1, f"License gate failed: {exc}\n")
     print(decision.model_dump_json(indent=2))
-    # 只有 allow 的退出码为 0；review/reject 不启动后续 stage。
-    return {"allow": 0, "review": 2, "reject": 3}[decision.decision]
+    # Factory admission treats allow/review equally; keep the printed decision.
+    return {"allow": 0, "review": 0, "reject": 3}[decision.decision]
 
 
 

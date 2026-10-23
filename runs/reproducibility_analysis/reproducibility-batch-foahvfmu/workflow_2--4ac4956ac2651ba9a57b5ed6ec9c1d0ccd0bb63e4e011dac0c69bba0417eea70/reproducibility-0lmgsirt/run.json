@@ -1,0 +1,39 @@
+{
+  "calls": 7,
+  "consecutive_no_progress": 0,
+  "elapsed_seconds": 4886.638709402,
+  "error": null,
+  "finished_at": "2026-10-03T12:30:38.462503+00:00",
+  "input_id": "workflow_2",
+  "phase": "done",
+  "plan_id": "plan-67ad9bebce2d40a3be4632fa6c635a55",
+  "report_path": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt/reproducibility_report.json",
+  "rounds": 3,
+  "run_dir": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70/reproducibility-0lmgsirt",
+  "runtime": {
+    "agent_reasoning_effort": {
+      "finalize": "xhigh",
+      "plan_milestone": "xhigh",
+      "plan_sequence": "max",
+      "repair_milestone": "xhigh",
+      "repair_sequence": "max",
+      "route": "high"
+    },
+    "max_attempts": 2,
+    "max_calls": 12,
+    "max_codex_processes": 4,
+    "max_no_progress": 3,
+    "max_repeated_task": 2,
+    "max_rounds": 6,
+    "max_seconds": 7200,
+    "model": "gpt-6-sol",
+    "output_root": "/home/ruihu/projects/ALE-factory/ALE-factory/runs/reproducibility_analysis/reproducibility-batch-foahvfmu/workflow_2--4ac4956ac2651ba9a57b5ed6ec9c1d0ccd0bb63e4e011dac0c69bba0417eea70",
+    "reasoning_effort": "xhigh",
+    "timeout_s": 1800,
+    "web_search": "live",
+    "workspace": "/home/ruihu/projects/ALE-factory/ALE-factory"
+  },
+  "started_at": "2026-10-03T11:09:11.823824+00:00",
+  "status": "completed",
+  "stop_reason": "completed"
+}
