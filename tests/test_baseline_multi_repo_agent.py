@@ -366,7 +366,9 @@ class MultiRepoAgentTests(unittest.TestCase):
         runtime["sandbox_execution"] = dict(backend="sbx", mounts=[],
             documents=[dict(**row["source"], guest_path=row["stored"]["ref"])
                        for row in runtime["material_copies"]],
-            document_diagnostics=[{"ref": "/missing", "reason": "unavailable"}])
+            document_diagnostics=[dict(ref="/missing/" + str(i) + "/" + "z" * 800,
+                reason="Input expansion byte limit reached; reference was not materialized.")
+                for i in range(1200)])
         before = deepcopy(runtime)
         self.assertGreater(len(json.dumps(runtime)), 1048576)
         ref = self.f.save(self.f.history)
@@ -380,8 +382,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertNotIn("documents", view["sandbox_execution"])
         self.assertEqual(view["git_checkpoints"], before["git_checkpoints"])
         self.assertEqual(view["capture_recovery_feedback"], before["capture_recovery_feedback"])
-        self.assertEqual(view["sandbox_execution"]["document_diagnostics"],
-                         before["sandbox_execution"]["document_diagnostics"])
+        self.assertNotIn("document_diagnostics", view["sandbox_execution"])
+        self.assertNotIn("Input expansion byte limit reached", call["prompt"])
         history = section(call["prompt"], "BaselineReproductionHistoryContext")
         self.assertNotIn("latest_result", history)
         self.assertNotIn("history_results", history)

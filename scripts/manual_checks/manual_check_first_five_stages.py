@@ -69,12 +69,13 @@ integration_config.json 保存本次配置引用及合并后的参数；
 --resume-check OLD/manual_check.json [--workflow-id ID] 显式续跑旧 Stage 5；
 --resume-run OLD/baseline/workflows/.../run 可直接指定单个 run。
 续跑复用原 workspace、repo 环境、固定输入与完整 attempt/Git 操作历史，
-不再运行 Stage 1--4、fork/clone 或 env build。新日志写入新 check 目录，
+不再运行 Stage 1--4、fork/clone 或 env build。新日志追加到原 run 的 calls/、
+attempts/、events/；manual_check.json 和 baseline/batch.json 原位更新，
 attempt 从 N+1 编号；YAML attempt_limit 表示额外允许的轮数，时间/token/
-router/停滞额度重新分配。原 run 和 final result 保留；不自动重放旧 Git request。
+router/停滞额度重新分配。旧结果、registry 和索引快照保留；不自动重放旧 Git request。
 支持 --check-only/--list-workflows；不要求 GitHub token。原 workspace 必须还在，
 已有 pending dispatch 或 sandbox 清理未确认时先报错，不能跳过未结束的 attempt。
-一个旧 run 只可续接一次；后续继续时使用新产生的 manual_check.json/run。
+同一个 manual_check.json/run 可反复续跑；每轮预算与结果保存在原 run/resumes/。
 退出码：0=五阶段衔接检查完成；1=执行/契约/衔接错误；2=覆盖未完成；130=取消。
 0 不代表科学验收 pass；sequence reproduction/completion 及未关闭问题单列。
 """

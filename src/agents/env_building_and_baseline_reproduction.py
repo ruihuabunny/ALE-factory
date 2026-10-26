@@ -212,7 +212,9 @@ def _run_agent(
         # summaries; tool-using agents look up file maps in the mounted index.
         runtime_view = {key: value for key, value in access.items() if key != "material_copies"}
         if "sandbox_execution" in runtime_view:
-            omitted = {"documents", "documents_index" if is_router else "document_diagnostics"}
+            omitted = {"documents", "document_diagnostics"}
+            if is_router:
+                omitted.add("documents_index")
             runtime_view["sandbox_execution"] = {
                 key: value for key, value in runtime_view["sandbox_execution"].items() if key not in omitted
             }

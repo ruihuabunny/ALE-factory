@@ -13,6 +13,85 @@ from scripts.manual_checks import manual_check_baseline_resume as resume_cli
 
 
 class ManualResumeTests(unittest.TestCase):
+    def test_resume_updates_original_check_and_keeps_unselected_workflows(self):
+        manual.PROJECT_ROOT.joinpath("runs").mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=manual.PROJECT_ROOT / "runs") as temporary, ExitStack() as stack:
+            root = Path(temporary)
+            baseline = root / "baseline"
+            baseline.mkdir()
+            progress = root / "progress"
+            progress.mkdir()
+            (progress / "check-0000.json").write_text('{"original": true}')
+            (root / "integration_config.json").write_text('{"original_config": true}')
+            config = root / "config.yaml"
+            config.write_text("fixture: true")
+            rows = []
+            for label in ("a", "b"):
+                report = root / (label + ".json")
+                report.write_text(label)
+                rows.append(dict(stage_input_id=label, run_dir=str(baseline / "workflows" / label / "run"),
+                    source_report_ref=dict(ref=str(report)), status="completed", result_ref=None))
+                directory = Path(rows[-1]["run_dir"])
+                directory.mkdir(parents=True)
+                context = directory / "context.json"
+                context.write_text(json.dumps(dict(source=dict(report_ref=dict(ref=str(report))))))
+                fixed = directory / "stage_input.json"
+                fixed.write_text(json.dumps(dict(context_ref=dict(ref=str(context)))))
+                (directory / "run.json").write_text(json.dumps(dict(stage_input_ref=dict(ref=str(fixed)))))
+            batch_path = baseline / "batch.json"
+            batch_path.write_text(json.dumps(dict(items=rows)))
+            check = root / "manual_check.json"
+            check.write_text(json.dumps(dict(check_dir=str(root), baseline_batch=str(batch_path), elapsed_seconds=2,
+                errors=[dict(stage_input_id="a", status="failed")],
+                baseline_checks=[dict(stage_input_id="b", checked=True, sequences=[])])))
+            def configure(args):
+                args.config = args.baseline_config = config
+                args.output_root = root / "unused-output"
+                args.workspaces_dir = root / "unused-workspaces"
+            stack.enter_context(patch.object(manual, "apply_integration_config", side_effect=configure))
+            stack.enter_context(patch.object(resume_cli.ReproducibilityReport, "model_validate_json", side_effect=lambda raw:
+                NS(input=NS(source_id="source", scope=NS(workflow_id=raw.decode())))))
+            stack.enter_context(patch.object(resume_cli, "load_baseline_reproduction_config", return_value=NS(sandbox=object())))
+            stack.enter_context(patch.object(resume_cli, "baseline_runtime_snapshot", return_value={}))
+            stack.enter_context(patch.object(resume_cli, "load_resume_source", side_effect=lambda directory, **kw: NS(
+                directory=directory, prepared=NS(fixed_parameters=dict(stage_input_id="a")),
+                workspace=NS(workflow=NS(workflow_id="a"), workspace_ref="/original/workspace"))))
+            forbidden = Mock(side_effect=AssertionError("must not execute"))
+            stack.enter_context(patch.object(manual, "preflight", forbidden))
+            stack.enter_context(patch.object(manual, "github_token", forbidden))
+            stack.enter_context(patch.object(manual, "check_baseline_item", side_effect=lambda item, job:
+                dict(stage_input_id=item["stage_input_id"], checked=True, sequences=[])))
+            def run_batch(jobs, *, run_dir, **kw):
+                self.assertEqual(len(jobs), 1)
+                self.assertTrue(jobs[0].resume_in_place)
+                self.assertEqual(str(jobs[0].resume_from), rows[0]["run_dir"])
+                self.assertTrue(run_dir.is_relative_to(root))
+                run_dir.mkdir(parents=True)
+                result = dict(rows[0], status="completed", result_ref=dict(ref="latest"))
+                saved = run_dir / "batch.json"
+                saved.write_text(json.dumps(dict(items=[result])))
+                return NS(items=[result], batch_path=saved)
+            run = stack.enter_context(patch.object(resume_cli, "run_baseline_reproduction_batch", side_effect=run_batch))
+            for count in (1, 2, 3):
+                with redirect_stdout(io.StringIO()):
+                    flags = (["--resume-run", str(Path(rows[0]["run_dir"]) / "run.json")] if count == 2
+                             else ["--resume-check", str(check)])
+                    code = manual.main([*flags, "--workflow-id", "a"])
+                self.assertEqual(code, 0)
+                latest = json.loads(check.read_bytes())
+                self.assertEqual(latest["check_dir"], str(root))
+                self.assertEqual(latest["resume_count"], count)
+                self.assertEqual(latest["baseline_batch"], str(batch_path))
+                self.assertEqual({row["stage_input_id"] for row in latest["baseline_checks"]}, {"a", "b"})
+                updated = json.loads(batch_path.read_bytes())
+                self.assertEqual(updated["items"][1], rows[1])
+                self.assertEqual(updated["items"][0]["run_dir"], rows[0]["run_dir"])
+            self.assertEqual(run.call_count, 3)
+            self.assertFalse((root / "unused-output").exists())
+            self.assertEqual((progress / "check-0000.json").read_text(), '{"original": true}')
+            self.assertEqual((root / "integration_config.json").read_text(), '{"original_config": true}')
+            forbidden.assert_not_called()
+
     def test_resume_modes_are_exclusive_and_ignore_configured_reuse(self):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             for flags in (["--resume-check", "/a", "--rerun-check", "/b"],

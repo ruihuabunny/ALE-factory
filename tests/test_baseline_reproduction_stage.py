@@ -908,6 +908,79 @@ class PublicEntryTests(unittest.TestCase):
         self.assertTrue(Path(run.record_ref.ref).is_file())
         self.assertIn("Creation fixture failed", Path(run.record_ref.ref).read_text())
 
+    def test_in_place_resume_appends_attempts_runtime_and_preserves_old_records(self):
+        from contextlib import contextmanager
+        from test_stage5_sandbox_wiring import FixtureSession
+        from src.config.sandbox_options import BaselineSandboxOptions
+        from src.stages.env_building_and_baseline_reproduction import sandbox_execution as sx
+        from src.sandbox import workspace as files
+        from src.stages.env_building_and_baseline_reproduction.resume import load_resume_source, resume_baseline_reproduction
+        from src.stages.env_building_and_baseline_reproduction.batch import BaselineBatchJob, run_baseline_reproduction_batch
+
+        @contextmanager
+        def session(spec, *, state_dir, options=None, reuse=False):
+            execution = FixtureSession(spec, state_dir, options)
+            try:
+                yield execution
+            finally:
+                execution.stop()
+
+        self.raw, self.seen = [], []
+        def worker(**kw):
+            value = StageLoopTests.candidate(self, kw)
+            StageLoopTests.runtime_output(self, kw, value)
+            return BaselineReproductionAttemptResult.model_validate(value)
+        def capture(workspace, access, **kw):
+            return WorkspaceStateRef.model_validate(self.f.state(kw["state_id"]))
+
+        allocation = options(attempt_limit=1, max_total_tokens=6)
+        with patch.object(stage, "create_workspaces", side_effect=self.create) as create, \
+                patch.object(stage, "build_workflow_env", side_effect=self.environments) as build, \
+                patch.object(stage.workspace_state, "capture_workspace_state", side_effect=capture), \
+                patch.object(stage.agents, "route_baseline_reproduction", side_effect=lambda **kw: StageLoopTests.route(self, **kw)), \
+                patch.object(stage.agents, "reproduce_sequence", side_effect=worker), \
+                patch.object(sx, "sandbox_session", session), patch.object(files, "sandbox_session", session):
+            first = self.call(allocation=allocation)
+            self.assertIsNotNone(first.result_ref, first.stop_reason)
+            # A prior timeout may have written input files without reserving a
+            # worker. Keep those logs without blocking the next logical attempt.
+            orphan = self.root / "attempts" / "0002"
+            orphan.mkdir()
+            (orphan / "input.json").write_text('{"unregistered": true}')
+            # run.json is a current index; every other published record stays immutable.
+            old = {file: file.read_bytes() for file in self.root.rglob("*") if file.is_file()}
+            second = resume_baseline_reproduction(self.root, run_dir=self.root, options=allocation,
+                runtime_context={}, read_document=self.f.reader)
+            self.assertIsNotNone(second.result_ref, second.stop_reason)
+            third = resume_baseline_reproduction(self.root / "run.json", run_dir=self.root, options=allocation,
+                runtime_context={}, read_document=self.f.reader)
+            self.assertIsNotNone(third.result_ref, third.stop_reason)
+            source = load_resume_source(self.root, read_document=self.f.reader)
+            batch = run_baseline_reproduction_batch([BaselineBatchJob(prepared=source.prepared,
+                workspace_requests=[], verification_requirements={}, read_document=self.f.reader,
+                resume_from=self.root, resume_in_place=True)], run_dir=self.root.parent / "batch",
+                options=replace(allocation, sandbox=BaselineSandboxOptions(sbx_bin="sbx")),
+                github_factory=Mock(side_effect=AssertionError("no GitHub")))
+            self.assertEqual(batch.items[0]["run_dir"], str(self.root))
+            self.assertIsNotNone(batch.items[0]["result_ref"], batch.items[0]["stop_reason"])
+        self.assertEqual(create.call_count, 1)
+        self.assertEqual(build.call_count, 1)
+        for file, raw in old.items():
+            if file != self.root / "run.json":
+                self.assertEqual(file.read_bytes(), raw, str(file))
+        attempt_names = [file.name for file in sorted((self.root / "attempts").iterdir())]
+        self.assertEqual([name for name in attempt_names if "-" not in name], ["0001", "0002", "0003", "0004"])
+        self.assertEqual(len([name for name in attempt_names if name.startswith("0002-")]), 1)
+        self.assertEqual([file.name for file in sorted((self.root / "calls").iterdir())],
+            ["route-0001", "route-0002", "route-0003", "route-0004"])
+        self.assertEqual(len(list(self.root.glob("attempts/*/agent/codex-*/run.json"))), 4)
+        latest = json.loads((self.root / "run.json").read_bytes())
+        self.assertEqual(latest["registry_ref"], batch.items[0]["registry_ref"])
+        _, records = registry.read_attempt_history(ref(latest["registry_ref"]), read_document=load_resume_source(
+            self.root, read_document=self.f.reader).read_document)
+        self.assertEqual([row.attempt_index for row in records], [1, 2, 3, 4])
+        self.assertFalse((self.root / "continuation_target.json").exists())
+
     def test_missing_build_manifest_reaches_router_without_an_extra_capture(self):
         for row in self.f.build["readiness"]:
             row["status"] = "not_ready"
