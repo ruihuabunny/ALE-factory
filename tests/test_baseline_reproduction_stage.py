@@ -965,6 +965,19 @@ class PublicEntryTests(unittest.TestCase):
             self.assertIsNotNone(batch.items[0]["result_ref"], batch.items[0]["stop_reason"])
         self.assertEqual(create.call_count, 1)
         self.assertEqual(build.call_count, 1)
+        self.assertNotIn("explicit_resume", self.seen[0]["runtime_context"])
+        for inherited_count, call in enumerate(self.seen[1:], start=1):
+            context = call["runtime_context"]["explicit_resume"]
+            self.assertEqual(context["requested_by"], "caller")
+            self.assertEqual(context["mode"], "explicit_continuation")
+            self.assertEqual(context["inherited_attempt_count"], inherited_count)
+            self.assertEqual(context["additional_attempt_limit"], 1)
+            self.assertEqual(context["first_new_attempt_index"], inherited_count + 1)
+            history = call["history_context"]
+            self.assertEqual(context["constraints_ref"], history.budget.constraints_ref.model_dump(mode="json"))
+            self.assertEqual(history.budget.dispatch_status, "available")
+            self.assertEqual(history.loop.decision, "continue")
+            self.assertTrue(Path(context["continuation_ref"]["ref"]).is_file())
         for file, raw in old.items():
             if file != self.root / "run.json":
                 self.assertEqual(file.read_bytes(), raw, str(file))

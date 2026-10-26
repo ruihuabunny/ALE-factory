@@ -159,8 +159,33 @@ def _prepare_continuation(run: stage._BaselineRun, source: BaselineResumeSource)
     run.save("preparation.json", dict(fixed_parameters=run.prepared.fixed_parameters,
         context_ref=run.context_ref, source_materials=run.prepared.source_materials,
         preparation_gaps=run.prepared.preparation_gaps, constraints_ref=run.constraints_ref))
-    run.save("continuation.json", dict(source_run_dir=str(source.directory), source_registry_ref=source.registry_ref,
+    continuation_ref = run.save("continuation.json", dict(source_run_dir=str(source.directory), source_registry_ref=source.registry_ref,
         previous_result_ref=source.metadata.get("result_ref"), next_attempt_index=run.attempt_offset + 1))
+    # Inline the caller's new allocation: the read-only router cannot discover
+    # this lifecycle transition by opening continuation/constraints references.
+    run.extra["explicit_resume"] = dict(
+        requested_by="caller", mode="explicit_continuation",
+        continuation_ref=continuation_ref.model_dump(mode="json"),
+        constraints_ref=run.constraints_ref.model_dump(mode="json"),
+        inherited_attempt_count=run.attempt_offset,
+        additional_attempt_limit=run.options.attempt_limit,
+        first_new_attempt_index=run.attempt_offset + 1,
+        routing_policy=(
+            "The caller explicitly resumed this workflow with a new execution allocation. "
+            "This is an authorized continuation, not an automatic internal repair loop after a final report. "
+            "Use the CURRENT history.budget, history.loop and resume state to decide whether to dispatch. "
+            "Earlier stop/finalise decisions, final reports, budget exhaustion and no-progress/repetition "
+            "conclusions describe the previous allocation; they do not by themselves stop this one. "
+            "Do not recompute current loop counters from inherited summaries or treat historical attempts "
+            "as consuming this allocation's additional attempt allowance. "
+            "When current dispatch_status is available and loop.decision is continue, reassess unfinished "
+            "fixed goals and dispatch a bounded worker if actionable work remains. Reuse applicable "
+            "completed evidence; do not replay completed work or old Git requests just because of resume. "
+            "Resume does not prove that network, licensing, data or other external blockers were repaired. "
+            "Use any explicitly supplied current changes to reassess those blockers; if they still block "
+            "all authorized work, or current stage control requires stopping/reconciliation, stop with "
+            "that CURRENT concrete reason. Do not invent changed conditions, relax acceptance criteria "
+            "or force a worker when no useful authorized action is available."))
     # Carry archived versions forward, including Git-version markers. Live files
     # may have evolved since those historical observations.
     catalog = json.loads(read_verified(DocumentRef.model_validate(source.metadata["materials_ref"]), source.read_document))
