@@ -1,16 +1,16 @@
 # Relative host paths use the project root, not this YAML file's directory.
 # Inputs run in order. Each input can override the shared runtime arguments.
 inputs:
-  - workflow_id: workflow-a
+  - workflow_id: workflow-b
     task_id: eval-task-001
     report_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-hygojh_r/analysis/reproducibility-batch-rfxxk7dd/analysis-31819a51a5a6c0dc2ac285657c931f9ed82b4f5--e6d0e804a05e65bbf62f39b7198aa7f672298a5758bdc6cdf678d4ce8c87d8d9/reproducibility-85lvmqhi/reproducibility_report.json
     sequence_ids: [plan-6e254ce9de5441aa92cdf4bfdb9eeb78:worker:0001:new:seq]
     repositories:
       - repo_id: source
         snapshot_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-5wdfod5z/0001/snapshot.tar.gz
-        reference_repository_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-86b5485345e76672191d8cbc6e4f313d/repos/source
+        reference_repository_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-ff039097a73d4dac6d32da741ab3452c/repos/source
         reference_source_ref: null
-    baseline_result_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-90pm_x9t/baseline/workflows/baseline-86b5485345e76672191d8cbc6e4f313d3c452a9--5b8cba844b338fa7fbaef93e181140c56f24cb82c1edac69f26ca454038d488c/run/finalise/result.json
+    baseline_result_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-mjn96kk9/baseline/workflows/baseline-ff039097a73d4dac6d32da741ab3452c3ff2d09--47a42d8eef5f0890e811e2c1202fd850ae7ffd369c514eab9f8ad2451615e971/run/finalise/result.json
 runtime:
   output_root: runs/task_construction
   timeout_s: 600

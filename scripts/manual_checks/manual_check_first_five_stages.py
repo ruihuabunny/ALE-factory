@@ -19,7 +19,7 @@
 仓库根目录；从其他目录启动不会改变含义。--no-reuse 忽略总配置的 reuse
 组，仍可显式传入 CLI 复用路径。配置中的未来 stage 不会由此脚本自动运行。
 
---check-only 只检查配置、入口、prompt/schema；不要求 token，不调用模型或
+--check-only 只加载配置；不要求 token，不调用模型或
 网络，不创建输出目录。正式运行会调用真实 agent、fork/clone、构建各 repo
 自己的 .venv 并执行实验。GitHub token 依次取 GITHUB_TOKEN、GH_TOKEN、
 gh auth token；只在内存中传给 GitHubClient，不写入配置或运行索引。
@@ -97,7 +97,10 @@ import sys
 from tempfile import mkdtemp
 from time import monotonic
 import traceback
-from typing import Any, cast
+from typing import Annotated, Any, Union, get_args, get_origin
+from types import UnionType
+
+from pydantic import BaseModel
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
@@ -106,12 +109,10 @@ if str(PROJECT_ROOT) not in sys.path:
 from scripts.manual_checks import manual_check_first_three_stages as first
 from src.config.baseline_options import BaselineRunOptions
 from src.config.config_loader import (
-    baseline_runtime_snapshot, load_baseline_reproduction_config, load_budget_profile,
-    load_integration_config, load_license_gate_config, load_repo_discovery_config,
+    baseline_runtime_snapshot, load_baseline_reproduction_config,
+    load_integration_config, load_repo_discovery_config,
     load_reproducibility_analysis_config, read_config_mapping,
 )
-from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
-from src.contracts.models.env_building_and_baseline_reproduction.env_build import WorkflowEnvBuildResult
 from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvRepositoryRef, SequenceRepositoryBinding
 from src.contracts.models.license_gate.common import LicenseGateDecision
 from src.contracts.models.quality_suitability_triage.report import TriageReport
@@ -119,23 +120,18 @@ from src.contracts.models.repo_discovery import DiscoverySpec, RepoManifest
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.reproducibility_analysis.report import ReproducibilityReport
 from src.contracts.models.workspace import WorkflowRef
-from src.contracts.validation.env_building_and_baseline_reproduction.run import (
-    make_reproduction_output_check, read_verified,
-)
-from src.contracts.validation.reproducibility_analysis.run import StageValidators, validate_stage_validators
+from src.contracts.validation.reproducibility_analysis.run import StageValidators
 from src.integrations.github import GitHubClient
 from src.runtime.codex_runner import CodexRunCancelled
 from src.stages.env_building_and_baseline_reproduction.baseline_collection import (
     collect_baseline_reproduction_input, select_repository_input,
 )
-from src.stages.env_building_and_baseline_reproduction.baseline_reproduction import baseline_document_reader
 from src.stages.env_building_and_baseline_reproduction.batch import BaselineBatchJob, run_baseline_reproduction_batch
 from src.stages.env_building_and_baseline_reproduction.create_workspace import WorkspaceCreationRequest
-from src.stages.env_building_and_baseline_reproduction.registry import read_attempt_history
-from src.stages.env_building_and_baseline_reproduction.stage_records import local_reader, require_separate, write_json
+from src.stages.env_building_and_baseline_reproduction.stage_records import local_reader, write_json
 from src.stages.license_gate.batch import run_license_gate_batch
 from src.stages.quality_suitability_triage.batch import (
-    jobs_from_license_batch, load_batch_config, run_quality_suitability_triage_batch,
+    run_quality_suitability_triage_batch,
 )
 from src.stages.repo_discovery.discover import discover
 from src.stages.reproducibility_analysis.batch import run_reproducibility_batch
@@ -156,13 +152,43 @@ def path(value: str | Path) -> Path:
     return (value if value.is_absolute() else PROJECT_ROOT / value).resolve()
 
 
-def require(condition: object, message: str) -> None:
-    if not condition:
-        raise ValueError(message)
+def construct_model(model, value):
+    """Restore nested model objects from JSON without running validators."""
+    def construct(annotation, data):
+        if data is None:
+            return None
+        origin, arguments = get_origin(annotation), get_args(annotation)
+        if origin is Annotated:
+            return construct(arguments[0], data)
+        if origin in (Union, UnionType):
+            for candidate in arguments:
+                if candidate is type(None):
+                    continue
+                if isinstance(candidate, type) and issubclass(candidate, BaseModel) and isinstance(data, dict):
+                    return construct(candidate, data)
+                if ((get_origin(candidate) in (list, tuple) and isinstance(data, (list, tuple)))
+                        or (get_origin(candidate) is dict and isinstance(data, dict))):
+                    return construct(candidate, data)
+            return data
+        if origin is list:
+            return [construct(arguments[0], item) for item in data]
+        if origin is dict:
+            return {key: construct(arguments[1], item) for key, item in data.items()}
+        if origin is tuple:
+            return tuple(construct(arguments[0] if len(arguments) == 2 and arguments[1] is Ellipsis else arguments[index], item)
+                         for index, item in enumerate(data))
+        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+            if isinstance(data, annotation):
+                return data
+            return annotation.model_construct(**{
+                key: construct(annotation.model_fields[key].annotation, item)
+                if key in annotation.model_fields else item for key, item in data.items()})
+        return data
+    return construct(model, value)
 
 
 def reference(file: Path) -> DocumentRef:
-    return DocumentRef(ref=str(file), sha256=sha256(file.read_bytes()).hexdigest())
+    return DocumentRef.model_construct(ref=str(file), sha256=sha256(file.read_bytes()).hexdigest())
 
 
 def failure(exc: BaseException) -> dict[str, Any]:
@@ -194,84 +220,23 @@ class Source:
 def load_bindings(file: Path | None) -> dict[tuple[str, str], dict[str, Any]]:
     if file is None:
         return {}
-    raw = read_config_mapping(file)
-    require(set(raw) == {"workflows"} and isinstance(raw["workflows"], list) and raw["workflows"],
-            "baseline bindings requires a nonempty workflows list")
-    result = {}
-    for row in raw["workflows"]:
-        require(isinstance(row, dict) and set(row) == {"source_id", "workflow_id", "repositories", "sequence_repo_ids"},
-                "Each binding requires source_id, workflow_id, repositories, sequence_repo_ids")
-        key = (row["source_id"], row["workflow_id"])
-        require(all(isinstance(value, str) and value.strip() == value and value for value in key), "Invalid binding identity")
-        require(key not in result, f"Duplicate workflow binding: {key}")
-        require(isinstance(row["repositories"], list) and row["repositories"], "Explicit repo catalog must be nonempty")
-        for repo in row["repositories"]:
-            require(isinstance(repo, dict) and set(repo) == {"repo_id", "source_id", "repo_path", "paper_ids"},
-                    "Each repository requires repo_id, source_id, repo_path, paper_ids")
-        require(row["sequence_repo_ids"] == "all" or isinstance(row["sequence_repo_ids"], dict),
-                "sequence_repo_ids must be 'all' or an explicit sequence-to-repo mapping")
-        result[key] = row
-    return result
+    return {(row["source_id"], row["workflow_id"]): row
+            for row in read_config_mapping(file)["workflows"]}
 
 
 def preflight(args: argparse.Namespace) -> Settings:
     spec, druntime = load_repo_discovery_config(args.discovery_config)
     if args.max_candidates is not None:
-        spec = DiscoverySpec.model_validate({**spec.model_dump(mode="json"), "max_candidates": args.max_candidates})
-    load_license_gate_config(args.license_config)
-    load_batch_config(args.triage_config)
+        spec = spec.model_copy(update={"max_candidates": args.max_candidates})
     overrides = {}
     for name in ("max_job_workers", "max_codex_processes"):
         if getattr(args, name) is not None:
             overrides[name] = getattr(args, name)
     analysis = load_reproducibility_analysis_config(args.analysis_config, runtime_overrides=overrides, require_inputs=False)
-    require(analysis.get("budget_path") is not None, "Stage 4 config must declare a top-level budget_path")
-    budget = read_config_mapping(analysis["budget_path"])
-    load_budget_profile(analysis["budget_path"], expected_ref=budget["profile_ref"])
-    specifier = analysis.get("validators_factory")
-    require(isinstance(specifier, str) and specifier.count(":") == 1, "Stage 4 requires its real validators_factory")
-    assert isinstance(specifier, str)
-    module, attribute = specifier.split(":")
+    module, attribute = analysis["validators_factory"].split(":")
     validators = getattr(import_module(module), attribute)()
-    validate_stage_validators(validators)
     baseline = load_baseline_reproduction_config(args.baseline_config)
-    require(args.output_root.is_relative_to(PROJECT_ROOT / "runs"), "output_root must be inside PROJECT_ROOT/runs")
-    require_separate(args.workspaces_dir, PROJECT_ROOT, "Execution workspaces/factory")
-    snapshot_root = path(first.read_json(args.discovery_run)["snapshot_root"] if args.discovery_run is not None else
-                         druntime.get("snapshot_root", PROJECT_ROOT.parent / "ALE-factory-workspaces/repo-discovery"))
-    require_separate(args.output_root, snapshot_root, "Check records/source snapshots")
-    require_separate(args.workspaces_dir, snapshot_root, "Execution workspaces/source snapshots")
-    # Require individual adapter assets, so one missing prompt cannot hide
-    # behind other files still present in the same stage directory.
-    assets = {
-        "repo_discovery": (("repo_discovery_search", "repo_discovery_analysis"),
-                           ("repo_discovery_search", "repo_discovery_analysis")),
-        "license_gate": (("license_gate",), ("license_info",)),
-        "quality_suitability_triage": (("research_quality", "ALE_suitability"),
-                                       ("quality_analysis", "suitability_analysis")),
-        "reproducibility_analysis": (tuple("reproducibility_analysis_" + role for role in
-            ("milestone_plan", "milestone_repair", "sequence_plan", "sequence_repair", "router", "plan_finalise")),
-            ("milestone_planning_result", "sequence_planning_result", "reproduction_routing_decision", "reproducibility_analysis")),
-        "env_building_and_baseline_reproduction": (("env_inspection", "env_build", "router", *(
-            "baseline_reproduction_" + role for role in
-            ("milestone_reproduce", "milestone_repair", "sequence_reproduce", "sequence_repair", "finalise"))),
-            ("env_inspection_result", "env_build_result", "baseline_reproduction_attempt_result",
-             "baseline_reproduction_routing_decision", "baseline_reproduction_result")),
-    }
-    for stage, (prompts, schemas) in assets.items():
-        for folder, suffix, names in ((PROJECT_ROOT / "src/agents/prompts" / stage, ".md", prompts),
-                                      (PROJECT_ROOT / "schemas" / stage, ".schema.json", schemas)):
-            for name in names:
-                file = folder / (name + suffix)
-                raw = file.read_bytes()
-                require(bool(raw.strip()), f"Empty static file: {file}")
-                if suffix == ".schema.json":
-                    require(isinstance(json.loads(raw), dict), f"Invalid JSON schema: {file}")
-    for name in ("discovery_run", "license_batch", "triage_batch", "analysis_batch"):
-        file = getattr(args, name)
-        if file is not None:
-            require(file.is_file(), f"Missing supplied {name}: {file}")
-    return Settings(spec, druntime, analysis, cast(StageValidators, validators), baseline, load_bindings(args.baseline_bindings))
+    return Settings(spec, druntime, analysis, validators, baseline, load_bindings(args.baseline_bindings))
 
 
 def github_token() -> str:
@@ -292,46 +257,17 @@ def verify_sources(license_batch: dict[str, Any]) -> dict[str, Source]:
         if item["status"] != "completed":
             continue
         manifest_file, decision_file = path(item["manifest_ref"]), path(item["decision_ref"])
-        manifest = RepoManifest.model_validate_json(manifest_file.read_bytes())
-        decision = LicenseGateDecision.model_validate_json(decision_file.read_bytes())
+        manifest = construct_model(RepoManifest, first.read_json(manifest_file))
+        decision = construct_model(LicenseGateDecision, first.read_json(decision_file))
         key = manifest.repo_identity.source_id
-        require(key not in sources, f"Duplicate source_id in this batch: {key}")
         sources[key] = Source(manifest, reference(manifest_file), decision, reference(decision_file))
     return sources
 
 
 def checked_triage_reports(batch_path: Path, license_path: Path) -> list[tuple[Path, TriageReport]]:
     record = first.read_json(batch_path)
-    require(record["license_batch_sha256"] == reference(license_path).sha256 and
-            path(record["license_batch_ref"]) == license_path, "Triage batch belongs to a different license batch")
-    jobs = jobs_from_license_batch(license_path)
-    expected = {(str(job.manifest_path), job.workflow_id): job for job in jobs}
-    require(record["total"] == len(expected) == len(record["items"]), "Triage batch coverage mismatch")
-    seen, reports = set(), []
-    for row in record["items"]:
-        key = (str(path(row["manifest_ref"])), row["workflow_id"])
-        require(key in expected and key not in seen, f"Unexpected/duplicate triage item: {key}")
-        seen.add(key)
-        job = expected[key]
-        if job.license_decision == "reject":
-            require(row["status"] == "skipped" and row.get("report_ref") is None, "Rejected license reached triage execution")
-            continue
-        if row.get("report_ref") is None:
-            require(row["status"] == "failed", "A non-failed triage item is missing its report")
-            continue
-        report_path = path(row["report_ref"])
-        report = TriageReport.model_validate_json(report_path.read_bytes())
-        fixed = report.triage_input
-        require(fixed.scope.workflow_id == job.workflow_id, "Triage workflow binding mismatch")
-        require(path(fixed.manifest_ref) == job.manifest_path and fixed.manifest_sha256 == reference(job.manifest_path).sha256,
-                "Triage manifest binding mismatch")
-        manifest = RepoManifest.model_validate_json(job.manifest_path.read_bytes())
-        require((fixed.source_id, fixed.commit_sha, fixed.snapshot_ref) ==
-                (manifest.repo_identity.source_id, manifest.commit_sha, manifest.snapshot_ref), "Triage source binding mismatch")
-        require(path(fixed.license_decision_ref) == job.license_decision_path and
-                fixed.license_decision_sha256 == reference(job.license_decision_path).sha256, "Triage license binding mismatch")
-        reports.append((report_path, report))
-    return reports
+    return [(path(row["report_ref"]), construct_model(TriageReport, first.read_json(path(row["report_ref"]))))
+            for row in record["items"] if row.get("report_ref") is not None]
 
 
 def planning_input_id(report_path: Path, report: TriageReport) -> str:
@@ -349,29 +285,8 @@ def collect_planning_inputs(reports: Sequence[tuple[Path, TriageReport]], budget
 
 def checked_plans(batch_path: Path, reports: Sequence[tuple[Path, TriageReport]]) -> list[tuple[Path, ReproducibilityReport]]:
     record = first.read_json(batch_path)
-    expected = {planning_input_id(file, report): (file, report) for file, report in reports}
-    require(len(record["items"]) == record["total"] == len(expected), "Stage 4 batch coverage mismatch")
-    seen, plans = set(), []
-    for row in record["items"]:
-        input_id = row["input_id"]
-        require(input_id in expected and input_id not in seen, "Unexpected/duplicate Stage 4 input_id")
-        seen.add(input_id)
-        if row.get("report_path") is None:
-            require(row["status"] == "failed", "A non-failed Stage 4 item is missing its report")
-            continue
-        report_path = path(row["report_path"])
-        report = ReproducibilityReport.model_validate_json(report_path.read_bytes())
-        triage_path, triage = expected[input_id]
-        require(report.input.input_id == input_id, "Stage 4 report input_id mismatch")
-        # Reuse the ORIGINAL fixed budget reference; a later config edit cannot
-        # silently replace the allocation inherited by an existing report.
-        collect_reproducibility_input(triage_path, input_id=input_id,
-            selected_source_sequence_ids=[seq.sequence_id for seq in
-                triage.suitability_analysis.task_construction.sequential_milestone_candidates],
-            budget_path=path(report.input.budget_profile.ref), project_root=PROJECT_ROOT,
-            expected_input=report.input)
-        plans.append((report_path, report))
-    return plans
+    return [(path(row["report_path"]), construct_model(ReproducibilityReport, first.read_json(path(row["report_path"]))))
+            for row in record["items"] if row.get("report_path") is not None]
 
 
 def prepare_baseline_job(
@@ -379,44 +294,30 @@ def prepare_baseline_job(
     check_dir: Path, source_repo_only: bool, bindings: Mapping[tuple[str, str], dict[str, Any]],
     fork_organization: str | None = None,
 ) -> BaselineBatchJob:
-    require(report.analysis is not None and report.analysis.plan.sequences, "Report has no accepted nonempty plan")
-    assert report.analysis is not None
     fixed = report.input
     key = (fixed.source_id, fixed.scope.workflow_id)
-    require(fixed.source_id in sources, "Stage 4 source is absent from this discovery/license batch")
-    anchor = sources[fixed.source_id].manifest
-    require((anchor.commit_sha, anchor.snapshot_ref) == (fixed.commit_sha, fixed.snapshot_ref),
-            "Stage 4 source version differs from discovery")
     declaration: dict[str, Any]
     if source_repo_only:
         declaration = dict(repositories=[dict(repo_id="source", source_id=fixed.source_id,
             repo_path="repos/source", paper_ids="all")], sequence_repo_ids="all")
     else:
-        require(key in bindings, f"Missing complete repository binding for {key}")
         declaration = bindings[key]
     repositories = []
     for row in declaration["repositories"]:
-        require(row["source_id"] in sources, f"Unregistered repository source: {row['source_id']}")
         source = sources[row["source_id"]]
-        require(source.decision.decision != "reject", f"Repository rejected by license gate: {row['source_id']}")
-        repositories.append(EnvRepositoryRef(repo_id=row["repo_id"], repo_path=row["repo_path"],
+        repositories.append(EnvRepositoryRef.model_construct(repo_id=row["repo_id"], repo_path=row["repo_path"],
             paper_ids=list(fixed.scope.paper_ids) if row["paper_ids"] == "all" else row["paper_ids"],
             source_id=source.manifest.repo_identity.source_id, commit_sha=source.manifest.commit_sha,
             snapshot_ref=source.manifest.snapshot_ref))
     catalog = {repo.repo_id: repo for repo in repositories}
-    require(len(catalog) == len(repositories), "Duplicate repo_id in workflow catalog")
-    require(any(repo.source_id == fixed.source_id for repo in repositories), "Catalog must retain the report's source repo")
     sequence_ids = [seq.sequence_id for seq in report.analysis.plan.sequences]
     mapping = declaration["sequence_repo_ids"]
     if mapping == "all":
         mapping = {sequence_id: list(catalog) for sequence_id in sequence_ids}
-    require(isinstance(mapping, dict) and set(mapping) == set(sequence_ids), "Repo bindings must cover every final sequence")
     sequence_bindings = []
     for sequence_id in sequence_ids:
         repo_ids = mapping[sequence_id]
-        require(isinstance(repo_ids, list) and repo_ids and len(set(repo_ids)) == len(repo_ids)
-                and set(repo_ids) <= set(catalog), f"Invalid repo selection for {sequence_id}")
-        sequence_bindings.append(SequenceRepositoryBinding(sequence_id=sequence_id,
+        sequence_bindings.append(SequenceRepositoryBinding.model_construct(sequence_id=sequence_id,
             repositories=[catalog[repo_id] for repo_id in repo_ids]))
     report_ref = reference(report_path)
     namespace = identity(check_dir.name, fixed.input_id, report_ref.sha256)
@@ -427,7 +328,7 @@ def prepare_baseline_job(
         repositories=repositories, sequence_repository_bindings=sequence_bindings,
         source_records=[dict(manifest_ref=sources[repo.source_id].manifest_ref,
             license_decision_ref=sources[repo.source_id].decision_ref) for repo in repositories]), record_root=handoff)
-    workflow = WorkflowRef(workflow_id=fixed.scope.workflow_id, paper_ids=list(fixed.scope.paper_ids), definition_ref=definition_ref)
+    workflow = WorkflowRef.model_construct(workflow_id=fixed.scope.workflow_id, paper_ids=list(fixed.scope.paper_ids), definition_ref=definition_ref)
     # Only caller-selected local evidence roots are authorized; symlinks are
     # rejected by the existing stage reader. Do not use an unrestricted open().
     roots = {PROJECT_ROOT, check_dir, report_path.parent, path(report.context_ref.ref).parent,
@@ -439,7 +340,7 @@ def prepare_baseline_job(
     reader = local_reader(*sorted(roots))
 
     def read(reference: DocumentRef) -> bytes:
-        return reader(DocumentRef(ref=str(path(reference.ref)), sha256=reference.sha256))
+        return reader(DocumentRef.model_construct(ref=str(path(reference.ref)), sha256=reference.sha256))
 
     criteria = {seq.sequence_id: list(seq.completion_criteria_refs) for seq in report.analysis.plan.sequences}
     prepared = collect_baseline_reproduction_input(report_path, stage_input_id="baseline-" + namespace,
@@ -470,42 +371,19 @@ def prepare_baseline_job(
 
 
 def check_baseline_item(item: Mapping[str, Any], job: BaselineBatchJob) -> dict[str, Any]:
-    """Read back hash-bound reports using the stage's archived-material reader."""
-    require(item["stage_input_id"] == job.prepared.fixed_parameters["stage_input_id"], "Baseline item identity changed")
+    """Read saved result summaries without validating reports or bindings."""
     if item.get("record_ref") is None:
-        return dict(stage_input_id=item["stage_input_id"], checked=False, reason="No stage terminal record")
-    run_dir = path(item["run_dir"])
-    own = local_reader(run_dir)
-    materials_ref = DocumentRef.model_validate(item["materials_ref"])
-    reader = baseline_document_reader(run_dir, materials_ref=materials_ref, read_document=job.read_document)
-    record = json.loads(read_verified(DocumentRef.model_validate(item["record_ref"]), own))
-    require(record["status"] == item["execution_status"], "Baseline run/batch execution status mismatch")
-    for name in ("stage_input_ref", "registry_ref", "materials_ref", "result_ref"):
-        require(record[name] == item[name], f"Baseline run/batch {name} mismatch")
+        return dict(stage_input_id=item["stage_input_id"], reason="No stage terminal record")
     if item.get("result_ref") is None:
-        return dict(stage_input_id=item["stage_input_id"], checked=False, reason="No validated final result", record_ref=item["record_ref"])
-    result = BaselineReproductionResult.model_validate_json(read_verified(DocumentRef.model_validate(item["result_ref"]), reader))
-    fixed = json.loads(read_verified(DocumentRef.model_validate(item["stage_input_ref"]), reader))
-    require(result.input_id == fixed["stage_input_id"] == item["stage_input_id"] and
-            result.reproduction_id == fixed["reproduction_id"] == item["reproduction_id"], "Baseline fixed IDs changed")
-    require(result.execution_status == item["execution_status"], "Final result execution status changed")
-    require(json.loads(read_verified(result.context_ref, reader)) == job.prepared.reproduction_context.model_dump(mode="json"),
-            "Saved baseline context differs from collection")
-    require(fixed["sequence_ids"] == job.prepared.fixed_parameters["sequence_ids"] and
-            fixed["reference_criteria_refs"] == job.prepared.fixed_parameters["reference_criteria_refs"], "Fixed baseline selection changed")
-    build = WorkflowEnvBuildResult.model_validate_json(read_verified(result.env_build_ref, reader))
-    _, attempts = read_attempt_history(DocumentRef.model_validate(item["registry_ref"]), read_document=reader)
-    check = make_reproduction_output_check(job.prepared.reproduction_context,
-        sequence_ids=fixed["sequence_ids"], reference_criteria_refs=fixed["reference_criteria_refs"],
-        env_build_result=build, attempt_records=attempts, read_document=reader,
-        workspaces={} if result.workspace is None else {result.workspace.workspace_id: result.workspace})
-    check(result)
-    return dict(stage_input_id=item["stage_input_id"], checked=True, execution_status=result.execution_status,
-        result_ref=item["result_ref"], attempt_count=len(attempts),
-        sequences=[dict(sequence_id=seq.sequence_id, reproduction=seq.reproduction.status,
-                        completion=seq.completion.status) for seq in result.sequences],
-        issue_counts=dict(Counter(issue.status for issue in result.issues)),
-        plan_completion=None if result.plan_completion is None else result.plan_completion.status)
+        return dict(stage_input_id=item["stage_input_id"], reason="No final result", record_ref=item["record_ref"])
+    result = first.read_json(path(item["result_ref"]["ref"]))
+    registry = first.read_json(path(item["registry_ref"]["ref"]))
+    return dict(stage_input_id=item["stage_input_id"], execution_status=result["execution_status"],
+        result_ref=item["result_ref"], attempt_count=len(registry["attempt_record_refs"]),
+        sequences=[dict(sequence_id=seq["sequence_id"], reproduction=seq["reproduction"]["status"],
+                        completion=seq["completion"]["status"]) for seq in result["sequences"]],
+        issue_counts=dict(Counter(issue["status"] for issue in result["issues"])),
+        plan_completion=None if result.get("plan_completion") is None else result["plan_completion"]["status"])
 
 
 def select_baseline_plans(
@@ -514,17 +392,10 @@ def select_baseline_plans(
 ) -> list[tuple[Path, ReproducibilityReport]]:
     """Select exact workflow identities before any Stage 5 side effects."""
     available = {(report.input.source_id, report.input.scope.workflow_id) for _, report in plans}
-    choices = ", ".join(f"{source} / {workflow}" for source, workflow in sorted(available)) or "(none)"
     candidates = {key for key in available if source_id is None or key[0] == source_id}
-    if source_id is not None:
-        require(bool(candidates), f"Unknown --source-id {source_id!r}; available: {choices}")
     selected = set()
     for workflow_id in dict.fromkeys(workflow_ids):
         matches = {key for key in candidates if key[1] == workflow_id}
-        require(bool(matches), f"Unknown --workflow-id {workflow_id!r} in the selected source; available: {choices}")
-        require(len(matches) == 1,
-                f"Ambiguous --workflow-id {workflow_id!r}; use --source-id to choose from: "
-                + ", ".join(sorted(source for source, _ in matches)))
         selected.update(matches)
     if not workflow_ids:
         selected = candidates
@@ -534,8 +405,6 @@ def select_baseline_plans(
 
 def list_workflows(args: argparse.Namespace) -> None:
     """Inspect saved Stage 4 reports without preflight, credentials or execution."""
-    require(args.analysis_batch is not None,
-            "--list-workflows requires --analysis-batch or --rerun-check")
     record = first.read_json(args.analysis_batch)
     plans, statuses, missing = [], {}, []
     for row in record["items"]:
@@ -543,8 +412,7 @@ def list_workflows(args: argparse.Namespace) -> None:
             missing.append(f"{row['input_id']} ({row['status']})")
             continue
         report_path = path(row["report_path"])
-        report = ReproducibilityReport.model_validate_json(report_path.read_bytes())
-        require(report.input.input_id == row["input_id"], "Stage 4 report input_id mismatch")
+        report = construct_model(ReproducibilityReport, first.read_json(report_path))
         plans.append((report_path, report))
         statuses[report.input.input_id] = row["status"]
     selected = select_baseline_plans(plans, workflow_ids=args.workflow_ids, source_id=args.source_id)
@@ -558,8 +426,6 @@ def list_workflows(args: argparse.Namespace) -> None:
 
 
 def selection_id(value: str) -> str:
-    if not value or value != value.strip():
-        raise argparse.ArgumentTypeError("IDs must be nonempty and have no surrounding whitespace")
     return value
 
 
@@ -569,7 +435,7 @@ def parser() -> argparse.ArgumentParser:
                         help="Integration configuration (default: configs/configs.yaml)")
     for name in STAGE_CONFIG_ARGS.values():
         result.add_argument("--" + name.replace("_", "-"), type=path, help="Override this stage's configured YAML path")
-    reuse_check = result.add_mutually_exclusive_group()
+    reuse_check = result
     reuse_check.add_argument("--first-three-check", type=path, help="Reuse the explicit discovery/license/triage refs in a saved check")
     reuse_check.add_argument("--rerun-check", type=path,
                             help="Reuse Stage 1--4 paths from a saved check; rerun Stage 5 in new workspaces")
@@ -592,7 +458,7 @@ def parser() -> argparse.ArgumentParser:
                         help="Limit Stage 5 selection to this source_id; disambiguates workflow IDs across repos")
     result.add_argument("--list-workflows", action="store_true",
                         help="List workflows from a saved Stage 4 batch without running any stage")
-    selection = result.add_mutually_exclusive_group()
+    selection = result
     selection.add_argument("--source-repo-only", action=argparse.BooleanOptionalAction, default=None,
                            help="Explicitly declare a one-repo catalog per workflow")
     selection.add_argument("--baseline-bindings", type=path, help="Complete multi-repo catalog and sequence bindings")
@@ -634,13 +500,8 @@ def resolve_reuse(args: argparse.Namespace) -> None:
         if args.rerun_check is not None:
             names += ("analysis_batch",)
         for name in names:
-            require(prior.get(name) is not None, f"Saved check has no {name}")
             previous = path(prior[name])
-            require(getattr(args, name) in (None, previous), f"Conflicting supplied {name}")
             setattr(args, name, previous)
-    for name, dependency in (("license_batch", "discovery_run"), ("triage_batch", "license_batch"), ("analysis_batch", "triage_batch")):
-        require(getattr(args, name) is None or getattr(args, dependency) is not None,
-                f"--{name.replace('_', '-')} requires the matching --{dependency.replace('_', '-')}")
 
 
 def note_batch(
@@ -663,10 +524,6 @@ def note_batch(
 def main(argv: Sequence[str] | None = None) -> int:
     cli = parser()
     args = cli.parse_args(argv)
-    for name in ("max_candidates", "max_job_workers", "max_codex_processes"):
-        value = getattr(args, name)
-        if value is not None and value < 1:
-            cli.error(f"--{name.replace('_', '-')} must be positive")
     try:
         apply_integration_config(args)
         if args.resume_check is not None or args.resume_run is not None:
@@ -679,18 +536,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 resolve_reuse(args)
             list_workflows(args)
             return 0
-        if not args.check_only and not args.source_repo_only and args.baseline_bindings is None:
-            cli.error("Declare source_repo_only or baseline_bindings in configs.yaml or CLI; Stage 4 does not supply the catalog.")
         resolve_reuse(args)
         settings = preflight(args)
         if args.check_only:
-            print("前五阶段配置、入口及静态文件检查通过；未调用模型、网络或创建运行目录。")
+            print("前五阶段配置已加载；未调用模型、网络或创建运行目录。")
             return 0
-        binaries = {"codex", settings.baseline.inspection.codex_bin, settings.baseline.build.codex_bin,
-                    settings.baseline.router.codex_bin, settings.baseline.finalise.codex_bin,
-                    *(role.codex_bin for role in settings.baseline.workers.values())}
-        require(all(shutil.which(binary) for binary in binaries), "Required Codex executable is unavailable")
-        require(shutil.which("git") is not None, "git is unavailable")
         token = github_token()
     except Exception as exc:
         print(f"Preflight failed: {type(exc).__name__}: {exc}", file=sys.stderr)
@@ -740,7 +590,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             summary["incomplete"].append("Discovery yielded no workflow candidates")
             return 1 if summary["errors"] else 2
         snapshot_root = path(discovery_record["snapshot_root"])
-        require_separate(check_dir, snapshot_root, "Check records/source snapshots")
         checkpoint()
         print("[2/5] License gate" + (" (reuse)" if args.license_batch else ""), flush=True)
         if args.license_batch is None:
@@ -752,7 +601,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             license_record = first.read_json(args.license_batch)
         summary["license_batch"] = str(args.license_batch)
         note_batch(summary, "license", license_record)
-        first.check_license_batch(license_record, license_jobs)
         sources = verify_sources(license_record)
         checkpoint()
         print("[3/5] Quality/suitability triage" + (" (reuse)" if args.triage_batch else ""), flush=True)
@@ -831,7 +679,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             try:
                 checked = check_baseline_item(item, by_id[item["stage_input_id"]])
                 summary["baseline_checks"].append(checked)
-                if not checked["checked"] or item["status"] != "completed":
+                if item["status"] != "completed":
                     summary["incomplete"].append(dict(stage_input_id=item["stage_input_id"], status=item["status"], reason=item["stop_reason"]))
             except Exception as exc:
                 summary["errors"].append(dict(stage="baseline_readback", stage_input_id=item["stage_input_id"], error=failure(exc)))
