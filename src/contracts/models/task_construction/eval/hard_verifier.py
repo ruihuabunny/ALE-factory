@@ -119,7 +119,7 @@ class HardVerifierInputBinding(ContractModel):
     )
     problem_inputs: dict[NonEmptyStr, HardVerifierSourceRef] = Field(
         default_factory=dict,
-        description="对应原问题的数值操作数，例如 QP 的 P、q、A、l、u；引用固定的问题数据。",
+        description="对应原问题的数值输入，引用固定的问题数据。",
     )
     reference_inputs: dict[NonEmptyStr, HardVerifierSourceRef] = Field(
         default_factory=dict,
@@ -167,8 +167,8 @@ class HardVerifierReferenceArtifact(ContractModel):
     )
     verification_basis: NonEmptyStr = Field(
         description=(
-            "选用该参考的实际依据，如问题数据上的残差核验、可信现成测试或相同问题的"
-            "solver 交叉比较。仅存在文件或 Stage 5 声称成功，不自动证明数值正确。"
+            "选用该参考的实际依据，如待校验数据上的残差核验、可信现成测试或相同问题的"
+            "solver 交叉比较。仅存在文件或 Stage 5 被成功求解的 instance，不自动证明数值正确。"
         ),
     )
     evidence_refs: list[HardVerifierSourceRef] = Field(default_factory=list)
@@ -198,7 +198,7 @@ class HardVerifierCheck(ContractModel):
     check_id: NonEmptyStr
     target_refs: list[HardVerifierSourceRef] = Field(
         default_factory=list,
-        description="定位公开任务中对应的 milestone 或 completion criterion，允许多对多映射。",
+        description="定位公开任务中对应的 completion criterion，允许多对多映射。",
     )
     claim: NonEmptyStr = Field(description="明确检查什么科学命题及其适用范围。")
     method: NonEmptyStr = Field(
