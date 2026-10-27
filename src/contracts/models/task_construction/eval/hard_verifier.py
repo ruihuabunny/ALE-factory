@@ -11,6 +11,8 @@ agent_numerical_solutions/ 是参考材料入口之一，不自动视为无误�
 职责约定：
 - Stage 固定本次输入，管理 task/workflow 身份、版本、预算和实际路径。
 - 大型数组、脚本和日志落盘，contract 只保存规格及可定位的引用。
+- 数值检查通过 input_bindings 显式绑定公式操作数、实例身份及实际文件对象；
+  原问题残差检查绑定问题数据，参考解比较绑定同一实例的参考结果。
 - 公开任务与提交接口在 candidate rollout 前协调、固定；私有检查不增加
   未向 candidate 声明的科学要求、文件格式或必做步骤。
 - 参考答案、verifier 程序和自检记录默认私有，只有明确的公开提交要求
@@ -90,6 +92,44 @@ class HardVerifierCandidateArtifact(ContractModel):
     description: NonEmptyStr = Field(description="对象的科学含义及读取范围。")
 
 
+class HardVerifierInputBinding(ContractModel):
+    """一个验证实例中，判据操作数与候选、原问题或参考文件的显式对应。
+
+    各输入字典以 acceptance_rule 使用的操作数名称为键，例如 x_candidate、
+    y_candidate、P、q、A 或 x_reference；值定位实际文件及内部对象。
+    同一绑定内的对象属于同一实例，变量顺序、单位及缩放按 input_alignment
+    解释。原问题与参考结果由构造端固定，candidate 按公开接口提供对应输出。
+
+    原文或 repo 有适用误差定义时，绑定该计算实际需要的问题数据或参考量，
+    不强制依赖 Stage 5 解。未提供适用误差定义而采用 Stage 5 sup-norm 比较时，
+    显式绑定两端的可比较数值对象；Stage 5 结果的适用依据仍由 reference_artifacts
+    记录。
+    本模型不读取文件、不计算误差，也不新增跨字段一致性 validation。
+    """
+
+    instance_id: NonEmptyStr = Field(
+        description=(
+            "验证对象的稳定标识，通常沿用原问题的 instance ID。汇总检查可使用"
+            "已定义的实例组标识，其成员及覆盖范围必须可定位；不按目录顺序猜测身份。"
+        ),
+    )
+    candidate_inputs: dict[NonEmptyStr, HardVerifierCandidateArtifact] = Field(
+        default_factory=dict,
+        description="判据使用的候选操作数及其 repo、提交文件和内部 selector。",
+    )
+    problem_inputs: dict[NonEmptyStr, HardVerifierSourceRef] = Field(
+        default_factory=dict,
+        description="对应原问题的数值操作数，例如 QP 的 P、q、A、l、u；引用固定的问题数据。",
+    )
+    reference_inputs: dict[NonEmptyStr, HardVerifierSourceRef] = Field(
+        default_factory=dict,
+        description=(
+            "判据使用的参考数值操作数，例如同一 instance 的 Stage 5 解及其数组位置；"
+            "无参考解的原问题检查可为空。公式来源另由 reference_refs 记录。"
+        ),
+    )
+
+
 class HardVerifierSubmissionInterface(ContractModel):
     """与公开任务协调的最小提交接口，不包含私有答案。"""
 
@@ -104,6 +144,9 @@ class HardVerifierSubmissionInterface(ContractModel):
     result_schema: NonEmptyStr = Field(
         description=(
             "候选结果的结构约定，包括实例标识、字段、形状、单位和变量顺序等必要定义。"
+            "有适用论文或 repo 判据时，按其所需操作数确定提交文件和格式；采用 Stage 5 "
+            "参考解距离比较时，默认沿用对应 agent_numerical_solutions 结果的数值结构，"
+            "明确必要转换，并将格式要求公开而不公开参考答案。"
             "可描述现成格式，不要求统一 JSON；必须足够支持确定性读取。"
         ),
     )
@@ -162,20 +205,36 @@ class HardVerifierCheck(ContractModel):
         description="如 existing_test、reference_comparison、invariant、residual 或它们的组合。",
     )
     required: bool = Field(default=True, description="是否必须通过；与 aggregation 一起固定。")
-    candidate_inputs: list[HardVerifierCandidateArtifact] = Field(default_factory=list)
+    candidate_inputs: list[HardVerifierCandidateArtifact] = Field(
+        default_factory=list,
+        description="本检查需要的候选产物；实例及判据操作数的具体对应由 input_bindings 表达。",
+    )
     reference_refs: list[HardVerifierSourceRef] = Field(
         default_factory=list,
-        description="实际使用的参考解、问题输入、定义或现成测试；无参考答案的性质检查可为空。",
+        description=(
+            "实际使用的参考解、问题输入、定义或现成测试的来源；数值对象的具体对应由"
+            "input_bindings 表达。无参考答案的性质检查可为空。"
+        ),
+    )
+    input_bindings: list[HardVerifierInputBinding] | HardVerifierSourceRef = Field(
+        default_factory=list,
+        description=(
+            "逐实例绑定候选输出与原问题或参考结果，并为 acceptance_rule 的数值操作数命名。"
+            "可内联绑定列表，或引用已落盘、元素符合 HardVerifierInputBinding 的 JSON 数组；"
+            "pointer 可定位文件内的该数组，批量实例不必全部内联。完整数值检查应覆盖实际"
+            "判据需要的操作数和实例范围；空值仅表示尚未绑定或该检查不需要数值输入绑定。"
+        ),
     )
     input_alignment: NonEmptyStr = Field(
         description=(
-            "候选与参考或问题数据如何对齐，包括实例身份、覆盖范围、变量顺序、单位、"
-            "缩放和实验协议等相关条件；不能仅按目录遍历顺序匹配。"
+            "解释 input_bindings 中候选与参考或问题数据如何对齐，包括实例身份、覆盖范围、"
+            "变量顺序、单位、缩放和实验协议等相关条件；不能仅按目录遍历顺序匹配。"
         ),
     )
     acceptance_rule: NonEmptyStr = Field(
         description=(
             "完整通过条件，写明比较量、公式、适用条件及非有限数值的处理。"
+            "数值操作数沿用 input_bindings 中的名称，并说明组合及聚合方式。"
             "容差从 tolerances 引用；自然语言不直接作为 eval 代码执行。"
             "不默认解唯一或要求逐元素相等；随机结果写明种子、重复次数和统计判据。"
         ),
@@ -318,6 +377,7 @@ __all__ = [
     "HardVerifierMaterialRoot",
     "HardVerifierConstructionInput",
     "HardVerifierCandidateArtifact",
+    "HardVerifierInputBinding",
     "HardVerifierSubmissionInterface",
     "HardVerifierReferenceArtifact",
     "HardVerifierTolerance",
