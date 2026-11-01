@@ -1,5 +1,7 @@
 # ALE-factory
 
+> **Stage 6 contract 更新（2026-11-01）：** 当前设计以选定 Stage 5 的最终复现结果为参考 GT，由 agent judge 按私有 rubrics 评价科研结果，数值指标使用显式绝对／相对容差。已移除 hard-verifier contract、四份构造 prompt 及旧构建／运行／自检骨架；rubrics 调用及 Stage 6/8 接线仍待实现。当前约定见 [Stage 6 计划](docs/stage6_task_construction_plan.md) 与 [judge_rubrics.py](src/contracts/models/task_construction/eval/judge_rubrics.py)。下文旧的可执行 verifier／hidden-case 架构描述仅为历史记录，不定义当前 Stage 6 contract。
+
 [English](README.md) | 简体中文
 
 **从真实科研工作流中规模化生产 Agent Last Exam（ALE）风格任务的工厂。**
@@ -51,7 +53,6 @@ flowchart TD
     C["src/cli.py"] --> P["src/pipeline/"]
     P --> S["src/stages/"]
     S --> A["src/agents/"]
-    S --> V["src/verification/"]
     S --> B["src/sandbox/"]
     S --> E["src/exporters/"]
     S --> I["src/integrations/"]
@@ -137,7 +138,6 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/sandbox/](src/sandbox/) | 环境构建、初始工作区、隔离执行及预算 |
 | [src/stages/](src/stages/) | 面向 9 阶段目标架构的阶段模块与遗留骨架 |
 | [src/storage/](src/storage/) | 工件存储及版本化执行、依赖索引 |
-| [src/verification/](src/verification/) | 科学结果检查、验证器执行与审计 |
 
 </details>
 
@@ -160,7 +160,6 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/agents/repo_env_building.py](src/agents/repo_env_building.py) | 诊断环境与原始 baseline 失败，提出有证据的修复方案 |
 | [src/agents/reproducibility_analysis.py](src/agents/reproducibility_analysis.py) | 选择复现目标并分析数据、依赖、实验步骤和预算 |
 | [src/agents/task_mining.py](src/agents/task_mining.py) | 遗留骨架／未来第 6 阶段迁移对象。计划职责：构建完整工作流任务，明确交付物、依赖与科学成功条件，交由阶段程序构建工作区 |
-| [src/agents/verifier_building.py](src/agents/verifier_building.py) | 设计科学不变量、指标、隐藏测试和交付检查 |
 
 </details>
 
@@ -194,7 +193,6 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/contracts/validation/__init__.py](src/contracts/validation/__init__.py) | 空的 validation 包入口 |
 | [src/contracts/validation/test_repo_discovery_contracts.py](src/contracts/validation/test_repo_discovery_contracts.py) | 公共导出、共享类型、配置加载、schema 导出及结构校验 CLI 的离线测试 |
 | [src/contracts/validation/test_schema_exports.py](src/contracts/validation/test_schema_exports.py) | 独立复制 discovery 包导出、全局 CLI、多阶段委派、默认路径与错误处理测试 |
-| [src/contracts/models/verifier_building.py](src/contracts/models/verifier_building.py) | 描述 VerifierSpec：检查入口、隐藏输入、指标和评分规则 |
 
 </details>
 
@@ -236,9 +234,6 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/stages/task_packaging/](src/stages/task_packaging/) | 第 7 阶段：将已有参考与验证器证据的候选任务打包并隔离公开与私有资源 |
 | [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 7 阶段：将已有参考与验证器证据的候选任务打包并隔离公开与私有资源；当前不导出运行对象 |
 | [src/stages/task_packaging/package_instance.py](src/stages/task_packaging/package_instance.py) | 确定性装配候选任务包，核对参考与验证器证据版本，隔离公开任务与私有评测资源 |
-| [src/stages/verifier_building/](src/stages/verifier_building/) | 第 6 阶段：构建并审计科学结果验证器 |
-| [src/stages/verifier_building/__init__.py](src/stages/verifier_building/__init__.py) | 声明 src/stages/verifier_building 包职责：第 6 阶段：构建并审计科学结果验证器；当前不导出运行对象 |
-| [src/stages/verifier_building/build_verifier.py](src/stages/verifier_building/build_verifier.py) | 构建并审计科学结果验证器；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 
 </details>
 
@@ -268,10 +263,6 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [src/storage/__init__.py](src/storage/__init__.py) | 声明 src/storage 包职责：工件存储及版本化执行、依赖索引；当前不导出运行对象 |
 | [src/storage/artifacts.py](src/storage/artifacts.py) | 存取版本化工件并区分公开资源和内部参考证据 |
 | [src/storage/registry.py](src/storage/registry.py) | 持久化 source、task revision、attempt 和工件依赖索引 |
-| [src/verification/__init__.py](src/verification/__init__.py) | 声明 src/verification 包职责：科学结果检查、验证器执行与审计；当前不导出运行对象 |
-| [src/verification/audit.py](src/verification/audit.py) | 通过参考解、错误样例、重复执行和隔离检查审计评测可靠性 |
-| [src/verification/checks.py](src/verification/checks.py) | 评估交付文件、科学不变量、数值指标和资源要求 |
-| [src/verification/runner.py](src/verification/runner.py) | 运行私有验证器并将结果绑定到提交和任务版本 |
 
 </details>
 
@@ -310,7 +301,6 @@ Discovery 的五份 JSON Schema 可由模型按需生成，映射和运行命令
 | [schemas/quality_suitability_triage/suitability_report.schema.json](schemas/quality_suitability_triage/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | SuitabilityReport 输出目录：分开记录科研质量与 ALE 适用性评估 |
 | [schemas/task_mining/task_spec.schema.json](schemas/task_mining/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | 遗留骨架／未来第 6 阶段迁移对象。TaskSpec 输出目录：任务目标、公开输入、交付要求和验收标准 |
 | [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | 遗留骨架／未来第 6 阶段迁移对象。TaskWorkspaceManifest 输出目录：工作区准备、实际环境、初始状态和恢复方法 |
-| [schemas/verifier_building/verifier_spec.schema.json](schemas/verifier_building/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | VerifierSpec 输出目录：可执行检查、隐藏输入、数值标准和评分策略 |
 
 </details>
 
@@ -422,8 +412,6 @@ schemas/
         task_workspace_manifest.schema.json
     reference_reproduction/
         reference_result.schema.json
-    verifier_building/
-        verifier_spec.schema.json
     task_packaging/
         ale_instance.schema.json
     candidate_rollouts/
@@ -684,7 +672,6 @@ Milestone 通常是完整工作流任务的**内部节点**。单 milestone 练�
 | `src/contracts/validation/` | 跨字段、跨产物的一致性校验 |
 | `src/contracts/models/repo_discovery/run.py` | 在阶段包内部维护 discovery 模型到文件名的映射和 schema 导出逻辑 |
 | `src/contracts/models/cli.py` | 维护阶段导出器注册表，一键导出所有已注册阶段的 schema |
-| `src/verification/` | 执行提交并检查科学结果 |
 
 不要分别手写 Python 字段定义和 JSON Schema。现有 contracts 已按阶段拆分，无需再维护一个包含所有模型的大 `schema.py`。`schema_version` 与 `task_revision` 分开管理：任务内容或验收标准改变后，即使数据格式不变，也应使受影响的下游证据失效。
 

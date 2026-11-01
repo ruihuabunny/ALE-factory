@@ -1,5 +1,7 @@
 # ALE-factory
 
+> **Stage 6 contract update (2026-11-01):** The current design uses the selected Stage 5 final reproduction results as reference GT and private rubrics for agent-judge evaluation. Numerical criteria declare absolute/relative tolerances at the scientific-result level. The hard-verifier contract, its four construction prompts, and obsolete verifier-build/run/audit scaffolds have been removed. Rubrics invocation and Stage 6/8 integration remain pending. See [the Stage 6 plan](docs/stage6_task_construction_plan.md) and [judge_rubrics.py](src/contracts/models/task_construction/eval/judge_rubrics.py). Older executable-verifier/hidden-case architecture descriptions below are historical and do not define the current Stage 6 contract.
+
 English | [简体中文](README.zh-CN.md)
 
 **A scalable factory for producing Agent Last Exam (ALE)-style tasks from real research workflows.**
@@ -51,7 +53,6 @@ flowchart TD
     C["src/cli.py"] --> P["src/pipeline/"]
     P --> S["src/stages/"]
     S --> A["src/agents/"]
-    S --> V["src/verification/"]
     S --> B["src/sandbox/"]
     S --> E["src/exporters/"]
     S --> I["src/integrations/"]
@@ -137,7 +138,6 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/sandbox/](src/sandbox/) | Environment building, initial workspaces, isolated execution, and budgets |
 | [src/stages/](src/stages/) | Stage modules and legacy scaffolds for the nine-stage target architecture |
 | [src/storage/](src/storage/) | Artifact storage and versioned execution/dependency indexes |
-| [src/verification/](src/verification/) | Scientific checks, verifier execution, and verifier audits |
 
 </details>
 
@@ -160,7 +160,6 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/agents/repo_env_building.py](src/agents/repo_env_building.py) | Help construct the source environment and diagnose failures in the selected original experiment while retaining fixed dependencies and resource assumptions. |
 | [src/agents/reproducibility_analysis.py](src/agents/reproducibility_analysis.py) | Identify worthwhile, bounded scientific results that can plausibly be reproduced from a repository and its corresponding paper. |
 | [src/agents/task_mining.py](src/agents/task_mining.py) | Legacy scaffold / future Stage 6 migration target. Planned responsibility: construct complete-workflow tasks with explicit deliverables, dependencies, and scientific success conditions. |
-| [src/agents/verifier_building.py](src/agents/verifier_building.py) | Define checks that accept valid alternative implementations and detect incorrect scientific results, missing deliverables, and resource violations. |
 
 </details>
 
@@ -194,7 +193,6 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/contracts/validation/__init__.py](src/contracts/validation/__init__.py) | Empty validation package initializer |
 | [src/contracts/validation/test_repo_discovery_contracts.py](src/contracts/validation/test_repo_discovery_contracts.py) | Offline tests for public exports, shared types, configuration loading, schema export, and structural validation CLI |
 | [src/contracts/validation/test_schema_exports.py](src/contracts/validation/test_schema_exports.py) | Standalone discovery package export, global CLI, multiple-stage dispatch, default paths, and error handling |
-| [src/contracts/models/verifier_building.py](src/contracts/models/verifier_building.py) | Specify the planned VerifierSpec for checking observable scientific results while accepting different implementations that satisfy the same task. |
 
 </details>
 
@@ -236,9 +234,6 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/stages/task_packaging/](src/stages/task_packaging/) | Stage 7: package validated candidate tasks for rollout with separate public and private assets |
 | [src/stages/task_packaging/__init__.py](src/stages/task_packaging/__init__.py) | Declare the src/stages/task_packaging package purpose: stage 7: package validated candidate tasks for rollout with separate public and private assets; no runtime exports |
 | [src/stages/task_packaging/package_instance.py](src/stages/task_packaging/package_instance.py) | assemble validated candidate tasks into versioned executable ALE instances (stage 7). |
-| [src/stages/verifier_building/](src/stages/verifier_building/) | Stage 6: construct and audit scientific-result verifiers |
-| [src/stages/verifier_building/__init__.py](src/stages/verifier_building/__init__.py) | Declare the src/stages/verifier_building package purpose: stage 6: construct and audit scientific-result verifiers; no runtime exports |
-| [src/stages/verifier_building/build_verifier.py](src/stages/verifier_building/build_verifier.py) | build and calibrate an outcome-based task verifier (stage 6). |
 
 </details>
 
@@ -268,10 +263,6 @@ The independent paper-linking agent, stage, contract module, and output director
 | [src/storage/__init__.py](src/storage/__init__.py) | Declare the src/storage package purpose: artifact storage and versioned execution/dependency indexes; no runtime exports |
 | [src/storage/artifacts.py](src/storage/artifacts.py) | Store and retrieve versioned production artifacts with explicit visibility boundaries. |
 | [src/storage/registry.py](src/storage/registry.py) | Persist source, task, artifact, and execution identities for resumable production. |
-| [src/verification/__init__.py](src/verification/__init__.py) | Declare the src/verification package purpose: scientific checks, verifier execution, and verifier audits; no runtime exports |
-| [src/verification/audit.py](src/verification/audit.py) | Establish that a verifier and task environment provide trustworthy evaluation evidence. |
-| [src/verification/checks.py](src/verification/checks.py) | Evaluate observable deliverables and scientific results under a task contract. |
-| [src/verification/runner.py](src/verification/runner.py) | Run a task's private verifier against a specific submitted solution. |
 
 </details>
 
@@ -310,7 +301,6 @@ The five discovery JSON Schemas can be generated from their models; mappings and
 | [schemas/quality_suitability_triage/suitability_report.schema.json](schemas/quality_suitability_triage/suitability_report.schema.json) | [outputs/suitability_report/](outputs/suitability_report/); [outputs/suitability_report/.gitkeep](outputs/suitability_report/.gitkeep) | Reserved output directory for SuitabilityReport: separate research-quality and ale-suitability assessments |
 | [schemas/task_mining/task_spec.schema.json](schemas/task_mining/task_spec.schema.json) | [outputs/task_spec/](outputs/task_spec/); [outputs/task_spec/.gitkeep](outputs/task_spec/.gitkeep) | Legacy scaffold / future Stage 6 migration target. Reserved output directory for TaskSpec: task objective, public inputs, deliverables, and acceptance criteria |
 | [schemas/task_mining/task_workspace_manifest.schema.json](schemas/task_mining/task_workspace_manifest.schema.json) | [outputs/task_workspace_manifest/](outputs/task_workspace_manifest/); [outputs/task_workspace_manifest/.gitkeep](outputs/task_workspace_manifest/.gitkeep) | Legacy scaffold / future Stage 6 migration target. Reserved output directory for TaskWorkspaceManifest: workspace preparation, effective environment, initial state, and reset |
-| [schemas/verifier_building/verifier_spec.schema.json](schemas/verifier_building/verifier_spec.schema.json) | [outputs/verifier_spec/](outputs/verifier_spec/); [outputs/verifier_spec/.gitkeep](outputs/verifier_spec/.gitkeep) | Reserved output directory for VerifierSpec: executable checks, hidden inputs, numerical criteria, and scoring policy |
 
 </details>
 
@@ -422,8 +412,6 @@ schemas/
         task_workspace_manifest.schema.json
     reference_reproduction/
         reference_result.schema.json
-    verifier_building/
-        verifier_spec.schema.json
     task_packaging/
         ale_instance.schema.json
     candidate_rollouts/
@@ -682,7 +670,6 @@ Solver migrations and experimental extensions are deferred from the first produc
 | `src/contracts/validation/` | Cross-field and cross-artifact consistency checks |
 | `src/contracts/models/repo_discovery/run.py` | Own the discovery model-to-filename mapping and schema export logic within the stage package |
 | `src/contracts/models/cli.py` | Maintain the stage-exporter registry and export all registered stages with one command |
-| `src/verification/` | Execute submissions and evaluate scientific outcomes |
 
 Do not independently maintain Python field definitions and JSON Schemas. A second monolithic `schema.py` is unnecessary with the existing contract split. Keep `schema_version` separate from `task_revision`: changing task content or acceptance criteria invalidates affected downstream evidence even when the data format is unchanged.
 

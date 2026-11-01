@@ -4,8 +4,8 @@ Run from the project root:
     python -m src.contracts.models.task_construction.run
     python -m src.contracts.models.task_construction.run export --output-dir schemas
 
-Only the complete task-prompt agent result is registered for now. Nested
-models are included in $defs. Importing this module does not write files.
+Task-prompt and judge-rubrics construction contracts are registered here.
+Nested models are included in $defs. Importing this module does not write files.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from .eval.task_prompt import EvalTaskPromptResult
+from .eval.judge_rubrics import JudgeRubricsConstructionInput, JudgeRubricsConstructionResult
 from .reproducibility_report_context import ReproducibilityReportContext
 
 
@@ -25,6 +26,8 @@ _SCHEMA_SUBDIRECTORY = "task_construction"
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "reproducibility_report_context": ReproducibilityReportContext,
     "eval_task_prompt_result": EvalTaskPromptResult,
+    "judge_rubrics_construction_input": JudgeRubricsConstructionInput,
+    "judge_rubrics_construction_result": JudgeRubricsConstructionResult,
 }
 
 

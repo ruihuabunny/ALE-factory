@@ -15,7 +15,7 @@ Candidate 可在预算内自行规划、探索、调试、重复运行和恢复�
 公开依赖表达科学上的前置关系，不要求复刻参考实现的步骤或线性执行顺序。
 
 本模块仅声明字段、类型与基础约束，不读取材料、不生成 judge rubric 或
-评分结果，也不生成 workspace、hidden tests、hard verifier 或 RL reward。
+评分结果，也不生成 workspace、hidden tests 或 RL reward。
 不添加引用唯一性、历史内容相等、hash 比较、覆盖检查或其他语义验证。
 """
 

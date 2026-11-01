@@ -1,6 +1,6 @@
 # Stage 6 — Long-Horizon Task Construction
 
-状态：设计与实施计划。本文按 2026-10-23 的讨论更新为 **Eval 优先、agent judge 验收**：Stage 6 联合构造公开复现任务、私有验收 rubric、参考上下文及 candidate 起点；后续 rollout 结束后由 judge 检查提交。本文描述实施目标，不表示相关 agent、contract、工具或衔接已经实现。
+状态：设计与实施计划。本文按 2026-11-01 的讨论更新为 **Stage 5 最终复现结果作为参考 GT、agent judge 按 rubrics 验收**：Stage 6 联合构造公开复现任务、私有验收 rubrics、参考上下文及 candidate 起点。Rubrics contract、schema 和撰写 prompt 已形成草案；rubrics agent 调用及 Stage 6/8 接线仍待实现，不能将现有任务构造成功视为已生成 rubrics。
 
 **当前范围：Eval 优先推进；RL 暂缓；SFT 保留为后续考虑方向。** 本版取代强制构建 hidden-test hard verifier 的旧方案，不要求每个 workflow 划分 hidden cases、生成参考输入替换接口或编写专用评分程序。
 
@@ -23,7 +23,7 @@ Eval 统一采用能够读取文件、搜索证据、运行命令和数值工具
 | Reference repo／outputs | Stage 5 成功状态、代码和真实产物 | 私有成功参考与科学核验依据 |
 | Reproducibility context | Stage 4 选定定义与 Stage 5 生效记录的最小投影 | 为 task prompt、rubric 和 judge 提供相关上下文 |
 | Task prompt | 抽象后的 milestone sequences、完成条件与必要约束 | Candidate 可见的复现任务 |
-| Judge rubric | 公开任务要求及其科学依据 | 在 rollout 前固定逐项验收与汇总规则 |
+| Judge rubrics | 公开任务要求、选定 Stage 5 最终结果及必要实验条件 | 在 rollout 前固定参考 GT、容差、逐项验收与汇总规则 |
 
 ## 2. 阶段职责
 
@@ -142,11 +142,31 @@ Stage 将模板中的 repo 入口和结果目录替换为 candidate sandbox 内�
 
 ### 4.6 Rubric agent 构造并固定验收约定
 
-Rubric agent 读取公开任务草案、context 和按需取得的参考材料，输出逐项验收 rubric。至少包含 criterion 标识、对应公开 milestone、判断命题、完成条件、证据要求、参考引用和适用条件；顶层定义整体通过或评分汇总规则。
+Rubric agent 读取公开任务草案、context、调用方选定且已确认的 Stage 5 最终结果及必要参考材料，输出逐项验收 rubrics。Stage 5 最终结果作为本任务的经验参考 GT，不再要求构造端重新证明所有 numerical solutions 正确，也不为全部 instance 构造专用验证程序。
+
+评价以 Stage 8 最终科研结果和 Stage 5 最终复现结果的差别为主，尤其关注数值差别，不以中间过程是否相同为主。例如 OSQP 主实验的主结果比较 Table 5 对应三个 solver 的成功率／成功数量、求解时间的 shifted geometric means 及相关结论；不逐个检查全部 QP solution。每项记录 score_group、criterion 标识、公开目标引用、科研结果、组内权重、Stage 5 参考结论、证据位置及判断说明。
+
+默认总分预算如下，中间两组合计不超过 10%，可以降低中间份额并把差额交给最终结果。中间要求也需在 rollout 前与公开完成条件协调，不新增 candidate 未被告知的必交产物。
+
+| score_group | 默认总分占比 | OSQP 主实验例子 |
+| --- | --- | --- |
+| final_result | 90% | Stage 5 与 Stage 8 的 Table 5 汇总数值差别及主要结论 |
+| intermediate_qualitative | 3% | 支持性性能曲线趋势／形态和科学解释是否相符 |
+| intermediate_quantitative | 7% | 曲线在固定阈值处的统计量或归一化面积、相关性能比值等与 Stage 5 的定量吻合程度 |
+
+中间 artifacts 评价科学信息，不仅检查文件存在或图表排版；相同实际指标不在最终与中间组重复记分。数值指标记录科学口径、实际 GT 值及来源、实验 uncertainty assessment 和绝对／相对容差。
+
+数值条件统一为 `abs(candidate - reference) <= absolute_tolerance + relative_tolerance * abs(reference)`，相对容差 `0.10` 表示 10%。容差需充分考虑指标对应实验的计时噪声、系统负载／线程调度、预热与缓存、随机性、有限样本或已有重复运行波动等实际适用 uncertainty；同机执行不等于无波动。已有记录优先，无重复运行证据时允许说明充分、保守且明确未校准的设计容差，不虚构置信区间或波动估计。派生比值和曲线指标也需考虑自身 uncertainty，不机械套用统一百分比。定性结论无需虚构数值。
+
+`protocol_conditions` 明确 Stage 5 的实际科学约定、Stage 8 应遵循的公开科学语义和 judge 的对照方法。Judge 需报告 Stage 8 实际设置、差异、来源及对相关结果的影响。例如 Stage 5 用 `max_iter=10**9` 表达近似不设上限，Stage 8 用 `max_iter=4000` 截断，两者是科学约定差异，不能当作计时 uncertainty 并靠放宽 tolerance 吸收；具有相同科学语义的等价设置则无需字面完全相同。该核对归属相关结果项，不另设高权重过程审计或对无关结果统一罚分。
+
+本版采用 `grouped_weighted_binary`：逐项 pass=1、fail=0，先在各组内算 `sum(weight * item_score) / sum(weight)`，再按 score_allocation 相加。增加中间项或指标不能改变其总分预算；中间项失败不清零已取得的最终结果得分。默认最终组全过、中间组全失败仍为 0.90。构造端将确实不适用的组份额提前设为 0，并把份额交给最终组，不把非零份额的空组算满分。份额之和为 1、中间合计最多 10% 是构造约定，contract 不新增跨字段 validation。
+
+Candidate 缺少必要公开结果／证据或自行违反公开科学约定时，对应项按固定规则 fail；私有参考缺失、非 candidate 所致的不可比或 judge 工具故障时保留 unassessable，整体不出数值分，不删除该项后重新归一化。空 criteria 仅为草案。
 
 Rubric 与 task prompt 在 Stage 6 内定向协调。发现缺失的公开科学条件时，交给 task prompt agent 修订后再固定两者；不在私有 rubric 中新增未向 candidate 声明的科学要求、提交接口或文件格式。
 
-Rubric 围绕结果和真实执行证据验收。Stage 5 参考实现是一种成功证据，不要求 candidate 复刻其算法选择、代码布局、文件命名或操作顺序，除非该条件本来就是公开任务要求。
+Rubric 围绕结果和真实执行证据验收。Stage 5 最终结果作为 GT，参考实现帮助解释该结果的实验口径；不要求 candidate 复刻其算法选择、代码布局、文件命名或操作顺序，除非该条件本来就是公开任务要求。Judge 只核对影响当前结果的必要实验约定，数值接近不能抵消违反公开协议的情况。
 
 Rubric 在 candidate rollout 前固定并与任务版本绑定。对同一任务的多个 candidate 使用同一版规则，不针对某份 candidate 的结果临时生成通过标准。
 
@@ -225,13 +245,13 @@ Stage 5 的 Git 采集排除规则不自动决定 Stage 6 的公开材料。发�
 
 ## 9. 最小 contract 与记录
 
-以下名称及字段为设计约定，本文不直接创建或修改 schema。除已有 `eval/task_prompt.py` 外，先补齐共享 context、rubric、judge 输入和 judge 结果四类 contract；输入和结果可以放在同一文件。
+以下为 contract 职责。`eval/judge_rubrics.py` 已定义构造输入与结果草案，并注册 schema 导出；`eval/agent_judge.py` 与运行时接线仍待设计实现。构造 contract 不直接执行评分。
 
 | 文件／记录 | 最小内容 |
 |---|---|
 | `task_construction/reproducibility_report_context.py` | 选定科学定义、Stage 5 生效规格、成功参考引用、证据索引入口和已知缺口；共享给 task prompt、rubric 和 judge |
 | `task_construction/eval/task_prompt.py` | 公开 milestone sequences、完成条件、必要依赖与约束；按需补充文档，私有保存来源映射和 issues |
-| `task_construction/eval/judge_rubric.py` | 逐项 criteria、公开 milestone 绑定、取证要求、参考引用、适用条件及固定汇总规则 |
+| `task_construction/eval/judge_rubrics.py` | `JudgeRubricsConstructionInput/Result`（0.2）：结果为主的分组 criteria、90%／3%／7% 默认预算、Stage 5 GT、最终／中间指标及 uncertainty-aware 容差、Stage 5／8 科学约定对照和固定汇总规则 |
 | `task_construction/eval/agent_judge.py`：输入 | 任务／rubric／context 引用、本次 candidate 最终状态、各 repo 的 `reproduction/` 实际位置和运行记录引用 |
 | 同上：结果 | 每项结论、理由、实际证据与无法确定的事项，以及 judge 执行故障 |
 | Reference 收集回执 | 成功状态来源、实际材料与原路径／taskspace 路径映射、操作结果及缺口 |
@@ -244,7 +264,7 @@ Stage 5 的 Git 采集排除规则不自动决定 Stage 6 的公开材料。发�
 
 ## 10. 实施模块与顺序
 
-使用统一的 `task_construction` 实现，旧 `task_mining`、`reference_reproduction` 和 `verifier_building` 骨架按职责迁移。旧 hidden-case、数据划分或 hard-verifier 占位文件可以保留，但不成为本版执行依赖。
+使用统一的 `task_construction` 实现。删除旧 `eval/hard_verifier.py` 及识别实例、确定容差、定义提交接口、实现并自检 verifier 的四份 prompt；同时删除未实现的 `agents/verifier_building.py`、`verification/` 构建检查／执行／自检骨架，以及空 `VerifierSpec` schema／output 占位。不保留对应构造流程或 validation。当前 remote 未发现专属 hard-verifier validation，现有 Eval 路径、挂载和输入校验继续按各自职责保留。新的 `judge_rubrics_writing.md` 根据公开目标与 Stage 5 GT 编写 rubrics，contract 只做字段和基础类型约束，不增加科学语义 validation。
 
 | 模块 | 计划职责 |
 |---|---|
