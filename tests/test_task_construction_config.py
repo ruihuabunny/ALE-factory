@@ -50,6 +50,9 @@ class TaskConstructionConfigTests(unittest.TestCase):
                 "workflow_id": "workflow", "task_id": "task", "run_dir": "runs/task",
                 "taskspaces_root": "../taskspaces", "schema_path": "schemas/task.json",
                 "prompt_path": "prompts/task.md", "baseline_result_path": None,
+                "finder_prompt_path": "prompts/finder.md", "finder_schema_path": "schemas/finder.json",
+                "rubrics_prompt_path": "prompts/rubrics.md", "rubrics_schema_path": "schemas/rubrics.json",
+                "finder_timeout_s": 25, "rubrics_timeout_s": 80,
                 "repositories": [{
                     "repo_id": "source", "snapshot_path": "snapshots/source.tar.gz",
                     "reference_repository_path": "workspaces/success",
@@ -67,6 +70,13 @@ class TaskConstructionConfigTests(unittest.TestCase):
             self.assertEqual(loaded["taskspaces_root"], root / "taskspaces")
             self.assertEqual(loaded["schema_path"], project / "schemas/task.json")
             self.assertEqual(loaded["prompt_path"], project / "prompts/task.md")
+            for key, relative in (("finder_prompt_path", "prompts/finder.md"),
+                                  ("finder_schema_path", "schemas/finder.json"),
+                                  ("rubrics_prompt_path", "prompts/rubrics.md"),
+                                  ("rubrics_schema_path", "schemas/rubrics.json")):
+                self.assertEqual(loaded[key], project / relative)
+            self.assertEqual(loaded["finder_timeout_s"], 25)
+            self.assertEqual(loaded["rubrics_timeout_s"], 80)
             self.assertIsNone(loaded["baseline_result_path"])
             repository = loaded["repositories"][0]
             self.assertIsInstance(repository, TaskRepositoryInput)

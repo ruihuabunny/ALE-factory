@@ -1,7 +1,5 @@
-"""Goal: propose bounded tasks and construct their versioned initial workspaces.
+"""Stage 6 Eval construction: prompt writing -> finder -> rubrics.
 
-Planned stage entry: src/stages/task_mining/propose_tasks.py.
-Planned substep: src/stages/task_mining/build_task_workspace.py.
-Output contracts: TaskSpec, TaskGraph, and TaskWorkspaceManifest in src/contracts/task_mining.py.
-This package contains a stage scaffold; execution is not implemented yet.
+The single-task entry is eval.eval_construction.run_eval_task_construction;
+batch.py schedules YAML inputs. Stage owns taskspaces writes and sandbox grants.
 """

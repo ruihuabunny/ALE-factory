@@ -23,6 +23,9 @@ inputs:
 runtime:
   output_root: runs/task_construction
   timeout_s: 600
+  # Serial calls: prompt writing -> finder -> rubrics. Omit to inherit timeout_s.
+  finder_timeout_s: 600
+  rubrics_timeout_s: 600
   model: gpt-6-sol
   reasoning_effort: xhigh
   sandbox_template: docker.io/library/ale-codex-base:v1

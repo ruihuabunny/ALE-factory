@@ -43,6 +43,7 @@ def _resolve_task_options(raw: Mapping[str, Any], root: Path) -> dict[str, Any]:
     for name in (
         "report_path", "baseline_result_path", "taskspaces_root", "run_dir",
         "prompt_path", "schema_path",
+        "finder_prompt_path", "finder_schema_path", "rubrics_prompt_path", "rubrics_schema_path",
     ):
         if settings.get(name) is not None:
             settings[name] = _local_path(settings[name], root)

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -14,7 +15,11 @@ from unittest.mock import patch
 import yaml
 
 from src.contracts.models.task_construction.eval.task_prompt import EvalTaskPromptResult
+from src.contracts.models.task_construction.eval.find_reproduction_results import FindReproductionResultsResult
+from src.contracts.models.task_construction.eval.judge_rubrics import JudgeRubricsConstructionResult
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunError
+from src.sandbox.resources import SandboxSpec, SandboxMount, SbxPathMapping
+from src.sandbox.runner import SandboxSession, SandboxCommandResult, SbxOptions
 from src.stages.task_construction import batch
 from src.stages.task_construction.eval import eval_construction as stage
 
@@ -79,17 +84,55 @@ class EvalConstructionTests(unittest.TestCase):
         }
         self.fixture.write_text(json.dumps(self.response, ensure_ascii=False))
         self.fake = self.root / "fake-codex"
-        self.fake.write_text('''#!/usr/bin/env python3
+        self.fake.write_text(r'''#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
 prompt = sys.stdin.read()
 Path(os.environ["CAPTURE_PROMPT"]).write_text(prompt)
-response = json.loads(Path(os.environ["FIXTURE_PATH"]).read_text())
-identity = json.loads(prompt.split("### 调用身份与 context 来源")[1].split("\x60\x60\x60json\\n")[1].split("\\n\x60\x60\x60")[0])
-response["input_id"] = identity["input_id"]
-if os.environ.get("FIXTURE_MODE") == "invalid":
-    response = {}
 args = sys.argv[1:]
+schema = json.loads(Path(args[args.index("--output-schema") + 1]).read_text())
+kind = schema["title"]
+with Path(os.environ["CALL_ORDER"]).open("a") as stream:
+    stream.write(kind + "\n")
+mode = os.environ.get("FIXTURE_MODE")
+def host_path(value):
+    prefix = os.environ.get("GUEST_PREFIX", "")
+    return Path(value[len(prefix):] if prefix and value.startswith(prefix) else value)
+def input_json(title):
+    return json.loads(prompt.split("### " + title)[1].split("```json\n")[1].split("\n```")[0])
+if kind == "EvalTaskPromptResult":
+    response = json.loads(Path(os.environ["FIXTURE_PATH"]).read_text())
+    identity = input_json("调用身份与 context 来源")
+    response["input_id"] = identity["input_id"]
+elif kind == "FindReproductionResultsResult":
+    if mode == "finder-fail":
+        sys.exit(7)
+    request = input_json("FindReproductionResultsInput")
+    files = [{"repo_id": row["repo_id"], "path": row["path"] + "/outputs/result.json",
+              "role": "final_result", "scope": "selected experiment",
+              "description": "existing aggregate", "selection_basis": "existing report"}
+             for row in request["workspace_roots"]]
+    response = {"input_id": request["input_id"], "result_files": files, "issues": []}
+    if mode == "finder-empty":
+        response.update(result_files=[], issues=[{"scope":"result", "description":"missing", "needed_information":"readable result"}])
+elif kind == "JudgeRubricsConstructionResult":
+    if mode == "rubrics-fail":
+        sys.exit(8)
+    request = input_json("JudgeRubricsConstructionInput")
+    index = json.loads(host_path(request["stage5_result_ref"]["ref"]).read_text())
+    for item in index["result_files"]:
+        assert json.loads(host_path(item["path"]).read_text())["metric"] == 0.1
+    response = {"input_id": request["input_id"], "rubrics": {
+        "summary": "PRIVATE_RUBRICS_MARKER", "criteria": [{
+            "criterion_id": "final", "score_group": "final_result", "objective": "compare aggregate",
+            "reference_summary": "selected reference", "reference_refs": [request["stage5_result_ref"]],
+            "evaluation_instructions": "Compare the declared scientific result."}]}, "issues": []}
+    if mode == "rubrics-null":
+        response.update(rubrics=None, issues=[{"description":"reference incomplete", "needed_information":"more evidence"}])
+else:
+    raise AssertionError(kind)
+if mode == "invalid":
+    response = {}
 Path(args[args.index("--output-last-message") + 1]).write_text(json.dumps(response, ensure_ascii=False))
 print(json.dumps({"type":"turn.completed"}))
 ''')
@@ -99,7 +142,7 @@ print(json.dumps({"type":"turn.completed"}))
             repositories=[stage.TaskRepositoryInput("source", self.original, self.reference)],
             sequence_ids=["s1"], project_root=self.project, baseline_result_path=self.baseline,
             timeout_s=15, codex_bin=str(self.fake),
-            env={"FIXTURE_PATH": str(self.fixture), "CAPTURE_PROMPT": str(self.root / "prompt.txt")},
+            env={"FIXTURE_PATH": str(self.fixture), "CAPTURE_PROMPT": str(self.root / "prompt.txt"), "CALL_ORDER": str(self.root / "call_order.txt")},
         )
 
     def run_stage(self, **kwargs):
@@ -151,6 +194,153 @@ print(json.dumps({"type":"turn.completed"}))
         self.assertTrue((result.taskspace_path / "candidate/repos/second/code.txt").is_file())
         self.assertTrue((result.taskspace_path / "verifier/reference/repos/second/repaired.py").is_file())
         self.assertIn("repos/second/reproduction/", result.task_prompt_path.read_text())
+
+    def test_serial_calls_and_host_private_artifacts(self):
+        result = self.run_stage(finder_timeout_s=21, rubrics_timeout_s=34)
+        self.assertEqual((self.root / "call_order.txt").read_text().splitlines(), [
+            "EvalTaskPromptResult", "FindReproductionResultsResult", "JudgeRubricsConstructionResult",
+        ])
+        self.assertTrue(result.finder_result_path.is_file())
+        self.assertTrue(result.judge_rubrics_path.is_file())
+        index = json.loads(result.finder_result_path.read_text())
+        expected = result.taskspace_path / "verifier/reference/repos/source/outputs/result.json"
+        self.assertEqual(index["result_files"][0]["path"], str(expected))
+        self.assertEqual(json.loads(expected.read_text())["metric"], 0.1)
+        self.assertIn("PRIVATE_RUBRICS_MARKER", result.judge_rubrics_path.read_text())
+        manifest = json.loads(result.manifest_path.read_text())
+        for field in ("finder_result_path", "judge_rubrics_path"):
+            self.assertEqual(manifest[field], str(getattr(result, field)))
+        for name, seconds in (("task_prompt", 15), ("finder", 21), ("rubrics", 34)):
+            record = next((result.run_dir / "calls" / name).glob("codex-*/run.json"))
+            self.assertEqual(json.loads(record.read_text())["timeout_s"], seconds)
+        self.assertTrue((self.reference / "outputs/result.json").is_file())
+
+    def test_empty_finder_still_hands_issues_to_rubrics(self):
+        result = self.run_stage(env={**self.options["env"], "FIXTURE_MODE": "finder-empty"})
+        self.assertEqual(result.finder_result.result_files, [])
+        self.assertTrue(result.finder_result.issues)
+        self.assertEqual(len((self.root / "call_order.txt").read_text().splitlines()), 3)
+        writer_input = json.loads((result.agent_result_path.parent / "rubrics_input.json").read_text())
+        visible_index = json.loads(Path(writer_input["stage5_result_ref"]["ref"]).read_text())
+        self.assertTrue(visible_index["issues"])
+
+    def test_null_rubrics_keeps_public_task_as_draft(self):
+        result = self.run_stage(env={**self.options["env"], "FIXTURE_MODE": "rubrics-null"})
+        self.assertEqual(result.status, "draft")
+        self.assertTrue(result.task_prompt_path.is_file())
+        self.assertTrue(result.judge_rubrics_path.is_file())
+        self.assertIsNone(result.rubrics_result.rubrics)
+
+    def test_finder_failure_keeps_prompt_and_does_not_start_rubrics(self):
+        with self.assertRaises(CodexRunError):
+            self.run_stage(env={**self.options["env"], "FIXTURE_MODE": "finder-fail"})
+        self.assertEqual((self.root / "call_order.txt").read_text().splitlines(), [
+            "EvalTaskPromptResult", "FindReproductionResultsResult",
+        ])
+        task = self.root / "ALE-factory-workspaces/taskspaces/workflow-1/task-1"
+        record = json.loads((task / "construction_manifest.json").read_text())
+        self.assertEqual(record["status"], "failed")
+        self.assertTrue(Path(record["agent_result_path"]).is_file())
+        self.assertTrue(Path(record["task_prompt_path"]).is_file())
+        self.assertIsNone(record["judge_rubrics_path"])
+
+    def test_rubrics_failure_preserves_finder_and_clears_old_latest_rubrics(self):
+        previous = self.run_stage()
+        archived = previous.agent_result_path.parent / "judge_rubrics.json"
+        with self.assertRaises(CodexRunError):
+            self.run_stage(env={**self.options["env"], "FIXTURE_MODE": "rubrics-fail"})
+        record = json.loads(previous.manifest_path.read_text())
+        self.assertEqual(record["status"], "failed")
+        self.assertTrue(Path(record["finder_result_path"]).is_file())
+        self.assertTrue(Path(record["finder_agent_result_path"]).is_file())
+        self.assertIsNone(record["judge_rubrics_path"])
+        self.assertFalse(previous.judge_rubrics_path.exists())
+        self.assertTrue(archived.is_file())
+
+    def test_unmapped_finder_path_becomes_a_local_issue(self):
+        def finder(request, **kwargs):
+            return FindReproductionResultsResult.model_validate({
+                "input_id": request.input_id, "result_files": [{
+                    "repo_id": "source", "path": "/outside/result.json", "role": "final_result",
+                    "scope": "experiment", "description": "unmapped", "selection_basis": "fixture",
+                }],
+            })
+        with patch.object(stage, "find_reproduction_results", side_effect=finder):
+            result = self.run_stage()
+        self.assertEqual(result.finder_result.result_files, [])
+        self.assertIn("Cannot relocate", result.finder_result.issues[0].description)
+        raw = result.agent_result_path.parent / "finder_agent_result.json"
+        self.assertEqual(json.loads(raw.read_text())["result_files"][0]["path"], "/outside/result.json")
+
+    def test_real_runtime_sandbox_branch_with_simulated_transport(self):
+        calls = {}
+        operation_root = self.root / "transport"
+
+        class Session(SandboxSession):
+            def __init__(inner, spec):
+                inner.spec = spec
+                inner.options = SbxOptions(paths=SbxPathMapping(wsl_distribution="Ubuntu"))
+                inner.name = "simulated"
+                inner.state_dir = operation_root
+                inner.finished = 0
+
+            @property
+            def quiescent(inner):
+                return True
+
+            def run(inner, argv, *, cwd, env, stdin, timeout_s, **kwargs):
+                directory = operation_root / str(inner.finished)
+                directory.mkdir(parents=True)
+                mapped = [str(inner.host_path(arg)) if arg.startswith("/wsl.localhost/Ubuntu/")
+                          else arg for arg in argv]
+                outcome = subprocess.run(mapped, cwd=cwd, env={**os.environ, **env},
+                                         input=stdin, capture_output=True, timeout=timeout_s)
+                stdout, stderr, record = (directory / name for name in ("stdout", "stderr", "run.json"))
+                stdout.write_bytes(outcome.stdout)
+                stderr.write_bytes(outcome.stderr)
+                record.write_text("{}")
+                return SandboxCommandResult(
+                    sandbox_name=inner.name, argv=tuple(argv), guest_cwd=inner.guest_path(cwd),
+                    returncode=outcome.returncode, elapsed_s=0, stdout_path=stdout,
+                    stderr_path=stderr, record_path=record,
+                )
+
+            def finish_operation(inner):
+                inner.finished += 1
+
+        @contextmanager
+        def opened(spec, *, state_dir):
+            calls["session"] = Session(spec)
+            yield calls["session"]
+            calls["closed"] = True
+
+        with patch("src.sandbox.runner.sandbox_session", side_effect=opened):
+            result = self.run_stage(sandbox_template="simulated:latest", env={
+                **self.options["env"], "GUEST_PREFIX": "/wsl.localhost/Ubuntu",
+            })
+        self.assertEqual(calls["session"].finished, 3)
+        self.assertTrue(calls["closed"])
+        self.assertEqual(result.status, "constructed")
+        self.assertNotIn("/wsl.localhost", result.finder_result_path.read_text())
+        self.assertNotIn("/wsl.localhost", result.judge_rubrics_path.read_text())
+        self.assertIn("/wsl.localhost", (result.agent_result_path.parent / "rubrics_agent_result.json").read_text())
+        self.assertTrue(all(m.mode == "ro" for m in calls["session"].spec.mounts))
+        for name in ("task_prompt", "finder", "rubrics"):
+            host_result = next((result.run_dir / "calls" / name).glob("codex-*/result.json"))
+            self.assertTrue(host_result.is_file())
+
+    def test_mount_reverse_mapping_and_read_only_grant(self):
+        spec = SandboxSpec(workspace_id="test", environment_id="test", template="test:latest",
+                           primary_workspace=self.original,
+                           mounts=(SandboxMount(host_path=self.reference, mode="ro"),))
+        for mapping in (SbxPathMapping(), SbxPathMapping(wsl_distribution="Ubuntu")):
+            path = self.reference / "outputs/result.json"
+            self.assertEqual(spec.host_path(spec.guest_path(path, mapping), mapping), path)
+            with self.assertRaises(ValueError):
+                spec.host_path("/outside/result.json", mapping)
+        spec.require_read_only([self.reference / "outputs"])
+        with self.assertRaisesRegex(ValueError, "read-only"):
+            spec.require_read_only([self.original])
 
     def test_null_prompt_retains_private_draft_and_clears_prior_public_task(self):
         first = self.run_stage()
@@ -277,12 +467,17 @@ print(json.dumps({"type":"turn.completed"}))
             def guest_path(self, host):
                 return "/guest" + str(host)
 
+            def host_path(self, guest):
+                return Path(guest.removeprefix("/guest"))
+
         @contextmanager
         def opened(spec, *, state_dir):
             calls["spec"] = spec
             calls["state_dir"] = state_dir
             try:
-                yield Session()
+                session = Session()
+                session.spec = spec
+                yield session
             finally:
                 calls["closed"] = True
 
@@ -290,14 +485,28 @@ print(json.dumps({"type":"turn.completed"}))
             calls["writer"] = kwargs
             return EvalTaskPromptResult.model_validate(self.response)
 
+        def finder(request, **kwargs):
+            calls["finder"] = (request, kwargs)
+            return FindReproductionResultsResult(input_id=request.input_id)
+
+        def rubrics(request, **kwargs):
+            calls["rubrics"] = (request, kwargs)
+            return JudgeRubricsConstructionResult.model_validate({
+                "input_id": request.input_id, "rubrics": {"summary": "fixture", "criteria": []},
+            })
+
         with patch("src.sandbox.runner.sandbox_session", side_effect=opened), \
-             patch.object(stage, "write_eval_task_prompt", side_effect=writer):
+             patch.object(stage, "write_eval_task_prompt", side_effect=writer), \
+             patch.object(stage, "find_reproduction_results", side_effect=finder), \
+             patch.object(stage, "write_judge_rubrics", side_effect=rubrics):
             result = self.run_stage(sandbox_template="fixture-template:latest")
         self.assertTrue(calls["closed"])
         spec = calls["spec"]
-        self.assertEqual(len(spec.mounts), 2)
+        self.assertEqual(len(spec.mounts), 3)
         self.assertTrue(all(m.mode == "ro" for m in spec.mounts))
-        self.assertTrue(all(m.host_path.is_relative_to(result.taskspace_path) for m in spec.mounts))
+        self.assertEqual({m.host_path for m in spec.mounts}, {
+            result.taskspace_path / "candidate", result.taskspace_path / "verifier", self.reference,
+        })
         self.assertTrue(calls["writer"]["context_ref"].startswith("/guest"))
         self.assertTrue(calls["writer"]["material_context"]["repositories"][0]["private_reference_repository"].startswith("/guest"))
         self.assertNotIn("/guest", result.task_prompt_path.read_text())

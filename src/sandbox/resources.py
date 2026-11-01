@@ -13,6 +13,7 @@ mount-root validation here is not a recursive content audit.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
 import json
@@ -213,6 +214,26 @@ class SandboxSpec:
         if not any(path.is_relative_to(m.host_path) for m in self.all_mounts):
             raise ValueError("Path is not inside an authorized mount.")
         return str(mapping.guest_path(path))
+
+    def host_path(self, guest_path: str, mapping: SbxPathMapping) -> Path:
+        """Reverse an explicit guest reference inside an existing grant."""
+        path = PurePosixPath(guest_path)
+        if not path.is_absolute() or ".." in path.parts:
+            raise ValueError("Expected an absolute guest path without '..'.")
+        for mount in self.all_mounts:
+            root = mapping.guest_path(mount.host_path)
+            if path.is_relative_to(root):
+                return canonical_path(mount.host_path / path.relative_to(root),
+                                      "guest result path", must_exist=False)
+        raise ValueError("Guest path is not inside an authorized mount.")
+
+    def require_read_only(self, paths: Sequence[str | Path]) -> None:
+        """Check the caller's existing grant; never add or widen a mount."""
+        for value in paths:
+            path = canonical_path(value, "read-only material", must_exist=False)
+            if not any(m.mode == "ro" and path.is_relative_to(m.host_path)
+                       for m in self.all_mounts):
+                raise ValueError(f"Material requires a read-only sandbox mount: {path}")
 
     def manifest(self, mapping: SbxPathMapping) -> dict:
         return {

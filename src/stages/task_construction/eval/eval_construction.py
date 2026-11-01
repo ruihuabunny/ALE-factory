@@ -1,8 +1,8 @@
-"""Minimal Stage 6 Eval construction: prompt generation and local taskspace assembly.
+"""Stage 6 Eval construction: prompt writing -> finder -> rubrics, in order.
 
 The caller supplies the Stage 4 report and explicit per-repo original/successful
-source paths. This entry does not select historical success states, build
-rubrics, judge candidates or publish GitHub repositories.
+source paths. The stage saves private result indexes/rubrics after host collection;
+it does not select historical success states, judge candidates or publish repos.
 Construction checks live in contracts.validation.task_construction.eval.
 """
 
@@ -21,9 +21,18 @@ from typing import TYPE_CHECKING, Any, Iterator, Literal
 from urllib.parse import quote
 from uuid import uuid4
 
-from ....agents.task_construction import write_eval_task_prompt
+from ....agents.task_construction import (
+    find_reproduction_results, write_eval_task_prompt, write_judge_rubrics,
+)
 from ....config.task_construction_options import TaskRepositoryInput
 from ....contracts.models.task_construction.eval.task_prompt import EvalTaskPromptResult
+from ....contracts.models.task_construction.eval.find_reproduction_results import (
+    FindReproductionResultsInput, FindReproductionResultsResult, ReproductionResultsWorkspace,
+)
+from ....contracts.models.task_construction.eval.judge_rubrics import (
+    JudgeRubricsConstructionInput, JudgeRubricsConstructionResult,
+    JudgeRubricsReferenceRoot, JudgeRubricsSourceRef,
+)
 from ....contracts.models.task_construction.run import export_schemas
 from ....contracts.validation.task_construction.eval.eval_construction import (
     validate_candidate_repository_layout, validate_construction_inputs,
@@ -34,6 +43,9 @@ from ....integrations.taskspaces import (
 )
 from ....runtime.codex_runner import CodexRunControl
 from ..connect_reproducibility_report_context import connect_reproducibility_report_context
+from .reference_paths import (
+    collect_result_locations, guest_result_locations, host_rubrics_references,
+)
 
 if TYPE_CHECKING:
     from ....sandbox.runner import SandboxSession
@@ -54,6 +66,10 @@ class EvalTaskConstructionRun:
     manifest_path: Path
     run_dir: Path
     agent_result: EvalTaskPromptResult
+    finder_result_path: Path | None = None
+    judge_rubrics_path: Path | None = None
+    finder_result: FindReproductionResultsResult | None = None
+    rubrics_result: JudgeRubricsConstructionResult | None = None
 
 
 def _write_text(path: Path, text: str) -> None:
@@ -143,12 +159,18 @@ def run_eval_task_construction(
     run_dir: str | Path | None = None,
     input_id: str | None = None,
     timeout_s: float = 600.0,
+    finder_timeout_s: float | None = None,
+    rubrics_timeout_s: float | None = None,
     model: str | None = "gpt-6-sol",
     reasoning_effort: ReasoningEffort | None = "xhigh",
     web_search: WebSearch = "disabled",
     candidate_instructions: Sequence[str] = (),
     prompt_path: str | Path = _PROMPT_PATH,
     schema_path: str | Path | None = None,
+    finder_prompt_path: str | Path | None = None,
+    finder_schema_path: str | Path | None = None,
+    rubrics_prompt_path: str | Path | None = None,
+    rubrics_schema_path: str | Path | None = None,
     run_control: CodexRunControl | None = None,
     profile: str | None = None,
     codex_bin: str = "codex",
@@ -156,7 +178,12 @@ def run_eval_task_construction(
     execution: SandboxSession | None = None,
     sandbox_template: str | None = None,
 ) -> EvalTaskConstructionRun:
-    """Assemble one workflow task, with one prompt-agent call per invocation.
+    """Assemble one workflow task with three serial agent calls.
+
+    Order is prompt writing -> finder -> rubrics. A null public prompt skips
+    the latter calls; partial finder results/issues are handed to rubrics. A
+    null rubrics spec keeps the task draft. Each response is collected to host
+    logs, then saved by this stage into taskspaces before the next call.
 
     Every repo needs an original Discovery snapshot and an explicitly selected
     successful Stage 5 repo path. The latter may be a separately restored copy.
@@ -170,13 +197,15 @@ def run_eval_task_construction(
     retain copied materials and diagnostics, then re-raise the original error.
 
     execution borrows a caller-owned sandbox; its grants must cover agent_workspace,
-    candidate/ and verifier/. Alternatively sandbox_template opens one dedicated
-    session with only those task-owned mounts (candidate/verifier read-only).
+    candidate/, verifier/ and the selected Stage 5 source repos (all material
+    mounts read-only). sandbox_template opens one session for all three calls.
+    Host/guest references are converted only through that fixed mount grant.
     Supplying neither uses the agent adapter's local read-only runner.
 
     Candidate runtime constraints must be supplied explicitly in
     candidate_instructions; timeout_s is the WRITING agent's budget, not the
-    candidate's. This stage does not invent candidate budgets or environments.
+    candidate's. Finder/rubrics inherit it unless their own timeouts are supplied;
+    these are per-call limits, not a cumulative stage or candidate budget.
     """
     validate_construction_inputs(
         workflow_id=workflow_id, task_id=task_id, repositories=repositories,
@@ -202,17 +231,25 @@ def run_eval_task_construction(
     context_snapshot = validate_taskspace_path(task, Path("verifier/contexts") / invocation_id / "reproducibility_report_context.json")
     result_path = record_dir / "task_prompt_agent_result.json"
     call_id = input_id if input_id is not None else f"task-prompt:{task_id}:{invocation_id}"
+    finder_result_path = validate_taskspace_path(task, "verifier/find_reproduction_results.json")
+    judge_rubrics_path = validate_taskspace_path(task, "verifier/judge_rubrics.json")
+    finder_result = None
+    rubrics_result = None
     state: dict[str, Any] = {
         "schema_version": "0.1", "workflow_id": workflow_id, "task_id": task_id,
         "invocation_id": invocation_id, "input_id": call_id, "status": "preparing",
         "report_path": str(Path(report_path).expanduser().resolve()),
         "sequence_ids": None if sequence_ids is None else list(sequence_ids),
         "run_dir": str(logs), "record_path": str(record_path), "repositories": [],
+        "finder_result_path": None, "judge_rubrics_path": None,
     }
 
     with _task_lock(task):
         try:
             previous_manifest = json.loads(manifest_path.read_bytes()) if manifest_path.exists() else {}
+            # Previous invocation outputs remain in records/, never as this call's latest result.
+            finder_result_path.unlink(missing_ok=True)
+            judge_rubrics_path.unlink(missing_ok=True)
             _write_json(record_path, state)
             report_copy = record_dir / "reproducibility_report.json"
             shutil.copy2(Path(report_path).expanduser(), report_copy)
@@ -256,23 +293,34 @@ def run_eval_task_construction(
 
             workspace = validate_taskspace_path(task, "agent_workspace")
             workspace.mkdir(exist_ok=True)
-            chosen_schema = Path(schema_path).expanduser() if schema_path is not None else None
-            if chosen_schema is None:
-                schemas = export_schemas(logs / "schemas")
-                chosen_schema = next(path for path in schemas if path.name == "eval_task_prompt_result.schema.json")
+            schemas = {path.stem.removesuffix(".schema"): path
+                       for path in export_schemas(logs / "schemas")}
+            chosen_schema = (Path(schema_path).expanduser() if schema_path is not None
+                             else schemas["eval_task_prompt_result"])
             session_context: Any = nullcontext(execution)
             if sandbox_template is not None:
                 from ....sandbox.resources import SandboxMount, SandboxSpec
                 from ....sandbox.runner import sandbox_session
 
+                source_roots = {Path(item["reference_source_path"])
+                                for item in state["repositories"]}
+                # One explicit RO parent covers any separately named nested repo.
+                distinct_sources = sorted(path for path in source_roots
+                    if not any(path != other and path.is_relative_to(other) for other in source_roots))
                 spec = SandboxSpec(
                     workspace_id=f"task-{invocation_id}", environment_id=f"writer-{invocation_id}",
                     template=sandbox_template, primary_workspace=workspace,
-                    mounts=(SandboxMount(host_path=candidate_root, mode="ro"),
-                            SandboxMount(host_path=verifier_root, mode="ro")),
+                    mounts=tuple(SandboxMount(host_path=path, mode="ro")
+                                 for path in [candidate_root, verifier_root, *distinct_sources]),
                 )
                 session_context = sandbox_session(spec, state_dir=logs / "sandbox")
             with session_context as session:
+                if session is not None:
+                    session.spec.require_read_only([
+                        candidate_root, verifier_root,
+                        *(item["reference_source_path"] for item in state["repositories"]),
+                    ])
+
                 def visible(path: str | Path) -> str:
                     return session.guest_path(path) if session is not None else str(path)
 
@@ -300,35 +348,106 @@ def run_eval_task_construction(
                     run_control=run_control, profile=profile, codex_bin=codex_bin,
                     env=env, execution=session,
                 )
-            _write_json(result_path, result.model_dump(mode="json"))
-            public_task = None
-            document_root = validate_taskspace_path(candidate_root, "documents")
-            documents = []
-            if result.task_prompt is not None:
-                # Resolve every document destination before writing any public output.
-                documents = [
-                    (validate_taskspace_path(document_root, document.path), document.content)
-                    for document in result.supporting_documents
-                ]
-                for destination, content in documents:
-                    _write_text(destination, content)
-                _write_json(validate_taskspace_path(candidate_root, "task_prompt.json"), result.task_prompt.model_dump(mode="json"))
-                public_task = validate_taskspace_path(candidate_root, "TASK.md")
-                task_text = _render_task(result, state["repositories"], candidate_instructions)
-                _write_text(record_dir / "TASK.md", task_text)
-                _write_text(public_task, task_text)
-            else:
-                # These files are stage-owned and prior responses remain in records/.
-                for name in ("TASK.md", "task_prompt.json"):
-                    validate_taskspace_path(candidate_root, name).unlink(missing_ok=True)
-            new_document_paths = {path for path, _ in documents}
-            for old_document in previous_manifest.get("supporting_document_paths", []):
-                relative = Path(old_document).relative_to(document_root)
-                old_path = validate_taskspace_path(document_root, relative)
-                if old_path not in new_document_paths:
-                    old_path.unlink(missing_ok=True)
-            state["supporting_document_paths"] = [str(path) for path, _ in documents]
-            status = "constructed" if public_task is not None else "draft"
+                _write_json(result_path, result.model_dump(mode="json"))
+                state["agent_result_path"] = str(result_path)
+                public_task = None
+                document_root = validate_taskspace_path(candidate_root, "documents")
+                documents = []
+                if result.task_prompt is not None:
+                    # Resolve every document destination before writing any public output.
+                    documents = [
+                        (validate_taskspace_path(document_root, document.path), document.content)
+                        for document in result.supporting_documents
+                    ]
+                    for destination, content in documents:
+                        _write_text(destination, content)
+                    _write_json(validate_taskspace_path(candidate_root, "task_prompt.json"), result.task_prompt.model_dump(mode="json"))
+                    public_task = validate_taskspace_path(candidate_root, "TASK.md")
+                    task_text = _render_task(result, state["repositories"], candidate_instructions)
+                    _write_text(record_dir / "TASK.md", task_text)
+                    _write_text(public_task, task_text)
+                else:
+                    # These files are stage-owned and prior responses remain in records/.
+                    for name in ("TASK.md", "task_prompt.json"):
+                        validate_taskspace_path(candidate_root, name).unlink(missing_ok=True)
+                new_document_paths = {path for path, _ in documents}
+                for old_document in previous_manifest.get("supporting_document_paths", []):
+                    relative = Path(old_document).relative_to(document_root)
+                    old_path = validate_taskspace_path(document_root, relative)
+                    if old_path not in new_document_paths:
+                        old_path.unlink(missing_ok=True)
+                state["supporting_document_paths"] = [str(path) for path, _ in documents]
+                state["task_prompt_path"] = None if public_task is None else str(public_task)
+                _write_json(record_path, state)
+
+                if result.task_prompt is not None:
+                    finder_input = FindReproductionResultsInput(
+                        input_id=f"find-results:{task_id}:{invocation_id}",
+                        task_prompt=result.task_prompt,
+                        workspace_roots=[ReproductionResultsWorkspace(
+                            repo_id=item["repo_id"], path=visible(item["reference_source_path"]),
+                        ) for item in state["repositories"]],
+                    )
+                    _write_json(record_dir / "finder_input.json", finder_input.model_dump(mode="json"))
+                    state["status"] = "finding_results"
+                    _write_json(record_path, state)
+                    raw_finder = find_reproduction_results(
+                        finder_input, workspace=workspace, run_dir=logs / "calls/finder",
+                        timeout_s=timeout_s if finder_timeout_s is None else finder_timeout_s,
+                        schema_path=(Path(finder_schema_path).expanduser() if finder_schema_path is not None
+                                     else schemas["find_reproduction_results_result"]),
+                        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+                        run_control=run_control, profile=profile, codex_bin=codex_bin,
+                        env=env, execution=session,
+                        **({"prompt_path": finder_prompt_path} if finder_prompt_path is not None else {}),
+                    )
+                    raw_finder_path = record_dir / "finder_agent_result.json"
+                    _write_json(raw_finder_path, raw_finder.model_dump(mode="json"))
+                    state["finder_agent_result_path"] = str(raw_finder_path)
+                    finder_result = collect_result_locations(raw_finder, state["repositories"], session)
+                    _write_json(record_dir / "find_reproduction_results.json", finder_result.model_dump(mode="json"))
+                    _write_json(finder_result_path, finder_result.model_dump(mode="json"))
+                    state["finder_result_path"] = str(finder_result_path)
+                    guest_index = context_snapshot.parent / "find_reproduction_results.json"
+                    _write_json(guest_index, guest_result_locations(finder_result, session).model_dump(mode="json"))
+                    public_context = context_snapshot.parent / "public_task.json"
+                    _write_json(public_context, {
+                        "task_prompt": result.task_prompt.model_dump(mode="json"),
+                        "supporting_documents": [doc.model_dump(mode="json") for doc in result.supporting_documents],
+                        "candidate_execution_constraints": list(candidate_instructions),
+                    })
+                    rubrics_input = JudgeRubricsConstructionInput(
+                        input_id=f"judge-rubrics:{task_id}:{invocation_id}",
+                        task_prompt_ref=JudgeRubricsSourceRef(ref=visible(public_context)),
+                        stage5_result_ref=JudgeRubricsSourceRef(ref=visible(guest_index)),
+                        reproducibility_context_ref=JudgeRubricsSourceRef(ref=visible(context_snapshot)),
+                        reference_roots=[JudgeRubricsReferenceRoot(
+                            path=visible(item["reference_path"]),
+                            description=f"Selected Stage 5 reference copy for repo {item['repo_id']}.",
+                        ) for item in state["repositories"]],
+                    )
+                    _write_json(record_dir / "rubrics_input.json", rubrics_input.model_dump(mode="json"))
+                    state["status"] = "writing_rubrics"
+                    _write_json(record_path, state)
+                    raw_rubrics = write_judge_rubrics(
+                        rubrics_input, workspace=workspace, run_dir=logs / "calls/rubrics",
+                        timeout_s=timeout_s if rubrics_timeout_s is None else rubrics_timeout_s,
+                        schema_path=(Path(rubrics_schema_path).expanduser() if rubrics_schema_path is not None
+                                     else schemas["judge_rubrics_construction_result"]),
+                        model=model, reasoning_effort=reasoning_effort, web_search=web_search,
+                        run_control=run_control, profile=profile, codex_bin=codex_bin,
+                        env=env, execution=session,
+                        **({"prompt_path": rubrics_prompt_path} if rubrics_prompt_path is not None else {}),
+                    )
+                    raw_rubrics_path = record_dir / "rubrics_agent_result.json"
+                    _write_json(raw_rubrics_path, raw_rubrics.model_dump(mode="json"))
+                    state["rubrics_agent_result_path"] = str(raw_rubrics_path)
+                    rubrics_result = host_rubrics_references(raw_rubrics, session)
+                    _write_json(record_dir / "judge_rubrics.json", rubrics_result.model_dump(mode="json"))
+                    _write_json(judge_rubrics_path, rubrics_result.model_dump(mode="json"))
+                    state["judge_rubrics_path"] = str(judge_rubrics_path)
+            status = ("constructed" if public_task is not None and rubrics_result is not None
+                      and rubrics_result.rubrics is not None else "draft")
             state.update(
                 status=status, task_prompt_path=None if public_task is None else str(public_task),
                 agent_result_path=str(result_path),
@@ -337,6 +456,9 @@ def run_eval_task_construction(
             _write_json(manifest_path, state)
             return EvalTaskConstructionRun(
                 status, task, public_task, context_path, result_path, manifest_path, logs, result,
+                finder_result_path if finder_result is not None else None,
+                judge_rubrics_path if rubrics_result is not None else None,
+                finder_result, rubrics_result,
             )
         except BaseException as exc:
             state.update(status="failed", error={"type": type(exc).__name__, "message": str(exc)})

@@ -113,6 +113,8 @@ def run_task_construction_batch(
                 task_prompt_path=None if result.task_prompt_path is None else str(result.task_prompt_path),
                 context_path=str(result.context_path), agent_result_path=str(result.agent_result_path),
                 manifest_path=str(result.manifest_path), run_dir=str(result.run_dir),
+                finder_result_path=None if result.finder_result_path is None else str(result.finder_result_path),
+                judge_rubrics_path=None if result.judge_rubrics_path is None else str(result.judge_rubrics_path),
             )
         except (KeyboardInterrupt, CodexRunCancelled) as exc:
             item.update(status="cancelled", error={"type": type(exc).__name__, "message": str(exc)})
