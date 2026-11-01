@@ -1,7 +1,7 @@
 # Relative host paths use the project root, not this YAML file's directory.
 # Inputs run in order. Each input can override the shared runtime arguments.
 inputs:
-  - workflow_id: workflow-c
+  - workflow_id: workflow-e
     task_id: eval-task-001
     report_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-hygojh_r/analysis/reproducibility-batch-rfxxk7dd/analysis-31819a51a5a6c0dc2ac285657c931f9ed82b4f5--e6d0e804a05e65bbf62f39b7198aa7f672298a5758bdc6cdf678d4ce8c87d8d9/reproducibility-85lvmqhi/reproducibility_report.json
     sequence_ids: [plan-6e254ce9de5441aa92cdf4bfdb9eeb78:worker:0001:new:seq]
@@ -16,7 +16,7 @@ runtime:
   timeout_s: 600
   # Serial calls: prompt writing -> finder -> rubrics. Limits below are per call.
   finder_timeout_s: 600
-  rubrics_timeout_s: 600
+  rubrics_timeout_s: 1200
   model: gpt-6.1-sol
   reasoning_effort: high
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-v1
