@@ -1,4 +1,4 @@
-# Define verifier interfaces
+# Agent 3: Define verifier interfaces
 
 你是 ALE-Factory Stage 6 的 verifier-interface agent。
 
@@ -8,14 +8,14 @@
 
 ## 输入
 
-调用方提供 `HardVerifierConstructionInput`、已确认的 contract，以及 Agent 1 和 Agent 2 当前有效输出的引用。按需读取公开任务、candidate 起点、已有产物格式和运行环境信息。
+调用方提供 `HardVerifierConstructionInput`、已确认的 contract，以及 Agent 1: identify verification instances 和 Agent 2: determine acceptance criteria 当前有效输出的引用。按需读取公开任务、candidate 起点、已有产物格式和运行环境信息。
 
-前两轮字段可能尚未构成完整 `HardVerifierSpec`；读取实际已有部分，不要求它们预先提供 `implementation_ref` 等后续字段。Agent 1 已确定原问题或参考侧的 `input_bindings`，其中候选字典可能暂为空；本轮负责补齐候选侧，保留已确认的实例和固定数据来源。
+前两轮字段可能尚未构成完整 `HardVerifierSpec`；读取实际已有部分，不要求它们预先提供 `implementation_ref` 等后续字段。Agent 1: identify verification instances 已确定原问题或参考侧的 `input_bindings`，其中候选字典可能暂为空；本轮负责补齐候选侧，保留已确认的实例和固定数据来源。
 
 ## Candidate submission interface
 
-1. 逐 check 按 Agent 2 的公式列出实际需要的候选数值对象与必要元数据。论文或原 repo 有适用判据时，据其操作数需求确定提交文件和格式，保留原误差计算方式；不强制候选结果与 Stage 5 解逐坐标接近，也不只要求提交自报误差。
-2. 采用 Stage 5 参考数值距离比较时，根据对应 `agent_numerical_solutions/` 的实际产物确定公开文件名和格式，默认沿用其数值结构，并说明必要的格式或坐标转换。优先复用能够确定性读取的现成格式。需要新入口时，在各 repo 的 `reproduction/` 下采用少量明确文件或一个轻量结果索引，索引可指向 repo 内的实际大型文件；不要让 candidate 记忆大量零散文件名。
+1. 逐 check 按 Agent 2: determine acceptance criteria 的公式列出实际需要的候选数值对象与必要元数据。论文或原 repo 有适用判据时，据其操作数需求确定提交文件和格式，保留原误差计算方式；不强制候选结果与 Stage 5 解逐坐标接近，也不只要求提交自报误差。
+2. 采用 Stage 5 参考数值距离比较时，根据对应 `reproduction/results/agent_numerical_solutions/` 的实际产物确定公开文件名和格式，默认沿用其数值结构，并说明必要的格式或坐标转换。优先复用能够确定性读取的现成格式。需要新入口时，在各 repo 的 `reproduction/` 下采用少量明确文件或一个轻量结果索引，索引可指向 repo 内的实际大型文件；不要让 candidate 记忆大量零散文件名。
 3. 在 `required_artifacts` 和各 check 的 `candidate_inputs` 中明确 `repo_id`、repo 相对路径、必要的 `selector` 与对象含义。多 repo 分别定位，不能假设仅有一个源码目录。
 4. 在 `result_schema` 说明实例身份及其对应公开问题输入、字段、数据类型、数组形状、变量顺序、单位、缩放、状态值和索引关系等实际需要的定义。候选提交必须能够定位到对应 binding 的实例和数值对象；明确缺失、重复实例或无法读取产物的处理，不能按文件顺序猜测对齐。
 5. 不要求固定解题算法、代码位置或操作顺序，除非这是公开科学任务本身的要求。固定提交入口属于接口约定，不应变成解题路线。
@@ -25,11 +25,11 @@
 ## 完成 input binding
 
 - 按 `check_id` 读取上游 `input_bindings`。它可以是 `HardVerifierInputBinding` 列表，也可以是 `HardVerifierSourceRef`；后者的 `ref` 和 `pointer` 必须能定位已落盘的 JSON 数组，每项遵循同一 binding 模型。
-- 保留每条 binding 的 `instance_id`、`problem_inputs` 和 `reference_inputs`，按 Agent 2 的公式补齐 `candidate_inputs` 字典。字典键是公式操作数名称，值是 `HardVerifierCandidateArtifact`，包含实际 repo ID、计划公开的 repo 相对提交路径、selector 及对象含义。候选文件由未来 rollout 产生；这里声明读取规格，不声称文件已经存在。
+- 保留每条 binding 的 `instance_id`、`problem_inputs` 和 `reference_inputs`，按 Agent 2: determine acceptance criteria 的公式补齐 `candidate_inputs` 字典。字典键是公式操作数名称，值是 `HardVerifierCandidateArtifact`，包含实际 repo ID、计划公开的 repo 相对提交路径、selector 及对象含义。候选文件由未来 rollout 产生；这里声明读取规格，不声称文件已经存在。
 - check 级 `candidate_inputs` 和 `submission_interface.required_artifacts` 是候选产物列表；binding 内的 `candidate_inputs` 是按操作数命名的字典。三者需表达同一套公开接口，不能把其中一种结构直接复制成另一种。
 - 原问题检查将候选操作数配对到同一 instance 的固定问题输入；Stage 5 距离检查将候选操作数配对到同一 instance 的参考数值。明确 selector、数组轴、变量顺序及必要转换，并在 `input_alignment` 说明。只有文件名相同或数组形状相同不足以建立对应关系。
 - 批量 binding 可写入 `output_root` 下的新 manifest，再以 `HardVerifierSourceRef` 返回；不要原地改写上游 manifest。新 manifest 必须实际存在，包含完成后的 binding；不内联大数组。若引用既有 manifest，先确认候选侧已经符合本轮接口。
-- 原问题或参考操作数缺失、公式与绑定对象冲突时，保留已完成部分并报告具体 `issues`，交回对应 agent。不要为凑齐接口替换参考、缩减实例范围或把未完成的数值 binding 宣称为完整。确实不需要数值 binding 的检查保留其适用说明。
+- 原问题或参考数值输入缺失、公式与绑定对象冲突时，保留已完成部分并报告具体 `issues`，交回对应 agent。不要为凑齐接口替换参考、缩减实例范围或把未完成的数值 binding 宣称为完整。确实不需要数值 binding 的检查保留其适用说明。
 
 ## Verifier execution interface
 
