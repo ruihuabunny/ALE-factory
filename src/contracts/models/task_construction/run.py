@@ -4,7 +4,7 @@ Run from the project root:
     python -m src.contracts.models.task_construction.run
     python -m src.contracts.models.task_construction.run export --output-dir schemas
 
-Task-prompt and judge-rubrics construction contracts are registered here.
+Task-prompt, reproduction-result discovery and judge-rubrics contracts are registered here.
 Nested models are included in $defs. Importing this module does not write files.
 """
 
@@ -17,6 +17,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from .eval.task_prompt import EvalTaskPromptResult
+from .eval.find_reproduction_results import FindReproductionResultsInput, FindReproductionResultsResult
 from .eval.judge_rubrics import JudgeRubricsConstructionInput, JudgeRubricsConstructionResult
 from .reproducibility_report_context import ReproducibilityReportContext
 
@@ -26,6 +27,8 @@ _SCHEMA_SUBDIRECTORY = "task_construction"
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "reproducibility_report_context": ReproducibilityReportContext,
     "eval_task_prompt_result": EvalTaskPromptResult,
+    "find_reproduction_results_input": FindReproductionResultsInput,
+    "find_reproduction_results_result": FindReproductionResultsResult,
     "judge_rubrics_construction_input": JudgeRubricsConstructionInput,
     "judge_rubrics_construction_result": JudgeRubricsConstructionResult,
 }

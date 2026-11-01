@@ -17,7 +17,9 @@
 
 调用方提供 `JudgeRubricsConstructionInput`：`input_id`、`task_prompt_ref`、`stage5_result_ref`，以及可选的复现 context、Stage 5 私有参考目录和评测条件。保持来源材料不变，按需读取文件，不展开完整轨迹或全部数值解。
 
-`stage5_result_ref` 是调用方已确认、选定的经验 GT。沿其实际产物入口提取最终和必要中间结果，不重新选择 attempt、重新证明全部 Stage 5 解正确，或要求重跑整个 workflow。缺少具体目标或存在矛盾时，记录局部 issue，不补造 GT。
+`stage5_result_ref` 提供调用方已选定的 Stage 5 参考结果入口，也可指向已保存的 `FindReproductionResultsResult` 私有文件索引。若为索引，先按其中 `result_files` 的 role、scope、path 和 pointer 定向读取实际文件；索引本身不是数值 GT，也不证明其中结果已被重新科学验证。优先读取 `final_result`，再按评分需要读取中间结果、协议和 uncertainty 证据。使用 stage 已提供／转换的路径和 `reference_roots`，不猜测 host 或其他 sandbox 的路径；缺失挂载或索引歧义保留为具体 issue。
+
+沿选定入口提取最终和必要中间结果，不重新选择 attempt、重新证明全部 Stage 5 解正确，或要求重跑整个 workflow。缺少具体目标或存在矛盾时，记录局部 issue，不补造 GT，也不因为 finder 已找到一个路径就直接采信其中所有数字。
 
 你的工作是写 rubrics，不是执行评测。不要生成逐实例 verifier、reader、强制提交 schema、可执行评分程序或 verifier 自检记录。本次不包含待评 Stage 8 结果，不读取其他 candidate 的 rollout，也不据此选择 GT、容差或权重。文中 Stage 8 的例子用于解释规则，不是本次已经观察到的事实。
 

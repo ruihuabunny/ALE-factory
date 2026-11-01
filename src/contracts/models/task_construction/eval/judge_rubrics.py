@@ -47,7 +47,11 @@ class JudgeRubricsConstructionInput(ContractModel):
     input_id: NonEmptyStr
     task_prompt_ref: JudgeRubricsSourceRef = Field(description="本次公开任务及 completion criteria。")
     stage5_result_ref: JudgeRubricsSourceRef = Field(
-        description="调用方明确选定的 Stage 5 最终复现结果，作为本任务 GT；不猜测 latest attempt。",
+        description=(
+            "调用方选定的 Stage 5 最终结果入口，或已保存的 FindReproductionResultsResult 私有文件索引。"
+            "索引只定位文件，其中 result_files 指向的 Stage 5 实际产物才是 GT／证据来源；"
+            "stage 负责后续可读挂载和路径转换，不猜测 latest attempt。"
+        ),
     )
     reproducibility_context_ref: JudgeRubricsSourceRef | None = None
     reference_roots: list[JudgeRubricsReferenceRoot] = Field(default_factory=list)

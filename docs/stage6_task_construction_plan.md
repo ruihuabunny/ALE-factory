@@ -142,6 +142,20 @@ Stage 将模板中的 repo 入口和结果目录替换为 candidate sandbox 内�
 
 ### 4.6 Rubric agent 构造并固定验收约定
 
+#### 4.6.1 Find reproduction results：只读定位 Stage 5 结果
+
+先调用 `find reproduction results` agent。Stage 提供内联的公开 `EvalTaskPrompt`，并将已选定 Stage 5 状态中的各 repo workspace 以只读方式挂载；输入列明 `repo_id` 及 finder sandbox 内的实际根路径。只读权限和参考状态选择由 stage／sandbox 管理，不由 contract 字段或 agent 自述保证。
+
+Finder 优先读 `reproduction/` 中的报告和索引，再按实际引用定位最终结果及必要中间结果；`reproduction/agent_numerical_solutions/` 是线索之一，不要求展开全部解向量。需要时定位影响结果的配置／日志和已有 uncertainty 证据。不只查看 Git 跟踪文件，不运行实验、不写文件、不复制材料、不重新证明 Stage 5 结果正确，也不增加 validation。
+
+`FindReproductionResultsResult.result_files` 返回实际文件的 `repo_id`、可读绝对 `path`、文件内部 `pointer`、`role`、科学范围 `scope`、用途和选择依据。Role 区分 final_result、intermediate_result、experiment_protocol、uncertainty_evidence。只列实际找到且用途可说明的文件；缺失、无法读取或多份结果有歧义时保留局部 issues，不按修改时间猜测最终结果，也不伪造路径。
+
+Stage 将完整 finder 结果保存为私有 `verifier/find_reproduction_results.json`，把索引路径交给 `JudgeRubricsConstructionInput.stage5_result_ref.ref`。该 JSON 是文件定位索引，不是数值 GT；实际 GT 在 result_files 指向的 Stage 5 产物中。后续 rubrics agent 使用相同的只读挂载，或读取 stage 已收集到 reference 的副本；如挂载路径改变，由 stage 按 repo 根／文件对应关系转换索引中的 path，提供可读的 reference_roots。Finder 不猜测后续路径，不代替 stage 完成收集或挂载。
+
+当前补齐 finder 的 contract、prompt 与 schema 导出，以及 rubrics 输入入口的说明；agent adapter、实际只读挂载、索引保存和调用接线仍待实现。
+
+#### 4.6.2 Write judge rubrics：按索引读取参考文件
+
 Rubric agent 读取公开任务草案、context、调用方选定且已确认的 Stage 5 最终结果及必要参考材料，输出逐项验收 rubrics。Stage 5 最终结果作为本任务的经验参考 GT，不再要求构造端重新证明所有 numerical solutions 正确，也不为全部 instance 构造专用验证程序。
 
 评价以 Stage 8 最终科研结果和 Stage 5 最终复现结果的差别为主，尤其关注数值差别，不以中间过程是否相同为主。例如 OSQP 主实验的主结果比较 Table 5 对应三个 solver 的成功率／成功数量、求解时间的 shifted geometric means 及相关结论；不逐个检查全部 QP solution。每项记录 score_group、criterion 标识、公开目标引用、科研结果、组内权重、Stage 5 参考结论、证据位置及判断说明。
@@ -174,7 +188,7 @@ Rubric 在 candidate rollout 前固定并与任务版本绑定。对同一任务
 
 Stage 保存公开任务、固定 rubric、context、来源映射、reference 路径映射及构造回执，再发布 candidate 的初始文件快照。
 
-构造端采用 task prompt agent 与 rubric agent 两个语义入口；文件准备、context 装配、路径拼接和发布由 stage／确定性工具负责。操作失败时保存材料与回执，只对具体问题定向修订，不增加复杂 router 或重复全量分析。
+构造端采用 task prompt agent、find reproduction results agent 和 rubric agent 三个语义入口；finder 只返回文件位置，文件准备、context 装配、路径转换、索引落盘和发布由 stage／确定性工具负责。操作失败时保存材料与回执，只对具体问题定向修订，不增加复杂 router 或重复全量分析。
 
 发布重试复用已有 candidate、prompt、rubric 和参考记录，不重新构造无关材料。后续 Stage 7 装配固定的任务修订，Stage 8 执行 candidate 和 judge。
 
@@ -251,6 +265,7 @@ Stage 5 的 Git 采集排除规则不自动决定 Stage 6 的公开材料。发�
 |---|---|
 | `task_construction/reproducibility_report_context.py` | 选定科学定义、Stage 5 生效规格、成功参考引用、证据索引入口和已知缺口；共享给 task prompt、rubric 和 judge |
 | `task_construction/eval/task_prompt.py` | 公开 milestone sequences、完成条件、必要依赖与约束；按需补充文档，私有保存来源映射和 issues |
+| `task_construction/eval/find_reproduction_results.py` | `FindReproductionResultsInput/Result`（0.1）：公开任务、选定 Stage 5 只读 repo 根、实际结果文件路径／用途及局部缺口，不含科学验收或 validation |
 | `task_construction/eval/judge_rubrics.py` | `JudgeRubricsConstructionInput/Result`（0.2）：结果为主的分组 criteria、90%／3%／7% 默认预算、Stage 5 GT、最终／中间指标及 uncertainty-aware 容差、Stage 5／8 科学约定对照和固定汇总规则 |
 | `task_construction/eval/agent_judge.py`：输入 | 任务／rubric／context 引用、本次 candidate 最终状态、各 repo 的 `reproduction/` 实际位置和运行记录引用 |
 | 同上：结果 | 每项结论、理由、实际证据与无法确定的事项，以及 judge 执行故障 |

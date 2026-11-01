@@ -1,0 +1,132 @@
+{
+  "$defs": {
+    "ReproductionResultFile": {
+      "additionalProperties": false,
+      "description": "一个已实际找到的文件及其科学用途，不内联大型数值内容。",
+      "properties": {
+        "repo_id": {
+          "description": "文件所属的输入 workspace_roots 中的 repo。",
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        },
+        "path": {
+          "description": "Finder sandbox 内该现存文件的可读绝对路径，位于对应 repo 根目录内。不是仅有目录、猜测路径、生成命令或 sandbox 外的 host 路径。",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "pointer": {
+          "default": "",
+          "description": "文件内的 JSON 字段、表格行列、报告章节或曲线位置；空值表示整份文件。",
+          "title": "Pointer",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "final_result",
+            "intermediate_result",
+            "experiment_protocol",
+            "uncertainty_evidence"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "scope": {
+          "description": "对应公开任务的科研目标及实际覆盖范围，例如 Table 5、某 solver／精度档位或性能曲线。",
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "description": {
+          "description": "文件实际包含什么，以及 rubrics agent 应从中读取什么。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "selection_basis": {
+          "description": "实际阅读后选择该文件的定位依据，如报告引用、表头或运行记录对应关系；区分最终结果与旧运行／示例数据。不是新的数值正确性证明或科学验收结论。",
+          "minLength": 1,
+          "title": "Selection Basis",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo_id",
+        "path",
+        "role",
+        "scope",
+        "description",
+        "selection_basis"
+      ],
+      "title": "ReproductionResultFile",
+      "type": "object"
+    },
+    "ReproductionResultsIssue": {
+      "additionalProperties": false,
+      "description": "某个科研目标的结果缺失、文件不可读或候选文件歧义。",
+      "properties": {
+        "scope": {
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "description": {
+          "description": "具体找不到什么或无法确定什么，不把猜测路径写成已找到。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "needed_information": {
+          "description": "所需文件、已有结果的只读入口或需调用方澄清的选择。",
+          "minLength": 1,
+          "title": "Needed Information",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope",
+        "description",
+        "needed_information"
+      ],
+      "title": "ReproductionResultsIssue",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Finder 返回的私有文件索引；stage 保存后再交给 rubrics agent。",
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "input_id": {
+      "minLength": 1,
+      "title": "Input Id",
+      "type": "string"
+    },
+    "result_files": {
+      "description": "优先列最终结果，再列实际需要的中间结果、协议和 uncertainty 证据，不返回全量目录清单。",
+      "items": {
+        "$ref": "#/$defs/ReproductionResultFile"
+      },
+      "title": "Result Files",
+      "type": "array"
+    },
+    "issues": {
+      "description": "保留局部缺口，同时返回已找到的文件；空 result_files 不代表结果通过或不存在。",
+      "items": {
+        "$ref": "#/$defs/ReproductionResultsIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "input_id"
+  ],
+  "title": "FindReproductionResultsResult",
+  "type": "object"
+}
