@@ -24,11 +24,14 @@ CLI 打印本次的 `Dataset:` 与 `Batch report:`。每次新建一个 batch �
 
 ## 在 WSL 交接给 Harbor
 
-将下面的 DATASET 替换为本次打印的绝对目录。先 dry-run，留意 Docker、模型和认证配置。正式评测可复用你已经配好的 candidate 认证及许可设置。
+示例将 Codex rollout 设为 `max`、judge 设为 `high`，两者可独立调整。只要有任务导出成功，CLI 就打印 `Rollout job:`，指向批次目录的 `rollout_job.yaml`。Harbor 从其中的 `agents[0].kwargs.reasoning_effort` 读取候选 effort；每个 task 的 verifier 从自己的 `tests/private/judge_config.json` 读取 judge effort。旧 YAML 的 `reasoning_effort` 只控制 judge；未设 rollout effort 时沿用 Harbor/Codex 的默认行为。已导出的任务需要重新导出才能采用新的 judge effort。只改 rollout effort 时可以复用同一 dataset。
+
+将下面的 JOB 替换为本次打印的文件路径。先用 `--print-config` 核对生效配置，再 dry-run。已有 candidate 的认证及许可设置照常使用。
 
 ```bash
-DATASET='/replace/with/printed/batch-xxxx/tasks'
-harbor run -p "$DATASET" -a codex -m openai/gpt-6.1-sol -n 1 --dry-run
+JOB='/replace/with/printed/batch-xxxx/rollout_job.yaml'
+.venv-harbor/bin/harbor run -c "$JOB" --print-config
+.venv-harbor/bin/harbor run -c "$JOB" --dry-run
 ```
 
 单独 verifier 的 Codex 也需要登录。默认配置仅在 verifier 阶段引用可选宿主变量 `ALE_JUDGE_AUTH_B64`；已有可用 verifier 认证时可删去这个变量。使用授权的 Codex 登录文件时，可以在 WSL 中设置：

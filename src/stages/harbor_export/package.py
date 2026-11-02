@@ -224,7 +224,8 @@ def build(task: Path, out: Path, state: dict, name: str, cfg: dict):
     if not all(math.isfinite(v) and v > 0 for v in (agent_budget, judge_budget)):
         raise ValueError("Agent and judge timeouts must be finite and positive.")
     dump(private / "judge_config.json", dict(task_name=name, timeout_s=judge_budget,
-         model=cfg.get("judge_model", "gpt-6.1-sol"), reasoning_effort=cfg.get("reasoning_effort", "high")))
+         model=cfg.get("judge_model", "gpt-6.1-sol"),
+         reasoning_effort=cfg.get("judge_reasoning_effort", cfg.get("reasoning_effort", "high"))))
     base = cfg["verifier_base_image"]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]*", base):
         raise ValueError("Invalid verifier base image reference.")

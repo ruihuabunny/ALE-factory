@@ -10,6 +10,17 @@ def load_config(path: Path) -> dict:
     if not isinstance(raw, dict):
         raise ValueError("Expected a YAML mapping.")
     cfg = dict(raw)
+    # Older files used reasoning_effort exclusively for the private judge.
+    if "reasoning_effort" in cfg:
+        legacy = cfg.pop("reasoning_effort")
+        if "judge_reasoning_effort" in cfg and cfg["judge_reasoning_effort"] != legacy:
+            raise ValueError("Conflicting judge efforts; keep only judge_reasoning_effort.")
+        cfg.setdefault("judge_reasoning_effort", legacy)
+    common_efforts = ("minimal", "low", "medium", "high", "xhigh", "max")
+    for key, allowed in (("rollout_reasoning_effort", (*common_efforts, "none")),
+                         ("judge_reasoning_effort", (*common_efforts, "ultra"))):
+        if cfg.get(key) is not None and cfg[key] not in allowed:
+            raise ValueError(f"{key} must be one of {allowed} or null.")
     for key in ("output_root", "taskspaces_root"):
         if key in cfg:
             cfg[key] = (project / Path(cfg[key]).expanduser()).resolve()
