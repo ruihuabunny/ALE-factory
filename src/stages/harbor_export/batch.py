@@ -4,6 +4,7 @@ from collections import Counter
 from importlib.metadata import version
 import json
 from pathlib import Path
+import shlex
 from tempfile import mkdtemp
 
 import yaml
@@ -42,6 +43,19 @@ def run_batch(config: Path) -> tuple[Path, dict]:
         job = {"n_concurrent_trials": 1, "agents": [agent], "datasets": [{"path": str(dataset)}]}
         job_path = batch / "rollout_job.yaml"
         job_path.write_text(yaml.safe_dump(job, sort_keys=False), encoding="utf-8")
+        project = Path(__file__).resolve().parents[3]
+        probe = ["python3", str(project / "src/stages/harbor_export/verifier_runtime.py"),
+                 "--image", cfg["verifier_base_image"]]
+        if cfg.get("verifier_apparmor_profile"):
+            probe += ["--apparmor-profile", cfg["verifier_apparmor_profile"]]
+        launcher = batch / "run_rollout.sh"
+        launcher.write_text(
+            "#!/bin/sh\nset -eu\n" + shlex.join(probe) + "\n"
+            + "ALE_HARBOR_DEFAULT=" + shlex.quote(str(project / ".venv-harbor/bin/harbor")) + "\n"
+            + 'exec "${ALE_HARBOR_BIN:-$ALE_HARBOR_DEFAULT}" run -c '
+            + shlex.quote(str(job_path)) + ' "$@"\n',
+            encoding="utf-8")
+        launcher.chmod(0o755)
     return batch, record
 
 
@@ -52,6 +66,7 @@ def main():
     print(f"Dataset: {batch / 'tasks'}\nBatch report: {batch / 'batch.json'}\n{record['counts']}")
     if record["counts"].get("exported"):
         print(f"Rollout job: {batch / 'rollout_job.yaml'}")
+        print(f"Run with verifier preflight: {batch / 'run_rollout.sh'}")
     return int(bool(record["counts"].get("failed")))
 
 

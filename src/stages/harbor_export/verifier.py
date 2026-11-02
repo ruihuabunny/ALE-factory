@@ -9,6 +9,7 @@ from uuid import uuid4
 from ...agents.task_construction import judge_candidate
 from ...contracts.models.task_construction.eval.judge_rubrics import JudgeRubricsConstructionResult
 from .scoring import check_rubric, score
+from .verifier_runtime import check_read_only
 
 
 def write_json(path: Path, value) -> None:
@@ -40,6 +41,8 @@ def verify(private: Path, candidate: Path, logs: Path, work: Path) -> None:
                 secret.write_bytes(base64.b64decode(credential, validate=True))
                 secret.chmod(0o600)
                 env["CODEX_HOME"] = auth
+            check_read_only(rubrics, private / "public" / "TASK.md", candidate, work,
+                            log=logs / "sandbox_preflight.log", env=env)
             result = judge_candidate(work, logs / "calls", cfg["timeout_s"], input_id=run_id,
                                      task_path=private / "public" / "TASK.md", rubrics_path=rubrics,
                                      candidate_root=candidate, model=cfg["model"],

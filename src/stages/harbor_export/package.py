@@ -16,6 +16,7 @@ from harbor.models.task.task import Task
 
 from ...contracts.models.task_construction.eval.judge_rubrics import JudgeRubricsConstructionResult
 from .scoring import check_rubric
+from .verifier_runtime import install as install_verifier_runtime
 
 PROJECT = Path(__file__).resolve().parents[3]
 CANDIDATE = "/workspace/candidate"
@@ -170,6 +171,7 @@ def bundle_runtime(dest: Path):
              "src/contracts/models/__init__.py", "src/contracts/models/quality_suitability_triage/__init__.py",
              "src/contracts/models/quality_suitability_triage/common.py", "src/stages/harbor_export/__init__.py",
              "src/stages/harbor_export/scoring.py", "src/stages/harbor_export/verifier.py",
+             "src/stages/harbor_export/verifier_runtime.py",
              "src/agents/prompts/task_construction/judge_candidate.md",
              "schemas/task_construction/judge_evaluation_result.schema.json"]
     for name in files:
@@ -239,6 +241,7 @@ WORKDIR /opt/ale-judge-work
     entry = tests / "test.sh"
     entry.write_text("#!/bin/sh\nset -eu\ncd /opt/ale-judge-work\nexport PYTHONPATH=/tests/runtime\nexec /opt/ale-verifier/bin/python -P -m src.stages.harbor_export.verifier\n")
     entry.chmod(0o755)
+    install_verifier_runtime(tests, cfg.get("verifier_apparmor_profile"))
     supplied = tomllib.loads(member(task, "task.toml").read_text())
     environment = dict(supplied["environment"])
     if environment.get("os", "linux") != "linux":
