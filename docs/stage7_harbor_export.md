@@ -1,0 +1,49 @@
+# Stage 7 批量导出 Harbor tasks
+
+在 ALE-factory 仓库根目录运行。Stage 6 固定题目与 rubrics，本阶段从宿主机 taskspaces 导出本地 dataset。Stage 8 才启动 Harbor job，随后在独立 verifier 中执行 judge。第一版支持 Linux、单步、Dockerfile 任务。
+
+## 初次导出
+
+使用已经生成 Stage 6 taskspaces 的分支和本地文件。配置示例在 `configs/harbor_export.yaml`。默认扫描 `../ALE-factory-workspaces/taskspaces/*/*/construction_manifest.json`。若只想先测 OSQP，可以把 `taskspaces_root` 换成：
+
+```yaml
+manifests:
+  - ../ALE-factory-workspaces/taskspaces/workflow-osqp-table5/eval-task-001/construction_manifest.json
+```
+
+准备好独立 verifier 的 `verifier_base_image`。示例沿用本机私有模板名；它须在运行 Harbor 的 Docker daemon 中可用，包含可从 PATH 运行的 `codex`、Python 3.11+ 及 venv/pip。tests/Dockerfile 使用该镜像作为 FROM，在构建时安装仓库固定版本的 Pydantic。源环境和 verifier 使用各自的 Dockerfile。先查看本机镜像：
+
+```bash
+docker image inspect docker.io/library/ale-codex-base:mosek-gurobi-wls-v1 --format '{{.Id}}'
+uv run --no-project --with 'harbor==0.25.0' --with PyYAML python -m src.stages.harbor_export.batch --config configs/harbor_export.yaml
+```
+
+也可在同时装有 Harbor 0.25.0 和 PyYAML 的 Python 环境直接运行同一模块。导出时不构建 Docker 镜像、初始化求解器许可或调用模型。
+
+CLI 打印本次的 `Dataset:` 与 `Batch report:`。每次新建一个 batch 目录。每个任务在暂存目录组装并由 Harbor 的 Task 类加载，通过后才移入 `tasks/<workflow-id>--<task-id>/`。失败任务记入 `batch.json`，其他任务继续。进程以非零退出码表示至少一项失败。部分成功时，`tasks/` 只包含已导出的任务；完整 benchmark 的分母要以原批次清单为准。
+
+## 在 WSL 交接给 Harbor
+
+将下面的 DATASET 替换为本次打印的绝对目录。先 dry-run，留意 Docker、模型和认证配置。正式评测可复用你已经配好的 candidate 认证及许可设置。
+
+```bash
+DATASET='/replace/with/printed/batch-xxxx/tasks'
+harbor run -p "$DATASET" -a codex -m openai/gpt-6.1-sol -n 1 --dry-run
+```
+
+单独 verifier 的 Codex 也需要登录。默认配置仅在 verifier 阶段引用可选宿主变量 `ALE_JUDGE_AUTH_B64`；已有可用 verifier 认证时可删去这个变量。使用授权的 Codex 登录文件时，可以在 WSL 中设置：
+
+```bash
+export ALE_JUDGE_AUTH_B64="$(base64 -w0 < "$HOME/.codex/auth.json")"
+```
+
+这份登录文件只在 verifier 内临时解码给 judge CLI，退出后删除。Base64 不是加密；运行记录和完整 task 包均应按私有材料管理。该变量不配置 candidate 的登录，也不提供 Gurobi WLS / MOSEK 许可。准备好 candidate 运行环境后，去掉 `--dry-run` 开始 Stage 8 的真实 trial。首轮建议保留 `-n 1`。
+
+## 产物和评分
+
+- `instruction.md` 和容器 `/workspace/candidate/TASK.md` 使用 Stage 6 的题目。候选 repo 和公开 documents 保留相对布局。Harbor 将最终 candidate 目录送入 verifier 的相同绝对路径。源码及 reproduction/ 外的结果可以查阅。Git 元数据、.venv 和 Python 缓存排除。
+- `environment/` 只采用 Stage 6 manifest 列出的环境配方文件，并增加公开工作区层。导出的 TOML 使用该 Dockerfile 构建最终镜像，取消会绕过 COPY 的 `environment.docker_image`。若依赖预制镜像，应让 Stage 6 Dockerfile 以它为 FROM。保留 Stage 6 的 candidate 资源和网络配置。
+- `tests/private/` 收集 finder 索引及 rubric 明确引用的选定 Stage 5 文件，重写包内引用并保留文件内 pointer。打包不搜索其他 attempt。若被引用的报告还依赖 finder 未列出的附件，可在 YAML 配置 `reference_extras: {"workflow-osqp-table5--eval-task-001": ["repos/source/reproduction/附件路径"]}`，路径相对该任务的 `verifier/reference/`。不能解析的必要文件会在 batch report 中列出。
+- `tests/test.sh` 是 Harbor verifier 入口。Judge 只读核查，输出逐项 verdict、观测和证据。verifier 检查 criterion/指标/协议条件的覆盖，按固定容差重新计算数值比较，按 rubric 的组内权重和组预算生成总分。具体指标之间的逻辑组合遵循 judge 按 evaluation_instructions 作出的基础判定。
+- 每项的 `protocol_penalty_share` 表示该项基础贡献中须乘 0.80 的份额。例如受影响部分占一半，系数就是 0.90。不同 criterion 独立扣；同一 criterion 中使用固定的 instance 份额。定性影响和权重依据仍在 `impact` 中。旧的 rubrics 若明确要求跨项去重，需要先将该规则统一后再评测。
+- 结果在 trial 的 verifier 日志中：`judge_result.json`、`score_breakdown.json`、`evaluation_status.json`。只有有效总分才写 `reward.json`。Candidate 失败可以正常得到 0；无法判定或评测端故障则保留诊断，无数值 reward。

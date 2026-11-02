@@ -1,0 +1,4 @@
+# Stage 7 host exporter. Install into a dedicated Python 3.12 environment.
+harbor==0.25.0
+toml==0.10.2
+PyYAML==6.0.3

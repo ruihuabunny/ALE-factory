@@ -22,7 +22,9 @@
 
 例如，若某次运行确实用了较小的迭代上限，分别说明“该设置是否违反公开约定”和“哪些结果有证据显示触发了上限”。确认采用了该设置，不等于已经证明它导致所有实例失败。
 
-若当前 rubric 明定对协议违规的 instance 将基础得分乘以 0.80，先按结果与容差确定基础判定，再在相应 `impact` 中记录违反的公开条件、rubric 中标识该 instance 的范围、受影响的计分贡献和证据。跨 criterion 使用 rubric 中相同的 instance 标识或范围，便于 verifier 汇总时只应用一次。仅因该违规不能把本来通过的基础结果判为 fail 后再扣减；结果本身超差或缺少必要证据时仍按结果规则判定。若只发现可疑设置，记录不确定性。按本次固定规则处理，不自行创建惩罚。
+若当前 rubric 明定对协议违规的 instance 将基础得分乘以 0.80，先按结果与容差确定基础判定，再在相应 `impact` 中记录违反的公开条件、rubric 中标识该 instance 的范围、受影响的计分贡献和证据。每个 criterion 独立计分。同一 instance 的协议违规若同时影响两项，在两项的 `impact` 中分别记录，由 verifier 对该 instance 在各项中的基础得分贡献各乘一次 0.80。同一项内，多份证据指向同一 instance 的同一违规时只计一次。仅因该违规不能把本来通过的基础结果判为 fail 后再扣减；结果本身超差或缺少必要证据时仍按结果规则判定。若只发现可疑设置，记录不确定性。按本次固定规则处理，不自行创建惩罚。
+
+**协议扣减的机器可读份额。** 每项另填 `protocol_penalty_share`，表示本项基础贡献中应乘以 0.80 的份额。没有已确认的此类扣减填 0；全部贡献受影响填 1；只有部分受影响时，使用固定 rubric 给出的 instance 权重，同一份贡献在本项内只计一次。在 `impact` 中列出所用范围、权重及证据。各 criterion 独立计算。若确认只有部分受影响但 rubric 未定义可确定的份额，不猜均分，将相应项标为 `unassessable` 并填 null。只有基础结果 verdict 和份额交给 verifier，最终乘法由程序执行。
 
 **Verdict。** 使用该项 `evaluation_instructions` 规定的条件组合，不假定各个观测一律独立计分。将简短的取证结论及决定判定的条件写在 `reason`。
 
@@ -37,6 +39,6 @@
 ## 返回格式
 
 - 顶层只含 `schema_version`（字符串 `"0.1"`）、`input_id`（逐字回显调用方给的值）和 `criterion_results`。每个 criterion 恰好出现一次，包括 `unassessable` 项。
-- 每项包含 `criterion_id`、`verdict`、`reason`、`candidate_evidence`、`metric_observations`、`protocol_observations`。每个 metric 记录 `metric_index`、`candidate_value`、`candidate_evidence`、`note`；每个协议条件记录 `condition_index`、`observed_setting`、`candidate_evidence`、`impact`。索引是整数，直接可比的读数可写 `note: ""`。没有对应 metric 或协议条件时，其列表填 `[]`。
+- 每项包含 `criterion_id`、`verdict`、`reason`、`protocol_penalty_share`、`candidate_evidence`、`metric_observations`、`protocol_observations`。每个 metric 记录 `metric_index`、`candidate_value`、`candidate_evidence`、`note`；每个协议条件记录 `condition_index`、`observed_setting`、`candidate_evidence`、`impact`。索引是整数，直接可比的读数可写 `note: ""`。没有对应 metric 或协议条件时，其列表填 `[]`。
 - 每条 `candidate_evidence` 写成 `{"ref": "相对于 candidate 根目录的实际路径", "pointer": "文件内定位"}`。尽量定位到行列、字段、段落或图号，整份材料才用空 pointer。观测的证据放在该观测内，独立支撑定性结论的证据放在 criterion 层。确无可引用产物时填 `[]`，说明查过什么；不要引用不存在的文件或把私有 GT 当作候选证据。
 - 返回前对照 rubrics 核对 criterion ID 和每项的两个索引列表，确保无重复、遗漏或错位。只返回 JSON 正文。总分、按组汇总、instance 扣减计算及 `reward.json` 由 verifier 处理。

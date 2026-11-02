@@ -54,6 +54,10 @@ class JudgeCriterionResult(ContractModel):
     metric_observations: list[JudgeMetricObservation] = Field(
         description="每个 rubric metric 记录一次；本项没有 metric 时填 []。",
     )
+    protocol_penalty_share: float | None = Field(
+        default=None, ge=0, le=1, allow_inf_nan=False, strict=True,
+        description="本 criterion 基础贡献中受已确认的 20% 协议扣减影响的份额（0~1）；不能判定时为 null。",
+    )
     protocol_observations: list[JudgeProtocolObservation] = Field(
         description="每个 rubric protocol condition 记录一次；本项没有协议条件时填 []。",
     )
