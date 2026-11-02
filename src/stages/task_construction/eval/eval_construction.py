@@ -1,4 +1,4 @@
-"""Stage 6 Eval construction: prompt writing -> finder -> rubrics, in order.
+"""Stage 6 serial prompt/finder/rubrics chain plus parallel environment collection.
 
 The caller supplies the Stage 4 report and explicit per-repo original/successful
 source paths. The stage saves private result indexes/rubrics after host collection;
@@ -9,6 +9,7 @@ Construction checks live in contracts.validation.task_construction.eval.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 import fcntl
@@ -26,6 +27,7 @@ from ....agents.task_construction import (
 )
 from ....config.task_construction_options import TaskRepositoryInput
 from ....contracts.models.task_construction.eval.task_prompt import EvalTaskPromptResult
+from ....contracts.models.task_construction.harbor_env_requirement import HarborEnvRequirementResult
 from ....contracts.models.task_construction.eval.find_reproduction_results import (
     FindReproductionResultsInput, FindReproductionResultsResult, ReproductionResultsWorkspace,
 )
@@ -43,6 +45,8 @@ from ....integrations.taskspaces import (
 )
 from ....runtime.codex_runner import CodexRunControl
 from ..connect_reproducibility_report_context import connect_reproducibility_report_context
+from ..connect_env_inspection_context import connect_env_inspection_context
+from ..collect_harbor_environment import run_harbor_environment_collection
 from .reference_paths import (
     collect_result_locations, guest_result_locations, host_rubrics_references,
 )
@@ -70,6 +74,10 @@ class EvalTaskConstructionRun:
     judge_rubrics_path: Path | None = None
     finder_result: FindReproductionResultsResult | None = None
     rubrics_result: JudgeRubricsConstructionResult | None = None
+    environment_result_path: Path | None = None
+    environment_path: Path | None = None
+    task_config_path: Path | None = None
+    environment_result: HarborEnvRequirementResult | None = None
 
 
 def _write_text(path: Path, text: str) -> None:
@@ -154,6 +162,13 @@ def run_eval_task_construction(
     repositories: Sequence[TaskRepositoryInput],
     sequence_ids: Sequence[str] | None = None,
     baseline_result_path: str | Path | None = None,
+    env_inspection_path: str | Path | None = None,
+    env_build_path: str | Path | None = None,
+    env_requirement_timeout_s: float | None = None,
+    env_requirement_prompt_path: str | Path | None = None,
+    env_requirement_schema_path: str | Path | None = None,
+    env_requirement_options: Mapping[str, Any] | None = None,
+    env_requirement_codex_bin: str | None = None,
     taskspaces_root: str | Path | None = None,
     project_root: str | Path | None = None,
     run_dir: str | Path | None = None,
@@ -178,7 +193,12 @@ def run_eval_task_construction(
     execution: SandboxSession | None = None,
     sandbox_template: str | None = None,
 ) -> EvalTaskConstructionRun:
-    """Assemble one workflow task with three serial agent calls.
+    """Assemble the serial chain alongside an optional environment collector.
+
+    env_inspection_path enables a local inline-only call in a worker thread.
+    Its optional build JSON is passed whole; no extra sandbox or source mounts
+    are created. The existing three-agent session is never shared concurrently.
+    Omit env_inspection_path to retain the original three-call behavior.
 
     Order is prompt writing -> finder -> rubrics. A null public prompt skips
     the latter calls; partial finder results/issues are handed to rubrics. A
@@ -212,6 +232,8 @@ def run_eval_task_construction(
         execution=execution,
         sandbox_template=sandbox_template,
     )
+    if env_build_path is not None and env_inspection_path is None:
+        raise ValueError("env_build_path requires env_inspection_path.")
     project = Path(project_root or _PROJECT_ROOT).expanduser().resolve()
     root = resolve_taskspaces_root(taskspaces_root, project_root=project)
     task = validate_taskspace_path(root, Path(workflow_id) / task_id)
@@ -235,6 +257,12 @@ def run_eval_task_construction(
     judge_rubrics_path = validate_taskspace_path(task, "verifier/judge_rubrics.json")
     finder_result = None
     rubrics_result = None
+    environment_run = None
+    environment_future = None
+    environment_pool = None
+    # Child cancellation never cancels another task sharing the caller's limit.
+    active_control = ((run_control.child() if run_control is not None else CodexRunControl(2))
+                      if env_inspection_path is not None else run_control)
     state: dict[str, Any] = {
         "schema_version": "0.1", "workflow_id": workflow_id, "task_id": task_id,
         "invocation_id": invocation_id, "input_id": call_id, "status": "preparing",
@@ -242,6 +270,8 @@ def run_eval_task_construction(
         "sequence_ids": None if sequence_ids is None else list(sequence_ids),
         "run_dir": str(logs), "record_path": str(record_path), "repositories": [],
         "finder_result_path": None, "judge_rubrics_path": None,
+        "environment_result_path": None, "environment_path": None, "task_config_path": None,
+        "environment_file_paths": [], "environment_status": "disabled" if env_inspection_path is None else "pending",
     }
 
     with _task_lock(task):
@@ -297,6 +327,25 @@ def run_eval_task_construction(
                        for path in export_schemas(logs / "schemas")}
             chosen_schema = (Path(schema_path).expanduser() if schema_path is not None
                              else schemas["eval_task_prompt_result"])
+            if env_inspection_path is not None:
+                env_context = connect_env_inspection_context(env_inspection_path, env_build_path=env_build_path)
+                environment_record = record_dir / "environment"
+                state.update(environment_status="running", environment_record_path=str(environment_record / "run.json"))
+                _write_json(record_path, state)
+                environment_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="harbor-env")
+                environment_future = environment_pool.submit(
+                    run_harbor_environment_collection, env_context,
+                    task=task, record_dir=environment_record, workspace=logs / "environment_workspace",
+                    previous_file_paths=previous_manifest.get("environment_file_paths", []),
+                    run_dir=logs / "calls/environment",
+                    timeout_s=timeout_s if env_requirement_timeout_s is None else env_requirement_timeout_s,
+                    schema_path=(Path(env_requirement_schema_path).expanduser() if env_requirement_schema_path is not None
+                                 else schemas["harbor_env_requirement_result"]),
+                    material_context=env_requirement_options, model=model, reasoning_effort=reasoning_effort,
+                    run_control=active_control, profile=profile,
+                    codex_bin=codex_bin if env_requirement_codex_bin is None else env_requirement_codex_bin,
+                    env=env, **({"prompt_path": env_requirement_prompt_path} if env_requirement_prompt_path is not None else {}),
+                )
             session_context: Any = nullcontext(execution)
             if sandbox_template is not None:
                 from ....sandbox.resources import SandboxMount, SandboxSpec
@@ -345,7 +394,7 @@ def run_eval_task_construction(
                     timeout_s=timeout_s, input_id=call_id, context_ref=visible(context_snapshot),
                     material_context=materials, prompt_path=prompt_path, schema_path=chosen_schema,
                     model=model, reasoning_effort=reasoning_effort, web_search=web_search,
-                    run_control=run_control, profile=profile, codex_bin=codex_bin,
+                    run_control=active_control, profile=profile, codex_bin=codex_bin,
                     env=env, execution=session,
                 )
                 _write_json(result_path, result.model_dump(mode="json"))
@@ -397,7 +446,7 @@ def run_eval_task_construction(
                         schema_path=(Path(finder_schema_path).expanduser() if finder_schema_path is not None
                                      else schemas["find_reproduction_results_result"]),
                         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
-                        run_control=run_control, profile=profile, codex_bin=codex_bin,
+                        run_control=active_control, profile=profile, codex_bin=codex_bin,
                         env=env, execution=session,
                         **({"prompt_path": finder_prompt_path} if finder_prompt_path is not None else {}),
                     )
@@ -435,7 +484,7 @@ def run_eval_task_construction(
                         schema_path=(Path(rubrics_schema_path).expanduser() if rubrics_schema_path is not None
                                      else schemas["judge_rubrics_construction_result"]),
                         model=model, reasoning_effort=reasoning_effort, web_search=web_search,
-                        run_control=run_control, profile=profile, codex_bin=codex_bin,
+                        run_control=active_control, profile=profile, codex_bin=codex_bin,
                         env=env, execution=session,
                         **({"prompt_path": rubrics_prompt_path} if rubrics_prompt_path is not None else {}),
                     )
@@ -446,8 +495,18 @@ def run_eval_task_construction(
                     _write_json(record_dir / "judge_rubrics.json", rubrics_result.model_dump(mode="json"))
                     _write_json(judge_rubrics_path, rubrics_result.model_dump(mode="json"))
                     state["judge_rubrics_path"] = str(judge_rubrics_path)
+            if environment_future is not None:
+                state["status"] = "waiting_environment"
+                _write_json(record_path, state)
+                environment_run = environment_future.result()
+                state.update(
+                    environment_status="collected", environment_result_path=str(environment_run.result_path),
+                    environment_path=str(environment_run.environment_path), task_config_path=str(environment_run.task_config_path),
+                    environment_file_paths=[str(path) for path in environment_run.file_paths],
+                )
             status = ("constructed" if public_task is not None and rubrics_result is not None
-                      and rubrics_result.rubrics is not None else "draft")
+                      and rubrics_result.rubrics is not None
+                      and (environment_run is None or not environment_run.result.copy_files) else "draft")
             state.update(
                 status=status, task_prompt_path=None if public_task is None else str(public_task),
                 agent_result_path=str(result_path),
@@ -459,8 +518,24 @@ def run_eval_task_construction(
                 finder_result_path if finder_result is not None else None,
                 judge_rubrics_path if rubrics_result is not None else None,
                 finder_result, rubrics_result,
+                environment_run.result_path if environment_run is not None else None,
+                environment_run.environment_path if environment_run is not None else None,
+                environment_run.task_config_path if environment_run is not None else None,
+                environment_run.result if environment_run is not None else None,
             )
         except BaseException as exc:
+            if environment_pool is not None:
+                active_control.cancel()
+                environment_pool.shutdown(wait=True, cancel_futures=True)
+                if environment_future is not None and environment_future.done() and not environment_future.cancelled():
+                    env_error = environment_future.exception()
+                    if env_error is not None:
+                        state.update(environment_status="failed", environment_error={"type": type(env_error).__name__, "message": str(env_error)})
+                    else:
+                        completed_env = environment_future.result()
+                        state.update(environment_status="collected", environment_result_path=str(completed_env.result_path),
+                                     environment_path=str(completed_env.environment_path), task_config_path=str(completed_env.task_config_path),
+                                     environment_file_paths=[str(path) for path in completed_env.file_paths])
             state.update(status="failed", error={"type": type(exc).__name__, "message": str(exc)})
             try:
                 _write_json(record_path, state)
@@ -468,6 +543,10 @@ def run_eval_task_construction(
             except Exception as record_error:
                 exc.add_note(f"Could not save construction diagnostics: {record_error}")
             raise
+        finally:
+            if environment_pool is not None:
+                active_control.cancel()
+                environment_pool.shutdown(wait=True, cancel_futures=True)
 
 
 __all__ = ["TaskRepositoryInput", "EvalTaskConstructionRun", "run_eval_task_construction"]

@@ -1,0 +1,93 @@
+{
+  "$defs": {
+    "HarborEnvironmentCopy": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "path"
+      ],
+      "title": "HarborEnvironmentCopy",
+      "type": "object"
+    },
+    "HarborEnvironmentFile": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Relative path under environment/, without the environment/ prefix.",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "content": {
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        },
+        "executable": {
+          "default": false,
+          "title": "Executable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ],
+      "title": "HarborEnvironmentFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "files": {
+      "items": {
+        "$ref": "#/$defs/HarborEnvironmentFile"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "copy_files": {
+      "items": {
+        "$ref": "#/$defs/HarborEnvironmentCopy"
+      },
+      "title": "Copy Files",
+      "type": "array"
+    },
+    "environment_config": {
+      "default": "[environment]\n",
+      "description": "TOML text containing only the [environment] table and its subtables. Unknown values are omitted; no JSON object or whole task.toml.",
+      "title": "Environment Config",
+      "type": "string"
+    },
+    "issues": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "summary"
+  ],
+  "title": "HarborEnvRequirementResult",
+  "type": "object"
+}

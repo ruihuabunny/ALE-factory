@@ -1,0 +1,37 @@
+{
+  "additionalProperties": false,
+  "description": "Agent input; complete records, not proof of a rebuilt Harbor environment.",
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "default": "0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "env_inspection_result": {
+      "additionalProperties": true,
+      "description": "完整的 workflow_env_inspection_result.json 或单 repo inspection JSON；不裁剪、不重组。",
+      "title": "Env Inspection Result",
+      "type": "object"
+    },
+    "env_build_result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "可选的完整 workflow/env build JSON；未提供时为 null，不推断已安装状态。",
+      "title": "Env Build Result"
+    }
+  },
+  "required": [
+    "env_inspection_result"
+  ],
+  "title": "EnvInspectionContext",
+  "type": "object"
+}
