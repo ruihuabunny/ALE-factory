@@ -232,6 +232,9 @@ class SandboxSession:
     def guest_path(self, host_path: str | Path) -> str:
         return self.spec.guest_path(host_path, self.options.paths)
 
+    def host_path(self, guest_path: str) -> Path:
+        return self.spec.host_path(guest_path, self.options.paths)
+
     def cancel(self) -> None:
         """Thread-safe request; the running command performs VM cleanup."""
         self._cancelled.set()

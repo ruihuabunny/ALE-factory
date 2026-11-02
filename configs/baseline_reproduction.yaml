@@ -10,7 +10,7 @@
 runtime:
   max_codex_per_workflow: 1  # workflow 内串行，保持 attempt/state 顺序
   sandbox:
-    template: docker.io/library/ale-codex-base:mosek-gurobi-v1
+    template: docker.io/library/ale-codex-base:mosek-gurobi-wls-v1
     sbx_bin: /usr/bin/sbx
     wsl_distribution: null   # WSL_DISTRO_NAME；也可显式填写 Ubuntu 等实际发行版名称
     cpus: 2
@@ -18,7 +18,8 @@ runtime:
     operation_timeout_s: 300
     cleanup_timeout_s: 30
     git_timeout_s: 300       # 同一 workflow VM 内的 Git 预检/核验预算
-    allow_hosts: []          # 继承已有 Docker 网络策略，不影响 Codex 的独立 network_access
+    allow_hosts:           # 继承已有 Docker 网络策略，不影响 Codex 的独立 network_access
+      - token.gurobi.com
     deny_hosts: []
   total_timeout_s: 36000      # 每个 workflow 4 小时，含构建、排队、尝试及收尾
   finalise_reserve_s: 4800    # 包含在上述总额内，为终局汇总预留 30 分钟
@@ -41,21 +42,21 @@ runtime:
   # 仅 build/worker 可开启；不改变 Stage 4 的实验约束或授权范围。
   inspection:
     timeout_s: 600
-    model: gpt-6.1-sol
+    model: gpt-6-sol
     reasoning_effort: high
     web_search: live
     network_access: false
 
   build:
     timeout_s: 1200
-    model: gpt-6.1-sol
+    model: gpt-6-sol
     reasoning_effort: xhigh
     web_search: live
     network_access: true
 
   router:
     timeout_s: 300
-    model: gpt-6.1-sol
+    model: gpt-6-sol
     reasoning_effort: high
     web_search: disabled
     network_access: false
@@ -63,25 +64,25 @@ runtime:
   workers:
     reproduce_milestone:
       timeout_s: 4800
-      model: gpt-6.1-sol
+      model: gpt-6-astra
       reasoning_effort: xhigh
       web_search: live
       network_access: true
     repair_milestone:
       timeout_s: 4800
-      model: gpt-6.1-sol
+      model: gpt-6-astra
       reasoning_effort: xhigh
       web_search: live
       network_access: true
     reproduce_sequence:
       timeout_s: 7200
-      model: gpt-6.1-sol
+      model: gpt-6-astra
       reasoning_effort: max
       web_search: live
       network_access: true
     repair_sequence:
       timeout_s: 7200
-      model: gpt-6.1-sol
+      model: gpt-6-astra
       reasoning_effort: max
       web_search: live
       network_access: true

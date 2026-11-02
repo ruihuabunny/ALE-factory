@@ -1,0 +1,300 @@
+{
+  "$defs": {
+    "EvalPromptDocument": {
+      "additionalProperties": false,
+      "description": "按需补充的公开科学规格。",
+      "properties": {
+        "path": {
+          "description": "相对于 stage 指定公开文档根目录的新文件路径；不能覆盖来源 repo 文件。",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "description": {
+          "description": "本次新增规格文档的用途。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "content": {
+          "description": "完整公开正文，仅补充任务所必需而 candidate 材料中缺失的科学定义、实验条件或实际格式要求。已有内容引用即可，不为统一提交模板额外创建协议文档。不生成 repo 导览、解题教程、参考修复方案、私有参考结果或内部 judge 评分规则。",
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "description",
+        "content"
+      ],
+      "title": "EvalPromptDocument",
+      "type": "object"
+    },
+    "EvalPromptIssue": {
+      "additionalProperties": false,
+      "description": "具体构造缺口或冲突；不是公开题目要求或自动拒绝结论。",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "affected_output_pointers": {
+          "description": "受影响的输出位置；尚未形成相应内容时可为空。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Affected Output Pointers",
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "$ref": "#/$defs/EvalPromptSourceRef"
+          },
+          "title": "Source Refs",
+          "type": "array"
+        },
+        "needed_information": {
+          "description": "补齐缺口所需的具体信息或需要澄清的科学条件；不因无法取得次要元数据而擅自扩大阻塞范围。",
+          "minLength": 1,
+          "title": "Needed Information",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "needed_information"
+      ],
+      "title": "EvalPromptIssue",
+      "type": "object"
+    },
+    "EvalPromptSourceMapping": {
+      "additionalProperties": false,
+      "description": "公开内容到构造依据的私有映射，允许合并或拆分来源。",
+      "properties": {
+        "output_pointer": {
+          "description": "相对于本 result 根的 JSON Pointer，定位公开字段或文档；用于追踪，不要求与上游对象一一对应。",
+          "minLength": 1,
+          "title": "Output Pointer",
+          "type": "string"
+        },
+        "source_refs": {
+          "description": "实际采用的上游 sequence、milestone、科学规格或 Stage 5 生效修订等材料；可保留多份相关历史记录。",
+          "items": {
+            "$ref": "#/$defs/EvalPromptSourceRef"
+          },
+          "title": "Source Refs",
+          "type": "array"
+        },
+        "note": {
+          "default": "",
+          "description": "必要的目标抽象、依赖保留、合并或拆分说明，不进入 TASK.md。",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "output_pointer"
+      ],
+      "title": "EvalPromptSourceMapping",
+      "type": "object"
+    },
+    "EvalPromptSourceRef": {
+      "additionalProperties": false,
+      "description": "私有来源定位；绑定版本和解析引用由调用方负责。",
+      "properties": {
+        "ref": {
+          "description": "实际输入中的材料引用或文档位置；不要求 agent 重新计算 hash。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "pointer": {
+          "default": "",
+          "description": "来源文档内的位置，如 JSON Pointer、章节或页码；空字符串表示整份材料。",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "EvalPromptSourceRef",
+      "type": "object"
+    },
+    "EvalTaskMilestone": {
+      "additionalProperties": false,
+      "description": "一项公开复现目标；允许 candidate 自行选择达到目标的实现路线。",
+      "properties": {
+        "milestone_id": {
+          "description": "本任务内的公开目标标识；可重新命名，与上游目标的关系保存在私有 source_mappings 中。",
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "objective": {
+          "description": "必须完成的科学工作或达到的结果。抽象上游计划中的目标，不照搬参考命令、临时修复、代码位置或工具操作清单。",
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "completion_criteria": {
+          "description": "公开、可观察的完成条件，包括必要的实验范围、科学验收标准，以及应保留的实现、结果或说明。依据实际任务填写，支持 agent judge 读取产物、检查代码或运行工具取证；不以 candidate 自述完成代替证据，不为统一评分强制脚本名、路径、JSON 格式或函数签名。任务本身必需的输入输出约定、数值容差、方法或文件格式应在此明确。有条件的要求写明适用条件；空列表仅保留草案。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Completion Criteria",
+          "type": "array"
+        },
+        "depends_on": {
+          "description": "本任务内必要前置目标的公开 milestone_id，可跨 sequence 引用。仅保留真实的科学或产物依赖；列表位置不表示执行顺序，不为独立目标增加串行关系。无需前置目标时为空。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        }
+      },
+      "required": [
+        "milestone_id",
+        "objective"
+      ],
+      "title": "EvalTaskMilestone",
+      "type": "object"
+    },
+    "EvalTaskMilestoneSequence": {
+      "additionalProperties": false,
+      "description": "选定上游 sequence 的公开科学目标集合，保留必要的依赖分支。",
+      "properties": {
+        "sequence_id": {
+          "description": "本任务内的公开序列标识；不必与上游 sequence ID 相同。",
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "objective": {
+          "description": "该序列覆盖的复现范围与最终科学目标，不包含私有参考答案或完整执行方案。",
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "milestones": {
+          "description": "完成该序列所需的公开复现目标。可合并或拆分上游 milestones，保留必要科学工作和依赖；安装、临时修复等参考操作不机械地变成必做步骤。不要求逐项照搬参考过程，也不将单个完整 workflow 拆成独立小任务。空列表仅保留草案。",
+          "items": {
+            "$ref": "#/$defs/EvalTaskMilestone"
+          },
+          "title": "Milestones",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "objective"
+      ],
+      "title": "EvalTaskMilestoneSequence",
+      "type": "object"
+    },
+    "EvalTaskPrompt": {
+      "additionalProperties": false,
+      "description": "供 stage 渲染的公开任务正文。",
+      "properties": {
+        "title": {
+          "description": "简短、具体的复现任务名称。",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "objective": {
+          "description": "说明本次科学对象、选定 workflow 的整体范围和最终复现目标。",
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "milestone_sequences": {
+          "description": "本任务必须完成的复现序列及其公开目标；完整任务可包含多个相关序列。以科学终点和必要依赖定义任务范围，执行路线由 candidate 自行规划。空列表仅保留草案，不表示任务已经完整。",
+          "items": {
+            "$ref": "#/$defs/EvalTaskMilestoneSequence"
+          },
+          "title": "Milestone Sequences",
+          "type": "array"
+        },
+        "execution_constraints": {
+          "description": "固定输入已经声明或任务本身必需的方法、工具、可修改范围等限制；无附加约束时为空。预算、网络和挂载以 stage 配置为准，不自行发明限制或禁止正常的探索、调试、重复运行与恢复。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Execution Constraints",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "objective"
+      ],
+      "title": "EvalTaskPrompt",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "一次 Eval task-prompt agent 调用的输出；不是 stage 发布或评测结果。",
+  "properties": {
+    "schema_version": {
+      "const": "0.2",
+      "default": "0.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "input_id": {
+      "description": "对应本次实际固定输入；task_id、workflow_id、时间和发布信息由 stage 管理。",
+      "minLength": 1,
+      "title": "Input Id",
+      "type": "string"
+    },
+    "task_prompt": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvalTaskPrompt"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "可渲染的公开任务草案；无法形成任务正文时为 null 并保留具体 issues。非 null 不证明任务可解或 judge 验收已通过。"
+    },
+    "supporting_documents": {
+      "description": "按需新增的公开科学规格文件；不要求为每个任务生成单独规格文档。",
+      "items": {
+        "$ref": "#/$defs/EvalPromptDocument"
+      },
+      "title": "Supporting Documents",
+      "type": "array"
+    },
+    "source_mappings": {
+      "description": "私有构造依据；不要求逐 milestone 全量映射或历史对象逐字相等。",
+      "items": {
+        "$ref": "#/$defs/EvalPromptSourceMapping"
+      },
+      "title": "Source Mappings",
+      "type": "array"
+    },
+    "issues": {
+      "description": "具体缺口或冲突；不填造不存在的科学要求、数值容差或参考结果来补齐草案。",
+      "items": {
+        "$ref": "#/$defs/EvalPromptIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "input_id",
+    "task_prompt"
+  ],
+  "title": "EvalTaskPromptResult",
+  "type": "object"
+}

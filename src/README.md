@@ -1,5 +1,7 @@
 # src 代码骨架与职责对应
 
+> **Stage 6 更新（2026-11-01）：** 当前设计为 Stage 5 最终结果参考 GT + 私有 rubrics + agent judge。Contract、schema 与撰写 prompt 已形成草案，运行时接线待实现；旧 verifier 构建／运行／自检骨架已删除。详见 [Stage 6 计划](../docs/stage6_task_construction_plan.md) 与 [judge_rubrics.py](contracts/models/task_construction/eval/judge_rubrics.py)。本页其余历史阶段编号及可执行 verifier 说明不定义当前 Stage 6 contract。
+
 本文按当前 11 个顶层阶段说明代码职责，与项目根目录 README 保持一致；论文关联已并入 repo discovery。
 多数骨架文件通过模块 docstring 说明计划职责；部分 docstring 仍保留早期阶段编号和路径，当前文件位置与阶段顺序以下表为准。
 **多数阶段仍为骨架；repo discovery 已接通配置读取、search、GitHub 固定快照采集、analysis 和 RepoManifest 保存。模型、prompt 和 schema 沿用现有实现；准入策略与后续 pipeline 尚未接入。**
@@ -17,7 +19,6 @@ flowchart TD
     C["src/cli.py"] --> P["src/pipeline/"]
     P --> S["src/stages/"]
     S --> A["src/agents/"]
-    S --> V["src/verification/"]
     S --> B["src/sandbox/"]
     S --> E["src/exporters/"]
     A --> I["src/integrations/"]
@@ -58,7 +59,6 @@ flowchart TD
 | 05 环境构建与原始 baseline | [repo_env_building/build_repo_env.py](stages/repo_env_building/build_repo_env.py) | [repo_env_building.py](agents/repo_env_building.py) | [repo_env_building.py](contracts/models/repo_env_building.py) | `EnvironmentManifest` + `SourceBaselineResult` |
 | 06 任务挖掘与工作区构建 | [task_mining/propose_tasks.py](stages/task_mining/propose_tasks.py) | [task_mining.py](agents/task_mining.py) | [task_mining.py](contracts/models/task_mining.py) | `TaskSpec[]` / `TaskGraph` + 每个任务的 `TaskWorkspaceManifest` |
 | 07 任务变体参考复现 | [reference_reproduction/ref_reproduction_trajectory.py](stages/reference_reproduction/ref_reproduction_trajectory.py) | [reference_reproduction.py](agents/reference_reproduction.py) | [reference_reproduction.py](contracts/models/reference_reproduction.py) | `ReferenceResult` |
-| 08 验证器构建 | [verifier_building/build_verifier.py](stages/verifier_building/build_verifier.py) | [verifier_building.py](agents/verifier_building.py) | [verifier_building.py](contracts/models/verifier_building.py) | `VerifierSpec` |
 | 09 任务打包 | [task_packaging/package_instance.py](stages/task_packaging/package_instance.py) | 无，确定性装配 | [task_packaging.py](contracts/models/task_packaging.py) | `ALEInstance` |
 | 10 候选 agent rollout | [candidate_rollouts/run_rollouts.py](stages/candidate_rollouts/run_rollouts.py) | [candidate_rollouts.py](agents/candidate_rollouts.py) | [candidate_rollouts.py](contracts/models/candidate_rollouts.py) | `RolloutResult[]` |
 | 11 难度与质量筛选 | [difficulty_quality_filtering/filter_difficulty_quality.py](stages/difficulty_quality_filtering/filter_difficulty_quality.py) | [difficulty_quality_filtering.py](agents/difficulty_quality_filtering.py) | [difficulty_quality_filtering.py](contracts/models/difficulty_quality_filtering.py) | `DifficultyReport` |
@@ -136,7 +136,6 @@ Search 与 analysis 是 discovery 阶段内的两个子步骤：search 只读取
 | `contracts/validation/` | 计划校验工件是否存在、字段是否一致、上游版本是否匹配等跨字段和跨产物约束 |
 | `contracts/models/cli.py` | 通过 `STAGE_EXPORTERS` 注册表调用各阶段的导出器，一键导出所有已注册阶段的 schema |
 | `contracts/models/repo_discovery/run.py` | 自行维护五个 discovery 顶层模型到文件名的映射和导出逻辑，并校验 search／analysis JSON 的字段、类型与基础约束 |
-| `verification/` | 执行解或提交，检查测试、指标、科学不变量与交付要求 |
 
 无需再增加包含全部模型的大 `schema.py`。区分数据格式的 `schema_version` 和具体任务内容的 `task_revision`；任务目标、初始状态或验收标准变化后，需要更新任务版本并重新生成受影响的证据。
 
@@ -205,7 +204,6 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [sandbox/](sandbox/) | 环境构建、初始工作区、隔离执行及预算 |
 | [stages/](stages/) | 11 个生产阶段及其内部子步骤 |
 | [storage/](storage/) | 工件存储及版本化执行、依赖索引 |
-| [verification/](verification/) | 科学结果检查、验证器执行与审计 |
 
 </details>
 
@@ -229,7 +227,6 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [agents/repo_env_building.py](agents/repo_env_building.py) | 诊断环境与原始 baseline 失败，提出有证据的修复方案 |
 | [agents/reproducibility_analysis.py](agents/reproducibility_analysis.py) | 选择复现目标并分析数据、依赖、实验步骤和预算 |
 | [agents/task_mining.py](agents/task_mining.py) | 提出任务边界、依赖和变换方案，交由阶段程序构建工作区 |
-| [agents/verifier_building.py](agents/verifier_building.py) | 设计科学不变量、指标、隐藏测试和交付检查 |
 
 </details>
 
@@ -264,7 +261,6 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [contracts/validation/__init__.py](contracts/validation/__init__.py) | 校验包的空入口 |
 | [contracts/validation/test_repo_discovery_contracts.py](contracts/validation/test_repo_discovery_contracts.py) | 校验模型导出、schema 一致性、配置读取、JSON 结构校验及命令入口 |
 | [contracts/validation/test_schema_exports.py](contracts/validation/test_schema_exports.py) | 独立复制 discovery 包导出、全局 CLI、多阶段委派、默认路径与错误处理测试 |
-| [contracts/models/verifier_building.py](contracts/models/verifier_building.py) | 描述 VerifierSpec：检查入口、隐藏输入、指标和评分规则 |
 
 </details>
 
@@ -307,9 +303,6 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [stages/task_packaging/](stages/task_packaging/) | 第 9 阶段：将已有参考与验证器证据的候选任务打包并隔离公开与私有资源 |
 | [stages/task_packaging/__init__.py](stages/task_packaging/__init__.py) | 声明 src/stages/task_packaging 包职责：第 9 阶段：将已有参考与验证器证据的候选任务打包并隔离公开与私有资源；当前不导出运行对象 |
 | [stages/task_packaging/package_instance.py](stages/task_packaging/package_instance.py) | 确定性装配候选任务包，核对参考与验证器证据版本，隔离公开任务与私有评测资源 |
-| [stages/verifier_building/](stages/verifier_building/) | 第 8 阶段：构建并审计科学结果验证器 |
-| [stages/verifier_building/__init__.py](stages/verifier_building/__init__.py) | 声明 src/stages/verifier_building 包职责：第 8 阶段：构建并审计科学结果验证器；当前不导出运行对象 |
-| [stages/verifier_building/build_verifier.py](stages/verifier_building/build_verifier.py) | 构建并审计科学结果验证器；负责输入校验、工具与 agent 调用、产物保存和失败处理 |
 
 </details>
 
@@ -340,10 +333,6 @@ Discovery 子包通过自己的 `run.py` 独立导出 schema；全局 `models/cl
 | [storage/__init__.py](storage/__init__.py) | 声明 src/storage 包职责：工件存储及版本化执行、依赖索引；当前不导出运行对象 |
 | [storage/artifacts.py](storage/artifacts.py) | 存取版本化工件并区分公开资源和内部参考证据 |
 | [storage/registry.py](storage/registry.py) | 持久化 source、task revision、attempt 和工件依赖索引 |
-| [verification/__init__.py](verification/__init__.py) | 声明 src/verification 包职责：科学结果检查、验证器执行与审计；当前不导出运行对象 |
-| [verification/audit.py](verification/audit.py) | 通过参考解、错误样例、重复执行和隔离检查审计评测可靠性 |
-| [verification/checks.py](verification/checks.py) | 评估交付文件、科学不变量、数值指标和资源要求 |
-| [verification/runner.py](verification/runner.py) | 运行私有验证器并将结果绑定到提交和任务版本 |
 
 </details>
 

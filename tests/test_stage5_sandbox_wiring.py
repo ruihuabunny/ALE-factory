@@ -198,6 +198,59 @@ class WiringTests(unittest.TestCase):
         mounts = {m.host_path: m.mode for m in self.sessions[0].spec.mounts}
         self.assertEqual(mounts[first_path.parent], "ro")
 
+    def test_router_skips_materialization_for_direct_and_wrapped_calls(self):
+        fixed, context, build, history = self.f.inputs()
+        history_ref = self.f.save(history.model_dump(mode="json"))
+        request = dict(request_id="route", history_context_ref=history_ref, allowed_actions=["stop"])
+        raw = dict(schema_version="0.3", stage_input_id="stage-input", reproduction_id="reproduction",
+            request_id="route", context_ref=fixed["context_ref"], history_context_ref=history_ref,
+            action="stop", sequence_ids=[], milestone_refs=[], work_ids=[], instructions=[],
+            expected_progress=None, reason="Input gaps", stop_reason="blocked")
+        runtime = self.f.runtime()
+        missing = dict(ref="fixture://router-must-not-open-this", sha256="0" * 64)
+        runtime["material_copies"] = [dict(source=missing, stored=missing)]
+        runtime["git_checkpoints"] = dict(operation_feedback=dict(
+            requests=[{"operation": "commit", "repo_id": "a"}],
+            results=[{"status": "failed", "error": "capture unavailable"}]))
+        before = deepcopy(runtime)
+        # A previous worker's diagnostics must not leak into the router either.
+        self.manager.document_diagnostics = [dict(ref=missing["ref"], reason="Input expansion byte limit reached")]
+        inputs_before = set((self.manager.directory / "inputs").iterdir())
+
+        def section(prompt, name):
+            return json.loads(prompt.split(f"### {name}\n\n```json\n", 1)[1].split("\n```", 1)[0])
+
+        def fake_codex(**arguments):
+            view = section(arguments["prompt"], "router_runtime_context")
+            self.assertNotIn("material_copies", view)
+            for key in ("documents", "documents_index", "document_diagnostics"):
+                self.assertNotIn(key, view["sandbox_execution"])
+            self.assertEqual(view["git_checkpoints"], runtime["git_checkpoints"])
+            self.assertEqual(section(arguments["prompt"], "routing_request"), request)
+            arguments["output_validator"](json.dumps(raw))
+            return self.f.root / "already-parsed.json"
+
+        def wrapped_router(**arguments):
+            return agent.route_baseline_reproduction(**arguments)
+
+        with workspace_exclusive(self.owner) as access, \
+                patch.object(self.manager, "_documents", side_effect=AssertionError("Router expanded materials")), \
+                patch.object(agent, "run_codex", side_effect=fake_codex) as run:
+            for wrapped in (False, True):
+                with self.subTest(wrapped=wrapped):
+                    arguments = dict(stage_input=fixed, reproduction_context=context, env_build_result=build,
+                        history_context=history, request=request, runtime_context=runtime,
+                        workspace=self.f.workspace, run_dir=self.f.root / f"route-{wrapped}", timeout_s=10)
+                    if wrapped:
+                        result = sx.call_agent(wrapped_router, sandbox=self.manager, access=access,
+                            agent_role="route_baseline_reproduction", **arguments)
+                    else:
+                        result = self.manager.call(agent.route_baseline_reproduction, access=access, **arguments)
+                    self.assertEqual(result.action, "stop")
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(set((self.manager.directory / "inputs").iterdir()), inputs_before)
+        self.assertEqual(runtime, before)
+
     def test_workers_read_large_file_maps_through_the_mounted_index(self):
         runtime = self.f.runtime()
         copies = []
@@ -418,7 +471,7 @@ class WiringTests(unittest.TestCase):
         result = load_baseline_reproduction_config("configs/baseline_reproduction.yaml")
         self.assertEqual(result.max_codex_per_workflow, 1)
         self.assertIsInstance(result.sandbox, BaselineSandboxOptions)
-        self.assertEqual(baseline_runtime_snapshot(result)["sandbox"]["template"], "docker.io/library/ale-codex-base:mosek-gurobi-v1")
+        self.assertEqual(baseline_runtime_snapshot(result)["sandbox"]["template"], "docker.io/library/ale-codex-base:mosek-gurobi-wls-v1")
 
     def test_config_rejects_overlapping_codex_calls_in_one_workflow(self):
         with self.assertRaisesRegex(ValueError, "workflow attempts run serially"):

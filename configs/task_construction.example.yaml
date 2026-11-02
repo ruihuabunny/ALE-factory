@@ -1,0 +1,40 @@
+# Relative host paths use the project root, not this YAML file's directory.
+# Inputs run in order. Each input can override the shared runtime arguments.
+inputs:
+  - workflow_id: workflow-a
+    task_id: eval-task-001
+    report_path: /absolute/path/to/stage4/workflow-a/reproducibility_report.json
+    sequence_ids: [replace-with-selected-sequence-id]
+    repositories:
+      - repo_id: source
+        snapshot_path: /absolute/path/to/discovery/workflow-a/source.tar.gz
+        reference_repository_path: /absolute/path/to/stage5/workflow-a/successful-repo
+        reference_source_ref: selected-success-report-or-state-ref
+    baseline_result_path: null
+    # Set this to the selected Stage 5 report to enable env collection (optional).
+    env_inspection_path: null
+    env_build_path: null
+  - workflow_id: workflow-b
+    task_id: eval-task-001
+    report_path: /absolute/path/to/stage4/workflow-b/reproducibility_report.json
+    sequence_ids: null
+    repositories:
+      - repo_id: source
+        snapshot_path: /absolute/path/to/discovery/workflow-b/source-root
+        reference_repository_path: /absolute/path/to/stage5/workflow-b/successful-repo
+    baseline_result_path: null
+runtime:
+  output_root: runs/task_construction
+  timeout_s: 600
+  # Serial chain plus optional parallel env collection. Omit per-call limits to inherit timeout_s.
+  finder_timeout_s: 600
+  rubrics_timeout_s: 600
+  env_requirement_timeout_s: 600
+  # Optional env-only caller settings, not additional context projection:
+  # env_requirement_options:
+  #   base_image: your-base-image:tag
+  #   runtime_requirements: {cpus: 24, memory_mb: 8192}
+  model: gpt-6-sol
+  reasoning_effort: xhigh
+  sandbox_template: docker.io/library/ale-codex-base:v1
+  candidate_instructions: []

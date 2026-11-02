@@ -229,37 +229,43 @@ class WorkflowSandbox:
         return locations
 
     def call(self, method: Callable[..., T], *, access: WorkspaceAccess,
-             write_repo_ids: Sequence[str] = (), **arguments: Any) -> T:
+             write_repo_ids: Sequence[str] = (), agent_role: str | None = None,
+             **arguments: Any) -> T:
         with self._gate:
             self.ensure_quiescent()
             control = arguments.get("run_control")
             if control is not None:
                 control.raise_if_cancelled()
-            documents = self._documents(arguments)
+            # Router decisions use inline summaries and stage receipts only.
+            # Materialize external references for tool-using calls, not routing.
+            is_router = (agent_role or getattr(method, "__name__", "")) == "route_baseline_reproduction"
+            documents = [] if is_router else self._documents(arguments)
             if control is not None:
                 control.raise_if_cancelled()
             with self.borrow(access, write_repo_ids=write_repo_ids) as execution:
                 runtime = dict(arguments["runtime_context"])
-                document_rows = [dict(ref=row["ref"], sha256=row["sha256"],
-                    guest_path=execution.guest_path(row["host_path"])) for row in documents]
-                index_path = self.directory / "inputs" / ("document-index-" + uuid4().hex + ".json")
-                write_json(index_path, dict(documents=document_rows,
-                    material_copies=runtime.get("material_copies", []),
-                    document_diagnostics=list(self.document_diagnostics)), record_root=self.directory)
                 runtime["sandbox_execution"] = dict(
                     backend="sbx", sandbox_name=execution.name,
                     environment_id=execution.spec.environment_id,
                     mounts=execution.spec.manifest(execution.options.paths)["mounts"],
-                    documents=document_rows,
-                    documents_index=dict(guest_path=execution.guest_path(index_path),
-                        document_count=len(document_rows), diagnostic_count=len(self.document_diagnostics)),
-                    document_diagnostics=list(self.document_diagnostics),
                     git_policy="Stage owns checkpoint commits, parent/patch checks and restore. "
                         "Work on files in the current clone; do not commit, reset, switch branches, or push. "
                         "Read historical documents through the supplied version copies. Empty patches and "
                         "changes in ignored/untracked classification do not invalidate a call.",
                     scope_note="One persistent workflow VM owns all repo venvs and shared system packages. "
                         "RW mounts are the workflow boundary; this call may write only its CLI writable_roots.")
+                if not is_router:
+                    document_rows = [dict(ref=row["ref"], sha256=row["sha256"],
+                        guest_path=execution.guest_path(row["host_path"])) for row in documents]
+                    index_path = self.directory / "inputs" / ("document-index-" + uuid4().hex + ".json")
+                    write_json(index_path, dict(documents=document_rows,
+                        material_copies=runtime.get("material_copies", []),
+                        document_diagnostics=list(self.document_diagnostics)), record_root=self.directory)
+                    runtime["sandbox_execution"].update(
+                        documents=document_rows,
+                        documents_index=dict(guest_path=execution.guest_path(index_path),
+                            document_count=len(document_rows), diagnostic_count=len(self.document_diagnostics)),
+                        document_diagnostics=list(self.document_diagnostics))
                 arguments["runtime_context"] = runtime
                 result = method(execution=execution, **arguments)
             # Publish after the guest supervisor confirms no remaining writers.
@@ -486,7 +492,8 @@ def call_agent(method: Callable[..., T], *, sandbox: WorkflowSandbox | None,
         else:
             if access is None:
                 raise ValueError("A sandbox agent requires a live workspace grant.")
-            result = sandbox.call(method, access=access, write_repo_ids=write_repo_ids, **arguments)
+            result = sandbox.call(method, access=access, write_repo_ids=write_repo_ids,
+                agent_role=agent_role, **arguments)
         return cast(T, result)
     except BaseException as exc:
         error = exc

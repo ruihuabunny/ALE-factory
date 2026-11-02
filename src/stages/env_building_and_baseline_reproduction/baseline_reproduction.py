@@ -35,6 +35,7 @@ import subprocess
 from threading import Timer
 import time
 from typing import Any, Literal, TypeVar, cast
+from uuid import uuid4
 
 from pydantic import BaseModel
 
@@ -210,6 +211,10 @@ class _BaselineRun:
                  read_document: DocumentReader, run_control: CodexRunControl | None) -> None:
         self.prepared, self.context = deepcopy(prepared), deepcopy(prepared.reproduction_context)
         self.directory, self.options = Path(run_dir), deepcopy(options)
+        self.allocation_directory = self.directory
+        self.registry_directory = self.directory / "registry"
+        self.router_offset = 0
+        self.prior_runtime_paths: set[Path] = set()
         self.extra, self.external_reader = snapshot_payload(runtime_context, "runtime_context"), read_document
         self.control = (run_control if run_control is not None else CodexRunControl(1)).child(
             before_start=self.check_model_budget, max_concurrent=options.max_codex_per_workflow)
@@ -277,7 +282,8 @@ class _BaselineRun:
         return self.external_reader(reference)
 
     def save(self, name: str, value: Any) -> DocumentRef:
-        return write_json(self.directory / name, value, record_root=self.directory)
+        root = self.allocation_directory if len(Path(name).parts) == 1 else self.directory
+        return write_json(root / name, value, record_root=self.directory)
 
     def event(self, kind: str, value: Any) -> DocumentRef:
         self.counter += 1
@@ -384,7 +390,7 @@ class _BaselineRun:
         self.states[(state.workspace_id, state.state_id)] = state
         self.last_capture = state
         if register and self.head is not None:
-            self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
+            self.head = registry.register_workspace_state(self.registry_directory, state_ref=state,
                 expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
         return state
 
@@ -497,13 +503,15 @@ class _BaselineRun:
 
     def register_capture(self, state: WorkspaceStateRef) -> None:
         if self.head is not None:
-            self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
+            self.head = registry.register_workspace_state(self.registry_directory, state_ref=state,
                 expected_registry_ref=self.head, read_document=self.read, timeout_s=self.options.lock_timeout_s)
 
     def usage(self) -> tuple[int | None, list[dict[str, Any]]]:
         total: int | None = 0
         receipts = []
         for path in sorted(self.directory.rglob("codex-*/run.json")):
+            if path in self.prior_runtime_paths:
+                continue
             reference = _reference(path)
             row = strict_json_loads(read_verified(reference, local_reader(self.directory)))
             receipts.append(dict(reference=reference, metadata=row))
@@ -722,7 +730,7 @@ class _BaselineRun:
         build, workspace, session = self.build, self.workspace, self.session
         assert build is not None and workspace is not None and session is not None
         self.routers += 1
-        request = dict(request_id=f"{self.fixed['reproduction_id']}:route:{self.routers}", history_context_ref=history_ref,
+        request = dict(request_id=f"{self.fixed['reproduction_id']}:route:{self.router_offset + self.routers}", history_context_ref=history_ref,
             allowed_actions=[*WORKER_ACTIONS, "finalise", "stop"], stage_control=history.loop,
             finalisation_conditions={"partial_results_allowed": True, "unchanged_acceptance_required": True},
             authorizations={
@@ -755,7 +763,7 @@ class _BaselineRun:
         expected = prepared[-1]
         input_ref = self.event("routing-input", dict(request=request, history_context_ref=history_ref,
             stage_input_ref=self.fixed_ref, registry_ref=self.head))
-        call_dir = self.directory / "calls" / f"route-{self.routers:04d}"
+        call_dir = self.directory / "calls" / f"route-{self.router_offset + self.routers:04d}"
         with workspace_exclusive(session, timeout_s=self.lock_timeout()) as access:
             runtime = self.runtime_context(history.resume, access=access)
             call = self.invoke("route", call_dir, self.options.router, lambda settings, control:
@@ -862,7 +870,7 @@ class _BaselineRun:
                 record_ref = write_json(item_dir / "artifact.json",
                     dict(artifact=artifact, source_record_ref=original), record_root=self.directory)
                 row["record_ref"] = record_ref
-                self.head = registry.register_artifact(self.directory / "registry",
+                self.head = registry.register_artifact(self.registry_directory,
                     source_record_ref=ReproductionRecordRef(document_ref=record_ref, pointer="/artifact"),
                     is_directory_manifest=False, expected_registry_ref=self.head, read_document=self.read)
                 row["registration_status"] = "registered"
@@ -891,6 +899,10 @@ class _BaselineRun:
                            if binding.sequence_id in decision.sequence_ids for repo in binding.repositories})
         readers = [repo.repo_id for repo in self.context.repositories if repo.repo_id not in selected]
         directory = self.directory / "attempts" / f"{index:04d}"
+        if directory.exists():
+            # A timeout before registry reservation can leave unregistered logs.
+            # Retain them while using the same next logical attempt identity.
+            directory = directory.with_name(f"{index:04d}-{uuid4().hex}")
         directory.mkdir()
         input_ref = write_json(directory / "input.json", dict(worker_request=task, routing=decision,
             history_context_ref=history_ref, stage_input_ref=self.fixed_ref, registry_ref=self.head,
@@ -904,7 +916,7 @@ class _BaselineRun:
         except _ModelBudgetUnavailable as exc:
             self.status, self.stop_reason = "blocked", str(exc)
             return
-        self.head = registry.register_attempt_start(self.directory / "registry", input_ref=input_ref,
+        self.head = registry.register_attempt_start(self.registry_directory, input_ref=input_ref,
             request_pointer="/worker_request", expected_registry_ref=self.head, read_document=self.read)
         self.request_pointers[attempt_id] = "/worker_request"
         call_dir = directory / "agent"
@@ -1047,7 +1059,7 @@ class _BaselineRun:
             input_state_ref=history.resume.state_ref, output_state_ref=state, repository_states=rows,
             execution_log_ref=command_log, summary=f"Worker {action} ended; saved all available candidate bytes, captures and diagnostics.",
             read_document=self.read)
-        self.head = registry.register_attempt_end(self.directory / "registry", record=record,
+        self.head = registry.register_attempt_end(self.registry_directory, record=record,
             expected_registry_ref=self.head, read_document=self.read)
         self.records.append(record)
         self.resume = ReproductionResumeContext(workspace=self.workspace, state_ref=state,
@@ -1144,7 +1156,7 @@ class _BaselineRun:
                 capture_run = collect_git_state(GitCaptureRequest(
                     capture_id=candidate.attempt_id + ":post-operations", phase="post_operations",
                     workspace_id=self.workspace.workspace_id, input_state_ref=prior.state_ref),
-                    output_dir=self.directory / "attempts" / f"{len(self.records):04d}" / "git_operations",
+                    output_dir=Path(self.records[-1].input_ref.ref).parent / "git_operations",
                     record_root=self.directory,
                     capture_state=lambda: self.capture(access, environments, prior.state_ref, register=False),
                     register=self.register_capture, read_document=self.read)
@@ -1328,10 +1340,10 @@ class _BaselineRun:
             env_build_result=self.build, env_build_ref=self.environment_run.env_build_ref, read_document=self.read)
         self.fixed = handoff.stage_input
         self.fixed_ref = self.save("stage_input.json", self.fixed)
-        self.head = registry.initialize_registry(self.directory / "registry", stage_input_ref=self.fixed_ref,
+        self.head = registry.initialize_registry(self.registry_directory, stage_input_ref=self.fixed_ref,
             workspace=self.workspace, constraints_ref=self.constraints_ref, read_document=self.read)
         for state in list(self.states.values()):
-            self.head = registry.register_workspace_state(self.directory / "registry", state_ref=state,
+            self.head = registry.register_workspace_state(self.registry_directory, state_ref=state,
                 expected_registry_ref=self.head, read_document=self.read)
         state = self.build.output_state_ref
         if state is not None:
@@ -1408,8 +1420,8 @@ class _BaselineRun:
         assert self.session is not None
         with workspace_exclusive(self.session,
                 timeout_s=min(self.options.lock_timeout_s, max(0.0, self.deadline - time.monotonic()))) as access:
-            self.finalisation = finalise_baseline(registry_dir=self.directory / "registry", expected_registry_ref=self.head,
-                history_context_ref=history_ref, terminal_ref=terminal_ref, run_dir=self.directory / "finalise",
+            self.finalisation = finalise_baseline(registry_dir=self.registry_directory, expected_registry_ref=self.head,
+                history_context_ref=history_ref, terminal_ref=terminal_ref, run_dir=self.allocation_directory / "finalise",
                 read_document=self.read, runtime_workspace=Path(self.workspace.workspace_ref),
                 runtime_context=self.runtime_context(history.resume), max_finalise_calls=calls,
                 timeout_s=settings.timeout_s, remaining_time_s=max(0.0, self.deadline - time.monotonic()),
@@ -1505,7 +1517,9 @@ def _execute_baseline_run(run: _BaselineRun, *, prepare_run: Callable[[], None])
             run.session = session
             try:
                 if options.sandbox is not None:
-                    run.sandbox = WorkflowSandbox(workspace, directory=directory / "sandbox",
+                    sandbox_dir = directory / ("sandbox" if run.allocation_directory == directory else
+                        "sandbox-resume-" + run.allocation_directory.name)
+                    run.sandbox = WorkflowSandbox(workspace, directory=sandbox_dir,
                         snapshots=repository_snapshot_roots(run.prepared), options=options.sandbox,
                         read_document=run.read)
                 prepare_run()

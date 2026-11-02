@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "JudgeRubricsReferenceRoot": {
+      "additionalProperties": false,
+      "description": "按需读取的 Stage 5 私有参考目录，不内联完整目录清单。",
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "description": {
+          "description": "所属 repo、最终结果或相关运行记录的用途。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "description"
+      ],
+      "title": "JudgeRubricsReferenceRoot",
+      "type": "object"
+    },
+    "JudgeRubricsSourceRef": {
+      "additionalProperties": false,
+      "description": "实际材料或产物的位置；不要求 agent 计算 hash。",
+      "properties": {
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "pointer": {
+          "default": "",
+          "description": "JSON Pointer、章节、表格行列等内部位置；空值表示整份材料。",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "JudgeRubricsSourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Stage 固定的输入；不包含待评 Stage 8 的结果。",
+  "properties": {
+    "schema_version": {
+      "const": "0.2",
+      "default": "0.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "input_id": {
+      "minLength": 1,
+      "title": "Input Id",
+      "type": "string"
+    },
+    "task_prompt_ref": {
+      "$ref": "#/$defs/JudgeRubricsSourceRef",
+      "description": "本次公开任务及 completion criteria。"
+    },
+    "stage5_result_ref": {
+      "$ref": "#/$defs/JudgeRubricsSourceRef",
+      "description": "调用方选定的 Stage 5 最终结果入口，或已保存的 FindReproductionResultsResult 私有文件索引。索引只定位文件，其中 result_files 指向的 Stage 5 实际产物才是 GT／证据来源；stage 负责后续可读挂载和路径转换，不猜测 latest attempt。"
+    },
+    "reproducibility_context_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/JudgeRubricsSourceRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reference_roots": {
+      "items": {
+        "$ref": "#/$defs/JudgeRubricsReferenceRoot"
+      },
+      "title": "Reference Roots",
+      "type": "array"
+    },
+    "evaluation_context_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/JudgeRubricsSourceRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "已知机器、资源、依赖版本及实验条件；同机执行也需说明相关统计口径。"
+    }
+  },
+  "required": [
+    "input_id",
+    "task_prompt_ref",
+    "stage5_result_ref"
+  ],
+  "title": "JudgeRubricsConstructionInput",
+  "type": "object"
+}

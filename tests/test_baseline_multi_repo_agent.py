@@ -359,6 +359,9 @@ class MultiRepoAgentTests(unittest.TestCase):
             pending_operations=[{"attempt_id": "older", "request_index": 0}],
         )
         runtime["capture_recovery_feedback"] = {"error": "capture unavailable"}
+        runtime["explicit_resume"] = dict(requested_by="caller", mode="explicit_continuation",
+            inherited_attempt_count=1, additional_attempt_limit=2, first_new_attempt_index=2,
+            routing_policy="Use the current allocation; historical stop does not close this continuation.")
         runtime["material_copies"] = [dict(
             source={"ref": "/original/" + str(i) + "/" + "x" * 400, "sha256": "a" * 64},
             stored={"ref": "/retained/" + str(i) + "/" + "y" * 400, "sha256": "b" * 64},
@@ -366,7 +369,9 @@ class MultiRepoAgentTests(unittest.TestCase):
         runtime["sandbox_execution"] = dict(backend="sbx", mounts=[],
             documents=[dict(**row["source"], guest_path=row["stored"]["ref"])
                        for row in runtime["material_copies"]],
-            document_diagnostics=[{"ref": "/missing", "reason": "unavailable"}])
+            document_diagnostics=[dict(ref="/missing/" + str(i) + "/" + "z" * 800,
+                reason="Input expansion byte limit reached; reference was not materialized.")
+                for i in range(1200)])
         before = deepcopy(runtime)
         self.assertGreater(len(json.dumps(runtime)), 1048576)
         ref = self.f.save(self.f.history)
@@ -376,12 +381,13 @@ class MultiRepoAgentTests(unittest.TestCase):
             work_ids=[], instructions=[], expected_progress=None, reason="Input gaps", stop_reason="blocked")
         _, call = self.invoke(agent.route_baseline_reproduction, raw, **options, request=request)
         view = section(call["prompt"], "router_runtime_context")
+        self.assertEqual(view["explicit_resume"], before["explicit_resume"])
         self.assertNotIn("material_copies", view)
         self.assertNotIn("documents", view["sandbox_execution"])
         self.assertEqual(view["git_checkpoints"], before["git_checkpoints"])
         self.assertEqual(view["capture_recovery_feedback"], before["capture_recovery_feedback"])
-        self.assertEqual(view["sandbox_execution"]["document_diagnostics"],
-                         before["sandbox_execution"]["document_diagnostics"])
+        self.assertNotIn("document_diagnostics", view["sandbox_execution"])
+        self.assertNotIn("Input expansion byte limit reached", call["prompt"])
         history = section(call["prompt"], "BaselineReproductionHistoryContext")
         self.assertNotIn("latest_result", history)
         self.assertNotIn("history_results", history)

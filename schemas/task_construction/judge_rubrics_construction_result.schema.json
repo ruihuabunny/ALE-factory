@@ -1,0 +1,378 @@
+{
+  "$defs": {
+    "JudgeRubricCriterion": {
+      "additionalProperties": false,
+      "description": "一个面向科研结果的判断项，内部可以包含多个数值指标。",
+      "properties": {
+        "criterion_id": {
+          "minLength": 1,
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "score_group": {
+          "description": "最终结果、中间结果定性或中间结果定量；按评价对象归组，不按文件类型归组。",
+          "enum": [
+            "final_result",
+            "intermediate_qualitative",
+            "intermediate_quantitative"
+          ],
+          "title": "Score Group",
+          "type": "string"
+        },
+        "target_refs": {
+          "description": "定位公开任务中的科学目标或 completion criterion。",
+          "items": {
+            "$ref": "#/$defs/JudgeRubricsSourceRef"
+          },
+          "title": "Target Refs",
+          "type": "array"
+        },
+        "objective": {
+          "description": "本项要判断的具体科研结果，不机械复制参考操作步骤。",
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "description": "仅在所属 score_group 内归一化的相对权重，不改变该组在总分中的预算。",
+          "exclusiveMinimum": 0,
+          "title": "Weight",
+          "type": "number"
+        },
+        "reference_summary": {
+          "description": "选定 Stage 5 对应结果或结论；定性目标也需有实际参考依据。",
+          "minLength": 1,
+          "title": "Reference Summary",
+          "type": "string"
+        },
+        "reference_refs": {
+          "description": "支持该结果、实验约定及解释的 Stage 5 产物位置。",
+          "items": {
+            "$ref": "#/$defs/JudgeRubricsSourceRef"
+          },
+          "title": "Reference Refs",
+          "type": "array"
+        },
+        "metrics": {
+          "description": "实际需要比较的最终或中间结果指标；纯定性判断可为空。",
+          "items": {
+            "$ref": "#/$defs/JudgeRubricMetric"
+          },
+          "title": "Metrics",
+          "type": "array"
+        },
+        "protocol_conditions": {
+          "description": "判断本科研结果可比性所需的 Stage 5／Stage 8 科学约定对照。",
+          "items": {
+            "$ref": "#/$defs/JudgeRubricProtocolCondition"
+          },
+          "title": "Protocol Conditions",
+          "type": "array"
+        },
+        "evaluation_instructions": {
+          "description": "完整 pass/fail 条件：如何取证、核对相关实验约定、比较指标和判断结论。每个 metric 均按 abs(candidate-reference) <= absolute_tolerance + relative_tolerance * abs(reference) 比较；明确本项各条件的组合关系。同机性能仍按实验不确定性允许预先指定的偏差，不要求复刻参考代码或操作过程。中间结果评价科学信息和定量吻合程度，不以文件存在、格式或排版代替复现质量。不因数值接近就忽略实际影响结果的公开实验约定偏差；不在私有 rubrics 中新增科学任务、固定解题路线或隐含提交接口。",
+          "minLength": 1,
+          "title": "Evaluation Instructions",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "score_group",
+        "objective",
+        "reference_summary",
+        "evaluation_instructions"
+      ],
+      "title": "JudgeRubricCriterion",
+      "type": "object"
+    },
+    "JudgeRubricMetric": {
+      "additionalProperties": false,
+      "description": "一个最终或中间结果指标的 Stage 5 GT、实验不确定性与允许偏差。\n\n曲线定量比较可使用预先固定横轴阈值上的实际数值、归一化面积等汇总量；\nscope 说明对齐、定义、单位及取值方法，GT 引用实际曲线或派生统计产物。\n不要求将全部数值数组内联，也不要求逐个检查所有 solver solutions。",
+      "properties": {
+        "name": {
+          "description": "指标名称，如某精度档位下的 solver 时间比或成功数量。",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "scope": {
+          "description": "表格行列、实例集合、精度、solver、单位及统计口径等可比条件。",
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "reference_value": {
+          "description": "从选定 Stage 5 产物实际提取的值。",
+          "title": "Reference Value",
+          "type": "number"
+        },
+        "reference_ref": {
+          "$ref": "#/$defs/JudgeRubricsSourceRef",
+          "description": "定位该 GT 的 Stage 5 产物及内部位置。"
+        },
+        "absolute_tolerance": {
+          "minimum": 0,
+          "title": "Absolute Tolerance",
+          "type": "number"
+        },
+        "relative_tolerance": {
+          "description": "以比例表示，例如 0.10 表示 10%；不用百分数 10。",
+          "minimum": 0,
+          "title": "Relative Tolerance",
+          "type": "number"
+        },
+        "uncertainty_assessment": {
+          "description": "本指标相关的实验不确定性及证据局限，如计时、系统负载、线程调度、随机种子、重复运行波动或有限样本。区分已观测波动与未测量的可能来源；说明不确定性如何进入容差设计，不能因同机执行就忽略。",
+          "minLength": 1,
+          "title": "Uncertainty Assessment",
+          "type": "string"
+        },
+        "tolerance_basis": {
+          "description": "结合 uncertainty_assessment 解释绝对／相对容差如何覆盖合理实验波动，同时区分实质性结果差异。可为明确、保守的设计选择；未实测校准时如实注明。不把单次 Stage 5 结果说成已测得的波动范围，不根据 Stage 8 结果调整，不通过扩大容差掩盖科学约定的系统性偏差。",
+          "minLength": 1,
+          "title": "Tolerance Basis",
+          "type": "string"
+        },
+        "candidate_evidence": {
+          "description": "指导 judge 在 candidate 的 reproduction/、报告或相关产物中定位同口径指标；描述科学含义和识别方法，不为评分新增固定文件名、格式或逐实例解提交要求。",
+          "minLength": 1,
+          "title": "Candidate Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "scope",
+        "reference_value",
+        "reference_ref",
+        "absolute_tolerance",
+        "relative_tolerance",
+        "uncertainty_assessment",
+        "tolerance_basis",
+        "candidate_evidence"
+      ],
+      "title": "JudgeRubricMetric",
+      "type": "object"
+    },
+    "JudgeRubricProtocolCondition": {
+      "additionalProperties": false,
+      "description": "Stage 5 的科学约定及 judge 应如何对照 Stage 8 实际约定。\n\n构造端只固定参考约定、候选要求与取证方式；Stage 8 的实际设置、差异及\n影响由后续 judge 观察并报告。约定核对归属相关结果项，不另设过程评分组。",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "reference_setting": {
+          "description": "Stage 5 实际生效的科学约定及其语义。",
+          "minLength": 1,
+          "title": "Reference Setting",
+          "type": "string"
+        },
+        "reference_refs": {
+          "items": {
+            "$ref": "#/$defs/JudgeRubricsSourceRef"
+          },
+          "title": "Reference Refs",
+          "type": "array"
+        },
+        "candidate_requirement": {
+          "description": "公开任务要求 Stage 8 遵循的科学语义。",
+          "minLength": 1,
+          "title": "Candidate Requirement",
+          "type": "string"
+        },
+        "comparison_instructions": {
+          "description": "指导 judge 读取 Stage 8 实际设置，对照 Stage 5，报告差异、证据及对相关结果的影响。例如 Stage 5 用 max_iter=10**9 表达近似不设迭代上限，而 Stage 8 用 4000 截断。区分科学语义不一致与等价实现，不要求所有实现细节或字面参数逐项相等；写清违反公开约定如何影响本结果项，不把 candidate 协议偏差当作 judge 故障，不对所有无关结果施加任意统一 penalty。",
+          "minLength": 1,
+          "title": "Comparison Instructions",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reference_setting",
+        "candidate_requirement",
+        "comparison_instructions"
+      ],
+      "title": "JudgeRubricProtocolCondition",
+      "type": "object"
+    },
+    "JudgeRubricsConstructionIssue": {
+      "additionalProperties": false,
+      "description": "具体构造缺口；不虚构 GT 或容差来补齐草案。",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "affected_target_refs": {
+          "items": {
+            "$ref": "#/$defs/JudgeRubricsSourceRef"
+          },
+          "title": "Affected Target Refs",
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "$ref": "#/$defs/JudgeRubricsSourceRef"
+          },
+          "title": "Source Refs",
+          "type": "array"
+        },
+        "needed_information": {
+          "minLength": 1,
+          "title": "Needed Information",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "needed_information"
+      ],
+      "title": "JudgeRubricsConstructionIssue",
+      "type": "object"
+    },
+    "JudgeRubricsScoreAllocation": {
+      "additionalProperties": false,
+      "description": "总分预算；三个份额之和应为 1，中间两组之和不得超过 0.10。\n\n模型只保留基础字段约束，不增加跨字段 validation。构造时固定各份额，\n中间预算降低时差额交给最终结果；不适用的中间组提前设为 0，不发明产物。",
+      "properties": {
+        "final_result": {
+          "default": 0.9,
+          "maximum": 1,
+          "minimum": 0.9,
+          "title": "Final Result",
+          "type": "number"
+        },
+        "intermediate_qualitative": {
+          "default": 0.03,
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Intermediate Qualitative",
+          "type": "number"
+        },
+        "intermediate_quantitative": {
+          "default": 0.07,
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Intermediate Quantitative",
+          "type": "number"
+        }
+      },
+      "title": "JudgeRubricsScoreAllocation",
+      "type": "object"
+    },
+    "JudgeRubricsSourceRef": {
+      "additionalProperties": false,
+      "description": "实际材料或产物的位置；不要求 agent 计算 hash。",
+      "properties": {
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "pointer": {
+          "default": "",
+          "description": "JSON Pointer、章节、表格行列等内部位置；空值表示整份材料。",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "JudgeRubricsSourceRef",
+      "type": "object"
+    },
+    "JudgeRubricsSpec": {
+      "additionalProperties": false,
+      "description": "在 rollout 前固定的私有评分规格；不是运行时 judge 的评测结果。",
+      "properties": {
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "criteria": {
+          "description": "按任务结果粒度编写；空列表只是草案，不能自动算通过。",
+          "items": {
+            "$ref": "#/$defs/JudgeRubricCriterion"
+          },
+          "title": "Criteria",
+          "type": "array"
+        },
+        "score_allocation": {
+          "$ref": "#/$defs/JudgeRubricsScoreAllocation"
+        },
+        "scoring_rule": {
+          "const": "grouped_weighted_binary",
+          "default": "grouped_weighted_binary",
+          "description": "每项按 evaluation_instructions 判 pass=1 或 fail=0；所有项可判定时，先在各 score_group 内计算 sum(weight * item_score) / sum(weight)，再按 score_allocation 加权相加，范围 [0,1]；分项结论与总分分别保存。份额为零的组不计分；非零份额的组必须有对应 criteria，不能将空组自动算满分。最终结果默认 90%，中间定性默认 3%、定量默认 7%；中间合计最多 10%。增加中间项或拆分指标不能突破组预算，同一实际指标不重复记分。中间项失败只扣该组相应份额，不能清零已取得的最终结果分。",
+          "title": "Scoring Rule",
+          "type": "string"
+        },
+        "missing_evidence_policy": {
+          "const": "fail_affected_criterion",
+          "default": "fail_affected_criterion",
+          "description": "Candidate 缺少公开任务要求的必要结果或证据时，对应项 fail，不自动删除该项。",
+          "title": "Missing Evidence Policy",
+          "type": "string"
+        },
+        "judge_error_policy": {
+          "const": "unassessable_no_overall_score",
+          "default": "unassessable_no_overall_score",
+          "description": "私有参考缺失、非 candidate 所致的条件不可比、judge 工具故障或 rubric 本身含糊时，对应项保留 unassessable 及原因，整体不出数值分；不伪装成 candidate 的 fail/pass，不通过临时放宽容差或剔除该项重新归一化解决。Candidate 自行违反公开科学约定时按相关 criterion 的既定规则判 fail，不能借 unassessable 回避评分。",
+          "title": "Judge Error Policy",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "title": "JudgeRubricsSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "一次 rubrics writing agent 的输出，不能直接当作发布成功或 candidate 得分。",
+  "properties": {
+    "schema_version": {
+      "const": "0.2",
+      "default": "0.2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "input_id": {
+      "minLength": 1,
+      "title": "Input Id",
+      "type": "string"
+    },
+    "rubrics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/JudgeRubricsSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "允许为 null 或部分草案并保存 issues；stage 负责协调和固定最终版本。"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/JudgeRubricsConstructionIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "input_id",
+    "rubrics"
+  ],
+  "title": "JudgeRubricsConstructionResult",
+  "type": "object"
+}

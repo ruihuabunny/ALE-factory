@@ -66,6 +66,7 @@ class BaselineBatchJob:
     read_document: DocumentReader
     runtime_context: Mapping[str, Any] = field(default_factory=dict)
     resume_from: Path | None = None
+    resume_in_place: bool = False
 
 
 @dataclass(frozen=True)
@@ -148,6 +149,8 @@ def _prepare_jobs(
             raise TypeError("workspace_requests must be a sequence.")
         prepared, requests = deepcopy((job.prepared, tuple(job.workspace_requests)))
         source = None
+        if job.resume_in_place and job.resume_from is None:
+            raise ValueError("resume_in_place requires resume_from.")
         if job.resume_from is not None:
             from .resume import load_resume_source
             source = load_resume_source(job.resume_from, read_document=job.read_document)
@@ -196,7 +199,8 @@ def _prepare_jobs(
             workspace_ref=str(workspace_root), repo_ids=[repo.repo_id for repo in context.repositories],
             sequence_ids=list(fixed["sequence_ids"]), source_report_ref=context.source.report_ref.model_dump(mode="json"),
             job_dir=str(run_dir / "workflows" / _directory_name(input_id)),
-            run_dir=str(run_dir / "workflows" / _directory_name(input_id) / "run"),
+            run_dir=str(source.directory if source is not None and job.resume_in_place else
+                        run_dir / "workflows" / _directory_name(input_id) / "run"),
             resume_from=None if source is None else str(source.directory),
             status="pending", execution_status=None, stop_reason=None,
             result_ref=None, stage_input_ref=None, registry_ref=None, materials_ref=None, record_ref=None,
