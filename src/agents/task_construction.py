@@ -1,4 +1,4 @@
-"""Task prompt, result finder, judge rubrics and inline Harbor environment agents.
+"""Task construction agents and the runtime candidate judge.
 
 The stage prepares the compact context and optional material references. This
 adapter assembles one prompt, calls the shared runner, and returns the complete
@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from ..contracts.models.task_construction.eval.agent_judge import JudgeEvaluationResult
 from ..contracts.models.task_construction.eval.find_reproduction_results import (
     FindReproductionResultsInput,
     FindReproductionResultsResult,
@@ -357,7 +358,86 @@ def collect_env_requirement_as_harbor(
     return HarborEnvRequirementResult.model_validate_json(result_path.read_text(encoding="utf-8"))
 
 
+def judge_candidate(
+    workspace: str | Path,
+    run_dir: str | Path,
+    timeout_s: float,
+    *,
+    input_id: str,
+    task_path: str | Path,
+    rubrics_path: str | Path,
+    candidate_root: str | Path,
+    prompt_path: str | Path = _PROMPT_PATH.with_name("judge_candidate.md"),
+    schema_path: str | Path = _SCHEMA_PATH.with_name("judge_evaluation_result.schema.json"),
+    model: str | None = "gpt-6-sol",
+    reasoning_effort: ReasoningEffort | None = "xhigh",
+    run_control: CodexRunControl | None = None,
+    profile: str | None = None,
+    codex_bin: str = "codex",
+    env: Mapping[str, str] | None = None,
+) -> JudgeEvaluationResult:
+    """Run one read-only Codex judge inside the dedicated verifier environment.
+
+    The caller supplies the trusted task and frozen rubrics, the transferred
+    candidate directory, a verifier-owned working directory and private logs.
+    All paths are local to the verifier. Only material locations enter the
+    initial prompt. The caller owns artifact transfer, rubric coverage checks,
+    score aggregation and reward persistence.
+    """
+    if not input_id.strip() or input_id != input_id.strip():
+        raise ValueError("input_id must be nonempty and have no surrounding whitespace.")
+    candidate = Path(candidate_root).expanduser().resolve(strict=True)
+    task = Path(task_path).expanduser().resolve(strict=True)
+    rubrics = Path(rubrics_path).expanduser().resolve(strict=True)
+    work = Path(workspace).expanduser().resolve(strict=True)
+    logs = Path(run_dir).expanduser().resolve()
+    if not candidate.is_dir():
+        raise NotADirectoryError(candidate)
+    if any(path.is_relative_to(candidate) for path in (task, rubrics, work, logs)):
+        raise ValueError("Trusted task, rubrics, judge workspace and logs must be outside candidate_root.")
+    for path in (task, rubrics):
+        if not path.is_file():
+            raise ValueError(f"Expected a verifier material file: {path}")
+
+    instructions = Path(prompt_path).expanduser().read_text(encoding="utf-8")
+    materials = json.dumps(
+        {
+            "input_id": input_id,
+            "task_path": str(task),
+            "rubrics_path": str(rubrics),
+            "candidate_root": str(candidate),
+        },
+        ensure_ascii=False, indent=2,
+    )
+    prompt = f"{instructions}\n\n## 调用方提供的本次评测入口\n\n```json\n{materials}\n```\n"
+
+    def parse_result(raw: str) -> JudgeEvaluationResult:
+        result = JudgeEvaluationResult.model_validate_json(raw)
+        if result.input_id != input_id:
+            raise ValueError("Judge returned an input_id for a different evaluation.")
+        return result
+
+    result_path = run_codex(
+        prompt=prompt,
+        schema_path=Path(schema_path).expanduser(),
+        workspace=work,
+        run_dir=logs,
+        timeout_s=timeout_s,
+        model=model,
+        reasoning_effort=reasoning_effort,
+        sandbox="read-only",
+        web_search="disabled",
+        skip_git_repo_check=True,
+        output_validator=parse_result,
+        run_control=run_control,
+        profile=profile,
+        codex_bin=codex_bin,
+        env=env,
+    )
+    return parse_result(result_path.read_text(encoding="utf-8"))
+
+
 __all__ = [
     "write_eval_task_prompt", "find_reproduction_results", "write_judge_rubrics",
-    "collect_env_requirement_as_harbor",
+    "collect_env_requirement_as_harbor", "judge_candidate",
 ]

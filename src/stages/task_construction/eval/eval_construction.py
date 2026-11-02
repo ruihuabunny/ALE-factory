@@ -333,6 +333,9 @@ def run_eval_task_construction(
                 state.update(environment_status="running", environment_record_path=str(environment_record / "run.json"))
                 _write_json(record_path, state)
                 environment_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="harbor-env")
+                environment_options = dict(env_requirement_options or {})
+                if sandbox_template is not None:
+                    environment_options.setdefault("base_image", sandbox_template)
                 environment_future = environment_pool.submit(
                     run_harbor_environment_collection, env_context,
                     task=task, record_dir=environment_record, workspace=logs / "environment_workspace",
@@ -341,7 +344,7 @@ def run_eval_task_construction(
                     timeout_s=timeout_s if env_requirement_timeout_s is None else env_requirement_timeout_s,
                     schema_path=(Path(env_requirement_schema_path).expanduser() if env_requirement_schema_path is not None
                                  else schemas["harbor_env_requirement_result"]),
-                    material_context=env_requirement_options, model=model, reasoning_effort=reasoning_effort,
+                    material_context=environment_options, model=model, reasoning_effort=reasoning_effort,
                     run_control=active_control, profile=profile,
                     codex_bin=codex_bin if env_requirement_codex_bin is None else env_requirement_codex_bin,
                     env=env, **({"prompt_path": env_requirement_prompt_path} if env_requirement_prompt_path is not None else {}),
