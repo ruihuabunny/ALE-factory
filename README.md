@@ -1,6 +1,6 @@
 # ALE-factory
 
-> **Stage 6 contract update (2026-11-01):** The current design uses the selected Stage 5 final reproduction results as reference GT and private rubrics for agent-judge evaluation. Numerical criteria declare absolute/relative tolerances at the scientific-result level. The hard-verifier contract, its four construction prompts, and obsolete verifier-build/run/audit scaffolds have been removed. Rubrics invocation and Stage 6/8 integration remain pending. See [the Stage 6 plan](docs/stage6_task_construction_plan.md) and [judge_rubrics.py](src/contracts/models/task_construction/eval/judge_rubrics.py). Older executable-verifier/hidden-case architecture descriptions below are historical and do not define the current Stage 6 contract.
+> **Implementation update (2026-11-03):** The Stage 6 prompt → finder → rubrics chain and parallel environment collection, Stage 7 Harbor export, and separate judge entry point are wired. Current evaluation uses private Stage 5 GT and fixed rubrics; license and verifier-runtime failures remain under repair. Active entry points and status are below; the collapsed historical architecture notes do not define the current contract.
 
 English | [简体中文](README.zh-CN.md)
 
@@ -32,11 +32,77 @@ ALE-factory uses real scientific reproduction workflows as the source of **full-
 
 The current construction path produces **native full-workflow tasks** from successful source reproduction. Translate the entire workflow's milestones into an agent-facing objective and meaningful deliverables, while withholding reference implementation steps and private intermediate answers. The supplied starting workspace must genuinely require the agent to perform the work and must not expose completed results or private reference solutions.
 
-Use the source repository's **existing datasets, benchmark instances, configurations and tests** to cover the selected workflow. One task may include multiple existing cases; cases are evaluation coverage, not separate long-horizon tasks. Stage 6 jointly constructs the task, public submission interface and audited verifier from these inputs and reference evidence. Hold out a subset of the repository's existing datasets or instances as hidden tests, and expose the remaining selected cases for candidate development and debugging.
+Use the source repository's **existing datasets, benchmark instances, configurations and tests** to cover the selected workflow. One task may include multiple existing cases; cases provide evaluation coverage, not separate long-horizon tasks. Stage 6 freezes public goals, the candidate starting state and private reference rubrics; Stage 7 packages the environment and evaluation materials. The current path does not require hidden-test splitting.
 
 **Variant construction is deferred:** synthetic numerical changes, deliberate code/component deletion and bug injection are outside the current Stage 6 scope. The initial focus is to turn successfully reproduced workflows and their existing cases into executable tasks.
 
 **Long-horizon is a property of interdependent decisions, not just long runtime or a high milestone count.** The initial task should require planning, implementation, debugging, integration, experimental execution, and recovery across genuine producer–consumer dependencies. Preserve dependency branches as a DAG; do not invent sequential dependencies for unrelated operations.
+
+## Current implementation
+
+Current working branch: [`verifier`](https://github.com/ruihuabunny/ALE-factory/tree/verifier).
+
+The active evaluation path uses the selected Stage 5 final reproduction results as private reference GT. Stage 6 freezes the public task and private rubrics; Stage 7 exports them to Harbor; Stage 8 runs a candidate and invokes the judge in a separate verifier environment. Stage 9 remains the difficulty and quality filtering target.
+
+| Component | Implemented behavior | Entry point or output |
+|---|---|---|
+| Stage 6 agent chain | Task prompt writing → reproduction-result finder → rubrics writing | [task_construction.py](src/agents/task_construction.py), [eval_construction.py](src/stages/task_construction/eval/eval_construction.py) |
+| Environment collection | Runs alongside the serial chain when `env_inspection_path` is supplied; reads inline inspection/build context and returns file contents without building an image or checking licenses | [collect_harbor_environment.py](src/stages/task_construction/collect_harbor_environment.py) |
+| Taskspace outputs | Saves agent records, public `candidate/TASK.md`, private `verifier/find_reproduction_results.json` and `verifier/judge_rubrics.json`; writes proposed environment files and merges the TOML environment table | `taskspaces/<workflow_id>/<task_id>/construction_manifest.json` |
+| Agent runtime logs | The stage supplies the run directory; the shared runner creates a codex-… directory per agent call for prompts, events, stderr, metadata and returned results | `calls/<agent>/codex-…/` under manifest.run_dir, normally in the source repository’s `runs/` tree |
+| Stage 6 batch | Processes YAML inputs sequentially, retaining per-task results and failures | [batch.py](src/stages/task_construction/batch.py), [task_construction.yaml](configs/task_construction.yaml) |
+| Stage 7 export | Packages constructed taskspaces with collected environments as Linux, single-step Dockerfile tasks for Harbor 0.25.0 | [harbor_export/batch.py](src/stages/harbor_export/batch.py), [export guide](docs/stage7_harbor_export.md) |
+| Candidate and verifier separation | Exposes only the public starting workspace to the candidate; transfers final `/workspace/candidate` artifacts to a separate verifier holding private reference files | [package.py](src/stages/harbor_export/package.py) |
+| License paths and verifier preflight | Includes project-specific Dockerfile ENV requirements, shared verifier policy and a model-free probe; the optional batch wrapper probes before calling Harbor | [environment prompt](src/agents/prompts/task_construction/collect_env_requirement_as_harbor.md), [verifier_runtime.py](src/stages/harbor_export/verifier_runtime.py) |
+| Judge and scoring | Judge returns criterion verdicts, observations and evidence; Python checks coverage, recomputes tolerance comparisons and aggregates fixed rubric weights and protocol penalties | [verifier.py](src/stages/harbor_export/verifier.py), [scoring.py](src/stages/harbor_export/scoring.py) |
+
+Candidate repositories start from independent copies of the original Discovery snapshots. Stage 5 reproduction code, results and private GT stay in the reference material. Each candidate repo uses `reproduction/` as the result entry point; source changes and outputs elsewhere remain inspectable. Current construction does not require hidden-case splitting, synthetic variants, a dedicated hard-verifier contract or a fixed numerical submission interface.
+
+The environment result's `environment_config` is **TOML text**, not an arbitrary JSON object. The following paths are relative to `<taskspaces_root>/<workflow_id>/<task_id>/`: the stage writes `files` under `environment/`, saves a returned-result copy at `records/construction/<invocation_id>/environment/agent_result.json`, and records artifact paths in the manifest. These are taskspace outputs and construction receipts; Stage 7 packages the listed recipes into the candidate image build context. A collected environment recipe is not proof of a successful image build or usable solver license.
+
+Agent runtime logs are stored separately under the stage's `run_dir`, not the taskspace output directory. A direct single-task call defaults to `<project>/runs/task_construction/<workflow_id>/<task_id>/<invocation_id>/`; an unoverridden batch job uses `<output_root>/batch-…/job-0001/run/`, with output_root defaulting to `<project>/runs/task_construction/`. Each call creates a `codex-…/` directory under `calls/task_prompt`, `calls/finder`, `calls/rubrics` or `calls/environment`, containing `prompt.txt`, `output_schema.json`, `events.jsonl`, `stderr.log`, runtime metadata `run.json` and, on success, `result.json`. Use the manifest's `run_dir` for the actual root; a taskspace file also named `run.json` is a construction receipt.
+
+## Running Stage 6 and Harbor export
+
+Run from the repository root with the relevant Python environments and private base images prepared. Replace the machine-specific input paths in `configs/task_construction.yaml` before using it on another host.
+
+```bash
+python -m src.stages.task_construction.batch --config configs/task_construction.yaml
+uv venv --python 3.12 .venv-harbor
+uv pip install --python .venv-harbor/bin/python -r requirements-harbor.txt
+.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/harbor_export.yaml
+```
+
+The exporter writes `batch.json`, `tasks/` and, when at least one task exports successfully, `rollout_job.yaml` and `run_rollout.sh`. It does not build images, initialize solver licenses or call a model. For the printed job path, inspect the resolved configuration and run a dry run first:
+
+```bash
+JOB='/replace/with/printed/batch-xxxx/rollout_job.yaml'
+.venv-harbor/bin/harbor run -c "$JOB" --print-config
+.venv-harbor/bin/harbor run -c "$JOB" --dry-run
+```
+
+Formal evaluation uses the current Harbor task/job integration. Once authentication and the environment are prepared, run `.venv-harbor/bin/harbor run -c "$JOB"`. The model-free verifier_runtime probe can be run first; the exporter-generated `<batch>/run_rollout.sh` is an optional probe-then-Harbor wrapper. The probe does not validate solver licenses; the internal pre-judge check writes `sandbox_preflight.log`. See the [export guide](docs/stage7_harbor_export.md) for existing-task updates, regrading and AppArmor configuration.
+
+The repository-root [`run_candidate_rollout.sh`](run_candidate_rollout.sh) is an earlier candidate rollout smoke test: it copies public candidate inputs and runs Codex directly through sbx, without the full Harbor batch, artifact-transfer and separate-verifier scoring workflow. Successful smoke execution is confirmed, with less automation and isolation than the current Harbor integration; do not confuse its identity or execution status with the generated `<batch>/run_rollout.sh`. Smoke logs default to `ALE-factory-workspaces/rollouts/rollout-…/`, separate from Stage 6 runs and Harbor trial logs.
+
+The current example sets rollout to `openai/gpt-6.1-sol` with `max` effort and judge to `gpt-6.1-sol` with `high` effort. Candidate authentication, verifier authentication and solver licensing are separate configuration concerns. The optional `ALE_JUDGE_AUTH_B64` supplies verifier-only Codex authentication; it does not configure candidate login or solver licenses. Never commit its value. See the [export guide](docs/stage7_harbor_export.md) for actual trial startup and reference attachments.
+
+A valid evaluation writes `judge_result.json`, `score_breakdown.json`, `evaluation_status.json` and `reward.json` in the trial's verifier logs. Candidate failure may produce a valid zero score; an evaluation error or unassessable result must not be reported as a candidate zero. Numerical comparisons are checked in code; the scientific verdict still follows the fixed rubric's evaluation instructions.
+
+## Current status
+
+As of 2026-11-03, the earlier candidate rollout smoke test has passed. The current OSQP Harbor path has export, configuration inspection, dry-run and real-trial startup records. Track these paths separately: a complete Harbor `scored` status with a valid reward remains unconfirmed in the available records; smoke success is not formal evaluation success.
+
+The `verifier` branch already includes the project-specific Gurobi/MOSEK license-path configuration, shared verifier runtime policy, preflight checks and `run_rollout.sh`; do not reapply the earlier two patches. These Harbor implementation updates and successful execution of the earlier smoke test are separate states; verify existing-export updates, actual Harbor scoring and new-server compatibility individually. Read-only judging that requires output files or scientific reruns still needs an explicit execution design.
+
+Next steps are to confirm final scientific scoring evidence on one task, resolve any remaining license or evaluation issues, preserve valid results, and then expand the task pool. Server migration must include the selected workspaces, taskspaces, private reference artifacts and run records, with host paths reviewed; cloning the source repository alone does not migrate an experiment.
+
+## Historical architecture reference
+
+<details>
+<summary>Expand earlier architecture notes and module catalog</summary>
+
+> The following preserves earlier designs, module inventories and implementation snapshots, including superseded hidden-case and hard-verifier plans and old pending-work descriptions. The active status above and actual source define current behavior; these historical notes are not current execution requirements.
 
 ## Repository structure
 
@@ -1160,8 +1226,10 @@ A mixed curriculum can use synthetic tasks for scale and controlled coverage, wh
 - benchmark scaling behavior across model sizes and agent harnesses;
 - produce training mixtures and contamination-resistant evaluation sets.
 
-## Current status
+## Historical status snapshot
 
 The target architecture has **9 production stages**, with paper matching folded into `repo_discovery` and task construction, task-specific reference work and verifier building/auditing consolidated into **Stage 6 — Long-Horizon Task and Verifier Construction**. Stages 7–9 handle packaging, candidate rollouts and final difficulty/quality filtering. This README change does not migrate implementation paths, contracts, schemas, prompts, validators, agents, or runtime code. The historical implementation inventory records the Codex CLI runner, GitHub metadata/commit/snapshot interfaces, separate search/analysis contracts, shared types, both corresponding prompts, the DiscoverySpec 0.2 YAML loader, and unified export and JSON structure validation for five schemas. Analysis models structured papers, datasets, workflows, and evidence; stages remain responsible for assembling the manifest and assessment.
 
 The implementation inventory elsewhere in this README may lag branch development and should be checked against the source before planning code changes. Legacy `task_mining`, `reference_reproduction` and `verifier_building` modules remain future Stage 6 migration targets; their existence does not establish implementation of the merged stage. Other READMEs and source docstrings may retain historical numbering. The ALE exporter's compatibility depends on the actual downstream delivery specification.
+
+</details>
