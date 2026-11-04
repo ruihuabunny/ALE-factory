@@ -24,7 +24,7 @@ from src.config.sandbox_options import BaselineSandboxOptions
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
-from src.contracts.environment_capture import ENVIRONMENT_DIRECTORY_ROOTS
+from src.contracts.environment_capture import CACHE_DIRECTORY_NAMES, ENVIRONMENT_DIRECTORY_ROOTS
 from src.contracts.models.workspace import WorkspaceRef
 from src.sandbox.builder import probe_python_environment
 from src.sandbox.resources import AccessMode, SandboxLimits, SandboxMount, SandboxNetwork, SandboxSpec, canonical_path
@@ -93,7 +93,9 @@ class WorkflowSandbox:
                 path = root / repo.repo_path
                 if path.is_dir():
                     canonical_path(path, "workflow repository")
-                    audit_workspace(path, guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS)
+                    audit_workspace(path, guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS,
+                                    guest_cache_directory_names=CACHE_DIRECTORY_NAMES,
+                                    inspect_guest_environment_contents=False)
                     mounts[path] = "rw"
             for path in self.snapshots.values():
                 if path.is_dir():
@@ -450,7 +452,8 @@ class WorkflowSandbox:
                         template=self.options.template, output_directory=parent / "output",
                         state_dir=self.directory / "collectors" / parent.name,
                         writers=(), options=self.controller, execution=execution,
-                        guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS, writable=writable,
+                        guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS,
+                        guest_cache_directory_names=CACHE_DIRECTORY_NAMES, writable=writable,
                         timeout_s=max(0.001, deadline - time.monotonic())))
                     current = repo
                 assert collector is not None

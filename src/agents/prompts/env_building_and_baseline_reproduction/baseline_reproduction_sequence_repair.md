@@ -109,6 +109,8 @@ DNS、连接失败、代理或超时错误不能单独证明缺少有效许可�
 
 `runtime_context.repository_runtime` 每行保留完整 repo 身份、实际只读 snapshot 以及相同的共享 workspace_id/workspace_root。repo 的位置由登记的 `repo_path` 决定，规范布局为 `<workspace_root>/repos/<repo_id>`，其 Python venv 为 `<repository_path>/.venv`。派生的 `default_python_argv_prefix` 只是位置约定；实际执行使用对应 `repository_resumes[*].environment.runtimes` 中已核实的入口与 workspace 根相对 cwd，每次显式指定。各 repo 可以在独立进程中使用不兼容的包版本，不能合并依赖、借用另一 repo 的 venv 或使用 factory 的 Python/pip。`.venv` 保持 Git 忽略，环境清单和重建材料仍须保存；同进程兼容性与外部服务的约束另行核验。
 
+环境目录约定：Python 环境使用当前 repo 的 `.venv/`；uv 调用显式设置 `UV_CACHE_DIR=<repository_path>/.env-tools/uv-cache`，其他下载缓存和额外工具安装体放入 `.env-tools/`，C/C++ 等依赖运行时安装体放入 `build.env-runtime/`。这些目录及各层级的常见缓存目录（`uv-cache`、`.uv-cache`、`.cache`、`__pycache__`、`.pytest_cache`、`.mypy_cache`、`.ruff_cache`、`.ccache`）不递归扫描或纳入材料/Git checkpoint。已有环境直接复用；项目自身构建目录沿用原 repo 约定。环境清单、锁文件、重建脚本、构建记录、源码和测试放在环境/缓存目录之外的非 ignored 路径，复现过程和结果写入 `reproduction/`；`build-env/` 下缓存以外的文件仍按原规则采集。
+
 仅在 `adapter_execution_context.writable_roots` 允许的选中 repo 目录及 stage 另外授权的共享目录内写入；共享根、完整 repo 目录或读取权限不自动授权修改全部 repo。CLI 的 workspace-write sandbox 覆盖共享根，本列表是任务授权范围，repo 隔离与并发协调仍由 stage/runtime 实施。所有 snapshot、历史文档及固定产物只读。准备不足时如实记录，不自行创建未登记 workspace 或扩大 repo 选择。
 
 输出根级 `workspace/input_state_ref/output_state_ref` 描述整个共享 workspace，本轮根级和逐 repo 输入引用可选择已有的前序 checkpoint，目标须存在且非空，不要求等于当前 resume 的单一引用；多个准备来源沿用 resume.source_state_refs 和各 repo 的 source_state_refs 列表。结束状态使用实际采集。`repository_states` 可为固定目录的子集或空列表，已上报行只有 `repository/input_state_ref/output_state_ref/environment/capture_gaps`；各 repo selector 指向所属 repo 的已有非空状态记录，可沿用旧 checkpoint，无需与根级前后状态引用同步变化。未准备或未采集时保留允许的 null 和具体缺口；未上报某 repo 不表示删除、环境缺失或状态改变；固定目录仍以 context/workspace 为准，stage 独立采集的记录不因部分上报而丢失。整体 state_id 更新不代表每个 repo 的材料都改变；保留各 repo 的真实状态引用，不以材料分类或清单跨轮相等作为接续条件。

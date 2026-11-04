@@ -338,14 +338,16 @@ def _under(name: str, parent: str) -> bool:
 
 def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budget: _Budget,
           *, contents: bool, guest_symlink_roots: tuple[str, ...] = (),
-          opaque_directories: tuple[str, ...] = ()) -> tuple[tuple[WorkspaceEntry, ...], WorkspaceAudit, int]:
-    if contents and opaque_directories:
+          opaque_directories: tuple[str, ...] = (),
+          opaque_directory_names: tuple[str, ...] = ()) -> tuple[tuple[WorkspaceEntry, ...], WorkspaceAudit, int]:
+    if contents and (opaque_directories or opaque_directory_names):
         raise WorkspaceSafetyError("Snapshots cannot omit environment contents implicitly.")
     entries: dict[str, WorkspaceEntry] = {}
     observations: list[tuple[str, tuple[int, ...], str | None]] = []
     kinds: dict[str, str] = {}
     links: dict[str, str] = {}
     found: set[str] = set()
+    opaque_roots = set(opaque_directories)
 
     def visit(parent: int, name: str, relative: str) -> None:
         if any(_under(relative, p) for p in excluded):
@@ -358,15 +360,18 @@ def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budg
         budget.entry(relative)
         info = os.stat(name, dir_fd=parent, follow_symlinks=False)
         target = None
-        if relative in opaque_directories and not stat.S_ISDIR(info.st_mode):
+        opaque = relative in opaque_roots or name in opaque_directory_names
+        if opaque and not stat.S_ISDIR(info.st_mode):
             raise WorkspaceSafetyError(f"Guest environment must remain an ordinary directory: {relative!r}")
         if stat.S_ISDIR(info.st_mode):
             kind = "directory"
+            if opaque:
+                opaque_roots.add(relative)
             child = os.open(name, _dir_flags(), dir_fd=parent)
             try:
                 if _fingerprint(os.fstat(child)) != _fingerprint(info):
                     raise WorkspaceSafetyError(f"Directory changed before scan: {relative!r}")
-                if relative not in opaque_directories:
+                if not opaque:
                     walk(child, relative)
                 if _fingerprint(os.fstat(child)) != _fingerprint(info):
                     raise WorkspaceSafetyError(f"Directory changed during scan: {relative!r}")
@@ -432,14 +437,23 @@ def _scan(root: Path, selected: tuple[str, ...], excluded: tuple[str, ...], budg
     # These links are guest-only environment entries: never dereference them on the host.
     _validate_links({p: t for p, t in links.items()
                      if not any(p.startswith(root + "/") for root in guest_symlink_roots)}, kinds,
-                    opaque_directories)
+                    tuple(opaque_roots))
     audit = WorkspaceAudit(root=root, observations=tuple(sorted(observations)))
     return tuple(entries.values()), audit, stat.S_IMODE(initial.st_mode) & 0o777
 
 
-def audit_workspace(root: Path, *, guest_symlink_roots: Sequence[str] = (), limits: WorkspaceLimits = WorkspaceLimits(),
+def _audit_paths(values: Sequence[str] | str) -> tuple[str, ...]:
+    """Accept a single directory or a collection, normalizing harmless slashes."""
+    if isinstance(values, (str, bytes, os.PathLike)):
+        values = (values,)
+    return tuple(dict.fromkeys(_relative(PurePosixPath(os.fsdecode(value)).as_posix())
+                               for value in values))
+
+
+def audit_workspace(root: Path, *, guest_symlink_roots: Sequence[str] | str = (), limits: WorkspaceLimits = WorkspaceLimits(),
                     timeout_s: float = 120.0,
                     cancel_check: Callable[[], None] | None = None,
+                    guest_cache_directory_names: Sequence[str] | str = (),
                     inspect_guest_environment_contents: bool = True) -> WorkspaceAudit:
     """Audit mounted entries; reject escaping links, hard links and devices.
 
@@ -447,24 +461,30 @@ def audit_workspace(root: Path, *, guest_symlink_roots: Sequence[str] = (), limi
     environment directories may contain interpreter links. By default all entries
     are inspected without following links; hard links/devices are rejected.
     This option does not apply to snapshots, materialization or file reads.
-    Persistent Git collection can inspect only the admitted environment directory
-    boundaries. Its body is outside Git capture; this does not establish package
-    equality or readiness. Initial mount audits and explicit file reads retain
-    their full checks. Links from inspected material into an opaque environment
+    Workflow mount audits and Git collection can inspect only the explicitly
+    admitted environment/cache directory boundaries. Single strings and
+    collections are accepted; trailing/repeated slashes are normalized. Cache
+    basenames match directory components at any depth; cache entries containing
+    a slash select an explicit repo-relative directory. Their bodies are outside material
+    capture; this does not establish package equality or readiness. Source
+    snapshot audits and explicit file reads retain their full checks. Links from
+    inspected material into an opaque environment
     are rejected because their eventual target cannot be established here.
     This is a filesystem boundary check, not a content/license/secret scanner.
     """
     path = canonical_path(root, "workspace root")
-    if isinstance(guest_symlink_roots, (str, bytes)):
-        raise TypeError("guest_symlink_roots must be a sequence.")
-    roots = tuple(_relative(p) for p in guest_symlink_roots)
-    for name in roots:
+    roots = _audit_paths(guest_symlink_roots)
+    caches = _audit_paths(guest_cache_directory_names)
+    names = tuple(name for name in caches if "/" not in name)
+    cache_roots = tuple(name for name in caches if "/" in name)
+    for name in (*roots, *cache_roots):
         candidate = canonical_path(path / name, "guest environment", must_exist=False)
         if candidate.exists() and not candidate.is_dir():
             raise WorkspaceSafetyError("Guest environment must be an ordinary directory.")
     return _scan(path, (".",), (), _budget(limits, timeout_s, cancel_check),
                  contents=False, guest_symlink_roots=roots,
-                 opaque_directories=() if inspect_guest_environment_contents else roots)[1]
+                 opaque_directories=() if inspect_guest_environment_contents else (*roots, *cache_roots),
+                 opaque_directory_names=() if inspect_guest_environment_contents else names)[1]
 
 
 def snapshot_workspace(root: Path, *, paths: Sequence[str], excluded_paths: Sequence[str] = (),
@@ -707,7 +727,8 @@ def git_collection(
     repository: Path, *,
     workspace_id: str, environment_id: str, template: str,
     output_directory: Path, state_dir: Path, writers: Sequence[SandboxSession],
-    guest_symlink_roots: Sequence[str] = (), timeout_s: float = 120.0,
+    guest_symlink_roots: Sequence[str] | str = (), timeout_s: float = 120.0,
+    guest_cache_directory_names: Sequence[str] | str = (),
     limits: WorkspaceLimits = WorkspaceLimits(), sandbox_limits: SandboxLimits = SandboxLimits(),
     options: SbxOptions | None = None, cancel_check: Callable[[], None] | None = None,
     execution: SandboxSession | None = None,
@@ -737,10 +758,12 @@ def git_collection(
             if paths_overlap(output, mount.host_path) or paths_overlap(control, mount.host_path):
                 raise WorkspaceSafetyError("Collector output/records overlap a writer grant.")
     quiesce_workspace_writers(sessions)
-    inspect_environment_contents = execution is None
+    # Environment bodies are outside material capture for both borrowed workflow
+    # VMs and standalone collectors. The default audit remains strict elsewhere.
     initial = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits,
+        guest_cache_directory_names=guest_cache_directory_names,
         timeout_s=budget.check(), cancel_check=cancel_check,
-        inspect_guest_environment_contents=inspect_environment_contents)
+        inspect_guest_environment_contents=False)
     with _directory(repo / ".git"):
         pass  # No linked worktree, external gitdir, or submodule .git file.
     for pointer in (".git/commondir", ".git/objects/info/alternates", ".git/objects/info/http-alternates"):
@@ -877,8 +900,9 @@ def git_collection(
             lambda name: read_output(output / _relative(name), output), tuple(setup))
         yield collector
         final = audit_workspace(repo, guest_symlink_roots=guest_symlink_roots, limits=limits,
+            guest_cache_directory_names=guest_cache_directory_names,
             timeout_s=budget.check(), cancel_check=cancel_check,
-            inspect_guest_environment_contents=inspect_environment_contents)
+            inspect_guest_environment_contents=False)
         if not writable and initial != final:
             raise WorkspaceSafetyError("Repository changed during isolated collection.")
         if any(not session.quiescent for session in sessions):
@@ -891,7 +915,8 @@ def collect_git_evidence(
     export_paths: Sequence[str] = (), timeout_s: float = 120.0,
     limits: WorkspaceLimits = WorkspaceLimits(), sandbox_limits: SandboxLimits = SandboxLimits(),
     options: SbxOptions | None = None, cancel_check: Callable[[], None] | None = None,
-    guest_symlink_roots: Sequence[str] = (),
+    guest_symlink_roots: Sequence[str] | str = (),
+    guest_cache_directory_names: Sequence[str] | str = (),
 ) -> GitCollectionResult:
     """Run a fixed recipe using the same adaptive isolated collector."""
     if isinstance(commands, (str, bytes)) or not commands:
@@ -908,7 +933,8 @@ def collect_git_evidence(
     with git_collection(repository, workspace_id=workspace_id, environment_id=environment_id,
         template=template, output_directory=output_directory, state_dir=state_dir, writers=writers,
         timeout_s=timeout_s, limits=limits, sandbox_limits=sandbox_limits, options=options,
-        cancel_check=cancel_check, guest_symlink_roots=guest_symlink_roots) as collector:
+        cancel_check=cancel_check, guest_symlink_roots=guest_symlink_roots,
+        guest_cache_directory_names=guest_cache_directory_names) as collector:
         for index, request in enumerate(recipe):
             observation = collector.run(request)
             evidence.append(observation)

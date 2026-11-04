@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from ...environment_capture import is_environment_path, under_roots, workspace_environment_roots
+from ...environment_capture import is_environment_path, is_workspace_environment_path
 from ...models.workspace import WorkspaceRef, WorkspaceStateRef
 from ...models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryManifest, WorkspaceStateManifest
 from .common import ManifestIssue
@@ -99,9 +99,9 @@ def validate_state_semantics(
     saved = {e.path: e for e in files.entries} if files is not None else {}
     omissions = files.omitted_paths if files is not None else {}
     _unique(required_extra_paths, "/required_extra_paths", issues)
-    environment_roots = workspace_environment_roots(r.repo_path for r in workspace.repositories)
+    repo_paths = tuple(r.repo_path for r in workspace.repositories)
     for required in required_extra_paths:
-        if under_roots(required, environment_roots):
+        if is_workspace_environment_path(required, repo_paths):
             issues.append(ManifestIssue("state.environment_body", "/required_extra_paths", "Save required manifests/results outside reserved environment roots."))
         if required not in saved or saved[required].kind == "directory":
             issues.append(ManifestIssue("state.required_material", "/files_manifest_ref", f"Required material is not saved: {required}"))
@@ -220,8 +220,8 @@ def repo_material_signature(manifest: WorkspaceStateManifest, files: DirectoryMa
     entries = {} if files is None else {entry.path: dict(kind=entry.kind, mode=entry.mode,
         content=None if entry.content_ref is None else entry.content_ref.sha256, target=entry.symlink_target)
         for entry in files.entries if _under(entry.path, repo_path)
-        and not under_roots(entry.path, workspace_environment_roots((repo_path,)))}
+        and not is_workspace_environment_path(entry.path, (repo_path,))}
     omitted = [] if files is None else sorted(path for path in files.omitted_paths
-        if (_under(path, repo_path) or _under(repo_path, path)) and not under_roots(path, workspace_environment_roots((repo_path,))))
+        if (_under(path, repo_path) or _under(repo_path, path)) and not is_workspace_environment_path(path, (repo_path,)))
     return dict(git=code,
                 entries=entries, omitted=omitted, files_captured=files is not None, gaps=bool(row.capture_gaps))

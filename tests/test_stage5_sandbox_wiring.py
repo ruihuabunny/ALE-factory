@@ -23,6 +23,7 @@ from workflow_workspace_fixtures import WorkflowFixture, model
 from src.agents import env_building_and_baseline_reproduction as agent
 from src.config.config_loader import load_baseline_reproduction_config, baseline_runtime_snapshot
 from src.config.sandbox_options import BaselineSandboxOptions
+from src.contracts.environment_capture import CACHE_DIRECTORY_NAMES, ENVIRONMENT_DIRECTORY_ROOTS
 from src.contracts.models.workspace import WorkspaceRef
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
@@ -391,6 +392,108 @@ class WiringTests(unittest.TestCase):
         self.assertIn("guest_path", call["prompt"])
         self.assertNotEqual(call["workspace"], self.f.workspace)
 
+    def test_initial_workflow_mount_skips_environment_bodies(self):
+        repo = self.f.workspace / "repos/a"
+        wheel = self.f.root / "cached-wheel"
+        wheel.write_bytes(b"installed package")
+        for name in (*ENVIRONMENT_DIRECTORY_ROOTS,
+                     *("build-env/nested/" + name for name in CACHE_DIRECTORY_NAMES)):
+            body = repo / name
+            body.mkdir(parents=True)
+            os.link(wheel, body / "package.py")
+            (body / "python").symlink_to("/usr/bin/python3")
+        with repository_access(self.owner, write_repo_ids=["a"]) as access:
+            with self.manager.borrow(access, write_repo_ids=["a"]):
+                pass
+        self.assertEqual(len(self.sessions), 1)
+        self.assertEqual(wheel.read_bytes(), b"installed package")
+
+    def test_workflow_mount_still_checks_build_env_source_and_results(self):
+        repo = self.f.workspace / "repos/a"
+        wheel = self.f.root / "cached-wheel"
+        wheel.write_bytes(b"installed package")
+        cache = repo / "build-env/uv-cache"
+        cache.mkdir(parents=True)
+        os.link(wheel, cache / "package.py")
+        for relative in ("build-env/setup.py", "reproduction/results.json", "src/cache/helpers.py"):
+            with self.subTest(path=relative):
+                path = repo / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                os.link(wheel, path)
+                try:
+                    with repository_access(self.owner, write_repo_ids=["a"]) as access:
+                        with self.assertRaises(files.WorkspaceSafetyError):
+                            self.manager.start(access)
+                finally:
+                    path.unlink()
+
+    def test_workflow_mount_rejects_source_links_into_skipped_caches(self):
+        repo = self.f.workspace / "repos/a"
+        cache = repo / "build-env/nested/uv-cache"
+        cache.mkdir(parents=True)
+        (cache / "package.py").write_text("installed package")
+        (repo / "solver.py").symlink_to("build-env/nested/uv-cache/package.py")
+        with repository_access(self.owner, write_repo_ids=["a"]) as access:
+            with self.assertRaises(files.WorkspaceSafetyError):
+                self.manager.start(access)
+
+    def test_workflow_mount_checks_cache_directory_boundaries(self):
+        repo = self.f.workspace / "repos/a"
+        outside = self.f.root / "outside-cache"
+        outside.mkdir()
+        (repo / "uv-cache").symlink_to(outside, target_is_directory=True)
+        with repository_access(self.owner, write_repo_ids=["a"]) as access:
+            with self.assertRaises(files.WorkspaceSafetyError):
+                self.manager.start(access)
+
+    def test_audit_accepts_single_directories_and_redundant_slashes(self):
+        repo = self.f.workspace / "repos/a"
+        wheel = self.f.root / "cached-wheel"
+        wheel.write_bytes(b"installed package")
+        for relative in (".venv", "build-env/uv-cache"):
+            body = repo / relative
+            body.mkdir(parents=True)
+            os.link(wheel, body / "package.py")
+        for roots, caches in (
+            (".venv/", "uv-cache/"),
+            (("./.venv//",), ("./uv-cache//",)),
+            (b".venv/", b"uv-cache/"),
+            (".venv/", "./build-env//uv-cache/"),
+        ):
+            with self.subTest(roots=roots, caches=caches):
+                files.audit_workspace(repo, guest_symlink_roots=roots,
+                    guest_cache_directory_names=caches, inspect_guest_environment_contents=False)
+
+    def test_explicit_cache_path_does_not_exclude_other_directories(self):
+        repo = self.f.workspace / "repos/a"
+        wheel = self.f.root / "cached-wheel"
+        wheel.write_bytes(b"installed package")
+        for relative in ("build-env/uv-cache", "other/uv-cache"):
+            body = repo / relative
+            body.mkdir(parents=True)
+            os.link(wheel, body / "package.py")
+        with self.assertRaises(files.WorkspaceSafetyError):
+            files.audit_workspace(repo, guest_cache_directory_names="build-env/uv-cache/",
+                                  inspect_guest_environment_contents=False)
+
+    def test_standalone_git_collector_skips_environment_and_cache_bodies(self):
+        repo = self.f.workspace / "repos/a"
+        subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+        wheel = self.f.root / "cached-wheel"
+        wheel.write_bytes(b"installed package")
+        for name in (".venv", "build-env/nested/uv-cache"):
+            body = repo / name
+            body.mkdir(parents=True)
+            os.link(wheel, body / "package.py")
+        result = files.collect_git_evidence(repo,
+            [files.GitCollectionCommand(arguments=("status", "--porcelain", "--untracked-files=no"))],
+            workspace_id="fixture", environment_id="fixture-env", template="fixture:v1",
+            output_directory=self.f.root / "git-output", state_dir=self.f.root / "git-control",
+            writers=(), guest_symlink_roots=ENVIRONMENT_DIRECTORY_ROOTS,
+            guest_cache_directory_names=CACHE_DIRECTORY_NAMES)
+        self.assertTrue(result.succeeded)
+        self.assertEqual(wheel.read_bytes(), b"installed package")
+
     def test_normal_venv_links_are_guest_only_and_hardlinks_still_fail(self):
         repo = self.f.workspace / "repos/a"
         (repo / ".venv/bin").mkdir(parents=True)
@@ -407,6 +510,8 @@ class WiringTests(unittest.TestCase):
         os.link(secret, repo / ".venv/linked")
         with self.assertRaises(files.WorkspaceSafetyError):
             files.audit_workspace(repo, guest_symlink_roots=(".venv",))
+        files.audit_workspace(repo, guest_symlink_roots=(".venv",),
+                              inspect_guest_environment_contents=False)
 
     def test_git_capture_retains_binary_diff_and_fixed_ref_without_ignored_files(self):
         for row in self.f.repos:

@@ -40,8 +40,8 @@ from src.contracts.models.env_building_and_baseline_reproduction.workspace_manif
 )
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.environment_capture import (
-    ENVIRONMENT_DIRECTORY_ROOTS, ENVIRONMENT_GIT_EXCLUDES, is_environment_path,
-    under_roots, workspace_environment_roots,
+    CACHE_DIRECTORY_NAMES, ENVIRONMENT_DIRECTORY_ROOTS, ENVIRONMENT_GIT_EXCLUDES,
+    is_environment_path, is_workspace_environment_path,
 )
 from src.contracts.models.workspace import WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
@@ -427,6 +427,7 @@ def _capture_repository_state(
     evidence = _put_json(dict(repo_id=repo_id, commands=records, probes=probes,
                              tracked_paths=tracked, submodule_paths=submodules,
                              inventory_scope=dict(excluded_directory_roots=list(ENVIRONMENT_DIRECTORY_ROOTS),
+                                 excluded_directory_names=list(CACHE_DIRECTORY_NAMES),
                                  roots=inventory_roots, environment_body_observed=False),
                              excluded_git_environment_keys="GIT_* cleared; capture uses explicit offline command settings",
                              inventory_gaps=inventory_gaps), state_dir)
@@ -580,10 +581,10 @@ def capture_workspace_state(
     required = tuple(required_extra_paths)
     if len(set(required)) != len(required):
         raise ValueError("required_extra_paths must be unique.")
-    environment_roots = workspace_environment_roots(r.repo_path for r in workspace.repositories)
+    repo_paths = tuple(r.repo_path for r in workspace.repositories)
     for path in required:
         canonical_path(path, "required_extra_paths")
-        if under_roots(path, environment_roots):
+        if is_workspace_environment_path(path, repo_paths):
             raise ValueError("required_extra_paths cannot select environment bodies; save manifests/results outside the reserved roots.")
     if previous_state_ref is not None:
         previous_state_ref = WorkspaceStateRef.model_validate_json(previous_state_ref.model_dump_json())
