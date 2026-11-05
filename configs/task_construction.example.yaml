@@ -36,5 +36,5 @@ runtime:
   #   runtime_requirements: {cpus: 24, memory_mb: 8192}
   model: gpt-6-sol
   reasoning_effort: xhigh
-  sandbox_template: docker.io/library/ale-codex-base:v1
+  sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []

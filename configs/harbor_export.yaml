@@ -9,7 +9,7 @@ judge_timeout_s: 1800
 judge_model: gpt-6.1-sol
 judge_reasoning_effort: high
 # This local base must provide Codex CLI and Python 3.11+ with venv/pip.
-verifier_base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-v1
+verifier_base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
 # Optional named AppArmor profile already installed on the Docker daemon host.
 # verifier_apparmor_profile: ale-harbor-codex-bwrap-v1
 # Names of host variables exposed only in Harbor's verifier phase.
