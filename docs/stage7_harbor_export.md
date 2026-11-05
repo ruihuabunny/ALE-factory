@@ -14,7 +14,7 @@ manifests:
 准备好独立 verifier 的 `verifier_base_image`。示例沿用本机私有模板名；它须在运行 Harbor 的 Docker daemon 中可用，包含可从 PATH 运行的 `codex`、Python 3.11+ 及 venv/pip。tests/Dockerfile 使用该镜像作为 FROM，在构建时安装仓库固定版本的 Pydantic。源环境和 verifier 使用各自的 Dockerfile。先查看本机镜像：
 
 ```bash
-docker image inspect docker.io/library/ale-codex-base:mosek-gurobi-wls-v1 --format '{{.Id}}'
+docker image inspect docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1 --format '{{.Id}}'
 uv run --no-project --with 'harbor==0.25.0' --with PyYAML python -m src.stages.harbor_export.batch --config configs/harbor_export.yaml
 ```
 
@@ -38,7 +38,7 @@ Stage 7 为每个 task 的 `tests/` 统一生成 Docker Compose 配置和 seccom
 
 ```bash
 python3 -m src.stages.harbor_export.verifier_runtime \
-  --image docker.io/library/ale-codex-base:mosek-gurobi-wls-v1 \
+  --image docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1 \
   --update-exports ../ALE-factory-workspaces/harbor_exports
 ```
 

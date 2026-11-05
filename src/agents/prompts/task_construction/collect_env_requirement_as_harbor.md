@@ -37,12 +37,14 @@ Dockerfile 中本地 `COPY` 的源必须来自本轮生成的文件，不能使�
 | --- | --- | --- |
 | Gurobi | `/home/agent/gurobi.lic` | `GRB_LICENSE_FILE` |
 | MOSEK | `/home/agent/mosek/mosek.lic` | `MOSEKLM_LICENSE_FILE` |
+| COPT | `home/agent/copt/client.ini` | `COPT_LICENSE_DIR` |
 
 当任务使用相应 solver 时，必须把对应配置写入 `files` 中最终 candidate 镜像的 Dockerfile 正文，不能只写进 `summary` 或 `issues`。例如同时需要两者且沿用上述路径时：
 
 ```dockerfile
 ENV GRB_LICENSE_FILE=/home/agent/gurobi.lic
 ENV MOSEKLM_LICENSE_FILE=/home/agent/mosek/mosek.lic
+ENV COPT_LICENSE_DIR=/home/agent/copt/client.ini
 ```
 
 环境变量值指向容器内的许可文件本身。不要仅在安装时的 `RUN export ...` 或 shell 激活脚本中设置变量；配置需要对最终 rollout 进程生效。不要为匹配许可位置而修改 `HOME` 或切换运行用户，不覆盖调用方明确指定的其他许可配置。

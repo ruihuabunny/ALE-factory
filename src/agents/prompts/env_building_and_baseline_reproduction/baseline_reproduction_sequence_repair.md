@@ -68,7 +68,7 @@ c_data 等组合判据即使标为 precondition/hard，整体 fail/unknown 也�
 
 ## 保留授权网络与在线许可
 
-保留本次 runtime 已授权的网络；不得为了可复现性或离线运行自行断网，包括 `unshare -n/--net`、socket 拦截或禁网包装脚本。Gurobi WLS 等在线许可的认证和 token 续期属于运行依赖，求解期间也应保留所需连接（Gurobi WLS：`token.gurobi.com:443`）；不扩大 runtime 的网络权限。
+保留本次 runtime 已授权的网络；不得为了可复现性或离线运行自行断网，包括 `unshare -n/--net`、socket 拦截或禁网包装脚本。Gurobi WLS 等在线许可的认证和 token 续期属于运行依赖，求解期间也应保留所需连接（例如Gurobi WLS：`token.gurobi.com:443`）；不扩大 runtime 的网络权限。
 
 DNS、连接失败、代理或超时错误不能单独证明缺少有效许可，不适用下述缺许可跳过规则，也不应据此要求离线许可。先在授权范围内撤销自行添加的禁网措施、处理具体连接问题，再重试受影响的许可初始化；网络恢复、禁网措施撤销或代理/许可配置修正都属于条件变化，可重新尝试。若受 runtime 网络限制且无法修复，记录网络阻塞及恢复条件，不误写成缺许可或反复探测。
 
