@@ -1,0 +1,93 @@
+schema_version: '0.1'
+policy_id: ale-cpu-code-triage
+policy_version: '0.1'
+budget_profile_ref: ale-compressed-sensing-cpu24-mem32-v1
+on_incomplete: review
+quality:
+  min_experiments: 1
+  min_evaluations: 1
+  source_reliability:
+    allowed_implementation_origins:
+    - author
+    - third_party
+    - mixed
+  experiments:
+    paper_method_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    paper_method_vs_documentation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    documentation_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    method_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+  evaluations:
+    evaluation_consistency:
+      required: true
+      on_fail: review
+      on_unknown: review
+    design_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+    evaluation_method:
+      evaluation_step_rigor:
+        required: true
+        on_fail: review
+        on_unknown: review
+  experiment_evaluation_alignments:
+    required: true
+    on_fail: review
+    on_unknown: review
+suitability:
+  min_viable_sequences: 1
+  on_insufficient_viable_sequences: review
+  task_construction:
+    min_milestones: 2
+    variant_potential:
+      required: false
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: true
+      defer_to: null
+    variants:
+      min_feasible_variants: 1
+  task_verification:
+    milestones:
+      allowed_grading_modes:
+      - hard
+      - hybrid
+execution_constraints:
+  require_cpu_only: true
+  require_code_only: true
+  allow_login_at_runtime: false
+  allow_live_service_at_runtime: false
+runtime:
+  output_root: runs/quality_suitability_triage
+  workspace: .
+  timeout_s: 1800
+  model: gpt-6-sol
+  reasoning_effort: xhigh
+  web_search: live
+  parallel_analyses: true
+  max_workflow_workers: 2
+  max_quality_workers: 2
+  max_codex_processes: 4
+  budget_profile: configs/integration_compressed_sensing/budgets.yaml
+  collection:
+    manifest_path: null
+    license_decision_path: null
+    workflow_id: null
+    scope_id: null
+    paper_ids: null
+    dataset_ids: null
+    description: null
+    snapshot_root: null
+    local_pdfs: {}

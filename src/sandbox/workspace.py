@@ -59,8 +59,8 @@ class WorkspaceLimitError(WorkspaceSafetyError):
 
 @dataclass(frozen=True, kw_only=True)
 class WorkspaceLimits:
-    max_file_bytes: int = 512 * 1024 * 1024
-    max_total_bytes: int = 2 * 1024 * 1024 * 1024
+    max_file_bytes: int = 4 * 1024 * 1024 * 1024
+    max_total_bytes: int = 16 * 1024 * 1024 * 1024
     max_entries: int = 100_000
     max_depth: int = 128
 

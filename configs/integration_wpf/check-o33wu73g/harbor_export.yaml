@@ -1,0 +1,20 @@
+output_root: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports
+agent_timeout_s: 36000
+rollout_model: openai/gpt-6.1-sol
+rollout_reasoning_effort: max
+judge_timeout_s: 1800
+judge_model: gpt-6.1-sol
+judge_reasoning_effort: high
+verifier_base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+verifier_env:
+- ALE_JUDGE_AUTH_B64
+verifier_environment:
+  network_mode: public
+  cpus: 2
+  memory_mb: 4096
+manifests:
+- /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/wpf-workflow_2/eval-task-001/construction_manifest.json
+- /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/wpf-workflow_4/eval-task-001/construction_manifest.json
+- /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/wpf-workflow_3/eval-task-001/construction_manifest.json
+- /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/wpf-workflow_5/eval-task-001/construction_manifest.json
+verifier_apparmor_profile: ale-harbor-codex-bwrap-v1

@@ -1,0 +1,24 @@
+# Generated for InformativePathPlanning; paths use the repository root.
+schema_version: '0.2'
+subjects:
+- informative path planning
+- sequential optimization
+seed_repositories:
+- https://github.com/sisl/InformativePathPlanning
+max_candidates: 1
+venues:
+- Robotics and Autonomous Systems
+publication_years:
+- 2024
+runtime:
+  max_repo_workers: 1
+  max_codex_processes: 2
+  output_root: runs/repo_discovery
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  search_result: null
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  max_candidates: 1

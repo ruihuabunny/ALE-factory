@@ -1,0 +1,12 @@
+n_attempts: 1
+n_concurrent_trials: 2
+
+agents:
+  - name: codex
+    model_name: openai/gpt-6.1-sol
+    kwargs:
+      reasoning_effort: max
+
+datasets:
+  - path: "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-3uy81ifk/tasks"
+  - path: "/home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks"

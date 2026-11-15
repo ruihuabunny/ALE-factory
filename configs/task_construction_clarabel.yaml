@@ -1,0 +1,64 @@
+inputs:
+- workflow_id: workflow_1
+  task_id: eval-task-001
+  report_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/analysis/reproducibility-batch-w2y4h4av/analysis-fef4b6a317bcb247a26952124db6d1b453a938c--8f9d522209213ce1751690c441926042a78278f742ce8b38dec9ab8efb0774a8/reproducibility-u7fy9i5b/reproducibility_report.json
+  sequence_ids:
+  - plan-316b44c53ede4f1faac29b0a11bb16d8:worker:0001:new:seq
+  repositories:
+  - repo_id: source
+    snapshot_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+    reference_repository_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-734e2654211bcb50a702b2551148b826/repos/source
+    reference_source_ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-734e2654211bcb50a702b2551148b8267e6829f--971a3b888da250c705cd3d607734ed4686ef1b42a4fa35923ac133386f69d09f/run/resumes/dda970120ad24abe969adc7603ad27f3/finalise/result.json
+  baseline_result_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-734e2654211bcb50a702b2551148b8267e6829f--971a3b888da250c705cd3d607734ed4686ef1b42a4fa35923ac133386f69d09f/run/resumes/dda970120ad24abe969adc7603ad27f3/finalise/result.json
+  env_inspection_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-734e2654211bcb50a702b2551148b8267e6829f--971a3b888da250c705cd3d607734ed4686ef1b42a4fa35923ac133386f69d09f/run/environment/workflow_env_inspection_result.json
+  env_build_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-734e2654211bcb50a702b2551148b8267e6829f--971a3b888da250c705cd3d607734ed4686ef1b42a4fa35923ac133386f69d09f/run/environment/workflow_env_build_result.json
+- workflow_id: workflow_2
+  task_id: eval-task-001
+  report_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/analysis/reproducibility-batch-w2y4h4av/analysis-5a7cc973812b9916eee7e221cf8338338395365--cff3d3e6f509d88821364fcf0ae2998eb2155e8d3172fa62417af15ce51d2510/reproducibility-6351yzya/reproducibility_report.json
+  sequence_ids:
+  - plan-a8b2a7096960475d8092a445d328182a:worker:0001:new:s_sslsq
+  repositories:
+  - repo_id: source
+    snapshot_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+    reference_repository_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-92772f50ad0dfc57b505efcc0f851179/repos/source
+    reference_source_ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-92772f50ad0dfc57b505efcc0f8511795ac6b82--dce857aba99e8270c4bb42eff6123537932c5e1930c2de124abb5a4cad55e912/run/resumes/f3367e3095264fb8a0116fea96d89a74/finalise/result.json
+  baseline_result_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-92772f50ad0dfc57b505efcc0f8511795ac6b82--dce857aba99e8270c4bb42eff6123537932c5e1930c2de124abb5a4cad55e912/run/resumes/f3367e3095264fb8a0116fea96d89a74/finalise/result.json
+  env_inspection_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-92772f50ad0dfc57b505efcc0f8511795ac6b82--dce857aba99e8270c4bb42eff6123537932c5e1930c2de124abb5a4cad55e912/run/environment/workflow_env_inspection_result.json
+  env_build_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-92772f50ad0dfc57b505efcc0f8511795ac6b82--dce857aba99e8270c4bb42eff6123537932c5e1930c2de124abb5a4cad55e912/run/environment/workflow_env_build_result.json
+- workflow_id: workflow_3
+  task_id: eval-task-001
+  report_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/analysis/reproducibility-batch-w2y4h4av/analysis-883059b44bb71609de3c054e91cab7ad8f5a911--1446560017816761a122e04051d9cec98993da58a056cdb49b874953636c7451/reproducibility-t6tntuq4/reproducibility_report.json
+  sequence_ids:
+  - plan-206f11edc2284aedb4a00496c5f91e80:worker:0001:new:s
+  repositories:
+  - repo_id: source
+    snapshot_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+    reference_repository_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-37721e1f4f2390082d0ecf143c46780c/repos/source
+    reference_source_ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/finalise/result.json
+  baseline_result_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/finalise/result.json
+  env_inspection_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/environment/workflow_env_inspection_result.json
+  env_build_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/environment/workflow_env_build_result.json
+- workflow_id: workflow_4
+  task_id: eval-task-001
+  report_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/analysis/reproducibility-batch-w2y4h4av/analysis-c9360d63a1e4c8e6726062aa468a8698e4d339e--37f18ce7d094f6fb5bccd52730f1733bc3a9fb076047781d307ec53acae676e4/reproducibility-2b38p0qj/reproducibility_report.json
+  sequence_ids:
+  - plan-f67c6b2c1ed641b5a16c7cb0d2455567:worker:0001:new:seq
+  repositories:
+  - repo_id: source
+    snapshot_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+    reference_repository_path: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-98fcc94f9747dda8a31e157e23d7822b/repos/source
+    reference_source_ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/resumes/5112031093a34c12b048b5c1eeb707cb/finalise/result.json
+  baseline_result_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/resumes/5112031093a34c12b048b5c1eeb707cb/finalise/result.json
+  env_inspection_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/environment/workflow_env_inspection_result.json
+  env_build_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/environment/workflow_env_build_result.json
+runtime:
+  output_root: runs/task_construction/clarabel/check-yubyqboo
+  timeout_s: 600
+  finder_timeout_s: 900
+  rubrics_timeout_s: 1200
+  env_requirement_timeout_s: 600
+  model: gpt-6.1-sol
+  reasoning_effort: high
+  sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+  candidate_instructions: []
+  taskspaces_root: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo

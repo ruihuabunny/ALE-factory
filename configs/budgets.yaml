@@ -10,7 +10,7 @@ limits:
   - {phase: setup, resource: wall_time, unit: seconds, maximum: 1800}
 
   - {phase: experiment, resource: cpu_cores, unit: cores, maximum: 4}
-  - {phase: experiment, resource: memory, unit: GiB, maximum: 8}
+  - {phase: experiment, resource: memory, unit: GiB, maximum: 16}
   - {phase: experiment, resource: disk, unit: GiB, maximum: 20}
   - {phase: experiment, resource: wall_time, unit: seconds, maximum: 36000}
 
