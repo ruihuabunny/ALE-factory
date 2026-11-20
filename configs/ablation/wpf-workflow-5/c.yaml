@@ -1,0 +1,26 @@
+# 由 prepare_c.py 读取，生成原生 S1–S5 YAML。每个 target 单独准备。
+d_first_five_config: "FILL_EFFECTIVE_D_FIRST_FIVE_YAML"
+
+# S4 的 max_attempts 作用于一次 worker dispatch。null 使用同一 dispatch 的
+# D.max_attempts × D.timeout_s。若原 D 有显式不同分配，填写各次 timeout 秒数列表。
+d_s4_attempt_timeouts_s: null
+
+# S5 的 attempt_limit 是四类 worker 共用的总次数。逐项填写这个 target 的
+# D worker attempts 各自分配的 timeout_s；只填时限，不填运行耗时。
+# 例如不同角色分配 [4800, 4800, 7200]，则 C 唯一 worker 的 timeout_s=16800。
+# 同一时限可写作 [{count: 12, timeout_s: 4800}]。
+# 预算按 D 预设槽位对齐时填全套预设槽位；按固定 D 记录对齐时填该记录的分配表，
+# 并为整个实验统一这一口径。router、build 和 finalise 不在此列表。
+d_s5_worker_attempt_timeouts_s: []
+# 记录这些分配的依据，便于检查，路径或 D run 的配置/调用记录均可。
+d_budget_source: null
+
+# 外层 wall clock；null 继承 D。若不足，生成器会报告所需下界。
+# 正数覆盖意味着你明确修改了该层 wall-clock cap。
+c_s4_max_seconds: null
+c_s5_total_timeout_s: null
+c_s5_finalise_reserve_s: null
+# 分别预留 S4 其他调用/排队，以及 S5 worker 前的环境准备、router、排队等时间。
+# 可填预计秒数；0 只检查名义空间。超出预留的实际开销仍可能导致 deadline 截短。
+s4_other_work_s: 0
+s5_other_work_s: 0
