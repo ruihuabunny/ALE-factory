@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> None:
     schema_root = check_dir / "schemas"
     export_schemas(output_dir=schema_root)
     prompt_root = root / "src/agents/prompts/repo_discovery"
-    spec = load_discovery_spec(root / "configs/repo_discovery.yaml")
+    spec = load_discovery_spec(root / "configs/osqp/repo_discovery.yaml")
 
     # 2. 获取 search 结果。新搜索只取一个候选；复用结果时读取文件里的候选。
     if args.search_result is None:

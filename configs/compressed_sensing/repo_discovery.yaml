@@ -1,0 +1,25 @@
+schema_version: '0.2'
+subjects:
+- compressed sensing
+seed_repositories:
+- https://github.com/NicholasJohnson2020/DiscreteCompressedSensing.jl
+max_candidates: 1
+venues:
+- Machine Learning
+publication_years:
+- 2024
+runtime:
+  max_repo_workers: 1
+  max_codex_processes: 2
+  output_root: runs/repo_discovery
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  search_result: null
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  max_candidates: 1
+keywords:
+- 'Compressed Sensing: A Discrete Optimization Approach'
+- '2306.04647'

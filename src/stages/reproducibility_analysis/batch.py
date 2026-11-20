@@ -1,10 +1,10 @@
 """Run independent reproducibility-analysis inputs concurrently.
 
 用法（从开发仓库根目录）：
-    python -m src.stages.reproducibility_analysis.batch --config configs/reproducibility_analysis.yaml
+    python -m src.stages.reproducibility_analysis.batch --config configs/perspective_cuts/reproducibility_analysis.yaml
 
 配置示例；所有相对路径均相对于开发仓库根目录：
-    budget_path: configs/budgets.yaml
+    budget_path: configs/_shared/budgets.yaml
     # 接入 src.contracts.validation.reproducibility_analysis 内的真实校验工厂。
     # 工厂须返回 StageValidators，默认入口装配真实语义规则。
     validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
@@ -32,7 +32,7 @@
 命令行显式参数覆盖 YAML 中对应项；未提供时保留配置值。
 --route-reasoning-effort medium 只覆盖 router；六个角色均有独立 effort 参数。
 --reasoning-effort 只覆盖全局回退值；角色设为 YAML null 或 CLI inherit 才继承它。
---config 默认读取 configs/reproducibility_analysis.yaml。文件读取、配置结构检查、
+--config 默认读取 configs/perspective_cuts/reproducibility_analysis.yaml。文件读取、配置结构检查、
 覆盖合并和 runtime 解析统一由 src/config/config_loader.py 处理。
 
 main 顺序调用 collection，全部输入准备成功后才启动 batch。候选选择必须显式
@@ -374,7 +374,7 @@ def main(argv: Sequence[str] | None = None, *, validators: StageValidators | Non
     130=取消。配置中的工厂是可执行 Python，只加载调用方自己维护的配置。
     """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/reproducibility_analysis.yaml",
+    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/perspective_cuts/reproducibility_analysis.yaml",
                         help="JSON/YAML batch configuration")
     parser.add_argument("--output-root")
     parser.add_argument("--model", help="Override runtime.model from the configuration")

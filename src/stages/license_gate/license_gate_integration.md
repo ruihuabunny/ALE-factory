@@ -112,7 +112,7 @@ Callable[
 | `license_gate_stage.py` | `src/stages/license_gate/license_gate.py` |
 | `collection.py` | `src/stages/license_gate/collection.py` |
 | `config_loader.py` | `src/config/config_loader.py` |
-| `license_gate.example.yaml` | `configs/license_gate.example.yaml` |
+| `license_gate.yaml` | `configs/_shared/license_gate.yaml` |
 | `test_license_gate_integration.py` | `tests/test_license_gate_integration.py` |
 
 Agent、prompt、runner、connector、contracts 和 schemas 复用现有项目文件。
@@ -142,7 +142,7 @@ Runtime 继续只用 `output_root`、`timeout_s`、`model`、`reasoning_effort`�
 
 ```bash
 python -m src.stages.license_gate.license_gate \
-  --config configs/license_gate.example.yaml \
+  --config configs/_shared/license_gate.yaml \
   --manifest /path/to/repo_manifest.json \
   --workflow-id workflow_1
 ```
@@ -155,7 +155,7 @@ Python 调用方式：
 from src.stages.license_gate.license_gate import run_license_gate
 
 decision = run_license_gate(
-    "configs/license_gate.example.yaml",
+    "configs/_shared/license_gate.yaml",
     "/path/to/repo_manifest.json",
     workflow_ids=["workflow_1"],
 )

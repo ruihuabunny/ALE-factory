@@ -68,7 +68,7 @@ c_data 等组合判据即使标为 precondition/hard，整体 fail/unknown 也�
 
 ## 保留授权网络与在线许可
 
-保留本次 runtime 已授权的网络；不得为了可复现性或离线运行自行断网，包括 `unshare -n/--net`、socket 拦截或禁网包装脚本。Gurobi WLS 等在线许可的认证和 token 续期属于运行依赖，求解期间也应保留所需连接（Gurobi WLS：`token.gurobi.com:443`）；不扩大 runtime 的网络权限。
+保留本次 runtime 已授权的网络；不得为了可复现性或离线运行自行断网，包括 `unshare -n/--net`、socket 拦截或禁网包装脚本。Gurobi WLS 等在线许可的认证和 token 续期属于运行依赖，求解期间也应保留所需连接（例如Gurobi WLS：`token.gurobi.com:443`）；不扩大 runtime 的网络权限。
 
 DNS、连接失败、代理或超时错误不能单独证明缺少有效许可，不适用下述缺许可跳过规则，也不应据此要求离线许可。先在授权范围内撤销自行添加的禁网措施、处理具体连接问题，再重试受影响的许可初始化；网络恢复、禁网措施撤销或代理/许可配置修正都属于条件变化，可重新尝试。若受 runtime 网络限制且无法修复，记录网络阻塞及恢复条件，不误写成缺许可或反复探测。
 
@@ -108,6 +108,8 @@ DNS、连接失败、代理或超时错误不能单独证明缺少有效许可�
 按 `history.resume.workspace/state_ref` 接续共享 workspace 及其整体状态；`resume.repository_resumes` 可为固定 repo 目录的子集或空列表，已上报行包含 `repository/state_ref/environment/source_state_refs/preparation_log_ref/pending_checks`，没有逐 repo workspace 或根级 environment。每个 `RepositoryStateRef` 仅含 `workspace_state_ref/repo_id`，定位同一整体状态中的 repo 条目；不能把它当作独立 workspace。根级和逐 repo 的 source_state_refs 均可引用多个前序 checkpoint，逐项读取已有的非空记录；来源列表不证明已恢复或合并。workspace 未绑定、repo 未 clone 或环境未准备的实际缺口分别保留，不借用其他 repo 的成功。
 
 `runtime_context.repository_runtime` 每行保留完整 repo 身份、实际只读 snapshot 以及相同的共享 workspace_id/workspace_root。repo 的位置由登记的 `repo_path` 决定，规范布局为 `<workspace_root>/repos/<repo_id>`，其 Python venv 为 `<repository_path>/.venv`。派生的 `default_python_argv_prefix` 只是位置约定；实际执行使用对应 `repository_resumes[*].environment.runtimes` 中已核实的入口与 workspace 根相对 cwd，每次显式指定。各 repo 可以在独立进程中使用不兼容的包版本，不能合并依赖、借用另一 repo 的 venv 或使用 factory 的 Python/pip。`.venv` 保持 Git 忽略，环境清单和重建材料仍须保存；同进程兼容性与外部服务的约束另行核验。
+
+环境目录约定：Python 环境使用当前 repo 的 `.venv/`；uv 调用显式设置 `UV_CACHE_DIR=<repository_path>/.env-tools/uv-cache`，其他下载缓存和额外工具安装体放入 `.env-tools/`，C/C++ 等依赖运行时安装体放入 `build.env-runtime/`。这些目录及各层级的常见缓存目录（`uv-cache`、`.uv-cache`、`.cache`、`__pycache__`、`.pytest_cache`、`.mypy_cache`、`.ruff_cache`、`.ccache`）不递归扫描或纳入材料/Git checkpoint。已有环境直接复用；项目自身构建目录沿用原 repo 约定。环境清单、锁文件、重建脚本、构建记录、源码和测试放在环境/缓存目录之外的非 ignored 路径，复现过程和结果写入 `reproduction/`；`build-env/` 下缓存以外的文件仍按原规则采集。
 
 仅在 `adapter_execution_context.writable_roots` 允许的选中 repo 目录及 stage 另外授权的共享目录内写入；共享根、完整 repo 目录或读取权限不自动授权修改全部 repo。CLI 的 workspace-write sandbox 覆盖共享根，本列表是任务授权范围，repo 隔离与并发协调仍由 stage/runtime 实施。所有 snapshot、历史文档及固定产物只读。准备不足时如实记录，不自行创建未登记 workspace 或扩大 repo 选择。
 

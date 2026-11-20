@@ -1,0 +1,10 @@
+ALE-factory
+Copyright 2026 the ALE-factory contributors
+
+The original ALE-factory source code is licensed under the Apache License,
+Version 2.0. Third-party code, datasets, and solver components are subject
+to their respective terms.
+
+ALE-factory includes a verifier seccomp policy derived from OpenClaw and
+Docker/Moby. The upstream license and attribution notice are included in
+src/stages/harbor_export/verifier_policy/.

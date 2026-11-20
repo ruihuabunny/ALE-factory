@@ -3,7 +3,7 @@
 从项目根目录运行：
     python scripts/manual_checks/manual_check_first_five_stages.py --check-only
     python scripts/manual_checks/manual_check_first_five_stages.py
-    python scripts/manual_checks/manual_check_first_five_stages.py --config configs/configs.yaml
+    python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/_presets/first_five_stages.yaml
     python scripts/manual_checks/manual_check_first_five_stages.py \
         --no-reuse --first-three-check runs/.../manual_check.json
     python scripts/manual_checks/manual_check_first_five_stages.py \
@@ -14,7 +14,7 @@
     python scripts/manual_checks/manual_check_first_five_stages.py \
         --rerun-check runs/.../manual_check.json --workflow-id workflow_1
 
-默认读取 configs/configs.yaml，统一引用各阶段 YAML 和联调选项。
+默认读取 configs/osqp/_presets/first_five_stages.yaml，统一引用各阶段 YAML 和联调选项。
 优先级为显式 CLI > 总配置 > 各阶段配置/默认值。相对路径统一相对于开发
 仓库根目录；从其他目录启动不会改变含义。--no-reuse 忽略总配置的 reuse
 组，仍可显式传入 CLI 复用路径。配置中的未来 stage 不会由此脚本自动运行。
@@ -431,8 +431,8 @@ def selection_id(value: str) -> str:
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    result.add_argument("--config", type=path, default=PROJECT_ROOT / "configs/configs.yaml",
-                        help="Integration configuration (default: configs/configs.yaml)")
+    result.add_argument("--config", type=path, default=PROJECT_ROOT / "configs/osqp/_presets/first_five_stages.yaml",
+                        help="Integration configuration (default: configs/osqp/_presets/first_five_stages.yaml)")
     for name in STAGE_CONFIG_ARGS.values():
         result.add_argument("--" + name.replace("_", "-"), type=path, help="Override this stage's configured YAML path")
     reuse_check = result

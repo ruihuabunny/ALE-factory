@@ -1,0 +1,29 @@
+schema_version: "0.2"
+
+policy_id: ale-academic
+
+policy_version: "0.1"
+
+required_uses:
+  - material_type: repo
+    scenario: academic
+    actions: [modify]
+
+  - material_type: dataset
+    scenario: academic
+    actions: [execute]
+
+  - material_type: paper
+    scenario: academic
+    actions: [redistribute]
+
+accepted_obligations: []
+
+runtime:
+  max_job_workers: 2
+  max_codex_processes: 4
+  output_root: runs/license_gate
+  timeout_s: 900
+  model: gpt-6-sol
+  reasoning_effort: medium
+  discovery_run: null

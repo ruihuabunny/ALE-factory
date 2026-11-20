@@ -22,7 +22,7 @@ from uuid import uuid4
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/baseline_reproduction.yaml")
+    parser.add_argument("--config", default="configs/_shared/baseline_reproduction.yaml")
     parser.add_argument("--workspaces-dir", type=Path)
     parser.add_argument("--timeout-s", type=float, default=300.0)
     args = parser.parse_args()

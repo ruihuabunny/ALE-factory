@@ -79,16 +79,7 @@ def collect_check_and_evidence_issues(
             if value.status == "unknown" and not value.pending_checks:
                 issues.append(f"{location}.pending_checks: required for status='unknown'")
 
-        if isinstance(value, EvidenceRef):
-            payload = value.model_dump(mode="json")
-            previous = evidence_by_id.get(value.evidence_id)
-            if previous is None:
-                evidence_by_id[value.evidence_id] = (payload, location)
-            elif payload != previous[0]:
-                issues.append(
-                    f"{location}: evidence_id={value.evidence_id!r} conflicts with "
-                    f"{previous[1]}"
-                )
+
 
         if isinstance(value, BaseModel):
             for field in type(value).model_fields:

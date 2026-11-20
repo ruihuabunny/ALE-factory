@@ -1,0 +1,30 @@
+# OSQP Basic QP S1–S5 入口。S3/S4 采用本目录预算，S5 使用同一 CPU 和内存额度。
+# 只给 Basic QP 使用。用 --workflow-id 选择当轮报告中的实际 workflow ID。
+# 仅复用与本次预算相符的 S3/S4 产物。
+schema_version: '0.1'
+stages:
+  repo_discovery:
+    config: configs/osqp/repo_discovery.yaml
+  license_gate:
+    config: configs/osqp/license_gate.yaml
+  quality_suitability_triage:
+    config: configs/osqp/_presets/basic_qp/quality_suitability_triage.yaml
+  reproducibility_analysis:
+    config: configs/osqp/_presets/basic_qp/reproducibility_analysis.yaml
+  env_building_and_baseline_reproduction:
+    config: configs/osqp/_presets/basic_qp/baseline_reproduction.yaml
+manual_check:
+  output_root: runs/integration/osqp-basic-qp
+  max_candidates: 2
+  max_job_workers: 2
+  max_codex_processes: 2
+  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  fork_organization: null
+  source_repo_only: true
+  baseline_bindings: null
+reuse:
+  first_three_check: null
+  discovery_run: null
+  license_batch: null
+  triage_batch: null
+  analysis_batch: null

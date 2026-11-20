@@ -1,7 +1,7 @@
 """Construct multiple Eval tasks sequentially from YAML inputs + runtime.
 
 Run from the project root:
-    python -m src.stages.task_construction.batch --config configs/task_construction.yaml
+    python -m src.stages.task_construction.batch --config configs/osqp/task_construction.yaml
 
 Configuration parsing/merging belongs to src.config.task_construction. This
 module schedules resolved inputs and writes a batch index. Each job calls the
@@ -144,7 +144,7 @@ def run_task_construction_batch(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/task_construction.yaml")
+    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/osqp/task_construction.yaml")
     parser.add_argument("--project-root", type=Path, default=None)
     parser.add_argument("--output-root", type=Path, default=None)
     args = parser.parse_args(argv)

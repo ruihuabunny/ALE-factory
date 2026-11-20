@@ -3,18 +3,21 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import json
+import os
 import subprocess
 import unittest
 
 from workflow_workspace_fixtures import WorkflowFixture, model
+from src.contracts.environment_capture import CACHE_DIRECTORY_NAMES
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import EnvBuildResult
-from src.contracts.models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryManifest, WorkspaceStateManifest
+from src.contracts.models.env_building_and_baseline_reproduction.workspace_manifest import DirectoryEntry, DirectoryManifest, WorkspaceStateManifest
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     make_build_output_check, make_output_validator, validate_workspace_state,
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import validate_environment_history
+from src.contracts.validation.env_building_and_baseline_reproduction.workspace_state_semantics import repo_material_signature
 from src.stages.env_building_and_baseline_reproduction import workspace_state as capture
 from src.stages.env_building_and_baseline_reproduction.git_checkpoints import GitCheckpointStore
 from src.stages.env_building_and_baseline_reproduction.stage_records import local_reader, workspace_exclusive, workspace_session, write_json
@@ -172,6 +175,36 @@ class CaptureExclusionTests(unittest.TestCase):
         self.assertEqual(new.repositories[1], old.repositories[1])
         self.assertEqual({repo for repo, _ in self.commands}, {"a"})
 
+    def test_legacy_uv_cache_excluded_but_build_env_source_and_results_retained(self):
+        repo = self.repos["a"]
+        wheel = self.root / "cached-wheel"
+        wheel.write_bytes(b"installed package")
+        cache = repo / "build-env/uv-cache/archive-v0/wheel/pypdf"
+        cache.mkdir(parents=True)
+        os.link(wheel, cache / "__init__.py")
+        for name in CACHE_DIRECTORY_NAMES:
+            directory = repo / "tools/nested" / name
+            directory.mkdir(parents=True)
+            os.link(wheel, directory / "cache-data")
+        (repo / "build-env/setup.sh").write_text("echo build\n")
+        (repo / "src/cache").mkdir(parents=True)
+        (repo / "src/cache/helpers.py").write_text("value = 1\n")
+        (repo / "reproduction").mkdir()
+        (repo / "reproduction/results.json").write_text('{"residual": 0.0}\n')
+
+        ref = self.capture("legacy-cache", capture_repo_ids=["a"])
+        manifest = WorkspaceStateManifest.model_validate_json(Path(ref.manifest_ref).read_bytes())
+        files = DirectoryManifest.model_validate_json(Path(manifest.files_manifest_ref.ref).read_bytes())
+        self.assertEqual({item.path for item in files.entries},
+                         {"repos/a/build-env/setup.sh", "repos/a/reproduction/results.json",
+                          "repos/a/src/cache/helpers.py"})
+        store = GitCheckpointStore(self.ws, self.root / "checkpoints")
+        store.capture(self.access, context={}, repo_ids=["a"])
+        self.assertEqual(self.git(repo, "ls-files", "--", "build-env"), b"build-env/setup.sh\n")
+        self.assertIn(b"reproduction/results.json", self.git(repo, "ls-files"))
+        self.assertEqual(self.git(repo, "ls-files", "--", "tools"), b"")
+        self.assertEqual((cache / "__init__.py").read_bytes(), b"installed package")
+
     def test_checkpoint_does_not_force_add_referenced_ignored_output(self):
         store = GitCheckpointStore(self.ws, self.root / "checkpoints")
         store.capture(self.access, context={})
@@ -182,6 +215,19 @@ class CaptureExclusionTests(unittest.TestCase):
         store.capture(self.access, context={}, repo_ids=["a"], copies={(str(path), "0" * 64): saved})
         self.assertEqual(self.git(self.repos["a"], "ls-files", "--", "build"), b"")
         self.assertTrue(path.exists())
+
+    def test_saved_cache_entries_are_outside_repo_material_comparison(self):
+        ref = self.capture("saved-cache", capture_repo_ids=["a"])
+        manifest = WorkspaceStateManifest.model_validate_json(Path(ref.manifest_ref).read_bytes())
+        files = DirectoryManifest.model_validate_json(Path(manifest.files_manifest_ref.ref).read_bytes())
+        before = repo_material_signature(manifest, files, "a", "repos/a")
+        cache_path = "repos/a/build-env/nested/uv-cache/package.py"
+        files.entries.append(DirectoryEntry(path=cache_path, kind="file", mode=0o644,
+            content_ref=DocumentRef(ref="not-opened", sha256="0" * 64), symlink_target=None))
+        files.omitted_paths[cache_path + ".old"] = "old cache capture gap"
+        self.assertEqual(repo_material_signature(manifest, files, "a", "repos/a"), before)
+        files.entries[-1] = files.entries[-1].model_copy(update={"path": "repos/a/reproduction/results.json"})
+        self.assertNotEqual(repo_material_signature(manifest, files, "a", "repos/a"), before)
 
 
 if __name__ == "__main__":

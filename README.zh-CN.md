@@ -1,6 +1,6 @@
 # ALE-factory
 
-> **Stage 6 contract 更新（2026-11-01）：** 当前设计以选定 Stage 5 的最终复现结果为参考 GT，由 agent judge 按私有 rubrics 评价科研结果，数值指标使用显式绝对／相对容差。已移除 hard-verifier contract、四份构造 prompt 及旧构建／运行／自检骨架；rubrics 调用及 Stage 6/8 接线仍待实现。当前约定见 [Stage 6 计划](docs/stage6_task_construction_plan.md) 与 [judge_rubrics.py](src/contracts/models/task_construction/eval/judge_rubrics.py)。下文旧的可执行 verifier／hidden-case 架构描述仅为历史记录，不定义当前 Stage 6 contract。
+> **实现状态更新（2026-11-03）：** Stage 6 的 prompt → finder → rubrics 主链和并行环境整理、Stage 7 Harbor 导出及独立 judge 入口已接通。当前主线为私有 Stage 5 GT 与固定 rubrics 的 agent-judge 评测；许可与 verifier 运行故障仍在修复。实际入口与状态见下文；折叠的历史架构说明不定义当前 contract。
 
 [English](README.md) | 简体中文
 
@@ -32,11 +32,80 @@ ALE-factory 以真实科学复现工作流为来源，构建**完整工作流、
 
 当前构建路径是根据成功的原始复现生成**原生完整工作流任务**。将整个工作流的 milestones 转译为 agent 可见的目标和有意义的交付要求，同时隐藏参考实现步骤和私有中间答案。初始工作区必须确实要求 agent 完成工作，不能暴露已完成结果或私有参考解。
 
-使用原仓库**已有的数据集、基准实例、配置和测试**覆盖选定工作流。同一任务可以包含多组已有 cases；cases 提供验收覆盖，不单独计作长时程任务。第 6 阶段基于这些输入与参考证据，联合构造任务、公开提交接口和经过审计的 verifier。从原仓库已有数据集或实例中留出一部分作为 hidden tests，其余所选用例供 candidate 开发和调试。
+使用原仓库**已有的数据集、基准实例、配置和测试**覆盖选定工作流。同一任务可以包含多组已有 cases；cases 提供验收覆盖，不单独计作长时程任务。Stage 6 固定公开目标、candidate 起点与私有参考 rubrics，Stage 7 打包环境和评测材料；当前路径不强制划分 hidden tests。
 
 **暂缓 variants construction：** 人工数值变更、刻意删除代码／组件和故障注入均不属于当前第 6 阶段范围。初期专注于将成功复现的工作流及其已有用例转化为可执行任务。
 
 **长时程来自相互依赖的决策，而不只是运行时间长或 milestone 数量多。** 初始任务应要求 agent 沿真实的产物依赖进行规划、实现、调试、集成、实验执行和故障恢复。真实分支保留为 DAG，不为无关操作虚构顺序依赖。
+
+## 当前实现
+
+当前工作分支：[`verifier`](https://github.com/ruihuabunny/ALE-factory/tree/verifier)。
+
+当前评测路径以选定 Stage 5 的最终复现结果作为私有参考 GT。Stage 6 固定公开任务与私有 rubrics，Stage 7 导出 Harbor task，Stage 8 执行 candidate 并在独立 verifier 环境调用 judge。Stage 9 仍承担后续难度与质量筛选的目标职责。
+
+| 组件 | 已实现行为 | 入口或产物 |
+|---|---|---|
+| Stage 6 agent 主链 | Task prompt writing → reproduction-result finder → rubrics writing | [task_construction.py](src/agents/task_construction.py)、[eval_construction.py](src/stages/task_construction/eval/eval_construction.py) |
+| 环境整理支路 | 提供 `env_inspection_path` 时与主链并行；只读内联 inspection/build context，返回文件正文，不构建镜像或检查许可 | [collect_harbor_environment.py](src/stages/task_construction/collect_harbor_environment.py) |
+| Taskspace 构造产物 | 保存 agent 回执、公开 `candidate/TASK.md`、私有 `verifier/find_reproduction_results.json` 与 `verifier/judge_rubrics.json`；写入环境文件并合并 TOML environment 表 | `taskspaces/<workflow_id>/<task_id>/construction_manifest.json` |
+| Agent runtime 日志 | Stage 传入运行目录，共享 runner 为各 agent 调用创建 codex-… 子目录，记录 prompt、事件、stderr、元数据和返回结果 | manifest.run_dir 下 `calls/<agent>/codex-…/`，默认位于代码仓库 `runs/` 下 |
+| Stage 6 batch | 按 YAML 输入顺序处理任务，分别记录结果和失败 | [batch.py](src/stages/task_construction/batch.py)、[task_construction.yaml](configs/osqp/task_construction.yaml) |
+| Stage 7 export | 将已构造且已收集环境的 taskspace 打包为 Harbor 0.25.0 的 Linux、单步 Dockerfile task | [harbor_export/batch.py](src/stages/harbor_export/batch.py)、[导出指南](docs/stage7_harbor_export.md) |
+| Candidate 与 verifier 隔离 | Candidate 只取得公开起点；最终 `/workspace/candidate` 产物送入持有私有参考材料的独立 verifier | [package.py](src/stages/harbor_export/package.py) |
+| 许可路径与 verifier 预检 | 已加入项目许可路径的 Dockerfile ENV 要求、共享 verifier 策略和无模型预检；batch 包装脚本可先预检再调用 Harbor | [环境整理 prompt](src/agents/prompts/task_construction/collect_env_requirement_as_harbor.md)、[verifier_runtime.py](src/stages/harbor_export/verifier_runtime.py) |
+| Judge 与程序计分 | Judge 返回逐项 verdict、观测和证据；Python 核对覆盖、重算容差比较，并按固定 rubric 权重和协议扣减汇总 | [verifier.py](src/stages/harbor_export/verifier.py)、[scoring.py](src/stages/harbor_export/scoring.py) |
+
+Candidate repo 使用 Discovery 原始 snapshot 的独立副本；Stage 5 的复现代码、结果与私有 GT 留在 reference。各 candidate repo 的 `reproduction/` 是结果入口，正常源码位置和其他目录的产物也可取证。当前构造不强制划分 hidden cases、不生成 variants、不要求专用 hard-verifier contract 或固定数值提交接口。
+
+环境结果的 `environment_config` 是 **TOML 字符串**，不是任意 JSON 对象。下列路径相对于 `<taskspaces_root>/<workflow_id>/<task_id>/`：Stage 将 `files` 写入 `environment/`，将返回结果副本保存到 `records/construction/<invocation_id>/environment/agent_result.json`，并在 manifest 记录产物路径。这些是 taskspace 构造产物与业务回执；Stage 7 按清单将配方纳入 candidate 镜像的构建上下文。环境配方已收集不代表镜像构建成功或 solver license 已可用。
+
+Agent runtime 日志另存于 stage 的 `run_dir`，不在上述 taskspace 产物目录。单任务直调的默认根为 `<project>/runs/task_construction/<workflow_id>/<task_id>/<invocation_id>/`；batch 未覆盖时为 `<output_root>/batch-…/job-0001/run/`，默认 output_root 是 `<project>/runs/task_construction/`。各调用位于 `calls/task_prompt`、`calls/finder`、`calls/rubrics` 或 `calls/environment` 下的 `codex-…/`，包含 `prompt.txt`、`output_schema.json`、`events.jsonl`、`stderr.log`、运行元数据 `run.json` 和成功时的 `result.json`。实际根目录以 manifest 的 `run_dir` 为准；taskspace 中同名的 `run.json` 是构造业务回执。
+
+## 运行 Stage 6 与 Harbor 导出
+
+在仓库根目录运行，提前准备对应 Python 环境和私有基础镜像。每篇论文的 `configs/<paper>/` 顶层有七份阶段配置，从 `repo_discovery.yaml` 到 `harbor_export.yaml`。`_presets/` 存放 S1–S5 联调入口和适用的论文专用预算、重试配置。共享策略和跨论文批次配置位于 `configs/_shared/`。
+
+新跑一轮时，在该论文的 `task_construction.yaml` 绑定选定的 Stage 4/5 产物，再把生成的 construction manifest 填入 `harbor_export.yaml`。已有运行的配置保留了相应绑定。相对路径以仓库根目录为基准，执行时需要对应的运行产物和同级的 `ALE-factory-workspaces`。
+
+```bash
+python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/_presets/first_five_stages.yaml --check-only
+python -m src.stages.task_construction.batch --config configs/osqp/task_construction.yaml
+uv venv --python 3.12 .venv-harbor
+uv pip install --python .venv-harbor/bin/python -r requirements-harbor.txt
+.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/osqp/harbor_export.yaml
+```
+
+Exporter 写出 `batch.json`、`tasks/`，有任务导出成功时还生成 `rollout_job.yaml` 与 `run_rollout.sh`。导出不构建镜像、不初始化许可、不调用模型。对 CLI 打印的 job 路径，先检查生效配置并 dry-run：
+
+```bash
+JOB='/replace/with/printed/batch-xxxx/rollout_job.yaml'
+.venv-harbor/bin/harbor run -c "$JOB" --print-config
+.venv-harbor/bin/harbor run -c "$JOB" --dry-run
+```
+
+正式评测使用当前 Harbor task/job 接入；准备好认证与环境后，以 `.venv-harbor/bin/harbor run -c "$JOB"` 执行。可先单独运行 verifier_runtime 的无模型预检；exporter 生成的 `<batch>/run_rollout.sh` 只是“预检后调用 Harbor”的可选包装。预检不验证 solver license；judge 前的内部检查保存为 `sandbox_preflight.log`。旧任务更新、补评和 AppArmor 配置见[导出指南](docs/stage7_harbor_export.md)。
+
+仓库根目录的 [`run_candidate_rollout.sh`](run_candidate_rollout.sh) 是早期 candidate rollout smoke：复制公开 candidate 后用 sbx 直接执行 Codex，没有完整 Harbor 批处理、artifact 交接与独立 verifier 评分编排。用户所确认跑通的是这条 smoke 路径，其自动化和隔离程度低于当前 Harbor 接入；不要与 exporter 生成的 `<batch>/run_rollout.sh` 混用名称或运行状态。Smoke 日志默认保存在 `ALE-factory-workspaces/rollouts/rollout-…/`，与 Stage 6 的 runs 日志和 Harbor trial 日志分开。
+
+当前示例的 rollout 是 `openai/gpt-6.1-sol`、effort 为 `max`；judge 是 `gpt-6.1-sol`、effort 为 `high`。Candidate 认证、verifier 认证与 solver license 分别配置；可选的 `ALE_JUDGE_AUTH_B64` 只提供 verifier 的 Codex 认证，不配置 candidate 登录或 solver 许可，变量值不能提交到 Git。真实 trial 启动及参考附件配置见[导出指南](docs/stage7_harbor_export.md)。
+
+有效评测在 trial 的 verifier 日志中写出 `judge_result.json`、`score_breakdown.json`、`evaluation_status.json` 和 `reward.json`。Candidate 失败可以正常得到零分；评测错误或无法判定不能当作 candidate 零分。数值比较由代码复核，科研结果的 verdict 仍遵循固定 rubric 的 evaluation instructions。
+
+## 当前状态
+
+截至 2026-11-03，早期 candidate rollout smoke 已跑通；当前 OSQP 的 Harbor 路径已有导出、配置检查、dry-run 和真实 trial 启动记录。两条路径分别记录状态：现有信息尚未确认完整 Harbor `scored` 状态与有效 reward，不能用 smoke 成功代替正式评测通过。
+
+`verifier` 分支已合入项目约定的 Gurobi/MOSEK 许可路径配置，以及共享 verifier 运行策略、预检和 `run_rollout.sh`，无需重复应用此前两份补丁。这些 Harbor 代码的合入与早期 smoke 的运行成功是不同状态；旧导出任务更新、Harbor 实际评分和新服务器兼容性分别核对。需要写文件或重跑科研实验的取证，仍须明确只读 judge 的执行安排。
+
+下一步先核对一条任务的完整科学评分证据，处理剩余许可或评测问题，保存有效结果，再扩大任务池。服务器迁移应同时处理选定 workspaces、taskspaces、私有参考产物与运行记录，并检查宿主路径；仅 clone 源码仓库不能迁移完整实验。
+
+## 历史架构参考
+
+<details>
+<summary>展开早期架构说明与目录索引</summary>
+
+> 以下保留早期设计、目录清单和实现状态，包含已经被替代的 hidden-case 与 hard-verifier 方案，以及当时的待实现描述。当前实现以本文前面的状态说明和实际源码为准；这些历史内容不构成当前运行要求。
 
 ## 项目结构
 
@@ -111,7 +180,7 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [.gitignore](.gitignore) | Git 忽略规则：根目录虚拟环境、`__pycache__/` 和 Python 字节码 |
 | [README.md](README.md) | 英文项目设计、结构图和文件用途索引 |
 | [README.zh-CN.md](README.zh-CN.md) | 中文项目设计、结构图和文件用途索引 |
-| [configs/](configs/) | 已有 discovery 示例配置；流水线、模型与预算配置仍为空占位 |
+| [configs/](configs/) | 按论文组织的实验配置及共享策略 |
 | [requirement.lock](requirement.lock) | Python 3.12 环境冻结的依赖版本，包含 pydantic、PyYAML、httpx、tenacity、typer |
 | [outputs/](outputs/) | 按产物类型组织的生产输出目录 |
 | [schemas/](schemas/) | 按阶段分组的交换格式：discovery 文件可按需生成，其他阶段仍为空占位 |
@@ -271,10 +340,10 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 
 | 文件／文件夹 | 作用 |
 |---|---|
-| [configs/budgets.yaml](configs/budgets.yaml) | 模型调用及沙箱资源预算的空配置占位 |
-| [configs/models.yaml](configs/models.yaml) | 工厂 agent 与被评测模型、harness 设置的空配置占位 |
-| [configs/pipeline.yaml](configs/pipeline.yaml) | 数据源选择、启用阶段和执行策略的空配置占位 |
-| [configs/repo_discovery.yaml](configs/repo_discovery.yaml) | DiscoverySpec 0.2 示例：venue、整数发表年份列表、主题、可选 seeds 和候选上限 |
+| [configs/_shared/budgets.yaml](configs/_shared/budgets.yaml) | 共享 CPU 实验资源预算 |
+| [configs/_shared/models.yaml](configs/_shared/models.yaml) | 工厂 agent 与被评测模型、harness 设置的空配置占位 |
+| [configs/_shared/pipeline.yaml](configs/_shared/pipeline.yaml) | 数据源选择、启用阶段和执行策略的空配置占位 |
+| [configs/osqp/repo_discovery.yaml](configs/osqp/repo_discovery.yaml) | DiscoverySpec 0.2 示例：venue、整数发表年份列表、主题、可选 seeds 和候选上限 |
 
 </details>
 
@@ -458,7 +527,7 @@ schemas/
 
 GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使用单独预算。必要资源可以一次性预置，但必须记录获取方式、权限、大小和准备成本，不能漏算每次 rollout 隐含的准备开销。需要 GPU 训练的 repo 可以派生 CPU 推理或算法实验任务，前提是该目标独立满足准入要求。记录实际复现的结论、配置和规模；缩小规模后重新核验结果，交付时明确范围，不能称为完整复现原始训练实验。
 
-资源上限应由版本化策略配置，后续落实到 `configs/budgets.yaml` 和 `configs/pipeline.yaml`；这些配置文件当前仍为占位。实际生产运行前必须设定具体上限，此处不预设通用运行时间、内存或 rollout 阈值。
+资源上限由版本化预算配置管理。`configs/_shared/budgets.yaml` 提供共享 CPU 实验预算，各论文的专用预算位于对应目录。按实际实验设定上限。
 
 #### 各阶段职责与必须收集的核验信息
 
@@ -1143,8 +1212,10 @@ Verifier 使用私有预期结果，并通过已声明接口向候选实现提�
 - 比较不同模型规模和 agent harness 下的规模扩展表现；
 - 生产混合训练数据与抗污染评测集。
 
-## 当前状态
+## 历史状态快照
 
 目标架构共有 **9 个生产阶段**，论文关联归入 `repo_discovery`，任务构建、任务专属参考执行及验证器构建／审计统一为**第 6 阶段：长时程任务与验证器联合构建（Long-Horizon Task and Verifier Construction）**。第 7–9 阶段分别负责打包、candidate rollout 和最终难度／质量筛选。本次 README 更新不迁移实现路径、contracts、schemas、prompts、validators、agents 或 runtime。历史实现清单记录了 Codex CLI runner、GitHub 元数据／commit／快照接口、独立 search／analysis contracts、公共类型、两个对应 prompt、DiscoverySpec 0.2 YAML loader，以及五份 schema 的统一导出和 JSON 结构校验。Analysis 已包含结构化论文、数据集、workflow 与证据，manifest 和 assessment 保持 stage 组装职责。
 
 本文其他位置的实现清单可能滞后于分支开发，规划代码修改前应核对实际源码。遗留 `task_mining`、`reference_reproduction` 与 `verifier_building` 模块仍是未来第 6 阶段迁移对象，其存在不代表合并阶段已实现。其他 README 和源码 docstring 可能保留历史编号；ALE exporter 的兼容性以实际下游交付规范为准。
+
+</details>

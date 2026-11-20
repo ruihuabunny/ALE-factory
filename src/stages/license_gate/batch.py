@@ -226,7 +226,7 @@ def run_license_gate_batch(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run license gate for manifests from one discovery run.")
-    parser.add_argument("--config", type=Path, default=single.PROJECT_ROOT / "configs/license_gate.yaml")
+    parser.add_argument("--config", type=Path, default=single.PROJECT_ROOT / "configs/_shared/license_gate.yaml")
     parser.add_argument("--discovery-run", type=Path, default=None, help="Path to repo discovery run.json")
     parser.add_argument("--output-root", type=Path, default=None)
     parser.add_argument("--max-job-workers", type=int, default=None)

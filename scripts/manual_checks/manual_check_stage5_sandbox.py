@@ -32,7 +32,7 @@ from src.stages.env_building_and_baseline_reproduction.workspace_state import ca
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/baseline_reproduction.yaml")
+    parser.add_argument("--config", default="configs/_shared/baseline_reproduction.yaml")
     parser.add_argument("--jobs", type=int, choices=(1, 2), default=1)
     parser.add_argument("--workspaces-dir", type=Path)
     parser.add_argument("--wsl-distribution")

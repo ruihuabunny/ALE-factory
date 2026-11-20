@@ -43,7 +43,7 @@ class SnapshotTests(unittest.TestCase):
         self.project = self.temp / "ALE-factory"
         self.project.mkdir()
         for name in (
-            "configs/repo_discovery.yaml",
+            "configs/osqp/repo_discovery.yaml",
             "src/agents/prompts/repo_discovery/repo_discovery_search.md",
             "src/agents/prompts/repo_discovery/repo_discovery_analysis.md",
         ):

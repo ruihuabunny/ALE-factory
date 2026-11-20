@@ -1,0 +1,21 @@
+# Host paths are relative to the ALE-factory repo root.
+taskspaces_root: ../ALE-factory-workspaces/taskspaces
+# Alternatively replace taskspaces_root with an explicit manifests: [...] list.
+output_root: ../ALE-factory-workspaces/harbor_exports
+agent_timeout_s: 36000
+rollout_model: openai/gpt-6.1-sol
+rollout_reasoning_effort: max
+judge_timeout_s: 1800
+judge_model: gpt-6.1-sol
+judge_reasoning_effort: high
+# This local base must provide Codex CLI and Python 3.11+ with venv/pip.
+verifier_base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+# Optional named AppArmor profile already installed on the Docker daemon host.
+# verifier_apparmor_profile: ale-harbor-codex-bwrap-v1
+# Names of host variables exposed only in Harbor's verifier phase.
+# ALE_JUDGE_AUTH_B64 optionally carries the authorized Codex auth.json as base64.
+verifier_env: [ALE_JUDGE_AUTH_B64]
+verifier_environment:
+  network_mode: public
+  cpus: 2
+  memory_mb: 4096

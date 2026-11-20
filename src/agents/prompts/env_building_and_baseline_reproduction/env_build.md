@@ -6,7 +6,7 @@
 
 ## 保留授权网络与在线许可
 
-保留本次 runtime 已授权的网络；不得为了可复现性或离线运行自行断网，包括 `unshare -n/--net`、socket 拦截或禁网包装脚本。Gurobi WLS 等在线许可的认证和 token 续期属于运行依赖，求解期间也应保留所需连接（Gurobi WLS：`token.gurobi.com:443`）；不扩大 runtime 的网络权限。
+保留本次 runtime 已授权的网络；不得为了可复现性或离线运行自行断网，包括 `unshare -n/--net`、socket 拦截或禁网包装脚本。Gurobi WLS 等在线许可的认证和 token 续期属于运行依赖，求解期间也应保留所需连接（例如Gurobi WLS：`token.gurobi.com:443`）；不扩大 runtime 的网络权限。
 
 DNS、连接失败、代理或超时错误不能单独证明缺少有效许可，不适用下述缺许可跳过规则，也不应据此要求离线许可。先在授权范围内撤销自行添加的禁网措施、处理具体连接问题，再重试受影响的许可初始化；网络恢复、禁网措施撤销或代理/许可配置修正都属于条件变化，可重新尝试。若受 runtime 网络限制且无法修复，记录网络阻塞及恢复条件，不误写成缺许可或反复探测。
 
@@ -30,8 +30,10 @@ DNS、连接失败、代理或超时错误不能单独证明缺少有效许可�
 
 - 只使用 `registered_build_repository` 与 runtime 登记的 repo/cwd、可写路径及环境入口。`scope.repo_id` 引用登记 repo；来源路径、论文列表等描述无需逐字段相等，不用报告复制的路径改写实际执行边界。
 - 不修改来源 snapshot、ALE-factory 控制环境、其他 repo 或任务目录。网络、工具、资源和写入权限以本次 runtime 为准。
-- Python 依赖安装到当前 repo 的独立 `.venv`，明确使用 `<repository_path>/.venv/bin/python -m pip`；已有指定环境直接复用。不得向 factory 环境安装，不使用裸 pip 或 sudo pip。
-- `.venv/`、工具链安装体、下载缓存可被 ignored；需要时在 repo 的 `.gitignore` 中加入准确目录规则。不要运行额外的 ignore 清单、规则来源或环境包文件核验。
+- Python 依赖安装到当前 repo 的独立 `.venv/`，使用 uv 时遵循这个默认环境位置；使用 pip 时明确使用 `<repository_path>/.venv/bin/python -m pip`。已有指定环境直接复用，不为目录命名重新安装。不得向 factory 环境安装，不使用裸 pip 或 sudo pip。
+- 下载缓存放在当前 repo 的 `.env-tools/` 下；uv 调用显式设置 `UV_CACHE_DIR=<repository_path>/.env-tools/uv-cache`，其他工具使用各自支持的缓存目录参数。C/C++ 等继续使用原构建工具，额外安装的工具和依赖运行时分别放在 `.env-tools/`、`build.env-runtime/`；项目自身的构建目录沿用原 repo 约定，不将整个 `build/` 当作环境排除。
+- `.venv/`、`build.env-runtime/`、`.env-tools/` 专用于安装体和缓存，stage 挂载检查及材料/Git 采集只检查这些目录的边界，不递归扫描内部文件。环境清单、锁文件、重建脚本、构建命令记录及复现结果放在这些目录之外的非 ignored 路径，复现过程和结果写入 `reproduction/`。各层级的 `uv-cache`、`.uv-cache`、`.cache`、`__pycache__`、`.pytest_cache`、`.mypy_cache`、`.ruff_cache`、`.ccache` 缓存目录同样跳过内部扫描及材料/Git checkpoint；已有 `build-env/uv-cache/` 可继续复用，`build-env/` 下缓存以外的文件仍按原规则采集。
+- 在 repo 的 `.gitignore` 中为实际使用的环境目录加入准确规则。不要运行额外的 ignore 清单、规则来源或环境包文件核验。
 - **只有 env build 的安装内容、dataset（数据集）及代码运行产生的过大结果和 cache 等文件（或者超过 2 MiB 的非代码/非 Mapping JSON 文件/非核心配置或核心测试及验收文件）可以放入 ignored 路径。下载、解压或生成 dataset 前，可写执行 agent 必须在所属 repo 的 `.gitignore` 中加入准确的数据文件/目录规则，覆盖下载包、解压后的原始数据及生成/转换后的数据正文；数据保留在工作区供实验使用，不纳入 Git checkpoint/patch。规则不得连带忽略同目录中的源码、脚本或配置。测试仓库、复现实验时编写的源码、代码、脚本、配置、checker 和测试绝对不能写入 ignored 路径；禁止用宽泛规则忽略这些文件。**
 - 可供下游引用的环境说明、构建命令记录、结果摘要及诊断日志保存在非 ignored 路径。ignored 文件不采集、不登记来源、不比较、不参与 validation，也不作为需要归档的报告附件。大型结果的摘要须如实标明其范围。
 - 不自行 clone、切换分支、commit/reset/merge、push 或 git clean。stage 在可写调用结束后只 capture 当前授权 repo；其他 repo 的记录复用。Git 内容使用 commit/patch 和固定 refs 保留，不打包 ignored 内容或整份环境。

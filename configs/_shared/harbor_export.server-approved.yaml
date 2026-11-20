@@ -1,0 +1,17 @@
+output_root: ../ALE-factory-workspaces/harbor_exports
+agent_timeout_s: 36000
+rollout_model: openai/gpt-6.1-sol
+rollout_reasoning_effort: max
+judge_timeout_s: 1800
+judge_model: gpt-6.1-sol
+judge_reasoning_effort: high
+verifier_base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+verifier_env:
+- ALE_JUDGE_AUTH_B64
+verifier_environment:
+  network_mode: public
+  cpus: 24
+  memory_mb: 32768
+manifests:
+- ../ALE-factory-workspaces/taskspaces/workflow-osqp-f27fec81/eval-task-001/construction_manifest.json
+- ../ALE-factory-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/construction_manifest.json

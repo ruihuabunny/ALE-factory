@@ -198,7 +198,7 @@ def run_license_gate(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Analyze source licenses and evaluate admission policy.")
-    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/license_gate.yaml")
+    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/_shared/license_gate.yaml")
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--workflow-id", action="append", required=True, dest="workflow_ids")
     parser.add_argument("--output-root", type=Path, default=None)

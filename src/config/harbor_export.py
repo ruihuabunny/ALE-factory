@@ -10,6 +10,9 @@ def load_config(path: Path) -> dict:
     if not isinstance(raw, dict):
         raise ValueError("Expected a YAML mapping.")
     cfg = dict(raw)
+    profile = cfg.get("verifier_apparmor_profile")
+    if profile is not None and (not isinstance(profile, str) or not profile.strip()):
+        raise ValueError("verifier_apparmor_profile must be a nonempty string or null.")
     # Older files used reasoning_effort exclusively for the private judge.
     if "reasoning_effort" in cfg:
         legacy = cfg.pop("reasoning_effort")
