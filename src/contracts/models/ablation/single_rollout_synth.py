@@ -67,7 +67,7 @@ class SingleRolloutSynthInput(ContractModel):
     target_experiment: SingleRolloutTargetExperiment
     execution_context: SingleRolloutExecutionContext
     shared_construction_contract: NonEmptyStr = Field(
-        description="要注入提示词的共同交付约定、rubric 评分规范和 schema 文本。",
+        description="宿主注入共同交付约定、Stage 6 评分规范及 SingleRolloutSynthResult 的 JSON Schema（含 EvalTaskPrompt 和 JudgeRubricsSpec 定义）。",
     )
 
 
@@ -110,7 +110,7 @@ verifier 私有路径。只将 task_prompt、supporting_documents 与候选环�
         description="Agent 的交付状态。完成指定范围的复现且四类交付物齐全时填 completed。",
     )
     task_prompt: EvalTaskPrompt | None = Field(
-        description="公开任务正文，覆盖固定实验范围及对应完成条件。尚未形成时填 null。",
+        description="按 Stage 6 的 EvalTaskPrompt 填写公开任务正文，覆盖固定实验范围及对应完成条件。尚未形成时填 null。",
     )
     supporting_documents: list[EvalPromptDocument] = Field(
         default_factory=list, description="Candidate 完成任务所需的补充公开规格。",
@@ -127,7 +127,7 @@ verifier 私有路径。只将 task_prompt、supporting_documents 与候选环�
     )
     rubrics: JudgeRubricsSpec | None = Field(
         description=(
-            "私有评分规格。指向本次复现证据的 ref 使用 private_reference_files 中的 path，"
+            "按 Stage 6 的 JudgeRubricsSpec 填写私有评分正文。指向本次复现证据的 ref 使用 private_reference_files 中的 path，"
             "pointer 定位文件内的具体位置。尚未形成时填 null。"
         ),
     )
