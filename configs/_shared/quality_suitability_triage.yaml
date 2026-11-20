@@ -2,7 +2,7 @@
 schema_version: "0.1"
 policy_id: ale-cpu-code-triage
 policy_version: "0.1"
-budget_profile_ref: ale-cpu-manual-v1
+budget_profile_ref: ale-cpu-manual-v2
 on_incomplete: review
 
 # 未列出的 CheckRule 继承现有 contract 默认值，仍然执行检查。

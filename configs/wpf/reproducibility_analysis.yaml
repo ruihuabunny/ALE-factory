@@ -5,7 +5,7 @@
 # --reasoning-effort 只修改全局回退；角色使用 null / CLI inherit 才继承它。
 
 # 复现实验资源预算；与下面的 Codex 调用/规划耗时预算分别管理。
-budget_path: configs/_shared/budgets.yaml
+budget_path: configs/wpf/_presets/budgets.yaml
 
 # 真实结构/绑定/语义校验的集成工厂；返回 StageValidators，batch 负责实例化。
 # CLI 也可用 --validators-factory 覆盖；manual check 可向 main 注入 validators。
@@ -21,7 +21,7 @@ inputs: []
 #     selected_source_sequence_ids: [seq_1]  # 改为报告中实际需要分析的 sequence_id
 #     # [] 表示明确不选任何上游序列，不代表自动全选或只选 viable 序列。
 #     # 不按上游 allow/review/reject 过滤输入；repair 由 stage/router 决定。
-#     # budget_path: configs/_shared/budgets.yaml   # 可为单项覆盖顶层实验预算
+#     # budget_path: configs/wpf/_presets/budgets.yaml   # 可为单项覆盖顶层实验预算
 #     # paper_materials_path: ...          # 默认复用 triage 报告旁的 paper_materials.json
 #     # execution_constraints: ...        # 默认继承上游执行约束
 #     # analysis_instructions: []          # 可选的本轮分析指令

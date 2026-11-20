@@ -14,7 +14,7 @@ runtime:
     sbx_bin: /usr/bin/sbx
     wsl_distribution: null   # WSL_DISTRO_NAME；也可显式填写 Ubuntu 等实际发行版名称
     cpus: 24
-    memory_mib: 16384
+    memory_mib: 32768
     operation_timeout_s: 300
     cleanup_timeout_s: 30
     git_timeout_s: 300       # 同一 workflow VM 内的 Git 预检/核验预算

@@ -2,7 +2,7 @@
 schema_version: "0.1"
 policy_id: ale-cpu-code-triage
 policy_version: "0.1"
-budget_profile_ref: ale-cpu-manual-v1
+budget_profile_ref: ale-wpf-cpu24-mem16-v1
 on_incomplete: review
 
 # 未列出的 CheckRule 继承现有 contract 默认值，仍然执行检查。
@@ -87,7 +87,7 @@ runtime:
   max_quality_workers: 2   # 每个 workflow 内同时分析的 paper 上限
   max_codex_processes: 4   # 整个 batch 共享的 Codex 进程上限，排队不计 timeout_s
   # 完全串行调试：parallel_analyses=false，以上三个上限均设为 1。
-  budget_profile: configs/_shared/budgets.yaml
+  budget_profile: configs/wpf/_presets/budgets.yaml
 
   collection:
     # manual check 自动从本次产物填入下面四项，不需要手抄 ID/路径。

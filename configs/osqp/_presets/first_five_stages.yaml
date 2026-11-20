@@ -1,3 +1,6 @@
+# 通用预算为 24 逻辑 CPU / 32 GiB。下列实验使用同目录中的专用入口。
+# Basic QP：basic_qp/first_five_stages.yaml
+# Table 5：table5/first_five_stages.yaml
 # Integration 总入口；从项目根目录运行：
 #   python scripts/manual_checks/manual_check_first_five_stages.py --check-only
 #   python scripts/manual_checks/manual_check_first_five_stages.py
