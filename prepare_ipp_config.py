@@ -42,7 +42,7 @@ def project_path(root: Path, value: str) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
-    parser.add_argument("--base-config", default="configs/configs.yaml",
+    parser.add_argument("--base-config", default="configs/osqp/configs.yaml",
                         help="Existing integration config, relative to repository root.")
     args = parser.parse_args()
     root = args.repo_root.expanduser().resolve()
@@ -54,7 +54,8 @@ def main() -> None:
     originals = {}
     for stage, filename in STAGES.items():
         declaration = integration.get("stages", {}).get(stage, {})
-        source = declaration.get("config", "configs/" + filename)
+        default_directory = "osqp" if stage == "repo_discovery" else "_shared"
+        source = declaration.get("config", f"configs/{default_directory}/{filename}")
         originals[stage] = read_mapping(project_path(root, source))
 
     analysis = originals["reproducibility_analysis"]

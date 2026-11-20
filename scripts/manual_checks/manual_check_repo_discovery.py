@@ -87,7 +87,7 @@ def main() -> int:
 
     # 1. 加载配置；仅覆盖本次检查的候选数。
     spec = load_discovery_spec(
-        PROJECT_ROOT / "configs/repo_discovery.yaml"
+        PROJECT_ROOT / "configs/osqp/repo_discovery.yaml"
     )
     spec = DiscoverySpec.model_validate({
         **spec.model_dump(),

@@ -22,7 +22,7 @@ Python 模型是字段与约束的权威定义；本包的 [run.py](run.py) 自�
 
 ### 1. DiscoverySpec：本轮发现的输入范围
 
-定义位于 [common.py](common.py)，示例配置是仓库根目录的 [configs/repo_discovery.yaml](../../../../configs/repo_discovery.yaml)。
+定义位于 [common.py](common.py)，示例配置是仓库根目录的 [configs/osqp/repo_discovery.yaml](../../../../configs/osqp/repo_discovery.yaml)。
 
 - `venues` 指定目标期刊或会议，必填且非空；`publication_years` 和 `subjects` 分别限制发表年份与研究主题，空列表表示该维度不设限制。
 - `keywords` 用于扩展检索；`seed_repositories` 提供起始仓库；`max_candidates` 限制最终交给 analysis 的去重仓库数量，包括保留的 seeds。

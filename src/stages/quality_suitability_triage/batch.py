@@ -91,7 +91,7 @@ def load_batch_config(
         collection["snapshot_root"] = str(single._path(snapshot_root))
     if collection.get("snapshot_root") is not None:
         collection["snapshot_root"] = str(single._path(collection["snapshot_root"]))
-    budget_path = single._path(raw_runtime.pop("budget_profile", "configs/budgets.yaml"))
+    budget_path = single._path(raw_runtime.pop("budget_profile", "configs/_shared/budgets.yaml"))
     budget = load_budget_profile(budget_path, expected_ref=policy.budget_profile_ref)
     single.resolve_budget_profile(policy.budget_profile_ref, budget)
     overrides = {} if runtime_overrides is None else dict(runtime_overrides)
@@ -386,7 +386,7 @@ def batch_exit_code(report: Mapping[str, Any]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--config", type=Path, default=single.PROJECT_ROOT / "configs/quality_suitability_triage.yaml")
+    parser.add_argument("--config", type=Path, default=single.PROJECT_ROOT / "configs/_shared/quality_suitability_triage.yaml")
     parser.add_argument("--license-batch", type=Path)
     parser.add_argument("--snapshot-root", type=Path)
     parser.add_argument("--output-root", type=Path)

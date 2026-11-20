@@ -93,7 +93,7 @@ def _read_mapping(path: Path) -> tuple[dict[str, Any], DocumentRef]:
 
 
 def _read_budget(path: Path) -> tuple[dict[str, Any], DocumentRef]:
-    """沿用 configs/budgets.yaml 的单 profile 格式，只复用预算类型校验。
+    """沿用 configs/_shared/budgets.yaml 的单 profile 格式，只复用预算类型校验。
 
     profile_ref 是文件内逻辑版本名；DocumentRef.ref 是本轮读取文件的位置，
     两者不混用。本轮可明确选择不同于 triage policy 的预算，不套用旧额度。

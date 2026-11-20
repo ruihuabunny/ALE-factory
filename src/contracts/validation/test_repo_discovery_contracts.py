@@ -166,7 +166,7 @@ class RepoDiscoveryContractTests(unittest.TestCase):
         self.assertIs(agent.RepoDiscoveryAnalysis, analysis.RepoDiscoveryAnalysis)
 
     def test_config_loads_at_existing_analysis_version(self):
-        spec = load_discovery_spec(PROJECT_ROOT / "configs/repo_discovery.yaml")
+        spec = load_discovery_spec(PROJECT_ROOT / "configs/osqp/repo_discovery.yaml")
         self.assertIsInstance(spec, common.DiscoverySpec)
         self.assertEqual(spec.schema_version, "0.2")
         self.assertTrue(spec.venues)

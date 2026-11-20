@@ -474,7 +474,7 @@ def run_quality_suitability_triage(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run quality/suitability triage from config.")
-    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/quality_suitability_triage.yaml")
+    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/_shared/quality_suitability_triage.yaml")
     parser.add_argument("--output-root", type=Path)
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--timeout-s", type=float)
@@ -492,7 +492,7 @@ def main(argv: list[str] | None = None) -> int:
         collection_config = runtime.pop("collection", None)
         if not isinstance(collection_config, dict) or not collection_config:
             raise ValueError("runtime.collection must contain collection's input paths and scope IDs.")
-        budget_path = runtime.pop("budget_profile", "configs/budgets.yaml")
+        budget_path = runtime.pop("budget_profile", "configs/_shared/budgets.yaml")
         runtime.update({key: getattr(args, key) for key in RUNTIME_DEFAULTS
                         if getattr(args, key) is not None})
         settings = _runtime(runtime)

@@ -61,7 +61,7 @@ def run_batch(config: Path) -> tuple[Path, dict]:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path("configs/harbor_export.yaml"))
+    parser.add_argument("--config", type=Path, default=Path("configs/_shared/harbor_export.yaml"))
     batch, record = run_batch(parser.parse_args().config)
     print(f"Dataset: {batch / 'tasks'}\nBatch report: {batch / 'batch.json'}\n{record['counts']}")
     if record["counts"].get("exported"):

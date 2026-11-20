@@ -18,7 +18,7 @@
 .venv/bin/python -m src.stages.repo_discovery
 ```
 
-读取默认 `configs/repo_discovery.yaml`；可限制本轮数量和每次 agent 调用的超时：
+读取默认 `configs/osqp/repo_discovery.yaml`；可限制本轮数量和每次 agent 调用的超时：
 
 ```bash
 .venv/bin/python -m src.stages.repo_discovery --max-candidates 1 --timeout-s 900
@@ -46,7 +46,7 @@ from src.config.config_loader import load_discovery_spec
 from src.stages.repo_discovery import discover
 
 manifests = discover(
-    load_discovery_spec(Path("configs/repo_discovery.yaml")),
+    load_discovery_spec(Path("configs/osqp/repo_discovery.yaml")),
     run_dir=Path("runs/my_discovery"),
     snapshot_root=Path("/tmp/ale-repo-discovery"),
 )

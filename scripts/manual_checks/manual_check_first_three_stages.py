@@ -112,7 +112,7 @@ def preflight(args: argparse.Namespace):
                "paper_ids", "dataset_ids", "description", "snapshot_root", "local_pdfs"}
     require(not set(collection) - allowed,
             f"Unknown collection keys: {sorted(set(collection) - allowed)}")
-    budget_path = path_from_project(raw_runtime.pop("budget_profile", "configs/budgets.yaml"))
+    budget_path = path_from_project(raw_runtime.pop("budget_profile", "configs/_shared/budgets.yaml"))
     budget = load_budget_profile(budget_path, expected_ref=policy.budget_profile_ref)
     resolve_budget_profile(policy.budget_profile_ref, budget)
     runtime = triage_runtime(raw_runtime)
@@ -267,9 +267,9 @@ def check_triage(result, prepared) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--discovery-config", type=path_from_project, default=PROJECT_ROOT / "configs/repo_discovery.yaml")
-    parser.add_argument("--license-config", type=path_from_project, default=PROJECT_ROOT / "configs/license_gate.yaml")
-    parser.add_argument("--triage-config", type=path_from_project, default=PROJECT_ROOT / "configs/quality_suitability_triage.yaml")
+    parser.add_argument("--discovery-config", type=path_from_project, default=PROJECT_ROOT / "configs/osqp/repo_discovery.yaml")
+    parser.add_argument("--license-config", type=path_from_project, default=PROJECT_ROOT / "configs/_shared/license_gate.yaml")
+    parser.add_argument("--triage-config", type=path_from_project, default=PROJECT_ROOT / "configs/_shared/quality_suitability_triage.yaml")
     parser.add_argument("--discovery-run", type=path_from_project)
     parser.add_argument("--license-batch", type=path_from_project)
     parser.add_argument("--max-candidates", type=int, default=2)

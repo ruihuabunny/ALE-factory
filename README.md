@@ -50,7 +50,7 @@ The active evaluation path uses the selected Stage 5 final reproduction results 
 | Environment collection | Runs alongside the serial chain when `env_inspection_path` is supplied; reads inline inspection/build context and returns file contents without building an image or checking licenses | [collect_harbor_environment.py](src/stages/task_construction/collect_harbor_environment.py) |
 | Taskspace outputs | Saves agent records, public `candidate/TASK.md`, private `verifier/find_reproduction_results.json` and `verifier/judge_rubrics.json`; writes proposed environment files and merges the TOML environment table | `taskspaces/<workflow_id>/<task_id>/construction_manifest.json` |
 | Agent runtime logs | The stage supplies the run directory; the shared runner creates a codex-… directory per agent call for prompts, events, stderr, metadata and returned results | `calls/<agent>/codex-…/` under manifest.run_dir, normally in the source repository’s `runs/` tree |
-| Stage 6 batch | Processes YAML inputs sequentially, retaining per-task results and failures | [batch.py](src/stages/task_construction/batch.py), [task_construction.yaml](configs/task_construction.yaml) |
+| Stage 6 batch | Processes YAML inputs sequentially, retaining per-task results and failures | [batch.py](src/stages/task_construction/batch.py), [task_construction.yaml](configs/osqp/task_construction.yaml) |
 | Stage 7 export | Packages constructed taskspaces with collected environments as Linux, single-step Dockerfile tasks for Harbor 0.25.0 | [harbor_export/batch.py](src/stages/harbor_export/batch.py), [export guide](docs/stage7_harbor_export.md) |
 | Candidate and verifier separation | Exposes only the public starting workspace to the candidate; transfers final `/workspace/candidate` artifacts to a separate verifier holding private reference files | [package.py](src/stages/harbor_export/package.py) |
 | License paths and verifier preflight | Includes project-specific Dockerfile ENV requirements, shared verifier policy and a model-free probe; the optional batch wrapper probes before calling Harbor | [environment prompt](src/agents/prompts/task_construction/collect_env_requirement_as_harbor.md), [verifier_runtime.py](src/stages/harbor_export/verifier_runtime.py) |
@@ -64,13 +64,13 @@ Agent runtime logs are stored separately under the stage's `run_dir`, not the ta
 
 ## Running Stage 6 and Harbor export
 
-Run from the repository root with the relevant Python environments and private base images prepared. Replace the machine-specific input paths in `configs/task_construction.yaml` before using it on another host.
+Run from the repository root with the relevant Python environments and private base images prepared. Paper-specific settings live in `configs/<paper>/`. Shared policies and multi-paper presets live in `configs/_shared/`. To check a paper's Stage 1–5 settings, run `python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/configs.yaml --check-only`. Relative input paths use the repository root and require the referenced run artifacts and sibling `ALE-factory-workspaces` checkout to be available.
 
 ```bash
-python -m src.stages.task_construction.batch --config configs/task_construction.yaml
+python -m src.stages.task_construction.batch --config configs/osqp/task_construction.yaml
 uv venv --python 3.12 .venv-harbor
 uv pip install --python .venv-harbor/bin/python -r requirements-harbor.txt
-.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/harbor_export.yaml
+.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/_shared/harbor_export.yaml
 ```
 
 The exporter writes `batch.json`, `tasks/` and, when at least one task exports successfully, `rollout_job.yaml` and `run_rollout.sh`. It does not build images, initialize solver licenses or call a model. For the printed job path, inspect the resolved configuration and run a dry run first:
@@ -177,7 +177,7 @@ The independent paper-linking agent, stage, contract module, and output director
 | [.gitignore](.gitignore) | Git exclusions for the root virtual environment, `__pycache__/`, and Python bytecode |
 | [README.md](README.md) | English project design, structure diagrams, and file reference |
 | [README.zh-CN.md](README.zh-CN.md) | Chinese project design, structure diagrams, and file reference |
-| [configs/](configs/) | Discovery example configuration; pipeline, model, and budget files remain empty placeholders |
+| [configs/](configs/) | Paper-specific experiment configurations and shared policies |
 | [requirement.lock](requirement.lock) | Pinned dependencies from a Python 3.12 environment, including pydantic, PyYAML, httpx, tenacity, and typer |
 | [outputs/](outputs/) | Artifact-type directories reserved for production outputs |
 | [schemas/](schemas/) | Stage-grouped exchange schemas: discovery files can be generated on demand; other stages have placeholders |
@@ -337,10 +337,10 @@ The independent paper-linking agent, stage, contract module, and output director
 
 | File / directory | Purpose |
 |---|---|
-| [configs/budgets.yaml](configs/budgets.yaml) | Empty placeholder for model-call and sandbox resource budgets |
-| [configs/models.yaml](configs/models.yaml) | Empty placeholder for factory and evaluated-agent model/harness settings |
-| [configs/pipeline.yaml](configs/pipeline.yaml) | Empty placeholder for source selection, enabled stages, and execution policy |
-| [configs/repo_discovery.yaml](configs/repo_discovery.yaml) | DiscoverySpec 0.2 example: venues, integer publication years, subjects, optional seeds, and candidate limit |
+| [configs/_shared/budgets.yaml](configs/_shared/budgets.yaml) | Shared resource budget for CPU experiment checks |
+| [configs/_shared/models.yaml](configs/_shared/models.yaml) | Empty placeholder for factory and evaluated-agent model/harness settings |
+| [configs/_shared/pipeline.yaml](configs/_shared/pipeline.yaml) | Empty placeholder for source selection, enabled stages, and execution policy |
+| [configs/osqp/repo_discovery.yaml](configs/osqp/repo_discovery.yaml) | DiscoverySpec 0.2 example: venues, integer publication years, subjects, optional seeds, and candidate limit |
 
 </details>
 
@@ -524,7 +524,7 @@ Physics, chemistry, and biology remain eligible domains: numerical simulation or
 
 The GPU restriction covers experiment execution and evaluation. Model inference for the factory or candidate agent has a separate budget. Required assets may be prepared once, but their acquisition, rights, size, and preparation cost must be recorded; hidden per-rollout setup costs must not disappear from the budget. A GPU-intensive training repo may yield a CPU inference or algorithm task if that target independently satisfies these conditions. Record the exact reproduced claim, configuration, and scale; validate any reduced-scale result without describing it as full reproduction of the original training experiment.
 
-Resource limits belong in a versioned policy, with later implementation in `configs/budgets.yaml` and `configs/pipeline.yaml`. These configuration files are currently placeholders. Numeric limits must be set for an actual production run; this design does not invent universal runtime, memory, or rollout thresholds.
+Resource limits belong in a versioned budget. `configs/_shared/budgets.yaml` provides the shared CPU experiment budget, and paper-specific budgets live in their paper directories. Set limits for the experiment being run.
 
 #### Stage ownership and required evidence
 

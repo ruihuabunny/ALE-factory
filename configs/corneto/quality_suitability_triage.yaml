@@ -1,0 +1,139 @@
+schema_version: '0.1'
+policy_id: ale-cpu-code-triage
+policy_version: '0.1'
+budget_profile_ref: ale-corneto-cpu24-mem32-v1
+on_incomplete: review
+quality:
+  min_experiments: 1
+  min_evaluations: 1
+  source_reliability:
+    allowed_implementation_origins:
+    - author
+    - third_party
+    - mixed
+  experiments:
+    paper_method_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    paper_method_vs_documentation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    documentation_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    method_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+  evaluations:
+    evaluation_consistency:
+      required: true
+      on_fail: review
+      on_unknown: review
+    design_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+    evaluation_method:
+      evaluation_step_rigor:
+        required: true
+        on_fail: review
+        on_unknown: review
+  experiment_evaluation_alignments:
+    required: true
+    on_fail: review
+    on_unknown: review
+suitability:
+  min_viable_sequences: 1
+  on_insufficient_viable_sequences: review
+  task_construction:
+    min_milestones: 2
+    variant_potential:
+      required: false
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: true
+      defer_to: null
+    variants:
+      min_feasible_variants: 1
+  task_verification:
+    milestones:
+      allowed_grading_modes:
+      - hard
+      - hybrid
+execution_constraints:
+  require_cpu_only: true
+  require_code_only: true
+  allow_login_at_runtime: false
+  allow_live_service_at_runtime: true
+runtime:
+  output_root: runs/quality_suitability_triage
+  workspace: .
+  timeout_s: 1800
+  model: gpt-6-sol
+  reasoning_effort: xhigh
+  web_search: live
+  parallel_analyses: true
+  max_workflow_workers: 2
+  max_quality_workers: 2
+  max_codex_processes: 4
+  budget_profile: configs/corneto/budgets.yaml
+  collection:
+    description: 'Use the CORNETO published PDF https://d-nb.info/1377067262/34. The
+      author experiment commit consulted is
+
+      3164c7b1b9bb8797915878bec31e94923bb91ba6. Verify evidence against the Stage
+      1 snapshot.
+
+
+      Workflow 1: Figure 3c, MitoCore sparse flux adjustment. Use bundled flux_sample.csv,
+
+      mitocore.pkl.xz and the single-case runner under experiments/01_FBA/SparseFluxFitting.
+
+      Re-run cases 184 and 188: test_frac=0.90, noise=0.10, lambda=0 and 1, random_state=42,
+
+      l2_reg=0.001, Gurobi TimeLimit=7200, MIPGap=0.01, MIPFocus=1, Heuristics=0.20.
+
+      Preserve the author per-sample split and training noise. Save fresh predictions,
+      masks,
+
+      solver status and test RMSE, with mean imputation where defined. Cases 248 and
+      252
+
+      are optional high-noise diagnostics after a pilot. Use archived results as references.
+
+
+      Workflow 2: Figure 4e–f, yeast iMAT. Use the bundled input_data.csv, yeast-v8.5.0.miom
+
+      and pathway metadata under experiments/02_iMAT. Re-run the full-data notebook
+      solves
+
+      for 12 knockout conditions at lambda=0 and 1.5. Keep epsilon=0.001, IntegralityFocus=1,
+
+      and MIPGap target 0.10. Use TimeLimit/NoRelHeurTime of 300/120 and 1200/600
+      seconds,
+
+      respectively. Report incumbent, bound, achieved gap, and feasibility. Regenerate
+
+      pathway counts and the difference matrix using the analysis notebook''s abs(flux)
+      >= 1e-6
+
+      threshold. Account for alternative feasible incumbents. Figure 4a–d is out of
+      scope.
+
+
+      Start from the bundled CORNETO 1.0.0.dev1 wheel, cvxpy-base 1.6.0 and gurobipy
+      12.0.0.
+
+      Use the existing Gurobi WLS injection for token exchange. Stage bundled inputs
+      and
+
+      dependencies during build. Check the graph load, peak memory and time in Stage
+      5.
+
+      Keep the complete Harbor workflow within 24 CPU, 32 GiB and 10 hours.
+
+      '

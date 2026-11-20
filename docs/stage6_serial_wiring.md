@@ -12,7 +12,7 @@ The stage imports the existing agent adapters. All three use the existing `src/r
 ## Run
 
 ```bash
-python -m src.stages.task_construction.batch --config configs/task_construction.yaml
+python -m src.stages.task_construction.batch --config configs/osqp/task_construction.yaml
 ```
 
 The existing YAML input layout remains. `timeout_s` limits the prompt call; finder and rubrics inherit it unless `finder_timeout_s` or `rubrics_timeout_s` is supplied. These are per-call limits, not the candidate budget or a cumulative stage budget. All calls use the configured model/reasoning settings and run control.

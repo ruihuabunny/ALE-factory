@@ -42,7 +42,7 @@ quality 的真实组件绑定；不能确认的事项继续为 unknown。草稿�
 
 ## 配置
 
-`configs/quality_suitability_triage.yaml` 的 `runtime` 新增：
+`configs/_shared/quality_suitability_triage.yaml` 的 `runtime` 新增：
 
 ```yaml
 parallel_analyses: true
@@ -64,7 +64,7 @@ false，并将三个上限均设为 1。config loader 已将 runtime 独立返�
 
 ```bash
 python -m src.stages.quality_suitability_triage.batch \
-  --config configs/quality_suitability_triage.yaml \
+  --config configs/_shared/quality_suitability_triage.yaml \
   --license-batch /absolute/path/to/license-gate-batch/batch.json \
   --max-workflow-workers 2 --max-codex-processes 4
 ```

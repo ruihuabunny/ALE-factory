@@ -15,7 +15,7 @@ sandbox remains responsible for read-only shell access to grading inputs.
 For hosts with AppArmor, apparmor.profile is a template for an administrator
 to load under a chosen, dedicated name on the actual Docker daemon host.
 Replace @OPENCLAW_CODEX_LIVE_PROFILE@ in the template before loading it.
-Set verifier_apparmor_profile in configs/harbor_export.yaml to that name.
+Set verifier_apparmor_profile in configs/_shared/harbor_export.yaml to that name.
 The checker/update CLI accepts the same name as --apparmor-profile.
 An already running container must finish before removing a profile it uses.
 Docker Desktop and a WSL distribution may use different policy namespaces.

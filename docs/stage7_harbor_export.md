@@ -4,7 +4,7 @@
 
 ## 初次导出
 
-使用已经生成 Stage 6 taskspaces 的分支和本地文件。配置示例在 `configs/harbor_export.yaml`。默认扫描 `../ALE-factory-workspaces/taskspaces/*/*/construction_manifest.json`。若只想先测 OSQP，可以把 `taskspaces_root` 换成：
+使用已经生成 Stage 6 taskspaces 的分支和本地文件。配置示例在 `configs/_shared/harbor_export.yaml`。默认扫描 `../ALE-factory-workspaces/taskspaces/*/*/construction_manifest.json`。若只想先测 OSQP，可以把 `taskspaces_root` 换成：
 
 ```yaml
 manifests:
@@ -15,7 +15,7 @@ manifests:
 
 ```bash
 docker image inspect docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1 --format '{{.Id}}'
-uv run --no-project --with 'harbor==0.25.0' --with PyYAML python -m src.stages.harbor_export.batch --config configs/harbor_export.yaml
+uv run --no-project --with 'harbor==0.25.0' --with PyYAML python -m src.stages.harbor_export.batch --config configs/_shared/harbor_export.yaml
 ```
 
 也可在同时装有 Harbor 0.25.0 和 PyYAML 的 Python 环境直接运行同一模块。导出时不构建 Docker 镜像、初始化求解器许可或调用模型。

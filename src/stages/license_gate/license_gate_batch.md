@@ -26,7 +26,7 @@
 
 ```bash
 python -m src.stages.license_gate.batch \
-  --config configs/license_gate.yaml \
+  --config configs/_shared/license_gate.yaml \
   --discovery-run /path/to/discovery-run/run.json
 ```
 
@@ -50,7 +50,7 @@ jobs = [
     ),
 ]
 
-report = run_license_gate_batch("configs/license_gate.yaml", jobs)
+report = run_license_gate_batch("configs/_shared/license_gate.yaml", jobs)
 ```
 
 `workflow_ids=None` 表示选择这一份 manifest 内的全部候选 workflows；显式空列表/元组是错误，不会扩展为全部。每个 ID 必须来自它对应的 manifest，不能把一组全局 workflow IDs 传给所有仓库。

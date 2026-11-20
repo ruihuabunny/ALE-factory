@@ -413,7 +413,7 @@ python -m src.stages.quality_suitability_triage.quality_suitability_triage --con
 批量配置中的四个来源/scope 字段由上游展开生成，应省略或保留 null；不能给 batch 固定填写另一个 workflow 的这四项。可选材料过滤参数会应用到每个 workflow。
 
 ```bash
-python -m src.stages.quality_suitability_triage.batch --config configs/quality_suitability_triage.yaml --license-batch /absolute/path/to/license-gate-batch/batch.json
+python -m src.stages.quality_suitability_triage.batch --config configs/_shared/quality_suitability_triage.yaml --license-batch /absolute/path/to/license-gate-batch/batch.json
 ```
 
 也可以在批量配置中设置 `runtime.license_batch`；显式 CLI 参数优先。该字段由 batch 消费，不应直接传给单份 stage 的 runtime。

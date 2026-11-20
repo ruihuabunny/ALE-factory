@@ -12,7 +12,7 @@
        python -m src.stages.repo_discovery --max-candidates 1
    可指定 --output-root runs/repo_discovery；旧 --run-dir 参数仍作为别名接受。
 4. Python 调用：
-       spec = load_discovery_spec(Path("configs/repo_discovery.yaml"))
+       spec = load_discovery_spec(Path("configs/osqp/repo_discovery.yaml"))
        manifests = discover(spec, run_dir=Path("runs/my_discovery"))
    run_dir 是一次运行的目录，必须不存在或为空；CLI 的 output-root 是父目录。
 
@@ -414,7 +414,7 @@ def discover(
 def main(argv: list[str] | None = None) -> int:
     """命令行适配器：把字符串参数转成 discover 所需的 Python 对象。"""
     parser = argparse.ArgumentParser(description="Search repositories, pin snapshots and run analysis.")
-    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/repo_discovery.yaml")
+    parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/osqp/repo_discovery.yaml")
     parser.add_argument(
         "--output-root", "--run-dir", dest="output_root", type=Path,
         default=PROJECT_ROOT / "runs/repo_discovery", help="Parent directory for unique stage runs.",

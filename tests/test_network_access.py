@@ -22,7 +22,7 @@ from src.runtime.codex_runner import run_codex
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "configs/baseline_reproduction.yaml"
+CONFIG = ROOT / "configs/_shared/baseline_reproduction.yaml"
 
 
 class NetworkAccessTests(unittest.TestCase):

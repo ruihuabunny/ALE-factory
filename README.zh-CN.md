@@ -50,7 +50,7 @@ ALE-factory 以真实科学复现工作流为来源，构建**完整工作流、
 | 环境整理支路 | 提供 `env_inspection_path` 时与主链并行；只读内联 inspection/build context，返回文件正文，不构建镜像或检查许可 | [collect_harbor_environment.py](src/stages/task_construction/collect_harbor_environment.py) |
 | Taskspace 构造产物 | 保存 agent 回执、公开 `candidate/TASK.md`、私有 `verifier/find_reproduction_results.json` 与 `verifier/judge_rubrics.json`；写入环境文件并合并 TOML environment 表 | `taskspaces/<workflow_id>/<task_id>/construction_manifest.json` |
 | Agent runtime 日志 | Stage 传入运行目录，共享 runner 为各 agent 调用创建 codex-… 子目录，记录 prompt、事件、stderr、元数据和返回结果 | manifest.run_dir 下 `calls/<agent>/codex-…/`，默认位于代码仓库 `runs/` 下 |
-| Stage 6 batch | 按 YAML 输入顺序处理任务，分别记录结果和失败 | [batch.py](src/stages/task_construction/batch.py)、[task_construction.yaml](configs/task_construction.yaml) |
+| Stage 6 batch | 按 YAML 输入顺序处理任务，分别记录结果和失败 | [batch.py](src/stages/task_construction/batch.py)、[task_construction.yaml](configs/osqp/task_construction.yaml) |
 | Stage 7 export | 将已构造且已收集环境的 taskspace 打包为 Harbor 0.25.0 的 Linux、单步 Dockerfile task | [harbor_export/batch.py](src/stages/harbor_export/batch.py)、[导出指南](docs/stage7_harbor_export.md) |
 | Candidate 与 verifier 隔离 | Candidate 只取得公开起点；最终 `/workspace/candidate` 产物送入持有私有参考材料的独立 verifier | [package.py](src/stages/harbor_export/package.py) |
 | 许可路径与 verifier 预检 | 已加入项目许可路径的 Dockerfile ENV 要求、共享 verifier 策略和无模型预检；batch 包装脚本可先预检再调用 Harbor | [环境整理 prompt](src/agents/prompts/task_construction/collect_env_requirement_as_harbor.md)、[verifier_runtime.py](src/stages/harbor_export/verifier_runtime.py) |
@@ -64,13 +64,13 @@ Agent runtime 日志另存于 stage 的 `run_dir`，不在上述 taskspace 产�
 
 ## 运行 Stage 6 与 Harbor 导出
 
-在仓库根目录运行，提前准备对应 Python 环境和私有基础镜像。换宿主机时，先替换 `configs/task_construction.yaml` 中与机器绑定的输入路径。
+在仓库根目录运行，提前准备对应 Python 环境和私有基础镜像。论文配置位于 `configs/<paper>/`，共享策略和跨论文批次配置位于 `configs/_shared/`。用 `python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/configs.yaml --check-only` 检查一篇论文的前五阶段配置。相对输入路径以仓库根目录为基准，运行时需要有对应的历史产物和同级的 `ALE-factory-workspaces`。
 
 ```bash
-python -m src.stages.task_construction.batch --config configs/task_construction.yaml
+python -m src.stages.task_construction.batch --config configs/osqp/task_construction.yaml
 uv venv --python 3.12 .venv-harbor
 uv pip install --python .venv-harbor/bin/python -r requirements-harbor.txt
-.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/harbor_export.yaml
+.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/_shared/harbor_export.yaml
 ```
 
 Exporter 写出 `batch.json`、`tasks/`，有任务导出成功时还生成 `rollout_job.yaml` 与 `run_rollout.sh`。导出不构建镜像、不初始化许可、不调用模型。对 CLI 打印的 job 路径，先检查生效配置并 dry-run：
@@ -177,7 +177,7 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 | [.gitignore](.gitignore) | Git 忽略规则：根目录虚拟环境、`__pycache__/` 和 Python 字节码 |
 | [README.md](README.md) | 英文项目设计、结构图和文件用途索引 |
 | [README.zh-CN.md](README.zh-CN.md) | 中文项目设计、结构图和文件用途索引 |
-| [configs/](configs/) | 已有 discovery 示例配置；流水线、模型与预算配置仍为空占位 |
+| [configs/](configs/) | 按论文组织的实验配置及共享策略 |
 | [requirement.lock](requirement.lock) | Python 3.12 环境冻结的依赖版本，包含 pydantic、PyYAML、httpx、tenacity、typer |
 | [outputs/](outputs/) | 按产物类型组织的生产输出目录 |
 | [schemas/](schemas/) | 按阶段分组的交换格式：discovery 文件可按需生成，其他阶段仍为空占位 |
@@ -337,10 +337,10 @@ publication_years: [2020, 2021, 2022, 2023, 2024, 2025]
 
 | 文件／文件夹 | 作用 |
 |---|---|
-| [configs/budgets.yaml](configs/budgets.yaml) | 模型调用及沙箱资源预算的空配置占位 |
-| [configs/models.yaml](configs/models.yaml) | 工厂 agent 与被评测模型、harness 设置的空配置占位 |
-| [configs/pipeline.yaml](configs/pipeline.yaml) | 数据源选择、启用阶段和执行策略的空配置占位 |
-| [configs/repo_discovery.yaml](configs/repo_discovery.yaml) | DiscoverySpec 0.2 示例：venue、整数发表年份列表、主题、可选 seeds 和候选上限 |
+| [configs/_shared/budgets.yaml](configs/_shared/budgets.yaml) | 共享 CPU 实验资源预算 |
+| [configs/_shared/models.yaml](configs/_shared/models.yaml) | 工厂 agent 与被评测模型、harness 设置的空配置占位 |
+| [configs/_shared/pipeline.yaml](configs/_shared/pipeline.yaml) | 数据源选择、启用阶段和执行策略的空配置占位 |
+| [configs/osqp/repo_discovery.yaml](configs/osqp/repo_discovery.yaml) | DiscoverySpec 0.2 示例：venue、整数发表年份列表、主题、可选 seeds 和候选上限 |
 
 </details>
 
@@ -524,7 +524,7 @@ schemas/
 
 GPU 限制针对实验执行与评测；工厂或候选 agent 的模型推理使用单独预算。必要资源可以一次性预置，但必须记录获取方式、权限、大小和准备成本，不能漏算每次 rollout 隐含的准备开销。需要 GPU 训练的 repo 可以派生 CPU 推理或算法实验任务，前提是该目标独立满足准入要求。记录实际复现的结论、配置和规模；缩小规模后重新核验结果，交付时明确范围，不能称为完整复现原始训练实验。
 
-资源上限应由版本化策略配置，后续落实到 `configs/budgets.yaml` 和 `configs/pipeline.yaml`；这些配置文件当前仍为占位。实际生产运行前必须设定具体上限，此处不预设通用运行时间、内存或 rollout 阈值。
+资源上限由版本化预算配置管理。`configs/_shared/budgets.yaml` 提供共享 CPU 实验预算，各论文的专用预算位于对应目录。按实际实验设定上限。
 
 #### 各阶段职责与必须收集的核验信息
 

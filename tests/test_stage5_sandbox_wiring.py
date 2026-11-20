@@ -573,14 +573,14 @@ class WiringTests(unittest.TestCase):
         self.assertFalse(self.sessions[0].stopped)
 
     def test_config_resolves_sandbox_without_credentials_or_host_side_effects(self):
-        result = load_baseline_reproduction_config("configs/baseline_reproduction.yaml")
+        result = load_baseline_reproduction_config("configs/_shared/baseline_reproduction.yaml")
         self.assertEqual(result.max_codex_per_workflow, 1)
         self.assertIsInstance(result.sandbox, BaselineSandboxOptions)
         self.assertEqual(baseline_runtime_snapshot(result)["sandbox"]["template"], "docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1")
 
     def test_config_rejects_overlapping_codex_calls_in_one_workflow(self):
         with self.assertRaisesRegex(ValueError, "workflow attempts run serially"):
-            load_baseline_reproduction_config("configs/baseline_reproduction.yaml",
+            load_baseline_reproduction_config("configs/_shared/baseline_reproduction.yaml",
                 runtime_overrides={"max_codex_per_workflow": 2})
 
 

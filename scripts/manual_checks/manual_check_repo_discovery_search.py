@@ -22,7 +22,7 @@ def main() -> None:
     export_schemas(output_dir=root / "schemas")
 
     # 3. 加载已有配置
-    spec = load_discovery_spec(root / "configs/repo_discovery.yaml")
+    spec = load_discovery_spec(root / "configs/osqp/repo_discovery.yaml")
 
     # 只修改本次运行的对象，让返回结果便于检查；不修改 YAML
     spec.max_candidates = 1

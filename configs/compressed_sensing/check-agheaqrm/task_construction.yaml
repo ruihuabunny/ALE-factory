@@ -1,0 +1,42 @@
+inputs:
+- workflow_id: compressed-sensing-workflow_3
+  task_id: eval-task-001
+  report_path: runs/integration_compressed_sensing/check-agheaqrm/analysis/reproducibility-batch-ucwew3ny/analysis-669e67bba0c1df3a802bde67bc648858fb23715--0b5cb4339c261e18c70c6ec17de2c6f038dfe614a4a13507ebc2757ac0d05902/reproducibility-b11pnqh1/reproducibility_report.json
+  sequence_ids:
+  - plan-345f6727b65d465597bb686737184b9d:worker:0001:new:s
+  baseline_result_path: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-05a63b5213a631e4a5de2964420ef78f5ef85bd--b686ba84908ee9ac663a4b030f5bb9372a04d644b59ff7d0870647eb3cb54e6e/run/finalise/result.json
+  env_inspection_path: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-05a63b5213a631e4a5de2964420ef78f5ef85bd--b686ba84908ee9ac663a4b030f5bb9372a04d644b59ff7d0870647eb3cb54e6e/run/environment/workflow_env_inspection_result.json
+  env_build_path: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-05a63b5213a631e4a5de2964420ef78f5ef85bd--b686ba84908ee9ac663a4b030f5bb9372a04d644b59ff7d0870647eb3cb54e6e/run/environment/workflow_env_build_result.json
+  repositories:
+  - repo_id: source
+    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978
+    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-05a63b5213a631e4a5de2964420ef78f/repos/source
+    reference_source_ref: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-05a63b5213a631e4a5de2964420ef78f5ef85bd--b686ba84908ee9ac663a4b030f5bb9372a04d644b59ff7d0870647eb3cb54e6e/run/finalise/result.json
+- workflow_id: compressed-sensing-workflow_1
+  task_id: eval-task-001
+  report_path: runs/integration_compressed_sensing/check-agheaqrm/analysis/reproducibility-batch-ucwew3ny/analysis-1e243908fe404b3c0e02706ec1779089bb23ce3--7b18833e5484bbf122124d58cd40b54c020aeb45e55990d8ba69031609a476e5/reproducibility-tw4byusv/reproducibility_report.json
+  sequence_ids:
+  - plan-eda56490999f4541b0eabf1e296c85c0:worker:0001:new:seq
+  baseline_result_path: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-863ef1280421a0bd6affce1e451561e4aa9568e--4d29314c84218f8495f63bfa70784909eda132a4825bb180e36a7cdefdeed3ec/run/finalise/result.json
+  env_inspection_path: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-863ef1280421a0bd6affce1e451561e4aa9568e--4d29314c84218f8495f63bfa70784909eda132a4825bb180e36a7cdefdeed3ec/run/environment/workflow_env_inspection_result.json
+  env_build_path: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-863ef1280421a0bd6affce1e451561e4aa9568e--4d29314c84218f8495f63bfa70784909eda132a4825bb180e36a7cdefdeed3ec/run/environment/workflow_env_build_result.json
+  repositories:
+  - repo_id: source
+    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978
+    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-863ef1280421a0bd6affce1e451561e4/repos/source
+    reference_source_ref: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-863ef1280421a0bd6affce1e451561e4aa9568e--4d29314c84218f8495f63bfa70784909eda132a4825bb180e36a7cdefdeed3ec/run/finalise/result.json
+runtime:
+  output_root: runs/integration_compressed_sensing/check-agheaqrm/task_construction
+  timeout_s: 600
+  finder_timeout_s: 900
+  rubrics_timeout_s: 1200
+  env_requirement_timeout_s: 600
+  model: gpt-6.1-sol
+  reasoning_effort: high
+  sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+  candidate_instructions: []
+  env_requirement_options:
+    base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+    runtime_requirements:
+      cpus: 24
+      memory_mb: 32768
