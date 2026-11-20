@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a separate InformativePathPlanning Stage 1--5 configuration set.
+"""Generate the seven InformativePathPlanning synthesis stage configs.
 
 Run from the ALE-factory repository:
     python prepare_ipp_config.py
@@ -42,7 +42,7 @@ def project_path(root: Path, value: str) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
-    parser.add_argument("--base-config", default="configs/osqp/configs.yaml",
+    parser.add_argument("--base-config", default="configs/osqp/_presets/first_five_stages.yaml",
                         help="Existing integration config, relative to repository root.")
     args = parser.parse_args()
     root = args.repo_root.expanduser().resolve()
@@ -106,14 +106,14 @@ def main() -> None:
 
     triage["budget_profile_ref"] = PROFILE
     triage.setdefault("execution_constraints", {})["require_cpu_only"] = True
-    triage.setdefault("runtime", {})["budget_profile"] = prefix + "budgets.yaml"
+    triage.setdefault("runtime", {})["budget_profile"] = prefix + "_presets/budgets.yaml"
     collection = triage["runtime"].get("collection", {})
     for key in ("manifest_path", "license_decision_path", "workflow_id", "scope_id",
                 "paper_ids", "dataset_ids", "description", "snapshot_root"):
         if key in collection:
             collection[key] = None
 
-    analysis["budget_path"] = prefix + "budgets.yaml"
+    analysis["budget_path"] = prefix + "_presets/budgets.yaml"
     analysis["inputs"] = []  # The first-five runner supplies this run's inputs.
 
     baseline = originals["env_building_and_baseline_reproduction"]
@@ -130,8 +130,10 @@ def main() -> None:
     for worker in runtime.get("workers", {}).values():
         worker["timeout_s"] = max(worker.get("timeout_s", 0), 36000)
 
+    stage_files = {**STAGES, "task_construction": "task_construction.yaml",
+                   "harbor_export": "harbor_export.yaml"}
     integration["stages"] = {
-        stage: {"config": prefix + filename} for stage, filename in STAGES.items()
+        stage: {"config": prefix + filename} for stage, filename in stage_files.items()
     }
     integration.setdefault("manual_check", {}).update(
         output_root="runs/integration_ipp",
@@ -147,7 +149,17 @@ def main() -> None:
     }
 
     outputs = {filename: originals[stage] for stage, filename in STAGES.items()}
-    outputs.update({"configs.yaml": integration, "budgets.yaml": budget})
+    construction = read_mapping(root / "configs/_shared/task_construction.example.yaml")
+    construction["inputs"] = []
+    export = read_mapping(root / "configs/_shared/harbor_export.yaml")
+    del export["taskspaces_root"]
+    export["manifests"] = []
+    outputs.update({
+        "task_construction.yaml": construction,
+        "harbor_export.yaml": export,
+        "_presets/first_five_stages.yaml": integration,
+        "_presets/budgets.yaml": budget,
+    })
     destination = root / "configs/ipp"
     if destination.exists():
         parser.error(f"{destination} already exists; move it aside before regenerating.")
@@ -155,10 +167,16 @@ def main() -> None:
     serialized = {name: yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
                   for name, data in outputs.items()}
     destination.mkdir(parents=True)
+    notes = {
+        "task_construction.yaml": "# Supply the selected IPP Stage 4/5 artifacts before running.\n",
+        "harbor_export.yaml": "# List the IPP construction manifests produced by Stage 6.\n",
+    }
     for name, content in serialized.items():
-        (destination / name).write_text(
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
             "# Generated for InformativePathPlanning; paths use the repository root.\n"
-            + content, encoding="utf-8")
+            + notes.get(name, "") + content, encoding="utf-8")
 
     print(f"Created {len(outputs)} YAML files in {destination}")
     print(f"Sandbox image: {sandbox['template']}")
@@ -170,10 +188,10 @@ def main() -> None:
     print("Models, reasoning effort, credentials, and license policy: inherited.")
     print("\nCheck:")
     print("python scripts/manual_checks/manual_check_first_five_stages.py "
-          "--config configs/ipp/configs.yaml --check-only")
+          "--config configs/ipp/_presets/first_five_stages.yaml --check-only")
     print("\nRun:")
     print("python scripts/manual_checks/manual_check_first_five_stages.py "
-          "--config configs/ipp/configs.yaml --no-reuse")
+          "--config configs/ipp/_presets/first_five_stages.yaml --no-reuse")
 
 
 if __name__ == "__main__":

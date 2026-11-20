@@ -80,7 +80,7 @@ runtime:
   max_workflow_workers: 2
   max_quality_workers: 2
   max_codex_processes: 4
-  budget_profile: configs/rimless_wheel/budgets.yaml
+  budget_profile: configs/rimless_wheel/_presets/budgets.yaml
   collection:
     description: 'Scope one workflow to Figure 3a–c of 10.1038/s41467-026-72485-7
       (https://arxiv.org/pdf/2511.06515), the full actuated rimless wheel

@@ -80,7 +80,7 @@ runtime:
   max_workflow_workers: 2
   max_quality_workers: 2
   max_codex_processes: 4
-  budget_profile: configs/fast_path_planning/budgets.yaml
+  budget_profile: configs/fast_path_planning/_presets/budgets.yaml
   collection:
     manifest_path: null
     license_decision_path: null

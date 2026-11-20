@@ -64,13 +64,16 @@ Agent runtime logs are stored separately under the stage's `run_dir`, not the ta
 
 ## Running Stage 6 and Harbor export
 
-Run from the repository root with the relevant Python environments and private base images prepared. Paper-specific settings live in `configs/<paper>/`. Shared policies and multi-paper presets live in `configs/_shared/`. To check a paper's Stage 1–5 settings, run `python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/configs.yaml --check-only`. Relative input paths use the repository root and require the referenced run artifacts and sibling `ALE-factory-workspaces` checkout to be available.
+Run from the repository root with the relevant Python environments and private base images prepared. Each paper has seven stage YAMLs in `configs/<paper>/`, from `repo_discovery.yaml` through `harbor_export.yaml`. Its `_presets/` directory contains the Stage 1–5 entry point and any paper-specific budgets or retry presets. Shared policies and multi-paper presets live in `configs/_shared/`.
+
+For a new run, bind the selected Stage 4/5 artifacts in the paper's `task_construction.yaml`, then list the resulting construction manifests in its `harbor_export.yaml`. Some paper configs retain bindings to existing runs. Relative paths resolve from the repository root and depend on the corresponding run artifacts and sibling `ALE-factory-workspaces` directory.
 
 ```bash
+python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/_presets/first_five_stages.yaml --check-only
 python -m src.stages.task_construction.batch --config configs/osqp/task_construction.yaml
 uv venv --python 3.12 .venv-harbor
 uv pip install --python .venv-harbor/bin/python -r requirements-harbor.txt
-.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/_shared/harbor_export.yaml
+.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/osqp/harbor_export.yaml
 ```
 
 The exporter writes `batch.json`, `tasks/` and, when at least one task exports successfully, `rollout_job.yaml` and `run_rollout.sh`. It does not build images, initialize solver licenses or call a model. For the printed job path, inspect the resolved configuration and run a dry run first:

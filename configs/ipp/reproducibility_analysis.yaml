@@ -1,5 +1,5 @@
 # Generated for InformativePathPlanning; paths use the repository root.
-budget_path: configs/ipp/budgets.yaml
+budget_path: configs/ipp/_presets/budgets.yaml
 validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 inputs: []
 runtime:

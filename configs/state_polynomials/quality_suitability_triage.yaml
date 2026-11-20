@@ -80,7 +80,7 @@ runtime:
   max_workflow_workers: 2
   max_quality_workers: 2
   max_codex_processes: 4
-  budget_profile: configs/state_polynomials/budgets.yaml
+  budget_profile: configs/state_polynomials/_presets/budgets.yaml
   collection:
     description: Screen numerical examples in Sections 7.2 and 8.1 of arXiv:2301.12513v2.
       Prioritize author-backed Julia/MOSEK cases in Examples 7.2.1–7.2.3 and 8.1.1–8.1.2.

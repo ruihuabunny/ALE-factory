@@ -1,4 +1,4 @@
-budget_path: configs/rimless_wheel/budgets.yaml
+budget_path: configs/rimless_wheel/_presets/budgets.yaml
 validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 inputs: []
 runtime:

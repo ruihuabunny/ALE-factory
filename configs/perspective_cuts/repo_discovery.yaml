@@ -1,0 +1,27 @@
+# Source: the existing perspective-cuts discovery and triage records.
+schema_version: '0.2'
+subjects:
+- mixed-integer nonlinear programming
+- perspective cuts
+seed_repositories:
+- https://github.com/KBestuzheva/SCIP-perspective-cuts
+max_candidates: 1
+venues:
+- Mathematical Programming Computation
+publication_years:
+- 2023
+runtime:
+  max_repo_workers: 2
+  max_codex_processes: 4
+  output_root: runs/repo_discovery
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  search_result: null
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  max_candidates: 1
+keywords:
+- A computational study of perspective cuts
+- 10.1007/s12532-023-00246-4

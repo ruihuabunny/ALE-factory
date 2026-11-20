@@ -64,13 +64,16 @@ Agent runtime 日志另存于 stage 的 `run_dir`，不在上述 taskspace 产�
 
 ## 运行 Stage 6 与 Harbor 导出
 
-在仓库根目录运行，提前准备对应 Python 环境和私有基础镜像。论文配置位于 `configs/<paper>/`，共享策略和跨论文批次配置位于 `configs/_shared/`。用 `python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/configs.yaml --check-only` 检查一篇论文的前五阶段配置。相对输入路径以仓库根目录为基准，运行时需要有对应的历史产物和同级的 `ALE-factory-workspaces`。
+在仓库根目录运行，提前准备对应 Python 环境和私有基础镜像。每篇论文的 `configs/<paper>/` 顶层有七份阶段配置，从 `repo_discovery.yaml` 到 `harbor_export.yaml`。`_presets/` 存放 S1–S5 联调入口和适用的论文专用预算、重试配置。共享策略和跨论文批次配置位于 `configs/_shared/`。
+
+新跑一轮时，在该论文的 `task_construction.yaml` 绑定选定的 Stage 4/5 产物，再把生成的 construction manifest 填入 `harbor_export.yaml`。已有运行的配置保留了相应绑定。相对路径以仓库根目录为基准，执行时需要对应的运行产物和同级的 `ALE-factory-workspaces`。
 
 ```bash
+python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/_presets/first_five_stages.yaml --check-only
 python -m src.stages.task_construction.batch --config configs/osqp/task_construction.yaml
 uv venv --python 3.12 .venv-harbor
 uv pip install --python .venv-harbor/bin/python -r requirements-harbor.txt
-.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/_shared/harbor_export.yaml
+.venv-harbor/bin/python -m src.stages.harbor_export.batch --config configs/osqp/harbor_export.yaml
 ```
 
 Exporter 写出 `batch.json`、`tasks/`，有任务导出成功时还生成 `rollout_job.yaml` 与 `run_rollout.sh`。导出不构建镜像、不初始化许可、不调用模型。对 CLI 打印的 job 路径，先检查生效配置并 dry-run：

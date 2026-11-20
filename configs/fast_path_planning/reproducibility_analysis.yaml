@@ -1,4 +1,4 @@
-budget_path: configs/fast_path_planning/budgets.yaml
+budget_path: configs/fast_path_planning/_presets/budgets.yaml
 validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 inputs: []
 runtime:
