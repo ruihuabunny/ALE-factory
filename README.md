@@ -10,6 +10,10 @@ ALE-factory turns papers, research repositories, benchmark data, and professiona
 
 > The core idea is not to manufacture isolated questions. It is to translate real expert work into reusable agent environments.
 
+## Source code license
+
+The original ALE-factory source code is available under the [Paper2ALE Research Use License](LICENSE). See [NOTICE](NOTICE) for attribution and third-party notices. For a separate commercial license, contact the project maintainers. Third-party material and separately distributed task packages are governed by the terms that accompany them.
+
 ## Motivation
 
 High-quality agent tasks are expensive to write manually. A paper and its accompanying repository already contain much of the expert structure that task authors would otherwise need to create from scratch:
