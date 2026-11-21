@@ -12,7 +12,7 @@ ALE-factory 将论文、科研代码仓库、基准数据和专业软件环境�
 
 ## 源码许可证
 
-ALE-factory 自研源码采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。署名及第三方声明见 [NOTICE](NOTICE)。如需单独的商业授权，请联系项目维护者。第三方材料和单独分发的任务包适用各自随附的条款。
+ALE-factory 自研源码采用 [Paper2ALE Research Use License](LICENSE)。署名及第三方声明见 [NOTICE](NOTICE)。如需单独的商业授权，请联系项目维护者。第三方材料和单独分发的任务包适用各自随附的条款。
 
 ## 项目动机
 

@@ -1,131 +1,40 @@
-# PolyForm Noncommercial License 1.0.0
+# Paper2ALE Research Use License
 
-<https://polyformproject.org/licenses/noncommercial/1.0.0>
+**Version 0.2**
 
-## Acceptance
+## 1. Scope
 
-In order to get any license under these terms, you must agree
-to them as both strict obligations and conditions to all
-your licenses.
+This license applies to the Paper2ALE (ALE-factory) source code and related files that the copyright holder expressly releases under these terms (the **Software**). The **Licensor** is the copyright holder or its authorized licensing representative. Third-party materials and separately released task packages are governed by their own applicable terms. This license does not change rights already granted for earlier copies.
 
-## Copyright License
+## 2. Permission for noncommercial use
 
-The licensor grants you a copyright license for the
-software to do everything you might do with the software
-that would otherwise infringe the licensor's copyright
-in it for any permitted purpose.  However, you may
-only distribute the software according to [Distribution
-License](#distribution-license) and make changes or new works
-based on the software according to [Changes and New Works
-License](#changes-and-new-works-license).
+Subject to these terms, the Licensor grants you a worldwide, royalty-free, nonexclusive license to use, copy, and modify the Software and to distribute the Software and its modified versions for Noncommercial Purposes. Recipients receive their license for the Software directly from the Licensor under these terms.
 
-## Distribution License
+A **Noncommercial Purpose** is one that is not primarily directed toward commercial advantage or monetary compensation. It includes independent academic research, teaching, and personal study when they meet this definition and fall outside the exclusions below. These limits apply to all users, including universities, nonprofits, and public research institutions.
 
-The licensor grants you an additional copyright license
-to distribute copies of the software.  Your license
-to distribute covers distributing the software with
-changes and new works permitted by [Changes and New Works
-License](#changes-and-new-works-license).
+This license does not grant permission to use the Software for:
 
-## Notices
+- **Commercial purposes**, including running a paid service, using the Software in a commercial product, or conducting internal evaluation, training, or product development for a commercial business.
+- **Industry-sponsored or commissioned work.** This means a project that a for-profit entity funds, commissions, or materially supports with project-specific resources such as compute credits, data, personnel, or services. It also includes work carried out on behalf of a for-profit entity, including through a university or other intermediary. This exclusion applies even if the results will be published or the research team will receive no payment. Unrestricted institutional support that is not earmarked for or conditioned on the project does not, by itself, make a project industry-sponsored.
 
-You must ensure that anyone who gets a copy of any part of
-the software from you also gets a copy of these terms or the
-URL for them above, as well as copies of any plain-text lines
-beginning with `Required Notice:` that the licensor provided
-with the software.  For example:
+The activities listed above require a separate prior written license from the Licensor. The Licensor may grant that license for a fee or decline it.
 
-> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+## 3. Attribution and redistribution
 
-## Changes and New Works License
+When you distribute any part of the Software or a modified version, give each recipient a copy of this license or its official URL. Preserve the supplied lines marked `Required Notice:`, including any credit to the Paper2ALE project and link to the original source contained in those notices.
 
-The licensor grants you an additional copyright license to
-make changes and new works based on the software for any
-permitted purpose.
+## 4. Patents and other rights
 
-## Patent License
+For activities permitted by this license, the Licensor grants you a nonexclusive, worldwide, royalty-free license to any patent claims that the Licensor can license and that would necessarily be infringed by the Software as supplied by the Licensor. This patent grant terminates if you or a party acting on your behalf asserts in writing that the Software infringes a patent.
 
-The licensor grants you a patent license for the software that
-covers patent claims the licensor can license, or becomes able
-to license, that you would infringe by using the software.
+The Licensor reserves all rights not expressly granted. These terms do not limit any rights you already have under applicable law, including applicable copyright exceptions.
 
-## Noncommercial Purposes
+## 5. Immediate suspension
 
-Any noncommercial purpose is a permitted purpose.
+If you breach this license, all rights granted to you under it are suspended immediately upon the breach. No prior notice or cure period is required. While suspended, you must immediately stop all activities that rely on this license. Your rights may resume only with the Licensor's express written approval.
 
-## Personal Uses
+For this section, a breach by an employee, contractor, agent, or other person acting on behalf of or at the direction of an organization is treated as a breach by that organization. A suspended organization may not exercise rights under this license through any such person or through another account. Changing personnel, accounts, or intermediaries does not restore its rights.
 
-Personal use for research, experiment, and testing for
-the benefit of public knowledge, personal study, private
-entertainment, hobby projects, amateur pursuits, or religious
-observance, without any anticipated commercial application,
-is use for a permitted purpose.
+## 6. Warranty and liability
 
-## Noncommercial Organizations
-
-Use by any charitable organization, educational institution,
-public research organization, public safety or health
-organization, environmental protection organization,
-or government institution is use for a permitted purpose
-regardless of the source of funding or obligations resulting
-from the funding.
-
-## Fair Use
-
-You may have "fair use" rights for the software under the
-law. These terms do not limit them.
-
-## No Other Rights
-
-These terms do not allow you to sublicense or transfer any of
-your licenses to anyone else, or prevent the licensor from
-granting licenses to anyone else.  These terms do not imply
-any other licenses.
-
-## Patent Defense
-
-If you make any written claim that the software infringes or
-contributes to infringement of any patent, your patent license
-for the software granted under these terms ends immediately. If
-your company makes such a claim, your patent license ends
-immediately for work on behalf of your company.
-
-## Violations
-
-The first time you are notified in writing that you have
-violated any of these terms, or done anything with the software
-not covered by your licenses, your licenses can nonetheless
-continue if you come into full compliance with these terms,
-and take practical steps to correct past violations, within
-32 days of receiving notice.  Otherwise, all your licenses
-end immediately.
-
-## No Liability
-
-***As far as the law allows, the software comes as is, without
-any warranty or condition, and the licensor will not be liable
-to you for any damages arising out of these terms or the use
-or nature of the software, under any kind of legal claim.***
-
-## Definitions
-
-The **licensor** is the individual or entity offering these
-terms, and the **software** is the software the licensor makes
-available under these terms.
-
-**You** refers to the individual or entity agreeing to these
-terms.
-
-**Your company** is any legal entity, sole proprietorship,
-or other kind of organization that you work for, plus all
-organizations that have control over, are under the control of,
-or are under common control with that organization.  **Control**
-means ownership of substantially all the assets of an entity,
-or the power to direct its management and policies by vote,
-contract, or otherwise.  Control can be direct or indirect.
-
-**Your licenses** are all the licenses granted to you for the
-software under these terms.
-
-**Use** means anything you do with the software requiring one
-of your licenses.
+To the fullest extent permitted by applicable law, the Software is provided as is, without any warranties, express or implied. To the fullest extent permitted by applicable law, the Licensor is not liable for any damages arising from this license or the use of, or inability to use, the Software.

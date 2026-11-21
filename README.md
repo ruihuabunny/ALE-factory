@@ -12,7 +12,7 @@ ALE-factory turns papers, research repositories, benchmark data, and professiona
 
 ## Source code license
 
-The original ALE-factory source code is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). See [NOTICE](NOTICE) for attribution and third-party notices. For a separate commercial license, contact the project maintainers. Third-party material and separately distributed task packages are governed by the terms that accompany them.
+The original ALE-factory source code is available under the [Paper2ALE Research Use License](LICENSE). See [NOTICE](NOTICE) for attribution and third-party notices. For a separate commercial license, contact the project maintainers. Third-party material and separately distributed task packages are governed by the terms that accompany them.
 
 ## Motivation
 
