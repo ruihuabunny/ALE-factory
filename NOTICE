@@ -1,9 +1,10 @@
 ALE-factory
-Copyright 2026 the ALE-factory contributors
+Required Notice: Copyright 2026 the ALE-factory contributors (https://github.com/ruihuabunny/ALE-factory)
 
-The original ALE-factory source code is licensed under the Apache License,
-Version 2.0. Third-party code, datasets, and solver components are subject
-to their respective terms.
+The original ALE-factory source code in this version is licensed under the
+Paper2ALE Research Use License (see LICENSE). Third-party code, datasets,
+solver components, and separately distributed task packages are governed by
+the terms that accompany them.
 
 ALE-factory includes a verifier seccomp policy derived from OpenClaw and
 Docker/Moby. The upstream license and attribution notice are included in
