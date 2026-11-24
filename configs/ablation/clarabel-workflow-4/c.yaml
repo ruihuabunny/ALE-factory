@@ -1,26 +1,203 @@
-# 由 prepare_c.py 读取，生成原生 S1–S5 YAML。每个 target 单独准备。
-d_first_five_config: "FILL_EFFECTIVE_D_FIRST_FIVE_YAML"
-
-# S4 的 max_attempts 作用于一次 worker dispatch。null 使用同一 dispatch 的
-# D.max_attempts × D.timeout_s。若原 D 有显式不同分配，填写各次 timeout 秒数列表。
-d_s4_attempt_timeouts_s: null
-
-# S5 的 attempt_limit 是四类 worker 共用的总次数。逐项填写这个 target 的
-# D worker attempts 各自分配的 timeout_s；只填时限，不填运行耗时。
-# 例如不同角色分配 [4800, 4800, 7200]，则 C 唯一 worker 的 timeout_s=16800。
-# 同一时限可写作 [{count: 12, timeout_s: 4800}]。
-# 预算按 D 预设槽位对齐时填全套预设槽位；按固定 D 记录对齐时填该记录的分配表，
-# 并为整个实验统一这一口径。router、build 和 finalise 不在此列表。
-d_s5_worker_attempt_timeouts_s: []
-# 记录这些分配的依据，便于检查，路径或 D run 的配置/调用记录均可。
-d_budget_source: null
-
-# 外层 wall clock；null 继承 D。若不足，生成器会报告所需下界。
-# 正数覆盖意味着你明确修改了该层 wall-clock cap。
-c_s4_max_seconds: null
-c_s5_total_timeout_s: null
+# S4 仍按 D 每次 dispatch 的分配合并。S5 的 D 分配保留在 d_s5_worker_attempt_timeouts_s。
+# C 单个 worker 的时限取最终 D attempt index 各调用回执的 elapsed_s 之和，四个角色共用一次。
+# 现有生成器通过 d_first_five_config 读取新盘的 C 基础配置。
+d_first_five_config: configs/ablation/presets/clarabel/c_first_five_base.yaml
+d_s4_attempt_timeouts_s:
+- count: 2
+  timeout_s: 2400
+d_s5_worker_attempt_timeouts_s:
+- 7200
+- 7200
+- 7200
+- 7200
+- 7200
+- 4800
+- 7200
+- 5474.293950350024
+- 3390.7734935519984
+- 973.7145916139707
+- 4800
+- 4800
+- 7200
+- 4800
+d_budget_source:
+  integration_configs:
+  - /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/integration_config.json
+  - /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/integration_config.json
+  stage_config_sources:
+    repo_discovery:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/repo_discovery_clarabel.yaml
+      recorded_sha256: 9ae21e59542de7db1017d6ef3faf0e4090033d4e90cb2b2722b1ad5959b1f71a
+      git_blob: 0fbe826c6f4bc9a35ae2979e1746ce91875c62d5
+    license_gate:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/license_gate.yaml
+      recorded_sha256: 5afb9917b8e35115ae369e9e286c640913cadd30832cd036a898195e5c1c25b3
+      git_blob: 7e0f13c2f0c5ca107c3f3c6316ea89c76df1a04c
+    quality_suitability_triage:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/quality_suitability_triage.yaml
+      recorded_sha256: 226460ff50b2ab0cae7820af28a336ee8932e4cf1d1dc21ab414d2e13451d49c
+      git_blob: 3f2d512fe4afa0d2574fe4dd7c212b2de1bcb501
+    reproducibility_analysis:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/reproducibility_analysis.yaml
+      recorded_sha256: 9bd7c3abf659ba683d60654500480f3118c670bc27bb4d2f3e4de407f736f94d
+      git_blob: 834c8652bf8755378b56dfbd29ece49e50910ff6
+    env_building_and_baseline_reproduction:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/baseline_reproduction.yaml
+      recorded_sha256: 320c536c1bf35df9eb1e92011c92496c83f9bcd8ce3fe4f96d4b04d3e6e430c2
+      git_blob: ecc6c12245c97da9891129a9c388b64f03b343a3
+  stage_concurrency:
+    repo_discovery:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+    license_gate:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+    quality_suitability_triage:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+    reproducibility_analysis:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+    env_building_and_baseline_reproduction:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+  d_entry:
+    recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/configs_clarabel.yaml
+    recorded_sha256: 369d9d05e1eea9408f120b578637e975e31f8384d03da569a9cc10370686e716
+    git_blob: 23ccea6ce5d7d51f76242acc0a7b6e04d7048b74
+  s3_budget: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/triage/quality-suitability-batch-mdaz8ta8/job-0004/quality-suitability-xpsuy4iq/budget_profile.json
+  s4_budget:
+    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/planning_budget.json
+    sha256: 38dbbceec60a751be61fcd2e78f23574ba28418a4c6189a5f67ffba8acc8e5a9
+  s4_run: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/analysis/reproducibility-batch-w2y4h4av/analysis-c9360d63a1e4c8e6726062aa468a8698e4d339e--37f18ce7d094f6fb5bccd52730f1733bc3a9fb076047781d307ec53acae676e4/reproducibility-2b38p0qj/run.json
+  s5_runtime: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline_runtime.json
+  s5_allocation: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/constraints.json
+  s5_selection: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/handoffs/98fcc94f9747dda8a31e157e23d7822bca74493cf2cd1c46a92682b66bc7b688/selection.json
+  d_constructed_manifest: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_4/eval-task-001/construction_manifest.json
+  d_baseline_result: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_4/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_attempt_index:
+    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/resumes/5112031093a34c12b048b5c1eeb707cb/registry/history/8e1b9770bcbeeca2870606638a9ffdd9fa64e4f30e614eed5bd9bccfb991271e.json
+    sha256: 8e1b9770bcbeeca2870606638a9ffdd9fa64e4f30e614eed5bd9bccfb991271e
+  worker_run_root: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/attempts
+  worker_run_pattern: '{attempt:04d}/agent/codex-*/run.json'
+  worker_timeout_field: timeout_s
+  worker_attempt_indexes:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+d_caps:
+  s4_max_seconds: 7200
+  s4_max_attempts: 2
+  s4_timeout_s: 2400
+  s4_headroom_s: 2400
+  s4_one_full_c_router_plus_worker_s: 9600
+  s5_total_timeout_s: 36000
+  s5_finalise_reserve_s: 4800
+  s5_worker_sum_s: 79438.782035516
+  s5_headroom_s: -48238.78203551599
+  s5_min_integer_cap_s: 84239
+  s5_worker_plus_reserve_and_one_inspection_build_route_s: 86338.782035516
+c_target:
+  workflow_id: workflow_4
+  source_id: github:521013678
+  expected_commit_sha: 3679912c6bbd3f64c5c962f9d1c09d524561c412
+  d_sequence_ids:
+  - plan-f67c6b2c1ed641b5a16c7cb0d2455567:worker:0001:new:seq
+  d_report: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/analysis/reproducibility-batch-w2y4h4av/analysis-c9360d63a1e4c8e6726062aa468a8698e4d339e--37f18ce7d094f6fb5bccd52730f1733bc3a9fb076047781d307ec53acae676e4/reproducibility-2b38p0qj/reproducibility_report.json
+  d_sequence_repository_bindings:
+  - sequence_id: plan-f67c6b2c1ed641b5a16c7cb0d2455567:worker:0001:new:seq
+    repositories:
+    - source_id: github:521013678
+      commit_sha: 3679912c6bbd3f64c5c962f9d1c09d524561c412
+      snapshot_ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+      repo_id: source
+      repo_path: repos/source
+      paper_ids:
+      - paper_1
+d_stage6:
+  run: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0004/run
+  sandbox_state: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0004/run/sandbox/state.json
+  writer_limits:
+    cpus: 2
+    memory_mib: 4096
+  task_config: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_4/eval-task-001/task.toml
+  candidate_requirements:
+    cpus: 24
+    memory_mb: 32768
+  environment_caller_options_source: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0004/run/calls/environment/codex-8mccl5yq/prompt.txt
+  call_records:
+    task_prompt: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0004/run/calls/task_prompt/codex-mzf8qp41/run.json
+    finder: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0004/run/calls/finder/codex-wff27vqd/run.json
+    environment: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0004/run/calls/environment/codex-8mccl5yq/run.json
+    rubrics: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0004/run/calls/rubrics/codex-a0g4trvx/run.json
+c_s4_max_seconds: 18000
+c_s5_worker_timeout_s: 32461.634
+c_s5_budget_basis:
+  worker_basis: sum_d_worker_elapsed_s
+  field: elapsed_s
+  attempt_order: d_budget_source.worker_attempt_indexes
+  worker_elapsed_s_by_attempt:
+  - 2547.902
+  - 3822.725
+  - 2266.743
+  - 1902.523
+  - 7200.614
+  - 1062.911
+  - 4095.941
+  - 1937.449
+  - 2246.595
+  - 962.747
+  - 963.974
+  - 1370.986
+  - 1023.026
+  - 1057.498
+  s5_workflow_run_dir: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run
+  outer_cap_basis: ceil_sum_d_active_s5_segments
+  d_s5_segments:
+  - record: resumes/5112031093a34c12b048b5c1eeb707cb/previous-run.json
+    elapsed_s: 32259.214040559018
+    finished_at: '2026-11-07T02:48:15.374311+00:00'
+  - record: run.json
+    elapsed_s: 5917.302381262998
+    finished_at: '2026-11-07T11:25:05.614747+00:00'
+c_s5_total_timeout_s: 38177
 c_s5_finalise_reserve_s: null
-# 分别预留 S4 其他调用/排队，以及 S5 worker 前的环境准备、router、排队等时间。
-# 可填预计秒数；0 只检查名义空间。超出预留的实际开销仍可能导致 deadline 截短。
 s4_other_work_s: 0
 s5_other_work_s: 0
+d_harbor_task: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-k9d4xnt1/tasks/workflow_4--eval-task-001
+d_harbor_jobs:
+- /home/ruihu/projects/ALE-factory/ALE-factory/jobs/clarabel-osqp-n3-20261109-060937/config.json
+d_harbor_candidate:
+  workdir: /workspace/candidate
+  cpus: 24
+  memory_mb: 32768
+d_harbor_cli_environment_overrides: &id001
+  override_cpus: 24
+  override_memory_mb: 32768
+d_harbor_job_concurrency: 2
+d_harbor_primary_candidate_job: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/clarabel-osqp-n3-20261109-060937/config.json
+d_harbor_scoring_cli_environment_overrides: *id001
+d_harbor_candidate_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/clarabel-osqp-n3-20261109-060937/workflow_4--eval-task-001__BxiQSSy/result.json
+d_harbor_scoring_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/clarabel-osqp-n3-20261109-060937/workflow_4--eval-task-001__BxiQSSy/result.json
+d_harbor_effective_candidate_resources:
+  cpus: 24
+  memory_mb: 32768
+d_harbor_effective_verifier_resources:
+  cpus: 24
+  memory_mb: 32768

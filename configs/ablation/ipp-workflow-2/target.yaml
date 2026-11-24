@@ -1,26 +1,24 @@
-# A/B 每个 target 共用此文件。所有本地 ref 从 ALE-factory 根目录解析。
-# A/B/C 选择同一公开实验和源码版本。复制到目标目录后替换所有 FILL_*。
 paper:
-  ref: "FILL_HOST_PAPER_PATH"
-  pointer: "FILL_VERSION_AND_SECTION_TABLE_OR_FIGURE"
-
+  ref: https://arxiv.org/pdf/2402.08841v2
+  pointer: Approximate sequential optimization for informative path planning，arXiv v2，arXiv:2402.08841v2 §6.5，Fig.
+    6；期刊 DOI 10.1016/j.robot.2024.104814
 repository_and_revision:
-  - repo_id: source
-    url: "FILL_UPSTREAM_REPO_URL"
-    commit_sha: "FILL_FULL_LOWERCASE_GIT_SHA"
-    snapshot_ref:
-      ref: "FILL_DISCOVERY_SNAPSHOT_JSON_OR_GIT_CHECKOUT"
-  # 如需独立 benchmark 仓库，在此追加它的固定版本和快照。
-
+- repo_id: source
+  url: https://github.com/sisl/InformativePathPlanning
+  commit_sha: c262dc1250c7931c2376fddc66d9b6e24e30da6b
+  snapshot_ref:
+    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_ipp/check-de5knmem/discovery/candidates/0001/snapshot.json
 target_experiment:
-  target_id: "FILL_TARGET_ID"
-  objective: "FILL_SCIENTIFIC_OBJECTIVE"
-  scope: "FILL_EXACT_INSTANCE_METHOD_AND_CONFIGURATION_COVERAGE"
-  data_refs: []
-  # 独立发布的数据可写为 [{ref: "/host/path/to/public-data", pointer: "版本及子集"}]。
-
+  target_id: ipp-workflow-2
+  objective: 测量 ASPO 可行路径相对连续松弛界的经验最优性差距。
+  scope: 按 src/run_paper_experiments.jl 中 figure_6 的 40×40 网格、MersenneTwister(12345)、预算 4:4:40 和每组 25 例，对 A-IPP、D-IPP
+    共 500 个问题分别计算配对差距、均值和标准误。
+  data_refs:
+  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1/src/run_paper_experiments.jl
+    pointer: src/run_paper_experiments.jl @ c262dc1250c7931c2376fddc66d9b6e24e30da6b
 execution_context:
-  environment: "FILL_TOOLS_SOLVER_ACCESS_AND_NETWORK_PERMISSIONS"
-  allowed_tools: ["FILL_AVAILABLE_TOOL"]
-  # Stage 运行时在此追加该次真实 CPU、内存和 CLI timeout，A/B 可共用原文件。
-  budget: "本次调用的资源和秒数见宿主在本段末尾注入的实际分配。"
+  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  allowed_tools:
+  - Julia、JuMP
+  - shell、Git 与该固定版本的公开脚本
+  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。

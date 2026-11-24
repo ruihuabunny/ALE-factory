@@ -1,0 +1,27 @@
+schema_version: '0.2'
+subjects:
+- optimisation
+seed_repositories:
+- https://github.com/osqp/osqp
+max_candidates: 1
+venues:
+- Mathematical Programming Computation
+publication_years:
+- 2020
+- 2021
+- 2022
+- 2023
+- 2024
+- 2025
+runtime:
+  max_repo_workers: 2
+  max_codex_processes: 4
+  output_root: runs/ablation
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery_ablation/osqp-basic-qp/C
+  search_result: null
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  max_candidates: 1

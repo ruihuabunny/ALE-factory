@@ -1,29 +1,32 @@
-# 仅在 C 自己的 S4/S5 产物就绪后填写；模型/每次调用时限取该 target 的 D Stage 6 配置。
+# D Stage 6 调用记录 /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/wpf/check-o33wu73g/batch-8914184939f34b199218459c25c4d258/job-0004/run
+# writer、finder、rubrics 共用 2 CPU / 4096 MiB 的 sbx 会话，资源由原生 SandboxSpec 默认值提供。environment 在宿主执行。
+# env_requirement_options 源于 D 环境分支实际收到的调用方约定。D 构建结果的资源另见 c.yaml。
+# AFTER_C_* 在本目标 C 运行后填写。
 inputs:
-  - workflow_id: "FILL_C_STAGE4_WORKFLOW_ID"
-    task_id: "FILL_TARGET_ID-C-001"
-    report_path: "FILL_C_STAGE4_REPRODUCIBILITY_REPORT"
-    sequence_ids: ["FILL_C_FINAL_PLAN_SEQUENCE_ID"]
-    repositories:
-      - repo_id: source
-        snapshot_path: "FILL_C_ORIGINAL_DISCOVERY_ARCHIVE_OR_SOURCE_DIR"
-        reference_repository_path: "FILL_C_STAGE5_WORKSPACE_REPOS_SOURCE"
-        reference_source_ref: "FILL_C_STAGE5_REFERENCE_RECORD"
-    baseline_result_path: "FILL_C_STAGE5_FINALISE_RESULT"
-    env_inspection_path: "FILL_C_STAGE5_ENV_INSPECTION_RESULT"
-    env_build_path: "FILL_C_STAGE5_ENV_BUILD_RESULT"
+- workflow_id: AFTER_C_WORKFLOW_ID
+  task_id: wpf-workflow-5-C-001
+  report_path: AFTER_C_S4_REPORT
+  sequence_ids:
+  - AFTER_C_S4_SELECTED_SEQUENCE
+  repositories:
+  - repo_id: source
+    snapshot_path: AFTER_C_S1_SNAPSHOT
+    reference_repository_path: AFTER_C_S5_REFERENCE_WORKSPACE
+    reference_source_ref: AFTER_C_S5_REFERENCE_RECORD
+  baseline_result_path: AFTER_C_S5_FINALISE_RESULT
+  env_inspection_path: AFTER_C_S5_ENV_INSPECTION
+  env_build_path: AFTER_C_S5_ENV_BUILD
 runtime:
-  output_root: runs/ablation/C/task_construction
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces_ablation
-  model: "FILL_D_STAGE6_MODEL"
-  reasoning_effort: "FILL_D_STAGE6_EFFORT"
-  web_search: "FILL_D_STAGE6_WEB_SEARCH"
-  timeout_s: null                 # 填与 D 对齐的数值
-  finder_timeout_s: null          # null 继承 timeout_s
-  rubrics_timeout_s: null
-  env_requirement_timeout_s: null
-  sandbox_template: "FILL_D_SANDBOX_TEMPLATE"
+  timeout_s: 600
+  finder_timeout_s: 900
+  rubrics_timeout_s: 1200
+  env_requirement_timeout_s: 600
+  model: gpt-6.1-sol
+  reasoning_effort: high
+  web_search: disabled
+  sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+  output_root: runs/ablation/wpf-workflow-5/C/task_construction
+  taskspaces_root: /data/ruihu/ALE-factory-workspaces/taskspaces-ablation/wpf-workflow-5/C
   env_requirement_options:
-    runtime_requirements:
-      cpus: 24
-      memory_mb: null             # 填该 target 的 8192 / 16384 / 32768
+    base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+  candidate_instructions: []

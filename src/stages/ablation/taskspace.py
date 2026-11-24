@@ -12,7 +12,7 @@ from ..task_construction.collect_harbor_environment import _toml_value
 from ..task_construction.eval.eval_construction import _render_task, _write_json, _write_text
 
 
-def _new_file(root, relative):
+def _new_path(root, relative):
     dest = validate_taskspace_path(root, relative)
     if dest.exists():
         raise ValueError(f"Duplicate output path: {relative}")
@@ -22,18 +22,27 @@ def _new_file(root, relative):
 
 def _environment(task, proposed, frozen, guest_root, limits):
     env = task / "environment"
+    files = set()
+    directories = set()
     for item in proposed.files:
-        path = _new_file(env, item.path)
+        path = _new_path(env, item.path)
         _write_text(path, item.content)
         path.chmod(0o755 if item.executable else 0o644)
+        files.add(path)
     for item in proposed.copy_files:
         relative = Path(item.source)
         if relative.is_absolute():
             relative = relative.relative_to(guest_root)
         source = validate_taskspace_path(frozen, relative)
-        if not source.is_file():
-            raise ValueError(f"Expected public file for environment copy: {item.source}")
-        shutil.copy2(source, _new_file(env, item.path))
+        path = _new_path(env, item.path)
+        if source.is_dir():
+            _copy_tree(source, path)
+            directories.add(path)
+        elif source.is_file():
+            shutil.copy2(source, path)
+            files.add(path)
+        else:
+            raise ValueError(f"Expected a public file or directory for environment copy: {item.source}")
     if not (env / "Dockerfile").is_file():
         raise ValueError("Candidate environment is missing its Dockerfile")
     conf = tomllib.loads(proposed.environment_config)
@@ -41,7 +50,11 @@ def _environment(task, proposed, frozen, guest_root, limits):
         raise ValueError("Expected only the [environment] table")
     values = dict(conf["environment"], cpus=limits.cpus, memory_mb=limits.memory_mib)
     _write_text(task / "task.toml", "environment = " + _toml_value(values) + "\n")
-    return sorted(str(p) for p in env.rglob("*") if p.is_file())
+    # A declared directory carries its entire tree, including empty directories and internal links.
+    def manifest_paths(paths):
+        return sorted(str(p) for p in paths if directories.isdisjoint(p.parents))
+
+    return manifest_paths(files), manifest_paths(directories)
 
 
 def construct(task, *, result, work, frozen, guest_root, target, limits):
@@ -70,7 +83,7 @@ def construct(task, *, result, work, frozen, guest_root, target, limits):
     _write_text(candidate / "TASK.md", _render_task(public, repositories, notes))
     _write_json(candidate / "task_prompt.json", result.task_prompt.model_dump(mode="json"))
     for doc in public.supporting_documents:
-        _write_text(_new_file(candidate / "documents", doc.path), doc.content)
+        _write_text(_new_path(candidate / "documents", doc.path), doc.content)
 
     # The exporter rebases absolute frozen references into /tests/private/.
     files = {}
@@ -78,7 +91,7 @@ def construct(task, *, result, work, frozen, guest_root, target, limits):
         src = validate_taskspace_path(work, item.path)
         if not src.is_file():
             raise ValueError(f"Missing private reference: {item.path}")
-        dest = _new_file(reference, item.path)
+        dest = _new_path(reference, item.path)
         shutil.copy2(src, dest)
         files[item.path] = str(dest)
     for criterion in rubric.criteria:
@@ -92,8 +105,9 @@ def construct(task, *, result, work, frozen, guest_root, target, limits):
         input_id=result.input_id, rubrics=rubric).model_dump(mode="json"))
     _write_json(task / "verifier" / "private_reference_files.json",
                 [item.model_dump(mode="json") for item in result.private_reference_files])
-    env_files = _environment(task, result.candidate_environment, frozen, guest_root, limits)
+    env_files, env_directories = _environment(task, result.candidate_environment, frozen, guest_root, limits)
     return dict(status="constructed", environment_status="collected", invocation_id=result.input_id,
                 workflow_id=target, task_id=task.name, repositories=repositories,
                 environment_path=str(task / "environment"), environment_file_paths=env_files,
+                environment_directory_paths=env_directories,
                 task_prompt_path=str(candidate / "TASK.md"))

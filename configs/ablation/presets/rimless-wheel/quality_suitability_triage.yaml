@@ -1,0 +1,127 @@
+# D 配置来源和命令行参数见目标 c.yaml 的 d_budget_source。
+schema_version: '0.1'
+policy_id: ale-cpu-code-triage
+policy_version: '0.1'
+budget_profile_ref: ale-rimless-wheel-cpu24-mem32-v1
+on_incomplete: review
+quality:
+  min_experiments: 1
+  min_evaluations: 1
+  source_reliability:
+    allowed_implementation_origins:
+    - author
+    - third_party
+    - mixed
+  experiments:
+    paper_method_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    paper_method_vs_documentation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    documentation_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    method_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+  evaluations:
+    evaluation_consistency:
+      required: true
+      on_fail: review
+      on_unknown: review
+    design_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+    evaluation_method:
+      evaluation_step_rigor:
+        required: true
+        on_fail: review
+        on_unknown: review
+  experiment_evaluation_alignments:
+    required: true
+    on_fail: review
+    on_unknown: review
+suitability:
+  min_viable_sequences: 1
+  on_insufficient_viable_sequences: review
+  task_construction:
+    min_milestones: 2
+    variant_potential:
+      required: false
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: true
+      defer_to: null
+    variants:
+      min_feasible_variants: 1
+  task_verification:
+    milestones:
+      allowed_grading_modes:
+      - hard
+      - hybrid
+execution_constraints:
+  require_cpu_only: true
+  require_code_only: true
+  allow_login_at_runtime: false
+  allow_live_service_at_runtime: true
+runtime:
+  output_root: runs/ablation
+  workspace: .
+  timeout_s: 1800
+  model: gpt-6-sol
+  reasoning_effort: xhigh
+  web_search: live
+  parallel_analyses: true
+  max_workflow_workers: 2
+  max_quality_workers: 2
+  max_codex_processes: 2
+  budget_profile: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/planning_budget.json
+  collection:
+    description: 'Scope one workflow to Figure 3a–c of 10.1038/s41467-026-72485-7 (https://arxiv.org/pdf/2511.06515),
+      the full actuated rimless wheel
+
+      closed-loop simulation. Use the published code release v1.0.0 as the reference for
+
+      the inputs and protocol. Record the Stage 1 snapshot SHA and check it against the
+
+      release files used for this experiment.
+
+
+      Use Python_Rimless_Wheel/simulate/rimless_wheel_simulation.py and gurobi_functions.py.
+
+      Set trajectory initialization, start_val=31, tf=20 s, dynamics dt=0.001 s,
+
+      MPC dt_k=0.01 s, horizon N=20, model_type=CCK, and embedding_compensation=1.
+
+      Use the bundled CCK A/B matrices, RBF centers, and both reference trajectory CSVs.
+
+      Resolve the script''s plural reference_trajectories path to the actual singular
+
+      Data_Rimless_Wheel/reference_trajectory directory. Use Python 3.10 and start from
+
+      the author''s gurobipy 11.0.1 and SciPy 1.11.4 environment. Use Gurobi WLS from the
+
+      existing sandbox. This workflow starts from the released models and trajectories.
+
+
+      Generate new state, control, and MPC forecast traces. Use the archived
+
+      31_traj_CCK_B_p20 files and Fig. 3 event windows as references for the 20 s case.
+
+      Independently check dynamics residuals and actuator constraints, compare forward
+
+      motion and contact transitions, and record solver status and any feasibility
+
+      relaxations. Calibrate trajectory and event-time tolerances using Stage 5 evidence.
+
+      Validate the complete CPU workflow against 24 CPU, 32 GiB, and a 10-hour Harbor
+
+      rollout budget. Restrict this integration to the rimless wheel Figure 3 scope.
+
+      '

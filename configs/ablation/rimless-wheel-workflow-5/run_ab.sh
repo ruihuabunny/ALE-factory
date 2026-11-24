@@ -49,7 +49,16 @@ if [[ $mode != A ]]; then
     (( B_K > 0 && B_TIMEOUT_S > 0 && B_K * B_TIMEOUT_S + B_SELECTION_AND_OVERHEAD_S <= TOTAL_BUDGET_S )) || { echo '请核对 B 的 K、单次时限、筛选/编排预留及总额' >&2; exit 2; }
 fi
 if [[ $mode == check ]]; then
-    echo "$target: prompt、输入路径、预算通过预检"
+    python - "$target" "$B_K" <<'PY_PATHS'
+import sys
+from src.stages.ablation.single_rollout_synth import ablation_paths
+
+target = sys.argv[1]
+ablation_paths(target, f"{target}-A-001")
+for k in range(1, int(sys.argv[2]) + 1):
+    ablation_paths(target, f"{target}-B-{k:03d}")
+PY_PATHS
+    echo "$target: prompt、输入、预算及 A/B 挂载和输出路径通过预检"
     exit
 fi
 

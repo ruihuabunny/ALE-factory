@@ -1,0 +1,93 @@
+runtime:
+  total_timeout_s: 36000
+  attempt_limit: 1
+  router_call_limit: 16
+  max_finalise_calls: 3
+  finalise_reserve_s: 4800
+  capture_timeout_s: 1800
+  lock_timeout_s: 30
+  fork_wait_timeout_s: 180
+  clone_timeout_s: 600
+  no_progress_limit: 6
+  repeated_attempt_limit: 6
+  max_total_tokens: null
+  required_extra_paths: []
+  max_codex_per_workflow: 1
+  sandbox:
+    template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+    sbx_bin: /usr/bin/sbx
+    wsl_distribution: null
+    cpus: 24
+    memory_mib: 16384
+    operation_timeout_s: 300
+    cleanup_timeout_s: 30
+    git_timeout_s: 300
+    allow_hosts:
+    - token.gurobi.com
+    - copt.shanshu.ai
+    deny_hosts: []
+  inspection:
+    timeout_s: 600
+    model: gpt-6-sol
+    reasoning_effort: high
+    web_search: live
+    profile: null
+    codex_bin: codex
+    network_access: false
+  build:
+    timeout_s: 1200
+    model: gpt-6-sol
+    reasoning_effort: xhigh
+    web_search: live
+    profile: null
+    codex_bin: codex
+    network_access: true
+  router:
+    timeout_s: 300
+    model: gpt-6-sol
+    reasoning_effort: high
+    web_search: disabled
+    profile: null
+    codex_bin: codex
+    network_access: false
+  workers:
+    reproduce_milestone:
+      timeout_s: 12000
+      model: gpt-6-astra
+      reasoning_effort: xhigh
+      web_search: live
+      profile: null
+      codex_bin: codex
+      network_access: true
+    repair_milestone:
+      timeout_s: 12000
+      model: gpt-6-astra
+      reasoning_effort: xhigh
+      web_search: live
+      profile: null
+      codex_bin: codex
+      network_access: true
+    reproduce_sequence:
+      timeout_s: 12000
+      model: gpt-6-astra
+      reasoning_effort: max
+      web_search: live
+      profile: null
+      codex_bin: codex
+      network_access: true
+    repair_sequence:
+      timeout_s: 12000
+      model: gpt-6-astra
+      reasoning_effort: max
+      web_search: live
+      profile: null
+      codex_bin: codex
+      network_access: true
+  finalise:
+    timeout_s: 3600
+    model: gpt-6.1-sol
+    reasoning_effort: xhigh
+    web_search: disabled
+    profile: null
+    codex_bin: codex
+    network_access: false

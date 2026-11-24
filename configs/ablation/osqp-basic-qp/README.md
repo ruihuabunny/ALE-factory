@@ -45,7 +45,7 @@ bash "$T/run_ab.sh" "$T" B
 | S5 baseline | `runtime.attempt_limit: 1`，四个 `runtime.workers.*.timeout_s` 均取同一总和 | 同一目标所有 D baseline worker attempts 的分配。四种 worker 共用 attempt 总数，C 由 router 选择其中一种。 |
 | S5 其他调用 | 沿用 D 的 inspection、build、router、finalise 设置 | 它们有独立的调用预算，均不占 worker attempt 数。 |
 
-例如 D 的三个 S5 worker attempts 分别分到 4800、4800、7200 秒，在 `c.yaml` 填 `d_s5_worker_attempt_timeouts_s: [4800, 4800, 7200]`。生成的 C 只有一个 16800 秒的 worker attempt。等额时可填 `[{count: 3, timeout_s: 4800}]`。模板使用分配上限来求和，排队和提前完成的实际用时另行统计。
+例如 D 的三个 S5 worker attempts 分别分到 4800、4800、7200 秒，在 `c.yaml` 填 `d_s5_worker_attempt_timeouts_s: [4800, 4800, 7200]`。生成的 C 只有一个 16800 秒的 worker attempt。等额时可填 `[{count: 3, timeout_s: 4800}]`。默认按 D 分配求和。目标若填写了 `c_s5_worker_timeout_s`，四类 worker 共用该值。按实耗设置的目标在 `c.yaml` 记录逐次 `elapsed_s`，手工配置则记录预算算式。
 
 S4 的原生 YAML 只有一个 `runtime.timeout_s`，router 等调用也会读取这个合并后的值。`max_attempts` 管一次 dispatch 内的重试，router 仍可发起后续规划或 repair round。S5 的 `attempt_limit` 则约束整个 workflow 的 worker 总次数。
 

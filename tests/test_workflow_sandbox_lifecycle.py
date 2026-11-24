@@ -33,8 +33,8 @@ elif args[0] == 'stop':
     rows[0]['status'] = 'stopped'
     database.write_text(json.dumps(rows))
 elif args[0] == 'exec':
-    cwd = args[args.index('--workdir') + 1]
-    index = 3
+    index = args.index('--workdir') + 2
+    cwd = args[index - 1]
     while args[index] in ('--interactive', '--env'):
         if args[index] == '--env':
             key, value = args[index + 1].split('=', 1)

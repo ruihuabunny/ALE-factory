@@ -60,7 +60,11 @@ def prepare(directory):
     if rows is None:
         rows = [{"count": analysis["max_attempts"], "timeout_s": analysis["timeout_s"]}]
     planner_s = allocation(rows, "d_s4_attempt_timeouts_s")
-    worker_s = allocation(spec["d_s5_worker_attempt_timeouts_s"], "d_s5_worker_attempt_timeouts_s")
+    worker_s = spec.get("c_s5_worker_timeout_s")
+    if worker_s is None:
+        worker_s = allocation(spec["d_s5_worker_attempt_timeouts_s"], "d_s5_worker_attempt_timeouts_s")
+    elif seconds(worker_s, "c_s5_worker_timeout_s") == 0:
+        raise ValueError("c_s5_worker_timeout_s 必须大于 0")
     reserve = spec["c_s5_finalise_reserve_s"]
     if reserve is not None:
         baseline["finalise_reserve_s"] = seconds(reserve, "c_s5_finalise_reserve_s")

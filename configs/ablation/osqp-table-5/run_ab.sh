@@ -5,8 +5,14 @@ dir=$(realpath "${1:?缺少目标配置目录}")
 mode=${2:?请选择 check、A 或 B}
 case "$mode" in check|A|B) ;; *) exit 2 ;; esac
 source "$dir/ab.env"
+baseline_configs=("$BASELINE_CONFIG")
+if [[ $mode == A ]]; then
+    baseline_configs=("$A_BASELINE_CONFIG")
+elif [[ $mode == check ]]; then
+    baseline_configs+=("$A_BASELINE_CONFIG")
+fi
 yaml="$dir/target.yaml"
-target=$(python - "$yaml" "$BASELINE_CONFIG" "$HARBOR_CONFIG" <<'PY'
+target=$(python - "$yaml" "$HARBOR_CONFIG" "${baseline_configs[@]}" <<'PY'
 import re
 import sys
 from pathlib import Path
@@ -20,9 +26,10 @@ target = cfg["target_experiment"]["target_id"]
 if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", target) or ".." in target:
     raise SystemExit("target_id 需要是合法的路径标识符")
 render_synthesis_prompt(cfg, input_id=f"{target}-check")
-if load_baseline_reproduction_config(sys.argv[2]).sandbox is None:
-    raise SystemExit("baseline config 缺少 runtime.sandbox")
-read_config_mapping(sys.argv[3])
+for preset in sys.argv[3:]:
+    if load_baseline_reproduction_config(preset).sandbox is None:
+        raise SystemExit(f"{preset} 缺少 runtime.sandbox")
+read_config_mapping(sys.argv[2])
 refs = [cfg["paper"], *cfg["target_experiment"].get("data_refs", [])]
 paths = [r["ref"] for r in refs if not r["ref"].startswith(("https://", "http://"))]
 paths += [repo["snapshot_ref"]["ref"] for repo in cfg["repository_and_revision"]]
@@ -49,12 +56,21 @@ if [[ $mode != A ]]; then
     (( B_K > 0 && B_TIMEOUT_S > 0 && B_K * B_TIMEOUT_S + B_SELECTION_AND_OVERHEAD_S <= TOTAL_BUDGET_S )) || { echo '请核对 B 的 K、单次时限、筛选/编排预留及总额' >&2; exit 2; }
 fi
 if [[ $mode == check ]]; then
-    echo "$target: prompt、输入路径、预算通过预检"
+    python - "$target" "$B_K" <<'PY_PATHS'
+import sys
+from src.stages.ablation.single_rollout_synth import ablation_paths
+
+target = sys.argv[1]
+ablation_paths(target, f"{target}-A-001")
+for k in range(1, int(sys.argv[2]) + 1):
+    ablation_paths(target, f"{target}-B-{k:03d}")
+PY_PATHS
+    echo "$target: prompt、输入、预算及 A/B 挂载和输出路径通过预检"
     exit
 fi
 
 run_one() {
-    python -m src.stages.ablation.batch --config "$yaml" --baseline-config "$BASELINE_CONFIG" \
+    python -m src.stages.ablation.batch --config "$yaml" --baseline-config "${baseline_configs[0]}" \
         --harbor-config "$HARBOR_CONFIG" --arm "$mode" --input-id "$1" --timeout-s "$2" \
         --model "$MODEL" --reasoning-effort "$REASONING_EFFORT" "$NETWORK_FLAG" --web-search "$WEB_SEARCH"
 }

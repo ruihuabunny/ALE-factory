@@ -1,26 +1,24 @@
-# A/B 每个 target 共用此文件。所有本地 ref 从 ALE-factory 根目录解析。
-# A/B/C 选择同一公开实验和源码版本。复制到目标目录后替换所有 FILL_*。
 paper:
-  ref: "FILL_HOST_PAPER_PATH"
-  pointer: "FILL_VERSION_AND_SECTION_TABLE_OR_FIGURE"
-
+  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/papers/ffcf0b6f321e3c0f330f3ced8308824e978f412a53dd8a56d52d37f077a78111/paper_1-1ae0b007333944d384fc4951f4b429912e0c84d0d1ea00330eddca89f43edeee/7a6532e2a3f20fb305698778f47d1945fc7105fe87c90d79a244ccc912ddaf59.pdf
+  pointer: 'Clarabel: An interior-point solver for conic programs with quadratic objectives，version of record，§5.3，Fig.
+    10 和附录 A Table 9'
 repository_and_revision:
-  - repo_id: source
-    url: "FILL_UPSTREAM_REPO_URL"
-    commit_sha: "FILL_FULL_LOWERCASE_GIT_SHA"
-    snapshot_ref:
-      ref: "FILL_DISCOVERY_SNAPSHOT_JSON_OR_GIT_CHECKOUT"
-  # 如需独立 benchmark 仓库，在此追加它的固定版本和快照。
-
+- repo_id: source
+  url: https://github.com/oxfordcontrol/ClarabelBenchmarks
+  commit_sha: 3679912c6bbd3f64c5c962f9d1c09d524561c412
+  snapshot_ref:
+    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/discovery/candidates/0001/snapshot.json
 target_experiment:
-  target_id: "FILL_TARGET_ID"
-  objective: "FILL_SCIENTIFIC_OBJECTIVE"
-  scope: "FILL_EXACT_INSTANCE_METHOD_AND_CONFIGURATION_COVERAGE"
-  data_refs: []
-  # 独立发布的数据可写为 [{ref: "/host/path/to/public-data", pointer: "版本及子集"}]。
-
+  target_id: clarabel-workflow-4
+  objective: 在 SDPLIB 上检验弦分解对 SDP 求解的影响。
+  scope: 使用 src/problem_sets/sdplib/targets 顶层的 64 个 .dat-s 实例。比较 Clarabel Rust 启用及关闭弦分解、MOSEK、SDPT3、SeDuMi 五种配置，每题每配置
+    1800 秒。
+  data_refs:
+  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912/src/problem_sets/sdplib/targets
+    pointer: src/problem_sets/sdplib/targets @ 3679912c6bbd3f64c5c962f9d1c09d524561c412，使用顶层的 64 个 .dat-s 文件。
 execution_context:
-  environment: "FILL_TOOLS_SOLVER_ACCESS_AND_NETWORK_PERMISSIONS"
-  allowed_tools: ["FILL_AVAILABLE_TOOL"]
-  # Stage 运行时在此追加该次真实 CPU、内存和 CLI timeout，A/B 可共用原文件。
-  budget: "本次调用的资源和秒数见宿主在本段末尾注入的实际分配。"
+  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  allowed_tools:
+  - Julia、JuMP
+  - shell、Git 与该固定版本的公开脚本
+  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。

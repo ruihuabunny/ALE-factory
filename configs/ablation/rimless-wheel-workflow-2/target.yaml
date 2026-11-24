@@ -1,26 +1,25 @@
-# A/B 每个 target 共用此文件。所有本地 ref 从 ALE-factory 根目录解析。
-# A/B/C 选择同一公开实验和源码版本。复制到目标目录后替换所有 FILL_*。
 paper:
-  ref: "FILL_HOST_PAPER_PATH"
-  pointer: "FILL_VERSION_AND_SECTION_TABLE_OR_FIGURE"
-
+  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/papers/0915d0de329372c444a605ae12d5a0e942b8a33b137bda44778e2ebf543dd002/paper_1-7b839a721c0e1de3d5ed7c2df0378a85f0041af1bf6f3e23c4c17d421d119db7/cc28739eddf7f4bf64939b75978735d951ee9f7b536c50462b9e64b4481f234b.pdf
+  pointer: Koopman global linearization of contact dynamics for robot locomotion and manipulation enables elaborate
+    control，Nature Communications 17, article 7749 (2026)，Fig. 3a–c，README 的 Figure 3 仿真设置
 repository_and_revision:
-  - repo_id: source
-    url: "FILL_UPSTREAM_REPO_URL"
-    commit_sha: "FILL_FULL_LOWERCASE_GIT_SHA"
-    snapshot_ref:
-      ref: "FILL_DISCOVERY_SNAPSHOT_JSON_OR_GIT_CHECKOUT"
-  # 如需独立 benchmark 仓库，在此追加它的固定版本和快照。
-
+- repo_id: source
+  url: https://github.com/jterrone1/Koopman-for-Rimless-Wheel
+  commit_sha: da566c47a96dfada9674f037321e65531488817f
+  snapshot_ref:
+    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/discovery/candidates/0001/snapshot.json
 target_experiment:
-  target_id: "FILL_TARGET_ID"
-  objective: "FILL_SCIENTIFIC_OBJECTIVE"
-  scope: "FILL_EXACT_INSTANCE_METHOD_AND_CONFIGURATION_COVERAGE"
-  data_refs: []
-  # 独立发布的数据可写为 [{ref: "/host/path/to/public-data", pointer: "版本及子集"}]。
-
+  target_id: rimless-wheel-workflow-2
+  objective: 重现轮辐轮在接触切换过程中的 CCK-MPC 闭环运动。
+  scope: 使用预存 CCK 模型、embedding compensation、trial 31 的参考轨迹初值与 N=20，在 CPU 上运行 20 秒。比较状态、控制与接触预测，使用公开参考轨迹及模型目录。
+  data_refs:
+  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4/Data_Rimless_Wheel/reference_trajectory
+    pointer: Data_Rimless_Wheel/reference_trajectory @ da566c47a96dfada9674f037321e65531488817f
+  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4/Data_Rimless_Wheel/koopman_models
+    pointer: Data_Rimless_Wheel/koopman_models @ da566c47a96dfada9674f037321e65531488817f
 execution_context:
-  environment: "FILL_TOOLS_SOLVER_ACCESS_AND_NETWORK_PERMISSIONS"
-  allowed_tools: ["FILL_AVAILABLE_TOOL"]
-  # Stage 运行时在此追加该次真实 CPU、内存和 CLI timeout，A/B 可共用原文件。
-  budget: "本次调用的资源和秒数见宿主在本段末尾注入的实际分配。"
+  environment: CPU、纯代码复现，允许预配置的求解器许可证连接，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  allowed_tools:
+  - Python、Gurobi
+  - shell、Git 与该固定版本的公开脚本
+  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。

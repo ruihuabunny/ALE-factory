@@ -1,0 +1,10 @@
+# Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
+# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/compressed-sensing-workflow-1-optfix-20261113-095539/compressed-sensing-workflow_1--e__A9wwLUH/result.json
+# 提供 --path 绑定本轮选中的新导出包。
+jobs_dir: /data/ruihu/ALE-factory/runs/ablation/compressed-sensing-workflow-1/harbor
+n_concurrent_trials: 1
+agents:
+- name: codex
+  model_name: openai/gpt-6.1-sol
+  kwargs:
+    reasoning_effort: max

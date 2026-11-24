@@ -1,26 +1,23 @@
-# A/B 每个 target 共用此文件。所有本地 ref 从 ALE-factory 根目录解析。
-# A/B/C 选择同一公开实验和源码版本。复制到目标目录后替换所有 FILL_*。
 paper:
-  ref: "FILL_HOST_PAPER_PATH"
-  pointer: "FILL_VERSION_AND_SECTION_TABLE_OR_FIGURE"
-
+  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/papers/2e2f1970e470dce96d3689e7682d68ac395936df829607088be35ccac7cff4fd/paper_1-e4810ddeb8857aa035c125fca20a170ad021b360248bdbea31f9c506ee230052/9530a19ab8d35dd818a76832f9edf63e98e6517c1e2f8c8afe049687adce29e5.pdf
+  pointer: Fast Path Planning Through Large Collections of Safe Boxes，IEEE Transactions on Robotics, volume 40,
+    pages 3795–3811, 2024，九盒示例 small_2d.ipynb；参照 Fig. 6、§VII-D/Fig. 9
 repository_and_revision:
-  - repo_id: source
-    url: "FILL_UPSTREAM_REPO_URL"
-    commit_sha: "FILL_FULL_LOWERCASE_GIT_SHA"
-    snapshot_ref:
-      ref: "FILL_DISCOVERY_SNAPSHOT_JSON_OR_GIT_CHECKOUT"
-  # 如需独立 benchmark 仓库，在此追加它的固定版本和快照。
-
+- repo_id: source
+  url: https://github.com/cvxgrp/fastpathplanning
+  commit_sha: b2a720710bde19e56d98778f13d6cfe75666c432
+  snapshot_ref:
+    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/discovery/candidates/0001/snapshot.json
 target_experiment:
-  target_id: "FILL_TARGET_ID"
-  objective: "FILL_SCIENTIFIC_OBJECTIVE"
-  scope: "FILL_EXACT_INSTANCE_METHOD_AND_CONFIGURATION_COVERAGE"
-  data_refs: []
-  # 独立发布的数据可写为 [{ref: "/host/path/to/public-data", pointer: "版本及子集"}]。
-
+  target_id: fast-path-planning-workflow-1
+  objective: 在二维九盒实例中计算安全折线和平滑轨迹。
+  scope: 使用 notebook 的九个安全盒、起终点、导数边界与权重，T=10。比较连通路线、分段 Bézier 曲线的 C³ 连续性、盒内可行性及平方 jerk 成本。
+  data_refs:
+  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/small_2d.ipynb
+    pointer: examples/small_2d.ipynb @ b2a720710bde19e56d98778f13d6cfe75666c432
 execution_context:
-  environment: "FILL_TOOLS_SOLVER_ACCESS_AND_NETWORK_PERMISSIONS"
-  allowed_tools: ["FILL_AVAILABLE_TOOL"]
-  # Stage 运行时在此追加该次真实 CPU、内存和 CLI timeout，A/B 可共用原文件。
-  budget: "本次调用的资源和秒数见宿主在本段末尾注入的实际分配。"
+  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  allowed_tools:
+  - Python、CVXPY
+  - shell、Git 与该固定版本的公开脚本
+  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。
