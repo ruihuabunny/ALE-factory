@@ -16,10 +16,10 @@ runtime:
   web_search: live
   timeout_s: 10800
   max_seconds: 18000
-  max_calls: 12
-  max_rounds: 6
+  max_calls: 2
+  max_rounds: 1
   max_attempts: 1
-  max_no_progress: 3
-  max_repeated_task: 2
-  max_job_workers: 2
-  max_codex_processes: 2
+  max_no_progress: 1
+  max_repeated_task: 1
+  max_job_workers: 1
+  max_codex_processes: 1

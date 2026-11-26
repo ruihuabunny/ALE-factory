@@ -16,10 +16,10 @@ runtime:
   total_timeout_s: 36000
   finalise_reserve_s: 4800
   attempt_limit: 1
-  router_call_limit: 16
-  max_finalise_calls: 3
-  no_progress_limit: 6
-  repeated_attempt_limit: 6
+  router_call_limit: 1
+  max_finalise_calls: 1
+  no_progress_limit: 1
+  repeated_attempt_limit: 1
   max_total_tokens: null
   capture_timeout_s: 1800
   lock_timeout_s: 30

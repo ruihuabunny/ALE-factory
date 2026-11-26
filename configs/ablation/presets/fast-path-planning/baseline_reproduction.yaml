@@ -20,7 +20,7 @@ runtime:
     wsl_distribution: null
     cpus: 24
     memory_mib: 32768
-    operation_timeout_s: 300
+    operation_timeout_s: 600
     cleanup_timeout_s: 30
     git_timeout_s: 300
     allow_hosts:

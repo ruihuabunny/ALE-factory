@@ -1,15 +1,15 @@
 runtime:
   total_timeout_s: 47273
   attempt_limit: 1
-  router_call_limit: 16
-  max_finalise_calls: 3
+  router_call_limit: 1
+  max_finalise_calls: 1
   finalise_reserve_s: 4800
   capture_timeout_s: 1800
   lock_timeout_s: 30
   fork_wait_timeout_s: 180
   clone_timeout_s: 600
-  no_progress_limit: 6
-  repeated_attempt_limit: 6
+  no_progress_limit: 1
+  repeated_attempt_limit: 1
   max_total_tokens: null
   required_extra_paths: []
   max_codex_per_workflow: 1
