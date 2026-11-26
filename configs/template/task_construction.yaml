@@ -1,0 +1,12 @@
+# 论文入口在本轮运行目录内为每个 workflow 生成一项输入。
+inputs: []
+runtime:
+  taskspaces_root: ../ALE-factory-workspaces/taskspaces
+  timeout_s: 600
+  finder_timeout_s: 900
+  rubrics_timeout_s: 1200
+  env_requirement_timeout_s: 600
+  model: gpt-6.1-sol
+  reasoning_effort: high
+  sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+  candidate_instructions: []
