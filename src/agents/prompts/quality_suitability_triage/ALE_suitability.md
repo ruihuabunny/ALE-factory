@@ -129,6 +129,7 @@
 - `necessity` 仅为 `required`、`optional`、`unknown`；尚未确认的需求不能视为可选。
 - 区分作者原实验使用的硬件与当前选定目标必须使用的硬件，区分加速选项与必需依赖。
 - 区分准备阶段下载或登录与实验、评分运行期的登录和实时服务依赖；网络访问不自动等于调用实时外部服务。
+- 求解器许可证（含本地 `.lic` 文件、在线许可校验和 token 续期）按 `materials.requirements` 中的 `configuration` 记录，不计入运行期 `external_service`，也不单凭许可证推断需要运行期登录。
 
 `execution.resource_estimates` 中每项 `ResourceEstimate` 包含 `phase`、`resource`、`unit`、`lower_bound`、`upper_bound`、`basis`、`component_refs`、`evidence`。
 

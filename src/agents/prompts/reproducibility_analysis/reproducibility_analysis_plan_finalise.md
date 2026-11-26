@@ -187,6 +187,8 @@
 
 沿用 `ReproducibilityInput.execution_constraints`、已解析的实际预算及 `planning_requirements`。区分 setup、experiment、grading 的约束与材料获取条件；静态需求和估计不代表环境已经满足。新增材料或协议引入的许可/访问问题必须保留，不重新授予许可或扩大用途。
 
+读取上游需求或填写协议时，将求解器许可证（含在线许可校验和 token 续期）作为许可配置保留在 `material_requirements` 中，不计入运行期 `external_service`，也不单凭许可证推断需要运行期登录。
+
 资源估计保留实际阶段、规模、硬件和依据：`cpu_cores/cores`、`memory/GiB`、`disk/GiB`、`wall_time/seconds` 必须匹配，未知边界为 `null`，已知数值有限且非负、下界不大于上界。`wall_time` 是所声明执行范围的经过时间；串行必需步骤可相加，并行需考虑 DAG、排队与资源限制，不无依据相加或除以核数，不把备选方案的耗时累计。峰值内存不简单相加，GPU 时间不直接当 CPU 时间。
 
 对由 `all/any` 组成的合法执行组合说明适用的预算与调度假设；不虚报一个脱离组合的总耗时，不在 schema 外增加总体资源字段。protocol 内的估计仍对应其声明范围，全局组合的判断与未决条件在有依据的 `coverage`、问题或 `summary` 中说明。上界超过预算不证明必然超限，有效下界超过预算不能忽略；缺少调度依据时保留待确认事项。

@@ -143,6 +143,8 @@
 
 遵守 `ReproducibilityInput.execution_constraints`、实际预算及 `planning_requirements`，不硬编码 CPU、内存、时间或评分门槛。资源估计是静态区间，保留阶段、硬件、规模和依据；`cpu_cores/cores`、`memory/GiB`、`disk/GiB`、`wall_time/seconds` 必须匹配，未知边界为 `null`，已知边界有限且非负。
 
+读取上游需求或填写协议时，将求解器许可证（含在线许可校验和 token 续期）作为许可配置保留在 `material_requirements` 中，不计入运行期 `external_service`，也不单凭许可证推断需要运行期登录。
+
 `wall_time` 是声明范围内的经过时间。串行必需步骤可相加；并行步骤需按 DAG、排队和资源限制估计，不能无依据相加或除以核数；备选协议不累计。阶段峰值内存不简单相加，GPU 测量不直接当 CPU 估计。`schedule_assumptions` 写明调度假设；上界超预算不证明必然超限，有效下界超预算不能隐藏。
 
 只规划当前复现所需的 bounded scientific work；`min_milestones` 面向完整序列，不为满足数量要求堆砌空步骤。上游变体数量、评分和保护要求保留为后续任务构建背景；本轮不构造变体，不因 `variants_required` 或 `min_feasible_variants` 额外生成步骤、issue 或规划缺口，也不添加 schema 外的 `variants` 字段。
