@@ -12,7 +12,7 @@ cp -r configs/ablation/templates "$T"
 | `target.yaml` | 公共论文、原始仓库及固定 SHA、目标实验范围、数据、可用环境与工具。A/B 共用。 |
 | `ab.env` | 同目标的 baseline 与 Harbor preset、模型、权限、A/B 时限、B 的 K 和选择规则。 |
 | `c.yaml` | D 实际使用的 S1–S5 配置入口、D 的 attempt 时限分配、外层时间预算。 |
-| `c_task_construction.yaml` | C 首次复现完成后，填写 C 的报告、序列、快照、复现目录和环境记录，并沿用 D 的 Stage 6 设置。 |
+| `c_task_construction.yaml` | 保存本目标的 Stage 6 设置。后续入口从选中的 C 组运行自动填入报告、序列、快照、复现目录及环境记录。 |
 
 ## A: single rollout 和 B: independent rollout best-of-K
 
@@ -51,19 +51,20 @@ S4 的原生 YAML 只有一个 `runtime.timeout_s`，router 等调用也会读�
 
 两个 stage 都按剩余 wall clock 截断单次调用。S4 的可用时间为 `max_seconds − 已用时间`；S5 worker 的可用时间为 `total_timeout_s − finalise_reserve_s − 已用时间`。生成器核对配置的秒数与预留，发现窗口过小时给出下界。外层 cap 默认继承 D，可在 `c.yaml` 显式覆盖。若调整了 cap，请连同 D 的原值记录；启动后仍以当时剩余时限为准。
 
-```bash
-python "$T/prepare_c.py" "$T"
-C_CONFIG="$T/C-generated/first_five_stages.yaml"
-python scripts/manual_checks/manual_check_first_five_stages.py --config "$C_CONFIG" --check-only
+新目标先用 `python "$T/prepare_c.py" "$T"` 生成入口。已有 `C-generated/` 的目标可以直接运行。
 
-# 填该目标的 workflow ID。正式运行会启动 S1–S5。
-python scripts/manual_checks/manual_check_first_five_stages.py \
-  --config "$C_CONFIG" --no-reuse --workflow-id "${WORKFLOW_ID:?请先设置目标 workflow ID}"
+```bash
+"$T/C-generated/run_c.sh" --check-only
+"$T/C-generated/run_c.sh" --no-reuse
 ```
 
 运行前核对 D 的入口指向本目标；C 使用独立的 discovery 时，核对其产出的论文、SHA、数据版本和选中序列与 A/B 一致。多仓库目标沿用该目标的完整 baseline bindings。需要更改尚未启动的生成配置时可以直接编辑 `C-generated/` 中的 YAML；新一版实验请保存在单独目录。
 
-C 的 Stage 6 单独启动。将该轮 C 的产物填入 `c_task_construction.yaml`，用 C 的参考工作区构建任务。若首轮复现缺少构建所需的结果，记录该目标的状态，保留日志。
+已有 C 组运行记录时，直接执行本目标的后续入口。脚本会从最近更新的运行取出 Stage 4 计划、Stage 5 最终结果、环境记录及对应仓库，沿用本目标的构建与 Harbor 配置。
 
 ```bash
-python -m src.stages.task_construction.batch --config "$T/c_task_construction.yaml"
+"$T/C-generated/c_task_construction.sh" --check-only
+"$T/C-generated/c_task_construction.sh"
+```
+
+用 `--check-dir check-xxxx` 指定某次运行，也可传入该运行的完整目录或 `manual_check.json` 路径。若该轮尚未产出 Stage 5 最终记录，脚本会指出缺失项并退出。Stage 6 的日志与配置保存在该任务的 `C/task_construction/<check>/<配置标识>/` 下。构建完成后导出本次任务，终端会显示 Harbor 数据集路径。若导出中断，重新运行同一命令会复用已构建的任务。

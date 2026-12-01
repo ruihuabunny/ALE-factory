@@ -102,6 +102,8 @@ def prepare(directory):
         staging.mkdir()
         for name, doc in docs.items():
             (staging / name).write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        for launcher in ("run_c.sh", "c_task_construction.sh"):
+            (staging / launcher).symlink_to(Path("../..") / launcher)
         staging.rename(out)
     print(f"C S4: max_attempts=1, timeout_s={planner_s:g}, max_seconds={analysis['max_seconds']:g}")
     print(f"C S5: attempt_limit=1, worker timeout_s={worker_s:g}, "
