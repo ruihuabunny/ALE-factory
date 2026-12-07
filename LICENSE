@@ -1,40 +1,77 @@
 # Paper2ALE Research Use License
 
-**Version 0.2**
+**Version 0.3**
 
-## 1. Scope
+**Important limits.** This license covers only the activities listed in Section 2. Commercial use and industry-sponsored or commissioned projects require separate prior written permission. Section 6 provides for immediate suspension for material breaches. Section 7 limits warranties and liability, including for decisions based on evaluation results.
 
-This license applies to the Paper2ALE (ALE-factory) source code and related files that the copyright holder expressly releases under these terms (the **Software**). The **Licensor** is the copyright holder or its authorized licensing representative. Third-party materials and separately released task packages are governed by their own applicable terms. This license does not change rights already granted for earlier copies.
+## 1. Scope and definitions
 
-## 2. Permission for noncommercial use
+**Licensor** means the holder of the rights licensed here or its authorized licensing representative. **You** means the individual or organization exercising rights under this license.
 
-Subject to these terms, the Licensor grants you a worldwide, royalty-free, nonexclusive license to use, copy, and modify the Software and to distribute the Software and its modified versions for Noncommercial Purposes. Recipients receive their license for the Software directly from the Licensor under these terms.
+**Software** means the Paper2ALE (ALE-factory) source code and related files that the Licensor expressly designates as covered by this license in a file notice or release manifest. A repository-level license notice may designate the source code as a group. Documentation, prompt collections, evaluation datasets and model weights are included only if the Licensor expressly identifies the relevant files or categories as covered. Their presence in the repository alone is insufficient.
 
-A **Noncommercial Purpose** is one that is not primarily directed toward commercial advantage or monetary compensation. It includes independent academic research, teaching, and personal study when they meet this definition and fall outside the exclusions below. These limits apply to all users, including universities, nonprofits, and public research institutions.
+**Third-Party Materials** means code, models, data, papers and other materials supplied by third parties under their own terms. Those materials and separately licensed task packages are excluded from the Software. Their respective terms govern them, even when distributed with the Software.
 
-This license does not grant permission to use the Software for:
+**Outputs** include generated tasks, logs, model responses, scores, rankings and reports. Generating an Output does not by itself make it Software or a Derivative Work. This license continues to govern any protected portions of the Software reproduced or adapted in an Output. It grants no rights in third-party content in an Output. The purpose restrictions in Section 2 apply to running the Software, regardless of how the Output is licensed.
 
-- **Commercial purposes**, including running a paid service, using the Software in a commercial product, or conducting internal evaluation, training, or product development for a commercial business.
-- **Industry-sponsored or commissioned work.** This means a project that a for-profit entity funds, commissions, or materially supports with project-specific resources such as compute credits, data, personnel, or services. It also includes work carried out on behalf of a for-profit entity, including through a university or other intermediary. This exclusion applies even if the results will be published or the research team will receive no payment. Unrestricted institutional support that is not earmarked for or conditioned on the project does not, by itself, make a project industry-sponsored.
+**Derivative Work** means a modification or adaptation of the Software that incorporates or adapts protected expression from it under applicable law. An independently developed program does not become a Derivative Work solely because it calls an interface, links to, runs alongside or is packaged with the Software.
 
-The activities listed above require a separate prior written license from the Licensor. The Licensor may grant that license for a fee or decline it.
+**Distribute** means to supply or make copies available to another person or organization, publicly or privately, in source or compiled form, including through a repository or downloadable image. Providing remote access to functionality alone does not constitute Distribution. Running a service remains subject to Section 2.
 
-## 3. Attribution and redistribution
+This license does not change rights previously granted for earlier copies.
 
-When you distribute any part of the Software or a modified version, give each recipient a copy of this license or its official URL. Preserve the supplied lines marked `Required Notice:`, including any credit to the Paper2ALE project and link to the original source contained in those notices.
+## 2. Grant and permitted purposes
 
-## 4. Patents and other rights
+Subject to these terms, the Licensor grants you a worldwide, royalty-free, nonexclusive license to use, run, copy and modify the Software, prepare Derivative Works, and Distribute the Software and Derivative Works, in whole or in part, solely for the following purposes and subject to the exclusions below.
+
+- **Independent academic research**, including reproducing experiments, evaluating models and publishing research findings.
+- **Teaching**, including preparing course materials and conducting classroom or laboratory exercises.
+- **Personal study**, including self-directed learning and experimentation.
+
+**Excluded activities take precedence over the permitted list.** The following activities require a separate prior written license from the Licensor, even if they also involve research, teaching or personal study.
+
+- **Commercial use.** This includes providing a paid service, incorporating the Software into a commercial product, conducting internal evaluation, model training or product development for a commercial business, or otherwise using the Software to provide goods or services for compensation or to advance the commercial operations of a business.
+- **Industry-sponsored or commissioned work.** This includes any project that a for-profit entity funds, commissions or materially supports with project-specific resources such as compute credits, data, personnel or services. It also includes work performed on behalf of a for-profit entity, directly or through a university or other intermediary. Publication of results or lack of payment to the researchers does not remove this exclusion. Unrestricted institutional support that is neither earmarked for nor conditioned on the project does not, by itself, trigger this exclusion.
+
+The actual use, the work performed, the beneficiary and the funding arrangements determine whether an activity is commercial or sponsored. A project label or the user's institutional status does not decide the issue. These limits apply equally to universities, nonprofits and public research institutions. For any activity outside this grant, obtain a separate written license before proceeding unless you have an independent legal right to act. The Licensor may charge a fee or decline a request.
+
+## 3. Redistribution, attribution and names
+
+When you Distribute the Software or a Derivative Work, you must do all of the following.
+
+1. Give each recipient a copy of this license or an official URL for this version. Recipients receive rights in the Software directly from the Licensor under these terms.
+2. Retain the supplied copyright notices and all lines marked `Required Notice:`, including any Paper2ALE credit and original source link they contain. For compiled distributions, reproduce these notices in the accompanying documentation or notices file.
+3. Prominently identify each modified file and describe what you changed. Place the notice in the file or, where the format does not support notices or only compiled files are supplied, in an accompanying change log that identifies the affected files.
+4. Keep this license applicable to the original Software and all protected portions carried into a Derivative Work. You may license your own additions or modifications under different terms, provided those terms neither override these conditions nor restrict the rights recipients receive in the original Software. You need not license your own contributions under this license or publish their source code.
+
+This license grants no trademark rights. You may identify the project accurately to give credit or describe origin. Without the Licensor's prior written consent, you may not use the Paper2ALE name, logos or marks to imply sponsorship, approval or endorsement of any product, service or Derivative Work.
+
+## 4. Patents and reserved rights
 
 For activities permitted by this license, the Licensor grants you a nonexclusive, worldwide, royalty-free license to any patent claims that the Licensor can license and that would necessarily be infringed by the Software as supplied by the Licensor. This patent grant terminates if you or a party acting on your behalf asserts in writing that the Software infringes a patent.
 
-The Licensor reserves all rights not expressly granted. These terms do not limit any rights you already have under applicable law, including applicable copyright exceptions.
+The Licensor reserves all rights not expressly granted. These terms do not limit rights you have independently under applicable law, including copyright exceptions.
 
-## 5. Immediate suspension
+## 5. Data and third-party services
 
-If you breach this license, all rights granted to you under it are suspended immediately upon the breach. No prior notice or cure period is required. While suspended, you must immediately stop all activities that rely on this license. Your rights may resume only with the Licensor's express written approval.
+You are responsible for the lawful sourcing and processing of data you use with the Software. Obtain the permissions and legal basis required for your use. Where applicable, minimize personal data collection, protect sensitive or regulated data, and meet security, retention and cross-border transfer requirements. Before sending prompts, datasets or logs to a model provider or other third party, verify that the disclosure is permitted and comply with applicable service terms.
 
-For this section, a breach by an employee, contractor, agent, or other person acting on behalf of or at the direction of an organization is treated as a breach by that organization. A suspended organization may not exercise rights under this license through any such person or through another account. Changing personnel, accounts, or intermediaries does not restore its rights.
+The Licensor does not verify the legality of your inputs. To the extent permitted by law, the Licensor assumes no responsibility for your selection, submission or processing of data. Nothing here displaces obligations imposed by law on the Licensor for its own conduct.
 
-## 6. Warranty and liability
+## 6. Breach, suspension and reinstatement
 
-To the fullest extent permitted by applicable law, the Software is provided as is, without any warranties, express or implied. To the fullest extent permitted by applicable law, the Licensor is not liable for any damages arising from this license or the use of, or inability to use, the Software.
+**Material breach.** Your rights under this license are suspended immediately upon a material breach, without prior notice or a cure period. Material breaches include unauthorized commercial use, prohibited sponsorship or commissioned work, and failure to give required attribution, including removing a required project credit. A minor formatting error that leaves the required attribution complete and legible is governed by the next paragraph if it meets the conditions there.
+
+**Minor, unintentional and curable breach.** For a nonmaterial breach that is both unintentional and capable of correction, the Licensor must first give you written notice identifying the breach. You have 30 calendar days after receipt to correct it. If you correct it within that period, your rights continue without interruption. Otherwise, they are suspended when the period expires. For any other nonmaterial breach, the Licensor may suspend your rights by written notice identifying the breach, effective upon receipt.
+
+**Effect and reinstatement.** While suspended, you must immediately stop all activities that rely on this license. Once suspended, your rights resume only with the Licensor's express written approval. Reinstatement does not revive a patent grant terminated under Section 4.
+
+**Organizations and evasion.** An organization is responsible under this section for breaches by its employees, contractors, agents or others acting on its behalf or at its direction in connection with the Software. A suspended organization may not continue the suspended activities through another person. A change of entity, personnel, account or intermediary made to evade this license does not affect the suspension.
+
+## 7. Evaluation results, warranties and liability
+
+**Evaluation results are limited to the conditions tested.** Scores, rankings and conclusions do not certify or guarantee any model's legal compliance, safety, accuracy, availability or fitness for a particular use. They are not recommendations to select or deploy a model. You are responsible for independently validating results for your intended use and, to the extent permitted by law, for the consequences of commercial, operational or other decisions you make in reliance on them.
+
+**Disclaimer of warranties.** To the fullest extent permitted by applicable law, the Software is provided as is, without express or implied warranties.
+
+**Limitation of liability.** To the fullest extent permitted by applicable law, the Licensor is not liable for damages arising from this license, use of or inability to use the Software, or reliance on evaluation results. Nothing in this license excludes or limits liability that applicable law does not allow the parties to exclude or limit, including, where applicable, liability for personal injury and liability for property loss caused by intentional misconduct or gross negligence.
