@@ -1,0 +1,17 @@
+schema_version: '0.2'
+# 填写论文及其源码仓库，年份、期刊名和关键词按实际发表版本填写。
+seed_repositories: [https://github.com/REPLACE_OWNER/REPLACE_REPO]
+venues: [REPLACE_VENUE]
+publication_years: []
+keywords: [REPLACE_PAPER_TITLE]
+subjects: []
+max_candidates: 1
+runtime:
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  max_repo_workers: 1
+  max_codex_processes: 2
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  timeout_s: 900

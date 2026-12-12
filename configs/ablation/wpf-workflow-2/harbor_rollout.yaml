@@ -1,0 +1,15 @@
+# Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
+# candidate 专用 Compose 还原 D candidate 的资源，独立 verifier 沿用 D 的设置。
+# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/wpf-gsbks9st-retry-23-20261114-082619/wpf-workflow_2--eval-task-001__FNBtgZd/result.json
+# 提供 --path 绑定本轮选中的新导出包。
+jobs_dir: /data/ruihu/ALE-factory/runs/ablation/wpf-workflow-2/harbor
+n_concurrent_trials: 1
+agents:
+- name: codex
+  model_name: openai/gpt-6.1-sol
+  kwargs:
+    reasoning_effort: max
+environment:
+  type: docker
+  extra_docker_compose:
+  - /data/ruihu/ALE-factory/configs/ablation/presets/harbor/candidate-24cpu-32768m.yaml

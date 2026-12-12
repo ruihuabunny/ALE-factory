@@ -1,0 +1,5 @@
+# D Harbor candidate 未指定 CPU 和内存。还原 Docker 默认值。
+services:
+  main:
+    cpus: !reset null
+    mem_limit: !reset null

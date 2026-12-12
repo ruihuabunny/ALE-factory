@@ -193,6 +193,13 @@ def build(task: Path, out: Path, state: dict, name: str, cfg: dict):
     env.mkdir()
     old_env = Path(state["environment_path"])
     source_env = member(task, "environment")
+    for item in state.get("environment_directory_paths", []):
+        rel = Path(item).relative_to(old_env)
+        if not rel.parts:
+            raise ValueError("An environment directory asset must be a child of environment/.")
+        dst = member(env, rel)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tree(member(source_env, rel), dst)
     for item in state["environment_file_paths"]:
         rel = Path(item).relative_to(old_env)
         src = member(source_env, rel)

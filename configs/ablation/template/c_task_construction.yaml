@@ -22,7 +22,7 @@ runtime:
   finder_timeout_s: null          # null 继承 timeout_s
   rubrics_timeout_s: null
   env_requirement_timeout_s: null
-  sandbox_template: "FILL_D_SANDBOX_TEMPLATE"
+  sandbox_template: "docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1"
   env_requirement_options:
     runtime_requirements:
       cpus: 24

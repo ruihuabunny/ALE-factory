@@ -1,0 +1,31 @@
+schema_version: '0.2'
+subjects:
+- Koopman operators
+- model predictive control
+- robot contact dynamics
+seed_repositories:
+- https://github.com/jterrone1/Koopman-for-Rimless-Wheel
+max_candidates: 1
+venues:
+- Nature Communications
+publication_years:
+- 2026
+runtime:
+  max_repo_workers: 1
+  max_codex_processes: 2
+  output_root: runs/ablation
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery_ablation/rimless-wheel-workflow-1/C
+  search_result: null
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  max_candidates: 1
+keywords:
+- Koopman global linearization of contact dynamics for robot locomotion and manipulation
+  enables elaborate control
+- 10.1038/s41467-026-72485-7
+- https://arxiv.org/pdf/2511.06515
+- https://github.com/jterrone1/Koopman-for-Rimless-Wheel/tree/v1.0.0
+- https://zenodo.org/records/17460547

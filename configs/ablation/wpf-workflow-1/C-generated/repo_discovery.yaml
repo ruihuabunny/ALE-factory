@@ -1,0 +1,26 @@
+schema_version: '0.2'
+subjects:
+- optimisation
+- nonstationary distribution estimation
+seed_repositories:
+- https://github.com/dominickeehan/wasserstein-probability-flows
+max_candidates: 1
+venues:
+- arXiv
+publication_years:
+- 2025
+runtime:
+  max_repo_workers: 2
+  max_codex_processes: 2
+  output_root: runs/ablation
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery_ablation/wpf-workflow-1/C
+  search_result: null
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  max_candidates: 1
+keywords:
+- Nonstationary Distribution Estimation via Wasserstein Probability Flows
+- '2507.05893'

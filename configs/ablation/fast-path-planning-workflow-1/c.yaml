@@ -1,26 +1,165 @@
-# 由 prepare_c.py 读取，生成原生 S1–S5 YAML。每个 target 单独准备。
-d_first_five_config: "FILL_EFFECTIVE_D_FIRST_FIVE_YAML"
-
-# S4 的 max_attempts 作用于一次 worker dispatch。null 使用同一 dispatch 的
-# D.max_attempts × D.timeout_s。若原 D 有显式不同分配，填写各次 timeout 秒数列表。
-d_s4_attempt_timeouts_s: null
-
-# S5 的 attempt_limit 是四类 worker 共用的总次数。逐项填写这个 target 的
-# D worker attempts 各自分配的 timeout_s；只填时限，不填运行耗时。
-# 例如不同角色分配 [4800, 4800, 7200]，则 C 唯一 worker 的 timeout_s=16800。
-# 同一时限可写作 [{count: 12, timeout_s: 4800}]。
-# 预算按 D 预设槽位对齐时填全套预设槽位；按固定 D 记录对齐时填该记录的分配表，
-# 并为整个实验统一这一口径。router、build 和 finalise 不在此列表。
-d_s5_worker_attempt_timeouts_s: []
-# 记录这些分配的依据，便于检查，路径或 D run 的配置/调用记录均可。
-d_budget_source: null
-
-# 外层 wall clock；null 继承 D。若不足，生成器会报告所需下界。
-# 正数覆盖意味着你明确修改了该层 wall-clock cap。
-c_s4_max_seconds: null
-c_s5_total_timeout_s: null
+# S4 仍按 D 每次 dispatch 的分配合并。S5 的 D 分配保留在 d_s5_worker_attempt_timeouts_s。
+# C 单个 worker 的时限取最终 D attempt index 各调用回执的 elapsed_s 之和，四个角色共用一次。
+# 现有生成器通过 d_first_five_config 读取新盘的 C 基础配置。
+d_first_five_config: configs/ablation/presets/fast-path-planning/c_first_five_base.yaml
+d_s4_attempt_timeouts_s:
+- count: 2
+  timeout_s: 2400
+d_s5_worker_attempt_timeouts_s:
+- 36000
+- 36000
+- 36000
+- 36000
+d_budget_source:
+  integration_configs:
+  - /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/integration_config.json
+  stage_config_sources:
+    repo_discovery:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_fast_path_planning/repo_discovery.yaml
+      recorded_sha256: 3c461766d1a4864eda73adda5e6cf308e7b2a54ee69cf36e2becae07702f980d
+      git_blob: 7bcd8ee3d12d25612cad3c1d665d63650a1f0cd5
+    license_gate:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_fast_path_planning/license_gate.yaml
+      recorded_sha256: e9ec9f7cea436b0cf0a974f81945617ffef51a23dc036e879352e660c044941e
+      git_blob: f4a60e0ecc51038d3c9929a0341b4dea0217a35b
+    quality_suitability_triage:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_fast_path_planning/quality_suitability_triage.yaml
+      recorded_sha256: 6faa41641bbac97ba7d2895ebf907f168ec1425553cdc91e4de4fbbb6ef10895
+      git_blob: 7333aa669fe9abea100a806f4ad352eec1f1ea06
+    reproducibility_analysis:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_fast_path_planning/reproducibility_analysis.yaml
+      recorded_sha256: 6f7a2bf2a64bf4f01ff0f9c00c94df6888b6e93f57d7af997fd7f18e0621cd3a
+      git_blob: 5979067f1bfbf75c6e5e16e87802a7aa9ccc58c5
+    env_building_and_baseline_reproduction:
+      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_fast_path_planning/baseline_reproduction.yaml
+      recorded_sha256: 701ba51a93dde415c5adf98d3d916301170e1855a47ca28a5e1ebaac180fa0ef
+      git_blob: 1c6ba2e632e094ab5a03d03e1e67c8f2c782ee19
+  stage_concurrency:
+    repo_discovery:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+    license_gate:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+    quality_suitability_triage:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+    reproducibility_analysis:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+    env_building_and_baseline_reproduction:
+      max_candidates: 1
+      max_job_workers: 2
+      max_codex_processes: 2
+  d_entry:
+    recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_fast_path_planning/configs.yaml
+    recorded_sha256: c42bfc0e4f60cf9ebb9be1b5ab1e156182b836c9bb5c0f595f541f13bed08f4d
+    git_blob: 2031dc60fe8fdea56576eaf94ba9c6fa14c4bce1
+  s3_budget: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/triage/quality-suitability-batch-1a390y3x/job-0001/quality-suitability-8ma1rr8l/budget_profile.json
+  s4_budget:
+    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/planning_budget.json
+    sha256: 18e2bccd20bc49ad24310f2fa3b841fc30ab4c42c87f8c34cd87d2f40bfc22d0
+  s4_run: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/analysis/reproducibility-batch-w0adyhjp/analysis-864cdb3342c43f6fab119c388d7dfb357995aec--62c9a08ff9f3556c121016a64a443959f57c763a361f9756371c3f51473a7357/reproducibility-g_0cemle/run.json
+  s5_runtime: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/baseline_runtime.json
+  s5_allocation: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/baseline/workflows/baseline-025dd3342b38a830b4af94f1f41fb56cbdf69d4--a94f12537ca5e39279b39ec1db2727127b80a54bc0d580a8d14308e6f783ad49/run/constraints.json
+  s5_selection: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/handoffs/025dd3342b38a830b4af94f1f41fb56cbdf69d46de778a0b71eeaed60de62143/selection.json
+  d_constructed_manifest: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/workflow_1/fast-path-planning-eval/construction_manifest.json
+  d_baseline_result: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/workflow_1/fast-path-planning-eval/verifier/reference/reports/baseline_result.json
+  d_attempt_index:
+    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/baseline/workflows/baseline-025dd3342b38a830b4af94f1f41fb56cbdf69d4--a94f12537ca5e39279b39ec1db2727127b80a54bc0d580a8d14308e6f783ad49/run/registry/history/3f1c0fdf566181a1d4d15cdef84dfc214ce357413d0df93259002ebcc2e7f966.json
+    sha256: 3f1c0fdf566181a1d4d15cdef84dfc214ce357413d0df93259002ebcc2e7f966
+  worker_run_root: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/baseline/workflows/baseline-025dd3342b38a830b4af94f1f41fb56cbdf69d4--a94f12537ca5e39279b39ec1db2727127b80a54bc0d580a8d14308e6f783ad49/run/attempts
+  worker_run_pattern: '{attempt:04d}/agent/codex-*/run.json'
+  worker_timeout_field: timeout_s
+  worker_attempt_indexes:
+  - 1
+  - 2
+  - 3
+  - 4
+d_caps:
+  s4_max_seconds: 7200
+  s4_max_attempts: 2
+  s4_timeout_s: 2400
+  s4_headroom_s: 2400
+  s4_one_full_c_router_plus_worker_s: 9600
+  s5_total_timeout_s: 50400
+  s5_finalise_reserve_s: 6000
+  s5_worker_sum_s: 144000
+  s5_headroom_s: -99600
+  s5_min_integer_cap_s: 150001
+  s5_worker_plus_reserve_and_one_inspection_build_route_s: 154500
+c_target:
+  workflow_id: workflow_1
+  source_id: github:596774725
+  expected_commit_sha: b2a720710bde19e56d98778f13d6cfe75666c432
+  d_sequence_ids:
+  - plan-2f1ca8dfea7844ad921268535948107c:worker:0001:new:s
+  d_report: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/analysis/reproducibility-batch-w0adyhjp/analysis-864cdb3342c43f6fab119c388d7dfb357995aec--62c9a08ff9f3556c121016a64a443959f57c763a361f9756371c3f51473a7357/reproducibility-g_0cemle/reproducibility_report.json
+  d_sequence_repository_bindings:
+  - sequence_id: plan-2f1ca8dfea7844ad921268535948107c:worker:0001:new:s
+    repositories:
+    - source_id: github:596774725
+      commit_sha: b2a720710bde19e56d98778f13d6cfe75666c432
+      snapshot_ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207
+      repo_id: source
+      repo_path: repos/source
+      paper_ids:
+      - paper_1
+d_stage6:
+  run: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/task_export/check-1mfi0x3s--check-wo2r33qj/stage6/batch-b238f449548e49d68ddc531b1bc2c07e/job-0002/run
+  sandbox_state: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/task_export/check-1mfi0x3s--check-wo2r33qj/stage6/batch-b238f449548e49d68ddc531b1bc2c07e/job-0002/run/sandbox/state.json
+  writer_limits:
+    cpus: 2
+    memory_mib: 4096
+  task_config: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/workflow_1/fast-path-planning-eval/task.toml
+  candidate_requirements: {}
+  environment_caller_options_source: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/task_export/check-1mfi0x3s--check-wo2r33qj/stage6/batch-b238f449548e49d68ddc531b1bc2c07e/job-0002/run/calls/environment/codex-1_3auub4/prompt.txt
+  call_records:
+    task_prompt: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/task_export/check-1mfi0x3s--check-wo2r33qj/stage6/batch-b238f449548e49d68ddc531b1bc2c07e/job-0002/run/calls/task_prompt/codex-cmel555j/run.json
+    finder: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/task_export/check-1mfi0x3s--check-wo2r33qj/stage6/batch-b238f449548e49d68ddc531b1bc2c07e/job-0002/run/calls/finder/codex-m948ds0u/run.json
+    environment: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/task_export/check-1mfi0x3s--check-wo2r33qj/stage6/batch-b238f449548e49d68ddc531b1bc2c07e/job-0002/run/calls/environment/codex-1_3auub4/run.json
+    rubrics: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/task_export/check-1mfi0x3s--check-wo2r33qj/stage6/batch-b238f449548e49d68ddc531b1bc2c07e/job-0002/run/calls/rubrics/codex-eoa1dkkv/run.json
+c_s4_max_seconds: 18000
+c_s5_worker_timeout_s: 5046.82
+c_s5_budget_basis:
+  worker_basis: sum_d_worker_elapsed_s
+  field: elapsed_s
+  attempt_order: d_budget_source.worker_attempt_indexes
+  worker_elapsed_s_by_attempt:
+  - 1857.983
+  - 1193.396
+  - 1151.471
+  - 843.97
+  s5_workflow_run_dir: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/baseline/workflows/baseline-025dd3342b38a830b4af94f1f41fb56cbdf69d4--a94f12537ca5e39279b39ec1db2727127b80a54bc0d580a8d14308e6f783ad49/run
+  outer_cap_basis: shared_10h
+  d_s5_segments:
+  - record: run.json
+    elapsed_s: 7313.391974691069
+    finished_at: '2026-11-14T14:37:23.923349+00:00'
+c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
-# 分别预留 S4 其他调用/排队，以及 S5 worker 前的环境准备、router、排队等时间。
-# 可填预计秒数；0 只检查名义空间。超出预留的实际开销仍可能导致 deadline 截短。
 s4_other_work_s: 0
 s5_other_work_s: 0
+d_harbor_task: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-vh981p15/tasks/workflow_1--fast-path-planning-eval
+d_harbor_jobs:
+- /home/ruihu/projects/ALE-factory/ALE-factory/jobs/fast-path-planning-batch-vh981p15-20261115-121000/config.json
+d_harbor_candidate:
+  workdir: /workspace/candidate
+  cpus: 24
+  memory_mb: 32768
+d_harbor_cli_environment_overrides: &id001 {}
+d_harbor_job_concurrency: 1
+d_harbor_primary_candidate_job: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/fast-path-planning-batch-vh981p15-20261115-121000/config.json
+d_harbor_scoring_cli_environment_overrides: *id001
+d_harbor_candidate_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/fast-path-planning-batch-vh981p15-20261115-121000/workflow_1--fast-path-planning-e__uVv3kiM/result.json
+d_harbor_scoring_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/fast-path-planning-batch-vh981p15-20261115-121000/workflow_1--fast-path-planning-e__uVv3kiM/result.json
+d_harbor_effective_candidate_resources:
+  cpus: 24
+  memory_mb: 32768
+d_harbor_effective_verifier_resources:
+  cpus: 2
+  memory_mb: 4096

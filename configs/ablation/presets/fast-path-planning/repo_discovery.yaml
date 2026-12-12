@@ -1,0 +1,28 @@
+# D 配置来源和命令行参数见目标 c.yaml 的 d_budget_source。
+schema_version: '0.2'
+subjects:
+- motion planning
+- convex optimization
+seed_repositories:
+- https://github.com/cvxgrp/fastpathplanning
+max_candidates: 1
+venues:
+- IEEE Transactions on Robotics
+publication_years:
+- 2024
+runtime:
+  max_repo_workers: 1
+  max_codex_processes: 2
+  output_root: runs/ablation
+  snapshot_root: /data/ruihu/ALE-factory-workspaces/repo-discovery-ablation
+  search_result: null
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  max_candidates: 1
+keywords:
+- Fast Path Planning Through Large Collections of Safe Boxes
+- '2305.01072'
+- 10.1109/TRO.2024.3434168

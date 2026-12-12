@@ -1,0 +1,15 @@
+# Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
+# D 后续只重评 verifier。candidate 专用 Compose 还原最初调用的资源，独立 verifier 沿用重评设置。
+# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/clarabel-osqp-n3-20261109-060937/workflow_3--eval-task-001__Vpo435Y/result.json
+# 提供 --path 绑定本轮选中的新导出包。
+jobs_dir: /data/ruihu/ALE-factory/runs/ablation/clarabel-workflow-3/harbor
+n_concurrent_trials: 2
+agents:
+- name: codex
+  model_name: openai/gpt-6.1-sol
+  kwargs:
+    reasoning_effort: max
+environment:
+  type: docker
+  extra_docker_compose:
+  - /data/ruihu/ALE-factory/configs/ablation/presets/harbor/candidate-24cpu-32768m.yaml

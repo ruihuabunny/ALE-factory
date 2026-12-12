@@ -1,0 +1,23 @@
+# C 手工配置。以 OSQP 为唯一 seed，检索 2020 年期刊论文，快照写入本目标的 C 目录。
+schema_version: '0.2'
+subjects:
+- optimisation
+seed_repositories:
+- https://github.com/osqp/osqp
+max_candidates: 1
+venues:
+- Mathematical Programming Computation
+publication_years:
+- 2020
+runtime:
+  max_repo_workers: 2
+  max_codex_processes: 4
+  output_root: runs/ablation/osqp-table-5/C/discovery
+  snapshot_root: /data/ruihu/ALE-factory-workspaces/repo-discovery-ablation/osqp-table-5/C
+  search_result: null
+  timeout_s: 900
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  max_candidates: 1

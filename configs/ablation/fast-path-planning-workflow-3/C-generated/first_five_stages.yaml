@@ -1,0 +1,22 @@
+schema_version: '0.1'
+stages:
+  repo_discovery:
+    config: /data/ruihu/ALE-factory/configs/ablation/fast-path-planning-workflow-3/C-generated/repo_discovery.yaml
+  license_gate:
+    config: configs/ablation/presets/fast-path-planning/license_gate.yaml
+  quality_suitability_triage:
+    config: configs/ablation/presets/fast-path-planning/quality_suitability_triage.yaml
+  reproducibility_analysis:
+    config: /data/ruihu/ALE-factory/configs/ablation/fast-path-planning-workflow-3/C-generated/reproducibility_analysis.yaml
+  env_building_and_baseline_reproduction:
+    config: /data/ruihu/ALE-factory/configs/ablation/fast-path-planning-workflow-3/C-generated/baseline_reproduction.yaml
+manual_check:
+  output_root: runs/ablation/fast-path-planning-workflow-3/C
+  max_candidates: 1
+  max_job_workers: null
+  max_codex_processes: null
+  workspaces_dir: ../ALE-factory-workspaces/workspaces_ablation/fast-path-planning-workflow-3/C
+  fork_organization: null
+  source_repo_only: true
+  baseline_bindings: null
+reuse: {}

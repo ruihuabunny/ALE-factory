@@ -30,6 +30,8 @@
 
 对因没有可用求解器运行许可而跳过的实验或对照分支，保留其原对象与原因，在现有 summary、issues、pending_checks 或 assessment.reason 中区分已完成部分与未运行范围。未启动步骤如需报告，使用现有 not_run；已发生的许可失败保留真实记录，未执行的科学检查为 unknown。不因已跳过的许可项仍未关闭而要求重开 worker、重复安装/激活或等待人工发放；本轮收尾照常依据已有事实完成。
 
+汇总运行记录时，求解器许可证及其在线校验、续期按许可条件归类，不计入运行期 `external_service`。
+
 可运行部分按实际证据独立评价；包含缺失对照的完整实验、sequence completion 或计划完成结论仍不能冒充 pass，跳过不自动成为 not_applicable、resolved 或论文方法失败。根级 execution_status 和 stop_reason 仍沿用 stage 的实际终止事实；不新增 skipped 状态或输出字段。
 
 ## 输入与身份

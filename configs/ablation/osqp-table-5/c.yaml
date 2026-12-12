@@ -1,26 +1,77 @@
-# 由 prepare_c.py 读取，生成原生 S1–S5 YAML。每个 target 单独准备。
-d_first_five_config: "FILL_EFFECTIVE_D_FIRST_FIVE_YAML"
-
-# S4 的 max_attempts 作用于一次 worker dispatch。null 使用同一 dispatch 的
-# D.max_attempts × D.timeout_s。若原 D 有显式不同分配，填写各次 timeout 秒数列表。
+# C 手工配置。S4 从本机 Table 5 preset 合并规划时限，S5 为一次 8 小时 worker。
+# D 的远端 run 路径只作溯源。C 的运行入口通过 d_first_five_config 加载本机配置。
+d_first_five_config: configs/ablation/presets/osqp-table-5/c_first_five_base.yaml
 d_s4_attempt_timeouts_s: null
-
-# S5 的 attempt_limit 是四类 worker 共用的总次数。逐项填写这个 target 的
-# D worker attempts 各自分配的 timeout_s；只填时限，不填运行耗时。
-# 例如不同角色分配 [4800, 4800, 7200]，则 C 唯一 worker 的 timeout_s=16800。
-# 同一时限可写作 [{count: 12, timeout_s: 4800}]。
-# 预算按 D 预设槽位对齐时填全套预设槽位；按固定 D 记录对齐时填该记录的分配表，
-# 并为整个实验统一这一口径。router、build 和 finalise 不在此列表。
 d_s5_worker_attempt_timeouts_s: []
-# 记录这些分配的依据，便于检查，路径或 D run 的配置/调用记录均可。
-d_budget_source: null
-
-# 外层 wall clock；null 继承 D。若不足，生成器会报告所需下界。
-# 正数覆盖意味着你明确修改了该层 wall-clock cap。
-c_s4_max_seconds: null
-c_s5_total_timeout_s: null
+d_budget_source:
+  s1_check: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-p622p355
+  s4_check: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-hygojh_r
+  s5_check: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-mjn96kk9
+  s6_preset: cecbdd5:configs/task_construction.yaml
+  s6_invocation: 00207953ea8246f7ada18a34356187d3
+  public_source_evidence: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
+  public_dataset_evidence: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_010/materials_review.json
+manual_c_configuration:
+  basis: manual_table5_preset
+  entry_source: configs/osqp/_presets/table5/first_five_stages.yaml
+  input_stage_presets:
+    repo_discovery: configs/osqp/repo_discovery.yaml
+    license_gate: configs/osqp/license_gate.yaml
+    quality_suitability_triage: configs/osqp/_presets/table5/quality_suitability_triage.yaml
+    reproducibility_analysis: configs/osqp/_presets/table5/reproducibility_analysis.yaml
+    env_building_and_baseline_reproduction: configs/osqp/_presets/table5/baseline_reproduction.yaml
+  scientific_budget: configs/osqp/_presets/table5/budgets.yaml
+  s4_basis: 'Table 5 preset: 2 × 2400 s per dispatch'
+  s4_worker_timeout_s: 4800
+  s5_worker_timeout_s: 28800
+  s5_finalise_reserve_s: 4800
+  s5_other_work_s:
+    inspection: 600
+    build: 1200
+    router: 300
+    orchestration: 300
+  s5_calculation: 36000 - 4800 - 600 - 1200 - 300 - 300 = 28800
+  s5_sandbox:
+    cpus: 24
+    memory_mib: 8192
+    template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
+  published_candidate_resources: &id002
+    cpus: 24
+    memory_mb: 32768
+  upstream_runtime_evidence: D 在另一台机器运行。S4/S5 手工预算和 S5 资源取自上述 Table 5 preset 与 C 预算。
+c_target:
+  workflow_id: workflow_3
+  source_id: github:69313892
+  expected_commit_sha: 1572ae068e9ce9ca723cf8223548ade1ff7acc29
+  d_sequence_ids:
+  - plan-6e254ce9de5441aa92cdf4bfdb9eeb78:worker:0001:new:seq
+  d_paper_ids:
+  - paper_1
+  d_dataset_ids:
+  - data_2
+  benchmark_commit_sha: 5c79e870c4bd697383f66f5dff26aea29dc1ebfa
+  paper_and_data_scope_ref: target.yaml
+  workflow_source: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
+c_s5_worker_timeout_s: 28800
+c_s4_max_seconds: 18000
+c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
-# 分别预留 S4 其他调用/排队，以及 S5 worker 前的环境准备、router、排队等时间。
-# 可填预计秒数；0 只检查名义空间。超出预留的实际开销仍可能导致 deadline 截短。
 s4_other_work_s: 0
-s5_other_work_s: 0
+s5_other_work_s: 2400
+d_harbor_task: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001
+d_harbor_jobs:
+- /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/config.json
+d_harbor_candidate:
+  workdir: /workspace/candidate
+  cpus: 24
+  memory_mb: 32768
+d_harbor_cli_environment_overrides: &id001 {}
+d_harbor_job_concurrency: 2
+d_harbor_primary_candidate_job: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/config.json
+d_harbor_scoring_cli_environment_overrides: *id001
+d_harbor_candidate_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/workflow-osqp-table5--eval-task__Fqw6z6P/result.json
+d_harbor_scoring_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/workflow-osqp-table5--eval-task__Fqw6z6P/result.json
+d_harbor_effective_candidate_resources: *id002
+d_harbor_effective_verifier_resources:
+  cpus: 2
+  memory_mb: 4096

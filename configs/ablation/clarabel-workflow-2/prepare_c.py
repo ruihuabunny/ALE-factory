@@ -60,7 +60,11 @@ def prepare(directory):
     if rows is None:
         rows = [{"count": analysis["max_attempts"], "timeout_s": analysis["timeout_s"]}]
     planner_s = allocation(rows, "d_s4_attempt_timeouts_s")
-    worker_s = allocation(spec["d_s5_worker_attempt_timeouts_s"], "d_s5_worker_attempt_timeouts_s")
+    worker_s = spec.get("c_s5_worker_timeout_s")
+    if worker_s is None:
+        worker_s = allocation(spec["d_s5_worker_attempt_timeouts_s"], "d_s5_worker_attempt_timeouts_s")
+    elif seconds(worker_s, "c_s5_worker_timeout_s") == 0:
+        raise ValueError("c_s5_worker_timeout_s 必须大于 0")
     reserve = spec["c_s5_finalise_reserve_s"]
     if reserve is not None:
         baseline["finalise_reserve_s"] = seconds(reserve, "c_s5_finalise_reserve_s")
@@ -98,6 +102,8 @@ def prepare(directory):
         staging.mkdir()
         for name, doc in docs.items():
             (staging / name).write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        for launcher in ("run_c.sh", "c_task_construction.sh"):
+            (staging / launcher).symlink_to(Path("../..") / launcher)
         staging.rename(out)
     print(f"C S4: max_attempts=1, timeout_s={planner_s:g}, max_seconds={analysis['max_seconds']:g}")
     print(f"C S5: attempt_limit=1, worker timeout_s={worker_s:g}, "

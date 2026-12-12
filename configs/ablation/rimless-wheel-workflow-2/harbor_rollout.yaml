@@ -1,0 +1,10 @@
+# Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
+# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/rimless-wheel-workflow_2--eval-t__XUusND9/result.json
+# 提供 --path 绑定本轮选中的新导出包。
+jobs_dir: /data/ruihu/ALE-factory/runs/ablation/rimless-wheel-workflow-2/harbor
+n_concurrent_trials: 2
+agents:
+- name: codex
+  model_name: openai/gpt-6.1-sol
+  kwargs:
+    reasoning_effort: max

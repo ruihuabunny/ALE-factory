@@ -11,7 +11,7 @@ except ImportError:
 
 import yaml
 from src.stages.harbor_export.batch import run_batch
-from src.stages.harbor_export.package import dump
+from src.stages.harbor_export.package import dump, export_one
 from src.stages.harbor_export.scoring import score
 from src.contracts.models.task_construction.eval.agent_judge import JudgeEvaluationResult
 from src.contracts.models.task_construction.eval.judge_rubrics import JudgeRubricsConstructionResult
@@ -61,6 +61,28 @@ def judged(second="pass"):
 
 
 class HarborExportTests(unittest.TestCase):
+    def test_selected_environment_directory_preserves_its_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = fixture(root / "inputs", "a")
+            env = manifest.parent / "environment"
+            assets = env / "repos/source"
+            (assets / "empty").mkdir(parents=True)
+            (assets / "binary").write_bytes(b"\x00input")
+            (assets / "link").symlink_to("binary")
+            (env / "unlisted").write_text("not selected")
+            state = json.loads(manifest.read_bytes())
+            state["environment_directory_paths"] = [str(assets)]
+            dump(manifest, state)
+            dataset = root / "dataset"
+            dataset.mkdir()
+            package = export_one(manifest, dataset, {"verifier_base_image": "private/judge-base:1"})
+            copied = package / "environment/repos/source"
+            self.assertTrue((copied / "empty").is_dir())
+            self.assertEqual((copied / "link").readlink(), Path("binary"))
+            self.assertEqual((copied / "binary").read_bytes(), b"\x00input")
+            self.assertFalse((package / "environment/unlisted").exists())
+
     def test_batch_isolation_and_reward(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

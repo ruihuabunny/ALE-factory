@@ -1,0 +1,5 @@
+# D Harbor task.toml 在 candidate 单独指定此资源。
+services:
+  main:
+    cpus: 24
+    mem_limit: 32768m
