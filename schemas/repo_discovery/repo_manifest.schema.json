@@ -2,27 +2,27 @@
   "$defs": {
     "AssessmentProbe": {
       "additionalProperties": false,
-      "description": "一个 repo/paper/dataset/workflow 的一组初步评估；外层提供对象身份。\n\n维度名就是稳定名称，不再给整组配置一个含义模糊的 check_id。\n不适用的维度显式填写 not_applicable，适用但未检查的填写 unknown。\npass 只表示该维度在已声明的初筛范围内得到支持，不是科研结论认证。",
+      "description": "A set of preliminary assessments for one repo/paper/dataset/workflow; the enclosing object identifies it.\n\nDimension names are stable; no ambiguous group-wide check_id is used.\nExplicitly use not_applicable for inapplicable dimensions and unknown when applicable but unchecked.\npass only means support within the declared preliminary scope, not certification of a scientific conclusion.",
       "properties": {
         "topic_relevance": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "研究主题/用途是否符合 DiscoverySpec.subjects；venue/year 单独检查"
+          "description": "Whether the topic/use matches DiscoverySpec.subjects; venue/year are checked separately"
         },
         "source_reliability": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "对象来源是否可追溯，身份与来源声明是否一致；第三方来源不自动失败"
+          "description": "Whether provenance is traceable and identity/source claims agree; third-party sources do not automatically fail"
         },
         "data_reliability": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "初查数据来源、版本、处理说明是否清楚一致；不表示已审计数据真实性"
+          "description": "Preliminary check that data source, version, and processing descriptions are clear and consistent; not an authenticity audit"
         },
         "method_rigor": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "初查方法、假设、实验条件的说明及明显矛盾；深层正确性留待质量评估"
+          "description": "Preliminary check of methods, assumptions, experiment conditions, and obvious contradictions; deep correctness is deferred to quality assessment"
         },
         "result_reliability": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "初查结果、方法和实验是否可对应，以及已有验证记录；不表示已复现"
+          "description": "Preliminary check of correspondence among results, methods, and experiments and existing validation records; does not imply reproduction"
         }
       },
       "title": "AssessmentProbe",
@@ -30,10 +30,10 @@
     },
     "CandidateDataset": {
       "additionalProperties": false,
-      "description": "一个候选数据集；被论文提到不表示已下载或可以再分发。",
+      "description": "A candidate dataset; a paper's mention does not imply download or redistribution rights.",
       "properties": {
         "dataset_id": {
-          "description": "本次 analysis 内唯一，如 data_1",
+          "description": "Unique within this analysis, e.g. data_1",
           "minLength": 1,
           "title": "Dataset Id",
           "type": "string"
@@ -64,7 +64,7 @@
           "title": "Usage Summary"
         },
         "paper_refs": {
-          "description": "关联的 CandidatePaper.paper_id；线索由 evidence 支持",
+          "description": "Related CandidatePaper.paper_id values; clues are supported by evidence",
           "items": {
             "type": "string"
           },
@@ -105,10 +105,10 @@
     },
     "CandidatePaper": {
       "additionalProperties": false,
-      "description": "一篇可能相关的论文；论文身份和 repo-paper 关联分别核验。",
+      "description": "A potentially relevant paper; verify its identity and repo-paper relationship separately.",
       "properties": {
         "paper_id": {
-          "description": "本次 analysis 内唯一，如 paper_1",
+          "description": "Unique within this analysis, e.g. paper_1",
           "minLength": 1,
           "title": "Paper Id",
           "type": "string"
@@ -158,14 +158,14 @@
         },
         "venue_match": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "venue 是否符合本次 DiscoverySpec"
+          "description": "Whether the venue matches this DiscoverySpec"
         },
         "year_match": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "发表年份是否符合本次 DiscoverySpec；无年份限制可填 not_applicable"
+          "description": "Whether publication year matches this DiscoverySpec; use not_applicable without a year restriction"
         },
         "evidence": {
-          "description": "论文身份、研究内容和贡献概述的来源",
+          "description": "Sources for paper identity, research content, and contribution summary",
           "items": {
             "$ref": "#/$defs/EvidenceRef"
           },
@@ -189,7 +189,7 @@
     },
     "DatasetIdentity": {
       "additionalProperties": false,
-      "description": "单个数据集的身份；对应论文通过 paper_refs 关联。",
+      "description": "Identity of one dataset; related papers are linked through paper_refs.",
       "properties": {
         "name": {
           "anyOf": [
@@ -228,7 +228,7 @@
             }
           ],
           "default": null,
-          "description": "如 DOI 或数据源稳定标识",
+          "description": "For example, a DOI or stable data-source identifier",
           "title": "Persistent Id"
         },
         "version": {
@@ -249,7 +249,7 @@
     },
     "DiscoverySpec": {
       "additionalProperties": false,
-      "description": "一次搜索的输入；对应 repo_discovery.yaml 中的检索配置。",
+      "description": "Input to one search, corresponding to search settings in repo_discovery.yaml.",
       "properties": {
         "schema_version": {
           "const": "0.2",
@@ -258,7 +258,7 @@
           "type": "string"
         },
         "venues": {
-          "description": "目标 journal/conference 等",
+          "description": "Target journals, conferences, etc.",
           "items": {
             "type": "string"
           },
@@ -274,7 +274,7 @@
           "type": "array"
         },
         "subjects": {
-          "description": "目标研究主题",
+          "description": "Target research topics",
           "items": {
             "type": "string"
           },
@@ -282,7 +282,7 @@
           "type": "array"
         },
         "keywords": {
-          "description": "搜索扩展词",
+          "description": "Search expansion terms",
           "items": {
             "type": "string"
           },
@@ -301,7 +301,7 @@
         },
         "max_candidates": {
           "default": 20,
-          "description": "最多处理的去重后仓库数，含 seeds",
+          "description": "Maximum number of deduplicated repositories to process, including seeds",
           "minimum": 1,
           "title": "Max Candidates",
           "type": "integer"
@@ -315,28 +315,28 @@
     },
     "EvidenceRef": {
       "additionalProperties": false,
-      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "description": "Locatable evidence from a repository, paper, dataset, or external material.",
       "properties": {
         "evidence_id": {
-          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "description": "Evidence record identifier within the analysis, not a global material ID. Stages that normalize numbering generate final IDs from the namespace and complete evidence content after saving raw output; in that case, the agent only needs a nonempty temporary label.",
           "minLength": 1,
           "title": "Evidence Id",
           "type": "string"
         },
         "location": {
-          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "description": "Relative path and location in the source snapshot, or an external source URL with section/page location",
           "minLength": 1,
           "title": "Location",
           "type": "string"
         },
         "summary": {
-          "description": "证据内容及它支持的具体判断",
+          "description": "Evidence content and the specific judgment it supports",
           "minLength": 1,
           "title": "Summary",
           "type": "string"
         },
         "basis": {
-          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "description": "Direct observation, source declaration, or inference from materials; none automatically proves experimental success",
           "enum": [
             "observed",
             "declared",
@@ -355,7 +355,7 @@
             }
           ],
           "default": null,
-          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "description": "External material version, such as arXiv v2 or a dataset release; repository evidence is bound by commit",
           "title": "Source Version"
         }
       },
@@ -370,7 +370,7 @@
     },
     "PaperIdentity": {
       "additionalProperties": false,
-      "description": "单篇论文的身份线索；字段允许尚未确定，是否确认由 CandidatePaper 记录。",
+      "description": "Identity clues for one paper; fields may remain undetermined and CandidatePaper records confirmation.",
       "properties": {
         "title": {
           "anyOf": [
@@ -433,7 +433,7 @@
             }
           ],
           "default": null,
-          "description": "如 arXiv v2 或出版版本",
+          "description": "For example, arXiv v2 or the published version",
           "title": "Version"
         },
         "authors": {
@@ -474,22 +474,22 @@
     },
     "PaperResultRef": {
       "additionalProperties": false,
-      "description": "一个 workflow 候选对应的论文结果；不表示该结果已经复现。",
+      "description": "A paper result associated with a workflow candidate; this does not imply reproduction.",
       "properties": {
         "paper_id": {
-          "description": "引用本次 analysis 的 paper_id",
+          "description": "References a paper_id in this analysis",
           "minLength": 1,
           "title": "Paper Id",
           "type": "string"
         },
         "location": {
-          "description": "如 Table 2 / Figure 3 / Section 4.1",
+          "description": "For example, Table 2 / Figure 3 / Section 4.1",
           "minLength": 1,
           "title": "Location",
           "type": "string"
         },
         "summary": {
-          "description": "结果含义，以及与该 workflow 的关系",
+          "description": "Meaning of the result and its relationship to this workflow",
           "minLength": 1,
           "title": "Summary",
           "type": "string"
@@ -529,7 +529,7 @@
     },
     "ProbeResult": {
       "additionalProperties": false,
-      "description": "一个维度的结果；显式给出状态和原因，不构成最终准入决定。",
+      "description": "Result for one dimension, with explicit status and reason; not a final admission decision.",
       "properties": {
         "status": {
           "enum": [
@@ -542,7 +542,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "说明结论、实际检查范围及局限；未发现信息不自动等于 fail",
+          "description": "Explain the conclusion, actual inspection scope, and limitations; missing information does not automatically mean fail",
           "minLength": 1,
           "title": "Reason",
           "type": "string"
@@ -571,7 +571,7 @@
     },
     "RepoDiscoveryAnalysis": {
       "additionalProperties": false,
-      "description": "Agent 对 stage 提供的固定仓库快照的分析；不重填 collector 的仓库身份。",
+      "description": "Agent analysis of the stage-provided fixed repository snapshot; does not refill collector identity.",
       "properties": {
         "schema_version": {
           "const": "0.2",
@@ -588,14 +588,14 @@
             }
           ],
           "default": null,
-          "description": "仓库用途、实现内容及覆盖范围的概述",
+          "description": "Summary of repository purpose, implementation, and coverage",
           "title": "Repo Summary"
         },
         "repo_probe": {
           "$ref": "#/$defs/AssessmentProbe"
         },
         "candidate_workflows": {
-          "description": "本次识别的候选实验；[] 不证明整个仓库不存在可用实验",
+          "description": "Candidate experiments identified in this run; [] does not prove no usable experiment exists in the repository",
           "items": {
             "$ref": "#/$defs/WorkflowAnalysis"
           },
@@ -603,7 +603,7 @@
           "type": "array"
         },
         "paper_hints": {
-          "description": "含已确认或尚未确认的候选论文；状态在各候选对象内表达",
+          "description": "Includes confirmed and unconfirmed paper candidates; status is expressed in each candidate",
           "items": {
             "$ref": "#/$defs/CandidatePaper"
           },
@@ -618,7 +618,7 @@
           "type": "array"
         },
         "evidence": {
-          "description": "支持 repo_summary 等仓库整体描述的证据；不是其他对象的引用注册表",
+          "description": "Evidence supporting repo_summary and other repository-wide descriptions, not a registry for other objects",
           "items": {
             "$ref": "#/$defs/EvidenceRef"
           },
@@ -626,7 +626,7 @@
           "type": "array"
         },
         "scan_scope": {
-          "description": "实际读取的材料和范围；包括论文/外部来源，目录名不代表全部读过",
+          "description": "Materials and scope actually read, including papers/external sources; directory names do not imply complete reading",
           "items": {
             "type": "string"
           },
@@ -634,7 +634,7 @@
           "type": "array"
         },
         "pending_checks": {
-          "description": "未决事项、读取失败及后续核验动作",
+          "description": "Pending issues, reading failures, and follow-up verification actions",
           "items": {
             "type": "string"
           },
@@ -656,10 +656,10 @@
     },
     "RepoIdentity": {
       "additionalProperties": false,
-      "description": "由 collector/stage 填写的单个仓库身份。",
+      "description": "Identity of one repository, filled by the collector/stage.",
       "properties": {
         "source_id": {
-          "description": "如 github:<稳定 repository ID>",
+          "description": "For example, github:<stable repository ID>",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
@@ -693,7 +693,7 @@
     },
     "RepoPaperRelation": {
       "additionalProperties": false,
-      "description": "当前固定版本仓库与一篇候选论文版本的关系。\n\nrelation_type 表达关系内容，status 表达该关系是否已经核实。\nconfirmed + cites_only 仅确认引用关系，不满足实现关系要求。\n作者身份与实现覆盖程度分别表达；README 的自述须按 declared 记录。",
+      "description": "Relationship between the current fixed repository version and one candidate paper version.\n\nrelation_type describes the relationship and status whether it is verified.\nconfirmed + cites_only confirms citation only, not an implementation relationship.\nAuthor identity and implementation coverage are expressed separately; README self-claims are declared.",
       "properties": {
         "relation_type": {
           "default": "unknown",
@@ -738,7 +738,7 @@
             }
           ],
           "default": null,
-          "description": "涉及的算法、模块或实验，以及尚未覆盖的部分",
+          "description": "Algorithms, modules, or experiments involved and portions not yet covered",
           "title": "Implementation Scope"
         },
         "evidence": {
@@ -761,7 +761,7 @@
     },
     "WorkflowAnalysis": {
       "additionalProperties": false,
-      "description": "Agent 对单个 workflow 的输出：候选信息 + 成组评估。",
+      "description": "Agent output for one workflow: candidate information plus grouped assessment.",
       "properties": {
         "workflow_info": {
           "$ref": "#/$defs/WorkflowCandidate"
@@ -778,7 +778,7 @@
     },
     "WorkflowCandidate": {
       "additionalProperties": false,
-      "description": "单个候选实验的内容和需求；不包含 stage 的准入决定。",
+      "description": "Content and requirements of one candidate experiment; excludes the stage admission decision.",
       "properties": {
         "workflow_id": {
           "minLength": 1,
@@ -791,7 +791,7 @@
           "type": "string"
         },
         "summary": {
-          "description": "实验目的和涉及的科学问题",
+          "description": "Experiment purpose and scientific questions",
           "minLength": 1,
           "title": "Summary",
           "type": "string"
@@ -806,11 +806,11 @@
             }
           ],
           "default": null,
-          "description": "快照内候选入口；未确认用 None",
+          "description": "Candidate entry point within the snapshot; None if unconfirmed",
           "title": "Entrypoint"
         },
         "paper_refs": {
-          "description": "关联的候选 paper_id",
+          "description": "Related candidate paper_id values",
           "items": {
             "type": "string"
           },
@@ -818,7 +818,7 @@
           "type": "array"
         },
         "dataset_refs": {
-          "description": "关联的候选 dataset_id",
+          "description": "Related candidate dataset_id values",
           "items": {
             "type": "string"
           },
@@ -833,7 +833,7 @@
           "type": "array"
         },
         "inputs": {
-          "description": "候选输入、配置、权重等",
+          "description": "Candidate inputs, configuration, weights, etc.",
           "items": {
             "type": "string"
           },
@@ -841,7 +841,7 @@
           "type": "array"
         },
         "expected_outputs": {
-          "description": "预期文件、指标或图表；不等于已经设计好 verifier",
+          "description": "Expected files, metrics, or figures; does not mean a verifier has been designed",
           "items": {
             "type": "string"
           },
@@ -897,7 +897,7 @@
           "title": "Requires Live Service At Runtime"
         },
         "preparation_notes": {
-          "description": "一次性数据/权重准备条件，与运行时依赖分开",
+          "description": "One-time data/weight preparation conditions, separate from runtime dependencies",
           "items": {
             "type": "string"
           },
@@ -905,7 +905,7 @@
           "type": "array"
         },
         "evidence": {
-          "description": "入口、资源需求、输入输出及关联线索的证据",
+          "description": "Evidence for entry points, resources, inputs/outputs, and relationship clues",
           "items": {
             "$ref": "#/$defs/EvidenceRef"
           },
@@ -930,7 +930,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Stage 组装的固定版本仓库档案：确定性身份/快照 + agent 分析。\n\n当前由 license_gate 读取本档案及显式选定的 workflow IDs，组装许可输入。\n档案中的初筛、pending_checks 和 collection_status 均不代替许可决定、\nworkflow 的质量/适用性判断或后续复现计划。",
+  "description": "Fixed-version repository record assembled by the stage: deterministic identity/snapshot plus agent analysis.\n\nlicense_gate currently reads this record and explicitly selected workflow IDs to assemble license input.\nPreliminary screening, pending_checks, and collection_status do not replace license decisions,\nworkflow quality/suitability judgments, or subsequent reproduction planning.",
   "properties": {
     "schema_version": {
       "const": "0.2",
@@ -942,13 +942,13 @@
       "$ref": "#/$defs/RepoIdentity"
     },
     "commit_sha": {
-      "description": "完整固定 SHA；实际存在性由 stage 核验",
+      "description": "Complete pinned SHA; the stage verifies its existence",
       "minLength": 1,
       "title": "Commit Sha",
       "type": "string"
     },
     "snapshot_ref": {
-      "description": "固定源码快照引用；仓库相对路径均以此快照根目录为起点",
+      "description": "Pinned source snapshot reference; repository-relative paths start at this snapshot root",
       "minLength": 1,
       "title": "Snapshot Ref",
       "type": "string"
@@ -980,7 +980,7 @@
       "type": "array"
     },
     "collection_scope": {
-      "description": "collector 扫描范围，与 agent 的 scan_scope 区分",
+      "description": "Collector scan scope, distinct from the agent scan_scope",
       "items": {
         "type": "string"
       },
@@ -989,7 +989,7 @@
     },
     "collection_status": {
       "default": "partial",
-      "description": "complete 只表示声明的采集范围完成",
+      "description": "complete means only that the declared collection scope was completed",
       "enum": [
         "partial",
         "complete"
@@ -1020,7 +1020,7 @@
         }
       ],
       "default": null,
-      "description": "版本化的搜索、采集及分析策略引用",
+      "description": "Versioned search, collection, and analysis policy reference",
       "title": "Discovery Policy Ref"
     },
     "stage_run_ref": {

@@ -2,10 +2,10 @@
   "$defs": {
     "DirectoryEntry": {
       "additionalProperties": false,
-      "description": "目录 manifest 中一个已实际保存或已记录的条目。\n\nkind=file：content_ref 指向不可变文件字节；mode 保存普通 rwx 权限位；\nsymlink_target=null。空文件也有真实字节哈希，不能用 null 表示。\nkind=directory：content_ref=null，mode 保存目录 rwx 权限位，\nsymlink_target=null；可显式保留空目录。文件的祖先目录可隐式创建，\n需要保留祖先权限时必须显式列出该目录。\nkind=symlink：symlink_target 原样保存链接文本，content_ref/mode=null；\n不解引用为目标文件，不自动保存目标内容，恢复时须核验授权与目标范围。\n\n文件和目录的 mode 未能采集时允许 null，但必须在 capture_gaps 说明。\n未取得文件字节的条目不以 content_ref=null 冒充已保存文件，而是在\ncapture_gaps 记录。交叉字段组合由独立 semantic validation 检查。\n此版本不保存 owner、ACL、xattrs、特殊权限位、设备节点或硬链接关系；\n任务依赖这些属性时应保留缺口，不能宣称完整恢复。",
+      "description": "An actually saved or recorded entry in a directory manifest.\n\nkind=file: content_ref points to immutable bytes, mode records ordinary rwx bits,\nand symlink_target=null. Empty files have real byte hashes and cannot use null.\nkind=directory: content_ref=null, mode records directory rwx bits, and\nsymlink_target=null; empty directories may be retained explicitly. Ancestors can\nbe created implicitly, but must be listed explicitly to retain their permissions.\nkind=symlink: preserve symlink_target text exactly, content_ref/mode=null; do not\ndereference or automatically save target contents. Restore must verify authorization\nand target scope.\n\nFile/directory mode may be null if not captured but must be explained in capture_gaps.\nEntries without obtained file bytes are gaps, not saved files with content_ref=null.\nIndependent semantic validation checks cross-field combinations. This version does not\nretain owner, ACL, xattrs, special permission bits, devices, or hard-link relationships;\nif tasks need them, record gaps and do not claim complete restoration.",
       "properties": {
         "path": {
-          "description": "相对于 DirectoryManifest.root_path 的唯一 POSIX 路径；不为 '.'，不发生静默规范化。",
+          "description": "Unique POSIX path relative to DirectoryManifest.root_path; not '.', with no silent normalization.",
           "minLength": 1,
           "title": "Path",
           "type": "string"
@@ -28,7 +28,7 @@
               "type": "null"
             }
           ],
-          "description": "file 的实际固定字节及 SHA-256；directory/symlink 为 null。"
+          "description": "Actual pinned file bytes and SHA-256 for file; null for directory/symlink."
         },
         "mode": {
           "anyOf": [
@@ -41,7 +41,7 @@
               "type": "null"
             }
           ],
-          "description": "实际观察的普通权限位整数，如 420=0644、493=0755；symlink 为 null，其他缺失须说明。",
+          "description": "Actually observed ordinary permission bits as an integer, e.g. 420=0644 or 493=0755; null for symlink, explain other missing values.",
           "title": "Mode"
         },
         "symlink_target": {
@@ -54,7 +54,7 @@
               "type": "null"
             }
           ],
-          "description": "symlink 的原始目标文本，可为相对或绝对；其他类型为 null。保存文本不授权按该链接访问。",
+          "description": "Original symlink target text, relative or absolute; null for other kinds. Saving text does not authorize accessing the link.",
           "title": "Symlink Target"
         }
       },
@@ -70,16 +70,16 @@
     },
     "DocumentRef": {
       "additionalProperties": false,
-      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "description": "Caller-bound file reference and content digest; this model does not read files.",
       "properties": {
         "ref": {
-          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "description": "Fixed file location or document reference resolved by the caller; this field does not trigger a read.",
           "minLength": 1,
           "title": "Ref",
           "type": "string"
         },
         "sha256": {
-          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "description": "SHA-256 of the referenced file's actual contents, binding the input version.",
           "pattern": "^[0-9a-f]{64}$",
           "title": "Sha256",
           "type": "string"
@@ -94,7 +94,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "选定目录材料的固定清单，可供状态和 ReproductionArtifact 共同使用。\n\nroot_path 相对于对应 workspace 根，entries.path 相对于 root_path。\n用作 WorkspaceStateManifest.files_manifest_ref 时 root_path 必须为 '.'，\n因而 entries.path 直接表示 workspace 相对路径，如 repos/repo_a/check_result.py\n或 outputs/metrics.json。用作目录产物时可设 root_path='outputs'。\n\nentries 精确描述已捕获集合；不承诺列出该目录全部文件。未列出的路径\n不表示不存在或需要删除。这不是相对于上一状态的目录增量：每次列出\n本版本实际保留的全部选中条目，未改变的内容可复用相同 DocumentRef。\n恢复器不能把此清单当作删除其他工作区文件的指令。\n\ncapture_gaps 描述已知缺失、主动排除及其影响；如仅保存输出文件而未\n备份依赖缓存，应明确范围。内容 hash 只证明字节绑定，不证明科学验收。",
+  "description": "Pinned inventory of selected directory materials, shared by state and ReproductionArtifact.\n\nroot_path is relative to workspace root; entries.path is relative to root_path.\nFor WorkspaceStateManifest.files_manifest_ref, root_path must be '.', so entries.path\nis workspace-relative, e.g. repos/repo_a/check_result.py or outputs/metrics.json.\nDirectory artifacts may use root_path='outputs'.\n\nentries precisely describes captured items, not necessarily every directory file.\nUnlisted paths do not imply absence or a need for deletion. This is not a directory\ndelta against a previous state: list all selected entries actually retained in this\nversion; unchanged content may reuse the same DocumentRef. The restorer must not\ninterpret the inventory as an instruction to delete other workspace files.\n\ncapture_gaps describes known missing items, deliberate exclusions, and impacts; for\nexample, state if outputs are saved without dependency caches. Content hashes bind\nbytes only, not scientific acceptance.",
   "properties": {
     "schema_version": {
       "const": "0.2",
@@ -103,13 +103,13 @@
       "type": "string"
     },
     "root_path": {
-      "description": "材料目录相对于 workspace 根的路径；'.' 表示 workspace 根，不依赖进程 cwd。",
+      "description": "Material directory path relative to workspace root; '.' means workspace root, independent of process cwd.",
       "minLength": 1,
       "title": "Root Path",
       "type": "string"
     },
     "entries": {
-      "description": "本版本实际捕获的条目；路径唯一。[] 表示没有捕获条目，不证明原目录为空。",
+      "description": "Entries actually captured for this version, with unique paths. [] means no captured entries, not proof the original directory was empty.",
       "items": {
         "$ref": "#/$defs/DirectoryEntry"
       },
@@ -121,7 +121,7 @@
         "minLength": 1,
         "type": "string"
       },
-      "description": "已观察但未保存的路径/目录及明确原因，路径相对于 root_path；目录项覆盖其子树，与已保存 entries 不重叠。{} 不表示扫描完整。",
+      "description": "Observed but unsaved paths/directories with explicit reasons, relative to root_path; directory entries cover subtrees and do not overlap saved entries. {} does not imply a complete scan.",
       "propertyNames": {
         "minLength": 1
       },
@@ -129,7 +129,7 @@
       "type": "object"
     },
     "capture_gaps": {
-      "description": "已知缺失、排除范围、未采集属性及恢复限制；无已知缺口时显式 []。",
+      "description": "Known missing items, excluded scope, uncaptured attributes, and restoration limits; explicitly [] if no known gaps.",
       "items": {
         "minLength": 1,
         "type": "string"

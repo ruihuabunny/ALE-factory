@@ -1,30 +1,32 @@
-# Repo discovery 调用入口
+# Repo discovery entry point
 
-本 stage 按 `manual_checks/manual_check_repo_discovery_search.py` 和
-`manual_checks/manual_check_repo_discovery_analysis.py` 的调用方式，串联已有接口：
+This stage composes the existing interfaces following
+`manual_checks/manual_check_repo_discovery_search.py` and
+`manual_checks/manual_check_repo_discovery_analysis.py`:
 
-`DiscoverySpec → search_repository → GitHub 固定快照 → analyze_repository → RepoManifest`
+`DiscoverySpec → search_repository → GitHub pinned snapshot → analyze_repository → RepoManifest`
 
-直接复用 `src/contracts/models/repo_discovery/` 的模型及 schema 导出入口，
-以及 `src/agents/prompts/repo_discovery/` 的两份 prompt。Stage 负责批量编排、
-仓库去重、快照准备、文件清单采集与保存；分析内容由现有 agent 和 prompt 决定。
-本次接入不增加准入策略，也不生成需要策略支持的 `RepoAssessment`。
+It reuses models and the schema export entry point in `src/contracts/models/repo_discovery/`,
+as well as both prompts in `src/agents/prompts/repo_discovery/`. The stage handles batch
+orchestration, repository deduplication, snapshot preparation, file inventories, and saving;
+existing agents and prompts determine analysis content. This integration adds no admission policy
+and does not generate the policy-dependent `RepoAssessment`.
 
-## 命令行
+## Command line
 
-在项目根目录运行完整 stage：
+Run the complete stage from the repository root:
 
 ```bash
 .venv/bin/python -m src.stages.repo_discovery
 ```
 
-读取默认 `configs/osqp/repo_discovery.yaml`；可限制本轮数量和每次 agent 调用的超时：
+The default is `configs/osqp/repo_discovery.yaml`. Limit this run's candidate count and each agent-call timeout:
 
 ```bash
 .venv/bin/python -m src.stages.repo_discovery --max-candidates 1 --timeout-s 900
 ```
 
-复用已有 search 结果，直接采集快照并分析：
+Reuse existing search results and go directly to snapshot collection and analysis:
 
 ```bash
 .venv/bin/python -m src.stages.repo_discovery \
@@ -32,11 +34,11 @@
   --snapshot-root /tmp/ale-repo-discovery
 ```
 
-用 `--config` 指定配置，`--run-dir` 指定日志父目录。
-`--search-model`／`--analysis-model` 默认均为 `gpt-6-astra`；
-`--search-reasoning-effort` 默认 `xhigh`，`--analysis-reasoning-effort` 默认 `medium`。
-每次调用的 timeout 不包含 GitHub 请求时间。GitHub 可选认证沿用
-`GITHUB_TOKEN` 或 `GH_TOKEN`，Codex CLI 的配置和认证沿用两个 manual check。
+Use `--config` for configuration and `--run-dir` for the log parent directory.
+`--search-model` and `--analysis-model` both default to `gpt-6-astra`;
+`--search-reasoning-effort` defaults to `xhigh` and `--analysis-reasoning-effort` to `medium`.
+Per-call timeout excludes GitHub request time. Optional GitHub authentication uses
+`GITHUB_TOKEN` or `GH_TOKEN`; Codex CLI configuration and authentication follow the two manual checks.
 
 ## Python
 
@@ -52,29 +54,31 @@ manifests = discover(
 )
 ```
 
-返回 `list[RepoManifest]`，每份 manifest 的 `analysis` 为已有 `RepoDiscoveryAnalysis`。
-Python 接口的 `run_dir` 是本次运行目录，必须不存在或为空；命令行的 `--run-dir`
-则是父目录，每次自动创建独立子目录。Python 接口还可传入 `search_result` 对象或 JSON `Path`。
+Returns `list[RepoManifest]`, with each manifest's `analysis` an existing `RepoDiscoveryAnalysis`.
+Python `run_dir` is this run's directory and must not exist or must be empty; CLI `--run-dir`
+is a parent directory under which a new independent child is created each time.
+The Python API also accepts a `search_result` object or JSON `Path`.
 
-## 产物与失败记录
+## Artifacts and failure records
 
-默认日志位于 `runs/repo_discovery/discovery-*/`：
+Default logs are under `runs/repo_discovery/discovery-*/`:
 
-- `discovery_spec.json`、`search_result.json`、`schemas/` 保存输入和 search 结果。
-- `search/` 保存新 search 的 runner 日志；复用结果时不启动 search。
-- `candidates/0001/` 等目录保存仓库元数据、search 线索、`snapshot.json`、
-  analysis 日志、`analysis_result.json` 和 `repo_manifest.json`。
-- `run.json` 汇总处理状态、manifest 路径、去重／数量上限跳过原因及失败详情。
-  单仓库失败另存 `error.json`，后续候选继续执行。
+- `discovery_spec.json`, `search_result.json`, and `schemas/` hold inputs and search results.
+- `search/` holds runner logs for a new search; no search is started when reusing results.
+- `candidates/0001/` and similar directories hold repository metadata, search clues,
+  `snapshot.json`, analysis logs, `analysis_result.json`, and `repo_manifest.json`.
+- `run.json` summarizes processing status, manifest paths, deduplication/count-limit skip reasons,
+  and failure details. Individual repository failures also have `error.json`; later candidates continue.
 
-源码归档和解压目录默认位于项目仓库旁的
-`ALE-factory-workspaces/repo-discovery/`，每次运行独立保存；成功和失败都保留。
-自定义 `snapshot_root` 必须在 ALE-factory 仓库外，相对路径以启动目录为准。
+Source archives and extracted directories default to `ALE-factory-workspaces/repo-discovery/`
+beside the project repository, saved separately per run and retained for both success and failure.
+A custom `snapshot_root` must be outside the ALE-factory repository; relative paths use the launch directory.
 
-去重使用 GitHub 返回的稳定 repository ID，并使用规范 owner/name 解析默认分支的
-commit 后下载。最多处理 `max_candidates` 个核实身份后的不同仓库（含失败尝试）；
-不同 fork 保留为不同仓库。Stage 不强制将未被 search 保留的 seed 加回候选。
+Deduplication uses GitHub's stable repository ID; the canonical owner/name is used to resolve the default
+branch commit and download it. At most `max_candidates` distinct identity-verified repositories are
+processed, including failed attempts; different forks remain distinct. The stage does not force seeds
+not retained by search back into candidates.
 
-没有候选属于合法空结果。单仓库失败时 `run.json` 为 `partial` 或 `failed`，
-命令行返回非零；Python 返回成功的 manifests，失败信息查看同目录的 `run.json`。
-搜索或整体准备失败会保存错误后抛出异常。
+No candidates is a valid empty result. On individual repository failures, `run.json` is `partial`
+or `failed` and the CLI exits nonzero; Python returns successful manifests, with failure details in
+`run.json` in the same directory. Search or overall preparation failures are recorded and then raised.

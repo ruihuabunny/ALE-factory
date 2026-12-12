@@ -2,16 +2,16 @@
   "$defs": {
     "DocumentRef": {
       "additionalProperties": false,
-      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "description": "Caller-bound file reference and content digest; this model does not read files.",
       "properties": {
         "ref": {
-          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "description": "Fixed file location or document reference resolved by the caller; this field does not trigger a read.",
           "minLength": 1,
           "title": "Ref",
           "type": "string"
         },
         "sha256": {
-          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "description": "SHA-256 of the referenced file's actual contents, binding the input version.",
           "pattern": "^[0-9a-f]{64}$",
           "title": "Sha256",
           "type": "string"
@@ -26,20 +26,20 @@
     },
     "WorkflowRef": {
       "additionalProperties": false,
-      "description": "固定 workflow 定义及论文范围；局部 ID 在 definition_ref 内解析。",
+      "description": "Fixed workflow definition and paper scope; local IDs resolve within definition_ref.",
       "properties": {
         "workflow_id": {
-          "description": "固定定义中的 workflow ID；不能凭不同报告中同名 workflow_1 合并工作区。",
+          "description": "Workflow ID in the fixed definition; do not merge workspaces merely because different reports both name a workflow workflow_1.",
           "minLength": 1,
           "title": "Workflow Id",
           "type": "string"
         },
         "definition_ref": {
           "$ref": "#/$defs/DocumentRef",
-          "description": "包含该 workflow 定义及完整论文范围的固定输入/报告/清单及实际哈希；不指向运行中改写的结果。"
+          "description": "Fixed input/report/manifest containing this workflow definition and its complete paper scope, with its actual hash; not a result rewritten during execution."
         },
         "paper_ids": {
-          "description": "该 workflow 的全部论文 ID，在 definition_ref 命名空间内唯一；支持多篇，[] 表示未绑定论文。",
+          "description": "All paper IDs for this workflow, unique in the definition_ref namespace; multiple papers are supported and [] means none are bound.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -58,40 +58,40 @@
     },
     "WorkspaceRepositoryRef": {
       "additionalProperties": false,
-      "description": "workspace 内一个 repo 的固定身份、来源和计划位置。\n\nrepo_id 在所属 workflow/workspace 内唯一；repo_path 相对于 workspace\n根，规范布局为 repos/<repo_id>，其 venv 为 <repo_path>/.venv。\n条目可以在 clone 前冻结，不证明目录或环境已准备完成。每个 repo/版本\n在固定目录中登记一次，可被多篇论文、多条 sequence 共同使用。",
+      "description": "Fixed identity, source, and planned location of one repo in a workspace.\n\nrepo_id is unique within the owning workflow/workspace; repo_path is relative\nto the workspace root, with canonical layout repos/<repo_id> and venv at\n<repo_path>/.venv. Entries may be frozen before cloning and do not prove that\nthe directory or environment is ready. Each repo/version is registered once\nin a fixed directory and may be used by multiple papers and sequences.",
       "properties": {
         "source_id": {
-          "description": "原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。",
+          "description": "Original RepoManifest.repo_identity.source_id; not regenerated from the workflow, paper, or directory name.",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
         },
         "commit_sha": {
-          "description": "固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。",
+          "description": "Original full commit SHA of the fixed source; bind each repo independently rather than borrowing the primary repo's version.",
           "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
           "title": "Commit Sha",
           "type": "string"
         },
         "snapshot_ref": {
-          "description": "该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。",
+          "description": "Read-only source snapshot or resolvable reference for this repo version; not an execution write target.",
           "minLength": 1,
           "title": "Snapshot Ref",
           "type": "string"
         },
         "repo_id": {
-          "description": "workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。",
+          "description": "Fixed repo instance ID within the workflow; distinct from workspace_id, paper_id, and source_id.",
           "minLength": 1,
           "title": "Repo Id",
           "type": "string"
         },
         "repo_path": {
-          "description": "相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。",
+          "description": "Unique POSIX repo directory relative to the workspace root, e.g. repos/repo_a; absolute paths, dot paths, ancestor overlap, and silent normalization are forbidden and checked by an independent validator.",
           "minLength": 1,
           "title": "Repo Path",
           "type": "string"
         },
         "paper_ids": {
-          "description": "该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。",
+          "description": "All workflow paper IDs associated with this repo; one repo may serve multiple papers, auxiliary repos may use []; a one-to-one paper/repo mapping is not required.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -113,28 +113,28 @@
     },
     "WorkspaceStateRef": {
       "additionalProperties": false,
-      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
+      "description": "Fixed state of the whole workflow workspace, not an individual repo HEAD.",
       "properties": {
         "workspace_id": {
-          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
+          "description": "Workflow workspace ID owning this state; derived provenance retains the original workspace ID.",
           "minLength": 1,
           "title": "Workspace Id",
           "type": "string"
         },
         "state_id": {
-          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
+          "description": "Runtime-assigned capture ID unique and non-overwritable within this workspace; a consistent multi-repo capture shares this ID.",
           "minLength": 1,
           "title": "State Id",
           "type": "string"
         },
         "manifest_ref": {
-          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
+          "description": "Location of the fixed WorkspaceStateManifest listing all registered repos and actual capture gaps.",
           "minLength": 1,
           "title": "Manifest Ref",
           "type": "string"
         },
         "manifest_sha256": {
-          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
+          "description": "SHA-256 of the manifest's final actual bytes, not the hash of any repo or the entire filesystem.",
           "pattern": "^[0-9a-f]{64}$",
           "title": "Manifest Sha256",
           "type": "string"
@@ -151,26 +151,26 @@
     }
   },
   "additionalProperties": false,
-  "description": "一个 workflow 执行实例的共享根及完整 repo 目录。\n\n跨轮保持 workspace_id；一个 workspace 只能绑定一个固定 workflow。\n内部各 repo 共享此身份，各自使用登记路径、Git 和 .venv。不能因某个\nrepo clone 失败删除其固定目录条目，准备结果另行保留缺口。\nparent_state_ref 只记录创建时实际使用的整体父状态，不改成上轮状态。",
+  "description": "Shared root and complete repo directory of one workflow execution instance.\n\nKeep workspace_id across rounds; one workspace binds only one fixed workflow.\nRepos share this identity but each uses its registered path, Git, and .venv.\nDo not remove a fixed directory entry because a repo clone fails; retain the\ngap separately in preparation results. parent_state_ref records only the\noverall parent state actually used at creation, not the previous round's state.",
   "properties": {
     "workspace_id": {
-      "description": "runtime 分配的 workflow workspace 稳定 ID；跨轮不变，独立派生副本使用新 ID。",
+      "description": "Runtime-assigned stable workflow workspace ID; unchanged across rounds, with a new ID for an independently derived copy.",
       "minLength": 1,
       "title": "Workspace Id",
       "type": "string"
     },
     "workspace_ref": {
-      "description": "共享根目录绝对路径或可解析引用，如 workspaces/<workspace_id>；不是其中任一 repo 目录。",
+      "description": "Absolute path or resolvable reference for the shared root, e.g. workspaces/<workspace_id>; not any repo directory within it.",
       "minLength": 1,
       "title": "Workspace Ref",
       "type": "string"
     },
     "workflow": {
       "$ref": "#/$defs/WorkflowRef",
-      "description": "此 workspace 唯一所属的固定 workflow 及论文范围。"
+      "description": "The fixed workflow and paper scope uniquely owning this workspace."
     },
     "repositories": {
-      "description": "workflow 必需的完整 repo 目录，repo_id 唯一；各自路径独立但全部位于同一 workspace 根。",
+      "description": "Complete repo directory required by the workflow, with unique repo_id values; paths are independent but all reside under the same workspace root.",
       "items": {
         "$ref": "#/$defs/WorkspaceRepositoryRef"
       },
@@ -187,7 +187,7 @@
           "type": "null"
         }
       ],
-      "description": "创建时实际采用的整体父状态；直接从各 repo 源码快照创建时显式 null，null 不表示血缘未知；派生关系逐 repo 核验，不自指或成环。"
+      "description": "Overall parent state actually used at creation; explicitly null when created directly from each repo's source snapshot, and null does not mean unknown lineage. Verify derivation per repo, with no self-reference or cycles."
     }
   },
   "required": [

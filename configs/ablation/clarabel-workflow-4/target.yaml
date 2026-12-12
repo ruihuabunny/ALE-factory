@@ -1,7 +1,7 @@
 paper:
   ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/papers/ffcf0b6f321e3c0f330f3ced8308824e978f412a53dd8a56d52d37f077a78111/paper_1-1ae0b007333944d384fc4951f4b429912e0c84d0d1ea00330eddca89f43edeee/7a6532e2a3f20fb305698778f47d1945fc7105fe87c90d79a244ccc912ddaf59.pdf
-  pointer: 'Clarabel: An interior-point solver for conic programs with quadratic objectives，version of record，§5.3，Fig.
-    10 和附录 A Table 9'
+  pointer: 'Clarabel: An interior-point solver for conic programs with quadratic objectives, version of record, §5.3, Fig.
+    10 and Appendix A Table 9'
 repository_and_revision:
 - repo_id: source
   url: https://github.com/oxfordcontrol/ClarabelBenchmarks
@@ -10,15 +10,15 @@ repository_and_revision:
     ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: clarabel-workflow-4
-  objective: 在 SDPLIB 上检验弦分解对 SDP 求解的影响。
-  scope: 使用 src/problem_sets/sdplib/targets 顶层的 64 个 .dat-s 实例。比较 Clarabel Rust 启用及关闭弦分解、MOSEK、SDPT3、SeDuMi 五种配置，每题每配置
-    1800 秒。
+  objective: Examine the effect of chordal decomposition on SDP solving using SDPLIB.
+  scope: Use the 64 top-level .dat-s instances in src/problem_sets/sdplib/targets. Compare five configurations, namely Clarabel Rust with and without chordal decomposition, MOSEK, SDPT3 and SeDuMi, allowing
+    1800 seconds per problem per configuration.
   data_refs:
   - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912/src/problem_sets/sdplib/targets
-    pointer: src/problem_sets/sdplib/targets @ 3679912c6bbd3f64c5c962f9d1c09d524561c412，使用顶层的 64 个 .dat-s 文件。
+    pointer: src/problem_sets/sdplib/targets @ 3679912c6bbd3f64c5c962f9d1c09d524561c412, using the 64 top-level .dat-s files.
 execution_context:
-  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.
   allowed_tools:
   - Julia、JuMP
-  - shell、Git 与该固定版本的公开脚本
-  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。
+  - shell, Git, and public scripts at the pinned version
+  budget: Use the CPU, memory, and synthesis time limit injected by the host for this call.

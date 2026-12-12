@@ -2,28 +2,28 @@
   "$defs": {
     "WorkspaceStateRef": {
       "additionalProperties": false,
-      "description": "整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。",
+      "description": "Fixed state of the whole workflow workspace, not an individual repo HEAD.",
       "properties": {
         "workspace_id": {
-          "description": "状态所属的 workflow workspace ID；派生来源保留原 workspace ID。",
+          "description": "Workflow workspace ID owning this state; derived provenance retains the original workspace ID.",
           "minLength": 1,
           "title": "Workspace Id",
           "type": "string"
         },
         "state_id": {
-          "description": "runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。",
+          "description": "Runtime-assigned capture ID unique and non-overwritable within this workspace; a consistent multi-repo capture shares this ID.",
           "minLength": 1,
           "title": "State Id",
           "type": "string"
         },
         "manifest_ref": {
-          "description": "固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。",
+          "description": "Location of the fixed WorkspaceStateManifest listing all registered repos and actual capture gaps.",
           "minLength": 1,
           "title": "Manifest Ref",
           "type": "string"
         },
         "manifest_sha256": {
-          "description": "整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。",
+          "description": "SHA-256 of the manifest's final actual bytes, not the hash of any repo or the entire filesystem.",
           "pattern": "^[0-9a-f]{64}$",
           "title": "Manifest Sha256",
           "type": "string"
@@ -40,13 +40,13 @@
     }
   },
   "additionalProperties": false,
-  "description": "一个整体状态中的 repo 条目，不创建独立 repo workspace。\n\nvalidator 按 (workspace_state_ref, repo_id) 定位 manifest.repositories\n中唯一条目，并核对该状态对应 WorkspaceRef 的固定 repo 登记。\n同一整体状态下各 repo 通过 repo_id 区分；引用存在不代表材料完整。",
+  "description": "A repo entry within an overall state; does not create a separate repo workspace.\n\nThe validator uses (workspace_state_ref, repo_id) to find the unique entry\nin manifest.repositories and checks the fixed repo registration in the\nWorkspaceRef for that state. Repos in one overall state are distinguished by\nrepo_id; a reference does not prove material completeness.",
   "properties": {
     "workspace_state_ref": {
       "$ref": "#/$defs/WorkspaceStateRef"
     },
     "repo_id": {
-      "description": "所引用整体状态中实际登记的 repo_id。",
+      "description": "repo_id actually registered in the referenced overall state.",
       "minLength": 1,
       "title": "Repo Id",
       "type": "string"

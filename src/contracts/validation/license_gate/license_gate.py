@@ -1,23 +1,23 @@
-"""LicenseInfo 的确定性语义校验（contract 0.2）。
+"""Deterministic semantic validation of LicenseInfo (contract 0.2).
 
 
-入口参数都应已经通过 Pydantic 结构校验。expected_input 是 connector 在调用
-agent 前生成并保留的独立副本；调用方负责验证原始 manifest 和计算其字节哈希。
-本模块只接收 LicenseInfo，不读取 RepoManifest，不执行文件或网络操作。
+All inputs should already have passed Pydantic structural validation. expected_input is the
+independent copy created by the connector before the agent call; the caller validates the original manifest and hashes its bytes.
+This module receives only LicenseInfo; it does not read RepoManifest or perform file or network operations.
 
-只锁定来源、目标和身份；许可评估、checked_scope、coverage_status 和 pending_checks
-允许随检查进展变化。ID 集合比较不依赖列表顺序。新增材料或修改来源身份，需要先由
-上游更新 manifest / connector 输入，不能直接改变固定评估目标。
+Only source, target, and identity are fixed; license assessments, checked_scope, coverage_status, and pending_checks
+may change as inspection progresses. ID set comparisons ignore list order. Adding materials or changing source identity requires
+upstream manifest/connector input updates; fixed assessment targets cannot be changed directly.
 
-检查范围：输入绑定、ID/引用一致性、权限状态约束、证据及义务记录的一致性。
-scope_id 和 assessment_id 在一个 LicenseInfo 中各自唯一。证据允许跨列表复用；
-同一个 obligation_id 允许在同一 scope 的多个权限中复用，但内容必须一致。
+Checks include input binding, ID/reference consistency, permission status constraints, and evidence/obligation record consistency.
+scope_id and assessment_id are each unique within a LicenseInfo. Evidence may be reused across lists;
+the same obligation_id may be reused across permissions in the same scope if its contents match.
 
-边界：不解析 SPDX 表达式的语法/授权分支，不验证证据原文，不证明材料覆盖完整，
-不执行 policy 或生成准入决定。SPDX 语法与 selected_expression 的授权路径关系
-必须由专门的表达式校验补齐，不能把本函数成功当作该项已通过。
-complete 可与 unknown 共存；空评估和 incomplete 也可以是内部一致的状态。
-成功返回 None 只表示上述已实现的约束通过，不表示 allow。
+Boundaries: do not parse SPDX syntax/license branches, verify source evidence, prove complete material coverage,
+or execute policy or generate admission decisions. SPDX syntax and the selected_expression license route
+require dedicated expression validation; success here does not mean that check passed.
+complete can coexist with unknown; empty assessments and incomplete can also be internally consistent.
+Successfully returning None means only that the implemented constraints above passed, not allow.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ __all__ = ["LicenseGateSemanticError", "validate_license_info_semantics"]
 
 
 class LicenseGateSemanticError(ValueError):
-    """一次汇总所有可检查的语义问题；issues 保留各字段路径。"""
+    """Collect all checkable semantic issues at once; issues retain each field path."""
 
     def __init__(self, issues: list[str]) -> None:
         self.issues = list(issues)
@@ -46,7 +46,7 @@ class LicenseGateSemanticError(ValueError):
 def _check_unique(
     values: Iterable[str], path: str, issues: list[str]
 ) -> set[str]:
-    """检查同一列表内的重复值，并返回可用于后续集合比较的 ID。"""
+    """Check duplicates in one list and return IDs for subsequent set comparison."""
     counts = Counter(values)
     duplicates = sorted(value for value, count in counts.items() if count > 1)
     if duplicates:
@@ -57,7 +57,7 @@ def _check_unique(
 def _check_same_ids(
     actual: set[str], expected: set[str], path: str, issues: list[str]
 ) -> None:
-    """必须与可信输入的目标集合相同；列表顺序可以变化。"""
+    """Must match the trusted input target set; list order may differ."""
     missing = sorted(expected - actual)
     unexpected = sorted(actual - expected)
     if missing:
@@ -69,7 +69,7 @@ def _check_same_ids(
 def _check_input_binding(
     info: LicenseInfo, expected_input: LicenseInfo, issues: list[str]
 ) -> None:
-    """只比较输入侧固定字段，不比较初始的空评估和待查状态。"""
+    """Compare fixed input fields only, not initial empty assessments or pending states."""
     for field in (
         "schema_version", "manifest_ref", "manifest_sha256", "commit_sha"
     ):
@@ -87,7 +87,7 @@ def _check_input_binding(
     actual_workflows = _check_unique(info.workflow_ids, "workflow_ids", issues)
     _check_same_ids(actual_workflows, expected_workflows, "workflow_ids", issues)
 
-    # 论文与数据集采用同一套 ID -> 身份检查。
+    # Papers and datasets share the same ID -> identity checks.
     for group, id_field, identity_field in (
         ("papers", "paper_id", "paper_identity"),
         ("datasets", "dataset_id", "dataset_identity"),
@@ -103,7 +103,7 @@ def _check_input_binding(
         )
         _check_same_ids(actual_ids, expected_ids, group, issues)
 
-        # 已记录重复 ID 错误；索引保留第一次出现的记录，继续检查其他问题。
+        # Duplicate ID errors are recorded; retain the first record in the index and continue other checks.
         expected_by_id = {}
         for item in expected_items:
             expected_by_id.setdefault(getattr(item, id_field), item)
@@ -112,7 +112,7 @@ def _check_input_binding(
             item_id = getattr(item, id_field)
             reference = expected_by_id.get(item_id)
             if reference is None:
-                # 未知 ID 已在集合比较中报告，避免在此触发 KeyError。
+                # Unknown IDs are reported by set comparison; avoid a KeyError here.
                 continue
             actual_identity = getattr(item, identity_field).model_dump(mode="json")
             expected_identity = getattr(reference, identity_field).model_dump(mode="json")
@@ -124,7 +124,7 @@ def _check_input_binding(
 
 
 def _collect_assessments(info: LicenseInfo) -> list[tuple[str, LicenseAssessment]]:
-    """将 repo / paper / dataset 评估汇总，保留准确的错误定位路径。"""
+    """Collect repo / paper / dataset assessments while retaining precise error paths."""
     entries = [
         (f"repo_licenses[{i}]", assessment)
         for i, assessment in enumerate(info.repo_licenses)
@@ -145,7 +145,7 @@ def _collect_assessments(info: LicenseInfo) -> list[tuple[str, LicenseAssessment
 def _check_assessments(
     entries: list[tuple[str, LicenseAssessment]], issues: list[str]
 ) -> None:
-    """检查每条许可评估以及跨评估复用的证据/义务记录。"""
+    """Check each license assessment and evidence/obligation records reused across assessments."""
     evidence_by_id: dict[str, tuple[dict, str]] = {}
     obligations_by_id: dict[str, tuple[str, dict, str]] = {}
 
@@ -178,7 +178,7 @@ def _check_assessments(
                 f"{path}.selected_expression: requires license_expression"
             )
 
-        # 当前只检查表达式字段的依赖和必要证据；不做字符串包含式的 SPDX 判断。
+        # Currently check only expression field dependencies and required evidence; do not judge SPDX by substring matching.
         if any(
             p.status in ("allowed", "conditional") for p in assessment.permissions
         ):
@@ -241,7 +241,7 @@ def _check_assessments(
                     )
                 check_evidence(obligation.evidence, f"{obligation_path}.evidence")
 
-                # 动作/证据列表的顺序没有业务含义，比较前规范化顺序。
+                # Action/evidence list order has no business meaning; normalize before comparison.
                 payload = obligation.model_dump(mode="json")
                 payload["trigger_actions"] = sorted(payload["trigger_actions"])
                 payload["evidence"] = sorted(
@@ -264,13 +264,13 @@ def validate_license_info_semantics(
     *,
     expected_input: LicenseInfo,
 ) -> None:
-    """检查许可信息的输入绑定和已实现的硬语义约束。
+    """Check license information input bindings and implemented hard semantic constraints.
 
-    info：agent 返回并通过 Pydantic 结构校验的对象。
-    expected_input：connector 输出的独立、未被 agent 修改的输入快照。
+    info: agent-returned object that passed Pydantic structural validation.
+    expected_input: independent input snapshot from connector, unmodified by the agent.
 
-    不修改任何参数。所有可继续检查的问题收集到 issues，最后统一抛出
-    LicenseGateSemanticError。无问题返回 None；不代表准入通过。
+    Do not modify parameters. Collect all checkable problems in issues and finally raise
+    LicenseGateSemanticError. Return None if none; this does not imply admission.
     """
     issues: list[str] = []
 

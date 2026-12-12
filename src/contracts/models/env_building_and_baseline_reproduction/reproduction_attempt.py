@@ -1,33 +1,43 @@
 """One bounded baseline attempt, independent of the stage's final result.
 
-BaselineReproductionAttemptResult 是一次 agent 调用的中间产物。该调用
-内部仍可多次执行/修复 milestone；stage 可以在剩余预算和停止条件允许时
-启动后续 attempt。reproduction_id 在整个 stage 调用内不变，attempt_id、
-input_id 每轮更新，attempt_index 是 stage 内轮次。
+BaselineReproductionAttemptResult is an intermediate artifact from one agent
+call. The call may execute/repair milestones multiple times; the stage may start
+subsequent attempts if remaining budget and stopping conditions permit.
+reproduction_id stays fixed throughout the stage call; attempt_id and input_id
+change each round, and attempt_index is the round within the stage.
 
-本模块只依赖共享执行类型、workspace 与 env contract，不导入最终的
-BaselineReproductionResult，也不导入 history/input。history 读取本类型，
-stage 最终汇总读取历史事实，不能把最终报告重新作为 repair 输入。
+This module depends only on shared execution types and workspace/env contracts;
+it does not import the final BaselineReproductionResult or history/input. History
+reads this type and final stage aggregation reads historical facts; do not feed
+the final report back as repair input.
 
-中间 open 表示工作/证据尚待处理；unknown 是本轮验收未达到要求的分支，
-在该范围的验收上等价于 fail，并非一般意义的“缺少信息”。底层单项检查
-仍使用原 CheckResult 状态。下一轮是否重试由 stage 决定，不能仅因结果
-含 open/unknown 就无限重试。本文件不包含 next_stage/defer 处置。
+Intermediate open means work/evidence remains to be handled; unknown means this
+attempt did not meet acceptance requirements for that scope, equivalent to fail
+for scope acceptance, not merely a general lack of information. Underlying checks
+retain their original CheckResult statuses. The stage decides whether to retry;
+open/unknown alone must not cause unlimited retries. This file contains no
+next_stage/defer disposition.
 
-stage/validation 后续负责核验身份、范围、引用闭包、状态与材料连续性：
-- 所选每个 milestone 保留实际执行、复用或未执行记录；追加失败和重试，
-  不覆盖历史。各局部 ID 在本 attempt 内唯一，原 plan ID 保持不变。
-- artifacts 保存真实且不可变的文件/manifest 版本；下游消费实际版本。
-  旧检查只有在环境、规格、依赖和产物适用性确认后才能复用。
-- context、初始 env 来源和固定验收目标沿用 stage 输入。补全 pending
-  规格须固定完整版本和依据，不以修改已定阈值获得原条件通过。
-- 输出状态是本轮真实结束状态，可能包含未完成修复；上一轮报告格式有
-  问题不会撤销其实际文件修改。完整命令、失败、修复及资源记录保存为日志。
-- 根级 workspace 是整个 workflow 共用的唯一工作区，input/output_state_ref
-  是其整体状态；repository_states 可按需列出固定 repo 的状态条目与各自
-  环境，包括准备失败的 repo。没有根级共享 environment，也不保留 anchor 投影。
-- contract 校验通过、运行 completed 与科学验收通过分别判断。
-  sequence/issue 的汇总不使用 fail/failed，实际差异仍保留。
+The stage/validation subsequently checks identity, scope, reference closure,
+state, and material continuity:
+- Retain actual execution, reuse, or not-run records for each selected milestone;
+  append failures and retries without overwriting history. Local IDs are unique
+  within this attempt and original plan IDs remain unchanged.
+- Artifacts retain actual immutable file/manifest versions, and downstream work
+  consumes actual versions. Reuse old checks only after confirming applicability of
+  environment, specification, dependencies, and artifacts.
+- Retain context, initial env source, and fixed acceptance goals from stage input.
+  Completing pending specifications requires a fixed complete version and basis;
+  do not change fixed thresholds to pass the original condition.
+- Output state is the true terminal state, potentially including unfinished repairs;
+  a previous report-format error does not undo actual file changes. Keep complete
+  commands, failures, repairs, and resource records in logs.
+- Root workspace is the one shared workspace for the workflow; input/output_state_ref
+  are its whole states. repository_states may list fixed repos' state entries and
+  environments as needed, including repos whose preparation failed. There is no
+  shared root environment or anchor projection.
+- Judge contract validation, runtime completed, and scientific acceptance separately.
+  Sequence/issue summaries do not use fail/failed, but actual differences remain.
 """
 
 from __future__ import annotations
@@ -53,85 +63,86 @@ from .reproduction_common import (
 
 
 class ReproductionAttemptAssessment(ContractModel):
-    """本轮范围进展：open 可继续推进，unknown 表示本轮验收未通过。"""
+    """Progress in this attempt's scope: open may continue; unknown means acceptance did not pass this attempt."""
 
     status: Literal["pass", "open", "unknown", "not_applicable"] = Field(
-        description="pass 有充分通过证据；open 工作/检查/证据待补；unknown 本轮验收未达到要求，相当于 fail；not_applicable 须符合固定输入规则。",
+        description="pass has sufficient evidence; open has pending work/checks/evidence; unknown means this attempt did not meet acceptance requirements, equivalent to fail; not_applicable must meet fixed input rules.",
     )
     scope: NonEmptyStr
-    reason: NonEmptyStr = Field(description="本轮实际完成情况、差异和依据；unknown 不能掩盖已观察到的具体不一致。")
+    reason: NonEmptyStr = Field(description="Actual completion, differences, and basis this attempt; unknown must not conceal specific observed inconsistencies.")
     evidence: list[EvidenceRef]
-    pending_checks: list[NonEmptyStr] = Field(description="stage 若继续下一轮，需要处理的工作和核验；这不是启动下一轮的指令。")
+    pending_checks: list[NonEmptyStr] = Field(description="Work and checks needed if the stage continues to another round; this is not an instruction to start one.")
 
 
 class SequenceAttemptResult(ContractModel):
-    """一条原序列的进展，可汇总本轮与已引用的历史记录。"""
+    """Progress for one original sequence; may summarize this attempt and referenced historical records."""
 
     sequence_id: NonEmptyStr
-    selected_execution_ids: list[NonEmptyStr] = Field(description="本轮逐 milestone 采用的记录，包含明确未执行项；不能任意拼接不相容状态。")
-    reference_artifact_instance_ids: list[NonEmptyStr] = Field(description="本轮 artifacts 中选用的参考版本；是否通过另由 reproduction 判断。")
-    reference_criteria_refs: list[NonEmptyStr] = Field(description="本条结论实际采用的判据 ID；可重排、增删或替代，不要求等于初始输入或历史集合。引用 context 定义或本结果 evaluation.effective_spec_ref 保存的判据；空集不能支持 pass。")
-    evaluation_ids: list[NonEmptyStr] = Field(description="本轮结论选用的评估版本，须匹配所用材料、环境与规格。")
+    selected_execution_ids: list[NonEmptyStr] = Field(description="Per-milestone records adopted this attempt, including explicitly unrun items; incompatible states must not be arbitrarily combined.")
+    reference_artifact_instance_ids: list[NonEmptyStr] = Field(description="Reference versions selected from this attempt's artifacts; reproduction separately decides whether they pass.")
+    reference_criteria_refs: list[NonEmptyStr] = Field(description="Criterion IDs actually used for this conclusion; may be reordered, added, removed, or replaced and need not equal initial input or historical sets. Reference criteria defined in context or saved in this result's evaluation.effective_spec_ref; an empty set cannot support pass.")
+    evaluation_ids: list[NonEmptyStr] = Field(description="Evaluation versions used for this conclusion; must match the materials, environment, and specification used.")
     reproduction: ReproductionAttemptAssessment
-    completion: ReproductionAttemptAssessment = Field(description="原整条 sequence 的完成进展，不因指定参考范围通过而自动通过。")
+    completion: ReproductionAttemptAssessment = Field(description="Completion progress of the entire original sequence; passing a specified reference scope does not automatically mean completion passed.")
 
 
 class ReproductionAttemptIssue(ContractModel):
-    """本轮实际问题与修复情况；未闭合事项留给 stage 判断是否继续。"""
+    """Actual issues and repairs this attempt; the stage decides whether to continue unresolved items."""
 
     issue_id: NonEmptyStr
-    sources: list[ReproductionRecordRef] = Field(description="原 context/前轮/本轮诊断的固定来源；本轮新发现且无先前记录时 []。")
+    sources: list[ReproductionRecordRef] = Field(description="Fixed sources from original context/prior/current diagnostics; [] for new discoveries this attempt with no earlier record.")
     status: Literal["open", "unknown", "resolved", "out_of_scope"] = Field(
-        description="open 待处理/补证据；unknown 本轮修复或核验未满足关闭要求；resolved 已有关闭证据；out_of_scope 须有固定范围依据。",
+        description="open awaits handling/evidence; unknown means this attempt's repair or verification did not meet closure requirements; resolved has closure evidence; out_of_scope requires a fixed scope basis.",
     )
     description: NonEmptyStr
     evaluation_ids: list[NonEmptyStr]
-    disposition: NonEmptyStr = Field(description="本轮实际处置与结果，不把下一步建议写成已完成。")
-    next_action: NonEmptyStr | None = Field(description="若继续本 stage，建议的下一步工作；resolved/out_of_scope 通常为 null，不指定下游 stage。")
+    disposition: NonEmptyStr = Field(description="Actual disposition and results this attempt; do not present suggested next steps as completed.")
+    next_action: NonEmptyStr | None = Field(description="Suggested next work if this stage continues; normally null for resolved/out_of_scope, without assigning a downstream stage.")
     evidence: list[EvidenceRef]
 
 
 class BaselineReproductionAttemptResult(ContractModel):
-    """一次 agent 调用的中间结果，不是 stage 最终交付。
+    """Intermediate result of one agent invocation, not the stage's final deliverable.
 
-    input_id 绑定本轮请求，stage_input_id 绑定整个 stage 的固定输入。
-    每轮新建本对象；同一轮 milestone 重试通过 milestone_executions
-    追加记录。超时/异常仍尽量保存实际产物、状态及可解析的部分结果。
+    input_id binds this attempt's request; stage_input_id binds fixed input for
+    the entire stage. Create a new object each round; append same-round milestone
+    retries to milestone_executions. On timeouts/exceptions preserve actual
+    artifacts, state, and parseable partial results where possible.
     """
 
     schema_version: Literal["0.3"] = "0.3"
     stage_input_id: NonEmptyStr
-    reproduction_id: NonEmptyStr = Field(description="整个 stage 调用的稳定 ID，所有 attempt 与最终结果共同沿用。")
-    input_id: NonEmptyStr = Field(description="产生本 attempt 的固定 agent 请求 ID；不是 stage_input_id。")
-    attempt_id: NonEmptyStr = Field(description="stage 为本轮分配的唯一 ID；独立于 milestone execution_id。")
-    attempt_index: int = Field(ge=1, description="stage 内从 1 起的实际启动轮次；异常轮次也计数。")
+    reproduction_id: NonEmptyStr = Field(description="Stable ID for the entire stage invocation, shared by all attempts and the final result.")
+    input_id: NonEmptyStr = Field(description="Fixed agent request ID producing this attempt; not stage_input_id.")
+    attempt_id: NonEmptyStr = Field(description="Unique ID assigned by the stage for this attempt, independent of milestone execution_id.")
+    attempt_index: int = Field(ge=1, description="Actual stage launch round starting from 1; abnormal rounds also count.")
     context_ref: DocumentRef
-    env_build_ref: DocumentRef = Field(description="stage 初始环境结果；本轮当前环境由实际状态提供。")
-    workspace: WorkspaceRef | None = Field(description="本 workflow 唯一共用的工作区；未创建时 null，已知准备缺口如实记录。")
-    input_state_ref: WorkspaceStateRef | None = Field(description="本轮采用的已保存输入 checkpoint；目标须存在且非空，可引用较早历史，不要求等于 resume.state_ref。多个准备来源由 resume.source_state_refs 及逐 repo source_state_refs 记录；各 repo 输入引用可独立选择。")
-    output_state_ref: WorkspaceStateRef | None = Field(description="本轮结束时整个 workspace 的实际状态，包含全部 repo 和共享材料；未取得时 null。")
+    env_build_ref: DocumentRef = Field(description="Stage initial environment result; the actual state supplies this attempt's current environment.")
+    workspace: WorkspaceRef | None = Field(description="The workflow's single shared workspace; null if not created, with known preparation gaps recorded honestly.")
+    input_state_ref: WorkspaceStateRef | None = Field(description="Saved input checkpoint used this attempt; the target must exist and be nonempty. Earlier history may be referenced and need not equal resume.state_ref. Multiple preparation sources are recorded in resume.source_state_refs and per-repo source_state_refs; repo input refs may be selected independently.")
+    output_state_ref: WorkspaceStateRef | None = Field(description="Actual state of the entire workspace at this attempt's end, including all repos and shared materials; null if unavailable.")
     repository_states: list[RepositoryExecutionState] = Field(
-        description="已上报的逐 repo 状态与环境；可为固定目录的子集或空列表，repo_id 唯一。未上报不代表删除、环境缺失或状态改变；已上报行的实际缺口保留 null 与 capture_gaps。",
+        description="Reported per-repo state and environment; may be a subset of the fixed directory or empty, with unique repo_id. Omission does not imply deletion, missing environment, or changed state; retain actual gaps in reported rows as null and capture_gaps.",
     )
-    execution_status: BaselineExecutionStatus = Field(description="本轮调用的实际结束方式，与各范围的验收状态分开。")
+    execution_status: BaselineExecutionStatus = Field(description="Actual termination mode of this invocation, separate from acceptance status for each scope.")
     stop_reason: NonEmptyStr
-    execution_log_ref: DocumentRef | None = Field(description="实际执行日志引用；提供时目标须存在且非空，不将声明的 SHA 与日志字节比较。日志可记录失败或未完成，不因可读就表示实验通过。")
+    execution_log_ref: DocumentRef | None = Field(description="Actual execution log reference; when provided its target must exist and be nonempty, without comparing the declared SHA with log bytes. A log may record failure or incomplete work; readability does not imply the experiment passed.")
     artifacts: list[ReproductionArtifact]
     milestone_executions: list[MilestoneExecutionResult]
     criterion_evaluations: list[CriterionEvaluationResult]
-    sequences: list[SequenceAttemptResult] = Field(description="实际报告的序列进展，可为部分结果或包含已引用的历史摘要；不要求与本轮选择集合相等。")
+    sequences: list[SequenceAttemptResult] = Field(description="Actually reported sequence progress; may be partial or include referenced historical summaries and need not equal this attempt's selection set.")
     checkers: list[ReproductionCheckerResult]
     changes: list[ReproductionChange]
     git_operation_requests: list[GitOperationRequest] = Field(
         default_factory=list,
-        description="交给 stage 顺序执行的本地 commit/reset/merge 请求；无请求为 []。决定请求时立即结束本 attempt 的执行工作并填写完整返回 JSON，不自行执行 Git 操作或宣称请求已完成。每条选择一个 repo，多 repo 用多条请求；执行结果由 stage 另存并交给后续调用。",
+        description="Local commit/reset/merge requests for the stage to execute in order; [] when absent. On deciding to request, immediately stop this attempt's execution and provide complete return JSON; do not execute Git operations or claim requests completed. Each request selects one repo; use separate requests for multiple repos. The stage saves execution results separately for subsequent calls.",
     )
     git_operation_followups: list[GitOperationFollowup] = Field(
         default_factory=list,
-        description="对历史 Git request 的处理反馈；按原 attempt_id/request_index 定位。遗漏或 [] 不关闭旧待办；已解决/撤回后才压缩，原失败/未执行回执保持不变。只在本轮结果被 stage 接受且调用 completed 时采用。",
+        description="Disposition feedback on historical Git requests, identified by original attempt_id/request_index. Omission or [] does not close existing work; compress only after resolution/withdrawal, preserving original failure/not-run receipts. Adopt only if the stage accepts this attempt's result and the call completed.",
     )
     issues: list[ReproductionAttemptIssue]
-    plan_progress: ReproductionAttemptAssessment | None = Field(description="若本轮评估原完整计划，遵守原 all/any 条件；未评估时 null。")
+    plan_progress: ReproductionAttemptAssessment | None = Field(description="If this attempt assesses the entire original plan, follow original all/any conditions; null if not assessed.")
     summary: NonEmptyStr
 
 

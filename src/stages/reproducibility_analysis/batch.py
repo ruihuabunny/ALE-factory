@@ -1,12 +1,12 @@
 """Run independent reproducibility-analysis inputs concurrently.
 
-用法（从开发仓库根目录）：
+Usage (from the development repository root):
     python -m src.stages.reproducibility_analysis.batch --config configs/perspective_cuts/reproducibility_analysis.yaml
 
-配置示例；所有相对路径均相对于开发仓库根目录：
+Configuration example; all relative paths are relative to the development repository root:
     budget_path: configs/_shared/budgets.yaml
-    # 接入 src.contracts.validation.reproducibility_analysis 内的真实校验工厂。
-    # 工厂须返回 StageValidators，默认入口装配真实语义规则。
+    # Use a real validation factory from src.contracts.validation.reproducibility_analysis.
+    # The factory must return StageValidators; the default entry point assembles real semantic rules.
     validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
     inputs:
       - triage_report_path: runs/triage/workflow-a/triage_report.json
@@ -29,21 +29,21 @@
       max_job_workers: 4
       max_codex_processes: 4
 
-命令行显式参数覆盖 YAML 中对应项；未提供时保留配置值。
---route-reasoning-effort medium 只覆盖 router；六个角色均有独立 effort 参数。
---reasoning-effort 只覆盖全局回退值；角色设为 YAML null 或 CLI inherit 才继承它。
---config 默认读取 configs/perspective_cuts/reproducibility_analysis.yaml。文件读取、配置结构检查、
-覆盖合并和 runtime 解析统一由 src/config/config_loader.py 处理。
+Explicit CLI arguments override corresponding YAML entries; otherwise configured values remain.
+--route-reasoning-effort medium overrides only router; all six roles have independent effort arguments.
+--reasoning-effort overrides only the global fallback; roles inherit it only with YAML null or CLI inherit.
+--config defaults to configs/perspective_cuts/reproducibility_analysis.yaml. File reading, configuration structure checks,
+override merging, and runtime resolution are handled by src/config/config_loader.py.
 
-main 顺序调用 collection，全部输入准备成功后才启动 batch。候选选择必须显式
-提供；[] 保留为空。当前 collection 接收 input_id 后写入 ReproducibilityInput，
-batch 只读取这个输出字段，不用 workflow_id、序号或时间戳替换业务身份。
+main calls collection serially and starts batch only after all inputs are prepared. Candidate selection must
+be explicit; [] remains empty. Collection writes the supplied input_id into ReproducibilityInput;
+batch reads that field and does not replace the business identity with workflow_id, index, or timestamp.
 
-batch 只调度单 workflow stage；router/worker 顺序、预算、重试和语义校验仍由
-stage 负责。重复 input_id 在启动前报错。单项运行失败不取消其他任务；外部取消
-只取消本批次及其子任务。batch.json 是运行索引，正式结果仍是 stage 的报告。
-没有跨进程 resume。stopped 是未完成规划，不能因存在部分报告而记为 completed。
-已启动的 failed/cancelled workflow 尽力保存终止报告，batch 同步保留其索引。
+batch schedules only single-workflow stages; router/worker ordering, budgets, retries, and semantic validation
+remain stage responsibilities. Duplicate input_id fails before startup. One failure does not cancel other tasks;
+external cancellation affects only this batch and its children. batch.json indexes runs; stage reports are the formal results.
+There is no cross-process resume. stopped means unfinished planning, not completed merely because a partial report exists.
+Started failed/cancelled workflows attempt to save terminal reports; batch also preserves their index.
 """
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ def _write_json(path: Path, value: Any) -> None:
 
 
 def _directory_name(input_id: str) -> str:
-    # 目录名兼容任意合法 input_id；完整原值仍是索引/调度的唯一身份。
+    # Directory names support any valid input_id; the complete original value remains the unique index/scheduling identity.
     label = re.sub(r"[^A-Za-z0-9_-]+", "-", input_id).strip("-")[:48] or "input"
     return f"{label}--{sha256(input_id.encode('utf-8')).hexdigest()}"
 
@@ -169,7 +169,7 @@ def _run_one(
                 _write_json(job_dir / "error.json", result["error"])
             _write_json(job_dir / "job.json", result)
         except OSError as exc:
-            # 索引仍保留原始结果和写盘错误；不能将落盘失败记为完成。
+            # The index preserves the original result and write error; a failed write cannot be marked complete.
             result.update(status="failed", persistence_error=_failure(exc))
     return result
 
@@ -190,15 +190,15 @@ def run_reproducibility_batch(
     run_control: CodexRunControl | None = None,
     agents: Mapping[str, Callable[..., Any]] | None = None,
 ) -> ReproducibilityBatchResult:
-    """消费 collection 输出，以其 input_id 为任务键，有界并发运行 stage。
+    """Consume collection output, using input_id as task key, and run stages with bounded concurrency.
 
-    runtime_config 接受单 workflow 的键及 max_job_workers；后者仅由 batch 消费。
-    外部 run_control 传入时沿用其进程配额，max_codex_processes 不会重设该配额。
-    validators/agents 回调会被多线程调用，调用方应提供无共享可变状态或线程安全
-    的实现。stage 会复制材料，且每项获得独立输出目录和取消作用域。
+    runtime_config accepts single-workflow keys and max_job_workers, which only batch consumes.
+    An external run_control retains its process quota; max_codex_processes does not reset it.
+    validators/agents callbacks run on multiple threads; callers must provide thread-safe implementations
+    or avoid shared mutable state. The stage copies materials and gives each item an independent output directory and cancellation scope.
 
-    正常完成返回输入顺序的 items；含 stopped/failed/cancelled 时保留实际状态。
-    KeyboardInterrupt/SystemExit 清理并保存索引后继续抛出；程序调用者可处理它们。
+    On completion return items in input order, retaining actual stopped/failed/cancelled statuses.
+    KeyboardInterrupt/SystemExit propagate after cleanup and index saving, for programmatic callers to handle.
     """
     if isinstance(prepared_inputs, (str, bytes)) or not isinstance(prepared_inputs, Sequence):
         raise TypeError("prepared_inputs must be a sequence of collection outputs.")
@@ -233,7 +233,7 @@ def run_reproducibility_batch(
             raise ValueError("Batch output_root and runtime workspace must be outside every source snapshot.")
         by_id[input_id] = prepared
 
-    # 取消本批次不会把外部共享 control 或其他批次一起取消。
+    # Cancelling this batch does not cancel the externally shared control or other batches.
     control = (run_control or CodexRunControl(runtime["max_codex_processes"])).child()
     control.raise_if_cancelled()
     runtime["output_root"].mkdir(parents=True, exist_ok=True)
@@ -298,7 +298,7 @@ def run_reproducibility_batch(
                 save()
             if not futures:
                 break
-            # 定时检查父取消，避免仅等待很慢的 validator/agent 返回。
+            # Periodically check parent cancellation rather than only waiting for slow validator/agent returns.
             done, _ = wait(futures, timeout=0.2, return_when=FIRST_COMPLETED)
             for future in done:
                 input_id = futures[future]
@@ -314,7 +314,7 @@ def run_reproducibility_batch(
         for future in futures:
             future.cancel()
     finally:
-        # Codex 子进程通过 control 终止；收齐线程后再保存终态。
+        # Codex child processes are stopped through control; save terminal state after threads finish.
         executor.shutdown(wait=True, cancel_futures=True)
         if interruption is None:
             try:
@@ -368,10 +368,10 @@ def _prepare_config_inputs(config: Mapping[str, Any]) -> list[PreparedReproducib
 
 
 def main(argv: Sequence[str] | None = None, *, validators: StageValidators | None = None) -> int:
-    """CLI/config -> collection -> batch。也可由 manual check 注入真实 validators。
+    """CLI/config -> collection -> batch; manual check can inject real validators.
 
-    退出码：0=全部规划完成，1=部分/全部未完成，2=准备或配置/基础设施错误，
-    130=取消。配置中的工厂是可执行 Python，只加载调用方自己维护的配置。
+    Exit codes: 0=all planning complete, 1=partially/all incomplete, 2=preparation or configuration/infrastructure error,
+    130=cancelled. Configured factories are executable Python; load only configurations maintained by the caller.
     """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/perspective_cuts/reproducibility_analysis.yaml",

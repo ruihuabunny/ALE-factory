@@ -1,4 +1,4 @@
-# C 手工配置。采用 OSQP 仓库的许可策略。
+# Manual C configuration. Use the OSQP repository license policy.
 schema_version: '0.2'
 policy_id: ale-academic
 policy_version: '0.1'

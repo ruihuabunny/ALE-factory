@@ -2,7 +2,7 @@
   "$defs": {
     "CheckResult": {
       "additionalProperties": false,
-      "description": "限定范围的检查结果；不直接表示最终准入决定。\n\npass/fail 需要支持证据；unknown 需要明确的待查事项。pass 可以保留\nscope 之外的后续执行检查，pending_checks 非空不自动阻断准入。\nnot_applicable 的适用性理由写入 reason；它是否可接受由 policy 决定。\n本地校验不能证明证据真实或论证成立，也不能代替完整的语义验证。",
+      "description": "A scoped check result, not a final admission decision.\n\npass/fail require supporting evidence; unknown requires explicit pending\nchecks. A pass may retain later execution checks outside its scope; nonempty\npending_checks do not automatically block admission. Explain applicability\nof not_applicable in reason; policy determines whether it is acceptable.\nLocal validation cannot prove evidence authentic or arguments valid, and\ncannot replace full semantic validation.",
       "properties": {
         "status": {
           "enum": [
@@ -15,13 +15,13 @@
           "type": "string"
         },
         "scope": {
-          "description": "检查命题、对象及实际覆盖范围。",
+          "description": "Proposition checked, object, and actual scope covered.",
           "minLength": 1,
           "title": "Scope",
           "type": "string"
         },
         "reason": {
-          "description": "结论依据、限制或不适用理由。",
+          "description": "Basis and limitations of the conclusion, or reason for non-applicability.",
           "minLength": 1,
           "title": "Reason",
           "type": "string"
@@ -52,7 +52,7 @@
     },
     "DatasetIdentity": {
       "additionalProperties": false,
-      "description": "单个数据集的身份；对应论文通过 paper_refs 关联。",
+      "description": "Identity of one dataset; related papers are linked through paper_refs.",
       "properties": {
         "name": {
           "anyOf": [
@@ -91,7 +91,7 @@
             }
           ],
           "default": null,
-          "description": "如 DOI 或数据源稳定标识",
+          "description": "For example, a DOI or stable data-source identifier",
           "title": "Persistent Id"
         },
         "version": {
@@ -112,7 +112,7 @@
     },
     "DatasetTraceability": {
       "additionalProperties": false,
-      "description": "单个已识别数据集及其关系核验；第三方数据不自动判为失败。",
+      "description": "An identified dataset and relationship checks; third-party data does not automatically fail.",
       "properties": {
         "dataset_id": {
           "anyOf": [
@@ -147,7 +147,7 @@
     },
     "EvaluationDesign": {
       "additionalProperties": false,
-      "description": "一个评估设计；experiment_ids 是候选关联，不自动声明匹配成功。",
+      "description": "An evaluation design; experiment_ids are candidate associations, not automatic confirmation of a match.",
       "properties": {
         "evaluation_id": {
           "minLength": 1,
@@ -183,7 +183,7 @@
         },
         "design_rigor": {
           "$ref": "#/$defs/CheckResult",
-          "description": "检查整体评估设计是否支持声明目标，包括适用的指标、对照和实验条件。"
+          "description": "Check whether the overall design supports the stated objective, including applicable metrics, controls, and experiment conditions."
         },
         "inconsistent_evaluation_steps": {
           "items": {
@@ -206,7 +206,7 @@
     },
     "EvaluationStatement": {
       "additionalProperties": false,
-      "description": "评估步骤中的一个具体陈述。",
+      "description": "A specific statement in an evaluation step.",
       "properties": {
         "step_id": {
           "minLength": 1,
@@ -250,7 +250,7 @@
     },
     "EvaluationStep": {
       "additionalProperties": false,
-      "description": "候选评估中的关键步骤，可关联一个或多个实验步骤。",
+      "description": "A key candidate evaluation step, potentially linked to one or more experiment steps.",
       "properties": {
         "evaluation_step_id": {
           "minLength": 1,
@@ -263,7 +263,7 @@
           "type": "string"
         },
         "experiment_step_ids": {
-          "description": "关联的实验步骤 ID；未定位具体步骤时可为空，并在检查中说明限制。",
+          "description": "Related experiment step IDs; may be empty if no specific step is located, with the limitation explained in the check.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -280,7 +280,7 @@
           "type": "array"
         },
         "expected_outputs": {
-          "description": "预期指标或评估产物，不表示已经计算得到。",
+          "description": "Expected metrics or evaluation artifacts; does not mean they have already been computed.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -316,7 +316,7 @@
         },
         "evaluation_step_rigor": {
           "$ref": "#/$defs/CheckResult",
-          "description": "核验该评估动作、指标或比较是否适用于其输入与声明的目标。"
+          "description": "Check whether the evaluation action, metric, or comparison applies to its inputs and stated objective."
         }
       },
       "required": [
@@ -330,28 +330,28 @@
     },
     "EvidenceRef": {
       "additionalProperties": false,
-      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "description": "Locatable evidence from a repository, paper, dataset, or external material.",
       "properties": {
         "evidence_id": {
-          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "description": "Evidence record identifier within the analysis, not a global material ID. Stages that normalize numbering generate final IDs from the namespace and complete evidence content after saving raw output; in that case, the agent only needs a nonempty temporary label.",
           "minLength": 1,
           "title": "Evidence Id",
           "type": "string"
         },
         "location": {
-          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "description": "Relative path and location in the source snapshot, or an external source URL with section/page location",
           "minLength": 1,
           "title": "Location",
           "type": "string"
         },
         "summary": {
-          "description": "证据内容及它支持的具体判断",
+          "description": "Evidence content and the specific judgment it supports",
           "minLength": 1,
           "title": "Summary",
           "type": "string"
         },
         "basis": {
-          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "description": "Direct observation, source declaration, or inference from materials; none automatically proves experimental success",
           "enum": [
             "observed",
             "declared",
@@ -370,7 +370,7 @@
             }
           ],
           "default": null,
-          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "description": "External material version, such as arXiv v2 or a dataset release; repository evidence is bound by commit",
           "title": "Source Version"
         }
       },
@@ -385,7 +385,7 @@
     },
     "ExperimentEvaluationAlignment": {
       "additionalProperties": false,
-      "description": "核验实验与评估的关系，不代替论文与代码的双边核验。\n\n例如：评估输入是否对应实验产物，评估所用数据和条件是否适用。",
+      "description": "Check experiment–evaluation relationships, not a substitute for bilateral paper–code checks.\n\nFor example, whether evaluation inputs match experiment artifacts and\nwhether evaluation data and conditions apply.",
       "properties": {
         "experiment_id": {
           "minLength": 1,
@@ -411,7 +411,7 @@
     },
     "ExperimentSpec": {
       "additionalProperties": false,
-      "description": "一个候选实验及其方法质量检查。空步骤列表表示未提取到步骤。",
+      "description": "A candidate experiment and method-quality checks. An empty step list means no steps were extracted.",
       "properties": {
         "experiment_id": {
           "minLength": 1,
@@ -444,7 +444,7 @@
         },
         "method_rigor": {
           "$ref": "#/$defs/CheckResult",
-          "description": "在声明范围内审查方法、假设及论证是否合理。说明清楚不自动代表严谨；未审查的推导、证明和执行结果应列为未决项。"
+          "description": "Review whether methods, assumptions, and reasoning are sound in the declared scope. Clear description does not automatically imply rigor; list unreviewed derivations, proofs, and execution results as pending."
         },
         "inconsistent_experiment_steps": {
           "items": {
@@ -468,7 +468,7 @@
     },
     "ExperimentStatement": {
       "additionalProperties": false,
-      "description": "实验步骤中的一个具体陈述，用于定位矛盾的某一侧。",
+      "description": "A specific experiment-step statement locating one side of a contradiction.",
       "properties": {
         "step_id": {
           "minLength": 1,
@@ -511,7 +511,7 @@
     },
     "ExperimentStep": {
       "additionalProperties": false,
-      "description": "候选实验中能从材料定位的关键步骤，不要求补全执行计划。",
+      "description": "A key candidate experiment step locatable in materials; a complete execution plan is not required.",
       "properties": {
         "experiment_step_id": {
           "minLength": 1,
@@ -532,7 +532,7 @@
           "type": "array"
         },
         "expected_outputs": {
-          "description": "材料描述的预期产物，不能填写成实际执行结果。",
+          "description": "Expected artifacts described in materials; do not present them as actual execution results.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -556,7 +556,7 @@
           "type": "array"
         },
         "missing_information": {
-          "description": "材料中缺失或不明确的信息；材料未说明不等于实现缺少该动作。",
+          "description": "Information missing or unclear in materials; absent documentation does not mean the implementation lacks the action.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -566,7 +566,7 @@
         },
         "specification_check": {
           "$ref": "#/$defs/CheckResult",
-          "description": "核验上述步骤描述的依据和完整性；evidence 同时定位所提取的步骤材料。"
+          "description": "Check the basis and completeness of the step description; evidence also locates the extracted step material."
         }
       },
       "required": [
@@ -579,7 +579,7 @@
     },
     "InconsistentEvaluationSteps": {
       "additionalProperties": false,
-      "description": "一对评估设计中的矛盾陈述。",
+      "description": "A pair of contradictory statements in an evaluation design.",
       "properties": {
         "left": {
           "$ref": "#/$defs/EvaluationStatement"
@@ -603,10 +603,10 @@
     },
     "InconsistentExperimentSteps": {
       "additionalProperties": false,
-      "description": "一对有证据的矛盾陈述，明确归属于一个方法一致性检查。\n\n允许位于同一步骤的不同位置。check_name 指向 ExperimentSpec 的检查\n字段；两侧证据必须对应该关系，文档偏差不能自动否定论文与实现的一致性。\n同一问题若影响多个关系，应分别记录各关系的陈述与证据。",
+      "description": "An evidenced pair of contradictory statements assigned to one method-consistency check.\n\nStatements may be at different locations within one step. check_name points\nto an ExperimentSpec check field; evidence on both sides must match that\nrelationship. Documentation deviations do not automatically disprove paper–\nimplementation consistency. If an issue affects multiple relationships,\nrecord statements and evidence separately for each.",
       "properties": {
         "check_name": {
-          "description": "这条矛盾对应的 ExperimentSpec 检查字段；只约束该项状态。",
+          "description": "ExperimentSpec check field corresponding to this contradiction; constrains only that item's status.",
           "enum": [
             "paper_method_vs_implementation",
             "paper_method_vs_documentation",
@@ -638,7 +638,7 @@
     },
     "PaperCodeAlignment": {
       "additionalProperties": false,
-      "description": "论文与代码的逐项检查；不保存容易与子项矛盾的 all_pairs_matched。",
+      "description": "Itemized paper–code checks; do not store all_pairs_matched, which may contradict entries.",
       "properties": {
         "checks": {
           "items": {
@@ -649,7 +649,7 @@
         },
         "coverage": {
           "$ref": "#/$defs/CheckResult",
-          "description": "说明已检查的候选范围及遗漏；coverage=pass 仅表示检查范围得到覆盖，不代表每条 alignment 都通过，也不代表审查了整个仓库。"
+          "description": "Describe checked candidate scope and omissions; coverage=pass only means the check scope is covered, not that every alignment passed or the entire repository was reviewed."
         }
       },
       "required": [
@@ -660,7 +660,7 @@
     },
     "PaperCodeAlignmentCheck": {
       "additionalProperties": false,
-      "description": "某个实验/评估组件在论文和代码中的对应关系。\n\n两侧分别记录命题与证据，assessment 记录综合判断。对已检查范围作出\npass/fail 需要双边材料；若一侧尚未定位，应保留 unknown。repo 中已有\n结果文件可以作为静态材料，不能当作本阶段的重新运行结果。",
+      "description": "Paper–code correspondence for an experiment/evaluation component.\n\nRecord propositions and evidence for each side; assessment records the\ncombined judgment. pass/fail in the checked scope requires material on both\nsides; retain unknown if one is unlocated. Existing repository result files\nare static materials, not results rerun during this stage.",
       "properties": {
         "component_kind": {
           "enum": [
@@ -686,7 +686,7 @@
             }
           ],
           "default": null,
-          "description": "可选：进一步定位到该组件内部的一个步骤。",
+          "description": "Optional: further locate a step within the component.",
           "title": "Step Id"
         },
         "aspect": {
@@ -760,7 +760,7 @@
     },
     "PaperIdentity": {
       "additionalProperties": false,
-      "description": "单篇论文的身份线索；字段允许尚未确定，是否确认由 CandidatePaper 记录。",
+      "description": "Identity clues for one paper; fields may remain undetermined and CandidatePaper records confirmation.",
       "properties": {
         "title": {
           "anyOf": [
@@ -823,7 +823,7 @@
             }
           ],
           "default": null,
-          "description": "如 arXiv v2 或出版版本",
+          "description": "For example, arXiv v2 or the published version",
           "title": "Version"
         },
         "authors": {
@@ -864,10 +864,10 @@
     },
     "RepoIdentity": {
       "additionalProperties": false,
-      "description": "由 collector/stage 填写的单个仓库身份。",
+      "description": "Identity of one repository, filled by the collector/stage.",
       "properties": {
         "source_id": {
-          "description": "如 github:<稳定 repository ID>",
+          "description": "For example, github:<stable repository ID>",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
@@ -901,7 +901,7 @@
     },
     "SourceReliability": {
       "additionalProperties": false,
-      "description": "来源身份判断。fork 是仓库关系，不作为实现者身份类别。",
+      "description": "Source identity judgment. A fork is a repository relationship, not an implementer identity category.",
       "properties": {
         "source_traceability": {
           "$ref": "#/$defs/TraceableSource"
@@ -918,7 +918,7 @@
         },
         "implementation_origin_check": {
           "$ref": "#/$defs/CheckResult",
-          "description": "核验实现由论文作者、第三方或双方提供；信息不足时 origin 为 unknown。"
+          "description": "Check whether implementation is by the paper's authors, third parties, or both; origin is unknown if information is insufficient."
         }
       },
       "required": [
@@ -931,7 +931,7 @@
     },
     "StateActionPair": {
       "additionalProperties": false,
-      "description": "材料中记载的关键状态与动作；不是 agent 的实际执行轨迹。",
+      "description": "Key states and actions recorded in the material; not the agent's actual execution trace.",
       "properties": {
         "state": {
           "minLength": 1,
@@ -953,7 +953,7 @@
     },
     "TraceableSource": {
       "additionalProperties": false,
-      "description": "论文、仓库和数据来源的可追溯性，不认证科研结论。",
+      "description": "Traceability of paper, repository, and data sources, not certification of scientific conclusions.",
       "properties": {
         "paper": {
           "$ref": "#/$defs/PaperIdentity"
@@ -973,7 +973,7 @@
         },
         "dataset_coverage": {
           "$ref": "#/$defs/CheckResult",
-          "description": "说明候选范围的数据依赖是否已识别。datasets 为空不代表没有数据依赖；未定位时保留 unknown。确认不涉及数据集时可用 not_applicable 并说明理由。"
+          "description": "State whether data dependencies in the candidate scope have been identified. Empty datasets does not mean no dependencies; retain unknown when unlocated. If no dataset is involved, not_applicable may be used with a reason."
         }
       },
       "required": [
@@ -987,7 +987,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "单个论文—仓库组合的研究质量分析，不包含最终准入决定。\n\nexperiment_id / evaluation_id 各自在本报告内唯一；experiment_step_id\n在全部实验中唯一，evaluation_step_id 在全部评估中唯一。可使用\nexp_1.step_1、eval_1.step_1 等前缀命名，但不强制某种字符串格式。",
+  "description": "Research-quality analysis for one paper–repository combination, excluding the final admission decision.\n\nexperiment_id / evaluation_id are each unique within this report;\nexperiment_step_id is unique across all experiments, evaluation_step_id\nacross all evaluations. Prefixes such as exp_1.step_1 and eval_1.step_1 may\nbe used, but no specific string format is required.",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -996,7 +996,7 @@
       "type": "string"
     },
     "assessment_scope": {
-      "description": "本次选择核验的候选工作流、论文方法或实验范围。",
+      "description": "Candidate workflow, paper method, or experiment scope selected for this review.",
       "minLength": 1,
       "title": "Assessment Scope",
       "type": "string"
@@ -1030,7 +1030,7 @@
     },
     "coverage": {
       "$ref": "#/$defs/CheckResult",
-      "description": "记录整体材料覆盖和未决事项；不能把空实验/评估列表自动视为已通过。"
+      "description": "Record overall material coverage and pending matters; empty experiment/evaluation lists cannot automatically count as passed."
     }
   },
   "required": [

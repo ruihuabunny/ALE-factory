@@ -1,8 +1,9 @@
 """Shared deterministic checks for quality_suitability_triage validation.
 
-仅校验已通过 Pydantic 解析的对象；不应用准入 policy，不修改输入，不执行 I/O。
-证据 ID 的命名空间由调用方决定：一次 collect_check_and_evidence_issues 调用
-对应一份 analysis，不能将不同论文 agent 的局部 evidence_id 混为全局 ID。
+Validate only objects already parsed by Pydantic. Do not apply admission policy,
+modify input, or perform I/O. The caller determines evidence-ID namespaces: one
+collect_check_and_evidence_issues call corresponds to one analysis, so local
+evidence IDs from different paper agents must not be treated as global IDs.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ K = TypeVar("K", bound=Hashable)
 
 
 class TriageSemanticError(ValueError):
-    """汇总当前能够检查的问题；issues 中保留字段路径。"""
+    """Collect currently checkable issues, retaining field paths."""
 
     def __init__(self, issues: list[str]) -> None:
         self.issues = list(issues)
@@ -29,7 +30,7 @@ class TriageSemanticError(ValueError):
 
 
 def check_unique(values: Iterable[K], path: str, issues: list[str]) -> set[K]:
-    """检查一个明确命名空间中的重复值。"""
+    """Check duplicates within one explicit namespace."""
     counts = Counter(values)
     repeated = sorted((key for key, count in counts.items() if count > 1), key=repr)
     if repeated:
@@ -43,7 +44,7 @@ def index_unique(
     path: str,
     issues: list[str],
 ) -> dict[str, T]:
-    """建立 ID 索引；遇到重复保留第一项，以便继续收集其他错误。"""
+    """Build an ID index, retaining the first duplicate to continue collecting errors."""
     indexed: dict[str, T] = {}
     for i, record in enumerate(records):
         record_id = key(record)
@@ -60,15 +61,15 @@ def collect_check_and_evidence_issues(
     *,
     path: str = "analysis",
 ) -> None:
-    """遍历本份分析的检查结果及所有嵌套证据，收集确定性自洽性问题。
+    """Traverse this analysis's check results and nested evidence to collect deterministic consistency issues.
 
-    pass/fail 要有证据；unknown 要有待查事项。pass/fail 可以保留范围外的
-    后续 pending_checks，不能仅凭列表非空就改判 unknown。
-    not_applicable 的理由由模型要求；是否允许 N/A 由 evaluator 按 CheckRule
-    判断。即使 required=False，证据、引用及状态的一致性仍必须成立。
-
-    同一证据列表内 ID 不重复；不同位置可以复用完全一致的证据记录。
-    不验证证据位置实际存在、原文内容或论证是否成立。
+    pass/fail require evidence; unknown requires pending checks. pass/fail may retain
+    out-of-scope future pending_checks; a nonempty list alone does not imply unknown.
+    The model requires a not_applicable reason; the evaluator decides whether N/A is
+    allowed under CheckRule. Even with required=False, evidence, references, and statuses
+    must be consistent. IDs cannot repeat within one evidence list; identical evidence
+    records may be reused elsewhere. This does not verify that evidence locations exist,
+    original contents are accurate, or arguments are valid.
     """
     evidence_by_id: dict[str, tuple[dict, str]] = {}
 

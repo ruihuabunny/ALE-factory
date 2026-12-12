@@ -1,4 +1,4 @@
-# D Harbor task.toml 在 candidate 单独指定此资源。
+# D Harbor task.toml specifies these resources for the candidate alone.
 services:
   main:
     cpus: 24

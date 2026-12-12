@@ -10,58 +10,59 @@ from .common import ComponentRef, ContractModel, EvidenceRef, NonEmptyStr, Sha25
 
 
 class ArtifactSource(ContractModel):
-    """已有材料的位置与已知版本；缺少摘要不等于已冻结或已取得材料。"""
+    """Location and known version of existing material; a missing digest does not mean it is frozen or obtained."""
 
-    location: NonEmptyStr = Field(description="已有材料的路径或可定位来源；记录位置不证明材料已取得。")
+    location: NonEmptyStr = Field(description="Path or locatable source of existing material; recording a location does not prove it was obtained.")
     source_version: NonEmptyStr | None = Field(
         default=None,
-        description="来源的已知版本或 release；null 表示未另行标注版本。",
+        description="Known source version or release; null means no separate version was specified.",
     )
-    sha256: Sha256 | None = Field(default=None, description="已有材料的已知内容摘要；null 表示未提供摘要，不表示已冻结或已核验。")
+    sha256: Sha256 | None = Field(default=None, description="Known content digest of existing material; null means none supplied and does not mean frozen or verified.")
 
 
 class ArtifactSpec(ContractModel):
-    """一个输入材料或预期产物的语义定义，不是执行产物记录。
+    """Semantic definition of an input material or expected artifact, not a record of execution output.
 
-    provided 表示计划引用已有材料，实际可获得性另行检查；milestone_output
-    表示计划产出，不声称文件已存在。source 只记录已有材料，不为未来输出
-    编造哈希。实际输出位置、内容摘要、运行记录由后续执行 contract 绑定。
+    provided means the plan references existing material whose actual availability is checked separately;
+    milestone_output means planned output and does not claim a file already exists. source records only
+    existing material; do not invent hashes for future output. Later execution contracts bind actual output
+    locations, content digests, and run records.
 
-    每个 milestone_output 由一个 milestone 声明产生。即使修改同一路径，
-    修改前后也使用不同 artifact_id，显式保留状态变化。content_spec 说明
-    格式、字段/维度、单位、变量身份和其他必要约定，不只写文件名。
+    Each milestone_output is declared by one milestone. Even when modifying the same path, use distinct
+    artifact_ids for before and after to retain state changes. content_spec specifies format, fields/dimensions,
+    units, variable identity, and other necessary conventions, not just a filename.
 
-    intended_exposure 是未来任务包装的意图，不证明访问隔离已实现。
-    acceptance 是否必需由 milestone/sequence 的验收引用决定。
+    intended_exposure expresses future task-packaging intent, not proof of access isolation.
+    Whether acceptance is required follows milestone/sequence acceptance references.
     """
 
-    artifact_id: NonEmptyStr = Field(description="在当前 plan.artifacts 中唯一；同一路径修复前后的状态使用不同 ID。")
+    artifact_id: NonEmptyStr = Field(description="Unique within current plan.artifacts; use different IDs for states before and after repairing the same path.")
     kind: Literal[
         "code", "dataset", "model", "configuration", "environment",
         "numerical_result", "diagnostic", "report", "figure", "other",
     ] = Field(
-        description="产物的内容类别；诊断与执行记录使用 diagnostic，不能仅按扩展名推断类别。",
+        description="Artifact content category; use diagnostic for diagnostics and execution records, and do not infer the category solely from extension.",
     )
     origin: Literal["provided", "milestone_output"] = Field(
-        description="provided 为计划引用的已有材料；milestone_output 为后续步骤将生成的产物，不表示已经存在。",
+        description="provided denotes existing material referenced by the plan; milestone_output denotes an artifact to be generated later, not one already present.",
     )
     description: NonEmptyStr
-    content_spec: NonEmptyStr = Field(description="说明内容格式、字段或维度、单位及必要约定，使消费者知道应读取什么。")
+    content_spec: NonEmptyStr = Field(description="Describe content format, fields or dimensions, units, and necessary conventions so consumers know what to read.")
     format: NonEmptyStr | None = Field(
         default=None,
-        description="预期文件或数据格式，如 JSON、CSV、C source；null 表示尚未声明。",
+        description="Expected file or data format, such as JSON, CSV, or C source; null means not yet specified.",
     )
     source: ArtifactSource | None = Field(
         default=None,
-        description="已有材料的来源记录；计划输出可为 null，不能为未来产物编造路径或哈希。",
+        description="Source record for existing material; may be null for planned outputs. Do not invent paths or hashes for future artifacts.",
     )
     intended_exposure: Literal["agent_visible", "protected", "undecided"] = Field(
         default="undecided",
-        description="agent_visible 为拟向任务 agent 提供，protected 为拟保护，undecided 为尚未确定；不证明隔离已实现。",
+        description="agent_visible means intended for the task agent, protected means intended to be protected, and undecided means not yet decided; this does not prove isolation.",
     )
     component_refs: list[ComponentRef] = Field(
         default_factory=list,
-        description="引用上游质量分析的论文实验/评估组件；按 paper_id 与组件 ID 解析。",
+        description="Reference upstream quality-analysis paper experiment/evaluation components, resolved by paper_id and component ID.",
     )
     evidence: list[EvidenceRef] = Field(default_factory=list)
 

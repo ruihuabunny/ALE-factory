@@ -2,22 +2,22 @@
   "$defs": {
     "ReproducibilityMilestoneContext": {
       "additionalProperties": false,
-      "description": "一个选定 milestone 的目标与计划操作。",
+      "description": "The objective and planned operation of one selected milestone.",
       "properties": {
         "milestone_id": {
-          "description": "保留上游 milestone_id。",
+          "description": "Retain the upstream milestone_id.",
           "minLength": 1,
           "title": "Milestone Id",
           "type": "string"
         },
         "objective": {
-          "description": "保留上游 milestone 的 objective 内容。",
+          "description": "Retain the upstream milestone's objective content.",
           "minLength": 1,
           "title": "Objective",
           "type": "string"
         },
         "operation": {
-          "description": "保留上游 milestone 的 operation 内容。",
+          "description": "Retain the upstream milestone's operation content.",
           "minLength": 1,
           "title": "Operation",
           "type": "string"
@@ -33,16 +33,16 @@
     },
     "ReproducibilitySequenceContext": {
       "additionalProperties": false,
-      "description": "一条选定 sequence 及其 milestone 投影。",
+      "description": "One selected sequence and its milestone projection.",
       "properties": {
         "sequence_id": {
-          "description": "保留上游 sequence_id。",
+          "description": "Retain the upstream sequence_id.",
           "minLength": 1,
           "title": "Sequence Id",
           "type": "string"
         },
         "milestone": {
-          "description": "按上游列表顺序保存选定 milestones 的字段投影。",
+          "description": "Retain selected milestone field projections in upstream list order.",
           "items": {
             "$ref": "#/$defs/ReproducibilityMilestoneContext"
           },
@@ -58,7 +58,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "供 task prompt 等构造 agent 使用的紧凑复现上下文。",
+  "description": "Compact reproduction context for task prompt and other construction agents.",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -67,7 +67,7 @@
       "type": "string"
     },
     "sequence": {
-      "description": "按上游列表顺序保存选定 sequences 的字段投影。",
+      "description": "Retain selected sequence field projections in upstream list order.",
       "items": {
         "$ref": "#/$defs/ReproducibilitySequenceContext"
       },

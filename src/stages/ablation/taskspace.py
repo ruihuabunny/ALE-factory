@@ -79,7 +79,7 @@ def construct(task, *, result, work, frozen, guest_root, target, limits):
                                   supporting_documents=result.supporting_documents)
     notes = []
     if (candidate / "inputs").is_dir():
-        notes.append("本任务的本地公开材料位于 inputs/ 下。")
+        notes.append("Local public materials for this task are under inputs/.")
     _write_text(candidate / "TASK.md", _render_task(public, repositories, notes))
     _write_json(candidate / "task_prompt.json", result.task_prompt.model_dump(mode="json"))
     for doc in public.supporting_documents:

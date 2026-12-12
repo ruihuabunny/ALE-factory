@@ -36,20 +36,20 @@ def search_repository(
     *,
     run_control: CodexRunControl | None = None,
 ) -> RepoDiscoverySearchResult:
-    # 1. 读取 Markdown 文件，得到任务指令文本
+    # 1. Read the Markdown file to obtain the task instructions
     instructions = prompt_path.read_text(encoding="utf-8")
 
-    # 2. 把本次搜索条件转换成 JSON 文本，追加到指令后面
+    # 2. Serialize this search's conditions to JSON and append them to the instructions
     spec_json = spec.model_dump_json(indent=2)
 
     prompt = (
         f"{instructions}\n\n"
-        "## 本次运行输入\n\n"
-        "以下 JSON 是本次任务的 DiscoverySpec：\n\n"
+        "## Inputs for this run\n\n"
+        "The following JSON is this task's DiscoverySpec:\n\n"
         f"```json\n{spec_json}\n```\n"
     )
 
-    # 3. 调用 runner 执行搜索，得到结果文件的路径
+    # 3. Call the runner to search and obtain the result file path
     result_path = run_codex(
         prompt=prompt,
         run_control=run_control,
@@ -64,7 +64,7 @@ def search_repository(
         reasoning_effort=reasoning_effort,
     )
 
-    # 4. 读取结果文件，解析成 contract 对象并返回
+    # 4. Read the result file, parse it into a contract object, and return it
     result_json = result_path.read_text(encoding="utf-8")
 
     result = RepoDiscoverySearchResult.model_validate_json(result_json)
@@ -87,14 +87,14 @@ def analyze_repository(
     reasoning_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"] | None = "xhigh",
     run_control: CodexRunControl | None = None,
 ) -> RepoDiscoveryAnalysis:
-    """分析一个固定版本的仓库源码快照。
+    """Analyze a repository source snapshot at a fixed version.
 
-    调用方负责核实仓库身份、解析完整 commit SHA，并准备对应源码快照。
-    workspace 指向调用方准备的源码归档根目录（不含 .git），run_dir 用于保存分析日志。
-    search_candidate 是当前仓库的可选搜索线索，仍须在指定快照中核验。
-    本函数组织输入、调用 runner 并解析结果，不负责下载快照或准入决策。
+    The caller verifies repository identity, resolves the full commit SHA, and prepares the snapshot.
+    workspace points to the caller-prepared source archive root (without .git); run_dir stores analysis logs.
+    search_candidate is an optional search clue for this repository and must be verified in the specified snapshot.
+    This function assembles inputs, invokes the runner, and parses results; it does not download snapshots or decide admission.
     """
-    # 1. 明确源码快照的位置；身份和版本与快照的一致性由调用方保证。
+    # 1. Identify the source snapshot location; the caller ensures identity and version agree with the snapshot.
     workspace = workspace.expanduser().resolve(strict=True)
     if not workspace.is_dir():
         raise NotADirectoryError(workspace)
@@ -102,40 +102,40 @@ def analyze_repository(
     if not commit_sha:
         raise ValueError("commit_sha must be the full commit SHA resolved by the caller")
 
-    # 2. 读取任务指令，并序列化已有的输入 contract。
+    # 2. Read the instructions and serialize the existing input contract.
     instructions = prompt_path.read_text(encoding="utf-8")
     spec_json = spec.model_dump_json(indent=2)
     identity_json = repo_identity.model_dump_json(indent=2)
 
-    # 3. 将任务条件、仓库身份和固定快照上下文实际传入模型。
+    # 3. Pass task conditions, repository identity, and fixed snapshot context to the model.
     prompt = (
         f"{instructions}\n\n"
-        "## 本次运行输入\n\n"
+        "## Inputs for this run\n\n"
         "### DiscoverySpec\n\n"
         f"```json\n{spec_json}\n```\n\n"
-        "### 已核实的仓库身份（RepoIdentity）\n\n"
+        "### Verified repository identity (RepoIdentity)\n\n"
         f"```json\n{identity_json}\n```\n\n"
-        "### 固定源码快照\n\n"
+        "### Fixed source snapshot\n\n"
         f"- commit_sha: `{commit_sha}`\n"
         f"- snapshot_root: `{workspace}`\n\n"
-        "当前工作目录就是上述源码快照根目录，仓库相对路径均以此为起点。\n"
-        "这是指定 commit 的源码归档，不包含 `.git`；版本以调用方提供的 `commit_sha` 为准。\n"
-        "不要通过 `git rev-parse HEAD` 或父目录的 Git 上下文推断源码版本。\n"
-        "分析结果中的源码证据路径继续相对于上述 snapshot_root，不使用归档外层目录或绝对路径。\n"
-        "仓库实现、入口和配置的结论须以该快照为准，不用线上默认分支替代。\n"
+        "The current working directory is the source snapshot root above; repository-relative paths start here.\n"
+        "This is a source archive for the specified commit and excludes `.git`; the caller-provided `commit_sha` determines the version.\n"
+        "Do not infer the source version using `git rev-parse HEAD` or a parent directory's Git context.\n"
+        "Source evidence paths in the analysis remain relative to the snapshot_root above, not an outer archive directory or absolute paths.\n"
+        "Conclusions about repository implementation, entry points, and configuration must use this snapshot, not the online default branch.\n"
     )
 
-    # Search 只提供当前仓库的初步线索，不直接决定本轮 analysis 的结论。
+    # Search supplies preliminary clues for this repository only and does not determine this analysis's conclusions.
     if search_candidate is not None:
         candidate_json = search_candidate.model_dump_json(indent=2)
         prompt += (
-            "\n\n### Search 阶段的初步线索（RepoSearchCandidate）\n\n"
-            "以下内容供核验参考；涉及仓库实现的结论须在当前固定快照中重新检查。\n"
-            "不要直接继承 search 的 pass 或 confirmed 状态。\n\n"
+            "\n\n### Preliminary clues from Search (RepoSearchCandidate)\n\n"
+            "The following is reference material for verification; recheck implementation conclusions in the current fixed snapshot.\n"
+            "Do not directly inherit search pass or confirmed statuses.\n\n"
             f"```json\n{candidate_json}\n```\n"
         )
 
-    # 4. 在源码快照目录执行静态分析，日志由 runner 写入 run_dir。
+    # 4. Perform static analysis in the snapshot directory; the runner writes logs to run_dir.
     result_path = run_codex(
         prompt=prompt,
         run_control=run_control,
@@ -146,13 +146,13 @@ def analyze_repository(
         model=model,
         sandbox="read-only",
         web_search="live",
-        # 源码压缩包通常没有 .git；固定版本已由调用方核实并传入。
+        # Source archives usually have no .git; the caller has verified and supplied the pinned version.
         skip_git_repo_check=True,
         output_validator=RepoDiscoveryAnalysis.model_validate_json,
         reasoning_effort=reasoning_effort
     )
 
-    # 5. 按输出 contract 解析结果；输入线索与输出分析使用不同的类型。
+    # 5. Parse according to the output contract; input clues and output analysis use different types.
     result_json = result_path.read_text(encoding="utf-8")
 
     result = RepoDiscoveryAnalysis.model_validate_json(result_json)

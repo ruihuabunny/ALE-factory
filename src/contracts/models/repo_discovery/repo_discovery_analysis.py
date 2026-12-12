@@ -1,37 +1,37 @@
-"""Repo discovery 与论文关联阶段的 contracts（设计修订版 0.2）。
+"""Repo discovery and paper-association contracts (revised design 0.2).
 
-运行要求：Python >= 3.10，Pydantic >= 2。
+Requirements: Python >= 3.10, Pydantic >= 2.
 
-数据流：
+Data flow:
     DiscoverySpec -> agent -> RepoDiscoveryAnalysis
-    collector 身份/快照 + analysis -> stage -> RepoManifest
-    manifest + assessment_policy -> RepoAssessment（contract 已定义，策略尚待接入）
+    collector identity/snapshot + analysis -> stage -> RepoManifest
+    manifest + assessment_policy -> RepoAssessment (contract defined; policy integration pending)
 
-本版约定：
-    1. AssessmentProbe 是一个对象的一组评估，每个维度使用 ProbeResult。
-    2. 论文身份确认、repo-paper 关系确认、workflow-result 关系确认分别记录。
-    3. EvidenceRef 直接嵌入使用它的对象；不再使用悬空的 evidence_refs。
-    4. Agent 不输出准入 decision；RepoAssessment 的决定归版本化策略处理。
-       当前 stage 组装 RepoManifest，尚未生成 RepoAssessment。
-    5. Discovery 的可靠性判断仅限声明的材料和检查范围；科研质量深评、
-       正式许可准入、实际复现分别交给后续对应阶段。
+Conventions:
+    1. AssessmentProbe groups assessments of one object, using ProbeResult per dimension.
+    2. Paper identity, repo-paper relation, and workflow-result relation confirmations are separate.
+    3. EvidenceRef is embedded directly in the objects using it; dangling evidence_refs are no longer used.
+    4. The agent does not output an admission decision; versioned policy handles RepoAssessment.
+       The current stage assembles RepoManifest but does not yet generate RepoAssessment.
+    5. Discovery reliability judgments are confined to declared materials and checks. Deep research quality,
+       formal license admission, and actual reproduction are handled by their respective later stages.
 
-组织与版本：
-    公共输入、证据、论文身份和初筛类型由同包 common.py 提供，schema_version
-    保持 0.2。RepoManifest 的稳定仓库 ID 位于 repo_identity.source_id；
-    candidate_workflows 包含 WorkflowAnalysis。Search 的初步线索可供参考，
-    涉及固定快照的结论须在该版本上重新核验。
+Organization and version:
+    Shared inputs, evidence, paper identities, and preliminary screening types come from common.py;
+    schema_version remains 0.2. Stable repository ID is in RepoManifest.repo_identity.source_id;
+    candidate_workflows contains WorkflowAnalysis. Preliminary search clues may be used, but claims
+    about a fixed snapshot must be reverified against that version.
 
-本模块只负责字段、类型和基础约束。以下语义校验留在现有 validation 模块：
-    - paper_id、dataset_id、workflow_id 在一次 analysis 内分别唯一；引用可解析。
-    - paper_result_refs 的 paper_id 必须同时出现在该 workflow.paper_refs 中。
-    - 同一 analysis 中重复出现的 evidence_id 必须指向同一份证据记录。
-    - pass/fail 有支持证据；unknown 说明未决问题；未检查不能默认为 pass。
-    - confirmed 身份/关系有对应来源；论文版本与结果引用保持一致。
-    - RepoAssessment 的 source_id/commit_sha 与所引用 manifest 一致；
-      repo_probe 和 workflow_probe 转存对应的 agent 判断，不独立重判。
-    - blocking_check_ids 和 decision 符合 assessment_policy_ref 声明的规则。
-      任一局部 fail 不自动拒绝整个 repo；未评估的 workflow 不视为 reject。
+This module declares only fields, types, and basic constraints. The existing validation module checks:
+    - paper_id, dataset_id, and workflow_id are each unique within one analysis; references resolve.
+    - paper_result_refs paper_id also appears in the workflow's paper_refs.
+    - Repeated evidence_id values in an analysis point to the same evidence record.
+    - pass/fail have supporting evidence; unknown explains open issues; unchecked does not default to pass.
+    - confirmed identities/relationships have supporting sources; paper versions and result refs agree.
+    - RepoAssessment source_id/commit_sha agree with the referenced manifest; repo_probe and
+      workflow_probe copy agent judgments rather than independently rejudging.
+    - blocking_check_ids and decision follow assessment_policy_ref rules. A local fail does not
+      automatically reject the entire repo; an unevaluated workflow is not treated as rejected.
 """
 
 from datetime import datetime, timezone
@@ -55,66 +55,66 @@ AdmissionDecision = Literal["proceed", "reject", "needs_review"]
 
 
 def _unassessed_probe() -> ProbeResult:
-    """为尚未评估的维度生成独立的 unknown 记录。"""
+    """Generate an independent unknown record for an unassessed dimension."""
     return ProbeResult(
-        status="unknown", reason="本次尚未评估；需检查对应材料并补充依据。"
+        status="unknown", reason="Not assessed in this run; inspect the relevant materials and provide supporting evidence."
     )
 
 
 class AssessmentProbe(ContractModel):
-    """一个 repo/paper/dataset/workflow 的一组初步评估；外层提供对象身份。
+    """A set of preliminary assessments for one repo/paper/dataset/workflow; the enclosing object identifies it.
 
-    维度名就是稳定名称，不再给整组配置一个含义模糊的 check_id。
-    不适用的维度显式填写 not_applicable，适用但未检查的填写 unknown。
-    pass 只表示该维度在已声明的初筛范围内得到支持，不是科研结论认证。
+    Dimension names are stable; no ambiguous group-wide check_id is used.
+    Explicitly use not_applicable for inapplicable dimensions and unknown when applicable but unchecked.
+    pass only means support within the declared preliminary scope, not certification of a scientific conclusion.
     """
 
     topic_relevance: ProbeResult = Field(
         default_factory=_unassessed_probe,
-        description="研究主题/用途是否符合 DiscoverySpec.subjects；venue/year 单独检查",
+        description="Whether the topic/use matches DiscoverySpec.subjects; venue/year are checked separately",
     )
     source_reliability: ProbeResult = Field(
         default_factory=_unassessed_probe,
-        description="对象来源是否可追溯，身份与来源声明是否一致；第三方来源不自动失败",
+        description="Whether provenance is traceable and identity/source claims agree; third-party sources do not automatically fail",
     )
     data_reliability: ProbeResult = Field(
         default_factory=_unassessed_probe,
-        description="初查数据来源、版本、处理说明是否清楚一致；不表示已审计数据真实性",
+        description="Preliminary check that data source, version, and processing descriptions are clear and consistent; not an authenticity audit",
     )
     method_rigor: ProbeResult = Field(
         default_factory=_unassessed_probe,
-        description="初查方法、假设、实验条件的说明及明显矛盾；深层正确性留待质量评估",
+        description="Preliminary check of methods, assumptions, experiment conditions, and obvious contradictions; deep correctness is deferred to quality assessment",
     )
     result_reliability: ProbeResult = Field(
         default_factory=_unassessed_probe,
-        description="初查结果、方法和实验是否可对应，以及已有验证记录；不表示已复现",
+        description="Preliminary check of correspondence among results, methods, and experiments and existing validation records; does not imply reproduction",
     )
 
 
 class RepoIdentity(ContractModel):
-    """由 collector/stage 填写的单个仓库身份。"""
+    """Identity of one repository, filled by the collector/stage."""
 
-    source_id: str = Field(min_length=1, description="如 github:<稳定 repository ID>")
+    source_id: str = Field(min_length=1, description="For example, github:<stable repository ID>")
     repo_url: HttpUrl
     owner: str = Field(min_length=1)
     name: str = Field(min_length=1)
 
 
 class DatasetIdentity(ContractModel):
-    """单个数据集的身份；对应论文通过 paper_refs 关联。"""
+    """Identity of one dataset; related papers are linked through paper_refs."""
 
     name: str | None = None
     url: HttpUrl | None = None
-    persistent_id: str | None = Field(default=None, description="如 DOI 或数据源稳定标识")
+    persistent_id: str | None = Field(default=None, description="For example, a DOI or stable data-source identifier")
     version: str | None = None
 
 
 class RepoPaperRelation(ContractModel):
-    """当前固定版本仓库与一篇候选论文版本的关系。
+    """Relationship between the current fixed repository version and one candidate paper version.
 
-    relation_type 表达关系内容，status 表达该关系是否已经核实。
-    confirmed + cites_only 仅确认引用关系，不满足实现关系要求。
-    作者身份与实现覆盖程度分别表达；README 的自述须按 declared 记录。
+    relation_type describes the relationship and status whether it is verified.
+    confirmed + cites_only confirms citation only, not an implementation relationship.
+    Author identity and implementation coverage are expressed separately; README self-claims are declared.
     """
 
     relation_type: Literal[
@@ -128,16 +128,16 @@ class RepoPaperRelation(ContractModel):
     implementation_origin: Literal["author", "third_party", "unknown"] = "unknown"
     status: ResolutionStatus = "unconfirmed"
     implementation_scope: str | None = Field(
-        default=None, description="涉及的算法、模块或实验，以及尚未覆盖的部分"
+        default=None, description="Algorithms, modules, or experiments involved and portions not yet covered"
     )
     evidence: list[EvidenceRef] = Field(default_factory=list)
     pending_checks: list[str] = Field(default_factory=list)
 
 
 class CandidatePaper(ContractModel):
-    """一篇可能相关的论文；论文身份和 repo-paper 关联分别核验。"""
+    """A potentially relevant paper; verify its identity and repo-paper relationship separately."""
 
-    paper_id: str = Field(min_length=1, description="本次 analysis 内唯一，如 paper_1")
+    paper_id: str = Field(min_length=1, description="Unique within this analysis, e.g. paper_1")
     paper_identity: PaperIdentity
     identity_status: ResolutionStatus = "unconfirmed"
     research_problem: str | None = None
@@ -145,27 +145,27 @@ class CandidatePaper(ContractModel):
     repo_relation: RepoPaperRelation = Field(default_factory=RepoPaperRelation)
     paper_probe: AssessmentProbe = Field(default_factory=AssessmentProbe)
     venue_match: ProbeResult = Field(
-        default_factory=_unassessed_probe, description="venue 是否符合本次 DiscoverySpec"
+        default_factory=_unassessed_probe, description="Whether the venue matches this DiscoverySpec"
     )
     year_match: ProbeResult = Field(
         default_factory=_unassessed_probe,
-        description="发表年份是否符合本次 DiscoverySpec；无年份限制可填 not_applicable",
+        description="Whether publication year matches this DiscoverySpec; use not_applicable without a year restriction",
     )
     evidence: list[EvidenceRef] = Field(
-        default_factory=list, description="论文身份、研究内容和贡献概述的来源"
+        default_factory=list, description="Sources for paper identity, research content, and contribution summary"
     )
     pending_checks: list[str] = Field(default_factory=list)
 
 
 class CandidateDataset(ContractModel):
-    """一个候选数据集；被论文提到不表示已下载或可以再分发。"""
+    """A candidate dataset; a paper's mention does not imply download or redistribution rights."""
 
-    dataset_id: str = Field(min_length=1, description="本次 analysis 内唯一，如 data_1")
+    dataset_id: str = Field(min_length=1, description="Unique within this analysis, e.g. data_1")
     dataset_identity: DatasetIdentity
     identity_status: ResolutionStatus = "unconfirmed"
     usage_summary: str | None = None
     paper_refs: list[str] = Field(
-        default_factory=list, description="关联的 CandidatePaper.paper_id；线索由 evidence 支持"
+        default_factory=list, description="Related CandidatePaper.paper_id values; clues are supported by evidence"
     )
     access_notes: list[str] = Field(default_factory=list)
     dataset_probe: AssessmentProbe = Field(default_factory=AssessmentProbe)
@@ -174,92 +174,92 @@ class CandidateDataset(ContractModel):
 
 
 class PaperResultRef(ContractModel):
-    """一个 workflow 候选对应的论文结果；不表示该结果已经复现。"""
+    """A paper result associated with a workflow candidate; this does not imply reproduction."""
 
-    paper_id: str = Field(min_length=1, description="引用本次 analysis 的 paper_id")
-    location: str = Field(min_length=1, description="如 Table 2 / Figure 3 / Section 4.1")
-    summary: str = Field(min_length=1, description="结果含义，以及与该 workflow 的关系")
+    paper_id: str = Field(min_length=1, description="References a paper_id in this analysis")
+    location: str = Field(min_length=1, description="For example, Table 2 / Figure 3 / Section 4.1")
+    summary: str = Field(min_length=1, description="Meaning of the result and its relationship to this workflow")
     status: ResolutionStatus = "unconfirmed"
     evidence: list[EvidenceRef] = Field(default_factory=list)
     pending_checks: list[str] = Field(default_factory=list)
 
 
 class WorkflowCandidate(ContractModel):
-    """单个候选实验的内容和需求；不包含 stage 的准入决定。"""
+    """Content and requirements of one candidate experiment; excludes the stage admission decision."""
 
     workflow_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
-    summary: str = Field(min_length=1, description="实验目的和涉及的科学问题")
-    entrypoint: str | None = Field(default=None, description="快照内候选入口；未确认用 None")
-    paper_refs: list[str] = Field(default_factory=list, description="关联的候选 paper_id")
-    dataset_refs: list[str] = Field(default_factory=list, description="关联的候选 dataset_id")
+    summary: str = Field(min_length=1, description="Experiment purpose and scientific questions")
+    entrypoint: str | None = Field(default=None, description="Candidate entry point within the snapshot; None if unconfirmed")
+    paper_refs: list[str] = Field(default_factory=list, description="Related candidate paper_id values")
+    dataset_refs: list[str] = Field(default_factory=list, description="Related candidate dataset_id values")
     paper_result_refs: list[PaperResultRef] = Field(default_factory=list)
-    inputs: list[str] = Field(default_factory=list, description="候选输入、配置、权重等")
+    inputs: list[str] = Field(default_factory=list, description="Candidate inputs, configuration, weights, etc.")
     expected_outputs: list[str] = Field(
-        default_factory=list, description="预期文件、指标或图表；不等于已经设计好 verifier"
+        default_factory=list, description="Expected files, metrics, or figures; does not mean a verifier has been designed"
     )
 
-    # True/False 是需求判断，None 是未知；是否准入取决于执行策略。
-    # 这些需求针对实验执行，不针对调用 LLM 的推理硬件。
+    # True/False represent requirements, None is unknown; admission depends on execution policy.
+    # These requirements concern experiment execution, not inference hardware for LLM calls.
     requires_gpu: bool | None = None
     requires_physical_experiment: bool | None = None
     requires_login_at_runtime: bool | None = None
     requires_live_service_at_runtime: bool | None = None
 
     preparation_notes: list[str] = Field(
-        default_factory=list, description="一次性数据/权重准备条件，与运行时依赖分开"
+        default_factory=list, description="One-time data/weight preparation conditions, separate from runtime dependencies"
     )
     evidence: list[EvidenceRef] = Field(
-        default_factory=list, description="入口、资源需求、输入输出及关联线索的证据"
+        default_factory=list, description="Evidence for entry points, resources, inputs/outputs, and relationship clues"
     )
     pending_checks: list[str] = Field(default_factory=list)
 
 
 class WorkflowAnalysis(ContractModel):
-    """Agent 对单个 workflow 的输出：候选信息 + 成组评估。"""
+    """Agent output for one workflow: candidate information plus grouped assessment."""
 
     workflow_info: WorkflowCandidate
     workflow_probe: AssessmentProbe = Field(default_factory=AssessmentProbe)
 
 
 class RepoDiscoveryAnalysis(ContractModel):
-    """Agent 对 stage 提供的固定仓库快照的分析；不重填 collector 的仓库身份。"""
+    """Agent analysis of the stage-provided fixed repository snapshot; does not refill collector identity."""
 
-    schema_version: SchemaVersion  # Agent 显式输出格式版本。
+    schema_version: SchemaVersion  # Agent explicitly outputs the format version.
     repo_summary: str | None = Field(
-        default=None, description="仓库用途、实现内容及覆盖范围的概述"
+        default=None, description="Summary of repository purpose, implementation, and coverage"
     )
     repo_probe: AssessmentProbe
     candidate_workflows: list[WorkflowAnalysis] = Field(
-        description="本次识别的候选实验；[] 不证明整个仓库不存在可用实验"
+        description="Candidate experiments identified in this run; [] does not prove no usable experiment exists in the repository"
     )
     paper_hints: list[CandidatePaper] = Field(
-        description="含已确认或尚未确认的候选论文；状态在各候选对象内表达"
+        description="Includes confirmed and unconfirmed paper candidates; status is expressed in each candidate"
     )
     dataset_hints: list[CandidateDataset]
     evidence: list[EvidenceRef] = Field(
         default_factory=list,
-        description="支持 repo_summary 等仓库整体描述的证据；不是其他对象的引用注册表",
+        description="Evidence supporting repo_summary and other repository-wide descriptions, not a registry for other objects",
     )
     scan_scope: list[str] = Field(
-        description="实际读取的材料和范围；包括论文/外部来源，目录名不代表全部读过"
+        description="Materials and scope actually read, including papers/external sources; directory names do not imply complete reading"
     )
-    pending_checks: list[str] = Field(description="未决事项、读取失败及后续核验动作")
+    pending_checks: list[str] = Field(description="Pending issues, reading failures, and follow-up verification actions")
 
 
 class RepoManifest(ContractModel):
-    """Stage 组装的固定版本仓库档案：确定性身份/快照 + agent 分析。
+    """Fixed-version repository record assembled by the stage: deterministic identity/snapshot plus agent analysis.
 
-    当前由 license_gate 读取本档案及显式选定的 workflow IDs，组装许可输入。
-    档案中的初筛、pending_checks 和 collection_status 均不代替许可决定、
-    workflow 的质量/适用性判断或后续复现计划。
+    license_gate currently reads this record and explicitly selected workflow IDs to assemble license input.
+    Preliminary screening, pending_checks, and collection_status do not replace license decisions,
+    workflow quality/suitability judgments, or subsequent reproduction planning.
     """
 
     schema_version: SchemaVersion = "0.2"
     repo_identity: RepoIdentity
-    commit_sha: str = Field(min_length=1, description="完整固定 SHA；实际存在性由 stage 核验")
+    commit_sha: str = Field(min_length=1, description="Complete pinned SHA; the stage verifies its existence")
     snapshot_ref: str = Field(
-        min_length=1, description="固定源码快照引用；仓库相对路径均以此快照根目录为起点"
+        min_length=1, description="Pinned source snapshot reference; repository-relative paths start at this snapshot root"
     )
     discovered_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -267,75 +267,75 @@ class RepoManifest(ContractModel):
     dependency_files: list[str] = Field(default_factory=list)
     license_files: list[str] = Field(default_factory=list)
     collection_scope: list[str] = Field(
-        default_factory=list, description="collector 扫描范围，与 agent 的 scan_scope 区分"
+        default_factory=list, description="Collector scan scope, distinct from the agent scan_scope"
     )
     collection_status: Literal["partial", "complete"] = Field(
-        default="partial", description="complete 只表示声明的采集范围完成"
+        default="partial", description="complete means only that the declared collection scope was completed"
     )
     collection_pending_checks: list[str] = Field(default_factory=list)
 
     analysis: RepoDiscoveryAnalysis
     discovery_config: DiscoverySpec
     discovery_policy_ref: str | None = Field(
-        default=None, description="版本化的搜索、采集及分析策略引用"
+        default=None, description="Versioned search, collection, and analysis policy reference"
     )
     stage_run_ref: str | None = Field(default=None, min_length=1)
 
 
 class WorkflowAssessment(ContractModel):
-    """预留的逐 workflow 策略评估；详细候选信息保存在 manifest。
+    """Reserved per-workflow policy assessment; detailed candidate information remains in the manifest.
 
-    当前 discovery stage 尚未生成本模型；decision 使用 discovery 自身的
-    proceed/reject/needs_review，不与 license 或 triage 的三态决定互换。
+    The discovery stage does not yet generate this model; decision uses discovery's own
+    proceed/reject/needs_review values, not interchangeable with license or triage decisions.
     """
 
     workflow_id: str = Field(
-        min_length=1, description="对应 manifest.analysis.candidate_workflows 中的 workflow_id"
+        min_length=1, description="Corresponding workflow_id in manifest.analysis.candidate_workflows"
     )
     workflow_probe: AssessmentProbe = Field(
-        description="转存相应 WorkflowAnalysis.workflow_probe；不另行生成一套同名判断"
+        description="Copies the corresponding WorkflowAnalysis.workflow_probe; does not generate a separate set of judgments"
     )
-    decision: AdmissionDecision = Field(description="由 stage 根据 assessment_policy 计算")
+    decision: AdmissionDecision = Field(description="Computed by the stage according to assessment_policy")
     decision_reason: str = Field(min_length=1)
     blocking_check_ids: list[str] = Field(
         default_factory=list,
-        description="策略中定义的稳定检查名，如 topic_relevance、cpu_only；不是证据 ID",
+        description="Stable policy check names, such as topic_relevance or cpu_only, not evidence IDs",
     )
 
 
 class RepoAssessment(ContractModel):
-    """固定 manifest 的前期策略报告 contract；当前策略生成入口尚待接入。
+    """Preliminary policy report contract for a fixed manifest; policy generation is not yet wired.
 
-    proceed：仓库级必选检查满足，且至少一个 workflow 可继续。
-    reject：有确定的仓库级阻塞，或已经充分核验没有可继续的 workflow。
-    needs_review：证据不足或冲突，尚不能作出上述决定。
+    proceed: required repository checks pass and at least one workflow can continue.
+    reject: a confirmed repository-level blocker exists, or sufficient verification found no workflow can continue.
+    needs_review: evidence is insufficient or conflicting and neither decision can be made.
 
-    具体必选维度、资源限制、论文关联要求、unknown/not_applicable 的处理，
-    由 assessment_policy_ref 规定；仅本次必选项参与硬准入。
-    未完成的科研深评不自动否定 discovery 线索；当前交接先进入
-    license_gate，再由质量/适用性分析处理相应范围。此处的 needs_review
-    不自动映射为后续阶段的 review，也不替代接收阶段的入口规则。
+    Required dimensions, resource limits, paper relationships, and unknown/not_applicable handling
+    are set by assessment_policy_ref; only required items for this run participate in hard admission.
+    Incomplete deep scientific review does not automatically invalidate discovery clues; the current
+    handoff enters license_gate first, followed by quality/suitability analysis. needs_review here
+    does not automatically map to later-stage review or replace the receiving stage's entry rules.
     """
 
     schema_version: SchemaVersion = "0.2"
     assessment_id: str = Field(min_length=1)
-    manifest_ref: str = Field(min_length=1, description="输入 RepoManifest 的固定版本引用")
+    manifest_ref: str = Field(min_length=1, description="Pinned reference to the input RepoManifest")
     source_id: str = Field(
-        min_length=1, description="与输入 manifest.repo_identity.source_id 相同"
+        min_length=1, description="Same as input manifest.repo_identity.source_id"
     )
-    commit_sha: str = Field(min_length=1, description="与输入 manifest.commit_sha 相同")
+    commit_sha: str = Field(min_length=1, description="Same as input manifest.commit_sha")
     assessed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     assessment_policy_ref: str = Field(
-        min_length=1, description="本次实际使用的版本化准入规则，含检查名、必选项及聚合规则"
+        min_length=1, description="Versioned admission rules actually used, including check names, required items, and aggregation"
     )
 
     repo_probe: AssessmentProbe = Field(
-        description="转存 manifest.analysis.repo_probe；论文/数据集评估从 manifest 读取"
+        description="Copies manifest.analysis.repo_probe; paper/dataset assessments are read from the manifest"
     )
     repo_code_license_precheck: ProbeResult = Field(
         default_factory=_unassessed_probe,
-        description="可选的仓库代码商业使用许可初筛；证据须说明范围，不覆盖数据/权重，"
-        "不替代 license_gate 的正式决定；尚未检查保持 unknown",
+        description="Optional preliminary commercial-use licensing check for repository code; evidence must specify scope and does not cover data/weights, "
+        "does not replace the formal license_gate decision; retain unknown if unchecked",
     )
     workflow_assessments: list[WorkflowAssessment] = Field(default_factory=list)
 
@@ -343,6 +343,6 @@ class RepoAssessment(ContractModel):
     decision_reason: str = Field(min_length=1)
     blocking_check_ids: list[str] = Field(
         default_factory=list,
-        description="仓库级策略检查名；workflow 级阻塞记录在各自 WorkflowAssessment",
+        description="Repository-level policy check names; workflow-level blockers are recorded in each WorkflowAssessment",
     )
     stage_run_ref: str | None = Field(default=None, min_length=1)

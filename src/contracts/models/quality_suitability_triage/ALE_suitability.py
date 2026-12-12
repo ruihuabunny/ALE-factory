@@ -1,28 +1,38 @@
 """Static ALE task-suitability analysis for one fixed workflow scope.
 
-本文件保存候选任务、材料需求、评分与变体设想及 CheckResult；
-suitability_policy.py 保存 CheckRule 和参数，不在这里重复保存 policy。
-所有 pass 均仅对 CheckResult.scope 声明的静态可行性命题负责，不表示
-已经执行、复现、隔离答案、测得 agent 难度或实现了某个评分器。
+This file stores task candidates, material requirements, grading and variant
+ideas, and CheckResult. suitability_policy.py stores CheckRule and parameters;
+policy is not duplicated here. Every pass addresses only the static feasibility
+proposition declared by CheckResult.scope; it does not mean execution,
+reproduction, answer isolation, measured agent difficulty, or grader implementation.
 
-construction 定义候选一次；verification 通过 ID 引用。空列表允许表达
-未提取到材料/候选，不能自动当作无依赖或全部通过。证据继续使用 EvidenceRef。
-本文件不生成最终 decision、计数结论或 DeferredCheck，也不加入语义验证器。
+construction defines each candidate once; verification refers to it by ID.
+Empty lists may express unextracted materials/candidates, not automatic absence
+of dependencies or universal passing. Evidence remains EvidenceRef. This file
+produces no final decision, count conclusion, DeferredCheck, or semantic validator.
 
-src/contracts/validation/quality_suitability_triage/ 需要检查：
-- scope_id 与输入一致；组件引用在对应 paper 的 QualityAnalysis 内可解析；
-- sequence_id、milestone_id、variant_id 各自在本分析内唯一，建议后两者使用
-  序列前缀；artifact_id 在各自 milestone 内唯一，引用命名空间不可混用；
-- milestones 是拓扑有序的序列，depends_on 无重复、无自引用、无前向引用；
-  upstream_output 必须来自声明依赖中的真实输出，不能用无关输出伪造顺序依赖；
-- final_outputs 和 variant milestone_ids 均可解析；变体不得悄悄改变准入范围；
-- 每个候选恰有一份 verification，每个 milestone 恰有一份评分分析；
-  target_artifact_ids 属于对应 milestone，覆盖要求验收的输出；
-- grading mode、硬检查/LLM 准则/混合方式与各 CheckResult 的适用性一致；
-- 数量、去重、资源单位/上下界、数据清单和证据自洽性；coverage 不替代这些检查。
+src/contracts/validation/quality_suitability_triage/ must check:
+- scope_id matches input and component references resolve within the corresponding
+  paper's QualityAnalysis;
+- sequence_id, milestone_id, and variant_id are each unique within this analysis;
+  sequence prefixes are recommended for the latter two. artifact_id is unique
+  within each milestone; reference namespaces must not be confused;
+- milestones are topologically ordered, with no duplicate, self, or forward
+  depends_on references. upstream_output must be a real output of a declared
+  dependency; unrelated outputs cannot fabricate ordering;
+- final_outputs and variant milestone_ids resolve; variants cannot silently
+  change the admission scope;
+- each candidate has exactly one verification, each milestone one grading
+  analysis; target_artifact_ids belong to that milestone and cover outputs
+  requiring acceptance;
+- grading mode and hard checks/LLM criteria/hybrid method match CheckResult
+  applicability;
+- counts, duplicates, resource units/bounds, datasets, and evidence consistency.
+  coverage does not replace these checks.
 
-资源与可获得性描述是静态观察或估计。执行与评分规则如何影响准入、备选
-如何聚合、哪些 unknown 可以延期，由 evaluator 按 policy 处理。
+Resource and availability descriptions are static observations or estimates.
+The evaluator applies policy to execution/grading admission effects, alternative
+aggregation, and which unknowns may be deferred.
 """
 
 from __future__ import annotations
@@ -41,9 +51,9 @@ from .common import (
 from .suitability_policy import GradingMode, VariationAxis
 
 
-# 保留草稿中的类型导入名；枚举值已统一为 VariationAxis 的规范命名。
-# 原 metrics/baseline/experiment_setup 数据值需显式迁移为
-# evaluation_metric/comparison_baseline/evaluation_protocol，不自动改写其语义。
+# Keep the draft type import name; enum values use canonical VariationAxis names.
+# Original metrics/baseline/experiment_setup values must be explicitly migrated to
+# evaluation_metric/comparison_baseline/evaluation_protocol; semantics are not rewritten automatically.
 VariationObjectives = VariationAxis
 
 ExecutionPhase = Literal["setup", "experiment", "grading"]
@@ -68,7 +78,7 @@ OracleKind = Literal[
 
 
 class ComponentRef(ContractModel):
-    """引用已有质量分析中的组件，不复制论文、实验或评估定义。"""
+    """Reference existing quality-analysis components without duplicating paper, experiment, or evaluation definitions."""
 
     paper_id: NonEmptyStr
     component_kind: Literal["experiment", "evaluation"]
@@ -77,7 +87,7 @@ class ComponentRef(ContractModel):
 
 
 class ExecutionRequirement(ContractModel):
-    """一个有材料依据的执行需求；unknown 不能被当作 optional。"""
+    """A material-supported execution requirement; unknown cannot be treated as optional."""
 
     requirement_id: NonEmptyStr
     kind: Literal[
@@ -91,12 +101,13 @@ class ExecutionRequirement(ContractModel):
 
 
 class ResourceEstimate(ContractModel):
-    """静态材料支持的区间估计，不是本阶段实际运行测量。
+    """An interval estimate supported by static material, not a runtime measurement in this stage.
 
-    cpu_cores 使用 cores，memory/disk 使用 GiB，wall_time 使用 seconds；
-    上下界均为 None 表示没有可用数值，不能解释为零或无限预算。单位、
-    lower_bound <= upper_bound 和预算比较由语义验证/evaluator 负责。
-    多个阶段的峰值内存不可简单相加；基准硬件差异必须在 basis 中说明。
+    cpu_cores uses cores, memory/disk GiB, and wall_time seconds. Both bounds
+    None means no numerical values are available, not zero or unlimited budget.
+    Semantic validation/evaluator handles units, lower_bound <= upper_bound, and
+    budget comparison. Do not simply add peak memory across phases; explain
+    benchmark hardware differences in basis.
     """
 
     phase: ExecutionPhase
@@ -107,18 +118,18 @@ class ResourceEstimate(ContractModel):
         ge=0,
         allow_inf_nan=False,
         description=(
-            "在所声明范围、目标硬件和允许的执行方式下有依据成立的资源需求下界。"
-            "对于 wall_time，允许并发时不能把串行累计耗时直接当作下界；"
-            "某个执行方案的耗时或一次历史测量也不自动构成下界。"
-            "无法支持有效下界时为 null。"))
+            "A supported lower bound on resource needs under the declared scope, target hardware, and allowed execution methods. "
+            "For wall_time, when concurrency is allowed, serial cumulative time cannot directly be a lower bound; "
+            "one execution plan's duration or one historical measurement is not automatically a lower bound. "
+            "Use null when no valid lower bound is supported."))
     upper_bound: float | None = Field(
         default=None,
         ge=0,
         allow_inf_nan=False,
         description=(
-            "在明确执行方案及其适用条件下有依据成立的资源需求上界。"
-            "对于 wall_time，须考虑任务依赖、并发限制和资源竞争。"
-            "未知时为 null；上界超过预算本身不能证明必然超预算。"
+            "A supported upper bound under a specific execution plan and applicability conditions. "
+            "For wall_time, account for dependencies, concurrency limits, and resource contention. "
+            "Use null when unknown; an upper bound over budget does not itself prove inevitable budget excess."
         ))
     basis: NonEmptyStr
     component_refs: list[ComponentRef] = Field(default_factory=list)
@@ -126,10 +137,11 @@ class ResourceEstimate(ContractModel):
 
 
 class ExecutionAssessment(ContractModel):
-    """固定 scope 的需求及其与当前执行约束/预算的兼容性。
+    """Fixed-scope requirements and compatibility with current execution constraints/budget.
 
-    候选方案和变体必须在这些约束内；若提出不同的执行需求，要在其可行性
-    分析中明确说明并核验，不能沿用原始工作流的 pass 自动放行。
+    Candidates and variants must remain within these constraints; differing
+    execution needs must be explained and checked in their feasibility analyses,
+    not automatically admitted by inheriting the original workflow's pass.
     """
 
     requirements: list[ExecutionRequirement] = Field(default_factory=list)
@@ -141,11 +153,12 @@ class ExecutionAssessment(ContractModel):
 
 
 class MaterialRequirement(ContractModel):
-    """所需数据、权重、配置或软件；不声称可获得就等于获得授权。
+    """Needed data, weights, configuration, or software; availability does not imply authorization.
 
-    dataset_id 只引用已知 manifest ID，不能为未识别数据集编造上游身份。
-    新发现的必要材料仍要进入相应的上游检查。获取需要登录与运行需要登录
-    是不同事实，分别记录在 acquisition_method 和 ExecutionRequirement。
+    dataset_id references only known manifest IDs, never invented upstream
+    identities for unidentified datasets. Newly discovered necessary materials
+    still need relevant upstream checks. Login to acquire versus to run are
+    separate facts, recorded in acquisition_method and ExecutionRequirement.
     """
 
     material_id: NonEmptyStr
@@ -162,7 +175,7 @@ class MaterialRequirement(ContractModel):
 
 
 class MaterialAssessment(ContractModel):
-    """清单覆盖 scope 的必要材料；空清单不自动证明无需数据或依赖。"""
+    """Inventory of scope-required materials; an empty inventory does not automatically prove no data or dependencies are needed."""
 
     requirements: list[MaterialRequirement] = Field(default_factory=list)
     data_availability: CheckResult
@@ -170,17 +183,18 @@ class MaterialAssessment(ContractModel):
 
 
 class MilestoneArtifactRef(ContractModel):
-    """当前 sequence 内的输出引用；不跨备选序列引用。"""
+    """Output reference within the current sequence; no cross-alternative references."""
 
     milestone_id: NonEmptyStr
     artifact_id: NonEmptyStr
 
 
 class MilestoneInput(ContractModel):
-    """候选输入。milestone_output 必须有 upstream_output；其他 origin 不填。
+    """Candidate input. milestone_output requires upstream_output; other origins leave it empty.
 
-    provided 通过 component_refs/evidence 定位提供材料；unknown 保留待查。
-    前序产物属于可提供的任务上下文，不应把隐藏答案或 grader 文件直接列为输入。
+    provided locates supplied materials through component_refs/evidence; unknown
+    remains pending. Earlier artifacts may be supplied task context, but hidden
+    answers or grader files should not be listed directly as inputs.
     """
 
     description: NonEmptyStr
@@ -191,10 +205,11 @@ class MilestoneInput(ContractModel):
 
 
 class TaskArtifact(ContractModel):
-    """需要 agent 产出的内容，不表示产物已经生成。
+    """Content the agent must produce, not evidence that the artifact already exists.
 
-    required_for_acceptance=False 可描述辅助产物，但不能据此跳过输入 scope
-    要求验收的核心目标；是否属于核心目标由 scope/coverage 核验。
+    required_for_acceptance=False may describe auxiliary artifacts, not skip
+    core objectives requiring acceptance under input scope; scope/coverage
+    determines whether an objective is core.
     """
 
     artifact_id: NonEmptyStr
@@ -206,9 +221,9 @@ class TaskArtifact(ContractModel):
 
 
 class PotentialMilestone(ContractModel):
-    """单个候选里程碑；尚未生成最终 task instruction 或实际执行轨迹。
+    """One candidate milestone; no final task instruction or actual execution trajectory has yet been generated.
 
-    milestone_id 在本分析内唯一，便于 DeferredCheck 引用；例如 seq_1.m1。
+    milestone_id is unique in this analysis for DeferredCheck references, e.g. seq_1.m1.
     """
 
     milestone_id: NonEmptyStr
@@ -219,22 +234,24 @@ class PotentialMilestone(ContractModel):
     expected_outputs: list[TaskArtifact] = Field(default_factory=list)
     editable_targets: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="拟允许实现/修改的模块或材料；未生成文件时可以描述目标边界。",
+        description="Modules or materials proposed as editable/implementable; describe target boundaries if files do not yet exist.",
     )
     task_boundary_clarity: CheckResult
 
 
 class VariantProbe(ContractModel):
-    """一项单轴变体设想；轴标签本身不能证明任务发生了实质变化。
+    """One single-axis variant idea; the axis label alone does not prove substantive task change.
 
-    variant_id 在本分析内唯一，例如 seq_1.v1；milestone_ids 引用所属序列。
-    暂未定位目标时允许空列表，但 feasibility
-    不能因此声称 pass。verification_idea 必须说明变化后如何判断正确；
-    原始 oracle、阈值或实验结论不能未经核验直接沿用。
+    variant_id is unique here, e.g. seq_1.v1; milestone_ids refer to the owning
+    sequence. An empty list is permitted while the target is unlocated, but
+    feasibility cannot pass on that basis. verification_idea must state how to
+    judge correctness after the change; original oracles, thresholds, and
+    experimental conclusions cannot be reused without verification.
 
-    validity_requirements 记录新任务成立的条件及必须保留的范围/执行约束。
-    改变假设、问题规模或预算后，必须重新检查适用性。feasibility.evidence
-    同时记录设想依据，不把设想描述当作已经实现或提高难度的证明。
+    validity_requirements records conditions for the new task and scope/execution
+    constraints to retain. Recheck applicability after changing assumptions,
+    scale, or budget. feasibility.evidence records the idea's basis; a proposal
+    is not proof of implementation or increased difficulty.
     """
 
     variant_id: NonEmptyStr
@@ -248,12 +265,13 @@ class VariantProbe(ContractModel):
 
 
 class SequentialMilestonesCandidate(ContractModel):
-    """覆盖同一输入 scope 的一个备选方案；不复制其他备选的里程碑。
+    """One alternative covering the same input scope; do not duplicate other alternatives' milestones.
 
-    milestone 顺序及其 depends_on/inputs 共同描述依赖关系。scope_alignment
-    核验输入要求的覆盖；sequence_boundary_clarity 核验整体起终点；
-    sequential_dependency_clarity 核验有意义的产物或状态依赖。
-    variant_potential 应由具体 probe 支持，不等于 variant_probes 非空。
+    Milestone order and depends_on/inputs jointly describe dependencies.
+    scope_alignment checks coverage of input requirements;
+    sequence_boundary_clarity checks overall start/end;
+    sequential_dependency_clarity checks meaningful artifact/state dependencies.
+    variant_potential needs a concrete probe, not merely nonempty variant_probes.
     """
 
     sequence_id: NonEmptyStr
@@ -271,7 +289,7 @@ class SequentialMilestonesCandidate(ContractModel):
 
 
 class TaskConstructionPotential(ContractModel):
-    """候选清单；空列表可表达尚未找到方案，不能被当作全部候选通过。"""
+    """Candidate inventory; an empty list may mean no plan found and cannot mean all candidates passed."""
 
     sequential_milestone_candidates: list[SequentialMilestonesCandidate] = Field(
         default_factory=list
@@ -279,10 +297,11 @@ class TaskConstructionPotential(ContractModel):
 
 
 class OracleCandidate(ContractModel):
-    """一种候选正确性依据；存在来源不自动证明该来源适用于新任务。
+    """A possible correctness basis; existence of a source does not automatically make it applicable to the new task.
 
-    论文中的某个数值只适用于相应设置；改动数据/假设后的任务需重新判断。
-    LLM judge 仍需有依据的评价准则，不能仅将另一个模型的回答当作真值。
+    A paper value applies only to its corresponding setting; reassess tasks
+    with changed data/assumptions. LLM judges still need grounded criteria;
+    another model's response alone cannot be ground truth.
     """
 
     oracle_id: NonEmptyStr
@@ -293,12 +312,13 @@ class OracleCandidate(ContractModel):
 
 
 class MilestoneVerificationPotential(ContractModel):
-    """一个 milestone 的评分潜力；通过 ID 关联 construction。
+    """One milestone's grading potential, linked to construction by ID.
 
-    target_artifact_ids 位于对应 milestone；须覆盖所有 required_for_acceptance
-    的输出。CheckResult 保留未知和待验证项；只有静态依据充分时才声称可行。
-    hard mode 不要求额外构造 LLM judge；hybrid mode 须明确各自负责的条件及
-    合并方式，不能让软评分抵消必须满足的正确性条件。
+    target_artifact_ids belong to the milestone and cover every output marked
+    required_for_acceptance. CheckResult preserves unknown and pending items;
+    claim feasibility only with sufficient static support. hard mode does not
+    require an LLM judge; hybrid must identify each part's conditions and
+    aggregation without allowing soft scores to offset mandatory correctness.
     """
 
     milestone_id: NonEmptyStr
@@ -319,11 +339,12 @@ class MilestoneVerificationPotential(ContractModel):
 
 
 class TaskVerificationPotential(ContractModel):
-    """整个序列的评分分析；不再保存 milestone_info 的第二份副本。
+    """Grading analysis for the full sequence, without a duplicate milestone_info copy.
 
-    protected_artifacts 描述需要隔离的参考答案、隐藏输入或 grader 材料，
-    不是本阶段已经实施的访问控制。randomness_controls 是待执行的控制思路，
-    不能把固定 seed 的计划写成实测评分稳定。coverage 核验逐里程碑评分覆盖。
+    protected_artifacts describes reference answers, hidden inputs, or grader
+    materials needing isolation, not access controls implemented in this stage.
+    randomness_controls are proposed controls; a fixed-seed plan is not measured
+    grading stability. coverage checks per-milestone grading coverage.
     """
 
     sequence_id: NonEmptyStr
@@ -336,15 +357,17 @@ class TaskVerificationPotential(ContractModel):
 
 
 class SuitabilityAnalysis(ContractModel):
-    """一个 workflow scope 的静态适用性分析，不包含最终准入决定。
+    """Static suitability analysis for one workflow scope, excluding final admission decision.
 
-    scope_id 绑定 TriageInput.scope；来源、commit、预算与 policy 从输入获取，
-    不在此重复定义。每个候选需要一份同 sequence_id 的 task_verification。
-    coverage 说明整个 scope 的材料和分析覆盖，不能将空候选、空评分清单
-    或不存在的材料当作通过。evaluator 记录各候选及整体报告的决定；
-    下游调用方对整体 allow/review/reject 均可显式选择分析候选，
-    包括待修复的 review/reject 候选，不能仅以 viable_sequence_ids 过滤。
-    整体 reject 进入 repair 规划；原始候选、评分、检查、证据及决定保留。
+    scope_id binds TriageInput.scope; source, commit, budget, and policy come
+    from input and are not duplicated. Each candidate needs one task_verification
+    with the same sequence_id. coverage describes material and analysis coverage
+    for the whole scope; empty candidates, grading lists, or nonexistent materials
+    cannot count as pass. The evaluator records candidate and overall decisions.
+    Downstream callers may explicitly choose candidates for overall allow/review/
+    reject, including review/reject candidates for repair; do not filter solely
+    by viable_sequence_ids. Overall reject enters repair planning; preserve
+    original candidates, grading, checks, evidence, and decisions.
     """
 
     schema_version: SCHEMA_VERSION = "0.1"

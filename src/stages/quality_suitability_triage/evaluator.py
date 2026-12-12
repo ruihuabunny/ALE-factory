@@ -1,33 +1,33 @@
 """Deterministic policy evaluation for one workflow-scope triage.
 
 
-输入为已经完成结构及 analysis 语义校验的对象，以及 stage 解析的固定预算。
-本模块不调用 LLM、不读写文件、不重跑上游筛选、不修改分析、不组装 report。
+Inputs are objects already structurally and semantically validated for analysis, plus the fixed budget resolved by the stage.
+This module does not call LLMs, read/write files, rerun upstream screening, modify analyses, or assemble reports.
 
-准入依据是实际 CheckRule 及 policy 参数，与现有 report validator 一致：
-每一层 reject > review > allow；候选分别判断，失败备选不直接否决其他备选。
-当前 contract 没有 borderline/defer 决定枚举；defer 表示保留 unknown 并
-生成 DeferredCheck。TriagePolicy 中关于另一种顶层聚合的注释尚未形成
-对应字段/validator，不能用该注释覆盖显式 CheckRule.on_fail/on_unknown。
+Admission follows actual CheckRule and policy parameters, consistent with the existing report validator:
+At each level reject > review > allow; evaluate alternatives separately, without letting one failed option directly reject others.
+The current contract has no borderline/defer decision enum; defer means preserve unknown and
+create DeferredCheck. TriagePolicy comments about another top-level aggregation have not yielded
+corresponding fields/validators and cannot override explicit CheckRule.on_fail/on_unknown.
 
-预算使用下面的纯 Python ResolvedBudget / ResourceLimit 适配，不增加 JSON
-contract、不规定 budgets.yaml 布局。stage 将 collection.budget_profile 中
-已经解析的阶段、资源和单位归一化后传入；不提供默认阈值或无限预算。
-每个 limit 是一个阶段内整个选定 scope 的上限，不是跨阶段总和。
+Budgets use the pure Python ResolvedBudget / ResourceLimit adapter below, without adding a JSON
+contract or specifying budgets.yaml layout. The stage passes
+resolved stages, resources, and units from collection.budget_profile after normalization; no default thresholds or unlimited budgets are provided.
+Each limit caps the entire selected scope within one phase, not a sum across phases.
 
-调用与 validation/run.py 的 TriageEvaluator Protocol 对接：
+The call integrates with the TriageEvaluator Protocol in validation/run.py:
     evaluate = functools.partial(evaluate_triage, budget=resolved_budget)
     evaluation = evaluate(
         triage_input=prepared.triage_input,
         quality_analyses=quality_analyses,
         suitability_analysis=suitability_analysis,
     )
-stage 随后使用五个返回字段组装 TriageReport；report_id、created_at 和
-根级 reason_summary 由 stage 提供。evaluate 可注入最终报告的校验入口。
+The stage then assembles TriageReport from the five returned fields; report_id, created_at, and
+root reason_summary are supplied by the stage. evaluate can be injected into final report validation.
 
-确定性检查的边界：自然语言范围、硬件可比性及变体是否语义重复仍依赖
-有证据的分析。变体计数只合并同一目标上规范化文本相同的 proposed_change；
-不能保证识别所有改写。代码不通过关键词重新判断 GPU、物理实验或许可。
+Deterministic-check limits: natural-language scope, hardware comparability, and semantic duplication of variants still require
+evidence-backed analysis. Variant counting merges only proposed_change text identically normalized for the same objective;
+it cannot identify every paraphrase. Code does not rejudge GPU, physical experiments, or licenses using keywords.
 """
 
 from __future__ import annotations
@@ -79,11 +79,11 @@ _RESOURCE_UNITS = {
 
 @dataclass(frozen=True)
 class ResourceLimit:
-    """一个阶段的 scope 总量/峰值上限；单位须与 ResourceEstimate 一致。
+    """Scope total/peak limit for one stage; units must match ResourceEstimate.
 
     cpu_cores: cores；memory/disk: GiB；wall_time: seconds。
-    stage 负责将配置单位归一化，并确认估计和预算的硬件及适用范围可比较。
-    不支持在这里把不同阶段的内存峰值相加，或无依据地换算硬件运行时间。
+    The stage normalizes configuration units and checks hardware and scope comparability of estimates and budgets.
+    Do not sum memory peaks across stages or convert hardware runtimes without evidence here.
     """
 
     phase: ExecutionPhase
@@ -103,11 +103,11 @@ class ResourceLimit:
 
 @dataclass(frozen=True)
 class ResolvedBudget:
-    """对应实际固定版本预算的运行时适配值；不是新的模型输出。
+    """Runtime adapter value for the actual pinned budget, not a new model output.
 
-    profile_ref 必须等于 TriageInput.policy.budget_profile_ref。
-    limits 覆盖该 profile 声明需要评估的阶段/资源；配置适用范围由 stage 选择。
-    同一 phase/resource 只允许一个上限；不根据空配置推断无限额度。
+    profile_ref must equal TriageInput.policy.budget_profile_ref.
+    limits covers stages/resources the profile declares for evaluation; the stage selects applicable configuration scope.
+    Only one limit per phase/resource is allowed; an empty configuration does not imply unlimited budget.
     """
 
     profile_ref: str
@@ -126,7 +126,7 @@ class ResolvedBudget:
 
 @dataclass(frozen=True)
 class TriageEvaluationResult:
-    """实现 validation.report.TriageEvaluation 的五字段接口。"""
+    """Implement the five-field validation.report.TriageEvaluation interface."""
 
     sequence_decisions: tuple[SequenceDecision, ...]
     viable_sequence_ids: tuple[str, ...]
@@ -155,7 +155,7 @@ def _field(root: BaseModel, path: str) -> Any:
 
 
 def _expand(root: BaseModel, path: str) -> Iterator[tuple[CheckResult, tuple[BaseModel, ...]]]:
-    """只展开代码中声明的映射，不执行输入中的字符串。"""
+    """Expand only code-declared mappings; do not execute strings from input."""
     states = [(root, ())]
     for token in path.split("."):
         repeated = token.endswith("[*]")
@@ -252,10 +252,10 @@ class _Evaluation:
     def apply(self, target: _Target, reasons: list[DecisionReason], *, observations_only: bool = False) -> None:
         rule, check = target.rule, target.check
         if not target.object_ids:
-            # 未登记数据材料由质量范围检查统一记录，不编造 dataset_id。
+            # Quality scope checks record unregistered data materials; do not invent dataset_id.
             return
         if check.status == "unknown" and rule.on_unknown == "defer":
-            # 延期是交接记录；非必查项也应保留明确配置的后续核验。
+            # Deferral is a handoff record; retain explicitly configured followup checks for nonmandatory items too.
             if rule.defer_to is None or not check.pending_checks:
                 raise TriageSemanticError([f"{target.path}: defer requires a stage and explicit pending checks"])
             record = DeferredCheck(
@@ -273,7 +273,7 @@ class _Evaluation:
         if not rule.required:
             return
         if observations_only:
-            # Variant probes 是备选；不可用项不单独否决已足够的可行变体。
+            # Variant probes are alternatives; unavailable options do not individually reject already sufficient feasible variants.
             return
         action: BlockingAction | None = None
         if check.status == "fail":
@@ -356,7 +356,7 @@ def _quality_requirements(
                     state.reason(reasons, "on_incomplete", "An in-scope experiment has no associated evaluation.",
                                  paper_id=paper_id, ids=(experiment.experiment_id,))
         if policy.paper_code_alignment.checks.required:
-            # 必查方面要求组件层面的检查；单个 step 的检查不推定覆盖整个组件。
+            # Required aspects demand component-level checks; a single step check does not imply whole-component coverage.
             covered = {(item.component_kind, item.component_id, item.aspect)
                        for item in analysis.paper_code_alignment.checks if item.step_id is None}
             for kind, components in (("experiment", analysis.experiments), ("evaluation", analysis.evaluations)):
@@ -385,7 +385,7 @@ def _count_variants(sequence: SequentialMilestonesCandidate, allowed_axes: Seque
                 or not probe.verification_idea or not probe.verification_idea.strip()
                 or not probe.proposed_change.strip() or not probe.expected_agent_work.strip()):
             continue
-        # 更换 ID、轴标签或验证措辞不能让同一改动重复计数。
+        # Changing an ID, axis label, or validation wording must not count the same change twice.
         seen.add((tuple(sorted(probe.milestone_ids)), _normalise(probe.proposed_change)))
     return len(seen)
 
@@ -394,7 +394,7 @@ def _sequence_requirements(
     state: _Evaluation, sequence: SequentialMilestonesCandidate,
     verification: TaskVerificationPotential | None, reasons: list[DecisionReason],
 ) -> bool:
-    """应用数量和覆盖要求；返回是否存在确定的结构覆盖缺口。"""
+    """Apply count and coverage requirements; return whether a definite structural coverage gap exists."""
     construction = state.triage_input.policy.suitability.task_construction
     sid = sequence.sequence_id
     incomplete = False
@@ -456,16 +456,16 @@ def _budget_guard(
     state: _Evaluation, analysis: SuitabilityAnalysis, budget: ResolvedBudget,
     reasons: list[DecisionReason],
 ) -> None:
-    """核对可计算的预算信息，不伪造新的 CheckResult 或不受支持的规则路径。
+    """Check computable budget information without fabricating CheckResult or unsupported rule paths.
 
-    lower_bound > maximum 是确定超限；若分析仍声称 pass/unknown/N/A，要求
-    修正矛盾分析，抛语义错误而不是放行 defer。fail 仍按原 CheckRule 处理。
-    upper_bound 超限只说明区间未证明可行，不等于必定超限。
+    lower_bound > maximum definitively exceeds the limit; if analysis still claims pass/unknown/N/A,
+    require correction and raise a semantic error rather than allowing deferral. fail still follows the original CheckRule.
+    An upper_bound above the limit only means the interval has not established feasibility, not inevitable overrun.
 
-    pass 须有每项预算对应的 phase/scope 整体上界；缺失/跨阈值/仅组件估计
-    作为 on_incomplete 的数值覆盖缺口。unknown 可依规则延期，不补造估计。
-    component_refs=[] 在本适配中声明该估计覆盖整个 scope 的相应阶段；
-    stage/agent 须明确这一约定。组件估计只可发现单项超限，不能证明总量。
+    pass requires a whole-phase/scope upper bound for every budget; missing, threshold-crossing, or component-only estimates
+    are numerical coverage gaps under on_incomplete. unknown may be deferred under policy; do not fabricate estimates.
+    component_refs=[] declares in this adapter that the estimate covers the corresponding phase of the whole scope;
+    the stage/agent must state this convention. Component estimates can identify individual overruns, not prove total usage.
     """
     if budget.profile_ref != state.triage_input.policy.budget_profile_ref:
         raise ValueError("Resolved budget does not match policy.budget_profile_ref.")
@@ -515,16 +515,16 @@ def evaluate_triage(
     suitability_analysis: SuitabilityAnalysis,
     budget: ResolvedBudget,
 ) -> TriageEvaluationResult:
-    """应用本次 policy，返回与 report validator 对接的五个决定字段。
+    """Apply this policy and return five decision fields for the report validator.
 
-    quality_analyses 按 paper_id 绑定，可诚实缺失某篇分析；缺失按 on_incomplete。
-    task_verification 按 sequence_id/milestone_id 连接，不依赖列表位置。
-    已发现的重复 ID、越界身份及数值矛盾仍是错误，不包装成普通 review/reject。
-    完整的结构、证据、引用和 CheckRule 配套校验由调用前的 validation 完成。
+    quality_analyses binds by paper_id; a paper analysis may be honestly missing and follows on_incomplete.
+    task_verification joins by sequence_id/milestone_id, not list position.
+    Detected duplicate IDs, out-of-scope identities, and numerical contradictions remain errors, not ordinary review/reject.
+    Pre-call validation performs complete structure, evidence, reference, and CheckRule consistency checks.
 
-    参数型数量/覆盖限制独立应用；关闭某 CheckRule 不关闭 scope 和核心输出
-    覆盖要求。variants 的最低数量只在 variant_potential.required 时启用。
-    普通 pending_checks 不自动触发延期；所有原输入均保持不变。
+    Apply parameterized count/coverage limits independently; disabling a CheckRule does not disable scope and core-output
+    coverage requirements. Minimum variants count applies only when variant_potential.required.
+    Ordinary pending_checks do not automatically trigger deferral; all original inputs remain unchanged.
     """
     if not isinstance(budget, ResolvedBudget):
         raise TypeError("budget must be a ResolvedBudget loaded for this input.")
@@ -586,7 +586,7 @@ def evaluate_triage(
                     state.apply(target, reasons, observations_only=True)
             elif (target.path == "suitability.task_verification.milestones.grading_mode_compatibility"
                   and target.rule.required and target.object_ids[0] in disallowed_modes):
-                # 已知模式不在 allowlist 时由参数规则给出一个原因，不重复记录。
+                # For a known mode outside the allowlist, the parameter rule records one reason; do not duplicate it.
                 continue
             else:
                 state.apply(target, reasons)

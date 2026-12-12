@@ -1,4 +1,4 @@
-# 从 D 导出包、验证器设置和 rollout_job.yaml 核对。A/B stage 按 input_id 写入唯一 manifest。
+# Check against the D export, verifier settings, and rollout_job.yaml. The A/B stage writes a unique manifest for each input_id.
 output_root: /data/ruihu/ALE-factory-workspaces/harbor-exports-ablation
 agent_timeout_s: 36000.0
 rollout_model: openai/gpt-6.1-sol

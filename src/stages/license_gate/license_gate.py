@@ -1,8 +1,8 @@
-"""Stage 集成入口。目标位置：src/stages/license_gate/license_gate.py。
+"""Stage integration entry point. Target location:src/stages/license_gate/license_gate.py。
 
-运行：python -m src.stages.license_gate.license_gate --manifest ... --workflow-id ...
-相对路径统一相对于项目根目录；CLI 参数优先于 YAML，YAML 优先于默认值。
-默认不声称已有代码尚未实现的事实核验已完成；相关决定会进入 review/reject。
+Run:python -m src.stages.license_gate.license_gate --manifest ... --workflow-id ...
+Relative paths are rooted at the project; CLI arguments override YAML, which overrides defaults.
+By default, do not claim unimplemented fact verification is complete; affected decisions enter review/reject.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ def _path(value: str | Path, *, exists: bool = False) -> Path:
 
 
 def _write_json(path: Path, value: Any) -> None:
-    """同目录临时文件替换，避免将写了一半的 JSON 当作完整产物。"""
+    """Replace a same-directory temporary file to avoid treating partially written JSON as complete."""
     data = json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(data, encoding="utf-8")
@@ -101,20 +101,20 @@ def run_license_gate(
     verification_provider: VerificationProvider | None = None,
     run_control: CodexRunControl | None = None,
 ) -> LicenseGateDecision:
-    """配置/connector -> agent -> evaluator -> 保存决定。
+    """Configuration/connector -> agent -> evaluator -> save decision.
 
-    collect 返回 policy、runtime_config、expected_input、repo_manifest。
-    stage 先调用已有语义校验，确认目标未变后才执行核验回调；evaluator 自身也
-    调用同一校验函数，保证它被单独使用时不会绕过输入约束。
-    verification_provider 是可选的专门检查器/已核验记录接入点，不是另一轮 LLM。
-    它须基于实际核验返回 handling 与 EvaluationChecks；未接入时正常生成待审结果。
+    collect returns policy, runtime_config, expected_input, and repo_manifest.
+    The stage first calls existing semantic validation, invokes the verification callback only after
+    confirming unchanged targets; the evaluator calls the same validator when used independently.
+    verification_provider is an optional integration point for specialized checkers/verified records, not another LLM.
+    It must return handling and EvaluationChecks based on actual verification; without it, a review result is generated normally.
     """
     policy, runtime_config, expected_input, manifest = collect(
         _path(config_path, exists=True),
         _path(manifest_path, exists=True),
         workflow_ids=workflow_ids,
     )
-    runtime_config.pop("discovery_run", None)  # batch 输入路径不属于单份执行参数。
+    runtime_config.pop("discovery_run", None)  # Batch input paths are not single-run parameters.
     runtime = _runtime(runtime_config, {
         "output_root": output_root, "timeout_s": timeout_s,
         "model": model, "reasoning_effort": reasoning_effort,
@@ -122,7 +122,7 @@ def run_license_gate(
     control = (run_control if run_control is not None else
                CodexRunControl(runtime["max_codex_processes"])).child()
     control.raise_if_cancelled()
-    # 复用 repo-discovery 固定的本地快照；不重新解析分支或下载最新版本。
+    # Reuse the local snapshot pinned by repo discovery; do not resolve the branch again or download the latest version.
     if "://" in manifest.snapshot_ref:
         raise ValueError("This stage expects a materialized local snapshot_ref")
     workspace = _path(manifest.snapshot_ref, exists=True)
@@ -150,7 +150,7 @@ def run_license_gate(
         _write_json(stage_dir / "policy.json", policy.model_dump(mode="json"))
         _write_json(stage_dir / "expected_input.json", expected_input.model_dump(mode="json"))
 
-        # 输入基准保留在 stage；给 agent 独立副本。
+        # Keep the input baseline in the stage; give the agent independent copies.
         info = analyze_license(
             license_info=expected_input.model_copy(deep=True),
             manifest=manifest.model_copy(deep=True), policy=policy.model_copy(deep=True),
@@ -160,7 +160,7 @@ def run_license_gate(
             reasoning_effort=runtime["reasoning_effort"], run_control=control,
         )
         control.raise_if_cancelled()
-        # 尚未通过业务校验的分析单独标注，便于定位错误。
+        # Mark analysis that has not passed business validation separately for troubleshooting.
         _write_json(stage_dir / "license_info.raw.json", info.model_dump(mode="json"))
         validate_license_info_semantics(info, expected_input=expected_input)
         handling: Sequence[ObligationHandling] = ()
@@ -171,7 +171,7 @@ def run_license_gate(
             )
             if not isinstance(checks, EvaluationChecks):
                 raise TypeError("verification_provider must return EvaluationChecks")
-        # 记录核验输入；检查器异常/过期记录均不会静默绕过。
+        # Record verification inputs; checker errors and stale records are not silently bypassed.
         _write_json(stage_dir / "obligation_handling.json", [h.model_dump(mode="json") for h in handling])
         _write_json(stage_dir / "evaluation_checks.json", checks.to_dict() if checks else None)
 

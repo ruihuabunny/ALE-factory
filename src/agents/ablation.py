@@ -1,4 +1,4 @@
-"""A/B 共用的单次合成 agent。"""
+"""Single synthesis agent shared by A and B."""
 
 from __future__ import annotations
 
@@ -35,19 +35,20 @@ def run_single_rollout_synth(
     codex_bin: str = "codex",
     env: Mapping[str, str] | None = None,
 ) -> SingleRolloutSynthResult:
-    """在指定 workspace 执行一次合成，返回与 input_id 绑定的结构化结果。
+    """Run synthesis in the workspace and return a result bound to input_id.
 
-    config 是 stage 已解析的四项科学输入，材料引用使用 agent 可见的路径。
-    workspace 和 run_dir 使用宿主路径。execution 接受 stage 已打开的独占
-    SandboxSession，显式传 None 时使用 runtime 的本地执行后端。
-    模型、推理强度、联网权限和本次超时由调用方按实验配置传入。
+    config contains four stage-resolved scientific inputs with agent-visible paths.
+    workspace and run_dir are host paths. execution accepts an exclusive
+    SandboxSession opened by the stage; explicit None uses the local backend.
+    The caller supplies model, reasoning effort, network access and timeout.
 
-    runner 记录 prompt、实际使用的输出 schema、执行日志及 result.json。
-    partial 和 failed 也是有效的合成结果；执行异常或输出校验失败则向上传播。
-    工作区采集、私有引用核验、taskspace 写入及 B 的多次调度由 stage 处理。
+    The runner records the prompt, actual output schema, logs and result.json.
+    partial and failed are valid results; execution and validation errors propagate.
+    The stage handles workspace collection, private reference checks, taskspace
+    writes and B's multiple invocations.
     """
     prompt = render_synthesis_prompt(config, input_id=input_id)
-    # 输入与输出 contract 均会去掉字符串首尾空白。
+    # Input and output contracts both strip surrounding whitespace.
     expected_id = input_id.strip()
 
     def parse_result(raw: str) -> SingleRolloutSynthResult:
@@ -56,7 +57,7 @@ def run_single_rollout_synth(
             raise ValueError(f"Expected input_id {expected_id!r}, got {result.input_id!r}")
         return result
 
-    # run_codex 接受宿主 schema 文件，并在每次调用的日志目录保存适配后的副本。
+    # run_codex accepts a host schema and saves an adapted copy in each invocation's log directory.
     with NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".schema.json") as schema_file:
         json.dump(SingleRolloutSynthResult.model_json_schema(), schema_file, ensure_ascii=False)
         schema_file.flush()

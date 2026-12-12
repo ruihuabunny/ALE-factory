@@ -1,7 +1,7 @@
 paper:
   ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/papers/ffcf0b6f321e3c0f330f3ced8308824e978f412a53dd8a56d52d37f077a78111/paper_1-1ae0b007333944d384fc4951f4b429912e0c84d0d1ea00330eddca89f43edeee/7a6532e2a3f20fb305698778f47d1945fc7105fe87c90d79a244ccc912ddaf59.pdf
-  pointer: 'Clarabel: An interior-point solver for conic programs with quadratic objectives，version of record，§5.1.2，Fig.
-    3 和附录 A Table 3'
+  pointer: 'Clarabel: An interior-point solver for conic programs with quadratic objectives, version of record, §5.1.2, Fig.
+    3 and Appendix A Table 3'
 repository_and_revision:
 - repo_id: source
   url: https://github.com/oxfordcontrol/ClarabelBenchmarks
@@ -10,14 +10,14 @@ repository_and_revision:
     ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: clarabel-workflow-2
-  objective: 比较 Lasso 和 Huber 最小二乘问题的求解质量与计算时间。
-  scope: 23 组 SuiteSparse 矩阵和右端项分别构造 Lasso、Huber，共 46 题。比较 Clarabel (Julia)、ClarabelRs、MOSEK、ECOS、Gurobi 和 HiGHS，按论文口径作曲线与附录表。
+  objective: Compare solution quality and computation time for Lasso and Huber least-squares problems.
+  scope: Construct Lasso and Huber problems from 23 SuiteSparse matrices and right-hand sides, for 46 problems total. Compare Clarabel (Julia), ClarabelRs, MOSEK, ECOS, Gurobi and HiGHS, producing curves and appendix tables using the paper’s conventions.
   data_refs:
   - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912/src/problem_sets/sslsq/targets
     pointer: src/problem_sets/sslsq/targets @ 3679912c6bbd3f64c5c962f9d1c09d524561c412
 execution_context:
-  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.
   allowed_tools:
   - Julia、JuMP
-  - shell、Git 与该固定版本的公开脚本
-  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。
+  - shell, Git, and public scripts at the pinned version
+  budget: Use the CPU, memory, and synthesis time limit injected by the host for this call.

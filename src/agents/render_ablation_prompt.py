@@ -58,18 +58,18 @@ def _section(guide: str, heading: str) -> str:
 
 def _shared_contract() -> str:
     guide = _RUBRIC_GUIDE.read_text(encoding="utf-8")
-    groups = _section(guide, "以结果为主的分组计分")
-    protocol = _section(guide, "科学约定：明确 Stage 5 与 Stage 8 的对照")
+    groups = _section(guide, "Result-focused group scoring")
+    protocol = _section(guide, "Scientific conventions: comparing Stage 5 and Stage 8")
     # Only the shared penalty rule follows this marker. Earlier paragraphs
     # describe Stage 5 handoffs and a worked OSQP example.
-    marker = "**科学约定违规采用固定的"
+    marker = "**Apply a fixed 20% instance-level score deduction for violations of scientific conventions:"
     if protocol.count(marker) != 1:
         raise ValueError(f"Cannot locate the shared protocol penalty rule in {_RUBRIC_GUIDE}")
     penalty = protocol[protocol.index(marker):]
     schema = SingleRolloutSynthResult.model_json_schema()
     return "\n".join((
-        "以下评分规范中的 Stage 5 GT 指本次合成独立取得的复现结果，Stage 8 指待评 candidate。",
-        "在 evaluation_instructions 写明下列协议扣减规则，按受影响 instance 的贡献计分。",
+        "In the scoring guide below, Stage 5 GT means the reproduction results independently obtained by this synthesis; Stage 8 means the candidate being evaluated.",
+        "State the protocol deduction rule below in evaluation_instructions and score according to the contribution of affected instances.",
         "", groups, "", penalty, "",
         "SingleRolloutSynthResult JSON Schema", "```json",
         json.dumps(schema, ensure_ascii=False, indent=2), "```",

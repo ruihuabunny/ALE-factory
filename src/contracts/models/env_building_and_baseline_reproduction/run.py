@@ -1,24 +1,28 @@
 """Export env-building/baseline-reproduction schemas and validate contract JSON.
 
-在项目根目录运行：
+Run from the repository root:
     python -m src.contracts.models.env_building_and_baseline_reproduction.run
     python -m src.contracts.models.env_building_and_baseline_reproduction.run export --output-dir schemas
     python -m src.contracts.models.env_building_and_baseline_reproduction.run validate baseline_reproduction_result PATH
 
-无子命令时导出注册表中的全部 JSON Schema。--output-dir 指定所有阶段
-共用的 schema 根目录，本模块会在其中创建本阶段子目录。
+Without a subcommand, export every registered JSON Schema. --output-dir specifies
+the schema root shared by all stages; this module creates this stage's subdirectory.
 
-注册当前已定义且独立交换的顶层模型，以及 registry/state 交换所需的
-workflow、workspace 与 repo 状态引用。产物、检查、预算等子模型随父模型进入 $defs。后续阶段输入/每轮请求 contract 定稿后，
-再显式加入注册表；不通过忽略 ImportError 来静默跳过缺失模型。
+Register top-level models currently defined and exchanged independently, and
+workflow, workspace, and repo state references needed for registry/state exchange.
+Submodels such as artifacts, checks, and budgets enter $defs with their parents.
+Explicitly add later-stage input/per-round request contracts after finalization;
+do not silently skip missing models by ignoring ImportError.
 
-validate_json 只使用 Pydantic 的字段、类型、默认值和基础约束，返回
-模型对象；它不检查跨对象 ID、状态/材料连续性、预算账本或实际验收证据。
-语义校验由 src/contracts/validation 的本阶段入口处理。
+validate_json uses only Pydantic fields, types, defaults, and basic constraints
+and returns a model object; it does not check cross-object IDs, state/material
+continuity, budget ledgers, or actual acceptance evidence. The stage entry point
+under src/contracts/validation handles semantic validation.
 
-本模块导入时不写文件、不运行 stage，也不调用 agent。attempt 与最终
-result 分别注册：中间 agent 使用 attempt 的 schema，最终 result 的
-schema 用于 stage 汇总产物，不把最终结果送回内部 repair 循环。
+Importing this module does not write files, run stages, or call agents. Attempt
+and final result are registered separately: intermediate agents use the attempt
+schema, while the final-result schema is for stage summary artifacts; do not
+return the final result to the internal repair loop.
 """
 
 from __future__ import annotations
@@ -44,8 +48,8 @@ from .workspace_manifest import DirectoryManifest, WorkspaceStateManifest
 
 _SCHEMA_SUBDIRECTORY = "env_building_and_baseline_reproduction"
 
-# 注册名称同时用于 validate 的 model 参数和导出文件名。
-# 新增顶层 contract 时在此显式注册；不要复制各模型的字段定义。
+# Registered names serve both as validate model arguments and exported filenames.
+# Register new top-level contracts here explicitly; do not duplicate model field definitions.
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "workflow_ref": WorkflowRef,
     "workspace_ref": WorkspaceRef,
@@ -69,14 +73,16 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
 
 
 def export_schemas(output_dir: str | Path | None = None) -> list[Path]:
-    """导出全部已注册模型，按注册顺序返回 schema 文件的绝对路径。
+    """Export all registered models and return absolute schema paths in registration order.
 
-    默认根目录为项目的 schemas/，由本模块的部署路径定位，与当前 cwd
-    无关。显式 output_dir 相对于调用者 cwd 解析，并展开 ~；本阶段始终
-    写入该根目录的 env_building_and_baseline_reproduction/ 子目录。
+    The default root is the project's schemas/, located from this module's deployment
+    path independently of cwd. Explicit output_dir is resolved relative to the
+    caller's cwd and expands ~; this stage always writes the
+    env_building_and_baseline_reproduction/ subdirectory under that root.
 
-    先生成全部 schema 再开始写文件，使模型生成错误不会导致部分模型
-    已被更新。已注册文件会重新生成；目录内其他文件不删除。
+    Generate all schemas before writing any files so a generation error does not
+    partially update models. Registered files are regenerated; other files in the
+    directory are not deleted.
     """
     if output_dir is None:
         schema_root = Path(__file__).resolve().parents[4] / "schemas"
@@ -107,10 +113,11 @@ def validate_json(
     model_name: str,
     data: str | bytes | bytearray,
 ) -> BaseModel:
-    """解析并校验一个已注册 contract 的 JSON，保留模型自身的转换规则。
+    """Parse and validate JSON for a registered contract, preserving the model's own coercion rules.
 
-    未知模型名抛出 ValueError；JSON/结构不符合模型时抛出 ValidationError。
-    结构通过不表示环境 ready、预算可继续或 baseline 复现已通过。
+    An unknown model name raises ValueError; invalid JSON/structure raises
+    ValidationError. Structural validation does not imply the environment is ready,
+    budget permits continuation, or baseline reproduction passed.
     """
     try:
         model = CONTRACT_MODELS[model_name]

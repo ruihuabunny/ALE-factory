@@ -2,16 +2,16 @@
   "$defs": {
     "DocumentRef": {
       "additionalProperties": false,
-      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "description": "Caller-bound file reference and content digest; this model does not read files.",
       "properties": {
         "ref": {
-          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "description": "Fixed file location or document reference resolved by the caller; this field does not trigger a read.",
           "minLength": 1,
           "title": "Ref",
           "type": "string"
         },
         "sha256": {
-          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "description": "SHA-256 of the referenced file's actual contents, binding the input version.",
           "pattern": "^[0-9a-f]{64}$",
           "title": "Sha256",
           "type": "string"
@@ -26,20 +26,20 @@
     }
   },
   "additionalProperties": false,
-  "description": "固定 workflow 定义及论文范围；局部 ID 在 definition_ref 内解析。",
+  "description": "Fixed workflow definition and paper scope; local IDs resolve within definition_ref.",
   "properties": {
     "workflow_id": {
-      "description": "固定定义中的 workflow ID；不能凭不同报告中同名 workflow_1 合并工作区。",
+      "description": "Workflow ID in the fixed definition; do not merge workspaces merely because different reports both name a workflow workflow_1.",
       "minLength": 1,
       "title": "Workflow Id",
       "type": "string"
     },
     "definition_ref": {
       "$ref": "#/$defs/DocumentRef",
-      "description": "包含该 workflow 定义及完整论文范围的固定输入/报告/清单及实际哈希；不指向运行中改写的结果。"
+      "description": "Fixed input/report/manifest containing this workflow definition and its complete paper scope, with its actual hash; not a result rewritten during execution."
     },
     "paper_ids": {
-      "description": "该 workflow 的全部论文 ID，在 definition_ref 命名空间内唯一；支持多篇，[] 表示未绑定论文。",
+      "description": "All paper IDs for this workflow, unique in the definition_ref namespace; multiple papers are supported and [] means none are bound.",
       "items": {
         "minLength": 1,
         "type": "string"

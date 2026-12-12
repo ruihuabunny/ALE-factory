@@ -1,31 +1,36 @@
 """Deterministic validation of triage policy, scope, and input bindings.
 
-复用同目录 common.py；参数须先通过各自的 Pydantic 结构校验。
-许可输入对齐多论文版 LicenseInfo 0.2，不兼容旧的单论文 0.1 接口。
+Reuse common.py in this directory; parameters must first pass their respective
+Pydantic structural validation. License input matches multi-paper LicenseInfo 0.2,
+not the old single-paper 0.1 interface.
 
-职责：检查 CheckRule 跨字段约束、集合去重，以及 TriageInput 与已加载
-manifest / LicenseGateDecision 的来源、版本、workflow 和材料身份绑定。
-本模块不检查 TriageReport，不调用 analysis validators，不生成准入决定。
+Responsibilities: check cross-field CheckRule constraints, set deduplication, and
+TriageInput source/version/workflow/material identity bindings against the loaded
+manifest / LicenseGateDecision. This module does not inspect TriageReport, invoke
+analysis validators, or make admission decisions.
 
-调用方必须先完成的准备工作：
-- 从 triage_input 的引用读取原始文件，核对 manifest_sha256 和
-  license_decision_sha256，再从同一份字节解析传入的两个模型。
-- 确认源码快照实际存在且对应固定 commit；搬移快照时另存本地访问路径，
-  不在本函数中 resolve 或改写来源 snapshot_ref。
-- 使用 license gate 已生成的决定，allow/review 同等直接放行。保留原始
-  材料覆盖、用途和义务记录，不因许可待查项再次否决已准入的 workflow。
-- 解析并固定 policy.budget_profile_ref；解析失败属于准备错误，不能当作
-  可延期的资源需求未知，也不能把非空引用字符串当作预算已加载。
+The caller must first:
+- Read raw files from triage_input references, verify manifest_sha256 and
+  license_decision_sha256, and parse both models from those same bytes.
+- Confirm the source snapshot exists and matches the pinned commit; when moving a
+  snapshot, save the local access path separately instead of resolving or rewriting
+  source snapshot_ref here.
+- Use the existing license gate decision and directly admit allow/review equally.
+  Preserve original material coverage, use, and obligation records; do not reject an
+  admitted workflow again due to pending license checks.
+- Resolve and fix policy.budget_profile_ref. Failure is a preparation error, not a
+  deferrable unknown resource requirement; a nonempty reference is not a loaded budget.
 
-本函数比较模型中的绑定声明，不从模型对象重新序列化并计算“原文件哈希”，
-也不重新解释许可条款、用途或义务。上述准备条件不能由本模块的成功返回证明。
-manifest 和 license_decision 须由 stage 独立加载，不能从 agent/report 内容反推。
-输入准备完成后，stage 应保留独立 expected_input，供分析及报告校验使用。
+This function compares binding declarations in models; it does not reserialize models
+and hash them as original files, or reinterpret license terms, uses, or obligations.
+Successful return cannot prove these preparation conditions. The stage independently
+loads manifest and license_decision; they cannot be inferred from agent/report content.
+After preparation, retain independent expected_input for analysis/report validation.
 
-CheckRule.required=False 不免除规则配置自洽性；规则是否参与准入、合法
-fail/unknown/N/A 的处理、最低数量和覆盖不足均由 evaluator 按 policy 处理。
-许可 gate 的 reject 则不满足进入本阶段的前置条件。
-所有函数不修改参数、不执行 I/O；失败统一抛 TriageSemanticError。
+CheckRule.required=False does not waive rule-configuration consistency; the evaluator
+handles policy admission, valid fail/unknown/N/A, minimum counts, and insufficient
+coverage. License gate reject does not meet the precondition for entering this stage.
+Functions do not mutate parameters or perform I/O; failures raise TriageSemanticError.
 """
 
 from __future__ import annotations
@@ -50,7 +55,7 @@ if TYPE_CHECKING:
 def _collect_rule_issues(
     value: BaseModel, path: str, issues: list[str],
 ) -> None:
-    """遍历实际 CheckRule，不依赖手写规则清单，也不执行 policy 路径。"""
+    """Traverse actual CheckRules without a manually maintained rule list or executing policy paths."""
     if isinstance(value, CheckRule):
         if value.on_unknown == "defer":
             if value.defer_to is None:
@@ -97,9 +102,9 @@ def _collect_policy_issues(policy: TriagePolicy, issues: list[str]) -> None:
         ),
     ):
         check_unique(values, f"policy.{path}", issues)
-    # 不根据 execution_constraints 强制改写某个 CheckRule.required。
-    # 也不因某种 grading mode 可能遇到 N/A 就擅自放宽 allow_not_applicable。
-    # 数量下界、枚举及列表非空已经由模型的基础约束校验。
+    # Do not force changes to CheckRule.required based on execution_constraints.
+    # Do not loosen allow_not_applicable merely because a grading mode may encounter N/A.
+    # Minimum counts, enums, and nonempty lists are checked by basic model constraints.
 
 
 def _collect_scope_issues(
@@ -133,7 +138,7 @@ def _collect_scope_issues(
         issues.append("scope.workflow_id: absent from manifest")
         return
 
-    # paper_refs 和 dataset_refs 是不同命名空间；不要求其字符串全局唯一。
+    # paper_refs and dataset_refs have separate namespaces; strings need not be globally unique.
     for field, refs_field, selected, available in (
         ("paper_ids", "paper_refs", selected_papers, papers),
         ("dataset_ids", "dataset_refs", selected_datasets, datasets),
@@ -146,8 +151,8 @@ def _collect_scope_issues(
         unlinked = sorted(selected - linked)
         if unlinked:
             issues.append(f"scope.{field}: not linked to selected workflow {unlinked!r}")
-    # scope 可以缩小至 workflow 的明确子范围；不要求 selected == linked。
-    # dataset_ids=[] 只表示当前选择为空，不证明该工作流没有数据依赖。
+    # scope may narrow to an explicit workflow sub-scope; selected need not equal linked.
+    # dataset_ids=[] means the current selection is empty, not that the workflow has no data dependencies.
 
 
 def _collect_license_binding_issues(
@@ -183,7 +188,7 @@ def _collect_license_binding_issues(
     if triage_input.scope.workflow_id not in licensed_workflows:
         issues.append("scope.workflow_id: not included in the license decision's workflow_ids")
 
-    # 许可决定可以覆盖多个 workflow；本次选择只需被包含，不能要求集合相等。
+    # A license decision may cover multiple workflows; this selection need only be included, not equal the set.
     for records, id_field, identity_field, hints, selected, group in (
         (
             info.papers, "paper_id", "paper_identity", manifest.analysis.paper_hints,
@@ -197,7 +202,7 @@ def _collect_license_binding_issues(
         licensed = index_unique(
             records, lambda item: getattr(item, id_field), f"{path}.{group}", issues,
         )
-        # manifest 中的重复 ID 已由 scope 校验报告；索引仍保留第一次记录。
+        # Duplicate manifest IDs are reported by scope validation; the index retains the first record.
         canonical = {}
         for hint in hints:
             canonical.setdefault(getattr(hint, id_field), hint)
@@ -209,7 +214,7 @@ def _collect_license_binding_issues(
                 continue
             reference = canonical.get(selected_id)
             if reference is None:
-                continue  # scope 校验已报告该 ID 在 manifest 中不存在。
+                continue  # Scope validation already reported that this ID is absent from the manifest.
             if getattr(record, identity_field).model_dump(mode="json") != (
                 getattr(reference, identity_field).model_dump(mode="json")
             ):
@@ -217,11 +222,11 @@ def _collect_license_binding_issues(
                     f"{path}.{group}[{selected_id!r}].{identity_field}: "
                     "differs from the fixed manifest identity"
                 )
-    # 不解析 applicable_scope 的自然语言；用途和义务仍由上游专门核验。
+    # Do not parse natural-language applicable_scope; upstream specialized checks still verify uses and obligations.
 
 
 def validate_triage_policy_semantics(policy: TriagePolicy) -> None:
-    """配置加载并完成结构校验后调用；检查规则配套关系及策略集合重复。"""
+    """Call after configuration loading and structural validation; check rule relationships and policy set duplicates."""
     issues: list[str] = []
     _collect_policy_issues(policy, issues)
     if issues:
@@ -231,7 +236,7 @@ def validate_triage_policy_semantics(policy: TriagePolicy) -> None:
 def validate_triage_scope_semantics(
     scope: TriageScope, *, manifest: RepoManifest,
 ) -> None:
-    """选择 scope 时单独检查 ID 和 workflow 关联；不代表许可或输入准备完成。"""
+    """When selecting a scope, separately check IDs and workflow associations; this does not imply license or input preparation is complete."""
     issues: list[str] = []
     _collect_scope_issues(scope, manifest, issues)
     if issues:
@@ -244,12 +249,13 @@ def validate_triage_input_semantics(
     manifest: RepoManifest,
     license_decision: LicenseGateDecision,
 ) -> None:
-    """检查已组装输入，包括 policy、scope 和上游绑定；成功返回 None。
+    """Check assembled input, including policy, scope, and upstream bindings; return None on success.
 
-    manifest / license_decision 必须来自 stage 已验证哈希的原始文件。
-    完整准备条件见模块说明。本函数不接收可以绕过检查的布尔“已验证”开关，
-    也不把输入自身的 ref/hash 字符串视为文件存在或内容正确的证明。
-    不吞掉调用方的结构解析错误，不将非法输入包装成普通 review/reject。
+    manifest / license_decision must come from raw files whose hashes were verified by
+    the stage. See module documentation for complete preparation conditions. This function
+    accepts no boolean 'verified' bypass and does not treat input ref/hash strings as proof
+    of file existence or correct contents. It does not swallow structural parsing errors
+    or wrap invalid inputs as ordinary review/reject.
     """
     issues: list[str] = []
     _collect_policy_issues(triage_input.policy, issues)

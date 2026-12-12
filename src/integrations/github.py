@@ -72,7 +72,7 @@ class GitHubClient:
         destination = Path(destination)
         destination.parent.mkdir(parents=True, exist_ok=True)
 
-        # 下载完成后，再将临时文件移动到目标位置。
+        # After the download completes, move the temporary file to its destination.
         with TemporaryDirectory(dir=destination.parent) as temporary_dir:
             temporary_path = Path(temporary_dir) / "snapshot.tar.gz"
 
@@ -99,11 +99,11 @@ class GitHubClient:
         organization: str | None = None,
         name: str | None = None,
     ) -> dict[str, Any]:
-        """请求 GitHub 创建 fork；202 仅表示受理，尚不保证可以 clone。"""
+        """Request a GitHub fork; 202 only means accepted, not necessarily clone-ready."""
         if not self.token:
             raise ValueError("Creating a fork requires an authenticated GitHub token.")
 
-        # 全部分支便于保留来源历史；固定 SHA 仍由 clone 后的检查保证。
+        # All branches preserve source history; post-clone checks still enforce the fixed SHA.
         body: dict[str, Any] = {"default_branch_only": False}
         if organization is not None:
             body["organization"] = organization
@@ -127,11 +127,11 @@ class GitHubClient:
         wait_timeout_s: float = 180.0,
         poll_interval_s: float = 2.0,
     ) -> dict[str, Any]:
-        """复用同一 fork network 中的目标仓库，或创建后有界等待。
+        """Reuse a target repo in the same fork network, or create it and wait within a bound.
 
-        organization=None 时 fork 到 token 所属用户；组织目标显式指定。
-        返回 GitHub 仓库元数据，其中 clone_url 可以交给本地 Git。
-        同名但来源不相符的仓库会报错，不会覆盖。
+        With organization=None, fork to the token owner; specify an organization target explicitly.
+        Return GitHub repository metadata; clone_url can be used by local Git.
+        A same-named repo with a different source raises an error and is not overwritten.
         """
         if not self.token:
             raise ValueError("ensure_fork requires an authenticated GitHub token.")
@@ -153,7 +153,7 @@ class GitHubClient:
                 "clone it directly instead of trying to fork it again."
             )
 
-        # GET 仓库详情中的 source 指向整个 fork network 的根仓库。
+        # The source in GET repository details points to the root repository of the fork network.
         source_root_id = (source.get("source") or source)["id"]
 
         def read_target(timeout_s: float) -> dict[str, Any] | None:
@@ -190,8 +190,8 @@ class GitHubClient:
                     owner, repo, organization=organization, name=fork_name,
                 )
             except httpx.HTTPStatusError as exc:
-                # 另一个 worker 可能刚创建了同一个 fork。
-                # 仅允许稍后读到且验证通过的目标；其他错误立即交给调用方。
+                # Another worker may have just created the same fork.
+                # Allow only a target subsequently read and verified; pass other errors to the caller immediately.
                 if exc.response.status_code != 422:
                     raise
                 creation_error = exc
@@ -211,8 +211,8 @@ class GitHubClient:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     continue
-                # 元数据存在不等于 Git 对象可用；再检查默认分支提交。
-                # 这里只等 fork 可用，不用它的默认分支替代 discovery 的 SHA。
+                # Existing metadata does not imply Git objects are available; also check the default branch commit.
+                # Only wait for the fork to become available; do not substitute its default branch for the discovery SHA.
                 branch = quote(target["default_branch"], safe="")
                 response = self._client.get(
                     f"/repos/{fork_owner}/{fork_name}/commits/{branch}",

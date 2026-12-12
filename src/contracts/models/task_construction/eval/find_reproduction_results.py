@@ -1,13 +1,16 @@
-"""Stage 6 find reproduction results agent 的输入与输出草案（0.1）。
+"""Draft input and output contract (0.1) for the Stage 6 find reproduction results agent.
 
-在调用方选定的 Stage 5 workspace 只读视图中定位现有结果文件，返回小型
-路径索引，供后续 rubrics agent 按需读取。任务范围由公开 task_prompt 提供。
-目录挂载、只读权限、稳定参考状态、结果 JSON 落盘和路径转换均由 stage
-负责；本 contract 的 path 字段本身不提供挂载或权限控制。
+Locate existing result files in a read-only view of the Stage 5 workspace
+selected by the caller and return a small path index for the rubrics agent to
+read as needed. The public task_prompt defines the task scope. The stage handles
+mounts, read-only permissions, stable reference state, saving the result JSON,
+and path translation; the path field itself provides no mount or access control.
 
-这里只声明字段、类型与基础约束，不读取文件、不复制材料、不运行实验、
-不重新验收 Stage 5，也不添加文件存在性、路径映射或其他语义 validation。
-找到路径不代表结果已经科学验证；找不到或无法区分时保存具体缺口。
+This contract only declares fields, types, and basic constraints. It does not
+read files, copy materials, run experiments, re-evaluate Stage 5, or add file
+existence, path mapping, or other semantic validation. Finding a path does
+not mean its result has been scientifically validated; preserve specific gaps
+when results cannot be found or distinguished.
 """
 
 from __future__ import annotations
@@ -21,77 +24,77 @@ from .task_prompt import EvalTaskPrompt
 
 
 class ReproductionResultsWorkspace(ContractModel):
-    """Stage 提供的选定 Stage 5 repo 工作区入口；可包含多个 repo。"""
+    """Stage-provided entry point to a selected Stage 5 repo workspace; multiple repos are allowed."""
 
     repo_id: NonEmptyStr
     path: NonEmptyStr = Field(
         description=(
-            "Finder sandbox 内实际可读的 repo 根目录绝对路径，按只读方式挂载。"
-            "Stage 负责选择相应 Stage 5 状态；agent 不选择其他 workflow 或 latest attempt。"
+            "Absolute path to the repo root actually readable in the finder sandbox, mounted read-only. "
+            "The stage selects the corresponding Stage 5 state; the agent does not select another workflow or latest attempt."
         ),
     )
 
 
 class FindReproductionResultsInput(ContractModel):
-    """调用方固定的科学范围及只读目录，不包含 Stage 8 结果。"""
+    """Caller-fixed scientific scope and read-only directories; excludes Stage 8 results."""
 
     schema_version: Literal["0.1"] = "0.1"
     input_id: NonEmptyStr
     task_prompt: EvalTaskPrompt = Field(
-        description="内联公开任务及 completion criteria，用于确定应找哪些实验结果，不要求额外挂载题目文件。",
+        description="Inline public task and completion criteria used to determine which experiment results to find; no separate task file mount is required.",
     )
     workspace_roots: list[ReproductionResultsWorkspace] = Field(
         default_factory=list,
-        description="选定 Stage 5 状态中实际提供的 repo 目录；只在这些可读范围内查找。",
+        description="Repo directories actually supplied in the selected Stage 5 state; search only within these readable scopes.",
     )
 
 
 class ReproductionResultFile(ContractModel):
-    """一个已实际找到的文件及其科学用途，不内联大型数值内容。"""
+    """A file actually found and its scientific use, without inlining large numerical content."""
 
-    repo_id: NonEmptyStr = Field(description="文件所属的输入 workspace_roots 中的 repo。")
+    repo_id: NonEmptyStr = Field(description="The repo in the input workspace_roots that owns the file.")
     path: NonEmptyStr = Field(
         description=(
-            "Finder sandbox 内该现存文件的可读绝对路径，位于对应 repo 根目录内。"
-            "不是仅有目录、猜测路径、生成命令或 sandbox 外的 host 路径。"
+            "Readable absolute path of this existing file in the finder sandbox, inside the corresponding repo root. "
+            "Not merely a directory, guessed path, generation command, or host path outside the sandbox."
         ),
     )
     pointer: str = Field(
         default="",
-        description="文件内的 JSON 字段、表格行列、报告章节或曲线位置；空值表示整份文件。",
+        description="A JSON field, table row or column, report section, or curve location within the file; empty means the entire file.",
     )
     role: Literal["final_result", "intermediate_result", "experiment_protocol", "uncertainty_evidence"]
     scope: NonEmptyStr = Field(
-        description="对应公开任务的科研目标及实际覆盖范围，例如 Table 5、某 solver／精度档位或性能曲线。",
+        description="The public task's scientific objective and actual coverage, such as Table 5, a solver/precision level, or a performance curve.",
     )
-    description: NonEmptyStr = Field(description="文件实际包含什么，以及 rubrics agent 应从中读取什么。")
+    description: NonEmptyStr = Field(description="What the file actually contains and what the rubrics agent should read from it.")
     selection_basis: NonEmptyStr = Field(
         description=(
-            "实际阅读后选择该文件的定位依据，如报告引用、表头或运行记录对应关系；"
-            "区分最终结果与旧运行／示例数据。不是新的数值正确性证明或科学验收结论。"
+            "The basis for selecting the file after actually reading it, such as report references, table headers, or corresponding run records; "
+            "distinguish final results from old runs or example data. This is not a new proof of numerical correctness or a scientific acceptance conclusion."
         ),
     )
 
 
 class ReproductionResultsIssue(ContractModel):
-    """某个科研目标的结果缺失、文件不可读或候选文件歧义。"""
+    """Missing results, unreadable files, or ambiguous candidates for a scientific objective."""
 
     scope: NonEmptyStr
-    description: NonEmptyStr = Field(description="具体找不到什么或无法确定什么，不把猜测路径写成已找到。")
-    needed_information: NonEmptyStr = Field(description="所需文件、已有结果的只读入口或需调用方澄清的选择。")
+    description: NonEmptyStr = Field(description="What specifically cannot be found or determined; do not present guessed paths as found.")
+    needed_information: NonEmptyStr = Field(description="Required files, read-only entry points for existing results, or a choice the caller must clarify.")
 
 
 class FindReproductionResultsResult(ContractModel):
-    """Finder 返回的私有文件索引；stage 保存后再交给 rubrics agent。"""
+    """Private file index returned by the finder; the stage saves it before passing it to the rubrics agent."""
 
     schema_version: Literal["0.1"] = "0.1"
     input_id: NonEmptyStr
     result_files: list[ReproductionResultFile] = Field(
         default_factory=list,
-        description="优先列最终结果，再列实际需要的中间结果、协议和 uncertainty 证据，不返回全量目录清单。",
+        description="List final results first, followed by intermediate results, protocols, and uncertainty evidence actually needed; do not return a full directory inventory.",
     )
     issues: list[ReproductionResultsIssue] = Field(
-        default_factory=list, description="保留局部缺口，同时返回已找到的文件；空 result_files 不代表结果通过或不存在。",
+        default_factory=list, description="Preserve partial gaps while returning found files; an empty result_files does not imply the result passed or does not exist.",
     )
 
 

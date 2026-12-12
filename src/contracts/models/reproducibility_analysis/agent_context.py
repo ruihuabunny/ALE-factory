@@ -25,12 +25,12 @@ LocalResult = MilestonePlanningResult | SequencePlanningResult
 
 @dataclass(frozen=True, kw_only=True)
 class ReproducibilityMaterials:
-    """collection/stage 已准备的材料；不读取引用或计算 hash。
+    """Materials prepared by collection/stage; no reference reads or hash calculation.
 
-    source_dir 是目标快照，与 Codex 的 workspace 分开。source_materials
-    使用 JSON-compatible 的材料内容、绝对路径和访问映射；PaperMaterial
-    可先 to_dict()。base_plan_ref/base_plan 同时提供或同时为 None。
-    调用期间不要修改内部模型/字典；runner 启动前会序列化本次输入。
+    source_dir is the target snapshot, separate from the Codex workspace. source_materials
+    uses JSON-compatible material contents, absolute paths, and access mappings; PaperMaterial
+    may first use to_dict(). Supply base_plan_ref/base_plan together or leave both None.
+    Do not mutate internal models/dictionaries during the call; the runner serializes this input before startup.
     """
     reproducibility_input: ReproducibilityInput
     budget_profile: Mapping[str, Any]
@@ -44,15 +44,15 @@ class ReproducibilityMaterials:
 class _LocalRequest:
     request_id: str
     id_namespace: str
-    # 已有共享定义默认只读；新增对象使用 id_namespace。
+    # Existing shared definitions are read-only by default; new objects use id_namespace.
     writable_objects: tuple[PlanningObjectRef, ...] = ()
-    # repair 必须明确修改目标/反馈，可在文字中定位 concern/check/issue。
+    # Repair must identify its modification target/feedback; text may locate a concern/check/issue.
     instructions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, kw_only=True)
 class MilestonePlanningRequest(_LocalRequest):
-    """同一当前父序列内的明确选择；source 与 base 身份不可混用。"""
+    """Explicit selection within the same current parent sequence; source and base identities must not be mixed."""
     sequence_id: str
     source_milestone_refs: tuple[SourceMilestoneRef, ...] = ()
     base_milestone_ids: tuple[str, ...] = ()
@@ -60,7 +60,7 @@ class MilestonePlanningRequest(_LocalRequest):
 
 @dataclass(frozen=True, kw_only=True)
 class SequencePlanningRequest(_LocalRequest):
-    """可以选择多条序列供拆分/合并；空选择不表示全选。"""
+    """Multiple sequences may be selected for splitting/merging; empty selection does not mean all."""
     source_sequence_refs: tuple[SourceSequenceRef, ...] = ()
     base_sequence_ids: tuple[str, ...] = ()
 

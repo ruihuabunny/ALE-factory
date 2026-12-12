@@ -1,15 +1,15 @@
-# 通用预算为 24 逻辑 CPU / 32 GiB。下列实验使用同目录中的专用入口。
+# The general budget is 24 logical CPUs / 32 GiB. The experiments below use dedicated entry points in this directory.
 # Basic QP：basic_qp/first_five_stages.yaml
 # Table 5：table5/first_five_stages.yaml
-# Integration 总入口；从项目根目录运行：
+# Integration entry point; run from the project root:
 #   python scripts/manual_checks/manual_check_first_five_stages.py --check-only
 #   python scripts/manual_checks/manual_check_first_five_stages.py
-# 显式选另一份总配置：--config configs/osqp/_presets/first_five_stages.yaml
-# 所有相对路径均相对于 ALE-factory 开发仓库根目录，与启动目录无关。
+# Explicitly select another integration config: --config configs/osqp/_presets/first_five_stages.yaml
+# All relative paths resolve from the ALE-factory development repository root, regardless of launch directory.
 schema_version: "0.1"
 
-# 各阶段的 policy、model、effort、timeout 等继续在对应 YAML 中维护。
-# 下方列出七个合成阶段入口。first_five runner 执行 S1–S5。
+# Each stage retains its policy, model, effort, timeout, and other settings in its YAML.
+# The seven synthesis stage entry points are listed below. The first_five runner executes S1–S5.
 stages:
   repo_discovery:
     config: configs/osqp/repo_discovery.yaml
@@ -26,25 +26,25 @@ stages:
   harbor_export:
     config: configs/osqp/harbor_export.yaml
 
-# 显式 CLI > 本节 > 各阶段 YAML / batch 默认值。
-# 输出路径及上游输入由 integration runner 接管；不用手抄前一阶段的路径。
+# Precedence: explicit CLI > this section > stage YAML / batch defaults.
+# The integration runner handles output paths and upstream inputs; do not copy paths from the prior stage.
 manual_check:
   output_root: runs/integration
-  max_candidates: 2          # null = 使用 repo_discovery YAML 的顶层 max_candidates
-  max_job_workers: 2         # Stage 2--5 workflow 并发；null = 各阶段默认值
-  max_codex_processes: 2     # 每个 stage batch 的共享进程额度；null = 各阶段默认值
+  max_candidates: 2          # null = use the top-level max_candidates in repo_discovery YAML
+  max_job_workers: 2         # Stage 2--5 workflow concurrency; null = stage defaults
+  max_codex_processes: 2     # Shared process quota per stage batch; null = stage defaults
 
-  # Stage 5：每个 workflow 一个 workspace，每个 repo 独立 .venv。
+  # Stage 5: one workspace per workflow, with a separate .venv per repo.
   workspaces_dir: ../ALE-factory-workspaces/workspaces
-  fork_organization: null    # null = 当前 GitHub 身份；token 从环境/gh 读取
-  # 本配置明确采用单来源 repo 联调，仅适用于不依赖额外独立 repo 的 workflow。
-  # 多 repo 时设 false，并将 baseline_bindings 设为完整目录/序列绑定文件路径。
+  fork_organization: null    # null = current GitHub identity; token is read from environment/gh
+  # This configuration uses a single source repo and applies only to workflows without additional independent repos.
+  # For multiple repos, set false and set baseline_bindings to the complete directory/sequence binding file.
   source_repo_only: true
   baseline_bindings: null
 
-# 默认从 discovery 开始。复用前三阶段只需设置 first_three_check。
-# 单独指定后续 batch 时，必须同时绑定相应的前序产物；不会扫描 runs 猜测。
-# --no-reuse 忽略本节；此时仍可通过 CLI 显式指定要复用的产物。
+# By default, start with discovery. To reuse the first three stages, set first_three_check.
+# When specifying a later batch, bind the corresponding upstream artifacts; runs is not scanned to guess them.
+# --no-reuse ignores this section; artifacts can still be explicitly selected on the CLI.
 reuse:
   first_three_check: null
   discovery_run: null
@@ -52,7 +52,7 @@ reuse:
   triage_batch: null
   analysis_batch: null
 
-# Stage 2 的旧 runtime.discovery_run、Stage 3 的旧 runtime.license_batch 和
-# Stage 4 的独立 inputs 不用于此链路；输入始终来自本次或明确复用的上游。
-# 实验资源预算仍由各 stage 的 budget_profile/budget_path 引用，Stage 5 继承
-# Stage 4 已固定的预算；manual_check 中的并发和 agent 时限不替换科学约束。
+# The legacy Stage 2 runtime.discovery_run, Stage 3 runtime.license_batch, and
+# standalone Stage 4 inputs are not used here; inputs come from this run or explicitly reused upstream artifacts.
+# Experiment resource budgets are still referenced by each stage’s budget_profile/budget_path; Stage 5 inherits
+# the budget fixed in Stage 4. Concurrency and agent time limits in manual_check do not replace scientific constraints.

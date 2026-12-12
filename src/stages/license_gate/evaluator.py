@@ -1,8 +1,8 @@
-"""纯 Python 准入规则。目标位置：src/stages/license_gate/evaluator.py。
+"""Pure Python admission rules. Target location:src/stages/license_gate/evaluator.py。
 
-不调用 LLM，不读取许可证文件，不从自然语言推断权限或义务触发条件。
-EvaluationChecks 是 stage 内部的核验记录，不是新 JSON contract，也不是 agent
-输出。专门检查器或有证据的人工核验负责提供它；缺少核验时保留 review/reject。
+Do not call an LLM, read license files, or infer permissions or obligation triggers from natural language.
+EvaluationChecks is a stage-internal verification record, not a new JSON contract or agent
+output. Specialized checkers or evidence-backed human verification supply it; retain review/reject without verification.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def evaluation_digest(
     policy: LicenseGatePolicy,
     handling: Sequence[ObligationHandling] = (),
 ) -> str:
-    """把核验记录绑定到本次分析、policy 和具体履行记录，避免复用过期核验。"""
+    """Bind verification records to this analysis, policy, and specific fulfillment records to prevent stale reuse."""
     payload = {
         "license_info": info.model_dump(mode="json"),
         "policy": policy.model_dump(mode="json"),
@@ -38,15 +38,15 @@ def evaluation_digest(
 
 @dataclass(frozen=True)
 class EvaluationChecks:
-    """调用方的核验记录；仅填写真正完成且有可追溯证据的检查。
+    """Caller verification records; include only actually completed checks with traceable evidence.
 
-    coverage_evidence：已对选定 workflows 核对材料清单、版本、范围、实际用途，
-    包括确认空材料清单确实不使用该材料。不能只复制 agent 的 complete 声明。
-    license_path_evidence：assessment_id -> 已核验表达式、选定分支及范围关系。
-    handling_evidence：obligation_id -> 已核验具体履行措施/计划及所有相关动作的
-    截止条件；不是仅检查 status 字符串。枚举不隐含 execute/modify/redistribute 顺序。
+    coverage_evidence: checked material inventory, versions, scopes, and actual uses for selected workflows,
+    including confirmation an empty inventory means no material is used. Do not copy the agent's complete claim alone.
+    license_path_evidence: assessment_id -> verified expression, selected branch, and scope relationship.
+    handling_evidence: obligation_id -> verified specific fulfillment measures/plans and
+    deadlines for all relevant actions, not merely checked status strings. Enums imply no execute/modify/redistribute order.
 
-    本类记录检查结果，本身不会核实证据原文；禁止由分析 agent 自行签发。
+    This class records checks but does not verify evidence texts; the analysis agent must not issue it.
     """
 
     input_digest: str
@@ -71,7 +71,7 @@ class EvaluationChecks:
 
 
 def _materials(info: LicenseInfo):
-    """枚举材料本身，保留没有任何 assessment 的材料。"""
+    """Enumerate materials themselves, retaining those with no assessments."""
     yield "repo", info.repo_identity.source_id, info.repo_licenses
     for item in info.papers:
         yield "paper", item.paper_id, item.paper_licenses
@@ -87,12 +87,12 @@ def evaluate_license_gate(
     obligation_handling: Sequence[ObligationHandling] = (),
     checks: EvaluationChecks | None = None,
 ) -> LicenseGateDecision:
-    """核对输入、覆盖、必需权限及义务，返回决定；输入矛盾直接抛异常。
+    """Check input, coverage, required permissions, and obligations and return a decision; conflicting input raises.
 
-    checks=None 可以正常运行并产生待审/拒绝决定，不会默认为核验通过。
-    本函数不修改输入。调用方通过相同的 checks 可重现同一决定。
+    checks=None runs normally and yields review/reject without assuming verification passed.
+    This function does not modify inputs. The caller can reproduce a decision with the same checks.
     """
-    # 1. 结构与已有语义校验。异常属于输入/分析错误，不伪装成 policy reject。
+    # 1. Structural and existing semantic validation. Exceptions are input/analysis errors, not policy rejects.
     info = LicenseInfo.model_validate(info.model_dump(mode="json"))
     policy = LicenseGatePolicy.model_validate(policy.model_dump(mode="json"))
     expected_input = LicenseInfo.model_validate(expected_input.model_dump(mode="json"))
@@ -126,7 +126,7 @@ def evaluate_license_gate(
             for evidence in evidence_records:
                 EvidenceRef.model_validate(evidence.model_dump(mode="json"))
 
-    # 2. 收集所有原因，避免遇到 review 就提前返回、漏掉后面的 reject。
+    # 2. Collect all reasons to avoid returning early on review and missing a later reject.
     reasons: dict[str, list[str]] = {"reject": [], "review": []}
     pending: list[str] = []
     evaluated_scope: set[str] = set()
@@ -150,7 +150,7 @@ def evaluate_license_gate(
             (use.scenario, action) for action in use.actions
         )
 
-    # 3. 以可信输入的材料清单为起点；不是对现有 permission 列表调用 all()。
+    # 3. Start with the trusted input's material inventory, not all() on existing permissions.
     actual = {(kind, key): records for kind, key, records in materials}
     for kind, key, _ in _materials(expected_input):
         pairs = required.get(kind, set())
@@ -188,7 +188,7 @@ def evaluate_license_gate(
                 elif policy.on_conditional == "review":
                     block("review", f"{key_text}: policy requires review for conditional permission")
                 else:
-                    # allow_with_plan 仍需逐项检查具体义务，而不是只看类型名称。
+                    # allow_with_plan still checks each specific obligation, not only its type name.
                     for obligation in permission.obligations:
                         oid = obligation.obligation_id
                         prefix = f"{key_text}/{oid}"
@@ -209,7 +209,7 @@ def evaluate_license_gate(
                         if checks is None or not checks.handling_evidence.get(oid):
                             block("review", f"{prefix}: concrete handling and all relevant deadlines not verified")
 
-    # 4. 完整汇总并保存用于决定的快照；不把条件权限改写成 allowed。
+    # 4. Aggregate fully and save decision snapshots; do not rewrite conditional permissions as allowed.
     outcome = "reject" if reasons["reject"] else "review" if reasons["review"] else "allow"
     all_reasons = reasons["reject"] + reasons["review"]
     return LicenseGateDecision(

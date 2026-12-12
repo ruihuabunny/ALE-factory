@@ -1,6 +1,6 @@
-# OSQP Table 5 S1–S5 入口。S3/S4 采用本目录预算，S5 使用同一 CPU 和内存额度。
-# 只给 Table 5 使用。用 --workflow-id 选择当轮报告中的实际 workflow ID。
-# 仅复用与本次预算相符的 S3/S4 产物。
+# OSQP Table 5 S1–S5 entry point. S3/S4 use this directory’s budget; S5 uses the same CPU and memory limits.
+# For Table 5 only. Use --workflow-id to select an actual workflow ID from the current report.
+# Reuse only S3/S4 artifacts compatible with this run’s budget.
 schema_version: '0.1'
 stages:
   repo_discovery:

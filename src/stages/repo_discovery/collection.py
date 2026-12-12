@@ -29,7 +29,7 @@ def resolve_snapshot_root(path: Path, project_root: Path) -> Path:
     """Resolve symlinks before checking that downloads stay outside this project."""
     root = path.expanduser().resolve()
     if root.is_relative_to(project_root.resolve()):
-        raise ValueError(f"snapshot_root 必须位于 ALE-factory Git 仓库外：{root}")
+        raise ValueError(f"snapshot_root must be outside the ALE-factory Git repository: {root}")
     return root
 
 
@@ -42,11 +42,11 @@ def parse_github_repository(repo_url: str) -> tuple[str, str]:
         or parsed.username or parsed.password or parsed.port
         or parsed.query or parsed.fragment or len(parts) != 2
     ):
-        raise ValueError(f"需要 GitHub 仓库主页 URL：https://github.com/owner/repo；收到 {repo_url}")
+        raise ValueError(f"Expected GitHub repository root URL https://github.com/owner/repo; received {repo_url}")
     owner, repo = parts[0], parts[1].removesuffix(".git")
     if any(not re.fullmatch(r"[A-Za-z0-9_.-]+", part) or part in {".", ".."}
            for part in (owner, repo)):
-        raise ValueError(f"无效的 GitHub owner/repo：{repo_url}")
+        raise ValueError(f"Invalid GitHub owner/repo: {repo_url}")
     return owner, repo
 
 
@@ -57,7 +57,7 @@ def extract_snapshot(archive_path: Path, destination: Path) -> Path:
         archive.extractall(path=destination, filter="data")
     entries = list(destination.iterdir())
     if len(entries) != 1 or not entries[0].is_dir() or entries[0].is_symlink():
-        raise ValueError(f"预期 GitHub 快照包含一个源码根目录：{destination}")
+        raise ValueError(f"Expected GitHub snapshot to contain one source root: {destination}")
     return entries[0].resolve()
 
 

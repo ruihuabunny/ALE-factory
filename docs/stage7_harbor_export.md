@@ -1,40 +1,40 @@
-# Stage 7 批量导出 Harbor tasks
+# Stage 7 batch export of Harbor tasks
 
-在 ALE-factory 仓库根目录运行。Stage 6 固定题目与 rubrics，本阶段从宿主机 taskspaces 导出本地 dataset。Stage 8 才启动 Harbor job，随后在独立 verifier 中执行 judge。第一版支持 Linux、单步、Dockerfile 任务。
+Run from the ALE-factory repository root. Stage 6 fixes the task and rubrics; this stage exports a local dataset from host taskspaces. Stage 8 starts the Harbor job, then executes the judge in an independent verifier. The first version supports Linux, single-step, Dockerfile tasks.
 
-## 初次导出
+## Initial export
 
-使用已经生成 Stage 6 taskspaces 的分支和本地文件。配置示例在 `configs/_shared/harbor_export.yaml`。默认扫描 `../ALE-factory-workspaces/taskspaces/*/*/construction_manifest.json`。若只想先测 OSQP，可以把 `taskspaces_root` 换成：
+Use the branch and local files with generated Stage 6 taskspaces. An example configuration is in `configs/_shared/harbor_export.yaml`. By default the exporter scans `../ALE-factory-workspaces/taskspaces/*/*/construction_manifest.json`. To test only OSQP first, replace `taskspaces_root` with:
 
 ```yaml
 manifests:
   - ../ALE-factory-workspaces/taskspaces/workflow-osqp-table5/eval-task-001/construction_manifest.json
 ```
 
-准备好独立 verifier 的 `verifier_base_image`。示例沿用本机私有模板名；它须在运行 Harbor 的 Docker daemon 中可用，包含可从 PATH 运行的 `codex`、Python 3.11+ 及 venv/pip。tests/Dockerfile 使用该镜像作为 FROM，在构建时安装仓库固定版本的 Pydantic。源环境和 verifier 使用各自的 Dockerfile。先查看本机镜像：
+Prepare the independent verifier's `verifier_base_image`. The example uses the local private template name; it must be available to the Docker daemon running Harbor and contain `codex` runnable from PATH, Python 3.11+, and venv/pip. tests/Dockerfile uses this image as FROM and installs the repository-pinned Pydantic version at build time. The source environment and verifier use separate Dockerfiles. First inspect the local image:
 
 ```bash
 docker image inspect docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1 --format '{{.Id}}'
 uv run --no-project --with 'harbor==0.25.0' --with PyYAML python -m src.stages.harbor_export.batch --config configs/_shared/harbor_export.yaml
 ```
 
-也可在同时装有 Harbor 0.25.0 和 PyYAML 的 Python 环境直接运行同一模块。导出时不构建 Docker 镜像、初始化求解器许可或调用模型。
+Alternatively run the same module directly in a Python environment containing Harbor 0.25.0 and PyYAML. Export does not build Docker images, initialize solver licenses, or call a model.
 
-CLI 打印本次的 `Dataset:` 与 `Batch report:`。每次新建一个 batch 目录。每个任务在暂存目录组装并由 Harbor 的 Task 类加载，通过后才移入 `tasks/<workflow-id>--<task-id>/`。失败任务记入 `batch.json`，其他任务继续。进程以非零退出码表示至少一项失败。部分成功时，`tasks/` 只包含已导出的任务；完整 benchmark 的分母要以原批次清单为准。
+The CLI prints this run's `Dataset:` and `Batch report:`. Each run creates a new batch directory. Each task is assembled in a staging directory and loaded by Harbor's Task class before being moved into `tasks/<workflow-id>--<task-id>/`. Failed tasks are recorded in `batch.json` while other tasks continue. A nonzero process exit code means at least one task failed. With partial success, `tasks/` contains only exported tasks; use the original batch manifest as the denominator for the complete benchmark.
 
-## Verifier 运行环境与批量预防
+## Verifier runtime and batch preflight
 
-Stage 7 为每个 task 的 `tests/` 统一生成 Docker Compose 配置和 seccomp 文件。规则来自 OpenClaw 固定版本中基于 Moby 默认策略扩展的 bubblewrap 配置，来源与许可放在 `src/stages/harbor_export/verifier_policy/`。规则作用于整个 verifier 容器，容器启用 no-new-privileges 并显式移除 SYS_ADMIN capability。内部 Codex 按只读模式执行。Compose 使用 Harbor 提供的 `${CONTEXT_DIR}` 定位本 task 的 seccomp 文件。
+Stage 7 generates Docker Compose configuration and a seccomp file for each task's `tests/`. Rules come from the bubblewrap configuration in a fixed OpenClaw version, extended from Moby's default policy; provenance and license are in `src/stages/harbor_export/verifier_policy/`. Rules apply to the whole verifier container, which enables no-new-privileges and explicitly drops the SYS_ADMIN capability. Codex inside runs in read-only mode. Compose uses Harbor's `${CONTEXT_DIR}` to locate this task's seccomp file.
 
-每批导出同时生成 `run_rollout.sh`。正式运行用该脚本启动，它会先在当前 Docker daemon 上对共享 verifier 基础镜像检查一次沙箱。检查使用临时 rubric 和 candidate 文件，调用本地 `codex sandbox`，验证可读与写入拒绝后才启动 Harbor。它无需模型，也不初始化 solver 许可。检查失败时先读错误输出；同一批的候选实验尚未启动。
+Each export batch also generates `run_rollout.sh`. Use it for actual runs: first it checks the shared verifier base image's sandbox once on the current Docker daemon. The check uses temporary rubric and candidate files and calls local `codex sandbox`; Harbor starts only after read access and write denial are verified. The check requires no model and does not initialize solver licenses. If it fails, inspect its error output; candidate experiments in the batch have not yet started.
 
 ```bash
 ../ALE-factory-workspaces/harbor_exports/batch-xxxx/run_rollout.sh
 ```
 
-脚本默认使用仓库根目录的 `.venv-harbor/bin/harbor`，可通过 `ALE_HARBOR_BIN` 指定其他可执行文件。实际 verifier 启动 judge 前，还会对当前 rubric 和 candidate 做一次相同的读写检查，诊断保存在 trial 的 `verifier/sandbox_preflight.log`。
+By default the script uses `.venv-harbor/bin/harbor` in the repository root; specify another executable with `ALE_HARBOR_BIN`. Before the actual verifier starts the judge, it performs the same read/write check on the current rubric and candidate; diagnostics are saved in the trial's `verifier/sandbox_preflight.log`.
 
-已导出的任务可批量应用同一策略。下面的目录参数可指向单个 task、一个 `tasks/` dataset，或含多个 `batch-*/tasks/` 的导出根目录。若同时指定 `--image`，先检查宿主机环境，通过后再写入。
+The same policy can be applied in bulk to already exported tasks. The directory argument below can refer to a single task, a `tasks/` dataset, or an export root containing multiple `batch-*/tasks/`. If `--image` is also specified, the host environment is checked before changes are written.
 
 ```bash
 python3 -m src.stages.harbor_export.verifier_runtime \
@@ -42,15 +42,15 @@ python3 -m src.stages.harbor_export.verifier_runtime \
   --update-exports ../ALE-factory-workspaces/harbor_exports
 ```
 
-更新器只安装共享策略文件；新导出的 task 会带上 judge 前的内部自检。更新器允许重复运行，逐项报告结果；已有自定义 verifier Compose 文件的 task 会报告冲突，需要合并它的配置。对已经保存 artifacts 的 job，更新完成后用 `harbor jobs regrade <原 job 目录> -p <对应的 tasks 目录> -n 1` 生成补评 job。
+The updater only installs shared policy files; newly exported tasks include the internal check before judge execution. The updater may be run repeatedly and reports results individually. A task with a custom verifier Compose file reports a conflict requiring its configuration to be merged. For jobs with saved artifacts, after updating use `harbor jobs regrade <original job directory> -p <corresponding tasks directory> -n 1` to create a regrading job.
 
-若 Docker daemon 启用了 AppArmor，且审计日志显示默认策略阻止 bubblewrap，需要在该 daemon 所在宿主机安装专用 AppArmor profile。配置文件 `verifier_policy/apparmor.profile` 提供模板，安装时将占位符替换为所选 profile 名。随后在 YAML 中设置 `verifier_apparmor_profile`，手动运行检查或更新器时传入相同的 `--apparmor-profile`。Docker Desktop 的 daemon 可能与 WSL 发行版位于不同的内核或策略命名空间，应以 daemon 实际加载的 profile 为准。策略生效与否由当前机器上的自检验证。
+If the Docker daemon has AppArmor enabled and audit logs show the default policy blocks bubblewrap, install a dedicated AppArmor profile on the host where that daemon runs. `verifier_policy/apparmor.profile` provides a template; replace the placeholder with the selected profile name during installation. Then set `verifier_apparmor_profile` in YAML and supply the same `--apparmor-profile` when manually running the check or updater. The Docker Desktop daemon may use a different kernel or policy namespace from the WSL distribution; use the profile actually loaded by the daemon. The current machine's preflight verifies whether the policy works.
 
-## 在 WSL 交接给 Harbor
+## Handoff to Harbor in WSL
 
-示例将 Codex rollout 设为 `max`、judge 设为 `high`，两者可独立调整。只要有任务导出成功，CLI 就打印 `Rollout job:`，指向批次目录的 `rollout_job.yaml`。Harbor 从其中的 `agents[0].kwargs.reasoning_effort` 读取候选 effort；每个 task 的 verifier 从自己的 `tests/private/judge_config.json` 读取 judge effort。旧 YAML 的 `reasoning_effort` 只控制 judge；未设 rollout effort 时沿用 Harbor/Codex 的默认行为。已导出的任务需要重新导出才能采用新的 judge effort。只改 rollout effort 时可以复用同一 dataset。
+The example sets Codex rollout to `max` and judge to `high`; these can be adjusted independently. If at least one task exports successfully, the CLI prints `Rollout job:`, pointing to the batch's `rollout_job.yaml`. Harbor reads candidate effort from `agents[0].kwargs.reasoning_effort`; each task's verifier reads judge effort from its own `tests/private/judge_config.json`. The old YAML's `reasoning_effort` controls only the judge; when rollout effort is unset, Harbor/Codex defaults apply. Already exported tasks must be re-exported to adopt a new judge effort. If changing only rollout effort, the same dataset can be reused.
 
-将下面的 JOB 替换为本次打印的文件路径。先用 `--print-config` 核对生效配置，再 dry-run。已有 candidate 的认证及许可设置照常使用。
+Replace JOB below with the path printed for this batch. First inspect the effective configuration with `--print-config`, then dry-run. Use existing candidate authentication and license settings as usual.
 
 ```bash
 JOB='/replace/with/printed/batch-xxxx/rollout_job.yaml'
@@ -58,19 +58,19 @@ JOB='/replace/with/printed/batch-xxxx/rollout_job.yaml'
 .venv-harbor/bin/harbor run -c "$JOB" --dry-run
 ```
 
-单独 verifier 的 Codex 也需要登录。默认配置仅在 verifier 阶段引用可选宿主变量 `ALE_JUDGE_AUTH_B64`；已有可用 verifier 认证时可删去这个变量。使用授权的 Codex 登录文件时，可以在 WSL 中设置：
+Codex in the separate verifier also needs authentication. The default configuration references the optional host variable `ALE_JUDGE_AUTH_B64` only during verification; if working verifier authentication already exists, this variable may be removed. When using an authorized Codex login file, set it in WSL with:
 
 ```bash
 export ALE_JUDGE_AUTH_B64="$(base64 -w0 < "$HOME/.codex/auth.json")"
 ```
 
-这份登录文件只在 verifier 内临时解码给 judge CLI，退出后删除。Base64 不是加密；运行记录和完整 task 包均应按私有材料管理。该变量不配置 candidate 的登录，也不提供 Gurobi WLS / MOSEK 许可。准备好 candidate 运行环境后，去掉 `--dry-run` 开始 Stage 8 的真实 trial。首轮建议保留 `-n 1`。
+This login file is temporarily decoded only inside the verifier for the judge CLI and deleted on exit. Base64 is not encryption; run records and complete task packages should be handled as private materials. This variable does not configure candidate login or provide Gurobi WLS / MOSEK licenses. Once the candidate runtime is ready, remove `--dry-run` to start the real Stage 8 trial. For the first run, retaining `-n 1` is recommended.
 
-## 产物和评分
+## Artifacts and scoring
 
-- `instruction.md` 和容器 `/workspace/candidate/TASK.md` 使用 Stage 6 的题目。候选 repo 和公开 documents 保留相对布局。Harbor 将最终 candidate 目录送入 verifier 的相同绝对路径。源码及 reproduction/ 外的结果可以查阅。Git 元数据、.venv 和 Python 缓存排除。
-- `environment/` 只采用 Stage 6 manifest 列出的环境配方文件，并增加公开工作区层。导出的 TOML 使用该 Dockerfile 构建最终镜像，取消会绕过 COPY 的 `environment.docker_image`。若依赖预制镜像，应让 Stage 6 Dockerfile 以它为 FROM。保留 Stage 6 的 candidate 资源和网络配置。
-- `tests/private/` 收集 finder 索引及 rubric 明确引用的选定 Stage 5 文件，重写包内引用并保留文件内 pointer。打包不搜索其他 attempt。若被引用的报告还依赖 finder 未列出的附件，可在 YAML 配置 `reference_extras: {"workflow-osqp-table5--eval-task-001": ["repos/source/reproduction/附件路径"]}`，路径相对该任务的 `verifier/reference/`。不能解析的必要文件会在 batch report 中列出。
-- `tests/test.sh` 是 Harbor verifier 入口。Judge 只读核查，输出逐项 verdict、观测和证据。verifier 检查 criterion/指标/协议条件的覆盖，按固定容差重新计算数值比较，按 rubric 的组内权重和组预算生成总分。具体指标之间的逻辑组合遵循 judge 按 evaluation_instructions 作出的基础判定。
-- 每项的 `protocol_penalty_share` 表示该项基础贡献中须乘 0.80 的份额。例如受影响部分占一半，系数就是 0.90。不同 criterion 独立扣；同一 criterion 中使用固定的 instance 份额。定性影响和权重依据仍在 `impact` 中。旧的 rubrics 若明确要求跨项去重，需要先将该规则统一后再评测。
-- 结果在 trial 的 verifier 日志中：`judge_result.json`、`score_breakdown.json`、`evaluation_status.json`。只有有效总分才写 `reward.json`。Candidate 失败可以正常得到 0；无法判定或评测端故障则保留诊断，无数值 reward。
+- `instruction.md` and container `/workspace/candidate/TASK.md` use the Stage 6 task. Candidate repos and public documents retain their relative layout. Harbor sends the final candidate directory to the same absolute path in the verifier. Source and results outside reproduction/ can be inspected. Git metadata, .venv, and Python caches are excluded.
+- `environment/` uses only environment recipe files listed in the Stage 6 manifest and adds a public workspace layer. The exported TOML uses this Dockerfile to build the final image, removing `environment.docker_image` that would bypass COPY. If depending on a prebuilt image, have the Stage 6 Dockerfile use it as FROM. Preserve Stage 6 candidate resource and network configuration.
+- `tests/private/` collects the finder index and selected Stage 5 files explicitly referenced by the rubric, rewriting package references and retaining in-file pointers. Packaging does not search other attempts. If a referenced report depends on an attachment not listed by the finder, set `reference_extras: {"workflow-osqp-table5--eval-task-001": ["repos/source/reproduction/attachment-path"]}` in the YAML; the path is relative to that task's `verifier/reference/`. Required files that cannot be resolved are listed in the batch report.
+- `tests/test.sh` is the Harbor verifier entry point. The judge inspects read-only and outputs item verdicts, observations, and evidence. The verifier checks coverage of criteria/metrics/protocol conditions, recomputes numerical comparisons using fixed tolerances, and generates the total score using the rubric's within-group weights and group budgets. Logical combinations among metrics follow the judge's base verdict according to evaluation_instructions.
+- Each item's `protocol_penalty_share` is the portion of its base contribution to multiply by 0.80. For example, if half is affected, the factor is 0.90. Different criteria are penalized independently; within one criterion, use fixed instance shares. Qualitative impact and weight rationale remain in `impact`. If older rubrics explicitly require deduplication across items, harmonize that rule before evaluation.
+- Results are in the trial's verifier logs: `judge_result.json`, `score_breakdown.json`, and `evaluation_status.json`. Only a valid overall score produces `reward.json`. Candidate failure can legitimately receive 0; unassessable cases or evaluation-side faults retain diagnostics without a numerical reward.

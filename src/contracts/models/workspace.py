@@ -1,25 +1,32 @@
 """One workflow workspace, explicit repo mounts and immutable states.
 
-一个 workflow 执行实例对应一个持续使用的 workspace；其中可以有多个 repo，
-每个 repo 有独立 Git 历史及自己的 .venv。论文与 repo 为多对多关系。
-WorkflowRef -> WorkspaceRef -> WorkspaceRepositoryRef。
-WorkspaceStateRef 定位整个 workspace 的一次固定采集；RepositoryStateRef
-通过 repo_id 定位其中一个 repo。修改 repo 或共享材料后生成新 state_id；
-未改变 repo 的材料可以复用，不能通过 workspace_id 推断唯一 repo。
+One workflow execution instance corresponds to one persistent workspace, which
+may contain multiple repos, each with independent Git history and its own
+.venv. Papers and repos have a many-to-many relationship.
+WorkflowRef -> WorkspaceRef -> WorkspaceRepositoryRef.
+WorkspaceStateRef identifies one fixed capture of the entire workspace;
+RepositoryStateRef identifies one repo in it by repo_id. Generate a new state_id
+after changing a repo or shared material. Materials for unchanged repos may be
+reused; do not infer a unique repo from workspace_id.
 
-本模块只声明 contract。workflow/repo/论文绑定、路径范围与唯一性、状态覆盖、
-来源血缘及真实字节核验由独立 validation 执行；runtime 负责采集和持久化。
-旧 workspace.source_* 单 repo 结构不得静默解释成 workflow workspace。
+This module declares contracts only. Independent validation checks workflow,
+repo, and paper bindings, path scope and uniqueness, state coverage, provenance,
+and actual bytes; runtime captures and persists state. The old single-repo
+workspace.source_* structure must not be silently interpreted as a workflow workspace.
 
-所有身份、来源、路径和哈希由 stage/runtime 绑定，agent 原样引用。
-workspace 与各来源 snapshot、ALE-factory 控制仓库隔离；不能通过硬链接、
-符号链接或重叠目录修改来源。各 repo_path 互不重叠，且全部位于同一根内。
-同一 workspace_id 的 workflow、repo 目录及创建血缘保持固定，位置迁移须
-显式登记；parent_state_ref 不能自指或成环，派生时逐 repo 核对来源身份。
-引用和哈希只绑定已保存的 manifest 字节，不能替代材料存在性、真实内容或
-恢复检查。状态不是进程/容器快照，也不承诺完整备份；缺口由 manifest 保留。
-同一执行实例跨 attempt 沿用 workspace；显式派生副本属于新的执行实例，
-不能在一个执行实例中为各 repo 分配不同 workspace。
+The stage/runtime binds all identities, sources, paths, and hashes; agents cite
+them unchanged. The workspace is isolated from source snapshots and the
+ALE-factory control repository; sources must not be modified via hard links,
+symlinks, or overlapping directories. Each repo_path is distinct and
+non-overlapping, and all are within one root. A workspace_id retains a fixed
+workflow, repo directory, and creation lineage; location migrations require
+explicit registration. parent_state_ref cannot self-reference or form cycles;
+check source identity per repo on derivation. References and hashes bind only
+saved manifest bytes and do not replace material existence, actual content, or
+restore checks. A state is not a process/container snapshot and does not promise
+a complete backup; the manifest retains gaps. One execution instance reuses its
+workspace across attempts; an explicitly derived copy is a new execution instance.
+Do not assign separate workspaces to individual repos in one execution instance.
 """
 
 from __future__ import annotations
@@ -33,74 +40,76 @@ from .reproducibility_analysis.common import DocumentRef
 
 
 class WorkflowRef(ContractModel):
-    """固定 workflow 定义及论文范围；局部 ID 在 definition_ref 内解析。"""
+    """Fixed workflow definition and paper scope; local IDs resolve within definition_ref."""
 
-    workflow_id: NonEmptyStr = Field(description="固定定义中的 workflow ID；不能凭不同报告中同名 workflow_1 合并工作区。")
-    definition_ref: DocumentRef = Field(description="包含该 workflow 定义及完整论文范围的固定输入/报告/清单及实际哈希；不指向运行中改写的结果。")
-    paper_ids: list[NonEmptyStr] = Field(description="该 workflow 的全部论文 ID，在 definition_ref 命名空间内唯一；支持多篇，[] 表示未绑定论文。")
+    workflow_id: NonEmptyStr = Field(description="Workflow ID in the fixed definition; do not merge workspaces merely because different reports both name a workflow workflow_1.")
+    definition_ref: DocumentRef = Field(description="Fixed input/report/manifest containing this workflow definition and its complete paper scope, with its actual hash; not a result rewritten during execution.")
+    paper_ids: list[NonEmptyStr] = Field(description="All paper IDs for this workflow, unique in the definition_ref namespace; multiple papers are supported and [] means none are bound.")
 
 
 class RepositorySourceRef(ContractModel):
-    """一个固定 repo 来源版本；工作区修复不改写原始三元组。"""
+    """A fixed repo source version; workspace repairs do not rewrite the original triple."""
 
-    source_id: NonEmptyStr = Field(description="原 RepoManifest.repo_identity.source_id，不由 workflow、论文或目录名重新生成。")
-    commit_sha: GitCommitSha = Field(description="固定来源的原始完整 commit SHA；各 repo 分别绑定，不借用主 repo 版本。")
-    snapshot_ref: NonEmptyStr = Field(description="该 repo 版本的只读源码快照或可解析引用，不能作为执行写入目标。")
+    source_id: NonEmptyStr = Field(description="Original RepoManifest.repo_identity.source_id; not regenerated from the workflow, paper, or directory name.")
+    commit_sha: GitCommitSha = Field(description="Original full commit SHA of the fixed source; bind each repo independently rather than borrowing the primary repo's version.")
+    snapshot_ref: NonEmptyStr = Field(description="Read-only source snapshot or resolvable reference for this repo version; not an execution write target.")
 
 
 class WorkspaceRepositoryRef(RepositorySourceRef):
-    """workspace 内一个 repo 的固定身份、来源和计划位置。
+    """Fixed identity, source, and planned location of one repo in a workspace.
 
-    repo_id 在所属 workflow/workspace 内唯一；repo_path 相对于 workspace
-    根，规范布局为 repos/<repo_id>，其 venv 为 <repo_path>/.venv。
-    条目可以在 clone 前冻结，不证明目录或环境已准备完成。每个 repo/版本
-    在固定目录中登记一次，可被多篇论文、多条 sequence 共同使用。
+    repo_id is unique within the owning workflow/workspace; repo_path is relative
+    to the workspace root, with canonical layout repos/<repo_id> and venv at
+    <repo_path>/.venv. Entries may be frozen before cloning and do not prove that
+    the directory or environment is ready. Each repo/version is registered once
+    in a fixed directory and may be used by multiple papers and sequences.
     """
 
-    repo_id: NonEmptyStr = Field(description="workflow 内固定 repo 实例 ID；与 workspace_id、paper_id、source_id 分开。")
-    repo_path: Annotated[str, StringConstraints(strip_whitespace=False, min_length=1)] = Field(description="相对于 workspace 根的唯一 POSIX repo 目录，如 repos/repo_a；禁止绝对路径、点路径、祖先重叠和静默规范化，由独立 validator 核验。")
-    paper_ids: list[NonEmptyStr] = Field(description="该 repo 关联的全部 workflow 论文 ID；可一 repo 对多 paper，辅助 repo 可为 []；不强制论文与 repo 一一对应。")
+    repo_id: NonEmptyStr = Field(description="Fixed repo instance ID within the workflow; distinct from workspace_id, paper_id, and source_id.")
+    repo_path: Annotated[str, StringConstraints(strip_whitespace=False, min_length=1)] = Field(description="Unique POSIX repo directory relative to the workspace root, e.g. repos/repo_a; absolute paths, dot paths, ancestor overlap, and silent normalization are forbidden and checked by an independent validator.")
+    paper_ids: list[NonEmptyStr] = Field(description="All workflow paper IDs associated with this repo; one repo may serve multiple papers, auxiliary repos may use []; a one-to-one paper/repo mapping is not required.")
 
 
 class WorkspaceStateRef(ContractModel):
-    """整个 workflow workspace 的固定状态，不等同于单个 repo HEAD。"""
+    """Fixed state of the whole workflow workspace, not an individual repo HEAD."""
 
-    workspace_id: NonEmptyStr = Field(description="状态所属的 workflow workspace ID；派生来源保留原 workspace ID。")
-    state_id: NonEmptyStr = Field(description="runtime 分配、在该 workspace 内唯一且不可覆盖的采集 ID；多 repo 一致采集共享此 ID。")
-    manifest_ref: NonEmptyStr = Field(description="固定 WorkspaceStateManifest 的位置；其中列出全部登记 repo 及实际采集缺口。")
-    manifest_sha256: Sha256 = Field(description="整体 manifest 最终实际字节的 SHA-256；不是任一 repo 或整个文件系统的 hash。")
+    workspace_id: NonEmptyStr = Field(description="Workflow workspace ID owning this state; derived provenance retains the original workspace ID.")
+    state_id: NonEmptyStr = Field(description="Runtime-assigned capture ID unique and non-overwritable within this workspace; a consistent multi-repo capture shares this ID.")
+    manifest_ref: NonEmptyStr = Field(description="Location of the fixed WorkspaceStateManifest listing all registered repos and actual capture gaps.")
+    manifest_sha256: Sha256 = Field(description="SHA-256 of the manifest's final actual bytes, not the hash of any repo or the entire filesystem.")
 
 
 class RepositoryStateRef(ContractModel):
-    """一个整体状态中的 repo 条目，不创建独立 repo workspace。
+    """A repo entry within an overall state; does not create a separate repo workspace.
 
-    validator 按 (workspace_state_ref, repo_id) 定位 manifest.repositories
-    中唯一条目，并核对该状态对应 WorkspaceRef 的固定 repo 登记。
-    同一整体状态下各 repo 通过 repo_id 区分；引用存在不代表材料完整。
+    The validator uses (workspace_state_ref, repo_id) to find the unique entry
+    in manifest.repositories and checks the fixed repo registration in the
+    WorkspaceRef for that state. Repos in one overall state are distinguished by
+    repo_id; a reference does not prove material completeness.
     """
 
     workspace_state_ref: WorkspaceStateRef
-    repo_id: NonEmptyStr = Field(description="所引用整体状态中实际登记的 repo_id。")
+    repo_id: NonEmptyStr = Field(description="repo_id actually registered in the referenced overall state.")
 
 
 class WorkspaceRef(ContractModel):
-    """一个 workflow 执行实例的共享根及完整 repo 目录。
+    """Shared root and complete repo directory of one workflow execution instance.
 
-    跨轮保持 workspace_id；一个 workspace 只能绑定一个固定 workflow。
-    内部各 repo 共享此身份，各自使用登记路径、Git 和 .venv。不能因某个
-    repo clone 失败删除其固定目录条目，准备结果另行保留缺口。
-    parent_state_ref 只记录创建时实际使用的整体父状态，不改成上轮状态。
+    Keep workspace_id across rounds; one workspace binds only one fixed workflow.
+    Repos share this identity but each uses its registered path, Git, and .venv.
+    Do not remove a fixed directory entry because a repo clone fails; retain the
+    gap separately in preparation results. parent_state_ref records only the
+    overall parent state actually used at creation, not the previous round's state.
     """
 
-    workspace_id: NonEmptyStr = Field(description="runtime 分配的 workflow workspace 稳定 ID；跨轮不变，独立派生副本使用新 ID。")
-    workspace_ref: NonEmptyStr = Field(description="共享根目录绝对路径或可解析引用，如 workspaces/<workspace_id>；不是其中任一 repo 目录。")
-    workflow: WorkflowRef = Field(description="此 workspace 唯一所属的固定 workflow 及论文范围。")
-    repositories: list[WorkspaceRepositoryRef] = Field(min_length=1, description="workflow 必需的完整 repo 目录，repo_id 唯一；各自路径独立但全部位于同一 workspace 根。")
-    parent_state_ref: WorkspaceStateRef | None = Field(description="创建时实际采用的整体父状态；直接从各 repo 源码快照创建时显式 null，null 不表示血缘未知；派生关系逐 repo 核验，不自指或成环。")
+    workspace_id: NonEmptyStr = Field(description="Runtime-assigned stable workflow workspace ID; unchanged across rounds, with a new ID for an independently derived copy.")
+    workspace_ref: NonEmptyStr = Field(description="Absolute path or resolvable reference for the shared root, e.g. workspaces/<workspace_id>; not any repo directory within it.")
+    workflow: WorkflowRef = Field(description="The fixed workflow and paper scope uniquely owning this workspace.")
+    repositories: list[WorkspaceRepositoryRef] = Field(min_length=1, description="Complete repo directory required by the workflow, with unique repo_id values; paths are independent but all reside under the same workspace root.")
+    parent_state_ref: WorkspaceStateRef | None = Field(description="Overall parent state actually used at creation; explicitly null when created directly from each repo's source snapshot, and null does not mean unknown lineage. Verify derivation per repo, with no self-reference or cycles.")
 
 
 __all__ = [
     "WorkflowRef", "RepositorySourceRef", "WorkspaceRepositoryRef",
     "WorkspaceRef", "WorkspaceStateRef", "RepositoryStateRef",
 ]
-

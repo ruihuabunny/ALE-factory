@@ -1,11 +1,12 @@
 """Research-quality policies and their explicit result-field mapping.
 
-各分组对应 research_quality.py 的 CheckResult 字段；同一份 policy 应用到
-当前范围内的每个相应对象。规则保存用户要求，分析模型保存实际结果。
-QUALITY_CHECK_PATHS 是声明式对应表，不执行表达式、遍历或准入判断。
+Each group corresponds to CheckResult fields in research_quality.py; the same
+policy applies to each corresponding in-scope object. Rules hold user requirements
+and analysis models hold actual results. QUALITY_CHECK_PATHS is a declarative
+mapping; it does not execute expressions, traverse, or decide admission.
 
-本模块仅依赖 common.py，不导入 research_quality.py 或 triage.py。
-语义验证由 src/contracts/validation/quality_suitability_triage/ 负责。
+This module depends only on common.py, not research_quality.py or triage.py.
+Semantic validation belongs to src/contracts/validation/quality_suitability_triage/.
 """
 
 from __future__ import annotations
@@ -23,24 +24,24 @@ from .common import (
 
 
 class DatasetTraceabilityPolicy(ContractModel):
-    """对应 source_traceability.datasets 中每个属于当前范围的数据集。"""
+    """Applies to each in-scope dataset in source_traceability.datasets."""
     paper_dataset_alignment: CheckRule = Field(default_factory=CheckRule)
     repo_dataset_alignment: CheckRule = Field(default_factory=CheckRule)
 
 
 class TraceableSourcePolicy(ContractModel):
-    """对应 TraceableSource；身份描述由输入/结果保存，不在此重复配置。"""
+    """Corresponds to TraceableSource; input/results retain identity descriptions, which are not configured again here."""
 
     paper_repo_alignment: CheckRule = Field(default_factory=CheckRule)
     dataset_coverage: CheckRule = Field(
         default_factory=lambda: CheckRule(
             on_fail="review", allow_not_applicable=True
         ),
-        description="只有确认没有数据依赖时才可接受 not_applicable。",
+        description="Accept not_applicable only when absence of data dependencies is confirmed.",
     )
     datasets: DatasetTraceabilityPolicy = Field(
         default_factory=DatasetTraceabilityPolicy,
-        description="应用到当前范围内每个数据集；空列表不自动证明无数据依赖。",
+        description="Apply to each in-scope dataset; an empty list does not automatically prove there are no data dependencies.",
     )
 
 
@@ -53,31 +54,31 @@ class SourceReliabilityPolicy(ContractModel):
         default_factory=lambda: ["author", "third_party", "mixed"],
         min_length=1,
         description=(
-            "origin 检查参与准入时接受的已确认来源；第三方实现默认可以接收。"
-            "unknown 按 implementation_origin_check.on_unknown 处理。"
+            "Confirmed origins accepted when origin checks participate in admission; third-party implementations are accepted by default. "
+            "Handle unknown according to implementation_origin_check.on_unknown."
         ),
     )
     on_disallowed_origin: BlockingAction = "reject"
 
 
 class ExperimentStepPolicy(ContractModel):
-    """应用到 experiments[*].experiment_method[*]。"""
+    """Applies to experiments[*].experiment_method[*]."""
 
     specification_check: CheckRule = Field(default_factory=CheckRule)
 
 
 class ExperimentPolicy(ContractModel):
-    """应用到每个范围内的 ExperimentSpec；不配置某个具体实验的内容。"""
+    """Applies to each in-scope ExperimentSpec; it does not configure a specific experiment's contents."""
 
     method_specification: CheckRule = Field(default_factory=CheckRule)
     paper_method_vs_implementation: CheckRule = Field(default_factory=CheckRule)
     paper_method_vs_documentation: CheckRule = Field(
         default_factory=lambda: CheckRule(on_fail="review"),
-        description="论文与文档的偏差默认进入复核，不据此直接否定实现。",
+        description="Paper/documentation deviations default to review and do not directly invalidate the implementation.",
     )
     documentation_vs_implementation: CheckRule = Field(
         default_factory=lambda: CheckRule(on_fail="review"),
-        description="文档与实现的偏差默认进入复核，不据此直接否定论文方法。",
+        description="Documentation/implementation deviations default to review and do not directly invalidate the paper method.",
     )
     method_rigor: CheckRule = Field(default_factory=CheckRule)
     experiment_method: ExperimentStepPolicy = Field(
@@ -86,14 +87,14 @@ class ExperimentPolicy(ContractModel):
 
 
 class EvaluationStepPolicy(ContractModel):
-    """应用到 evaluations[*].evaluation_method[*]。"""
+    """Applies to evaluations[*].evaluation_method[*]."""
 
     specification_check: CheckRule = Field(default_factory=CheckRule)
     evaluation_step_rigor: CheckRule = Field(default_factory=CheckRule)
 
 
 class EvaluationPolicy(ContractModel):
-    """应用到每个范围内的 EvaluationDesign。"""
+    """Applies to each in-scope EvaluationDesign."""
 
     design_specification: CheckRule = Field(default_factory=CheckRule)
     evaluation_consistency: CheckRule = Field(default_factory=CheckRule)
@@ -104,12 +105,13 @@ class EvaluationPolicy(ContractModel):
 
 
 class AlignmentRequirements(ContractModel):
-    """按组件类型指定必须覆盖的论文—代码核验方面。
+    """Specify required paper–code review aspects by component type.
 
-    列表内要求逐项覆盖，不是任选一项。evaluator 对输入范围内的每个组件
-    检查相应 aspect 是否有充分覆盖。只检查组件的一个 step 不自动覆盖整个
-    组件；不能仅靠已有 checks 的数量或 coverage.status 判断完成。
-    不适用的 aspect 仍须说明理由，并遵守 checks.allow_not_applicable。
+    Every listed aspect must be covered, not merely one. The evaluator checks
+    adequate coverage of each relevant aspect for every in-scope component.
+    Checking one step does not automatically cover the entire component; check
+    counts or coverage.status alone cannot establish completion. Explain
+    inapplicable aspects and follow checks.allow_not_applicable.
     """
 
     experiment: list[AlignmentAspect] = Field(
@@ -140,22 +142,24 @@ class PaperCodeAlignmentPolicy(ContractModel):
         default_factory=lambda: CheckRule(
             on_fail="review", allow_not_applicable=True
         ),
-        description="实现偏差默认产生 review；整体报告可交接时，由复现分析评估 repair，原检查与准入决定保持不变。",
+        description="Implementation deviations default to review; when the overall report can be handed off, reproduction analysis assesses repair while original checks and admission decisions remain unchanged.",
     )
     coverage: CheckRule = Field(default_factory=_coverage_rule)
     required_aspects: AlignmentRequirements = Field(
         default_factory=AlignmentRequirements,
-        description="checks.required=True 时强制检查这些方面的覆盖。",
+        description="When checks.required=True, coverage of these aspects must be checked.",
     )
 
 
 class QualityPolicy(ContractModel):
-    """科研质量规则；应用到当前 workflow 所需的每份 QualityAnalysis。
+    """Research quality rules applied to every QualityAnalysis required by the workflow.
 
-    experiments/evaluations 等字段是统一规则，不是对象列表。完整范围由
-    TriageInput 固定，agent 不能为满足规则自行删去困难的实验或关联材料。
-    下方最小数量按每份声明的分析范围核验；不满足按 on_incomplete 处理。
-    引用、矛盾记录和 CheckResult 状态之间的一致性不属于可关闭的 policy。
+    Fields such as experiments/evaluations are common rules, not object lists.
+    TriageInput fixes complete scope; agents cannot remove difficult experiments
+    or associated materials to satisfy rules. Check the minimum counts below per
+    declared analysis scope; handle unmet counts under on_incomplete. Consistency
+    of references, contradiction records, and CheckResult statuses is not a
+    policy option that can be disabled.
     """
 
     source_reliability: SourceReliabilityPolicy = Field(
@@ -166,8 +170,8 @@ class QualityPolicy(ContractModel):
     experiment_evaluation_alignments: CheckRule = Field(
         default_factory=CheckRule,
         description=(
-            "应用到每条 .assessment；必查时还需核对每个范围内实验是否具有"
-            "相应评估及关系检查，不能将空列表当作全部通过。"
+            "Apply to each .assessment; when required, also check whether every in-scope experiment has "
+            "a corresponding evaluation and relationship check. An empty list cannot count as all passing."
         ),
     )
     paper_code_alignment: PaperCodeAlignmentPolicy = Field(
@@ -178,8 +182,8 @@ class QualityPolicy(ContractModel):
     min_evaluations: int = Field(default=1, ge=1)
 
 
-# 左侧相对 TriagePolicy.quality；右侧相对对应的 QualityAnalysis。
-# [*] 表示逐项展开；参数型规则及覆盖判定由 evaluator 单独处理。
+# Left side is relative to TriagePolicy.quality; right side is relative to the corresponding QualityAnalysis.
+# [*] means expand each item; the evaluator separately handles parameterized rules and coverage decisions.
 QUALITY_CHECK_PATHS: dict[str, str] = {
     "source_reliability.source_traceability.paper_repo_alignment":
         "source_reliability.source_traceability.paper_repo_alignment",

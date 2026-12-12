@@ -2,7 +2,7 @@
 
 > **Implementation update (2026-11-03):** The Stage 6 prompt → finder → rubrics chain and parallel environment collection, Stage 7 Harbor export, and separate judge entry point are wired. Current evaluation uses private Stage 5 GT and fixed rubrics; license and verifier-runtime failures remain under repair. Active entry points and status are below; the collapsed historical architecture notes do not define the current contract.
 
-English | [简体中文](README.zh-CN.md)
+English | [Simplified Chinese](README.zh-CN.md)
 
 **A scalable factory for producing Agent Last Exam (ALE)-style tasks from real research workflows.**
 

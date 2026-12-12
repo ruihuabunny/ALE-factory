@@ -1,4 +1,4 @@
-# C 手工配置。以 OSQP 为唯一 seed，检索 2020 年期刊论文，快照写入本目标的 C 目录。
+# Manual C configuration. Use OSQP as the sole seed to search for the 2020 journal paper; write snapshots to this target C directory.
 schema_version: '0.2'
 subjects:
 - optimisation

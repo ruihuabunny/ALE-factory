@@ -1,19 +1,21 @@
-"""导出 quality_suitability_triage schemas，并解析/校验 contract JSON。
+"""Export quality_suitability_triage schemas and parse/validate contract JSON.
 
-目标位置：src/contracts/models/quality_suitability_triage/run.py。
+Location: src/contracts/models/quality_suitability_triage/run.py.
 
-在项目根目录运行：
+Run from the project root:
     python -m src.contracts.models.quality_suitability_triage.run
     python -m src.contracts.models.quality_suitability_triage.run export --output-dir schemas
     python -m src.contracts.models.quality_suitability_triage.run validate triage_report PATH
 
-无子命令时默认导出本阶段的五份 schema。校验使用 Pydantic 的模型字段、
-类型、默认值及基础约束，返回对应模型对象；不证明 ID 引用、材料覆盖、
-证据、许可绑定或准入决定在语义上正确。相关检查由 validation 及 stage
-处理，准入聚合由 evaluator 负责。
+With no subcommand, export the stage's five schemas. Validation uses Pydantic
+model fields, types, defaults, and basic constraints and returns the model; it
+does not prove semantic correctness of ID references, material coverage,
+evidence, license bindings, or admission decisions. Validation and the stage
+handle those checks, while the evaluator aggregates admission.
 
-本模块直接引用本阶段的模型，导入时不写文件、不调用 agent 或访问网络。
-summary contract 实现后，可在 CONTRACT_MODELS 中增加独立的注册项。
+This module directly references stage models. Importing it writes no files,
+calls no agents, and accesses no network. Once the summary contract is
+implemented, a separate entry may be added to CONTRACT_MODELS.
 """
 
 from __future__ import annotations
@@ -30,10 +32,10 @@ from .research_quality import QualityAnalysis
 from .triage import TriageInput, TriagePolicy
 
 
-# 只注册需要独立交换、保存或校验的顶层 contract。
-# TriageScope、PaperQualityAnalysis、SequenceDecision、各 policy/check 子模型
-# 会随所属顶层模型进入 schema 的 $defs，不重复导出单独文件。
-# 命名同时用作 validate 的 model 参数及 schema 文件名。
+# Register only top-level contracts requiring independent exchange, storage, or validation.
+# TriageScope, PaperQualityAnalysis, SequenceDecision, and policy/check submodels
+# enter schema $defs through their top-level models; do not export duplicate files.
+# Names are used both as validate model arguments and schema filenames.
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "triage_policy": TriagePolicy,
     "triage_input": TriageInput,
@@ -44,22 +46,23 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
 
 
 def export_schemas(output_dir: str | Path | None = None) -> list[Path]:
-    """导出本阶段的五份 JSON Schema，返回它们的绝对路径。
+    """Export this stage's five JSON Schemas and return their absolute paths.
 
-    output_dir 是所有阶段共享的 schema 根目录；本阶段写入其中的
-    quality_suitability_triage/ 子目录。默认使用项目根目录下的 schemas/，
-    不受当前工作目录影响。显式相对路径则相对于调用者的工作目录解析。
+    output_dir is the schema root shared by all stages; this stage writes its
+    quality_suitability_triage/ subdirectory. The default is schemas/ under the
+    project root, independent of cwd. Explicit relative paths resolve against
+    the caller's working directory.
 
-    已注册文件按当前模型重新生成；不删除目录内的其他文件。
-    调用方提供给 agent 的 schema 应选用对应 analysis 模型；triage_report
-    描述由 stage/evaluator 组装的最终产物。
+    Registered files are regenerated from current models; other files are not
+    deleted. Schemas supplied to agents should use the corresponding analysis
+    model; triage_report describes the final stage/evaluator-assembled artifact.
     """
     if output_dir is None:
         schema_root = Path(__file__).resolve().parents[4] / "schemas"
     else:
         schema_root = Path(output_dir).expanduser().resolve()
 
-    # 先完成所有模型的 schema 生成，再开始写入。
+    # Generate schemas for all models before writing any.
     documents = {
         name: json.dumps(
             model.model_json_schema(mode="validation"),
@@ -84,12 +87,12 @@ def validate_json(
     model_name: str,
     data: str | bytes | bytearray,
 ) -> BaseModel:
-    """按注册名称执行模型结构校验，返回对应的 Pydantic 模型对象。
+    """Validate model structure by registered name and return the Pydantic model.
 
-    未知模型名抛出 ValueError；JSON 或字段不符合模型时抛出 ValidationError。
-    保留各模型既有的默认值、类型转换及约束行为，不额外执行业务语义校验。
-    输入必须是 JSON 文本或字节；policy YAML 的读取、runtime 字段拆分仍由
-    config loader 完成。
+    Unknown names raise ValueError; JSON or fields inconsistent with the model
+    raise ValidationError. Preserve existing defaults, type conversion, and
+    constraints without adding business-semantic validation. Input must be JSON
+    text or bytes; the config loader reads policy YAML and separates runtime.
     """
     try:
         model = CONTRACT_MODELS[model_name]

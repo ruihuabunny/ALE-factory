@@ -1,23 +1,23 @@
 """Run quality and suitability from collection's prepared workflow input.
 
 
-run_quality_suitability_triage(prepared, runtime_config=...) 直接接收
-collect_triage_input() 的返回值。stage 拆出两个现有 agent 各自需要的参数：
-逐篇 quality 与 scope suitability 草稿并发 -> 绑定组件引用 -> evaluator
--> 按现有 TriageReport contract 聚合、校验并保存 triage_report.json。
+run_quality_suitability_triage(prepared, runtime_config=...) directly receives
+the result of collect_triage_input(). The stage prepares arguments needed by the two existing agents:
+per-paper quality and scope suitability drafts concurrently -> bind component references -> evaluator
+-> aggregate, validate, and save triage_report.json under the existing TriageReport contract.
 
-main 只做 loader -> collection -> run 的衔接。配置沿用 policy/runtime 分离：
-runtime.collection 放 manifest_path、license_decision_path、workflow_id、
-scope_id 及 collection 的可选材料参数；runtime.budget_profile 放预算文件路径。
-其他 runtime 字段见 RUNTIME_DEFAULTS。CLI 只接收配置和运行参数。
-预算文件仍由 config_loader.load_budget_profile 读取；run 不重新加载材料或预算。
-默认预算格式为 profile_ref + limits，limit 使用 phase/resource/unit/maximum。
+main only connects loader -> collection -> run. Configuration separates policy/runtime:
+runtime.collection contains manifest_path, license_decision_path, workflow_id,
+scope_id, and optional collection material arguments; runtime.budget_profile holds the budget file path.
+See RUNTIME_DEFAULTS for other runtime fields. CLI accepts only configuration and runtime arguments.
+config_loader.load_budget_profile still reads the budget file; run does not reload materials or budget.
+The default budget format is profile_ref + limits, with phase/resource/unit/maximum per limit.
 
-上游许可 reject 沿用 collection 的 skipped；allow/review 继续分析。
-新增 policy、scope、analysis 和 report 分别校验，不重跑上游筛选。
-许可 allow/review 在 can_proceed 中同等放行；triage 自身的决定仍独立判断。
-运行异常保留日志并原样抛出。
-timeout_s 是每次 agent 调用的时限；每次 stage 调用生成独立运行目录。
+Upstream license reject uses collection's skipped result; allow/review continue analysis.
+Validate new policy, scope, analysis, and report separately; do not rerun upstream screening.
+License allow/review both pass can_proceed; triage's own decision remains independent.
+Preserve logs and propagate runtime exceptions unchanged.
+timeout_s limits each agent call; each stage invocation creates an independent run directory.
 """
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ RUNTIME_DEFAULTS = {
 
 @dataclass(frozen=True)
 class TriageStageResult:
-    """运行记录与报告分开；completed 包括 allow/review/reject。"""
+    """Runtime records are separate from reports; completed includes allow/review/reject."""
 
     status: Literal["completed", "skipped"]
     run_dir: Path
@@ -112,10 +112,10 @@ class TriageStageResult:
 
 
 def resolve_budget_profile(ref: str, profile: Mapping[str, Any]) -> ResolvedBudget:
-    """将 collection 已加载的规范单位预算转换成 evaluator 的参数。
+    """Convert collection's loaded budget in normalized units to evaluator arguments.
 
-    不读文件、不填默认额度。其他预算布局可注入 resolver；解析出的上限、
-    单位和适用范围须对应传给 suitability 的同一份原始 budget_profile。
+    Do not read files or fill default budgets. Other layouts can inject a resolver; resolved limits,
+    units, and scope must correspond to the same original budget_profile passed to suitability.
     """
     if profile.get("profile_ref") != ref:
         raise ValueError("Budget profile_ref must match policy.budget_profile_ref.")
@@ -185,10 +185,10 @@ def _write_json(path: Path, value: Any) -> None:
 def _agent_inputs(
     prepared: PreparedTriageInput, settings: Mapping[str, Any], control: CodexRunControl,
 ) -> dict[str, Any]:
-    """从 collection 展开 agent 业务参数，并传入共享运行控制。
+    """Expand agent business arguments from collection and pass shared runtime control.
 
-    返回独立副本，避免 agent 修改 stage 用于最终校验的输入快照。
-    source_dir 是目标源码；workspace 是运行目录，两者分别传递。
+    Return an independent copy so agents cannot modify the stage input snapshot used in final validation.
+    source_dir is target source; workspace is the run directory. Pass both separately.
     """
     return {
         "triage_input": prepared.triage_input.model_copy(deep=True),
@@ -206,7 +206,7 @@ def _agent_inputs(
 def _evidence_namespace(
     prepared: PreparedTriageInput, kind: str, paper_id: str | None = None,
 ) -> str:
-    """调用方绑定证据命名空间；suitability draft/final 使用同一个 namespace。"""
+    """The caller binds the evidence namespace; suitability draft/final use the same namespace."""
     return json.dumps([
         prepared.discovery.manifest.repo_identity.source_id,
         prepared.discovery.manifest.commit_sha,
@@ -219,13 +219,13 @@ def _run_quality(
     prepared: PreparedTriageInput, settings: Mapping[str, Any], run_dir: Path,
     control: CodexRunControl,
 ) -> list[PaperQualityAnalysis]:
-    """有界并发逐篇 quality；仅 coordinator 按 scope 原顺序保存汇总。"""
+    """Run per-paper quality with bounded concurrency; only the coordinator saves the aggregate in original scope order."""
     analyses: dict[int, PaperQualityAnalysis] = {}
     _write_json(run_dir / "quality_analyses.json", [])
 
     def analyze(index: int, paper_id: str) -> PaperQualityAnalysis:
         control.raise_if_cancelled()
-        # 外部 ID 只写入 JSON；目录使用序号，保留 paper_id 与输出的明确映射。
+        # Write external IDs only in JSON; use ordinal directory names and retain explicit paper_id-to-output mapping.
         paper_dir = run_dir / "quality" / f"{index:04d}"
         _write_json(paper_dir / "paper.json", {"paper_id": paper_id})
         analysis = analyze_research_quality(
@@ -268,7 +268,7 @@ def _run_suitability(
     settings: Mapping[str, Any], run_dir: Path,
     control: CodexRunControl, *, draft: SuitabilityAnalysis | None = None,
 ) -> SuitabilityAnalysis:
-    """草稿只检查 scope/无虚构引用；最终分析须通过原有跨组件语义校验。"""
+    """Drafts check scope and fabricated references only; final analysis must pass existing cross-component semantic validation."""
     control.raise_if_cancelled()
     name = "suitability_draft" if quality_analyses is None else "suitability_analysis"
     analysis = analyze_ale_suitability(
@@ -323,19 +323,19 @@ def _run_analyses(
     pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="triage-analysis")
     futures = []
     try:
-        # 各 paper 的 quality 与整个 workflow 的 suitability 研究同时启动。
+        # Start quality for each paper and suitability research for the entire workflow concurrently.
         quality_future = pool.submit(_run_quality, prepared, settings, run_dir, control)
         futures.append(quality_future)
         draft_future = pool.submit(_run_suitability, prepared, None, settings, run_dir, control)
         futures.append(draft_future)
         for future in as_completed(futures):
-            future.result()  # 任一路失败立即取消本 workflow 的另一条路径。
+            future.result()  # If either path fails, immediately cancel the other path for this workflow.
         quality, draft = quality_future.result(), draft_future.result()
     except BaseException as exc:
         control.cancel()
         pool.shutdown(wait=True, cancel_futures=True)
-        # 质量校验失败会取消另一条路径；保留原始失败，不能被 sibling 的
-        # cancelled 抢先完成而掩盖成一次普通取消。
+        # Quality validation failure cancels the other path; preserve the original failure instead of letting a sibling
+        # cancelled completion race mask it as an ordinary cancellation.
         if isinstance(exc, CodexRunCancelled):
             for future in futures:
                 if future.done() and not future.cancelled():
@@ -356,10 +356,10 @@ def run_quality_suitability_triage(
     budget_resolver: BudgetResolver = resolve_budget_profile,
     run_control: CodexRunControl | None = None,
 ) -> TriageStageResult:
-    """消费 collection 返回值，执行两个 substage 并输出现有 TriageReport。
+    """Consume collection's result, run two substages, and output the existing TriageReport.
 
-    prepared 是业务输入的唯一来源。上游文件不重新加载，所有选定论文均保留。
-    模型、语义校验或 evaluator 失败时记录并抛错，不生成替代性的准入报告。
+    prepared is the sole business-input source. Do not reload upstream files; retain all selected papers.
+    Log and raise model, semantic-validation, or evaluator failures; do not generate substitute admission reports.
     """
     if not isinstance(prepared, (PreparedTriageInput, SkippedTriageInput)):
         raise TypeError("prepared must be the result of collect_triage_input().")
@@ -514,7 +514,7 @@ def main(argv: list[str] | None = None) -> int:
         "license_decision": result.license_decision.decision,
         "can_proceed": result.can_proceed, "skip_reason": result.skip_reason,
     }, ensure_ascii=False, indent=2))
-    # 0: 可继续；1: 运行异常；2: review；3: reject；4: skipped。
+    # 0: may proceed; 1: runtime error; 2: review; 3: reject; 4: skipped.
     if result.status == "skipped":
         return 4
     if result.can_proceed:

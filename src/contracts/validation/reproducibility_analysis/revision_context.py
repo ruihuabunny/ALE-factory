@@ -1,12 +1,12 @@
 """Validate stage-owned revision inputs without reading files or accepting candidates.
 
-stage 提供 PlanningRevisionContext 和引用文档的原始 bytes；本模块核对内容
-摘要、原请求、正文、原校验记录与当前授权。文件读取、版本选择、缓存、排序
-及 prompt 拼接仍由 stage/agent 负责。request_ref 使用现有 stage 保存的
-request.json 包装：worker_request_id、id_namespace、arguments。
+The stage provides PlanningRevisionContext and raw bytes of referenced documents; this module checks content
+digests, original requests, content, original validation records, and current authorization. File reading, version selection, caching, ordering,
+and prompt assembly remain stage/agent responsibilities. request_ref uses the existing stage-saved
+request.json wrapper: worker_request_id, id_namespace, arguments.
 
-返回值只允许继承已出现且来源合法的具体对象 ID，不把历史对象加入草稿，
-不证明其语义正确，不处置反馈/候选，不更新进展、去重或停止状态。
+The return value permits inheritance only of previously seen, validly sourced specific object IDs; it does not add historical objects to drafts,
+prove semantic correctness, dispose of feedback/candidates, or update progress, deduplication, or stop state.
 """
 from __future__ import annotations
 

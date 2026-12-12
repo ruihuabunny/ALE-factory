@@ -1,4 +1,4 @@
-# D 配置来源和命令行参数见目标 c.yaml 的 d_budget_source。
+# See d_budget_source in the target c.yaml for D configuration sources and command-line arguments.
 runtime:
   total_timeout_s: 50400
   attempt_limit: 12

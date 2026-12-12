@@ -1,7 +1,7 @@
-# D Stage 6 调用记录 /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0001/run
-# writer、finder、rubrics 共用 2 CPU / 4096 MiB 的 sbx 会话，资源由原生 SandboxSpec 默认值提供。environment 在宿主执行。
-# env_requirement_options 源于 D 环境分支实际收到的调用方约定。D 构建结果的资源另见 c.yaml。
-# AFTER_C_* 在本目标 C 运行后填写。
+# D Stage 6 invocation record: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/clarabel/check-yubyqboo/batch-59905cf2daa44f38967f88e5b64ec414/job-0001/run
+# writer, finder, and rubrics share an sbx session with 2 CPU / 4096 MiB, supplied by the native SandboxSpec defaults. environment runs on the host.
+# env_requirement_options comes from the caller contract received by the D environment branch. See c.yaml for resources in the D build result.
+# Fill in AFTER_C_* after running C for this target.
 inputs:
 - workflow_id: AFTER_C_WORKFLOW_ID
   task_id: clarabel-workflow-1-C-001

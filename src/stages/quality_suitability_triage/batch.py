@@ -3,11 +3,11 @@
 
     python -m src.stages.quality_suitability_triage.batch --license-batch runs/.../batch.json
 
-只消费指定的 license batch，不扫描历史目录。每个 workflow 复用 collection
-和现有单份 stage；许可 reject 由 collection 返回 skipped，review 保留原状态。
-全局配置错误在执行前抛出；单项准备/运行错误落盘后继续。
-collection 顺序准备共享论文材料，随后有界并发 workflow，索引仅由主线程保存。
-batch.json 是运行索引，正式业务结果仍是各 workflow 的 TriageReport。
+Consume only the specified license batch; do not scan historical directories. Each workflow reuses collection
+and the existing single stage; collection returns skipped for license reject and preserves review unchanged.
+Raise global configuration errors before execution; persist individual preparation/run errors and continue.
+collection prepares shared paper materials sequentially, then workflows run with bounded concurrency; only the main thread saves the index.
+batch.json is the run index; the actual business results remain each workflow's TriageReport.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ from .connect_license_gate import connect_license_gate
 
 @dataclass(frozen=True)
 class TriageBatchConfig:
-    """已解析的批次配置；不新增业务 contract。"""
+    """Resolved batch configuration; no new business contract."""
 
     config_path: Path
     policy: TriagePolicy
@@ -66,11 +66,11 @@ def load_batch_config(
     runtime_overrides: Mapping[str, Any] | None = None,
     snapshot_root: str | Path | None = None,
 ) -> TriageBatchConfig:
-    """供 batch 和 manual check 共用；只读配置，不准备论文或调用 agent。
+    """Shared by batch and manual check; read configuration only, without preparing papers or calling agents.
 
-    license_batch、collection、budget_profile 先由批次入口取出，只有单份
-    stage 支持的执行参数进入 single._runtime。预算通过现有 loader 加载。
-    collection 的可选材料参数应用于每个 workflow；默认使用全部关联材料。
+    The batch entry first extracts license_batch, collection, and budget_profile; only
+    execution parameters supported by the single stage enter single._runtime. Budgets use the existing loader.
+    Optional collection material parameters apply to each workflow; by default use all associated materials.
     """
     config_path = single._path(config_path)
     policy, raw_runtime = load_quality_suitability_triage_config(config_path)
@@ -80,7 +80,7 @@ def load_batch_config(
     collection = deepcopy(raw_runtime.pop("collection", {}))
     if not isinstance(collection, dict):
         raise TypeError("runtime.collection must be a mapping.")
-    # 兼容旧模板的 null 占位；批次的来源及 scope 一律从上游展开。
+    # Support null placeholders in old templates; expand batch sources and scope from upstream.
     for key in ("manifest_path", "license_decision_path", "workflow_id", "scope_id"):
         if collection.pop(key, None) is not None:
             raise ValueError(f"runtime.collection.{key} is assigned by the batch; remove it.")
@@ -109,7 +109,7 @@ def _text(value: Any, label: str) -> str:
 
 
 def _expand_jobs(record: dict[str, Any]) -> tuple[list[TriageJob], list[dict[str, Any]]]:
-    """只解析批次索引及其新引入的绑定，不重复上游 semantic validation。"""
+    """Parse only the batch index and its new bindings; do not repeat upstream semantic validation."""
     if record.get("status") not in {"completed", "partial", "failed"}:
         raise ValueError("License batch must be finished (completed/partial/failed).")
     items = record.get("items")
@@ -143,7 +143,7 @@ def _expand_jobs(record: dict[str, Any]) -> tuple[list[TriageJob], list[dict[str
 
 
 def jobs_from_license_batch(batch_path: str | Path) -> list[TriageJob]:
-    """展开已完成的上游任务；run 同时保留索引中的 upstream_failures。"""
+    """Expand completed upstream tasks; run also retains upstream_failures from the index."""
     record = json.loads(single._path(batch_path).read_bytes())
     if not isinstance(record, dict):
         raise ValueError("Expected a license batch JSON object.")
@@ -158,7 +158,7 @@ def _protect_snapshots(root: Path, jobs: list[TriageJob], collection: dict[str, 
         try:
             manifest = RepoManifest.model_validate_json(path.read_bytes())
         except (OSError, ValueError):
-            continue  # 坏输入稍后作为单项准备错误记录。
+            continue  # Record invalid inputs later as individual preparation errors.
         protected.add(single._path(manifest.snapshot_ref))
     if any(root.is_relative_to(path) for path in protected):
         raise ValueError("Batch output_root must be outside every source snapshot and snapshot_root.")
@@ -187,12 +187,12 @@ def run_quality_suitability_triage_batch(
     snapshot_root: str | Path | None = None,
     result_validator: Callable[[single.TriageStageResult, PreparedTriageInput | SkippedTriageInput], None] | None = None,
 ) -> dict[str, Any]:
-    """读取一份 license batch，有界并发 workflow 并按输入顺序保存 batch.json。
+    """Read one license batch, run workflows with bounded concurrency, and save batch.json in input order.
 
-    显式 license_batch_path 优先于 runtime.license_batch。输出、模型等参数
-    通过 runtime_overrides 覆盖 YAML；timeout_s 仍是每次 agent 调用的时限。
-    每个任务保存不含 batch 参数的 triage_config.yaml，可直接用于单份 main。
-    result_validator 供 manual check 复用同一调度器，在每项成功返回前核对产物。
+    Explicit license_batch_path takes precedence over runtime.license_batch. Output, model, and other parameters
+    override YAML through runtime_overrides; timeout_s remains the per-agent-call limit.
+    Each task saves triage_config.yaml without batch parameters, usable directly by single main.
+    result_validator lets manual check reuse the same scheduler and verify artifacts before each successful return.
     """
     config = load_batch_config(config_path, runtime_overrides=runtime_overrides,
                                snapshot_root=snapshot_root)
@@ -267,8 +267,8 @@ def run_quality_suitability_triage_batch(
 
     save()
     try:
-        # 准备先于模型并发：同一 candidate 的 PaperClient 缓存没有并发写协议。
-        # 这里不新增 evidence cache，也不跨 workflow 复用任何分析结论。
+        # Preparation precedes model concurrency: one candidate's PaperClient cache has no concurrent-write protocol.
+        # Do not add an evidence cache or reuse analysis conclusions across workflows here.
         for index, job in enumerate(jobs, 1):
             job_id = f"job-{index:04d}"
             job_dir = batch_dir / job_id
@@ -353,7 +353,7 @@ def run_quality_suitability_triage_batch(
             "completed" if jobs else "empty")
         return report
     except BaseException as exc:
-        control.cancel()  # 先通知 runner 清理进程组，再等待工作线程，避免 Ctrl-C 挂起。
+        control.cancel()  # First notify the runner to clean process groups, then wait for workers to avoid Ctrl-C hangs.
         report.update(status="cancelled" if isinstance(exc, (KeyboardInterrupt, SystemExit, CodexRunCancelled))
                       else "failed", error=_error(exc))
         raise
@@ -372,7 +372,7 @@ def run_quality_suitability_triage_batch(
 
 
 def batch_exit_code(report: Mapping[str, Any]) -> int:
-    """0=全部可继续；1=执行错误；2=review；3=reject；4=空批次/有跳过。"""
+    """0=all can proceed; 1=execution error; 2=review; 3=reject; 4=empty batch/has skips."""
     if report["status"] == "cancelled":
         return 130
     if report["status"] in {"failed", "partial"} or report["upstream_failed_count"] or report["counts"]["failed"]:

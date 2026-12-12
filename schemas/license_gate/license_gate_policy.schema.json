@@ -2,7 +2,7 @@
   "$defs": {
     "LicenseUseRequirement": {
       "additionalProperties": false,
-      "description": "对某类材料要求的用途和动作；evaluator 展开到本次实际使用的各个范围。\n\nrepo、paper、dataset 可指定不同动作。不得只遍历已有评估来判断覆盖完整，\n还必须与工作流的材料清单核对。datasets=[] 只有确实不使用数据集时才可满足\n数据集要求；不等同于数据集清单尚未采集。",
+      "description": "Required use and actions for a material type; the evaluator expands them to each actually used scope.\n\nrepo, paper, and dataset may specify different actions. Do not judge coverage\ncompleteness solely from existing assessments; also check the workflow's material\ninventory. datasets=[] satisfies dataset requirements only when no dataset is\nactually used; it is not equivalent to an uncollected inventory.",
       "properties": {
         "material_type": {
           "enum": [
@@ -45,7 +45,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "准入规则，不包含某个仓库的评估结果。\n\nallow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。\naccepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。\n同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。\n默认将未知、覆盖不完整及有条件授权记录为 review。工厂下游准入\n将 allow/review 同等放行；原始 review 和未决事实不会因此改为 allow。",
+  "description": "Admission rules, excluding assessment results for a particular repository.\n\nallow_with_plan permits materials with explicit obligation-handling plans; it\ndoes not replace actual fulfillment. accepted_obligations lists only obligation\ntypes the workflow can fulfill, not exemptions. Verify specific requirements;\ndo not automatically accept them by type name. By default, unknowns, incomplete\ncoverage, and conditional permissions are review. Factory downstream admission\ntreats allow/review equally; original review and unresolved facts do not become allow.",
   "properties": {
     "schema_version": {
       "const": "0.2",
@@ -58,7 +58,7 @@
       "type": "string"
     },
     "policy_version": {
-      "description": "规则内容版本，与 schema_version 分开。",
+      "description": "Version of rule contents, distinct from schema_version.",
       "minLength": 1,
       "title": "Policy Version",
       "type": "string"

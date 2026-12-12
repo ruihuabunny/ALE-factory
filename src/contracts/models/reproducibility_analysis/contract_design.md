@@ -1,303 +1,228 @@
-# reproducibility-analysis contract 草稿
+# Reproducibility-analysis contract draft
 
+## 1. Core hierarchy
 
-## 1. 核心层级
-
-| 模型 | 责任 |
+| Model | Responsibility |
 | --- | --- |
-| `ReproductionPlan` | 固定 workflow scope 的整体方案和对象目录 |
-| `MilestoneSequence` | 一个明确目标的完整依赖图、起点、终点与整体验收 |
-| `MilestonePlan` | 一步工作的输入、前置条件、操作、输出与局部验收 |
+| `ReproductionPlan` | Overall plan and object catalogs for fixed workflow scope |
+| `MilestoneSequence` | Complete dependency graph, start, end, and overall acceptance for an explicit goal |
+| `MilestonePlan` | Inputs, preconditions, operations, outputs, and local acceptance for one step |
 
-`ReproductionPlan.sequences` 持有序列，序列通过 `milestones` 持有步骤。
-target、protocol、artifact、oracle、criterion、issue 的定义集中在 plan，其他位置通过 ID 引用。
-这种组织方式保留类型化对象，同时减少在每个 milestone 下反复嵌入同一份材料和规则。
+`ReproductionPlan.sequences` holds sequences, which hold steps through `milestones`. Target, protocol, artifact, oracle, criterion, and issue definitions are centralized in the plan and referenced elsewhere by ID. This retains typed objects while avoiding repeated embedding of the same materials and rules under each milestone.
 
-## 2. 文件与阅读顺序
+## 2. Files and reading order
 
-| 文件 | 内容 |
+| File | Content |
 | --- | --- |
-| `common.py` | 复用公共类型；文档、上游序列/步骤、当前步骤、上游检查引用 |
-| `artifact.py` | `ArtifactSource`、`ArtifactSpec` |
-| `acceptance.py` | `OracleSpec`、`ExpectedOutcome`、`ComparisonRule`、`AcceptanceCriterion` |
-| `target.py` | `ClaimRef`、`ReproductionTarget` |
-| `protocol.py` | 参数、假设与 `ReproductionProtocol` |
-| `milestone.py` | 输入产物绑定与 `MilestonePlan` |
-| `sequence.py` | `MilestoneSequence`、`SequenceGroup` |
+| `common.py` | Reuse shared types; document, upstream sequence/step, current step, and upstream check references |
+| `artifact.py` | `ArtifactSource`, `ArtifactSpec` |
+| `acceptance.py` | `OracleSpec`, `ExpectedOutcome`, `ComparisonRule`, `AcceptanceCriterion` |
+| `target.py` | `ClaimRef`, `ReproductionTarget` |
+| `protocol.py` | Parameters, assumptions, and `ReproductionProtocol` |
+| `milestone.py` | Input-artifact binding and `MilestonePlan` |
+| `sequence.py` | `MilestoneSequence`, `SequenceGroup` |
 | `issues.py` | `IssueResolutionPlan` |
-| `changes.py` | `PlanChange`、旧/新对象引用及变更类型 |
-| `plan.py` | 整体 `ReproductionPlan` |
-| `input.py` | 上游报告引用与 `ReproducibilityInput` |
-| `context.py` | collection 聚合的独立 `TriageContext` 输入视图 |
-| `report.py` | agent 的 `ReproducibilityAnalysis` 与 stage 的 `ReproducibilityReport` |
-| `handoff.py` | stage 终止状态、未整合候选引用、延期工作和错误摘要 |
-| `run.py` | 顶层 schema 的导出与模型结构校验 |
-| `__init__.py` | 显式导出本包模型 |
-| `context.py` | 裁剪 `TriageReport` 的上下文 |
+| `changes.py` | `PlanChange`, old/new object references, and change types |
+| `plan.py` | Overall `ReproductionPlan` |
+| `input.py` | Upstream report references and `ReproducibilityInput` |
+| `context.py` | Independent `TriageContext` input view assembled by collection |
+| `report.py` | Agent `ReproducibilityAnalysis` and stage `ReproducibilityReport` |
+| `handoff.py` | Stage terminal status, unintegrated candidate references, deferred work, and error summary |
+| `run.py` | Top-level schema export and model structural validation |
+| `__init__.py` | Explicitly exports package models |
+| `context.py` | Cropped `TriageReport` context |
 
-审阅时可先看 `artifact.py`、`acceptance.py`，再看 `milestone.py`、`sequence.py`、`plan.py`。
-输入和报告外壳可以最后调整。
-本轮重点审阅 `changes.py`、`report.py` 及第 9 节的修订示例。
+For review, start with `artifact.py` and `acceptance.py`, then `milestone.py`, `sequence.py`, and `plan.py`. Input and report wrappers can be adjusted last. This round emphasizes `changes.py`, `report.py`, and the revision example in section 9.
 
-## 3. 分析与执行的边界
+## 3. Analysis versus execution
 
-本阶段定义怎样复现、修复和核验，记录实际完成的静态材料核对。
-未来的运行记录再保存真实命令、产物路径与哈希、检查结果、资源测量和 checkpoint。
+This stage defines how to reproduce, repair, and verify, and records static material checks actually completed. Future run records save actual commands, artifact paths and hashes, check results, resource measurements, and checkpoints.
 
-- `ArtifactSpec.origin=milestone_output` 声明将生成的产物，不代表已经存在。
-- `AcceptanceCriterion` 表达验收命题，不带执行后的 pass/fail。
-- `ResourceEstimate` 继续表示有依据的静态区间估计。
-- `IssueResolutionPlan.disposition=open` 表示尚待处理，安排了步骤仍然是 open。
-- `ReproducibilityAnalysis.coverage=pass` 只说明其声明范围内的分析完整性。
-- `ReproducibilityAnalysis.plan_changes` 说明本轮怎样修订计划，不表示修改过源码或完成修复。
+- `ArtifactSpec.origin=milestone_output` declares a future artifact, not that it already exists.
+- `AcceptanceCriterion` expresses an acceptance proposition, without post-execution pass/fail.
+- `ResourceEstimate` remains a justified static interval estimate.
+- `IssueResolutionPlan.disposition=open` means unresolved; planning steps does not close it.
+- `ReproducibilityAnalysis.coverage=pass` means only analytical completeness within its declared scope.
+- `ReproducibilityAnalysis.plan_changes` describes how the plan was revised this round, not source modifications or completed repair.
 
-`run.py` 导出八份顶层 schema，并支持模型结构校验。collection、agent、
-stage 和语义验证已接入；未新增阶段级准入 policy 或 `ready/reject` 聚合规则。
-agent 的分析输出 schema 不承担运行报告职责。
+`run.py` exports eight top-level schemas and supports model structural validation. Collection, agent, stage, and semantic validation are wired; no stage-level admission policy or `ready/reject` aggregation rule was added. The agent analysis output schema does not serve as a runtime report.
 
-每个已启动且能完成持久化的 workflow 在终止时均输出 `reproducibility_report.json`，
-包括 router stop、重复任务触发 no progress、调用/轮数/时间预算耗尽，以及捕获到的异常。
-收尾由 stage 确定性执行，不额外调用 finalizer，也不突破 agent 预算。
+Every started workflow able to persist its result outputs `reproducibility_report.json` on termination, including router stop, repeated tasks triggering no progress, exhausted call / round / time budgets, and caught exceptions. Stage performs finalization deterministically without another finalizer call or exceeding agent budgets.
 
-- `status` / `stop_reason` 记录真实终止状态；仅 `completed` 表示当前材料的规划完成。
-- `analysis` 为最后通过全局语义校验的版本；尚未得到时为 `null`，不制造空的成功计划。
-- `pending_result_refs` 保留已通过局部校验的 available/stale 候选、实际内容 hash 和原 base。
-  旧 analysis 之后产生的候选也必须交接；拒绝或重复结果只保留诊断，不作为可执行方案。
-- `deferred_items` 逐项交接未完成规划、未解决反馈和待整合候选，包含来源文件/hash/pointer、
-  责任 stage、后续动作、关闭条件及是否阻塞执行。context/materials/feedback 快照保留实际材料。
-- `open_issue_refs` 引用已有 plan 内全部 open issue，复用其 `owner_stage`、阻塞步骤和验收要求，
-  不再复制一份问题事实。完成规划仍可有待执行的 open issues。
-- `failed` / `cancelled` 报告带 `error`；原异常继续抛出，并携带 `reproducibility_stage_result`，
-  batch 用它保存报告索引，同时保留真实失败/取消状态。未启动的准备失败不伪造 workflow 报告。
+- `status` / `stop_reason` record actual termination; only `completed` means planning with current materials is complete.
+- `analysis` is the latest version passing global semantic validation, or `null` if none; do not fabricate an empty successful plan.
+- `pending_result_refs` retains available/stale candidates passing local validation, actual content hashes, and original bases. Candidates produced after an older analysis must also be handed off; rejected or repeated results retain diagnostics only, not executable plans.
+- `deferred_items` hands off incomplete planning, unresolved feedback, and candidates awaiting integration individually, with source file/hash/pointer, responsible stage, next action, closure condition, and execution-blocking status. Context/materials/feedback snapshots preserve actual materials.
+- `open_issue_refs` references all existing open plan issues, reusing their `owner_stage`, blocked steps, and acceptance requirements rather than copying issue facts. Completed planning may still have open issues awaiting execution.
+- `failed` / `cancelled` reports carry `error`; the original exception is re-raised with `reproducibility_stage_result`, allowing batch to save a report index while retaining the actual failure/cancellation status. A preparation failure before startup must not fabricate a workflow report.
 
-stage 5 `repo_env_building` 应先读取报告状态及待办，再消费已规划的执行问题。
-尚未整合或有冲突的规划仍由 `reproducibility_analysis` 负责，处理前不能直接执行相关候选。
-本次不增加自动跨进程 resume 或 stage 5 调度器。报告与引用文件须一同保留，接收方读取时核对 hash。
-不可写磁盘或强制杀进程时只能依赖此前已落盘的审计材料，不能保证终止报告。
+Stage 5 `repo_env_building` should first read report status and pending work, then consume planned execution issues. Unintegrated or conflicting plans remain the responsibility of `reproducibility_analysis`; related candidates cannot be directly executed until addressed. This change does not add automatic cross-process resume or a Stage 5 scheduler. Reports and referenced files must be retained together; consumers check hashes. If disk is unwritable or a process is forcibly killed, only previously persisted audit materials can be relied on, and a terminal report is not guaranteed.
 
-报告语义由 `validation/reproducibility_analysis/semantics.py` 检查，结构/绑定与调用入口位于
-该 validation 目录的 `run.py`。旧版报告缺少这些必填交接字段，不能据其存在推断已完成；
-需要重新运行或从历史运行材料显式迁移，不能默认为 completed。
+Report semantics are checked by `validation/reproducibility_analysis/semantics.py`; structural/binding validation and invocation are in that directory's `run.py`. Old reports lack these required handoff fields; their existence does not imply completion. Rerun or explicitly migrate from historical run materials rather than defaulting to completed.
 
-## 4. 输入与上游衔接
+## 4. Inputs and upstream handoff
 
-`ReproducibilityInput` 是调用方组装的固定输入，包含：
+`ReproducibilityInput` is caller-assembled fixed input containing:
 
-- 上游报告的引用、SHA-256、report ID 和原始 decision；
-- source ID、commit、快照与复用的 `TriageScope`；
-- 明确选定的上游候选 sequence IDs；
-- 当前实际采用的 `ExecutionConstraints` 和固定预算文件引用；
-- 本次分析的补充要求。
+- upstream report reference, SHA-256, report ID, and original decision;
+- source ID, commit, snapshot, and reused `TriageScope`;
+- explicitly selected upstream candidate sequence IDs;
+- currently applicable `ExecutionConstraints` and pinned budget-file reference;
+- supplemental requirements for this analysis.
 
-输入不嵌入完整 `TriageReport`。调用方仍需解析引用并实际向 agent 提供材料；
-仅把文件路径写进 JSON 不能算已读取上游内容。
+The input does not embed the complete `TriageReport`. The caller must still resolve references and actually supply materials to the agent; a path in JSON does not mean upstream content was read.
 
-`allow`、`review`、`reject` 均可继续分析；`reject` 进入 repair 规划，保留原始决定与问题。
-`unknown` 是 check status，不是第四种报告 decision。
-`selected_source_sequence_ids=[]` 表示尚未指定候选，不自动代表全选。
+`allow`, `review`, and `reject` can all continue to analysis; `reject` enters repair planning while preserving original decisions and issues. `unknown` is a check status, not a fourth report decision. `selected_source_sequence_ids=[]` means no candidates have yet been specified, not automatically select all.
 
-上述 review/reject 路由针对 triage 决定。许可准入单独采用 `allow/review` 同等直接放行、`reject` 跳过；不从许可 review 或附带待查项生成实验 hard/precondition、blocked milestone 或规划缺口。所有规划、修订、router 和 finalizer 调用统一追加 [许可准入规则](../../../agents/prompts/shared/license_admission.md)，原许可事实保留。
+The above review/reject routing applies to triage decisions. License admission separately admits `allow/review` equally and skips `reject`; do not create experimental hard/precondition criteria, blocked milestones, or planning gaps from license review or its pending checks. Append the shared [license admission policy](../../../agents/prompts/shared/license_admission.md) to all planning, revision, router, and finalizer calls, preserving original license facts.
 
-收集上游问题时需要读取相关的原始 quality/suitability checks、deferred checks 和原因。
-`required=False` 只影响强制准入，不删除事实；只读取 `decision_reasons` 会遗漏这些问题。
-问题按选定 target 的相关性处理，范围外问题也保留来源及不适用理由。
+Collecting upstream issues requires reading relevant original quality/suitability checks, deferred checks, and reasons. `required=False` affects mandatory admission only, not the underlying facts; reading only `decision_reasons` misses these issues. Handle issues by relevance to selected targets; retain sources and reasons for inapplicability for out-of-scope issues.
 
-### 上游路由与裁剪视图
+### Upstream routing and cropped views
 
-上游 `TriageReport` 与 `SequenceDecision` 采用三种整体决定均可交接的约定，
-整体 `reject` 进入 repair 规划。`viable_sequence_ids` 仍只含序列级 `allow`，
-用于上游计数；本阶段显式选择可包含 `review/reject` 候选，不能只依赖该列表。
+Upstream `TriageReport` and `SequenceDecision` support handoff of all three overall decisions, with overall `reject` entering repair planning. `viable_sequence_ids` still contains only sequence-level `allow` for upstream counts; explicit selection in this stage may include `review/reject` candidates and cannot rely solely on that list.
 
-`TriageContext` 由 collection 聚合，与 `ReproducibilityInput` 分开传入 agent。
-`SequenceContext` 内嵌 `MilestoneContext`，其内嵌 `VerificationContext`；
-checks、concerns、原因、延期记录和 evidence 在各自目录定义并引用。
-所有来源 JSON Pointer 指向完整原报告；来源绑定及预算内容由调用方实际解析。
-`preparation_gaps` 保留缺失或无法关联的材料，不伪造 verification 或事实状态。
+`TriageContext` is assembled by collection and passed separately from `ReproducibilityInput`. `SequenceContext` embeds `MilestoneContext`, which embeds `VerificationContext`; checks, concerns, reasons, deferred records, and evidence are defined and referenced in their respective catalogs. All source JSON Pointers point to the complete original report; the caller actually resolves source bindings and budget content. `preparation_gaps` retains missing or unassociated materials without fabricating verification or factual status.
 
-## 5. target 与 protocol
+## 5. Targets and protocols
 
-`ReproductionTarget.target_kind` 有三个值：
+`ReproductionTarget.target_kind` has three values:
 
-| 值 | 目标含义 |
+| Value | Goal |
 | --- | --- |
-| `paper_result` | 重建明确的论文实验结果 |
-| `method_property` | 核验方法的数学/计算性质 |
-| `workflow_behavior` | 核验固定工作流的局部行为 |
+| `paper_result` | Reconstruct an explicit experimental result from the paper |
+| `method_property` | Verify a mathematical / computational property of the method |
+| `workflow_behavior` | Verify local behavior of a fixed workflow |
 
-每个 target 保存 scope、已有组件引用与具体来源命题。
-实验有效性与来源命题是否得到支持分别表达；得到相反结论也必须如实记录。
-提出 scope 变更需要说明，但说明本身不等于已获准扩展。
+Each target stores scope, existing component references, and specific source claims. Express experimental validity separately from whether the source claim is supported; record contrary conclusions honestly. A proposed scope change requires explanation, but that explanation is not authorization to expand.
 
-`ReproductionProtocol` 固定输入、参数、假设、过程、评估方法和随机性控制。
-它复用上游 `ExecutionRequirement`、`MaterialRequirement`、`ResourceEstimate`，
-记录还缺哪些材料或证据，不重复定义另一套资源单位与预算阈值。
-并发假设用 `schedule_assumptions` 表达，备选方案的 wall time 不累计相加。
+`ReproductionProtocol` fixes inputs, parameters, assumptions, process, evaluation methods, and randomness controls. It reuses upstream `ExecutionRequirement`, `MaterialRequirement`, and `ResourceEstimate`, recording missing materials or evidence rather than redefining resource units or budget thresholds. Express concurrency assumptions in `schedule_assumptions`; do not add wall times of alternatives.
 
-## 6. artifact 与 acceptance
+## 6. Artifacts and acceptance
 
-同一个 artifact 在 plan 中定义一次，其语义由 `content_spec` 描述。
-文件路径之外，需要明确适用的字段、格式、单位、变量身份、维度等内容。
-修改同一路径产生的新状态使用新 artifact ID，避免下游无法分辨输入版本。
+Each artifact is defined once in the plan; `content_spec` describes semantics. Beyond file paths, specify applicable fields, format, units, variable identity, dimensions, and so on. A new state produced by modifying the same path receives a new artifact ID so downstream can distinguish versions.
 
-验收规则由以下对象组成：
+Acceptance rules comprise:
 
-| 对象 | 要回答的问题 |
+| Object | Question answered |
 | --- | --- |
-| `OracleSpec` | 依据是什么、在哪里、是否独立、有哪些限制？ |
-| `ExpectedOutcome` | 应得到什么值、关系、性质或参考产物？ |
-| `ComparisonRule` | 按什么规则比较，容差和标准化依据是什么？ |
-| `AcceptanceCriterion` | 检查哪个 observable、怎样取得它、要保存什么证据？ |
+| `OracleSpec` | What is the basis, where is it, is it independent, and what are its limitations? |
+| `ExpectedOutcome` | What value, relationship, property, or reference artifact is expected? |
+| `ComparisonRule` | How is comparison performed, and what justifies tolerance and normalization? |
+| `AcceptanceCriterion` | Which observable is checked, how is it obtained, and what evidence is retained? |
 
-expected/tolerance 尚未确定时明确保留 pending issue。
-`null` 不自动变为 0；参考实现与独立数学依据不能自动视为相同的证据等级。
-`intended_exposure=protected` 是任务包装意图，不代表真实的文件隔离已实现。
+When expected/tolerance is undetermined, explicitly retain a pending issue. `null` does not automatically become 0; reference implementations and independent mathematical grounds are not automatically equivalent evidence. `intended_exposure=protected` expresses task-packaging intent, not that actual file isolation has been implemented.
 
-target/plan 层的验收只引用各适用方案共有的条件。
-某条备选产物专有的验收放入对应 sequence，避免 any 组被隐式变成 all。
+Target/plan-level acceptance references conditions common to all applicable alternatives. Acceptance specific to an alternative's artifact belongs to its sequence, avoiding implicitly turning an any group into all.
 
-## 7. milestone 与 sequence 的具体关系
+## 7. Milestone and sequence relationships
 
-以局部“构造检测夹具，再复用夹具做割检查”的计划为例：
+Consider a local plan to construct a detection fixture, then reuse it to check cuts:
 
-| 对象 | 草稿中的表达 |
+| Object | Draft expression |
 | --- | --- |
-| 已有源码材料 | `ArtifactSpec(artifact_id="source", origin="provided", ...)` |
-| 第一步的夹具 | `ArtifactSpec(artifact_id="fixture", origin="milestone_output", ...)` |
-| 第二步的检查产物 | `ArtifactSpec(artifact_id="cut_audit", origin="milestone_output", ...)` |
-| 第一步 | `milestone_id="m1"`，输入 source，输出 fixture |
-| 第二步 | `milestone_id="m2"`，`depends_on=["m1"]`，消费 fixture |
-| 第二步输入绑定 | `artifact_ref="fixture"`，`producer_milestone_id="m1"` |
-| 消费前要求 | 输入的 `required_criteria_refs` 引用 fixture 必须满足的条件 |
-| 序列终点 | `final_output_refs=["cut_audit"]`，另有整体 completion criteria |
+| Existing source material | `ArtifactSpec(artifact_id="source", origin="provided", ...)` |
+| First-step fixture | `ArtifactSpec(artifact_id="fixture", origin="milestone_output", ...)` |
+| Second-step check artifact | `ArtifactSpec(artifact_id="cut_audit", origin="milestone_output", ...)` |
+| First step | `milestone_id="m1"`, input source, output fixture |
+| Second step | `milestone_id="m2"`, `depends_on=["m1"]`, consumes fixture |
+| Second-step input binding | `artifact_ref="fixture"`, `producer_milestone_id="m1"` |
+| Requirement before consumption | Input `required_criteria_refs` references conditions fixture must satisfy |
+| Sequence endpoint | `final_output_refs=["cut_audit"]`, plus overall completion criteria |
 
-这里的省略号用于说明结构，不是完整可执行示例。
+Ellipses illustrate structure; this is not a complete executable example.
 
-`depends_on` 表达先后关系，输入引用表达真正的产物依赖。
-执行阶段应绑定前序验收通过的真实产物，而不是另造一个同名文件。
-列表顺序只是展示顺序，依赖决定允许的执行顺序；独立节点可以并发。
+`depends_on` expresses ordering; input references express actual artifact dependencies. Execution must bind real preceding artifacts that passed acceptance, not create a same-named replacement. List order is presentation only; dependencies govern allowed execution, and independent nodes can run concurrently.
 
-`MilestonePlan.kind` 描述 prepare/repair/clarify/reproduce/verify/aggregate。
-`purpose` 区分 reference_preparation、task_candidate、both。
-环境准备等工厂内部工作不自动成为最终训练/评测任务。
+`MilestonePlan.kind` describes prepare/repair/clarify/reproduce/verify/aggregate. `purpose` distinguishes reference_preparation, task_candidate, and both. Internal factory work such as environment preparation is not automatically part of the final training/evaluation task.
 
-每条序列的 `source_sequence_refs`、每步的 `source_milestone_refs` 只记录来源 lineage，
-包括未发生实质变化的对象。`rationale` 解释当前对象的设计目的与边界。
-拆分、合并、新增、修订等变更操作及其理由集中写入 `analysis.plan_changes`，
-不在各层 `rationale` 重复保存变更日志。消费者不得仅凭来源引用推断发生了什么修改。
+Each sequence's `source_sequence_refs` and step's `source_milestone_refs` record source lineage only, including unchanged objects. `rationale` explains the current object's design purpose and boundary. Split, merge, add, revision, and other operations and reasons are centralized in `analysis.plan_changes`, not duplicated as change logs in each `rationale`. Consumers must not infer modifications from source references alone.
 
-第一版仅支持 sequence 内的产物依赖。共享必需中间状态的步骤放在同一
-sequence 内，组成分支 DAG；跨序列主要表达备选或独立的共同组成部分。
+The first version supports artifact dependencies within sequences only. Steps requiring a shared intermediate state belong in one sequence as a branched DAG; cross-sequence relationships mainly express alternatives or independent joint components.
 
-### 多序列组合
+### Multiple-sequence composition
 
-`SequenceGroup.completion_mode` 显式表达：
+`SequenceGroup.completion_mode` explicitly means:
 
-- `any`：组内是可替代方案，至少完成一条即可满足该组目标。
-- `all`：组内各条共同构成目标，全部完成才满足该组目标。
+- `any`: group members are alternatives; at least one must complete to satisfy the group objective.
+- `all`: group members jointly form the objective; all must complete.
 
-计划中的所有 groups 都是必需的，第一版每条 sequence 只属于一个 group。
-一个计划仅有一条 sequence 时，也放入一个单成员 group，保持组合语义一致。
-这只定义计划关系，不自动选择或执行候选。
+All groups in a plan are required, and each sequence belongs to only one group in the first version. A single-sequence plan still uses a one-member group for consistent composition semantics. This defines planning relationships only; it does not automatically select or run candidates.
 
-## 8. 问题处理与关闭条件
+## 8. Issue handling and closure conditions
 
-`IssueResolutionPlan` 保留上游 `SourceCheckRef`，通过 report ID 与 JSON Pointer
-定位事实记录，另存规则路径和原始 check status。review 不会被自动解释成 fail。
-同一根因可关联多项检查，后续由若干 milestone 共同处理。
+`IssueResolutionPlan` retains upstream `SourceCheckRef`, locating factual records using report ID and JSON Pointer, and separately stores rule path and original check status. Review is not automatically interpreted as fail. One root cause may link multiple checks and later be addressed by several milestones.
 
-| action | 适用情形 |
+| action | When applicable |
 | --- | --- |
-| `repair` | 已确认的实现、配置或材料缺陷 |
-| `verify` | 尚缺运行、数值、资源等证据 |
-| `clarify` | 文档、论文、代码或参考值之间的冲突 |
-| `handoff` | 需要其他阶段处理，并保留责任阶段与所需证据 |
-| `out_of_scope` | 与选定目标无关，明确保留理由 |
+| `repair` | Confirmed implementation, configuration, or material defect |
+| `verify` | Missing execution, numerical, resource, or other evidence |
+| `clarify` | Conflicts among documentation, paper, code, or reference values |
+| `handoff` | Another stage must handle it, retaining responsible stage and needed evidence |
+| `out_of_scope` | Unrelated to selected objectives, with explicit rationale |
 
-`resolving_milestone_refs` 指向处理问题的步骤；`blocked_milestone_refs` 指向
-问题解决前不能开始的步骤；`closure_criteria_refs` 和 `required_evidence` 定义关闭条件。
-不能因为写好了修复计划就标记 resolved。
+`resolving_milestone_refs` identifies handling steps; `blocked_milestone_refs` identifies steps that cannot start until resolution; `closure_criteria_refs` and `required_evidence` define closure. Writing a repair plan does not permit marking an issue resolved.
 
-`PlanChange.issue_refs` 单向引用 `plan.issue_resolutions` 中的 issue ID；
-issue 不再反向保存一份 change ID 列表。issue 中的 milestone 引用一律指向最终 plan，
-不使用 change ID 代替执行步骤，也不引用已经删除的旧 milestone。
+`PlanChange.issue_refs` references issue IDs in `plan.issue_resolutions` one way; issues no longer carry reverse change-ID lists. Milestone references in issues point to the final plan; do not use change IDs as execution steps or reference deleted old milestones.
 
-`resolved_by_analysis` 仅用于本阶段静态证据已经解决的命题，并用
-`analysis_check` 记录范围和证据；资源实测、修复成功等仍由未来执行结果确认。
+`resolved_by_analysis` applies only to claims already resolved by this stage's static evidence, with scope and evidence recorded in `analysis_check`. Measured resources, successful repairs, and similar matters require later execution results.
 
-## 9. repair 的输出格式
+## 9. Repair output format
 
-一次分析同时输出最终完整计划和净变更记录：
+One analysis outputs both the complete final plan and net-change record:
 
-| 字段 | 内容 |
+| Field | Content |
 | --- | --- |
-| `analysis.plan` | 修订后的完整方案，包括保留的对象与新增/修改的对象 |
-| `analysis.plan_changes` | 上游候选到最终方案的 `PlanChange` 列表 |
-| `analysis.plan.issue_resolutions` | 问题事实、处置方案、负责步骤与关闭条件 |
+| `analysis.plan` | Complete revised plan, including retained and added/modified objects |
+| `analysis.plan_changes` | `PlanChange` list from upstream candidate to final plan |
+| `analysis.plan.issue_resolutions` | Issue facts, disposition, responsible steps, and closure conditions |
 
-从概念上看，`R(上游候选, issues, constraints) = (完整新计划, changes)`。
-执行方直接使用新计划，不必先运行 patch 才能得到可读取的方案。
+Conceptually, `R(upstream candidate, issues, constraints) = (complete new plan, changes)`. The executor uses the new plan directly; it need not apply a patch to obtain a readable plan.
 
-### 变更与修复步骤的区别
+### Distinguish changes from repair steps
 
-- `PlanChange` 修改计划的表达，例如插入修复步骤、拆分序列、调整产物依赖。
-- `MilestonePlan.kind="repair"` 声明未来实际修改代码、配置或材料的工作。
-- `IssueResolutionPlan` 规定问题关闭条件，写出了上述两者仍不能声称问题已解决。
+- `PlanChange` changes plan expression, such as inserting a repair step, splitting a sequence, or adjusting artifact dependencies.
+- `MilestonePlan.kind="repair"` declares future work actually modifying code, configuration, or materials.
+- `IssueResolutionPlan` defines closure; writing the preceding two does not establish resolution.
 
-一个 repair milestone 应明确待修复输入、operation、修复后的新产物及验收。
-修改同一路径也使用不同的前后 artifact ID；修复结果可以由该步骤的验收或后续 verify 步骤核验。
+A repair milestone specifies the repair input, operation, new post-repair artifact, and acceptance. Even changes at the same path use distinct pre/post artifact IDs; the repair result may be checked by the step's acceptance or a subsequent verify step.
 
-### before 与 after 的命名空间
+### Before and after namespaces
 
-`SourcePlanObjectRef` 包含 `report_id`、`result_pointer`、`object_kind` 和可空的 `object_id`。
-本版 before 只引用本轮 `input.upstream_triage` 绑定的固定上游报告，版本由输入 SHA-256 确定。
-JSON Pointer 始终相对于完整报告，不相对于之后可能构造的裁剪视图。
-上游无 ID 的验收文字等片段使用 pointer 定位，`object_id=null`，不编造 ID。
+`SourcePlanObjectRef` contains `report_id`, `result_pointer`, `object_kind`, and nullable `object_id`. In this version before references only the fixed upstream report bound by this round's `input.upstream_triage`, with version fixed by input SHA-256. JSON Pointer is always relative to the complete report, not a subsequently cropped view. Locate fragments such as upstream acceptance text lacking an ID by pointer with `object_id=null`; do not invent IDs.
 
-`PlanObjectRef` 包含 `object_kind`、`object_id` 和可空的 `sequence_id`。
-after 只引用本轮 `analysis.plan` 的最终对象；milestone 必须带所属 sequence ID，
-其他对象的 ID 在 plan 对应集合内解析。criterion 对应 `acceptance_criteria`，
-sequence_group 对应 `sequence_groups`，plan 类型引用根 `plan_id`。
+`PlanObjectRef` contains `object_kind`, `object_id`, and nullable `sequence_id`. After references only final objects in this round's `analysis.plan`; milestones require their owning sequence ID, while other IDs resolve within their corresponding plan collections. Criterion corresponds to `acceptance_criteria`, sequence_group to `sequence_groups`, and plan references root `plan_id`.
 
-旧/新引用均不重复嵌入完整对象。变更列表是相对同一上游基准的净差异，
-没有隐含的 patch 顺序，也不把本轮中间草稿写成 before。
-当前不提供以上一轮 ReproductionPlan 为基准的通用补丁 API。
+Old/new references do not re-embed complete objects. The change list is a net difference against the same upstream baseline; there is no implicit patch order, and this round's intermediate drafts are not used as before. There is currently no general patch API based on the previous round's ReproductionPlan.
 
-### operation 语义
+### Operation semantics
 
-| operation | before → after | 用途 |
+| operation | before → after | Purpose |
 | --- | --- | --- |
-| `add` | 0 → 1 或多个 | 新增步骤、序列或相关计划对象 |
-| `revise` | 1 → 1 | 修改同一角色对象的计划内容 |
-| `split` | 1 → 多个 | 拆分 milestone 或 sequence |
-| `merge` | 多个 → 1 | 合并 milestone 或 sequence |
-| `remove` | 1 或多个 → 0 | 删除不再适用的对象并保留原因 |
-| `relink` | 1 → 1 | 修改对象的依赖、输入绑定、协议/验收引用或组关系 |
+| `add` | 0 → one or more | Add steps, sequences, or related plan objects |
+| `revise` | 1 → 1 | Modify plan content of an object with the same role |
+| `split` | 1 → multiple | Split a milestone or sequence |
+| `merge` | multiple → 1 | Merge milestones or sequences |
+| `remove` | one or more → 0 | Remove inapplicable objects, retaining reasons |
+| `relink` | 1 → 1 | Modify dependencies, input bindings, protocol/acceptance references, or group relationships |
 
-`revise`、`relink` 的前后角色相同；`split`、`merge` 的全部端点也保持同类。
-before/after 是一项变更的整体对象集合，不是按数组下标配对的批处理。
-拆分/合并的父对象不要求再为其中每个无独立变化的子对象重复生成 change。
-真正新增或变化的共享对象及其最终引用仍需在完整 plan 中定义清楚。
-删除不能消除必须完成的目标、验收要求或未关闭的问题。
+Before/after roles match for `revise` and `relink`; all `split` / `merge` endpoints also have the same kind. Before/after describe the entire object sets for one change, not batches paired by array position. A split/merge parent need not generate duplicate changes for every child without independent changes. Genuinely new or changed shared objects and their final references must still be defined clearly in the complete plan. Removal cannot eliminate required goals, acceptance requirements, or unclosed issues.
 
-正常的 schema 投影、ID 规范化不单独记录为实质变更；否则会将所有建模步骤
-误作 repair。没有关联 issue 的合理计划扩展可以填写 `issue_refs=[]`，但必须说明 reason。
+Normal schema projection and ID normalization are not separately recorded as substantive changes, which would otherwise misclassify all modeling as repair. A reasonable plan extension without a related issue may use `issue_refs=[]`, but must explain the reason.
 
-### 示例：为原实验步骤补上修复与验证
+### Example: add repair and verification to an original experiment step
 
-假设上游 `seq_original` 只有 `seq_original.m_run`，分析发现参数解析缺陷。
-最终 `seq_repaired` 包含以下步骤（示意 ID，不对应真实运行证据）：
+Suppose upstream `seq_original` has only `seq_original.m_run` and analysis identifies an argument parsing defect. Final `seq_repaired` has the following steps (illustrative IDs, not actual run evidence):
 
-| 最终 milestone | 工作 | depends_on |
+| Final milestone | Work | depends_on |
 | --- | --- | --- |
-| `m_fix` | 修改参数解析，产生 `repaired_code` | `[]` |
-| `m_check` | 检查正常与边界输入，产生 `repair_check_record` | `["m_fix"]` |
-| `m_run` | 使用已验证的代码运行原实验 | `["m_fix", "m_check"]` |
+| `m_fix` | Modify argument parsing and produce `repaired_code` | `[]` |
+| `m_check` | Check normal and boundary inputs, producing `repair_check_record` | `["m_fix"]` |
+| `m_run` | Run the original experiment using validated code | `["m_fix", "m_check"]` |
 
-`m_run` 同时声明修复代码的生产依赖和检查记录的依赖，输入绑定分别指向实际产物。
+`m_run` declares both production dependency on repaired code and dependency on the check record, with input bindings pointing to the actual artifacts.
 
-可记录两个 add，分别加入修复/验证步骤及其新产物，再记录一个 relink。
-下面是一条完整的 `PlanChange` 示意；它不是完整的分析结果，实际输出还需要
-包含上述最终 plan 对象、对应 issue、协议和验收条件：
+Record two adds for repair/verification steps and their new artifacts, then a relink. The following illustrates one complete `PlanChange`; it is not a complete analysis result. Actual output also needs the final plan objects, corresponding issue, protocol, and acceptance criteria:
 
 ```json
 {
@@ -319,31 +244,24 @@ before/after 是一项变更的整体对象集合，不是按数组下标配对�
       "sequence_id": "seq_repaired"
     }
   ],
-  "reason": "原实验步骤改为消费 repaired_code，并等待 m_check 对修复结果的核验；原实验目标保持原范围。",
+  "reason": "The original experiment step now consumes repaired_code and waits for m_check to verify the repair; the original experiment objective retains its scope.",
   "evidence": []
 }
 ```
 
-该 issue 的 `resolving_milestone_refs` 可以包含 `m_fix` 和 `m_check`，
-`blocked_milestone_refs` 包含 `m_run`，`closure_criteria_refs` 指向修复验收规则。
-即使这些计划已写完，issue.disposition 仍为 `open`，直到后续获得实际关闭证据。
+The issue's `resolving_milestone_refs` may include `m_fix` and `m_check`, `blocked_milestone_refs` includes `m_run`, and `closure_criteria_refs` points to repair acceptance. Even after these plans are written, issue.disposition remains `open` until actual closure evidence is obtained.
 
-### 本轮接口变化
+### Interface changes in this round
 
-新增 `changes.py` 及 `ReproducibilityAnalysis.plan_changes` 必填列表；无实质变化时显式传 `[]`。
-旧草稿 JSON 若缺少这个字段，需要由调用方按真实分析补充，不自动把遗漏解释为无变化。
-保留现有 source/rationale 字段名，收窄它们的职责；没有引入 validator 或自动迁移代码。
+Added `changes.py` and required `ReproducibilityAnalysis.plan_changes` list; explicitly pass `[]` for no substantive change. If an old draft JSON lacks this field, the caller must supply it according to actual analysis rather than automatically interpreting omission as no change. Keep existing source/rationale field names with narrowed responsibilities; no validator or automatic migration code was introduced.
 
-## 10. 接入与依赖
+## 10. Integration and dependencies
 
-模型已位于 `src/contracts/models/reproducibility_analysis/`。本包依赖项目现有的：
+Models are in `src/contracts/models/reproducibility_analysis/`. The package depends on existing project modules:
 
-- `quality_suitability_triage.common`：基础模型、证据、状态与字符串/摘要类型；
-- `quality_suitability_triage.ALE_suitability`：组件引用、执行/材料需求与资源估计；
-- `quality_suitability_triage.suitability_policy`：执行约束与 grading mode；
-- `quality_suitability_triage.triage`：`TriageScope`。
+- `quality_suitability_triage.common`: base models, evidence, status, and string/summary types;
+- `quality_suitability_triage.ALE_suitability`: component references, execution/material requirements, and resource estimates;
+- `quality_suitability_triage.suitability_policy`: execution constraints and grading modes;
+- `quality_suitability_triage.triage`: `TriageScope`.
 
-`context.py` 另复用上游论文/数据集身份、质量组件材料及 `DecisionReason`
-等类型。若今后将共享类型移到跨阶段 common 包，应同步相关导入及 schema。
-本说明按 2026-09-29 的 `reproducibility-analysis` 分支接口整理；contract
-已定义不代表对应 collection、validator 或 stage 已执行。
+`context.py` also reuses upstream paper/dataset identities, quality-component materials, `DecisionReason`, and related types. If shared types later move into a cross-stage common package, update imports and schemas accordingly. This description reflects the 2026-09-29 `reproducibility-analysis` branch interface; defined contracts do not imply corresponding collection, validator, or stage execution occurred.

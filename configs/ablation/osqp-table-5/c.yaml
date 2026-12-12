@@ -1,5 +1,5 @@
-# C 手工配置。S4 从本机 Table 5 preset 合并规划时限，S5 为一次 8 小时 worker。
-# D 的远端 run 路径只作溯源。C 的运行入口通过 d_first_five_config 加载本机配置。
+# Manual C configuration. S4 combines planning time limits from the local Table 5 preset; S5 is one 8-hour worker.
+# The remote D run path is for provenance only. The C entry point loads local configuration via d_first_five_config.
 d_first_five_config: configs/ablation/presets/osqp-table-5/c_first_five_base.yaml
 d_s4_attempt_timeouts_s: null
 d_s5_worker_attempt_timeouts_s: []
@@ -38,7 +38,7 @@ manual_c_configuration:
   published_candidate_resources: &id002
     cpus: 24
     memory_mb: 32768
-  upstream_runtime_evidence: D 在另一台机器运行。S4/S5 手工预算和 S5 资源取自上述 Table 5 preset 与 C 预算。
+  upstream_runtime_evidence: D ran on another machine. Manual S4/S5 budgets and S5 resources come from the Table 5 preset and C budget above.
 c_target:
   workflow_id: workflow_3
   source_id: github:69313892

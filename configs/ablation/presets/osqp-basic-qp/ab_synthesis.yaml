@@ -1,5 +1,5 @@
-# osqp-basic-qp A/B 合成使用 24 CPU、32 GiB，其他设置来自同目录的 baseline_reproduction.yaml。
-# D 配置来源和命令行参数见目标 c.yaml 的 d_budget_source。
+# osqp-basic-qp A/B synthesis uses 24 CPUs and 32 GiB; other settings come from baseline_reproduction.yaml in this directory.
+# See d_budget_source in the target c.yaml for D configuration sources and command-line arguments.
 runtime:
   total_timeout_s: 36000
   attempt_limit: 12

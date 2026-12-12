@@ -14,61 +14,64 @@ from .target import ReproductionTarget
 
 
 class ReproductionPlan(ContractModel):
-    """一个固定 workflow scope 的完整修订计划；由分析产物绑定具体输入。
+    """Complete revised plan for a fixed workflow scope, bound to specific inputs by the analysis artifact.
 
-    这里保存本轮最终计划，包括保留的对象及新增/修改的对象；不能只输出
-    变动部分。ReproducibilityAnalysis.plan_changes 单独记录相对上游的
-    净变换，执行方直接消费本对象，不需要先应用变更日志才能重建计划。
+    Store this round's complete final plan, including retained and newly added/modified
+    objects; do not output only changes. ReproducibilityAnalysis.plan_changes separately
+    records net transformations from upstream. Executors consume this object directly
+    and need not apply the change log to reconstruct the plan.
 
-    targets/protocols/artifacts/oracles/acceptance_criteria/issue_resolutions
-    分别集中定义一次，其他位置通过 ID 引用。sequences 持有 milestone；
-    sequence_groups 表达候选之间的 all/any 关系。所有组及计划级 completion
-    criteria 共同定义完成要求；它们不是当前已经完成的状态。
-    completion_criteria_refs 只表达选定组合共有的整体条件；某条备选专有
-    产物的验收放在该 sequence 内，不能因此强制运行 any 组的所有备选。
+    targets/protocols/artifacts/oracles/acceptance_criteria/issue_resolutions are each
+    centrally defined once and referenced by ID elsewhere. sequences contain milestones;
+    sequence_groups express all/any relationships between candidates. All groups and
+    plan-level completion criteria jointly define completion requirements, not a claim
+    that they are already complete. completion_criteria_refs covers only overall conditions
+    common to selected alternatives; put alternative-specific artifact acceptance in its
+    sequence so every alternative in an any group is not forced to run.
 
-    空集合允许保存材料不足或尚无法形成计划的分析，不能解释为无依赖、
-    无问题或可执行；ReproducibilityAnalysis.coverage/summary 说明缺口。
-    全部输入目标都需要被实际计划覆盖，不能靠删去困难目标获得完成结论。
-    新产生的 artifact ID 在整个计划内唯一，备选序列的不同输出分别编号。
-    本对象不保存实测资源、修复成功标记、rollout、reward 或 checkpoint。
+    Empty collections allow analysis to be saved when materials or a plan are insufficient;
+    they do not mean no dependencies or issues, or that execution is possible.
+    ReproducibilityAnalysis.coverage/summary explains gaps. All input targets must be covered
+    by the actual plan; do not remove difficult objectives to claim completion. New artifact
+    IDs are unique across the plan, and different alternative sequence outputs use distinct IDs.
+    This object does not store measured resources, repair-success flags, rollout, reward, or checkpoint.
     """
 
     schema_version: SCHEMA_VERSION = "0.1"
-    plan_id: NonEmptyStr = Field(description="本份完整计划的标识；与 workflow_id、上游 report_id 分开。")
+    plan_id: NonEmptyStr = Field(description="Identifier of this complete plan, distinct from workflow_id and upstream report_id.")
     objective: NonEmptyStr
     targets: list[ReproductionTarget] = Field(
         default_factory=list,
-        description="本轮复现目标的集中定义；[] 表示未形成目标，不表示无需完成目标。",
+        description="Central definitions of this round's reproduction targets; [] means none formed, not that no targets need completion.",
     )
     protocols: list[ReproductionProtocol] = Field(
         default_factory=list,
-        description="协议的集中定义，其他对象通过 protocol_id 引用。",
+        description="Central protocol definitions referenced by other objects through protocol_id.",
     )
     artifacts: list[ArtifactSpec] = Field(
         default_factory=list,
-        description="已有材料及计划产物的集中定义，artifact_id 在本计划内唯一。",
+        description="Central definitions of existing materials and planned artifacts; artifact_id is unique within this plan.",
     )
-    oracles: list[OracleSpec] = Field(default_factory=list, description="验收依据的集中定义；[] 不证明所有验收都不需要依据。")
+    oracles: list[OracleSpec] = Field(default_factory=list, description="Central definitions of acceptance bases; [] does not prove no acceptance requires a basis.")
     acceptance_criteria: list[AcceptanceCriterion] = Field(
         default_factory=list,
-        description="目标、步骤、序列和问题关闭条件共同引用的验收规格，不含执行结果。",
+        description="Acceptance specifications shared by target, step, sequence, and issue closure conditions; excludes execution results.",
     )
     sequences: list[MilestoneSequence] = Field(
         default_factory=list,
-        description="最终完整的序列定义，包括保留及新增/修改的对象；不能只输出变更部分。",
+        description="Complete final sequence definitions, including retained and added/modified objects; do not output only changes.",
     )
     sequence_groups: list[SequenceGroup] = Field(
         default_factory=list,
-        description="全部需满足的序列组，由各组声明 all/any；[] 不表示整体计划已完成。",
+        description="All required sequence groups, each declaring all/any; [] does not mean the overall plan is complete.",
     )
     completion_criteria_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用本计划 acceptance_criteria 的 criterion_id，仅列各适用方案共有的整体验收条件。",
+        description="Reference criterion_id in this plan's acceptance_criteria, listing only overall acceptance conditions shared across applicable alternatives.",
     )
     issue_resolutions: list[IssueResolutionPlan] = Field(
         default_factory=list,
-        description="问题事实及其处理/关闭方案的集中定义；[] 不自动证明上游相关问题已解决。",
+        description="Central definitions of issue facts and handling/closure plans; [] does not automatically prove upstream issues are resolved.",
     )
 
 

@@ -1,4 +1,4 @@
-# 论文入口在本轮运行目录内为每个 workflow 生成一项输入。
+# The paper entry point generates one input per workflow in the current run directory.
 inputs: []
 runtime:
   taskspaces_root: ../ALE-factory-workspaces/taskspaces

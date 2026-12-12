@@ -1,34 +1,34 @@
 """Collect one workflow's inputs for quality-suitability triage.
 
 
-调用三个现有 connector，解析预算，并用 PaperClient 准备全部选定论文。
-上游结果按已经验证的产物消费；本模块只核对本次文件配对，不重跑上游
-semantic validators / evaluator，不拼 prompt、不调用 agent、不生成报告。
+Call three existing connectors, resolve the budget, and use PaperClient to prepare all selected papers.
+Consume upstream results as validated artifacts; this module checks only file pairing for this call and does not rerun upstream
+semantic validators / evaluator, assemble prompts, call agents, or generate reports.
 
-入口规则沿用 passes_license_filter：allow / review 继续，reject 返回明确的
-SkippedTriageInput。许可 review 及其 pending_checks 原样保留。
-论文 ready / needs_resolution / failed 也原样保留，交给后续分析处理。
+Admission follows passes_license_filter: allow / review continue; reject returns an explicit
+SkippedTriageInput. License review and its pending_checks are preserved unchanged.
+Paper ready / needs_resolution / failed statuses are also retained unchanged for later analysis.
 
-预算的 YAML/JSON 布局尚未固定，因此由调用方提供 budget_loader(ref)。
-它须返回该固定版本引用对应的实际预算内容，解析失败应抛错；不能用空字典
-或引用字符串代替预算。这里不预设资源阈值，也不修改现有 contract。
+The budget YAML/JSON layout is not fixed, so the caller supplies budget_loader(ref).
+It must return the actual budget for that pinned reference and raise on parsing failure; neither an empty mapping
+nor a reference string may replace the budget. No resource threshold is preset and existing contracts are unchanged.
 
-示意用法（policy 和 load_budget_profile 由 stage 配置入口提供）：
+Example usage (policy and load_budget_profile are supplied by the stage configuration entry point):
     result = collect_triage_input(
         manifest_path, license_decision_path,
         workflow_id=workflow_id, scope_id=scope_id,
         policy=policy, budget_loader=load_budget_profile,
     )
     if isinstance(result, SkippedTriageInput):
-        # 批量入口记录 result.reason 和原始许可决定。
+        # The batch entry point records result.reason and the original license decision.
         ...
     else:
-        # run_dir 是调用方创建的、本 workflow 独立的绝对路径。
+        # run_dir is an absolute path created by the caller specifically for this workflow.
         write_paper_materials(result, run_dir / "paper_materials.json")
-        # agent 随后消费 result.triage_input 及其上下文和材料。
+        # Agents subsequently consume result.triage_input, its context, and materials.
 
-注意：ALEWorkspace.source_dir 是待分析源码的访问路径，不自动等于 Codex
-runtime 的工作目录。本模块不搜索或创建 .git，不调整运行器的 sandbox。
+Note: ALEWorkspace.source_dir is the access path to source under analysis and is not automatically the Codex
+runtime working directory. This module neither searches for nor creates .git, and does not change the runner sandbox.
 """
 
 from __future__ import annotations
@@ -69,17 +69,17 @@ BudgetProfileLoader = Callable[[str], Mapping[str, Any]]
 
 @dataclass(frozen=True)
 class PreparedTriageInput:
-    """一次 workflow 分析的完整准备结果；stage 内部容器，不新增 contract。
+    """Complete preparation result for one workflow analysis; a stage-internal container, not a new contract.
 
-    triage_input：固定来源、范围和 policy，供 analyses / report 绑定。
-    discovery：完整 manifest 及选定 workflow、papers、datasets，保留 probes。
-    license_gate：完整许可决定、文件路径及原始字节哈希。
-    workspace：源码访问路径和该 candidate 共用的论文缓存目录。
-    budget_profile：budget_loader 返回内容的独立 JSON 快照。
-    paper_materials：与 discovery.papers 同序，每篇均有记录，包括获取失败。
+    triage_input: fixed source, scope, and policy for analyses / report binding.
+    discovery: complete manifest and selected workflow, papers, datasets, with probes retained.
+    license_gate: complete license decision, file path, and original byte hash.
+    workspace: source access path and the paper cache directory shared by this candidate.
+    budget_profile: independent JSON snapshot of the budget_loader return value.
+    paper_materials: same order as discovery.papers, with a record for each, including acquisition failures.
 
-    prepared 仅表示采集流程结束，不代表材料齐全、许可获准或最终 triage
-    通过。frozen 不冻结内部模型和字典；后续组件须按只读上下文使用。
+    prepared means only that collection ended, not that materials are complete, licenses were approved, or final triage
+    passed. frozen does not freeze internal models and dictionaries; downstream components must treat them as read-only context.
     """
 
     triage_input: TriageInput
@@ -92,7 +92,7 @@ class PreparedTriageInput:
 
 @dataclass(frozen=True)
 class SkippedTriageInput:
-    """上游许可 reject 的正常跳过结果；不是准备异常，也不是新的报告。"""
+    """Normal skip caused by upstream license reject, not a preparation exception or new report."""
 
     discovery: PreparedRepoDiscoveryInput
     license_gate: PreparedLicenseGateInput
@@ -108,10 +108,10 @@ def _check_manifest_binding(
     discovery: PreparedRepoDiscoveryInput,
     license_gate: PreparedLicenseGateInput,
 ) -> None:
-    """防止本次调用配错文件或 workflow；不重算许可、覆盖或准入结论。
+    """Prevent mismatched files or workflow for this call; do not recompute license, coverage, or admission decisions.
 
-    两个文件分别通过上游验证，并不能证明它们属于同一个输入版本。
-    用原始 manifest 哈希绑定内容；许可中的原始 manifest_ref 原样保留。
+    Two files passing upstream validation independently does not prove they belong to the same input version.
+    Bind content using the original manifest hash; retain the license's original manifest_ref unchanged.
     """
 
     info = license_gate.license_decision.license_info
@@ -135,14 +135,14 @@ def _check_manifest_binding(
 def _load_budget_profile(
     ref: str, loader: BudgetProfileLoader,
 ) -> dict[str, Any]:
-    """加载实际预算并复制为 JSON 内容；固定版本及预算语义由 loader 负责。"""
+    """Load the actual budget and copy as JSON; the loader owns pinned-version and budget semantics."""
 
     profile = loader(ref)
     if not isinstance(profile, Mapping) or not profile:
         raise ValueError(
             f"budget_loader({ref!r}) must return a non-empty budget mapping."
         )
-    # 不用 default=str，以免将未解析对象或错误配置悄悄变成字符串。
+    # Do not use default=str, which could silently stringify unresolved objects or invalid configuration.
     return json.loads(json.dumps(dict(profile), ensure_ascii=False, allow_nan=False))
 
 
@@ -162,24 +162,24 @@ def collect_triage_input(
     local_pdfs: Mapping[str, str | Path] | None = None,
     paper_client: PaperClient | None = None,
 ) -> PreparedTriageInput | SkippedTriageInput:
-    """准备一个 workflow；批量选择和 agent/evaluator 调用由 stage 入口负责。
+    """Prepare one workflow; the stage entry point handles batch selection and agent/evaluator calls.
 
-    policy 已由配置入口加载。budget_loader 必须解析固定版本引用并加载
-    实际预算；预算读取/解析失败原样抛出，不能降级成无预算继续执行。
+    policy is loaded by the configuration entry point. budget_loader must resolve the pinned reference and load
+    the actual budget; budget read/parse failures propagate unchanged and cannot fall back to unbudgeted execution.
 
-    project_root 必须为内层开发仓库的绝对路径。所有相对文件参数（含
-    local_pdfs）以它为基准；snapshot_root 沿用 discovery 的目录配置。
-    paper_ids / dataset_ids 的选择规则由 connect_repo_discovery 负责。
-    local_pdfs 是本次选定 paper_id -> 本地 PDF 路径；未知 ID 直接报错。
-    本地 PDF 的论文身份、版本和许可适用范围仍需后续核验，不改写 manifest。
+    project_root must be an absolute path to the inner development repository. All relative file arguments (including
+    local_pdfs) resolve relative to it; snapshot_root follows discovery directory configuration.
+    connect_repo_discovery handles paper_ids / dataset_ids selection rules.
+    local_pdfs maps selected paper_id -> local PDF path; unknown IDs raise immediately.
+    Local PDF paper identity, version, and license scope require later verification; the manifest is not rewritten.
 
-    reject 在连接 workspace、加载预算及准备论文之前返回，无缓存写入。
-    其他情况下，所有选定论文逐篇调用 prepare_paper；预期获取失败由它
-    返回 failed / needs_resolution，保留在结果中，不丢掉该论文。
+    reject returns before workspace connection, budget loading, or paper preparation, without cache writes.
+    Otherwise call prepare_paper for each selected paper; expected acquisition failures
+    return failed / needs_resolution and remain in the result; do not discard the paper.
 
-    外部传入 paper_client 时，由调用方管理其生命周期；否则在需要准备
-    论文时创建并关闭 PaperClient。文件/结构/配置及程序错误原样抛出。
-    此函数不写 stage run 产物；可另调 write_paper_materials 保存材料索引。
+    When paper_client is externally supplied, the caller manages its lifecycle; otherwise, when papers need preparation,
+    create and close PaperClient. File/structure/configuration and program errors propagate unchanged.
+    This function writes no stage-run artifacts; write_paper_materials may separately save the material index.
     """
 
     project = Path(project_root).expanduser()
@@ -231,7 +231,7 @@ def collect_triage_input(
         for paper_id, path in supplied_pdfs.items()
     }
 
-    # 检查配置和位置后才让 PaperClient 写论文缓存；未解析预算不触发下载。
+    # Allow PaperClient to write the paper cache only after configuration and location checks; unresolved budgets trigger no download.
     budget_profile = _load_budget_profile(policy.budget_profile_ref, budget_loader)
     workspace = connect_ale_workspace(
         discovery.manifest,
@@ -273,12 +273,12 @@ def write_paper_materials(
     prepared: PreparedTriageInput,
     output_path: str | Path,
 ) -> Path:
-    """将本 workflow 的材料索引原子写入指定文件，返回绝对路径。
+    """Atomically write this workflow's material index to the specified file and return its absolute path.
 
-    output_path 必须为绝对路径，通常是 stage 的独立 run_dir 下的
-    paper_materials.json。不同 workflow / scope 使用不同输出目录；源码
-    快照内禁止写入，candidate 的 papers/ 继续仅由 PaperClient 管理。
-    本函数不修改 TriageInput、manifest、许可决定或论文材料的状态。
+    output_path must be absolute, typically
+    paper_materials.json under the stage's independent run_dir. Different workflows / scopes use separate output directories;
+    do not write inside the source snapshot; the candidate's papers/ remains managed only by PaperClient.
+    This function does not modify TriageInput, manifest, license decision, or paper-material status.
     """
 
     target = Path(output_path).expanduser()

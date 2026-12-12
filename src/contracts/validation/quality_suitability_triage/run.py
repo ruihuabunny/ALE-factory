@@ -1,24 +1,27 @@
 """Semantic-validation entry points for quality_suitability_triage.
 
+Separate from the models/.../run.py structure parsing/schema export entry point;
+this module reads/writes no files, loads no config, invokes no LLM, produces no report,
+and offers no JSON CLI without upstream context.
 
-与 models/.../run.py 的结构解析/schema 导出入口分开；这里不读写文件、不
-加载配置、不调用 LLM、不生成报告，也不提供一个缺少上游上下文的 JSON CLI。
+Prerequisites: all models have passed structural validation; the stage verified upstream
+hashes from pinned raw bytes, loaded manifest/license decision, checked license uses and
+obligations, confirmed the source snapshot, and resolved the fixed budget. expected_input
+must be an independent input retained before the agent call, not taken from the report.
+This entry point cannot prove file existence, license interpretation, or truth of
+natural-language evidence.
 
-前置条件：所有模型已经过结构校验；stage 已从固定原始字节验证上游哈希，
-加载 manifest/许可决定、核对许可用途及义务、确认源码快照并解析固定预算。
-expected_input 必须是调用 agent 前保留的独立输入，不能取自待验证 report。
-本入口不能证明文件存在、许可条款解释正确或自然语言证据真实。
+Two call patterns:
+1. Generate report: validate_triage_analyses_semantics -> evaluator -> stage assembles
+   report -> report.validate_triage_report_semantics(expected_evaluation=just-computed result).
+2. Validate an assembled report: validate_quality_suitability_triage_semantics validates
+   input and analysis in dependency order, recomputes evaluator output, then validates report.
 
-两种调用方式：
-1. 生成报告：validate_triage_analyses_semantics -> evaluator -> stage 组装报告
-   -> report.validate_triage_report_semantics(expected_evaluation=刚算出的结果)。
-2. 校验已组装报告：validate_quality_suitability_triage_semantics，一次按依赖
-   顺序校验输入、analysis，重算 evaluator 输出，再校验报告。
-
-evaluate 是调用方注入的确定性 evaluator；不从 validation 反向导入 stages。
-预算依赖可由 stage 用闭包/partial 绑定；必须对应 expected_input 的固定预算。
-不要注入从 report 复制决定的 lambda。evaluator 尚未接入时，不能宣称已完成
-最终报告的准入正确性校验；仍可分别调用现有输入与 analysis validators。
+evaluate is the caller-injected deterministic evaluator; validation does not import stages.
+Budget dependencies may be bound by the stage using closure/partial and must match the
+fixed budget in expected_input. Do not inject a lambda copying decisions from the report.
+Without evaluator integration, final-report admission correctness cannot be claimed;
+existing input and analysis validators can still be called separately.
 """
 
 from __future__ import annotations
@@ -41,7 +44,7 @@ if TYPE_CHECKING:
 
 
 class TriageEvaluator(Protocol):
-    """由 stage 适配其 evaluator；返回值满足 TriageEvaluation 的五字段接口。"""
+    """Adapted by the stage for its evaluator; the return satisfies TriageEvaluation's five-field interface."""
 
     def __call__(
         self, *, triage_input: TriageInput,
@@ -56,12 +59,13 @@ def validate_triage_analyses_semantics(
     quality_analyses: Sequence[PaperQualityAnalysis],
     suitability_analysis: SuitabilityAnalysis,
 ) -> None:
-    """验证 evaluator 的输入，允许诚实表达的 incomplete/fail/unknown。
+    """Validate evaluator inputs, allowing honestly expressed incomplete/fail/unknown.
 
-    先验证上游绑定；再检查逐篇绑定和全部质量分析；仅在这些依赖合法后
-    检查 suitability。每个阶段汇总可独立检查的问题，失败后不进入依赖阶段。
-    缺少一篇未被引用的分析不是非法引用；evaluator 必须用 on_incomplete
-    处理。已有 ComponentRef 指向缺失分析则由 suitability validator 报错。
+    First validate upstream bindings, then per-paper bindings and all quality analyses;
+    inspect suitability only after these dependencies are valid. Each phase aggregates
+    independently checkable issues; failure stops dependent phases. A missing unreferenced
+    analysis is not an invalid reference; the evaluator handles it using on_incomplete.
+    A ComponentRef pointing to a missing analysis fails suitability validation.
     """
     validate_triage_input_semantics(
         expected_input, manifest=manifest, license_decision=license_decision,
@@ -93,12 +97,13 @@ def validate_quality_suitability_triage_semantics(
     report: TriageReport, *, expected_input: TriageInput, manifest: RepoManifest,
     license_decision: LicenseGateDecision, evaluate: TriageEvaluator,
 ) -> None:
-    """完整的语义校验入口；不接收跳过 evaluator 的开关。
+    """Complete semantic-validation entry point without a switch to skip the evaluator.
 
-    任何结构/语义错误仍是错误，不包装成普通 review/reject。
-    evaluator 的程序异常、资源/准备异常原样传播，不用 broad except 掩盖。
-    向 evaluator 提供深拷贝，避免其误修改原始报告或可信输入。
-    原分析、报告和 expected_input 都保持不变；成功返回 None。
+    Structural/semantic errors remain errors and are not wrapped as ordinary review/reject.
+    Evaluator program errors and resource/preparation exceptions propagate unchanged;
+    do not hide them in broad except. Give the evaluator deep copies to prevent accidental
+    mutation of the report or trusted inputs. Original analyses, report, and expected_input
+    remain unchanged; return None on success.
     """
     if report.triage_input.model_dump(mode="json") != expected_input.model_dump(mode="json"):
         raise TriageSemanticError([

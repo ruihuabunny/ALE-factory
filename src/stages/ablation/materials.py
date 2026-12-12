@@ -110,9 +110,9 @@ def guest_inputs(payload, session, frozen):
             ref["ref"] = session.guest_path(Path(ref["ref"]))
     context = payload["execution_context"]
     context["environment"] += (
-        f"\n公开输入只读根目录：{session.guest_path(frozen)}。"
-        "当前工作目录下 repos/<repo_id>/ 是可修改的源码副本。"
-        "交付的私有文件路径相对于当前工作目录。candidate 使用相同的 repos/ 和 inputs/ 布局；"
-        "在公开任务说明中使用 candidate 相对路径。环境 copy_files.source 请使用只读根下的路径。"
+        f"\nRead-only root for public inputs: {session.guest_path(frozen)}. "
+        "The repos/<repo_id>/ directories under the current working directory are editable source copies. "
+        "Paths to delivered private files are relative to the current working directory. The candidate uses the same repos/ and inputs/ layout; "
+        "use candidate-relative paths in public task instructions. For environment copy_files.source, use paths under the read-only root."
     )
     return payload

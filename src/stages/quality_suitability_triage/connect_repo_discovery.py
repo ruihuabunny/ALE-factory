@@ -1,14 +1,14 @@
 """Prepare one workflow from an existing repo-discovery manifest.
 
+Input is an upstream-validated RepoManifest file. This module reads raw bytes,
+computes a hash, selects one workflow and its associated materials, and assembles
+TriageScope. Preserve complete WorkflowAnalysis / CandidatePaper / CandidateDataset
+objects so later agents can use probes, evidence, and pending checks.
 
-输入是上游已经验证过的 RepoManifest 文件；本模块读取原始字节、计算哈希、
-选择一个 workflow 及其关联材料，并组装 TriageScope。保留完整的
-WorkflowAnalysis / CandidatePaper / CandidateDataset，供后续 agent 使用其中的
-probe、证据和待查事项。
-
-本模块独立实现，不依赖 license_gate 的 connector，不重复调用上游 semantic
-validators，也不重新执行 discovery 初筛。只检查本次调用新增的选择参数。
-许可结果、本地快照与预算由其他准备步骤处理，TriageInput 由 collection 组装。
+This independent implementation does not depend on the license_gate connector,
+repeat upstream semantic validators, or rerun discovery screening. It checks only
+selection parameters introduced by this call. Other preparation steps handle license
+results, local snapshot, and budget; collection assembles TriageInput.
 """
 
 from __future__ import annotations
@@ -29,14 +29,15 @@ from src.contracts.models.repo_discovery.repo_discovery_analysis import (
 
 @dataclass(frozen=True)
 class PreparedRepoDiscoveryInput:
-    """Stage 内部的准备结果，不增加新的 JSON contract。
+    """Stage-internal preparation result, not a new JSON contract.
 
-    manifest 保留完整上游上下文；workflow / papers / datasets 指向本次独立
-    加载的 manifest 中的原对象。后续将这些对象作为只读输入使用；frozen
-    仅禁止重新赋值本容器的字段，不会冻结内部的 Pydantic 模型。
+    manifest retains complete upstream context; workflow / papers / datasets refer
+    to original objects in this independently loaded manifest. Later use them as
+    read-only input; frozen prevents rebinding this container's fields but does not
+    freeze inner Pydantic models.
 
-    manifest_ref 是实际读取的 manifest 文件绝对路径。manifest_sha256 来自
-    同一次读取的原始字节，不从解析后的模型重新序列化计算。
+    manifest_ref is the absolute path to the manifest actually read. manifest_sha256
+    comes from the raw bytes read in the same operation, not reserialized models.
     """
 
     manifest_ref: str
@@ -49,7 +50,7 @@ class PreparedRepoDiscoveryInput:
 
 
 def _load_manifest(path: Path) -> tuple[RepoManifest, str]:
-    """从同一份字节恢复模型并计算哈希；不重跑上游语义验证。"""
+    """Restore the model and compute its hash from the same bytes without rerunning upstream semantic validation."""
 
     raw = path.read_bytes()
     manifest = RepoManifest.model_validate_json(raw)
@@ -63,7 +64,7 @@ def _select_material_ids(
     field_name: str,
     required: bool,
 ) -> list[str]:
-    """None 沿用全部关联 ID；显式列表按调用方顺序选取已关联的子集。"""
+    """None uses all linked IDs; an explicit list selects a linked subset in caller order."""
 
     if requested_ids is None:
         selected = list(linked_ids)
@@ -100,22 +101,25 @@ def connect_repo_discovery(
     dataset_ids: Sequence[str] | None = None,
     description: str | None = None,
 ) -> PreparedRepoDiscoveryInput:
-    """将已验证的 discovery 产物转换为一个 workflow 的 triage 准备结果。
+    """Convert a validated discovery artifact into triage preparation for one workflow.
 
-    workflow_id / paper_ids / dataset_ids 沿用固定 manifest 的 ID，scope_id
-    由调用方提供。每次只选择一个 workflow，批量展开由 stage 的批量入口处理。
+    workflow_id / paper_ids / dataset_ids retain IDs from the fixed manifest;
+    the caller supplies scope_id. Select one workflow per call; the stage batch
+    entry point handles batch expansion.
 
-    paper_ids / dataset_ids 为 None 时使用 workflow 的全部关联 ID，保留原顺序；
-    显式列表可选择子范围，保留调用方顺序。paper_ids=[] 不符合当前 contract；
-    dataset_ids=[] 可以表示选定范围当前列出的数据集为空，不证明没有数据依赖。
-    缩小任一材料集合时必须显式提供非空 description，说明实际检查边界。
-    完整范围未提供 description 时使用 workflow.summary。
+    When paper_ids / dataset_ids are None, use all IDs linked to the workflow in
+    original order; explicit lists select a subset in caller order. paper_ids=[]
+    violates the current contract. dataset_ids=[] means the selected scope currently
+    lists no datasets, not that data dependencies do not exist. Narrowing either
+    material set requires an explicit nonempty description of the actual inspection
+    boundary. For full scope without description, use workflow.summary.
 
-    返回值尚不表示许可准入或 TriageInput 准备完成。manifest.snapshot_ref
-    原样保留，本函数不解析快照路径、不下载材料、不创建运行目录。
+    The result does not establish license admission or completed TriageInput
+    preparation. Preserve manifest.snapshot_ref unchanged; this function does not
+    resolve snapshot paths, download materials, or create run directories.
 
-    文件读取和 Pydantic 解析错误原样抛出；非法选择参数抛出 ValueError
-    或 TypeError，不将准备错误转换为业务上的 review / reject。
+    File read and Pydantic parsing errors propagate unchanged; invalid selection
+    arguments raise ValueError or TypeError, not business review/reject.
     """
 
     path = Path(manifest_path).expanduser().resolve(strict=True)
@@ -166,7 +170,7 @@ def connect_repo_discovery(
     datasets_by_id = {
         item.dataset_id: item for item in manifest.analysis.dataset_hints
     }
-    # 直接按上游已验证的引用取回原对象，不重新筛选其 probe 或改写上游结论。
+    # Retrieve original objects directly using upstream-validated references; do not refilter probes or rewrite upstream conclusions.
     papers = tuple(papers_by_id[paper_id] for paper_id in selected_papers)
     datasets = tuple(datasets_by_id[dataset_id] for dataset_id in selected_datasets)
 

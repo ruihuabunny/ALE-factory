@@ -35,14 +35,14 @@ class TaskConstructionAgentTests(unittest.TestCase):
         self.workspace.mkdir()
         self.finder_input = FindReproductionResultsInput.model_validate({
             "input_id": "finder-test",
-            "task_prompt": {"title": "示例实验", "objective": "定位既有结果"},
+            "task_prompt": {"title": "Example experiment", "objective": "Locate existing results"},
             "workspace_roots": [{"repo_id": "source", "path": "/stage5/source"}],
         })
         self.rubrics_input = JudgeRubricsConstructionInput.model_validate({
             "input_id": "rubrics-test",
             "task_prompt_ref": {"ref": "/private/task_prompt.json"},
             "stage5_result_ref": {"ref": "/private/find_reproduction_results.json"},
-            "reference_roots": [{"path": "/stage5/source", "description": "只读参考"}],
+            "reference_roots": [{"path": "/stage5/source", "description": "Read-only reference"}],
         })
 
     def cases(self):
@@ -51,13 +51,13 @@ class TaskConstructionAgentTests(unittest.TestCase):
              FindReproductionResultsResult, "find_reproduction_results_result.schema.json",
              {"input_id": "finder-test", "result_files": [{
                  "repo_id": "source", "path": "/stage5/source/reproduction/table.csv",
-                 "role": "final_result", "scope": "示例汇总表",
-                 "description": "已找到的结果入口", "selection_basis": "报告中的实际引用",
-             }], "issues": [{"scope": "曲线", "description": "未找到", "needed_information": "曲线入口"}]}),
+                 "role": "final_result", "scope": "Example summary table",
+                 "description": "Entry point for the found result", "selection_basis": "Actual reference in the report",
+             }], "issues": [{"scope": "Curve", "description": "Not found", "needed_information": "Curve entry point"}]}),
             (agents.write_judge_rubrics, self.rubrics_input,
              JudgeRubricsConstructionResult, "judge_rubrics_construction_result.schema.json",
              {"input_id": "rubrics-test", "rubrics": None,
-              "issues": [{"description": "参考结果尚有缺口", "needed_information": "补充已有产物入口"}]}),
+              "issues": [{"description": "Reference results still have gaps", "needed_information": "Provide existing artifact entry points"}]}),
         )
 
     def test_defaults_pass_complete_input_and_return_partial_results(self) -> None:

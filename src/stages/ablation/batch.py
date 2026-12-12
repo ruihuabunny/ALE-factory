@@ -4,7 +4,7 @@
   --baseline-config configs/osqp/_presets/basic_qp/baseline_reproduction.yaml \
   --arm A --input-id osqp-basic-A-001 \
   --model gpt-6.1-sol --reasoning-effort max \
-  --timeout-s "${SYNTH_TIMEOUT_S:?请先设置单次合成预算秒数}" \
+  --timeout-s "${SYNTH_TIMEOUT_S:?Set the time budget in seconds for one synthesis run}" \
   --network-access
 """
 import argparse

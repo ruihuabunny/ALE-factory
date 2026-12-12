@@ -113,7 +113,7 @@ def run_first_five(preset, directory):
     for number in range(1, 6):
         if number not in shown:
             value = "failed" if number == active_stage and code not in (0, 2) else "blocked"
-            status(number, value, "本轮没有该阶段的结果记录")
+            status(number, value, "No result recorded for this stage in this run")
     return summary, code
 
 
@@ -132,12 +132,12 @@ def construction_inputs(summary):
         workflow = item["workflow_id"]
         selection = selections.get(item["stage_input_id"])
         if selection is None:
-            status(6, "blocked", f"{workflow} 缺少本轮 Stage 5 的仓库绑定")
+            status(6, "blocked", f"{workflow} is missing the Stage 5 repository binding for this run")
             continue
         report = selection["source_report_ref"]["ref"]
         result = (item.get("result_ref") or {}).get("ref")
         if result and not Path(result).is_file():
-            status(5, "incomplete", f"{workflow} 缺少可选的 baseline 结果 {result}")
+            status(5, "incomplete", f"{workflow} is missing the optional baseline result {result}")
             result = None
         repositories = []
         missing_paths = [] if Path(report).is_file() else [report]
@@ -151,7 +151,7 @@ def construction_inputs(summary):
             repositories.append(dict(repo_id=repo["repo_id"], snapshot_path=str(snapshot),
                                      reference_repository_path=str(reference), reference_source_ref=result))
         if missing_paths:
-            status(6, "blocked", f"{workflow} 缺少必需输入 {' '.join(missing_paths)}")
+            status(6, "blocked", f"{workflow} is missing required inputs {' '.join(missing_paths)}")
             continue
         env = Path(item["run_dir"]) / "environment"
         inspection = env / "workflow_env_inspection_result.json"
@@ -167,13 +167,13 @@ def construction_inputs(summary):
     missing = len(inputs) < len(items)
     for plan in summary.get("baseline_selection", {}).get("selected", []):
         if plan["report_ref"] not in reports:
-            status(5, "blocked", f"{plan['source_id']} {plan['workflow_id']} 没有可执行的 Stage 5 任务")
+            status(5, "blocked", f"{plan['source_id']} {plan['workflow_id']} has no executable Stage 5 task")
             missing = True
     for key, report_key, number in (("triage_batch", "report_ref", 4), ("analysis_batch", "report_path", 5)):
         for item in read_json(summary[key])["items"]:
             if not item.get(report_key):
                 name = item.get("workflow_id") or item.get("input_id") or item["job_id"]
-                status(number, "blocked", f"{name} 缺少上游报告")
+                status(number, "blocked", f"{name} is missing the upstream report")
                 missing = True
     return inputs, missing
 
@@ -182,12 +182,12 @@ def run(paper, preset, config, construction, export):
     base = config["manual_check"]["output_root"]
     base.mkdir(parents=True, exist_ok=True)
     directory = Path(mkdtemp(prefix=f"{paper.name}-", dir=base))
-    print(f"本轮运行目录 {directory}", flush=True)
+    print(f"Run directory: {directory}", flush=True)
     summary, first_code = run_first_five(preset, directory)
     inputs, missing = construction_inputs(summary) if summary.get("baseline_batch") else ([], True)
     if not inputs:
-        status(6, "blocked", "本轮没有同时具备 Stage 4 报告和 Stage 5 参考仓库的 workflow")
-        status(7, "blocked", "没有本轮的 Stage 6 manifest")
+        status(6, "blocked", "No workflow has both a Stage 4 report and a Stage 5 reference repository for this run")
+        status(7, "blocked", "No Stage 6 manifest for this run")
         return 2 if first_code in (0, 2) else 1
 
     runtime = dict(construction.get("runtime", {}))
@@ -201,7 +201,7 @@ def run(paper, preset, config, construction, export):
         raise
     except Exception as exc:
         status(6, "failed", f"{type(exc).__name__}: {exc}")
-        status(7, "blocked", "没有本轮的 Stage 6 批次结果")
+        status(7, "blocked", "No Stage 6 batch result for this run")
         return 1
     show_record(6, batch.batch_path)
     if batch.status == "cancelled":
@@ -212,10 +212,10 @@ def run(paper, preset, config, construction, export):
         if manifest and Path(manifest).is_file():
             manifests.append(manifest)
         else:
-            status(7, "blocked", f"{item['workflow_id']} 缺少本轮的 Stage 6 manifest")
+            status(7, "blocked", f"{item['workflow_id']} is missing the Stage 6 manifest for this run")
     failed = first_code not in (0, 2) or any(item["status"] == "failed" for item in batch.items)
     if not manifests:
-        status(7, "blocked", "没有本轮的 Stage 6 manifest")
+        status(7, "blocked", "No Stage 6 manifest for this run")
         return 1 if failed else 2
 
     # Pass draft manifests too. The exporter records its own decision for every task.
@@ -245,7 +245,7 @@ def run(paper, preset, config, construction, export):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paper", type=Path)
-    parser.add_argument("--check-only", action="store_true", help="只读取论文配置并显示七个阶段入口")
+    parser.add_argument("--check-only", action="store_true", help="Only read the paper configuration and display the seven stage entry points")
     args = parser.parse_args()
     paper = args.paper.resolve()
     preset = paper / "_presets/first_five_stages.yaml"
@@ -271,5 +271,5 @@ if __name__ == "__main__":
     except (KeyboardInterrupt, CodexRunCancelled):
         sys.exit(130)
     except Exception as exc:
-        print(f"主实验 status=failed {type(exc).__name__}: {exc}", file=sys.stderr)
+        print(f"Main experiment status=failed {type(exc).__name__}: {exc}", file=sys.stderr)
         sys.exit(1)

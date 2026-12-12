@@ -1,78 +1,102 @@
 """A compact execution view of a fixed ReproducibilityReport.
 
-用途：工厂内部的参考复现。工厂 agent 可使用调用方提供的论文、原源码、
-原测试、参考答案及 oracle，并在执行预算内反复运行和修复。以所选来源
-命题为复现参照；来源与实测冲突时保留差异。无需另行发明独立真值，
-oracle.independence=shared_source/unknown 不单独构成拒绝条件。
-Artifact.intended_exposure 描述最终任务的可见性意图，不限制工厂读取
-其已获准使用的参考材料，也不声明最终隔离已经实现。
+Purpose: reference reproduction inside the factory. Factory agents may use
+caller-provided papers, original source/tests, reference answers, and oracles,
+repeatedly running and repairing within the execution budget. Selected source
+claims are the reproduction reference; preserve differences between sources and
+measurements. No separate independent truth must be invented, and
+oracle.independence=shared_source/unknown is not alone grounds for rejection.
+Artifact.intended_exposure describes visibility intended for the final task; it
+does not limit factory reading of authorized reference materials or claim final
+isolation is already implemented.
 
-本文件只定义 context；由 stage 从固定报告确定性投影，不由 agent 填写。
-裁剪函数、文件读取、执行调度和跨对象语义校验放在各自模块。
-原始报告与 plan 不改写；本 context 也不重规划、合并问题或生成验收结果。
+This file defines only context, deterministically projected by the stage from a
+fixed report, not filled by an agent. Projection, file reading, scheduling, and
+cross-object semantic validation belong to their own modules. Do not rewrite the
+original report or plan; this context does not replan, merge issues, or produce
+acceptance results.
 
-投影约定：
-1. 仅从 report.analysis.plan 投影。analysis=null 或没有选中 sequence
-   时由输入准备报告缺口，不伪造空的可执行 context。stopped/failed 报告
-   仍可含有效的最后版本；保留其状态及待办，不把 completed 当作执行成功。
-   pending_result_refs/materials/feedback 的候选、轨迹不并入可执行计划。
-2. sequences 是调用方选中的完整序列，保留其全部 milestone、原 ID、
-   depends_on、输入生产者、前置条件及验收引用。不得按 kind、purpose
-   或 issue.owner_stage 自动删步骤。选择使用最终 plan ID，不使用 triage
-   的 source_sequence_refs ID。数组顺序不代替依赖关系。
-3. 收集选中序列引用的 target/protocol/artifact/criterion/oracle 定义，
-   以及 plan_completion_criteria_refs 和 issues 的关闭条件，递归展开
-   这些执行定义的引用。保留原字段值、null、pending、条件和可选性；
-   不按关键字摘要 operation、procedure、expected 或 comparison。
-   不因某个定义入选而自动调度未选中的 sequence。
-4. issues 包含完整计划全部 open 问题，再补上入选定义所引用的
-   out_of_scope 记录。resolved_by_analysis 不保留正文；被保留定义引用
-   的已解决 ID 放入 resolved_issue_refs，按固定报告定位，不重新派发。
-   deferred_items 和 planning_pending_checks 原样保留。不能只靠
-   sequence 引用遍历或责任阶段过滤未解决问题。
-   相似问题保持独立 ID；一次执行可以为多个问题提供证据，但逐项判定关闭。
-5. 移出常驻 context 的字段包括 plan_changes、analysis.summary、
-   coverage 的说明/证据；sequence/milestone 的 rationale 和未解决
-   issue.analysis_check 原样保留，后者不表示本阶段已执行通过。
-   component_refs、source_sequence_refs、source_milestone_refs 和
-   issue.source_checks 保留原值；其中 paper_id 是逐对象的论文绑定，
-   不能用 source.scope.paper_ids 的总清单替代，也不能假定一个 workflow
-   只对应一篇论文。共享对象可有多个论文绑定，不拆开共享执行 DAG。
-   保留 issue.handling_reason，
-   因为它可能声明“仅当要求版本追溯时”等真实适用条件。
-   移出的来源材料通过 source.report_ref 和原对象 ID 回查；不是删除历史。
-6. reference_evidence 汇集投影对象被移出的顶层 evidence，并按原 ID
-   去重；各对象的 evidence_refs 保留原对象到这些证据的关联，不能只剩
-   一份无归属的证据集合。保留论文页码、源码位置、basis 及 summary。同 ID 不同内容是
-   输入一致性问题，不能覆盖。ClaimRef、OracleSpec 等保留的子模型不
-   删除自身证据；已在这些子模型完整出现的证据可不再加入该集合。
-7. protocols 保留静态 resource_estimates、执行和材料需求，以及其中
-   的原组件绑定；估计不是已测消耗。实际预算及执行约束由外层
-   BaselineReproductionInput 解析并提供，不从静态估计自动推定。
-8. sequence_groups 保留原计划全部组及完整成员，不把未选中的成员从
-   all/any 组删除。组引用，以及 issue 的 affected_target_refs 和两种
-   milestone refs，按 source.plan_id 的完整计划解析，可以指向未展开
-   对象；其他执行定义引用应在本 context 中可解析。
-   选中步骤的必需生产者若不在本次执行范围，需外层输入绑定先前执行的
-   实际产物及验收证据，否则保持待满足。回查到计划规格不等于取得产物。
-9. context 的 sequence/plan completion 条件保持上游含义，不自动降级。
-   baseline 的局部复现成功、checker 自检、最终任务隔离分别记录在后续
-   结果 contract；只有完成所有适用义务才能给相应整体完成结论。
-10. workflow、repositories 和 sequence_repository_bindings 由调用方从固定
-    workflow 定义冻结，明确所有 repo 来源、工作区内路径及多论文关系。
-    它们不是 agent 推断的依赖，也不能把 source 的单个来源三元组当作完整目录。
-    EnvBuildResult、WorkspaceRef/StateRef 和执行预算由外层输入提供。
-    环境步骤的复用需要真实状态、产物和检查证据绑定，不在本 context
-    中改写为 pass。source.snapshot_ref 是只读来源，不是执行写入目标。
+Projection conventions:
+1. Project only from report.analysis.plan. Input preparation reports gaps if
+   analysis=null or no sequence is selected; do not fabricate an empty executable
+   context. stopped/failed reports may still contain a valid last version;
+   preserve status and pending work, and do not treat completed as execution
+   success. Candidates/trajectories in pending_result_refs/materials/feedback
+   do not enter the executable plan.
+2. sequences are the complete caller-selected sequences; preserve every milestone,
+   original ID, depends_on, input producer, precondition, and acceptance reference.
+   Do not remove steps automatically by kind, purpose, or issue.owner_stage.
+   Selection uses final plan IDs, not triage source_sequence_refs IDs. Array
+   ordering does not replace dependencies.
+3. Collect target/protocol/artifact/criterion/oracle definitions referenced by
+   selected sequences, plus plan_completion_criteria_refs and issue closure
+   conditions, recursively expanding references within those execution definitions.
+   Preserve original fields, null, pending, conditions, and optionality; do not
+   keyword-summarize operation, procedure, expected, or comparison. Selecting a
+   definition does not automatically schedule unselected sequences.
+4. issues includes all open issues from the full plan plus out_of_scope records
+   referenced by selected definitions. Do not retain resolved_by_analysis bodies;
+   place resolved IDs referenced by retained definitions in resolved_issue_refs
+   and locate them in the fixed report without reassigning them. Preserve
+   deferred_items and planning_pending_checks. Do not filter unresolved issues
+   solely by sequence-reference traversal or owner stage. Similar issues keep
+   separate IDs; one execution may provide evidence for multiple issues, but
+   closure is judged per issue.
+5. Fields removed from persistent context include plan_changes, analysis.summary,
+   and coverage explanations/evidence. Preserve sequence/milestone rationale and
+   unresolved issue.analysis_check unchanged; the latter does not mean this stage
+   has executed and passed. Preserve component_refs, source_sequence_refs,
+   source_milestone_refs, and issue.source_checks: paper_id binds per-object
+   papers and cannot be replaced with the entire source.scope.paper_ids list or
+   an assumption of one paper per workflow. Shared objects may bind multiple
+   papers without splitting their shared execution DAG. Preserve
+   issue.handling_reason, which may specify real conditions such as “only when
+   version traceability is required.” Removed source material remains retrievable
+   through source.report_ref and original IDs; history is not deleted.
+6. reference_evidence collects top-level evidence removed from projected objects,
+   deduplicated by original ID. Each object's evidence_refs preserves its
+   attribution to this evidence, not just an unowned collection. Retain paper
+   pages, source locations, basis, and summary. Different content for one ID is
+   an input consistency error and must not be overwritten. Retained submodels
+   such as ClaimRef and OracleSpec keep their own evidence; evidence already
+   fully present there need not also enter the collection.
+7. protocols retains static resource_estimates, execution/material requirements,
+   and their original component bindings; estimates are not measured consumption.
+   Outer BaselineReproductionInput resolves and supplies actual budgets and
+   execution constraints; do not infer them from static estimates.
+8. sequence_groups retains all original groups and complete members; do not
+   remove unselected members from all/any groups. Group references and issue
+   affected_target_refs and both milestone-ref types resolve against the full
+   source.plan_id and may point to unexpanded objects. Other execution definition
+   references should resolve inside this context. If a required producer of a
+   selected step is outside this execution scope, outer input must bind actual
+   prior artifacts and acceptance evidence; otherwise it remains pending.
+   Locating a plan specification does not mean obtaining its artifact.
+9. Context sequence/plan completion conditions retain upstream meaning and are
+   not automatically downgraded. Local baseline reproduction success, checker
+   self-checks, and final task isolation are separately recorded in subsequent
+   result contracts; corresponding overall completion requires all applicable
+   obligations to be fulfilled.
+10. The caller freezes workflow, repositories, and
+    sequence_repository_bindings from the fixed workflow definition, identifying
+    all repo sources, workspace paths, and multi-paper relations. These are not
+    agent-inferred dependencies; source's single provenance triple is not the
+    complete catalog. Outer input supplies EnvBuildResult, WorkspaceRef/StateRef,
+    and execution budget. Reusing environment steps needs bindings to actual
+    states, artifacts, and check evidence; do not rewrite reuse as pass here.
+    source.snapshot_ref is a read-only source, not the execution write target.
 
-schema_version=0.3 要求 workflow、完整 repo 目录及 sequence 绑定显式存在，
-并保留 0.2 的多论文来源与证据关联。旧版本必须按固定报告和调用方提供的
-完整 workflow 定义迁移，不能补空数组或凭单个来源推断其他 repo。
+schema_version=0.3 requires explicit workflow, complete repository catalog, and
+sequence bindings and retains 0.2 multi-paper provenance and evidence links.
+Migrate older versions using the fixed report and caller's complete workflow
+definition; do not fill empty arrays or infer other repos from one source.
 
-以下新定义只要求字段及基本类型；上述保留约定由投影器负责执行。
-projection validation 仅检查实际保留的引用可解析到存在且非空的对象，
-不要求裁剪前后的正文、ID 列表顺序、证据集合或覆盖范围逐项相等。
-context 内部引用闭包、依赖关系和后续执行完成条件由各自 validation/stage 检查。
+These definitions require only fields and basic types; the projector enforces
+the retention conventions. Projection validation checks only that retained
+references resolve to existing nonempty objects, without requiring itemwise
+equality of pre/post projection text, ID ordering, evidence sets, or coverage.
+Respective validation/stages check internal context reference closure,
+dependencies, and later execution completion conditions.
 """
 
 from __future__ import annotations
@@ -114,48 +138,49 @@ from .env_inspection import EnvRepositoryRef, SequenceRepositoryBinding
 
 
 class ReproductionContextSource(ContractModel):
-    """固定上游报告及计划的来源，不表示 workflow 只有一个执行 repo。
+    """Source of fixed upstream report and plan, not a claim that the workflow has one execution repo.
 
-    source_id/commit_sha/snapshot_ref 保留报告的原始 provenance；实际全部
-    执行 repo 由 ReproductionContext.repositories 绑定，不能强制每个 repo
-    都匹配此三元组。跨独立报告的计划合并不由此 contract 隐式完成。
+    source_id/commit_sha/snapshot_ref preserve report provenance; actual execution
+    repos are bound by ReproductionContext.repositories and need not all match
+    this triple. This contract does not implicitly merge plans from separate reports.
     """
 
-    report_ref: DocumentRef = Field(description="完整 ReproducibilityReport 的可解析位置与实际字节 SHA-256。")
+    report_ref: DocumentRef = Field(description="Resolvable location and actual-byte SHA-256 of the complete ReproducibilityReport.")
     report_id: NonEmptyStr
-    upstream_triage: TriageReportRef = Field(description="原 report.input.upstream_triage；限定 source checks、候选 sequence/milestone 和 deferred_checks 的报告命名空间。")
-    triage_context_ref: DocumentRef = Field(description="原 report.context_ref；按需取得上游论文/组件/数据集定义，不把局部 ID 当全局身份。")
-    input_id: NonEmptyStr = Field(description="上游 report.input.input_id；不是新 baseline 调用的 input_id。")
-    plan_id: NonEmptyStr = Field(description="上游 report.analysis.plan.plan_id；与 report_ref 共同绑定该计划版本。")
-    source_id: NonEmptyStr = Field(description="上游报告原始来源的稳定 source_id，保留 provenance；不是 workspace 身份，也不替代完整 repositories 目录。")
+    upstream_triage: TriageReportRef = Field(description="Original report.input.upstream_triage; defines the report namespace for source checks, candidate sequence/milestone, and deferred_checks.")
+    triage_context_ref: DocumentRef = Field(description="Original report.context_ref; retrieve upstream paper/component/dataset definitions as needed without treating local IDs as global identities.")
+    input_id: NonEmptyStr = Field(description="Upstream report.input.input_id, not the new baseline invocation's input_id.")
+    plan_id: NonEmptyStr = Field(description="Upstream report.analysis.plan.plan_id; binds the plan version together with report_ref.")
+    source_id: NonEmptyStr = Field(description="Stable source_id of the upstream report's original source, retaining provenance; not workspace identity or a substitute for the complete repositories catalog.")
     commit_sha: GitCommitSha
-    snapshot_ref: NonEmptyStr = Field(description="固定原源码快照的只读来源；baseline 在外层指定的 workspace 执行。")
-    scope: TriageScope = Field(description="原 report.input.scope，保留 workflow、全部论文/数据集及范围说明。")
-    report_status: StageStatus = Field(description="原报告终止状态；completed 不代表已复现。")
-    stop_reason: NonEmptyStr = Field(description="原停止原因；提前停止不能被裁剪隐藏。")
+    snapshot_ref: NonEmptyStr = Field(description="Read-only source of the fixed original snapshot; baseline executes in the outer-specified workspace.")
+    scope: TriageScope = Field(description="Original report.input.scope, retaining workflow, all papers/datasets, and scope description.")
+    report_status: StageStatus = Field(description="Original report termination status; completed does not mean reproduced.")
+    stop_reason: NonEmptyStr = Field(description="Original stop reason; projection must not hide early termination.")
 
 
 class ReproductionTargetContext(ContractModel):
-    """保留目标边界、来源命题及逐论文组件映射；修订过程从原报告回查。"""
+    """Preserve target boundaries, source claims, and per-paper component mappings; retrieve revision history from the original report."""
 
     target_id: NonEmptyStr
     objective: NonEmptyStr
     target_kind: Literal["paper_result", "method_property", "workflow_behavior"]
-    scope: NonEmptyStr = Field(description="目标覆盖条件和边界；方法性质复现不能扩大为整篇论文复现。")
-    scope_change_reason: NonEmptyStr | None = Field(description="沿用原值；非空不自动授权扩大范围。")
-    claims: list[ClaimRef] = Field(description="原始来源命题及定位，供工厂读取参考依据。")
-    component_refs: list[ComponentRef] = Field(description="原目标的全部论文/组件/步骤绑定；允许跨多篇论文，不按 component_id 单独去重。")
+    scope: NonEmptyStr = Field(description="Target coverage conditions and boundaries; method-property reproduction cannot expand into whole-paper reproduction.")
+    scope_change_reason: NonEmptyStr | None = Field(description="Retain the original value; nonempty does not automatically authorize expanding scope.")
+    claims: list[ClaimRef] = Field(description="Original source claims and locations for the factory to read reference evidence.")
+    component_refs: list[ComponentRef] = Field(description="All original target paper/component/step bindings; multiple papers are allowed and must not be deduplicated by component_id alone.")
     protocol_refs: list[NonEmptyStr]
     acceptance_criteria_refs: list[NonEmptyStr]
-    evidence_refs: list[NonEmptyStr] = Field(description="原对象顶层 evidence 的 ID，正文在 reference_evidence 中；[] 仅表示原对象未提供。")
+    evidence_refs: list[NonEmptyStr] = Field(description="Original object's top-level evidence IDs, with contents in reference_evidence; [] only means the original object provided none.")
 
 
 class ReproductionProtocolContext(ContractModel):
-    """保留方法参数、前提、步骤、评价方式、需求及资源估计中的来源关联。
+    """Preserve source associations in method parameters, assumptions, procedures, evaluation, requirements, and resource estimates.
 
-    复用参数和前提子类型，保留 basis/justification、未决问题及条件文字。
-    材料的 availability 是上游静态观察，不以 env 构建结果覆盖这里的历史值。
-    当前材料和环境是否可用由外层输入及实际检查提供。
+    Reuse parameter and assumption subtypes, retaining basis/justification,
+    open issues, and condition text. Material availability is an upstream
+    static observation; do not overwrite historical values with env build results.
+    Outer inputs and actual checks provide current material/environment availability.
     """
 
     protocol_id: NonEmptyStr
@@ -163,148 +188,156 @@ class ReproductionProtocolContext(ContractModel):
     input_artifact_refs: list[NonEmptyStr]
     parameters: list[ProtocolParameter]
     assumptions: list[ProtocolAssumption]
-    procedure: list[NonEmptyStr] = Field(description="完整保留科学过程和方法约定，不能裁成仅有命令名称的列表。")
+    procedure: list[NonEmptyStr] = Field(description="Preserve scientific procedures and method conventions fully; do not reduce them to command names.")
     evaluation_method: NonEmptyStr
-    randomness_controls: list[NonEmptyStr] = Field(description="保留种子、重复和对齐约定；[] 不证明确定性。")
+    randomness_controls: list[NonEmptyStr] = Field(description="Retain seed, repetition, and alignment conventions; [] does not prove determinism.")
     execution_requirements: list[ExecutionRequirement]
     material_requirements: list[MaterialRequirement]
-    resource_estimates: list[ResourceEstimate] = Field(description="原静态估计及其中的组件/证据绑定；不作为本阶段实际预算或已测消耗。")
+    resource_estimates: list[ResourceEstimate] = Field(description="Original static estimates and component/evidence bindings; not this stage's actual budget or measured consumption.")
     schedule_assumptions: NonEmptyStr | None
     pending_issue_refs: list[NonEmptyStr]
-    evidence_refs: list[NonEmptyStr] = Field(description="原协议顶层证据 ID；参数、前提和需求子模型仍保留自身完整证据。")
+    evidence_refs: list[NonEmptyStr] = Field(description="Original protocol top-level evidence IDs; parameter, assumption, and requirement submodels retain full evidence.")
 
 
 class ReproductionArtifactContext(ContractModel):
-    """输入材料/计划产物的规格；实际输出位置、版本和哈希由执行结果绑定。"""
+    """Input material/planned artifact specification; execution results bind actual output locations, versions, and hashes."""
 
     artifact_id: NonEmptyStr
     kind: Literal[
         "code", "dataset", "model", "configuration", "environment",
         "numerical_result", "diagnostic", "report", "figure", "other",
     ]
-    origin: Literal["provided", "milestone_output"] = Field(description="已有材料或计划输出；均不单独证明实际可用。")
+    origin: Literal["provided", "milestone_output"] = Field(description="Existing material or planned output; neither alone proves actual availability.")
     description: NonEmptyStr
-    content_spec: NonEmptyStr = Field(description="完整保留格式、维度、单位、变量身份及其他内容要求。")
+    content_spec: NonEmptyStr = Field(description="Fully preserve format, dimensions, units, variable identity, and other content requirements.")
     format: NonEmptyStr | None
-    source: ArtifactSource | None = Field(description="原材料位置和已知版本；不能给未来输出编造路径/哈希。")
+    source: ArtifactSource | None = Field(description="Original material location and known version; do not invent paths/hashes for future outputs.")
     intended_exposure: Literal["agent_visible", "protected", "undecided"] = Field(
-        description="最终任务包装的可见性意图；agent_visible 指未来解题者，不代表工厂必须隐藏参考答案。",
+        description="Visibility intended for final task packaging; agent_visible refers to the future solver, not a requirement for the factory to hide reference answers.",
     )
-    component_refs: list[ComponentRef] = Field(description="原材料关联的论文/组件/步骤；共享材料的多个来源全部保留。")
-    evidence_refs: list[NonEmptyStr] = Field(description="原材料规格的顶层证据 ID，引用 reference_evidence。")
+    component_refs: list[ComponentRef] = Field(description="Papers/components/steps associated with the original material; preserve all sources of shared material.")
+    evidence_refs: list[NonEmptyStr] = Field(description="Top-level evidence IDs of the original material specification, referencing reference_evidence.")
 
 
 class ReproductionMilestoneContext(ContractModel):
-    """当前 sequence 中一个完整执行步骤，保留其输入与验收关系。
+    """A complete execution step within the current sequence, preserving input and acceptance relationships.
 
-    工厂可以使用参考解反复执行和修复。kind/purpose 不决定步骤是否删除，
-    也不表示未来解题 agent 已在答案隔离条件下完成过这个步骤。
+    The factory may repeatedly execute and repair using reference solutions.
+    kind/purpose do not determine step removal or mean a future solver agent
+    completed the step under answer isolation.
     """
 
-    milestone_id: NonEmptyStr = Field(description="原 milestone ID；在所属 sequence 内唯一。")
-    source_milestone_refs: list[SourceMilestoneRef] = Field(description="原上游步骤的完整命名空间；不改成当前 plan 的步骤 ID。")
+    milestone_id: NonEmptyStr = Field(description="Original milestone ID, unique within its sequence.")
+    source_milestone_refs: list[SourceMilestoneRef] = Field(description="Complete namespace of original upstream steps; do not rewrite to current plan step IDs.")
     objective: NonEmptyStr
     kind: Literal["prepare", "repair", "clarify", "reproduce", "verify", "aggregate"]
     purpose: Literal["reference_preparation", "task_candidate", "both"]
-    rationale: NonEmptyStr = Field(description="原步骤的设计目的和适用边界；与 operation 一同原样保留。")
+    rationale: NonEmptyStr = Field(description="Original step's design purpose and applicability boundary; retain unchanged alongside operation.")
     target_refs: list[NonEmptyStr]
     protocol_refs: list[NonEmptyStr]
-    component_refs: list[ComponentRef] = Field(description="原步骤对应的全部论文/实验/评估组件；同名 exp_1 等按 paper_id 区分。")
-    depends_on: list[NonEmptyStr] = Field(description="同一 sequence 的真实前序 milestone ID；保留原依赖。")
-    inputs: list[MilestoneInput] = Field(description="保留 artifact、生产者和 required_criteria_refs；不重造同名产物替代消费。")
+    component_refs: list[ComponentRef] = Field(description="All paper/experiment/evaluation components for the original step; distinguish identical names such as exp_1 by paper_id.")
+    depends_on: list[NonEmptyStr] = Field(description="Actual predecessor milestone IDs in the same sequence; retain original dependencies.")
+    inputs: list[MilestoneInput] = Field(description="Retain artifact, producer, and required_criteria_refs; do not recreate same-named outputs in place of consuming them.")
     precondition_refs: list[NonEmptyStr]
-    operation: NonEmptyStr = Field(description="原操作及必要方法约束；修复和核验均为待执行工作。")
+    operation: NonEmptyStr = Field(description="Original operation and necessary method constraints; repair and verification are work yet to execute.")
     expected_output_refs: list[NonEmptyStr]
     acceptance_criteria_refs: list[NonEmptyStr]
-    editable_targets: list[NonEmptyStr] = Field(description="保留原修改范围；[] 不等于可任意修改。")
-    evidence_refs: list[NonEmptyStr] = Field(description="原步骤顶层证据 ID，引用 reference_evidence。")
+    editable_targets: list[NonEmptyStr] = Field(description="Retain original modification scope; [] does not mean arbitrary changes are allowed.")
+    evidence_refs: list[NonEmptyStr] = Field(description="Original step's top-level evidence IDs, referencing reference_evidence.")
 
 
 class ReproductionSequenceContext(ContractModel):
-    """一条被选中的完整序列；数组顺序不代替 DAG 和实际产物连续性。"""
+    """A complete selected sequence; array order does not replace the DAG or actual artifact continuity."""
 
-    sequence_id: NonEmptyStr = Field(description="最终 plan 的原 sequence ID，与上游 triage 候选 ID 区分。")
-    source_sequence_refs: list[SourceSequenceRef] = Field(description="原候选的 report_id/sequence_id 绑定；不根据名称或单篇论文重猜来源。")
+    sequence_id: NonEmptyStr = Field(description="Original sequence ID of the final plan, distinct from the upstream triage candidate ID.")
+    source_sequence_refs: list[SourceSequenceRef] = Field(description="Original candidate report_id/sequence_id bindings; do not re-guess provenance by name or a single paper.")
     objective: NonEmptyStr
-    rationale: NonEmptyStr = Field(description="原序列的目标组织和范围说明，不按单篇论文重新摘要。")
+    rationale: NonEmptyStr = Field(description="Original sequence objective organization and scope description, not re-summarized by a single paper.")
     target_refs: list[NonEmptyStr]
     protocol_refs: list[NonEmptyStr]
     initial_input_refs: list[NonEmptyStr]
     milestones: list[ReproductionMilestoneContext] = Field(
-        description="保留该 sequence 全部步骤；原计划为空时保留 [] 并交输入校验处理，不解释为完成。",
+        description="Retain all steps in this sequence; if the original plan is empty retain [] for input validation, not completion.",
     )
     final_output_refs: list[NonEmptyStr]
-    completion_criteria_refs: list[NonEmptyStr] = Field(description="原整体验收条件；不由局部通过的数量替代。")
-    evidence_refs: list[NonEmptyStr] = Field(description="原序列顶层证据 ID，引用 reference_evidence。")
+    completion_criteria_refs: list[NonEmptyStr] = Field(description="Original overall acceptance conditions, not replaced by the count of local passes.")
+    evidence_refs: list[NonEmptyStr] = Field(description="Original sequence's top-level evidence IDs, referencing reference_evidence.")
 
 
 class ReproductionIssueContext(ContractModel):
-    """保留每个问题的实际处理义务及逐论文来源检查映射。
+    """Preserve each issue's actual handling obligations and per-paper source-check mappings.
 
-    同一根因的不同记录不按名称或共同 criterion 启发式合并；保留原 issue_id，
-    支持执行结果逐项回填。owner_stage 是原责任归属，不自动给当前 agent
-    分配全部跨阶段工作；handoff/out_of_scope 不等于执行修复已成功。
-    affected_target_refs 和两种 milestone refs 在完整 source.plan_id 中解析；
-    它们不会自动把未选中的 sequence 加入本次执行。closure_criteria_refs
-    的定义则需要随 context 提供，便于保留真实关闭要求和条件。
+    Do not heuristically merge records of one root cause by name or common
+    criterion; preserve original issue_id for per-issue execution updates.
+    owner_stage is original responsibility and does not assign all cross-stage
+    work to this agent; handoff/out_of_scope does not mean repair succeeded.
+    affected_target_refs and both milestone-ref types resolve against the full
+    source.plan_id, without automatically adding unselected sequences. Supply
+    closure_criteria_refs definitions with context to preserve actual closure
+    requirements and conditions.
     """
 
     issue_id: NonEmptyStr
-    source_checks: list[SourceCheckRef] = Field(description="原问题的全部来源检查，包括 paper_id、object_ids、report_id 与 pointer；空 paper_id 不推断为第一篇论文。")
+    source_checks: list[SourceCheckRef] = Field(description="All source checks for the original issue, including paper_id, object_ids, report_id, and pointer; empty paper_id does not imply the first paper.")
     category: Literal["defect", "evidence_gap", "conflict", "access_gap", "other"]
-    finding: NonEmptyStr = Field(description="原具体问题、影响与已知范围，保留 fail/unknown 事实。")
+    finding: NonEmptyStr = Field(description="Original specific issue, impact, and known scope, retaining fail/unknown facts.")
     action: Literal["repair", "verify", "clarify", "handoff", "out_of_scope"]
-    handling_reason: NonEmptyStr = Field(description="保留处置理由及其中的适用条件，不把条件性/可选工作改成必做。")
+    handling_reason: NonEmptyStr = Field(description="Retain disposition rationale and applicability conditions; do not turn conditional/optional work into mandatory work.")
     owner_stage: NonEmptyStr
     disposition: Literal["open", "out_of_scope"] = Field(
-        description="原未解决/范围外状态；已解决问题仅按需保留在 resolved_issue_refs，不携带正文。",
+        description="Original unresolved/out-of-scope status; resolved issues are retained only as needed in resolved_issue_refs without bodies.",
     )
-    analysis_check: CheckResult | None = Field(description="原静态分析检查及证据关联；不表示本阶段已执行或复现通过。")
+    analysis_check: CheckResult | None = Field(description="Original static analysis check and evidence association; does not mean this stage executed or passed reproduction.")
     affected_target_refs: list[NonEmptyStr]
     resolving_milestone_refs: list[MilestoneRef]
-    blocked_milestone_refs: list[MilestoneRef] = Field(description="须等待问题关闭的步骤；不能用处理问题的步骤替代。")
+    blocked_milestone_refs: list[MilestoneRef] = Field(description="Steps that must await issue closure; do not replace them with steps addressing the issue.")
     closure_criteria_refs: list[NonEmptyStr]
-    required_evidence: list[NonEmptyStr] = Field(description="未来关闭问题必须取得的证据，不能作为已取得证据输出。")
-    evidence_refs: list[NonEmptyStr] = Field(description="原问题顶层证据 ID，引用 reference_evidence；保留逐问题的证据归属。")
+    required_evidence: list[NonEmptyStr] = Field(description="Evidence required for future issue closure; do not output it as already obtained.")
+    evidence_refs: list[NonEmptyStr] = Field(description="Original issue's top-level evidence IDs referencing reference_evidence; preserve per-issue attribution.")
 
 
 class ReproductionContext(ContractModel):
-    """供工厂参考复现使用的固定上游执行视图，不含本次执行结果。
+    """Fixed upstream execution view for factory reference reproduction, excluding this invocation's results.
 
-    source.report_ref + source.plan_id 定义所有原 ID 的命名空间；sequences
-    本身就是本次选择，不另维护一份容易漂移的 selected_sequence_ids。
-    根级 definitions 集中保存并供 ID 引用，不在每个 milestone 重复嵌入。
+    source.report_ref + source.plan_id defines the namespace of all original IDs;
+    sequences itself is the selection, with no separate selected_sequence_ids
+    that could drift. Root definitions are centralized and referenced by ID,
+    rather than embedded repeatedly in each milestone.
 
-    AcceptanceCriterion、ExpectedOutcome、ComparisonRule 和 OracleSpec
-    沿用上游语义：预期、容差、归一化、重复次数和 pending 均保持原值。
-    复现得到的 observed、参考产物及 checker 状态写入执行结果，不反写
-    这些预期。尚未确定的规格需有依据地确定和记录，不能静默补零或 pass。
+    AcceptanceCriterion, ExpectedOutcome, ComparisonRule, and OracleSpec retain
+    upstream semantics: expected values, tolerances, normalization, repeat counts,
+    and pending stay unchanged. Observations, reference artifacts, and checker
+    states from reproduction go to execution results and do not overwrite
+    expectations. Determine and document unknown specifications with evidence;
+    do not silently fill zeros or pass.
 
-    此 context 允许覆盖多阶段的参考准备工作；选择哪些步骤复用前置证据、
-    实际执行或继续交接，由 stage 和执行结果明确记录。最终任务是否隔离、
-    verifier 完成哪些自检与参考复现结论相互区分，不自动修改原完成条件。
+    This context may cover reference preparation across stages; the stage and
+    execution results explicitly record which steps reuse prior evidence, execute,
+    or continue handoff. Final task isolation, verifier self-checks, and reference
+    reproduction conclusions are distinct and do not automatically change the
+    original completion conditions.
     """
 
     schema_version: Literal["0.3"] = "0.3"
-    workflow: WorkflowRef = Field(description="本次执行唯一绑定的固定 workflow 定义及全部论文范围；与 workspace、inspection、build 沿用同一绑定。")
-    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="该 workflow 完整的固定 repo 目录，含各自源码版本、repo_path 和多论文绑定；辅助 repo 可无论文归属。")
-    sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="完整覆盖所选 sequence 的 repo 绑定，可一条 sequence 使用多个 repo，也可多个 sequence 共享 repo；不从 source 的单个三元组推断。")
+    workflow: WorkflowRef = Field(description="The single fixed workflow definition and full paper scope bound to this execution; workspace, inspection, and build use the same binding.")
+    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="Complete fixed repo catalog for the workflow, including each source version, repo_path, and multi-paper bindings; auxiliary repos may have no paper association.")
+    sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="Repo bindings covering all selected sequences; a sequence may use multiple repos and sequences may share a repo. Do not infer them from source's single triple.")
     source: ReproductionContextSource
-    objective: NonEmptyStr = Field(description="原 plan.objective；当前实际执行范围由 sequences 明确。")
-    planning_coverage: CheckStatus = Field(description="原 analysis.coverage.status；静态规划覆盖，不是执行就绪或复现结论。")
-    planning_pending_checks: list[NonEmptyStr] = Field(description="原 analysis.coverage.pending_checks，保留未显式进入 issue 的待查提示。")
-    sequences: list[ReproductionSequenceContext] = Field(min_length=1, description="调用方选中的完整最终序列；至少一条，不默认全选。")
+    objective: NonEmptyStr = Field(description="Original plan.objective; sequences specify the current execution scope.")
+    planning_coverage: CheckStatus = Field(description="Original analysis.coverage.status; static planning coverage, not execution readiness or reproduction conclusion.")
+    planning_pending_checks: list[NonEmptyStr] = Field(description="Original analysis.coverage.pending_checks, retaining pending notes not explicitly represented as issues.")
+    sequences: list[ReproductionSequenceContext] = Field(min_length=1, description="Complete final sequences selected by the caller; at least one, not all by default.")
     targets: list[ReproductionTargetContext]
     protocols: list[ReproductionProtocolContext]
     artifacts: list[ReproductionArtifactContext]
-    oracles: list[OracleSpec] = Field(description="参考依据、适用范围、来源共享情况和定位；允许使用作者实现与论文结果。")
-    acceptance_criteria: list[AcceptanceCriterion] = Field(description="所有入选验收及关闭条件的原规格，完整保留预期与比较方式。")
-    issues: list[ReproductionIssueContext] = Field(description="全部上游 open 问题，以及入选定义仍引用的 out_of_scope 记录；不包含 resolved_by_analysis 正文，相似未解决问题不合并。")
-    resolved_issue_refs: list[NonEmptyStr] = Field(description="保留定义仍引用的已解决 issue ID；只提供 source.report_ref/source.plan_id 内的定位，不携带正文、不重新进入 repair。")
-    sequence_groups: list[SequenceGroup] = Field(description="原计划全部组及完整成员，按 source.plan_id 解析；不能裁短 all/any 的成员。")
-    plan_completion_criteria_refs: list[NonEmptyStr] = Field(description="原 plan.completion_criteria_refs；定义随 context 提供，不意味着本次已覆盖整个 plan。")
-    deferred_items: list[DeferredWorkItem] = Field(description="原 report.deferred_items；保留实际 blocks_execution，未完成规划不会自动变成可执行步骤。")
-    reference_evidence: list[EvidenceRef] = Field(description="被移出对象字段的必要来源定位集合，按原 evidence_id 去重；完整审计链仍在固定报告。")
+    oracles: list[OracleSpec] = Field(description="Reference bases, applicability, source sharing, and locations; author implementations and paper results are allowed.")
+    acceptance_criteria: list[AcceptanceCriterion] = Field(description="Original specifications of all selected acceptance and closure conditions, fully preserving expectations and comparisons.")
+    issues: list[ReproductionIssueContext] = Field(description="All upstream open issues and out_of_scope records still referenced by selected definitions; exclude resolved_by_analysis bodies and do not merge similar unresolved issues.")
+    resolved_issue_refs: list[NonEmptyStr] = Field(description="Resolved issue IDs still referenced by retained definitions; provide only locations within source.report_ref/source.plan_id, without bodies or renewed repair.")
+    sequence_groups: list[SequenceGroup] = Field(description="All original plan groups and complete members, resolved via source.plan_id; do not truncate all/any members.")
+    plan_completion_criteria_refs: list[NonEmptyStr] = Field(description="Original plan.completion_criteria_refs, with definitions supplied by context; does not mean this invocation covers the whole plan.")
+    deferred_items: list[DeferredWorkItem] = Field(description="Original report.deferred_items; retain actual blocks_execution. Unfinished planning does not automatically become an executable step.")
+    reference_evidence: list[EvidenceRef] = Field(description="Required source locations removed from object fields, deduplicated by original evidence_id; the complete audit trail remains in the fixed report.")
 
 
 __all__ = [

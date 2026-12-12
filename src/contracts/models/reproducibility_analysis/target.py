@@ -10,53 +10,54 @@ from .common import ComponentRef, ContractModel, EvidenceRef, NonEmptyStr
 
 
 class ClaimRef(ContractModel):
-    """定位某个具体来源命题；命题可以来自论文，也可以来自仓库材料。"""
+    """Locate a specific source claim, which may originate in a paper or repository materials."""
 
-    statement: NonEmptyStr = Field(description="待检验的具体来源命题；记录该命题不表示已认定为真。")
-    location: NonEmptyStr = Field(description="命题在论文或仓库材料中的可定位位置，如章节、页码或源码路径。")
-    source_version: NonEmptyStr | None = Field(default=None, description="该命题来源的已知版本；null 表示未另行标注。")
+    statement: NonEmptyStr = Field(description="Specific source claim to examine; recording it does not establish its truth.")
+    location: NonEmptyStr = Field(description="Locatable position of the claim in the paper or repository materials, such as a section, page, or source path.")
+    source_version: NonEmptyStr | None = Field(default=None, description="Known version of the claim's source; null means not separately specified.")
     evidence: list[EvidenceRef] = Field(default_factory=list)
 
 
 class ReproductionTarget(ContractModel):
-    """说明要重建的结果或要核验的方法/局部工作流行为。
+    """Describe the result to reconstruct or method/local workflow behavior to verify.
 
-    paper_result 表示重建指定论文结果；method_property 表示核验方法性质；
-    workflow_behavior 表示固定工作流行为。完成后两者不能宣称整篇论文已复现。
-    claims 记录要检验的来源命题，不预先认定命题为真。论文结果重建应区分
-    实验过程的有效性与结果是否支持来源命题，不能为了复现而强求正结论。
+    paper_result reconstructs a specified paper result; method_property verifies a method property;
+    workflow_behavior specifies workflow behavior. Completing these does not establish reproduction
+    of the entire paper. claims records source claims for examination without assuming they are true.
+    Reconstructing a paper result distinguishes experimental validity from whether the result supports
+    the source claim; do not force a positive conclusion for the sake of reproduction.
 
-    scope 对应输入的固定 workflow 范围。提出扩大范围时明确记录变更；
-    scope_change_reason 本身不构成扩大范围的授权或已完成上游核验。
-    acceptance_criteria_refs 只引用所有适用方案共同需要的目标条件；绑定
-    某条备选产物的具体比较放在对应 sequence，避免强制执行未选中的备选。
+    scope corresponds to the input's fixed workflow scope. Explicitly record proposed expansions;
+    scope_change_reason alone does not authorize expansion or establish upstream verification.
+    acceptance_criteria_refs references only goal conditions shared by all applicable alternatives;
+    put comparisons specific to an alternative artifact in its sequence so unselected options are not forced.
     """
 
-    target_id: NonEmptyStr = Field(description="在当前 plan.targets 中唯一，供 sequence、milestone 和 issue 引用。")
+    target_id: NonEmptyStr = Field(description="Unique within current plan.targets, referenced by sequences, milestones, and issues.")
     objective: NonEmptyStr
     target_kind: Literal["paper_result", "method_property", "workflow_behavior"] = Field(
-        description="paper_result 重建指定论文结果；method_property 核验方法性质；workflow_behavior 核验局部工作流行为。",
+        description="paper_result reconstructs a specified paper result; method_property verifies a method property; workflow_behavior verifies local workflow behavior.",
     )
-    scope: NonEmptyStr = Field(description="当前目标覆盖的对象、条件与边界，对应输入的固定 workflow scope。")
+    scope: NonEmptyStr = Field(description="Objects, conditions, and boundaries of this target, corresponding to the input's fixed workflow scope.")
     scope_change_reason: NonEmptyStr | None = Field(
         default=None,
-        description="提出改变上游 scope 的理由；null 表示未提出变更，非空也不代表已获准扩展。",
+        description="Reason for a proposed change to upstream scope; null means no change proposed, and a non-null value does not imply expansion was authorized.",
     )
     component_refs: list[ComponentRef] = Field(
         default_factory=list,
-        description="关联上游质量分析中的具体实验或评估组件，不复制组件定义。",
+        description="Associate specific experiment or evaluation components from upstream quality analysis without copying their definitions.",
     )
     claims: list[ClaimRef] = Field(
         default_factory=list,
-        description="当前目标实际要检验的来源命题；[] 表示未列出，不证明不存在待核验主张。",
+        description="Source claims actually examined by this target; [] means none listed and does not prove no claims require verification.",
     )
     protocol_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.protocols 的 protocol_id；[] 表示未显式绑定协议，不解除输入约束。",
+        description="Reference protocol_id in plan.protocols; [] means no explicit protocol binding and does not lift input constraints.",
     )
     acceptance_criteria_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.acceptance_criteria 的 criterion_id，只列适用方案共有的目标条件；备选专属条件放在 sequence。",
+        description="Reference criterion_id in plan.acceptance_criteria, listing only conditions shared by applicable alternatives; put alternative-specific conditions in the sequence.",
     )
     evidence: list[EvidenceRef] = Field(default_factory=list)
 

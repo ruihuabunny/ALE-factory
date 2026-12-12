@@ -2,7 +2,7 @@
   "$defs": {
     "CheckResult": {
       "additionalProperties": false,
-      "description": "限定范围的检查结果；不直接表示最终准入决定。\n\npass/fail 需要支持证据；unknown 需要明确的待查事项。pass 可以保留\nscope 之外的后续执行检查，pending_checks 非空不自动阻断准入。\nnot_applicable 的适用性理由写入 reason；它是否可接受由 policy 决定。\n本地校验不能证明证据真实或论证成立，也不能代替完整的语义验证。",
+      "description": "A scoped check result, not a final admission decision.\n\npass/fail require supporting evidence; unknown requires explicit pending\nchecks. A pass may retain later execution checks outside its scope; nonempty\npending_checks do not automatically block admission. Explain applicability\nof not_applicable in reason; policy determines whether it is acceptable.\nLocal validation cannot prove evidence authentic or arguments valid, and\ncannot replace full semantic validation.",
       "properties": {
         "status": {
           "enum": [
@@ -15,13 +15,13 @@
           "type": "string"
         },
         "scope": {
-          "description": "检查命题、对象及实际覆盖范围。",
+          "description": "Proposition checked, object, and actual scope covered.",
           "minLength": 1,
           "title": "Scope",
           "type": "string"
         },
         "reason": {
-          "description": "结论依据、限制或不适用理由。",
+          "description": "Basis and limitations of the conclusion, or reason for non-applicability.",
           "minLength": 1,
           "title": "Reason",
           "type": "string"
@@ -52,7 +52,7 @@
     },
     "ComponentRef": {
       "additionalProperties": false,
-      "description": "引用已有质量分析中的组件，不复制论文、实验或评估定义。",
+      "description": "Reference a component in an existing quality analysis without duplicating paper, experiment, or evaluation definitions.",
       "properties": {
         "paper_id": {
           "minLength": 1,
@@ -96,28 +96,28 @@
     },
     "EvidenceRef": {
       "additionalProperties": false,
-      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "description": "Locatable evidence from a repository, paper, dataset, or external material.",
       "properties": {
         "evidence_id": {
-          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "description": "Evidence record identifier within the analysis, not a global material ID. Stages that normalize numbering generate final IDs from the namespace and complete evidence content after saving raw output; in that case, the agent only needs a nonempty temporary label.",
           "minLength": 1,
           "title": "Evidence Id",
           "type": "string"
         },
         "location": {
-          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "description": "Relative path and location in the source snapshot, or an external source URL with section/page location",
           "minLength": 1,
           "title": "Location",
           "type": "string"
         },
         "summary": {
-          "description": "证据内容及它支持的具体判断",
+          "description": "Evidence content and the specific judgment it supports",
           "minLength": 1,
           "title": "Summary",
           "type": "string"
         },
         "basis": {
-          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "description": "Direct observation, source declaration, or inference from materials; none automatically proves experimental success",
           "enum": [
             "observed",
             "declared",
@@ -136,7 +136,7 @@
             }
           ],
           "default": null,
-          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "description": "External material version, such as arXiv v2 or a dataset release; repository evidence is bound by commit",
           "title": "Source Version"
         }
       },
@@ -151,7 +151,7 @@
     },
     "ExecutionAssessment": {
       "additionalProperties": false,
-      "description": "固定 scope 的需求及其与当前执行约束/预算的兼容性。\n\n候选方案和变体必须在这些约束内；若提出不同的执行需求，要在其可行性\n分析中明确说明并核验，不能沿用原始工作流的 pass 自动放行。",
+      "description": "Fixed-scope requirements and compatibility with current execution constraints/budget.\n\nCandidates and variants must remain within these constraints; differing\nexecution needs must be explained and checked in their feasibility analyses,\nnot automatically admitted by inheriting the original workflow's pass.",
       "properties": {
         "requirements": {
           "items": {
@@ -191,7 +191,7 @@
     },
     "ExecutionRequirement": {
       "additionalProperties": false,
-      "description": "一个有材料依据的执行需求；unknown 不能被当作 optional。",
+      "description": "An evidence-backed execution requirement; unknown must not be treated as optional.",
       "properties": {
         "requirement_id": {
           "minLength": 1,
@@ -260,7 +260,7 @@
     },
     "MaterialAssessment": {
       "additionalProperties": false,
-      "description": "清单覆盖 scope 的必要材料；空清单不自动证明无需数据或依赖。",
+      "description": "Inventory of scope-required materials; an empty inventory does not automatically prove no data or dependencies are needed.",
       "properties": {
         "requirements": {
           "items": {
@@ -285,7 +285,7 @@
     },
     "MaterialRequirement": {
       "additionalProperties": false,
-      "description": "所需数据、权重、配置或软件；不声称可获得就等于获得授权。\n\ndataset_id 只引用已知 manifest ID，不能为未识别数据集编造上游身份。\n新发现的必要材料仍要进入相应的上游检查。获取需要登录与运行需要登录\n是不同事实，分别记录在 acquisition_method 和 ExecutionRequirement。",
+      "description": "Required data, weights, configuration, or software; availability does not imply authorization.\n\ndataset_id references only known manifest IDs; do not invent upstream identities for unidentified datasets. Newly discovered required material must still enter the corresponding upstream checks. Acquisition requiring login and runtime requiring login are distinct facts, recorded separately in acquisition_method and ExecutionRequirement.",
       "properties": {
         "material_id": {
           "minLength": 1,
@@ -404,7 +404,7 @@
     },
     "MilestoneArtifactRef": {
       "additionalProperties": false,
-      "description": "当前 sequence 内的输出引用；不跨备选序列引用。",
+      "description": "Output references within the current sequence; do not refer across alternative sequences.",
       "properties": {
         "milestone_id": {
           "minLength": 1,
@@ -426,7 +426,7 @@
     },
     "MilestoneInput": {
       "additionalProperties": false,
-      "description": "候选输入。milestone_output 必须有 upstream_output；其他 origin 不填。\n\nprovided 通过 component_refs/evidence 定位提供材料；unknown 保留待查。\n前序产物属于可提供的任务上下文，不应把隐藏答案或 grader 文件直接列为输入。",
+      "description": "Candidate input. milestone_output requires upstream_output; other origins leave it empty.\n\nprovided locates supplied materials through component_refs/evidence; unknown\nremains pending. Earlier artifacts may be supplied task context, but hidden\nanswers or grader files should not be listed directly as inputs.",
       "properties": {
         "description": {
           "minLength": 1,
@@ -477,7 +477,7 @@
     },
     "MilestoneVerificationPotential": {
       "additionalProperties": false,
-      "description": "一个 milestone 的评分潜力；通过 ID 关联 construction。\n\ntarget_artifact_ids 位于对应 milestone；须覆盖所有 required_for_acceptance\n的输出。CheckResult 保留未知和待验证项；只有静态依据充分时才声称可行。\nhard mode 不要求额外构造 LLM judge；hybrid mode 须明确各自负责的条件及\n合并方式，不能让软评分抵消必须满足的正确性条件。",
+      "description": "One milestone's grading potential, linked to construction by ID.\n\ntarget_artifact_ids belong to the milestone and cover every output marked\nrequired_for_acceptance. CheckResult preserves unknown and pending items;\nclaim feasibility only with sufficient static support. hard mode does not\nrequire an LLM judge; hybrid must identify each part's conditions and\naggregation without allowing soft scores to offset mandatory correctness.",
       "properties": {
         "milestone_id": {
           "minLength": 1,
@@ -590,7 +590,7 @@
     },
     "OracleCandidate": {
       "additionalProperties": false,
-      "description": "一种候选正确性依据；存在来源不自动证明该来源适用于新任务。\n\n论文中的某个数值只适用于相应设置；改动数据/假设后的任务需重新判断。\nLLM judge 仍需有依据的评价准则，不能仅将另一个模型的回答当作真值。",
+      "description": "A possible correctness basis; existence of a source does not automatically make it applicable to the new task.\n\nA paper value applies only to its corresponding setting; reassess tasks\nwith changed data/assumptions. LLM judges still need grounded criteria;\nanother model's response alone cannot be ground truth.",
       "properties": {
         "oracle_id": {
           "minLength": 1,
@@ -641,7 +641,7 @@
     },
     "PotentialMilestone": {
       "additionalProperties": false,
-      "description": "单个候选里程碑；尚未生成最终 task instruction 或实际执行轨迹。\n\nmilestone_id 在本分析内唯一，便于 DeferredCheck 引用；例如 seq_1.m1。",
+      "description": "One candidate milestone; no final task instruction or actual execution trajectory has yet been generated.\n\nmilestone_id is unique in this analysis for DeferredCheck references, e.g. seq_1.m1.",
       "properties": {
         "milestone_id": {
           "minLength": 1,
@@ -683,7 +683,7 @@
           "type": "array"
         },
         "editable_targets": {
-          "description": "拟允许实现/修改的模块或材料；未生成文件时可以描述目标边界。",
+          "description": "Modules or materials proposed as editable/implementable; describe target boundaries if files do not yet exist.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -705,7 +705,7 @@
     },
     "ResourceEstimate": {
       "additionalProperties": false,
-      "description": "静态材料支持的区间估计，不是本阶段实际运行测量。\n\ncpu_cores 使用 cores，memory/disk 使用 GiB，wall_time 使用 seconds；\n上下界均为 None 表示没有可用数值，不能解释为零或无限预算。单位、\nlower_bound <= upper_bound 和预算比较由语义验证/evaluator 负责。\n多个阶段的峰值内存不可简单相加；基准硬件差异必须在 basis 中说明。",
+      "description": "Interval estimate supported by static materials, not an actual measurement from this stage.\n\ncpu_cores uses cores, memory/disk uses GiB, and wall_time uses seconds; both bounds None mean no numerical values are available, not zero or an infinite budget. Semantic validation/evaluator checks units, lower_bound <= upper_bound, and budget comparisons. Peak memory across stages cannot simply be summed; basis must explain reference-hardware differences.",
       "properties": {
         "phase": {
           "enum": [
@@ -746,7 +746,7 @@
             }
           ],
           "default": null,
-          "description": "在所声明范围、目标硬件和允许的执行方式下有依据成立的资源需求下界。对于 wall_time，允许并发时不能把串行累计耗时直接当作下界；某个执行方案的耗时或一次历史测量也不自动构成下界。无法支持有效下界时为 null。",
+          "description": "An evidence-backed lower bound on resource needs under the declared scope, target hardware, and allowed execution methods. For wall_time, when concurrency is allowed, do not directly treat cumulative serial duration as a lower bound; duration of one execution plan or a single historical measurement is not automatically a lower bound. Use null when a valid lower bound is unsupported.",
           "title": "Lower Bound"
         },
         "upper_bound": {
@@ -760,7 +760,7 @@
             }
           ],
           "default": null,
-          "description": "在明确执行方案及其适用条件下有依据成立的资源需求上界。对于 wall_time，须考虑任务依赖、并发限制和资源竞争。未知时为 null；上界超过预算本身不能证明必然超预算。",
+          "description": "An evidence-backed upper bound on resource needs under an explicit execution plan and applicable conditions. For wall_time, account for task dependencies, concurrency limits, and resource contention. Use null if unknown; an upper bound exceeding budget does not by itself prove the budget must be exceeded.",
           "title": "Upper Bound"
         },
         "basis": {
@@ -794,7 +794,7 @@
     },
     "SequentialMilestonesCandidate": {
       "additionalProperties": false,
-      "description": "覆盖同一输入 scope 的一个备选方案；不复制其他备选的里程碑。\n\nmilestone 顺序及其 depends_on/inputs 共同描述依赖关系。scope_alignment\n核验输入要求的覆盖；sequence_boundary_clarity 核验整体起终点；\nsequential_dependency_clarity 核验有意义的产物或状态依赖。\nvariant_potential 应由具体 probe 支持，不等于 variant_probes 非空。",
+      "description": "One alternative covering the same input scope; do not duplicate other alternatives' milestones.\n\nMilestone order and depends_on/inputs jointly describe dependencies.\nscope_alignment checks coverage of input requirements;\nsequence_boundary_clarity checks overall start/end;\nsequential_dependency_clarity checks meaningful artifact/state dependencies.\nvariant_potential needs a concrete probe, not merely nonempty variant_probes.",
       "properties": {
         "sequence_id": {
           "minLength": 1,
@@ -872,7 +872,7 @@
     },
     "TaskArtifact": {
       "additionalProperties": false,
-      "description": "需要 agent 产出的内容，不表示产物已经生成。\n\nrequired_for_acceptance=False 可描述辅助产物，但不能据此跳过输入 scope\n要求验收的核心目标；是否属于核心目标由 scope/coverage 核验。",
+      "description": "Content the agent must produce, not evidence that the artifact already exists.\n\nrequired_for_acceptance=False may describe auxiliary artifacts, not skip\ncore objectives requiring acceptance under input scope; scope/coverage\ndetermines whether an objective is core.",
       "properties": {
         "artifact_id": {
           "minLength": 1,
@@ -928,7 +928,7 @@
     },
     "TaskConstructionPotential": {
       "additionalProperties": false,
-      "description": "候选清单；空列表可表达尚未找到方案，不能被当作全部候选通过。",
+      "description": "Candidate inventory; an empty list may mean no plan found and cannot mean all candidates passed.",
       "properties": {
         "sequential_milestone_candidates": {
           "items": {
@@ -943,7 +943,7 @@
     },
     "TaskVerificationPotential": {
       "additionalProperties": false,
-      "description": "整个序列的评分分析；不再保存 milestone_info 的第二份副本。\n\nprotected_artifacts 描述需要隔离的参考答案、隐藏输入或 grader 材料，\n不是本阶段已经实施的访问控制。randomness_controls 是待执行的控制思路，\n不能把固定 seed 的计划写成实测评分稳定。coverage 核验逐里程碑评分覆盖。",
+      "description": "Grading analysis for the full sequence, without a duplicate milestone_info copy.\n\nprotected_artifacts describes reference answers, hidden inputs, or grader\nmaterials needing isolation, not access controls implemented in this stage.\nrandomness_controls are proposed controls; a fixed-seed plan is not measured\ngrading stability. coverage checks per-milestone grading coverage.",
       "properties": {
         "sequence_id": {
           "minLength": 1,
@@ -994,7 +994,7 @@
     },
     "VariantProbe": {
       "additionalProperties": false,
-      "description": "一项单轴变体设想；轴标签本身不能证明任务发生了实质变化。\n\nvariant_id 在本分析内唯一，例如 seq_1.v1；milestone_ids 引用所属序列。\n暂未定位目标时允许空列表，但 feasibility\n不能因此声称 pass。verification_idea 必须说明变化后如何判断正确；\n原始 oracle、阈值或实验结论不能未经核验直接沿用。\n\nvalidity_requirements 记录新任务成立的条件及必须保留的范围/执行约束。\n改变假设、问题规模或预算后，必须重新检查适用性。feasibility.evidence\n同时记录设想依据，不把设想描述当作已经实现或提高难度的证明。",
+      "description": "One single-axis variant idea; the axis label alone does not prove substantive task change.\n\nvariant_id is unique here, e.g. seq_1.v1; milestone_ids refer to the owning\nsequence. An empty list is permitted while the target is unlocated, but\nfeasibility cannot pass on that basis. verification_idea must state how to\njudge correctness after the change; original oracles, thresholds, and\nexperimental conclusions cannot be reused without verification.\n\nvalidity_requirements records conditions for the new task and scope/execution\nconstraints to retain. Recheck applicability after changing assumptions,\nscale, or budget. feasibility.evidence records the idea's basis; a proposal\nis not proof of implementation or increased difficulty.",
       "properties": {
         "variant_id": {
           "minLength": 1,
@@ -1078,7 +1078,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "一个 workflow scope 的静态适用性分析，不包含最终准入决定。\n\nscope_id 绑定 TriageInput.scope；来源、commit、预算与 policy 从输入获取，\n不在此重复定义。每个候选需要一份同 sequence_id 的 task_verification。\ncoverage 说明整个 scope 的材料和分析覆盖，不能将空候选、空评分清单\n或不存在的材料当作通过。evaluator 记录各候选及整体报告的决定；\n下游调用方对整体 allow/review/reject 均可显式选择分析候选，\n包括待修复的 review/reject 候选，不能仅以 viable_sequence_ids 过滤。\n整体 reject 进入 repair 规划；原始候选、评分、检查、证据及决定保留。",
+  "description": "Static suitability analysis for one workflow scope, excluding final admission decision.\n\nscope_id binds TriageInput.scope; source, commit, budget, and policy come\nfrom input and are not duplicated. Each candidate needs one task_verification\nwith the same sequence_id. coverage describes material and analysis coverage\nfor the whole scope; empty candidates, grading lists, or nonexistent materials\ncannot count as pass. The evaluator records candidate and overall decisions.\nDownstream callers may explicitly choose candidates for overall allow/review/\nreject, including review/reject candidates for repair; do not filter solely\nby viable_sequence_ids. Overall reject enters repair planning; preserve\noriginal candidates, grading, checks, evidence, and decisions.",
   "properties": {
     "schema_version": {
       "const": "0.1",

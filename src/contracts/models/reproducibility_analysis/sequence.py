@@ -11,74 +11,77 @@ from .milestone import MilestonePlan
 
 
 class MilestoneSequence(ContractModel):
-    """围绕既定目标、起点与终点组织的一条依赖图。
+    """A dependency graph organized around fixed goals, a starting point, and an endpoint.
 
-    milestones 的展示顺序建议采用拓扑顺序，实际依赖由 depends_on 和
-    产物引用确定；独立节点可以并发。initial_input_refs 为外部输入，
-    final_output_refs 为必需最终产物。completion_criteria_refs 是整体
-    验收，检查端到端关系，不能以局部通过的计数替代。
+    A topological display order is recommended for milestones, but actual dependencies
+    follow depends_on and artifact references; independent nodes may run concurrently.
+    initial_input_refs are external inputs and final_output_refs are required final artifacts.
+    completion_criteria_refs specify overall acceptance and end-to-end relationships;
+    a count of locally passed items cannot replace them.
 
-    第一版只允许 sequence 内的产物生产依赖。若两个部分共享必需的
-    中间状态，将它们组织为同一个 sequence 的不同分支，避免跨序列
-    备选关系与执行依赖混淆。source refs 只记录上游 lineage，未修订的序列
-    同样可以有来源。相对上游的修订和理由由 analysis.plan_changes 保存；
-    rationale 解释当前序列的目标组织和边界，不重复记录变更日志。
+    The first version permits artifact production dependencies only within a sequence.
+    If two parts share a necessary intermediate state, organize them as branches of the
+    same sequence to avoid confusing cross-sequence alternatives with execution dependencies.
+    Source refs only record upstream lineage and may also exist for unchanged sequences.
+    analysis.plan_changes stores revisions relative to upstream and their reasons; rationale
+    explains the current sequence's goals, organization, and boundaries, not a duplicate changelog.
     """
 
-    sequence_id: NonEmptyStr = Field(description="在当前 plan.sequences 中唯一，不依据列表位置生成来源关系。")
+    sequence_id: NonEmptyStr = Field(description="Unique in current plan.sequences; do not derive source relationships from list position.")
     source_sequence_refs: list[SourceSequenceRef] = Field(
         default_factory=list,
-        description="上游候选的来源 lineage；新建序列可为 []，变更操作和理由由 analysis.plan_changes 记录。",
+        description="Source lineage of upstream candidates; [] is allowed for new sequences. analysis.plan_changes records changes and reasons.",
     )
     objective: NonEmptyStr
-    rationale: NonEmptyStr = Field(description="当前序列的目标组织、起点和终点的设计依据。")
+    rationale: NonEmptyStr = Field(description="Design rationale for the current sequence's objective organization, starting point, and endpoint.")
     target_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.targets 的 target_id，限定整条序列要完成的目标。",
+        description="Reference target_id in plan.targets, defining objectives of the complete sequence.",
     )
     protocol_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.protocols 的 protocol_id，说明序列采用的协议；[] 表示未显式绑定。",
+        description="Reference protocol_id in plan.protocols for the sequence's protocol; [] indicates no explicit binding.",
     )
     initial_input_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.artifacts 中从序列外部提供的输入，不把内部步骤产物列为起始输入。",
+        description="Reference inputs supplied from outside the sequence in plan.artifacts, not artifacts produced by internal steps.",
     )
     milestones: list[MilestonePlan] = Field(
         default_factory=list,
-        description="序列内的步骤定义；依赖决定执行顺序，独立节点可并发，[] 不表示序列已完成。",
+        description="Definitions of sequence steps; dependencies determine execution order, independent nodes may run concurrently, and [] does not mean the sequence is complete.",
     )
     final_output_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.artifacts 的 artifact_id，列出整条序列必须交付的最终产物。",
+        description="Reference artifact_id in plan.artifacts for final artifacts required from the complete sequence.",
     )
     completion_criteria_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.acceptance_criteria 的 criterion_id，检查整体目标与端到端产物关系，不由局部通过计数替代。",
+        description="Reference criterion_id in plan.acceptance_criteria to check overall objectives and end-to-end artifact relationships; local pass counts do not replace them.",
     )
     evidence: list[EvidenceRef] = Field(default_factory=list)
 
 
 class SequenceGroup(ContractModel):
-    """一个计划内必需完成的序列组，明确 all 与 any 的组合语义。
+    """A required sequence group within a plan, with explicit all/any semantics.
 
-    all：组内全部序列共同完成该组目标。any：组内序列是可替代方案，
-    至少一条完整完成该组目标。计划中的全部 groups 都是必需的。
-    target_refs 定义组的共同目标，防止把目标不同的序列误作替代方案。
-    第一版每条 sequence 归属一个 group；具体执行选择由后续 stage 记录。
+    all: all group sequences jointly complete the group's objective. any: sequences are
+    alternatives and at least one fully completes it. Every group in the plan is required.
+    target_refs defines shared group objectives, preventing sequences with different goals
+    being treated as alternatives. In the first version each sequence belongs to one group;
+    a later stage records the actual execution choice.
     """
 
-    group_id: NonEmptyStr = Field(description="在当前 plan.sequence_groups 中唯一。")
+    group_id: NonEmptyStr = Field(description="Unique in current plan.sequence_groups.")
     target_refs: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="引用 plan.targets 的 target_id；any 组中的每个备选都应完整覆盖这些共同目标。",
+        description="Reference target_id in plan.targets; each alternative in an any group should fully cover these shared objectives.",
     )
     sequence_ids: list[NonEmptyStr] = Field(
         min_length=1,
-        description="引用当前 plan.sequences 的 sequence_id；组内至少一条，每条序列归属一个组。",
+        description="Reference sequence_id in current plan.sequences; at least one per group, and each sequence belongs to one group.",
     )
     completion_mode: Literal["all", "any"] = Field(
-        description="all 要求组内全部序列完成；any 要求至少一条完整完成。计划中的全部组均需满足。",
+        description="all requires completing every sequence in the group; any requires at least one complete sequence. Every plan group must be satisfied.",
     )
     reason: NonEmptyStr
 

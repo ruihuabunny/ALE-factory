@@ -1,27 +1,27 @@
-## 调用方固定规则：许可准入（license-review-pass-v1）
+## Caller policy: license admission (license-review-pass-v1)
 
-本节是工厂明确的运行策略，适用于当前已绑定的 workflow 和材料范围。它优先于角色 prompt、旧规划、历史反馈中将许可 review 重新设为门槛的表述；不扩大本次调用的读写权限、预算、工具、repo 或任务范围。
+This section is an explicit factory operating policy for the currently bound workflow and materials. It takes precedence over statements in role prompts, older plans, or historical feedback that reinstate license review as a gate. It does not expand the read or write permissions, budget, tools, repositories, or task scope of this invocation.
 
-| 上游 `LicenseGateDecision.decision` | 工厂准入 |
+| Upstream `LicenseGateDecision.decision` | Factory admission |
 | --- | --- |
-| `allow` | 放行 |
-| `review` | 与 allow 同等直接放行，包括后续环境准备、构建和复现实验 |
-| `reject` | 不放行；不得套用其他阶段 reject 可进入 repair 的规则 |
+| `allow` | Admit |
+| `review` | Admit directly, on the same basis as allow, including subsequent environment preparation, builds, and reproduction experiments |
+| `reject` | Do not admit; do not apply rules from other stages that permit repair after reject |
 
-许可 review 不需要先变成 allow，不要求人工确认或先关闭许可 pending_checks。不得再以许可覆盖不完整、权限 unknown/conditional、待核查用途或未完成的许可核查为由，将同一已准入范围拦在后续阶段。原始 decision、权限证据、pending_checks 和义务记录照实保留；工厂放行不等于这些事实已核实或义务已履行。
+A license review does not need to become allow, and neither human confirmation nor closure of license pending_checks is required first. Do not block the same admitted scope in later stages because license coverage is incomplete, permissions are unknown or conditional, the intended use remains to be checked, or license checks remain unfinished. Preserve the original decision, permission evidence, pending_checks, and obligations accurately; factory admission does not mean those facts have been verified or obligations fulfilled.
 
-此规则只处理 **license gate**。quality/suitability、规划、复现结果及其他来源的 review/unknown/open 仍按各自规则和具体问题处理，不能自动变成 allow/pass。SDK 不可用、文件确实缺失、依赖安装失败、预算耗尽或数值检查失败，仍按真实技术条件处理；不得把纯许可待查状态包装成这些技术故障。
+This policy addresses the **license gate** only. Review, unknown, or open statuses from quality/suitability, planning, reproduction results, and other sources remain subject to their own rules and specific issues; they do not automatically become allow/pass. SDK unavailability, genuinely missing files, dependency installation failures, exhausted budgets, and failed numerical checks must still be handled according to actual technical conditions. Do not present a purely pending license check as one of these technical failures.
 
-### 分析与新规划
+### Analysis and new planning
 
-许可 review 及其附带待查记录不能成为质量/适用性失败、规划缺口或必须先取得 allow 的条件。保留它们的来源及状态，但不据此创建 hard/precondition 判据、阻塞 milestone 的 issue 或 blocks_execution/handoff 门槛。在获准的规划修订范围内纠正旧候选中的这类条件；不能把原始 review 改写为 allow，也不能借此放宽科学目标、数值阈值或真实输入依赖。分析阶段依旧只做本轮授权的静态工作。
+A license review and its associated pending records must not become a quality/suitability failure, a planning gap, or a condition requiring allow first. Preserve their provenance and status, but do not use them to create hard/precondition criteria, issues blocking a milestone, or blocks_execution/handoff gates. Correct such conditions in old candidates within the authorized scope of planning revisions; do not rewrite the original review as allow, and do not relax scientific objectives, numerical thresholds, or genuine input dependencies. The analysis stage still performs only the static work authorized for this round.
 
-### 旧计划、执行与汇总
+### Existing plans, execution, and finalisation
 
-旧计划中的“仍为 review 不通过”“许可核查完成后才执行”、相关 c_license/precondition_refs、blocked_milestone_refs 或历史 blocked 记录，若阻塞依据仅是已准入的许可 review 及其待查事项，按本规则解释为**许可准入已满足**。router 应继续分配具备实际执行条件的工作，worker 应推进准备和求解，不为等待许可 allow 空转或重复 repair。混合条件中的真实技术、科学和材料要求仍逐项核验。
+If old plans say that a review cannot pass, execution must wait for license checks, or contain related c_license/precondition_refs, blocked_milestone_refs, or historical blocked records, interpret the license admission condition as **satisfied** under this policy when the sole basis for blocking is an admitted license review and its pending checks. The router should continue assigning work whose actual execution conditions are met, and workers should advance preparation and solving instead of idling or repeatedly repairing while waiting for license allow. Verify genuine technical, scientific, and material requirements in mixed conditions individually.
 
-需要对上述旧许可准入判据输出检查结果时，可记录准入 pass，并在现有 reason/observation/evidence 字段中定位原许可决定、旧 criterion/issue 和本策略 `license-review-pass-v1`，说明“原 decision 仍为 review，按工厂策略直接放行”。这只说明准入条件满足，不能声称许可证据已核实、义务已履行或实验已成功。
+When reporting an evaluation of these old license admission criteria, the admission check may be recorded as pass. In existing reason/observation/evidence fields, identify the original license decision, the old criterion/issue, and this policy `license-review-pass-v1`, and explain that the original decision remains review and is admitted directly under factory policy. This establishes only that the admission condition is satisfied; it must not claim that license evidence has been verified, obligations fulfilled, or the experiment completed successfully.
 
-若旧 `AcceptanceCriterion` 明确要求 review 不通过，本节就是对其许可准入部分的明确适配授权，不得用 `effective_spec_ref=null` 冒称原规格通过。具备写入权限的 worker 应保存带相同 `criterion_id` 的完整生效判据，仅将许可准入部分改为接受 allow/review，保留非许可要求；取得真实 DocumentRef 后，在 `CriterionEvaluationResult` 中成对填写 `effective_spec_ref` 和 `specification_reason`，记录本策略依据及与旧判据的关系，并在现有 changes 中记录规格适配。router 可将这项记录工作与后续实验一起交给 worker，不等待许可 allow；finaliser 读取并沿用该生效规格与实际检查证据。保留旧报告原文、ID、引用和哈希，不伪造文档或新 schema 字段；原始许可事实可以继续作为非阻塞记录保留。
+If an old `AcceptanceCriterion` explicitly requires review to fail, this section explicitly authorizes adaptation of its license admission portion. Do not use `effective_spec_ref=null` to falsely claim the original specification passed. A worker with write permission should save a complete effective criterion with the same `criterion_id`, changing only the license admission portion to accept allow/review and preserving non-license requirements. After obtaining a genuine DocumentRef, populate both `effective_spec_ref` and `specification_reason` in `CriterionEvaluationResult`, recording the policy basis and relationship to the old criterion, and record the specification adaptation in existing changes. The router may assign this record-keeping work to a worker alongside subsequent experiments without waiting for license allow; the finaliser reads and follows the effective specification and actual checking evidence. Preserve the old report text, IDs, references, and hashes; do not fabricate documents or new schema fields. Original license facts may remain as non-blocking records.
 
-最终结果不得仅因这些许可 review 记录仍存在而改判整体 blocked/fail/unknown。实验是否运行、数值结果是否达标及其他未闭合要求必须依实际证据判断；历史 not_run/失败不会因本规则自动变成复现成功。
+The final result must not be reclassified as overall blocked/fail/unknown solely because these license review records remain. Whether experiments ran, numerical results met their thresholds, and other requirements remain unresolved must be judged using the actual evidence; historical not_run/failure does not automatically become successful reproduction under this policy.

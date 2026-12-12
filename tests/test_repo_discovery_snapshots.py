@@ -161,10 +161,10 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(command[command.index("--cd") + 1], str(workspace))
         self.assertIn("--skip-git-repo-check", command)
         prompt = (metadata_path.parent / "prompt.txt").read_text()
-        self.assertIn("不包含 `.git`", prompt)
-        self.assertIn("不要通过 `git rev-parse HEAD`", prompt)
-        self.assertIn("版本以调用方提供的 `commit_sha` 为准", prompt)
-        self.assertIn("源码证据路径继续相对于上述 snapshot_root", prompt)
+        self.assertIn("excludes `.git`", prompt)
+        self.assertIn("Do not infer the source version using `git rev-parse HEAD`", prompt)
+        self.assertIn("the caller-provided `commit_sha` determines the version", prompt)
+        self.assertIn("Source evidence paths in the analysis remain relative to the snapshot_root above", prompt)
         return workspace, metadata
 
     def test_default_location_reuse_and_repeated_runs(self):
@@ -224,7 +224,7 @@ class SnapshotTests(unittest.TestCase):
                 with self.assertRaises(SystemExit) as error:
                     check.main(["--snapshot-root", str(path)])
                 self.assertEqual(error.exception.code, 2)
-                self.assertIn("必须位于 ALE-factory Git 仓库外", stderr.getvalue())
+                self.assertIn("must be outside the ALE-factory Git repository", stderr.getvalue())
         self.assertFalse((self.project / "runs").exists())
 
     def test_tilde_relative_paths_and_actual_project_default(self):
@@ -237,7 +237,7 @@ class SnapshotTests(unittest.TestCase):
                 check.resolve_snapshot_root(Path("../ALE-factory-workspaces/repo-discovery")),
                 self.temp / "ALE-factory-workspaces/repo-discovery",
             )
-            with self.assertRaisesRegex(ValueError, "Git 仓库外"):
+            with self.assertRaisesRegex(ValueError, "outside the ALE-factory Git repository"):
                 check.resolve_snapshot_root(Path("../ALE-factory/runs/snapshots"))
         with patch.object(check, "PROJECT_ROOT", PROJECT_ROOT):
             default_root = check.resolve_snapshot_root(

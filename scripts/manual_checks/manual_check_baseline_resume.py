@@ -42,8 +42,8 @@ def resume_manual_check(args) -> int:
     sources = [load_resume_source(directory, read_document=reader) for directory, _ in selected]
     if args.check_only:
         for source in sources:
-            print(f"可续跑：{source.workspace.workflow.workflow_id}；workspace={source.workspace.workspace_ref}")
-        print("续跑输入已加载；未调用模型、网络或创建运行目录。")
+            print(f"Resumable: {source.workspace.workflow.workflow_id}; workspace={source.workspace.workspace_ref}")
+        print("Resume inputs loaded; no model, network, or run directory was used.")
         return 0
     if args.resume_check is not None:
         check_dir = (manual.path(prior["check_dir"]) if prior.get("check_dir") else
@@ -74,9 +74,9 @@ def resume_manual_check(args) -> int:
                         and row["stage_input_id"] not in selected_ids]
     summary["resume_count"] = prior.get("resume_count", 0) + 1
     started = monotonic()
-    print(f"沿用原检查目录：{check_dir}", flush=True)
+    print(f"Reusing check directory: {check_dir}", flush=True)
     for source in sources:
-        print(f"续跑原 run：{source.directory}；workspace={source.workspace.workspace_ref}", flush=True)
+        print(f"Resuming run: {source.directory}; workspace={source.workspace.workspace_ref}", flush=True)
     try:
         jobs = [BaselineBatchJob(prepared=source.prepared, workspace_requests=[], verification_requirements={},
             read_document=reader, resume_from=source.directory, resume_in_place=True,
@@ -125,5 +125,5 @@ def resume_manual_check(args) -> int:
         summary["elapsed_seconds"] = prior.get("elapsed_seconds", 0) + summary["resume_elapsed_seconds"]
         summary["finished_at"] = datetime.now(timezone.utc).isoformat()
         publish_json_index(check_dir / "manual_check.json", summary, record_root=check_dir)
-        print(f"检查状态：{summary['status']}；结果：{check_dir / 'manual_check.json'}", flush=True)
+        print(f"Check status: {summary['status']}; result: {check_dir / 'manual_check.json'}", flush=True)
     return summary["exit_code"]

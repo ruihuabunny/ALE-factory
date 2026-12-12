@@ -1,6 +1,6 @@
 """Live continuity check: discovery -> license -> triage -> planning -> baseline.
 
-从项目根目录运行：
+Run from the project root:
     python scripts/manual_checks/manual_check_first_five_stages.py --check-only
     python scripts/manual_checks/manual_check_first_five_stages.py
     python scripts/manual_checks/manual_check_first_five_stages.py --config configs/osqp/_presets/first_five_stages.yaml
@@ -14,70 +14,70 @@
     python scripts/manual_checks/manual_check_first_five_stages.py \
         --rerun-check runs/.../manual_check.json --workflow-id workflow_1
 
-默认读取 configs/osqp/_presets/first_five_stages.yaml，统一引用各阶段 YAML 和联调选项。
-优先级为显式 CLI > 总配置 > 各阶段配置/默认值。相对路径统一相对于开发
-仓库根目录；从其他目录启动不会改变含义。--no-reuse 忽略总配置的 reuse
-组，仍可显式传入 CLI 复用路径。配置中的未来 stage 不会由此脚本自动运行。
+By default read configs/osqp/_presets/first_five_stages.yaml, which references each stage YAML and integration options.
+Precedence is explicit CLI > integration config > stage config/defaults. Relative paths are relative to the development
+repository root, regardless of launch directory. --no-reuse ignores the integration config's reuse
+section; reuse paths can still be specified explicitly via CLI. Future configured stages are not automatically run by this script.
 
---check-only 只加载配置；不要求 token，不调用模型或
-网络，不创建输出目录。正式运行会调用真实 agent、fork/clone、构建各 repo
-自己的 .venv 并执行实验。GitHub token 依次取 GITHUB_TOKEN、GH_TOKEN、
-gh auth token；只在内存中传给 GitHubClient，不写入配置或运行索引。
+--check-only loads configuration only; it requires no token, makes no model or
+network calls, and creates no output directory. A full run calls actual agents, forks/clones, builds each repo's
+own .venv, and runs experiments. GitHub token precedence is GITHUB_TOKEN, GH_TOKEN, then
+gh auth token; it is passed to GitHubClient only in memory, not written to configuration or run indices.
 
-随附总配置搜索一个候选；workflow 数量和运行耗时仍由实际产物决定。模型/effort/
-时间额度来自各 stage YAML。--max-job-workers 覆盖 Stage 2--5 的 workflow
-并发，--max-codex-processes 覆盖五阶段进程配额。总配置对应值为 null 时
-保留各阶段默认值；--max-candidates 未设置且总配置为 null 时继承 discovery。
-Stage 4 YAML 的旧 inputs 不用于新链路：选择本次 triage 的全部候选序列，
-包括 review/reject。Stage 5 选择 retained analysis.plan 的全部最终序列，
-保留 stopped/failed 报告中的已接受计划，不执行 pending candidate 草稿。
+The supplied integration config searches one candidate; workflow counts and elapsed time depend on actual artifacts. Model/effort/
+time budgets come from each stage YAML. --max-job-workers overrides Stage 2–5 workflow
+concurrency, and --max-codex-processes overrides process quotas for all five stages. If the integration value is null,
+stage defaults apply; if --max-candidates is unset and the integration value is null, inherit discovery.
+Old Stage 4 YAML inputs are not used in the new chain: select all candidate sequences from this triage,
+including review/reject. Stage 5 selects all final sequences in retained analysis.plan,
+retains accepted plans in stopped/failed reports, and does not execute pending candidate drafts.
 
---rerun-check 从旧 manual_check.json（也可用 progress/check-*.json）复用
-Stage 1--4 的四个路径，忽略总配置 reuse；不复用旧 Stage 5 workspace/attempt。
---workflow-id 可重复，精确选择本次 Stage 5 的 workflow；--source-id 可限定
-来源仓库（例如 github:123），跨仓库同名时必须指定。未指定筛选则仍跑全部。
-筛选在创建 handoff/workspace、fork/clone 和启动 sandbox 之前生效，不缩减
-所选 workflow 内的 sequences 或依赖 repo。未选中项不算 Stage 5 覆盖缺口。
---list-workflows 读取 --analysis-batch 或 --rerun-check 的已有报告，列出
-source_id、workflow_id、Stage 4 状态和保留序列数；不要求 token/Codex，
-不调用模型、网络或创建运行目录。上述筛选不改变 Stage 1--4 的执行范围；
-只重跑 Stage 5 时请配合 --rerun-check 或显式复用四个上游路径。
+--rerun-check reuses from an old manual_check.json (or progress/check-*.json)
+the four Stage 1–4 paths, ignoring integration-config reuse; it does not reuse old Stage 5 workspaces/attempts.
+Repeat --workflow-id to select Stage 5 workflows exactly; --source-id can restrict
+source repositories (e.g. github:123) and is required for identical names across repos. Without filters, run all.
+Filtering applies before creating handoff/workspace, fork/clone, and sandbox startup; it does not reduce
+sequences or dependent repos within a selected workflow. Unselected items are not Stage 5 coverage gaps.
+--list-workflows reads existing --analysis-batch or --rerun-check reports and lists
+source_id, workflow_id, Stage 4 status, and retained sequence count; it needs no token/Codex,
+does not call models/network, and creates no run directories. Filtering does not alter Stage 1–4 scope;
+when rerunning Stage 5 alone, use --rerun-check or explicitly reuse the four upstream paths.
 
-执行目录必须在总配置或 CLI 中明确声明：source_repo_only/--source-repo-only
-表示本次只登记各 workflow 的
-discovery 来源 repo，不能用于依赖额外独立 repo 的 workflow。多 repo 使用
---baseline-bindings YAML/JSON；所有 source_id 必须来自本次已核验、未被许可
-gate reject 的 discovery/license 产物，review 保留原状态，不能改写成 allow。
-paper_ids 使用目标 workflow 的命名空间。例如：
+Execution directory bindings must be declared explicitly in integration config or CLI: source_repo_only/--source-repo-only
+means registering only each workflow's
+discovery source repo for this run; it cannot be used for workflows with additional independent repos. For multiple repos use
+--baseline-bindings YAML/JSON; all source_id values must come from this run's verified discovery/license artifacts,
+not rejected by the license gate. Preserve review as-is; do not rewrite it as allow.
+paper_ids uses the target workflow's namespace. For example:
     workflows:
       - source_id: github:123
         workflow_id: workflow_1
         repositories:
           - {repo_id: source, source_id: 'github:123', repo_path: repos/source, paper_ids: all}
           - {repo_id: helper, source_id: 'github:456', repo_path: repos/helper, paper_ids: []}
-        sequence_repo_ids: all  # 或最终 sequence_id -> [repo_id, ...] 的完整映射
-该文件必须覆盖本次选中且有保留计划的 workflow；不按同名 workflow_id 合并。
+        sequence_repo_ids: all  # or the complete final sequence_id -> [repo_id, ...] mapping
+The file must cover selected workflows with retained plans; do not merge by identical workflow_id.
 
-reference_criteria_refs 使用每条最终序列原有的全部 completion_criteria_refs；
-空列表保持为空，不能支持 pass。环境检查固定覆盖 runtime/dependency/
-entrypoint/smoke_test；只有 dependency 可按实际无依赖声明 not_applicable。
+reference_criteria_refs uses all original completion_criteria_refs for each final sequence;
+empty lists remain empty and cannot support pass. Environment inspection always covers runtime/dependency/
+entrypoint/smoke_test; only dependency may be not_applicable when there are genuinely no dependencies.
 
-所有记录放在总配置 manual_check.output_root/check-*（随附值 runs/integration），
-执行工作区默认在相邻 ALE-factory-workspaces/workspaces。不可覆盖的进度快照位于 progress/；
-integration_config.json 保存本次配置引用及合并后的参数；
-结束写 manual_check.json。默认 Stage 5 分配新 workspace，不自动 resume。
---resume-check OLD/manual_check.json [--workflow-id ID] 显式续跑旧 Stage 5；
---resume-run OLD/baseline/workflows/.../run 可直接指定单个 run。
-续跑复用原 workspace、repo 环境、固定输入与完整 attempt/Git 操作历史，
-不再运行 Stage 1--4、fork/clone 或 env build。新日志追加到原 run 的 calls/、
-attempts/、events/；manual_check.json 和 baseline/batch.json 原位更新，
-attempt 从 N+1 编号；YAML attempt_limit 表示额外允许的轮数，时间/token/
-router/停滞额度重新分配。旧结果、registry 和索引快照保留；不自动重放旧 Git request。
-支持 --check-only/--list-workflows；不要求 GitHub token。原 workspace 必须还在，
-已有 pending dispatch 或 sandbox 清理未确认时先报错，不能跳过未结束的 attempt。
-同一个 manual_check.json/run 可反复续跑；每轮预算与结果保存在原 run/resumes/。
-退出码：0=五阶段衔接检查完成；1=执行/契约/衔接错误；2=覆盖未完成；130=取消。
-0 不代表科学验收 pass；sequence reproduction/completion 及未关闭问题单列。
+All records go to manual_check.output_root/check-* in the integration config (supplied value runs/integration),
+with execution workspaces by default in adjacent ALE-factory-workspaces/workspaces. Non-overwritable progress snapshots are in progress/;
+integration_config.json stores this run's config references and merged parameters;
+manual_check.json is written at completion. Stage 5 allocates a new workspace by default and does not automatically resume.
+--resume-check OLD/manual_check.json [--workflow-id ID] explicitly resumes an old Stage 5;
+--resume-run OLD/baseline/workflows/.../run directly selects a single run.
+Resume reuses the original workspace, repo environment, fixed inputs, and complete attempt/Git operation history;
+it does not rerun Stage 1–4, fork/clone, or env build. New logs append to the original run's calls/,
+attempts/, events/; manual_check.json and baseline/batch.json update in place,
+attempts are numbered from N+1; YAML attempt_limit is additional allowed rounds, and time/token/
+router/stagnation budgets are reallocated. Old results, registry, and index snapshots remain; old Git requests are not automatically replayed.
+Supports --check-only/--list-workflows; no GitHub token is required. The original workspace must exist;
+pending dispatch or unconfirmed sandbox cleanup raises first; an unfinished attempt cannot be skipped.
+The same manual_check.json/run can be resumed repeatedly; each round's budget and results are saved in the original run/resumes/.
+Exit codes: 0 = five-stage handoff check completed; 1 = execution/contract/handoff error; 2 = incomplete coverage; 130 = canceled.
+0 does not imply scientific acceptance pass; sequence reproduction/completion and unresolved issues are listed separately.
 """
 from __future__ import annotations
 
@@ -539,7 +539,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         resolve_reuse(args)
         settings = preflight(args)
         if args.check_only:
-            print("前五阶段配置已加载；未调用模型、网络或创建运行目录。")
+            print("First five stage configurations loaded; no model/network call or run directory creation.")
             return 0
         token = github_token()
     except Exception as exc:
@@ -558,7 +558,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         write_json(check_dir / "progress" / f"check-{progress:04d}.json", summary, record_root=check_dir)
         progress += 1
 
-    print(f"检查目录：{check_dir}", flush=True)
+    print(f"Check directory: {check_dir}", flush=True)
     try:
         checkpoint()
         configuration_ref = write_json(check_dir / "integration_config.json", dict(
@@ -699,7 +699,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         summary["elapsed_seconds"] = monotonic() - started
         summary["finished_at"] = datetime.now(timezone.utc).isoformat()
         write_json(check_dir / "manual_check.json", summary, record_root=check_dir)
-        print(f"检查状态：{summary['status']}；结果：{check_dir / 'manual_check.json'}", flush=True)
+        print(f"Check status: {summary['status']}; result: {check_dir / 'manual_check.json'}", flush=True)
 
 
 if __name__ == "__main__":

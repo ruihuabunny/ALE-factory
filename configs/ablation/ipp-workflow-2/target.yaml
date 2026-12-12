@@ -1,7 +1,7 @@
 paper:
   ref: https://arxiv.org/pdf/2402.08841v2
-  pointer: Approximate sequential optimization for informative path planning，arXiv v2，arXiv:2402.08841v2 §6.5，Fig.
-    6；期刊 DOI 10.1016/j.robot.2024.104814
+  pointer: Approximate sequential optimization for informative path planning, arXiv v2, arXiv:2402.08841v2 §6.5, Fig.
+    6; journal DOI 10.1016/j.robot.2024.104814
 repository_and_revision:
 - repo_id: source
   url: https://github.com/sisl/InformativePathPlanning
@@ -10,15 +10,15 @@ repository_and_revision:
     ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_ipp/check-de5knmem/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: ipp-workflow-2
-  objective: 测量 ASPO 可行路径相对连续松弛界的经验最优性差距。
-  scope: 按 src/run_paper_experiments.jl 中 figure_6 的 40×40 网格、MersenneTwister(12345)、预算 4:4:40 和每组 25 例，对 A-IPP、D-IPP
-    共 500 个问题分别计算配对差距、均值和标准误。
+  objective: Measure the empirical optimality gap of ASPO feasible paths relative to the continuous relaxation bound.
+  scope: Using the figure_6 40×40 grid, MersenneTwister(12345), budgets 4:4:40 and 25 instances per group in src/run_paper_experiments.jl, compute paired gaps, means and standard errors for A-IPP and D-IPP
+    over 500 problems total.
   data_refs:
   - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1/src/run_paper_experiments.jl
     pointer: src/run_paper_experiments.jl @ c262dc1250c7931c2376fddc66d9b6e24e30da6b
 execution_context:
-  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.
   allowed_tools:
   - Julia、JuMP
-  - shell、Git 与该固定版本的公开脚本
-  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。
+  - shell, Git, and public scripts at the pinned version
+  budget: Use the CPU, memory, and synthesis time limit injected by the host for this call.

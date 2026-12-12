@@ -281,7 +281,7 @@ class WiringTests(unittest.TestCase):
             self.assertLess(len(prompt), 1048576)
             self.assertEqual(view["git_checkpoints"], runtime["git_checkpoints"])
             self.assertEqual(section(prompt, "BaselineReproductionHistoryContext"), history.model_dump(mode="json"))
-            self.assertIn("不要 cat 整份索引", prompt)
+            self.assertIn("Do not cat the full index", prompt)
             descriptor = view["sandbox_execution"]["documents_index"]
             index = json.loads(Path(descriptor["guest_path"]).read_bytes())
             self.assertEqual(descriptor["document_count"], len(index["documents"]))

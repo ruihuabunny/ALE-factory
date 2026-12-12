@@ -1,29 +1,29 @@
-# 由 prepare_c.py 读取，生成原生 S1–S5 YAML。每个 target 单独准备。
-# 现有生成器通过该字段读取新盘的 C 基础配置。
+# Read by prepare_c.py to generate native S1–S5 YAML. Prepare separately per target.
+# The existing generator uses this field to read the C base configuration on the new disk.
 d_first_five_config: "FILL_C_FIRST_FIVE_BASE_YAML"
 
-# S4 的 max_attempts 作用于一次 worker dispatch。null 使用同一 dispatch 的
-# D.max_attempts × D.timeout_s。若原 D 有显式不同分配，填写各次 timeout 秒数列表。
+# S4 max_attempts applies to one worker dispatch. null uses the same dispatch’s
+# D.max_attempts × D.timeout_s. If D explicitly allocates different limits, list each timeout in seconds.
 d_s4_attempt_timeouts_s: null
 
-# S5 的 attempt_limit 是四类 worker 共用的总次数。逐项填写这个 target 的
-# D worker attempts 各自分配的 timeout_s；只填时限，不填运行耗时。
-# 例如不同角色分配 [4800, 4800, 7200]，则 C 唯一 worker 的 timeout_s=16800。
-# 同一时限可写作 [{count: 12, timeout_s: 4800}]。
-# 预算按 D 预设槽位对齐时填全套预设槽位；按固定 D 记录对齐时填该记录的分配表，
-# 并为整个实验统一这一口径。router、build 和 finalise 不在此列表。
+# S5 attempt_limit is shared across four worker types. List this target’s
+# D worker attempt timeout_s allocations; enter limits, not elapsed time.
+# For example [4800, 4800, 7200] for different roles gives C’s single worker timeout_s=16800.
+# Equal limits can be written [{count: 12, timeout_s: 4800}].
+# When matching D preset slots, enter all preset slots; when matching a fixed D record, enter that record’s allocation,
+# and use the same basis across the experiment. Router, build and finalise are excluded.
 d_s5_worker_attempt_timeouts_s: []
-# C 如按实耗或手工预算设置唯一 worker 时限，在此填秒数，并在目标配置中记录取值依据。
-# 留空时按上方 D 的分配求和。
+# If C uses actual consumption or a manual budget for its single worker, enter seconds here and document the basis in target configuration.
+# When empty, sum D allocations above.
 c_s5_worker_timeout_s: null
-# 记录这些分配的依据，便于检查，路径或 D run 的配置/调用记录均可。
+# Record the basis for these allocations for inspection, such as a path or D run configuration/call record.
 d_budget_source: null
 
-# C 默认的外层上限为 S4 五小时、S5 十小时。经确认的目标可将 S5 显式设为 D 分段实耗之和向上取整。
+# C outer caps default to five hours for S4 and ten for S5. Confirmed targets may explicitly set S5 to the rounded-up sum of D segment elapsed times.
 c_s4_max_seconds: 18000
 c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
-# 分别预留 S4 其他调用/排队，以及 S5 worker 前的环境准备、router、排队等时间。
-# 可填预计秒数；0 只检查名义空间。超出预留的实际开销仍可能导致 deadline 截短。
+# Reserve time for other S4 calls/queueing and for environment preparation, router and queueing before the S5 worker.
+# Enter estimated seconds; 0 checks nominal space only. Actual overhead beyond the reserve may still truncate the deadline.
 s4_other_work_s: 0
 s5_other_work_s: 0

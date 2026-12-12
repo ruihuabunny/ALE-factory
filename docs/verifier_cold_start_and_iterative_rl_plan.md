@@ -1,106 +1,106 @@
-# 长程任务 Verifier Cold Start 与迭代 SFT / RL 方案
+# Verifier cold start and iterative SFT / RL for long-horizon tasks
 
-记录日期：2026-10-23。
+Recorded: 2026-10-23.
 
-状态：已确定的后续训练路线，尚未实施训练。本文补充 [Stage 6 任务构造计划](stage6_task_construction_plan.md)，当前 Stage 6 仍按 Eval 优先推进；训练模型选择、样本整理和训练执行另行落实。
+Status: a decided future training direction; training has not yet been implemented. This document supplements the [Stage 6 task construction plan](stage6_task_construction_plan.md). Stage 6 continues to prioritize Eval; training model selection, data preparation, and execution will be arranged separately.
 
-## 1. 核心决策与动机
+## 1. Core decision and motivation
 
-先使用 Stage 5 已成功复现的长程任务答案与可用执行记录进行 SFT，为 verifier 提供能力 cold start；补充直接的核验训练并检查效果后，使用固定版本的 verifier 为 solver 的 RL rollouts 提供 outcome reward。任务难度提高、出现新的错误模式或 verifier 暴露判断短板时，再补充相应监督数据进行 SFT，之后进入下一轮 RL。
+First use answers and available execution records from successfully reproduced Stage 5 long-horizon tasks for SFT, providing a capability cold start for the verifier. Add direct verification training and assess its effectiveness, then use a fixed verifier version to provide outcome rewards for solver RL rollouts. As task difficulty increases, new error patterns appear, or the verifier exposes judgment weaknesses, add corresponding supervised data for SFT before the next RL round.
 
-优先推进这一逐级训练路线，不要求先为所有 workflow 自动生成通用 hard verifier，也不以自动发现并移走部分 dataset / instance 为前置条件。能够可靠执行的数值检查、现成测试和参考实现仍可作为核验工具与标签依据。
+Prioritize this incremental training route without requiring general hard verifiers to be automatically generated for every workflow, or automatic discovery and removal of part of a dataset / instance as a prerequisite. Reliable executable numerical checks, existing tests, and reference implementations may still serve as verification tools and label evidence.
 
-提出该路线的直接背景：
+The immediate background for this direction:
 
-- 一次 Stage 5 runs 与 workspaces 产物打包已达约 949 MiB。磁盘体积不等于 token 数，但长程任务涉及大量文件、日志和相互关联的计算结果。
-- 仅在初始 prompt 中规定每个 verifier 所需的文件名、格式和 instance 对应关系，无法保证 candidate 在长任务结束时正确执行全部提交约定。
-- 直接换成通用 agent judge，同样面临证据检索遗漏、instance 混淆、长上下文遗忘和错误判断。
-- Stage 5 已有成功复现材料，可以先用于训练任务理解、工具使用和核验能力，而不完全依赖零样本 judge。
+- One package of Stage 5 runs and workspace artifacts reached approximately 949 MiB. Disk size is not token count, but long-horizon tasks involve many files, logs, and interrelated computational results.
+- Specifying every verifier's filenames, formats, and instance correspondences only in the initial prompt does not guarantee that a candidate will correctly follow every submission convention at the end of a long task.
+- Switching directly to a general agent judge still faces missed evidence retrieval, instance confusion, long-context forgetting, and incorrect judgments.
+- Stage 5 already has successful reproduction materials that can initialize task understanding, tool use, and verification instead of relying entirely on a zero-shot judge.
 
-SFT 的目标是学习任务结构与核验方法。新实例的实际数据、代码和产物仍需通过工具读取，不能假定权重记忆了整个 workspace；也不将 949 MiB 文件整体内联为一条训练样本。
+SFT aims to learn task structure and verification methods. Actual data, code, and artifacts for new instances still need to be read with tools; do not assume the model weights memorize an entire workspace, and do not inline all 949 MiB as a single training example.
 
-## 2. 区分能力初始化与直接 Verifier SFT
+## 2. Distinguish capability initialization from direct verifier SFT
 
-| SFT 类型 | 输入与监督目标 | 作用 |
+| SFT type | Inputs and supervision targets | Purpose |
 |---|---|---|
-| 复现 / 解题能力 SFT | 任务与运行环境 → 正确复现的代码、可用工具调用、执行结果和最终产物 | 学习如何完成任务，为 solver 及 verifier 提供领域能力初始化 |
-| 直接核验 SFT | 任务、待评实现 / 产物、允许访问的参考材料 → 核验操作、观察证据和正确性结论 | 学习如何定位证据、检查结果并区分正确、错误和部分完成的提交 |
+| Reproduction / problem-solving capability SFT | Task and runtime environment → correctly reproduced code, usable tool calls, execution results, and final artifacts | Learn to complete the task and initialize domain capability for solver and verifier |
+| Direct verification SFT | Task, implementation / artifacts to assess, permitted reference materials → verification actions, observed evidence, and correctness conclusions | Learn to locate evidence, check results, and distinguish correct, incorrect, and partially completed submissions |
 
-正确复现答案可以用于 verifier cold start，但“学会做”不自动等于“学会判断别人做得对不对”。不能只把复现答案做 SFT 后，就默认模型已经能够可靠充当 RL verifier。
+Correct reproduction answers can support verifier cold start, but learning to solve does not automatically mean learning to judge whether someone else solved correctly. Do not assume a model can reliably serve as an RL verifier solely after SFT on reproduction answers.
 
-核验训练应覆盖正确提交和经核实的错误 / 部分完成提交，尤其是表面完整但科学结果错误的样本。训练对象可以是使用文件与工具的 verifier，不限于只阅读最终文本的分类器。
+Verification training should cover correct submissions and independently verified incorrect / partially completed submissions, especially examples that appear complete but have scientifically incorrect results. The verifier being trained may use files and tools; it need not be a classifier that reads final text alone.
 
-训练记录使用可观察的工具调用、执行结果、产物与判断依据；不依赖不可获取的模型内部推理。具体样本格式与长轨迹切分方式后续设计，不在本文增加新的 candidate 提交 schema。
+Training records use observable tool calls, execution results, artifacts, and reasons for judgments; they do not depend on inaccessible internal model reasoning. Specific sample formats and long-trajectory segmentation will be designed later; this document does not add a new candidate submission schema.
 
-## 3. 逐级迭代流程
+## 3. Incremental iteration
 
-| 阶段 | 主要工作 | 产出 |
+| Stage | Main work | Output |
 |---|---|---|
-| 参考材料准备 | 选择 Stage 5 中科学结果已有可信依据的成功复现，保留任务、代码、必要产物和执行记录 | 对应当前难度的参考材料 |
-| Cold start | 进行复现能力 SFT，并补充直接核验 SFT | 初始 verifier |
-| 准入评估 | 使用未参与训练的正确、错误和部分完成提交，检查 verifier 的实际判断 | 当前适用范围与已知短板 |
-| RL | 固定任务要求、验收规则及 verifier 版本，为 solver rollouts 打分 | 新 solver 与真实 rollout 样本 |
-| 监督更新 | 核实新样本中的误判和新错误模式，必要时补充更高难度的可信复现，再做 SFT | 更新后的 verifier |
-| 下一轮 | 重新评估 verifier，在其适用范围内进入下一轮 RL | 逐级扩展的训练课程 |
+| Reference material preparation | Select successful Stage 5 reproductions whose scientific results have credible support; retain tasks, code, necessary artifacts, and execution records | Reference materials for the current difficulty |
+| Cold start | Perform reproduction capability SFT and add direct verification SFT | Initial verifier |
+| Admission evaluation | Evaluate verifier judgments using correct, incorrect, and partially completed submissions excluded from training | Current scope of applicability and known weaknesses |
+| RL | Fix task requirements, acceptance rules, and verifier version; score solver rollouts | New solver and real rollout samples |
+| Supervised update | Verify misjudgments and new error patterns in new samples; add credible harder reproductions where necessary, then conduct SFT | Updated verifier |
+| Next round | Re-evaluate verifier and enter another RL round within its applicable scope | Incrementally expanded training curriculum |
 
-一轮 RL 期间固定 verifier 版本，避免同一批 rollout 的奖励标准随 verifier 更新而漂移。Verifier 更新后作为新一轮训练使用，并保留模型版本与评测设置。
+Keep the verifier version fixed during an RL round so reward criteria do not drift as the verifier changes within a batch of rollouts. Use the updated verifier in a new training round and retain model version and evaluation settings.
 
-难度提升时补充对应 SFT 数据，不假定低难度 verifier 能直接可靠判断更高难度任务。保留旧难度的代表性数据与评估，观察更新后的退化。
+As difficulty rises, add corresponding SFT data instead of assuming a low-difficulty verifier can reliably judge harder tasks. Retain representative data and evaluation for previous difficulty levels to observe degradation after updates.
 
-## 4. 监督数据与标签依据
+## 4. Supervised data and basis for labels
 
-可复用的材料包括：
+Reusable materials include:
 
-- Stage 5 已成功复现的代码、结果、执行记录和必要环境说明。
-- 经核实的历史 attempts 中的错误结果、部分完成结果及对应证据。
-- 新 solver rollout 中出现、经过独立核实的真实错误和 verifier 误判。
-- 为检查特定错误识别能力而构造、且错误性质可确认的对照提交。
+- Code, results, execution records, and necessary environment descriptions from successful Stage 5 reproductions.
+- Incorrect results, partial results, and supporting evidence from verified historical attempts.
+- Real errors and verifier misjudgments in new solver rollouts, independently verified.
+- Control submissions constructed to test specific error recognition where the error's nature can be confirmed.
 
-历史 attempt 超时、中断或返回失败，不自动说明其全部科学结果错误；局部正确结果与未完成部分需要按实际证据区分。
+A historical attempt timing out, being interrupted, or returning failure does not automatically mean all its scientific results are wrong; distinguish locally correct results from unfinished parts using actual evidence.
 
-下一轮 verifier 的训练标签需要独立的正确性依据，例如可信的数学 / 数值检查、适用的参考实现、可核查的执行证据或人工核验。参考实现本身也可能有错误，不能仅凭一次执行成功将其全部输出视为真值。
+The next verifier's training labels require an independent correctness basis, such as reliable mathematical / numerical checks, applicable reference implementations, auditable execution evidence, or human verification. Reference implementations can themselves be wrong; one successful execution does not make all outputs ground truth.
 
-上一轮 verifier 的预测可以作为待复核线索，不能直接循环充当下一轮的正确标签。否则误判可能在迭代中被强化。
+A previous verifier's predictions may serve as leads for review, but must not directly and circularly serve as correct labels for the next round. Otherwise misjudgments can be reinforced through iteration.
 
-## 5. 与 Stage 6 当前设计的关系
+## 5. Relationship to current Stage 6 design
 
-Stage 6 继续构造完整 workflow 任务、candidate 初始副本、私有参考材料和公开任务要求。现有 `reproduction/` 保持结果入口的角色，不因为本文新增逐 instance 的固定文件名、统一 JSON 或专用求解函数要求。
+Stage 6 continues constructing complete workflow tasks, candidate initial copies, private reference materials, and public task requirements. The existing `reproduction/` remains the result entry point; this document does not introduce fixed per-instance filenames, uniform JSON, or dedicated solving-function requirements.
 
-Stage 5 成功复现材料在本路线中同时服务于参考答案、能力 SFT 和核验训练数据准备。训练样本选择、verifier 训练与 solver RL 属于后续训练工作，不增加为 Stage 6 构造完成的条件。
+Successful Stage 5 reproduction materials support reference answers, capability SFT, and verification training-data preparation. Training sample selection, verifier training, and solver RL are later training work and are not additional conditions for Stage 6 construction to be complete.
 
-当前不将 hidden dataset 拆分 agent、通用 verifier adapter 或复杂的 judge 编排设为这条训练路线的前置依赖。具体任务已有的稳定接口和可靠检查可以复用；新增接口要求需要单独设计并向 candidate 公开。
+A hidden-dataset splitting agent, general verifier adapter, or complex judge orchestration is not currently a prerequisite for this training route. Stable interfaces and reliable checks already present in specific tasks may be reused; additional interface requirements need separate design and must be disclosed to the candidate.
 
-SFT 也不能替代实例绑定与实际证据读取。文件查找、输入输出关系和结果核验，应作为工具环境中的真实工作纳入训练与评估，而不能在权重中假定这些关系始终成立。
+SFT also does not replace instance binding or actual evidence reading. File discovery, input-output relationships, and result verification should be real work in the tool environment included in training and evaluation, not relationships assumed to always be encoded in the weights.
 
-## 6. Verifier 的定位与评估
+## 6. Verifier role and evaluation
 
-本方案训练的是 **model-based outcome verifier**。ORM / PRM 区分奖励针对最终结果还是过程；hard / model-based 区分判断机制。Verifier 使用工具并检查多个最终目标，仍可输出 outcome reward。
+This plan trains a **model-based outcome verifier**. ORM / PRM distinguishes rewards for final results versus process; hard / model-based distinguishes the judgment mechanism. A verifier that uses tools and checks multiple final objectives can still produce an outcome reward.
 
-经过 SFT 不会自动变成确定性的 hard verifier，也不自动解决上下文长度限制。当前路线的假设是：领域能力与核验训练能够提高判断质量；这一点需要在长程复现任务上实际验证。
+SFT does not automatically make a verifier a deterministic hard verifier or solve context-length limits. The present hypothesis is that domain capability and verification training can improve judgment quality; this requires actual validation on long-horizon reproduction tasks.
 
-每轮进入 RL 前，关注：
+Before each RL round, assess:
 
-- 错误 / 未完成提交被接受的比例，尤其是报告声称成功但实际结果错误的情况。
-- 正确提交被拒绝的比例，以及文件组织方式变化造成的误判。
-- 无法判定与 verifier 自身执行故障的比例。
-- 重复判断的一致性；一致不代表正确，需要有已知答案的对照。
-- 对未参与训练的 workflow / repo 的表现，区分泛化能力与对参考答案的记忆。
+- The rate at which incorrect / incomplete submissions are accepted, especially claims of success with actually incorrect results.
+- The rate at which correct submissions are rejected, including misjudgments due to changed file organization.
+- Rates of unassessable cases and verifier execution failures.
+- Consistency of repeated judgments; consistency does not imply correctness, so controls with known answers are needed.
+- Performance on workflows / repos excluded from training, distinguishing generalization from memorization of reference answers.
 
-任务要求、参考答案以及 verifier 的适用范围应当明确。缺失必要结果、科学计算错误、证据不足与 verifier 自身运行故障分别记录；具体如何映射到 reward、重试或复核，后续单独确定。
+Task requirements, reference answers, and the verifier's scope of applicability should be explicit. Record missing necessary results, scientific-computing errors, insufficient evidence, and verifier execution failures separately. Their exact mapping to reward, retry, or review will be determined separately.
 
-## 7. 后续待落实事项
+## 7. Future work
 
-1. 选择第一批已审查的 Stage 5 成功复现，整理可用答案与执行记录。
-2. 选择 verifier 基座、训练方式，以及训练 / 推理时允许访问的参考材料。
-3. 确定能力 SFT 与核验 SFT 的数据组织，补充经核实的正负例和部分完成样本。
-4. 建立不参与训练的核验对照集，确定进入 RL 的评估标准。
-5. 再落实 reward 映射、solver RL 接口和难度升级后的监督更新流程。
+1. Select the first batch of reviewed, successful Stage 5 reproductions and organize available answers and execution records.
+2. Select a verifier base model, training method, and reference materials accessible during training / inference.
+3. Determine organization of capability SFT and verification SFT data, adding verified positive and negative examples and partially completed samples.
+4. Establish a verification control set excluded from training and define evaluation criteria for entering RL.
+5. Implement reward mapping, the solver RL interface, and supervised updates after difficulty increases.
 
-本文记录训练路线，不宣称上述训练、评估或 RL 接口已经实现。
+This document records the training direction; it does not claim that the above training, evaluation, or RL interfaces have already been implemented.
 
-## 8. 相关研究
+## 8. Related research
 
-以下工作提供相关训练思路，不等于已经验证本项目的长程文件 / 工具环境和 RL 闭环：
+The following work offers relevant training ideas; it does not establish that this project's long-horizon file / tool environment and RL loop have been validated:
 
-- [Generative Verifiers: Reward Modeling as Next-Token Prediction](https://arxiv.org/abs/2408.15240)：通过 next-token prediction 联合训练验证与解题。
-- [V-STaR: Training Verifiers for Self-Taught Reasoners](https://arxiv.org/abs/2402.06457)：利用正确和错误解迭代训练 reasoner 与 verifier；文中 verifier 主要用于候选解选择，与本方案的长程 agent RL 场景不同。
+- [Generative Verifiers: Reward Modeling as Next-Token Prediction](https://arxiv.org/abs/2408.15240): jointly trains verification and problem solving through next-token prediction.
+- [V-STaR: Training Verifiers for Self-Taught Reasoners](https://arxiv.org/abs/2402.06457): iteratively trains reasoners and verifiers using correct and incorrect solutions; its verifier mainly selects candidate solutions, unlike this plan's long-horizon agent RL scenario.

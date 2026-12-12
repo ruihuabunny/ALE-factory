@@ -7,3 +7,5 @@ task_examples/
 /.venv-harbor/
 jobs/
 regrade_inputs/
+outputs/
+audit/

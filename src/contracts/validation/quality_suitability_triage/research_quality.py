@@ -1,26 +1,30 @@
 """Deterministic semantic validation for one paper's QualityAnalysis.
 
+Use with common.py in this directory. Parameters first pass Pydantic structural
+validation. expected_input is an independent snapshot retained by the connector
+before the agent call; the stage must load the manifest after verifying the input
+reference and original-byte hash. This function reads no files, recalculates no
+hashes, validates no license gate decision, and cannot prove a snapshot exists from
+model objects. The caller's paper_id binds this single-paper object to fixed workflow
+scope.
 
-与同目录 common.py 一起使用。入口参数先经过 Pydantic 结构校验。
+Compare source identities against the fixed manifest. Additional observations belong
+in checks and evidence; to change canonical identity, explicitly update upstream
+inputs rather than silently replacing paper, repository, or data versions. A
+newly discovered unregistered item may use dataset_id=None, but cannot claim completed
+data coverage.
 
-expected_input 是 connector 在调用 agent 前保留的独立输入快照；manifest
-须由 stage 按该输入的引用和原始字节哈希验证后加载。本函数不读取文件、
-不重新计算哈希、不校验 license gate 决定，也不能从模型对象证明快照存在。
-本次单论文对象通过调用方的 paper_id 绑定到这个固定 workflow scope。
+Admission behavior follows CheckRule. Valid fail/unknown/not_applicable statuses do
+not directly raise; required, on_fail, on_unknown, allow_not_applicable, minimum
+counts, required aspects, and allowed_implementation_origins are left to the evaluator.
+This function produces no decision or DeferredCheck, does not rewrite unknown as pass,
+and does not skip consistency checks for required=False.
 
-来源身份按固定 manifest 比较。补充观察写入检查及证据；若需修改规范身份，
-应显式更新上游输入，不能让 agent 在原绑定下静默替换论文、仓库或数据版本。
-dataset_id=None 可以记录新发现的未登记材料，但不能声称数据覆盖已经完成。
-
-准入行为以 CheckRule 为准。合法 fail/unknown/not_applicable 不直接抛错；
-required、on_fail、on_unknown、allow_not_applicable、最低数量、必查方面及
-allowed_implementation_origins 均留给 evaluator 处理。本函数不生成 decision
-或 DeferredCheck，不将 unknown 改写为 pass，也不因 required=False 跳过自洽性。
-
-局限：assessment_scope 和 CheckResult.scope 是自然语言，本函数不证明范围
-描述真实、不判断方法严谨性或证据充分性，也不能识别未被结构化列出的遗漏。
-检查条目可以针对同一组件/aspect 或实验—评估对提出不同命题，因此不简单按
-这些组合去重；evaluator 计算覆盖时须按实际目标去重，不能按条目数计数。
+Limitations: assessment_scope and CheckResult.scope are natural language; this function
+cannot establish actual coverage, method rigor, evidence sufficiency, or omissions not
+structured in the input. Checks may express different propositions about the same
+component/aspect or experiment–evaluation pair, so do not deduplicate on those
+combinations. The evaluator must count actual unique targets for coverage, not entries.
 """
 
 from __future__ import annotations
@@ -51,7 +55,7 @@ def _check_input_binding(
     manifest: RepoManifest,
     issues: list[str],
 ) -> None:
-    """检查本分析需要的来源和范围绑定；完整输入准备仍由 triage validator 负责。"""
+    """Check source and scope bindings required by this analysis; the triage validator handles complete input preparation."""
     scope = expected_input.scope
     source = analysis.source_reliability.source_traceability
     source_path = "analysis.source_reliability.source_traceability"
@@ -129,9 +133,9 @@ def _check_input_binding(
         elif record.dataset.model_dump(mode="json") != reference.dataset_identity.model_dump(mode="json"):
             issues.append(f"{path}.dataset: differs from manifest identity for {record.dataset_id!r}")
 
-    # 多论文 workflow 不要求每篇质量分析重复全部数据集。这里只用 manifest
-    # 中已明确关联本篇论文且被 scope 选中的数据集判断可机械识别的覆盖缺口；
-    # paper_refs 为空等关联未知的材料，仍需整个 scope 的覆盖检查进一步处理。
+    # Multi-paper workflows do not require each analysis to repeat all datasets. Here use only datasets
+    # explicitly associated with this paper in the manifest and selected by scope to detect mechanical coverage gaps;
+    # materials with unknown associations such as empty paper_refs need further whole-scope coverage checks.
     expected_datasets = {
         dataset_id for dataset_id in selected_datasets
         if dataset_id in datasets and paper_id in datasets[dataset_id].paper_refs
@@ -156,7 +160,7 @@ def _step_owners(
     step_id_field: str,
     issues: list[str],
 ) -> dict[str, str]:
-    """步骤 ID 在本篇的全部同类组件中唯一；实验与评估步骤使用不同命名空间。"""
+    """Step IDs are unique across all same-kind components for this paper; experiment and evaluation steps have separate namespaces."""
     owners: dict[str, str] = {}
     first_paths: dict[str, str] = {}
     for g, group in enumerate(groups):
@@ -181,7 +185,7 @@ def _check_contradictions(
     issues: list[str],
     check_name: ExperimentConsistencyCheck | None = None,
 ) -> None:
-    """只检查所属关系的矛盾，保留原列表索引；不判断自然语言命题真假。"""
+    """Check ownership contradictions only, preserving original list indices; do not judge natural-language truth."""
     has_records = False
     for i, record in enumerate(records):
         if check_name is not None and record.check_name != check_name:
@@ -283,15 +287,15 @@ def validate_quality_analysis_semantics(
     expected_input: TriageInput,
     manifest: RepoManifest,
 ) -> None:
-    """检查单篇质量分析的绑定、引用及内部一致性。
+    """Check bindings, references, and consistency of a single paper's quality analysis.
 
-    analysis 是 agent 的已解析输出。paper_id、expected_input 和 manifest
-    由调用方保留并提供，不能从 agent 输出反推它们来充当可信参照。
-    三个模型参数均应先通过各自的 Pydantic 校验；完整的输入/许可准备还须
-    由 stage 执行，不能用本函数代替。
-
-    一次收集所有能够继续检查的问题，统一抛出 TriageSemanticError；成功
-    返回 None。输入对象保持不变；成功仅说明本文件已实现的约束通过。
+    analysis is the parsed agent output. The caller retains and supplies paper_id,
+    expected_input, and manifest; do not infer them from agent output as trusted
+    references. All three model parameters must first pass their respective Pydantic
+    validation; the stage must still perform complete input/license preparation.
+    Collect all checkable issues and raise TriageSemanticError together; return None
+    on success. Inputs remain unchanged; success only establishes this module's
+    implemented constraints passed.
     """
     issues: list[str] = []
     _check_input_binding(analysis, paper_id, expected_input, manifest, issues)

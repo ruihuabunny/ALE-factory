@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run from the ALE-factory root. The first argument is the filled target directory.
 set -euo pipefail
-dir=$(realpath "${1:?缺少目标配置目录}")
-mode=${2:?请选择 check、A 或 B}
+dir=$(realpath "${1:?Missing target configuration directory}")
+mode=${2:?Select check, A or B}
 case "$mode" in check|A|B) ;; *) exit 2 ;; esac
 source "$dir/ab.env"
 yaml="$dir/target.yaml"
@@ -15,38 +15,38 @@ from src.agents.render_ablation_prompt import render_synthesis_prompt
 
 cfg = read_config_mapping(sys.argv[1])
 if "FILL_" in str(cfg):
-    raise SystemExit("请替换 target.yaml 中的 FILL_* 字段")
+    raise SystemExit("Replace the FILL_* fields in target.yaml")
 target = cfg["target_experiment"]["target_id"]
 if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", target) or ".." in target:
-    raise SystemExit("target_id 需要是合法的路径标识符")
+    raise SystemExit("target_id must be a valid path identifier")
 render_synthesis_prompt(cfg, input_id=f"{target}-check")
 if load_baseline_reproduction_config(sys.argv[2]).sandbox is None:
-    raise SystemExit("baseline config 缺少 runtime.sandbox")
+    raise SystemExit("baseline config is missing runtime.sandbox")
 read_config_mapping(sys.argv[3])
 refs = [cfg["paper"], *cfg["target_experiment"].get("data_refs", [])]
 paths = [r["ref"] for r in refs if not r["ref"].startswith(("https://", "http://"))]
 paths += [repo["snapshot_ref"]["ref"] for repo in cfg["repository_and_revision"]]
 for path in paths:
     if not Path(path).expanduser().exists():
-        raise SystemExit(f"公开输入不存在: {path}")
+        raise SystemExit(f"Public input does not exist: {path}")
 print(target)
 PY
 )
 number() {
-    [[ ${!1} =~ ^(0|[1-9][0-9]*)$ ]] || { echo "请在 ab.env 填写整数 $1" >&2; exit 2; }
+    [[ ${!1} =~ ^(0|[1-9][0-9]*)$ ]] || { echo "Set an integer in ab.env for $1" >&2; exit 2; }
 }
 number TOTAL_BUDGET_S
 if [[ $mode != B ]]; then
     number A_TIMEOUT_S
     number A_OVERHEAD_S
-    (( A_TIMEOUT_S > 0 && A_TIMEOUT_S + A_OVERHEAD_S <= TOTAL_BUDGET_S )) || { echo 'A 超出总额或单次时限为零' >&2; exit 2; }
+    (( A_TIMEOUT_S > 0 && A_TIMEOUT_S + A_OVERHEAD_S <= TOTAL_BUDGET_S )) || { echo 'A exceeds the total budget or its per-call limit is zero' >&2; exit 2; }
 fi
 if [[ $mode != A ]]; then
     number B_K
     number B_TIMEOUT_S
     number B_SELECTION_AND_OVERHEAD_S
-    [[ -n $B_SELECTION_RULE ]] || { echo '请填写 B_SELECTION_RULE' >&2; exit 2; }
-    (( B_K > 0 && B_TIMEOUT_S > 0 && B_K * B_TIMEOUT_S + B_SELECTION_AND_OVERHEAD_S <= TOTAL_BUDGET_S )) || { echo '请核对 B 的 K、单次时限、筛选/编排预留及总额' >&2; exit 2; }
+    [[ -n $B_SELECTION_RULE ]] || { echo 'Set B_SELECTION_RULE' >&2; exit 2; }
+    (( B_K > 0 && B_TIMEOUT_S > 0 && B_K * B_TIMEOUT_S + B_SELECTION_AND_OVERHEAD_S <= TOTAL_BUDGET_S )) || { echo 'Check B K, per-call limit, selection/orchestration reserve and total budget' >&2; exit 2; }
 fi
 if [[ $mode == check ]]; then
     python - "$target" "$B_K" <<'PY_PATHS'
@@ -58,7 +58,7 @@ ablation_paths(target, f"{target}-A-001")
 for k in range(1, int(sys.argv[2]) + 1):
     ablation_paths(target, f"{target}-B-{k:03d}")
 PY_PATHS
-    echo "$target: prompt、输入、预算及 A/B 挂载和输出路径通过预检"
+    echo "$target: prompt, inputs, budgets, and A/B mounts and output paths passed preflight"
     exit
 fi
 
@@ -74,7 +74,7 @@ else
     for ((k=1; k<=B_K; k++)); do
         printf -v id '%s-B-%03d' "$target" "$k"
         if [[ -e "runs/ablation/$target/$id" ]]; then
-            echo "$id 已有记录，请核对原 run.json" >&2
+            echo "$id already has a record; inspect the original run.json" >&2
             status=1
             continue
         fi

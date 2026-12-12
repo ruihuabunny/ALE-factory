@@ -7,7 +7,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# 直接运行脚本时，将项目根目录加入导入路径，确保可以导入 src 包。
+# Add the project root to the import path when running this script directly.
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -26,7 +26,7 @@ def read_json(path: Path):
 
 
 def check_artifacts(run_dir: Path) -> int:
-    """检查已经保存的产物，返回成功 manifest 数量。"""
+    """Check saved artifacts and return the number of successful manifests."""
     RepoDiscoverySearchResult.model_validate_json(
         (run_dir / "search_result.json").read_bytes()
     )
@@ -38,15 +38,15 @@ def check_artifacts(run_dir: Path) -> int:
         print(f"[{item['status']}] {item['repo_url']}")
 
         if item["status"] == "failed":
-            print("  失败详情：", item["error"])
+            print("  Failure details: ", item["error"])
             continue
 
         if item["status"] == "skipped":
-            print("  跳过原因：", item["reason"])
+            print("  Skip reason: ", item["reason"])
             continue
 
         if item["status"] != "completed":
-            raise RuntimeError(f"候选未结束：{item}")
+            raise RuntimeError(f"Candidate has not finished: {item}")
 
         candidate_dir = Path(item["artifact_dir"])
         manifest = RepoManifest.model_validate_json(
@@ -58,26 +58,26 @@ def check_artifacts(run_dir: Path) -> int:
         snapshot = read_json(candidate_dir / "snapshot.json")
 
         if not Path(manifest.snapshot_ref).is_dir():
-            raise RuntimeError("manifest 指向的源码快照不存在")
+            raise RuntimeError("The source snapshot referenced by the manifest does not exist")
 
         if manifest.commit_sha != snapshot["commit_sha"]:
-            raise RuntimeError("manifest 与 snapshot 的 commit 不一致")
+            raise RuntimeError("The manifest and snapshot commits do not match")
 
         if (
             manifest.repo_identity.model_dump(mode="json")
             != snapshot["repo_identity"]
         ):
-            raise RuntimeError("manifest 与 snapshot 的仓库身份不一致")
+            raise RuntimeError("The manifest and snapshot repository identities do not match")
 
         if manifest.analysis != analysis:
-            raise RuntimeError("manifest 未正确保存 analysis 结果")
+            raise RuntimeError("The manifest did not correctly save the analysis result")
 
-        print("  Manifest：", item["manifest_ref"])
-        print("  源码快照：", manifest.snapshot_ref)
+        print("  Manifest:", item["manifest_ref"])
+        print("  Source snapshot: ", manifest.snapshot_ref)
         checked += 1
 
     if checked != record["completed_count"]:
-        raise RuntimeError("成功产物数量与 run.json 不一致")
+        raise RuntimeError("The number of successful artifacts does not match run.json")
 
     return checked
 
@@ -85,7 +85,7 @@ def check_artifacts(run_dir: Path) -> int:
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-    # 1. 加载配置；仅覆盖本次检查的候选数。
+    # 1. Load configuration, overriding only the candidate count for this check.
     spec = load_discovery_spec(
         PROJECT_ROOT / "configs/osqp/repo_discovery.yaml"
     )
@@ -94,13 +94,13 @@ def main() -> int:
         "max_candidates": 2,
     })
 
-    # 2. 每次使用独立目录，保留日志和中间产物。
+    # 2. Use a separate directory for each run and retain logs and intermediate artifacts.
     output_root = PROJECT_ROOT / "runs/manual_check_repo_discovery"
     output_root.mkdir(parents=True, exist_ok=True)
     run_dir = Path(tempfile.mkdtemp(prefix="check-", dir=output_root))
-    print(f"本次检查目录：{run_dir}", flush=True)
+    print(f"Check directory: {run_dir}", flush=True)
 
-    # 3. 调用正式 stage。异常直接保留 traceback，方便定位。
+    # 3. Call the production stage and retain exception tracebacks for diagnosis.
     manifests = discover(
         spec,
         run_dir=run_dir,
@@ -109,24 +109,24 @@ def main() -> int:
         analysis_reasoning_effort="medium",
     )
 
-    # 4. 从磁盘重新读取并检查产物。
+    # 4. Reload and check the artifacts from disk.
     checked = check_artifacts(run_dir)
     record = read_json(run_dir / "run.json")
 
     if checked != len(manifests):
-        raise RuntimeError("返回结果数量与保存的 manifest 数量不一致")
+        raise RuntimeError("The number of returned results does not match the number of saved manifests")
 
-    print(f"Stage 状态：{record['status']}；有效 manifest：{checked}")
+    print(f"Stage status: {record['status']}; valid manifests: {checked}")
 
     if record["status"] != "completed":
-        print("本轮存在失败，请查看 run.json 和对应 error.json。")
+        print("This run had failures; inspect run.json and the corresponding error.json.")
         return 1
 
     if checked == 0:
-        print("本轮没有成功候选，尚未覆盖完整的 analysis → manifest 链路。")
+        print("No candidates succeeded; the full analysis → manifest path was not covered.")
         return 2
 
-    print("链路与产物检查通过；接下来人工核对分析证据。")
+    print("Pipeline and artifact checks passed; review the analysis evidence manually.")
     return 0
 
 

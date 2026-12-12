@@ -65,10 +65,10 @@ class RevisionIntegrationTests(unittest.TestCase):
         self.prompts.append(prompt)
         sections = {title: json.loads(raw) for title, raw in re.findall(
             r"### ([^\n]+)\n\n```json\n(.*?)\n```", prompt, flags=re.S)}
-        revision = next((value for title, value in sections.items() if title.startswith("revision_context（")), None)
+        revision = next((value for title, value in sections.items() if title.startswith("revision_context (")), None)
         self.revisions.append(revision)
-        payload = sections.get("本次逻辑请求、选择与可写范围")
-        final = sections.get("本轮最终计划身份、归并范围及选择说明")
+        payload = sections.get("Logical request, selection, and writable scope for this invocation")
+        final = sections.get("Final plan identity, integration scope, and selection rationale for this round")
         schema = Path(kwargs["schema_path"]).name
         model = (ReproducibilityAnalysis if final else MilestonePlanningResult
                  if schema.startswith("milestone_") else SequencePlanningResult)
@@ -81,17 +81,17 @@ class RevisionIntegrationTests(unittest.TestCase):
         steps = [milestone("a"), milestone("b")]
         sequence = dict(sequence_id=namespace + ":sequence", objective="Bounded source preparation",
             rationale="Preserve dependencies", milestones=steps)
-        base = sections["本轮固定草稿与完整共享目录"]["base_plan"]
+        base = sections["Fixed draft and complete shared catalog for this round"]["base_plan"]
         if base and payload and self.use_base_targets:
             sequence = base["sequences"][0]
             steps = sequence["milestones"]
-        common = dict(input_id=sections["固定 ReproducibilityInput"]["input_id"],
+        common = dict(input_id=sections["Fixed ReproducibilityInput"]["input_id"],
             coverage=dict(status="unknown", scope="Offline planning", reason="Execution remains unverified",
                           pending_checks=["Execute the bounded checks"]), summary="Unexecuted planning candidate")
         if final:
             body = dict(**common, plan=dict(plan_id=final["plan_id"], objective="Bounded plan", sequences=[sequence]),
                         plan_changes=[])
-            selected = sections["本轮选用的完整 SequencePlanningResult"]
+            selected = sections["Complete SequencePlanningResult selected this round"]
             if selected:
                 body["plan"]["sequences"] = [s for candidate in selected for s in candidate["sequences"]]
         else:

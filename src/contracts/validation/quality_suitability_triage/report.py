@@ -1,34 +1,39 @@
 """Validate a final triage report against its input and evaluator output.
 
+Parameters must first pass Pydantic structure validation; input and both analyses
+must first pass their respective validators. See run.py for the unified entry point.
+This module does not call those validators again or perform I/O.
 
-参数先通过 Pydantic 结构校验；输入及两类 analysis 须先通过对应 validator。
-统一调用入口见同目录 run.py。本模块不重复调用这些 validator，不执行 I/O。
+expected_input is an independent input retained by the stage before agent calls.
+expected_evaluation is an independent evaluator result calculated from this
+validated analysis, not extracted, copied, or inferred from the report. All five
+decision fields must match; checking only the report could miss removing a blocker
+and simultaneously changing the decision to allow. TriageEvaluation is a Python
+Protocol, not a new JSON contract.
 
-expected_input 是 stage 在调用 agent 前保留的独立输入。
-expected_evaluation 是 evaluator 对本次已校验分析计算出的独立结果，不能从
-待校验 report 提取、复制或反推。五个决定字段必须完整匹配；否则只检查
-report 自身会漏掉“同时删除阻断原因并改成 allow”等错误。
-TriageEvaluation 只是 Python Protocol，不是新增的 JSON contract。
+Report location conventions for the evaluator (object_ids are not global IDs):
+- Paper-level CheckResult: [paper_id]; a reason may use [] for the whole paper.
+- Workflow-level CheckResult: [scope_id]; a reason may use [] for the whole scope.
+- Experiment/evaluation/step/dataset: one ID in its respective namespace.
+- experiment_evaluation_alignments: ordered [experiment_id, evaluation_id].
+- paper_code_alignment.checks: [component_id] or [component_id, step_id].
+- Entire candidate: [sequence_id]; a sequence-level reason may use [] for it.
+- Milestone/variant: one ID in its respective namespace.
+Each reason locates one target; record multiple targets separately. Deferred items
+cannot use empty object_ids. Do not invent dataset_id to defer new unregistered
+material; handle it as a material gap.
 
-报告定位约定（供 evaluator 使用；object_ids 不混作全局 ID 集合）：
-- 论文整体 CheckResult：[paper_id]；原因可以用 [] 表示该论文整体。
-- workflow 整体 CheckResult：[scope_id]；原因可以用 [] 表示整个 scope。
-- 实验/评估/步骤/数据集：对应命名空间的单个 ID。
-- experiment_evaluation_alignments：[experiment_id, evaluation_id]，有序二元组。
-- paper_code_alignment.checks：[component_id] 或 [component_id, step_id]。
-- 候选整体：[sequence_id]；序列级原因可以用 [] 表示该候选整体。
-- 里程碑/变体：对应命名空间的单个 ID。
-每项原因定位一个上述目标；多个目标分别记录。延期项不接受空 object_ids。
-新材料没有 dataset_id 时不能编造 ID 生成延期项，应按材料缺口处理。
+Relationship and paper-code checks have no separate check_id; one object address can
+represent multiple propositions. This module requires at least one compatible source
+check and compares complete evaluator output item by item; object_ids alone do not
+prove a particular natural-language proposition was located.
+Parameterized rules accept only explicitly listed paths below. The evaluator still
+computes counts, coverage, budgets, variants, and candidate aggregation; this module
+does not implement another admission algorithm. Root decisions aggregate only
+root-level blockers; failed alternatives do not directly veto others. Valid deferred
+items may belong to failed alternatives.
 
-关系检查及 paper-code 检查目前没有独立 check_id；同一对象地址可能对应
-多个命题。本模块检查至少有兼容的原始检查，并逐项比对 evaluator 的完整
-输出；不能仅靠 object_ids 证明定位到了某一条自然语言命题。
-
-参数型规则只接受下方明确列出的路径。数量、覆盖、预算、变体及备选聚合
-仍由 evaluator 计算，不在本模块再实现另一套准入算法。根级决定只聚合
-根级阻断原因；失败备选不直接否决其他备选。合法延期可属于失败的备选。
-成功返回 None；失败抛 TriageSemanticError；不修改参数。
+Return None on success; raise TriageSemanticError on failure; do not mutate inputs.
 """
 
 from __future__ import annotations
@@ -52,10 +57,10 @@ from .common import TriageSemanticError, check_unique, index_unique
 
 
 class TriageEvaluation(Protocol):
-    """evaluator 返回值所需的只读接口；可由普通 dataclass 实现。
+    """Read-only interface required for the evaluator result; a normal dataclass can implement it.
 
-    各记录使用现有 contract 模型。evaluator 不需要生成 report_id、时间、
-    输入快照或根级 reason_summary，这些仍由 stage 负责。
+    Records use existing contract models. The evaluator need not generate report_id,
+    time, input snapshot, or root-level reason_summary; the stage still handles these.
     """
 
     @property
@@ -86,7 +91,7 @@ class _Target:
 
 
 def _field(root: BaseModel, path: str) -> Any:
-    """只读取代码内声明的模型字段路径，不执行用户字符串。"""
+    """Read only model field paths declared in code; do not execute user strings."""
     value: object = root
     for name in path.split("."):
         if not isinstance(value, BaseModel) or name not in type(value).model_fields:
@@ -98,7 +103,7 @@ def _field(root: BaseModel, path: str) -> Any:
 def _expand(
     root: BaseModel, path: str,
 ) -> Iterator[tuple[CheckResult, tuple[BaseModel, ...]]]:
-    """展开官方映射中的 [*]，保留列表对象以定位其命名空间。"""
+    """Expand [*] in the official mapping while retaining list objects to locate their namespaces."""
     states: list[tuple[BaseModel, tuple[BaseModel, ...]]] = [(root, ())]
     for token in path.split("."):
         repeated = token.endswith("[*]")
@@ -173,7 +178,7 @@ def _collect_targets(report: TriageReport, expected_input: TriageInput) -> list[
 
 
 def _blocking_action(target: _Target, expected_input: TriageInput) -> str | None:
-    """仅核对已报告原因的状态/action，不遍历聚合以生成决定。"""
+    """Check status/action of reported reasons only; do not traverse aggregation to generate decisions."""
     rule, status = target.rule, target.check.status
     if not rule.required:
         return None
@@ -204,14 +209,14 @@ def _parameter_reason(
     reason: DecisionReason, parent: str | None, report: TriageReport,
     expected_input: TriageInput, targets: list[_Target], path: str, issues: list[str],
 ) -> None:
-    """参数原因的归属、地址及动作；触发条件由独立 evaluator 核对。"""
+    """Ownership, address, and action of a parameterized reason; an independent evaluator checks triggering conditions."""
     policy = expected_input.policy
     key, paper_id, ids = reason.policy_path, reason.paper_id, tuple(reason.object_ids)
     action = policy.on_incomplete
     valid = False
     papers = {item.paper_id: item.analysis for item in report.quality_analyses}
     if key == "on_incomplete":
-        # 缺失某篇分析可以用 paper_id 定位输入已有论文，不能为缺失组件编造 ID。
+        # A missing analysis may use paper_id to identify an existing input paper; do not invent IDs for missing components.
         if parent is None and (paper_id is None or paper_id in expected_input.scope.paper_ids):
             available = {expected_input.scope.scope_id} if paper_id is None else {paper_id}
             for target in targets:
@@ -322,12 +327,13 @@ def validate_triage_report_semantics(
     report: TriageReport, *, expected_input: TriageInput,
     expected_evaluation: TriageEvaluation,
 ) -> None:
-    """检查报告包装、决定引用和独立 evaluator 结果；不重新执行 analysis 校验。
+    """Check the report wrapper, decision references, and independent evaluator result without rerunning analysis validation.
 
-    使用单文件入口时调用方须先校验输入/analyses，再调用 evaluator。
-    对外统一入口使用 run.validate_quality_suitability_triage_semantics。
-    expected_evaluation 必须来自当前 policy、分析和已解析预算；它不是 agent
-    输出或 report 的另一份副本。Python 无法验证任意调用方提供的对象来源。
+    For the single-file entry point, the caller must validate input/analyses and then
+    invoke the evaluator. The unified entry point is
+    run.validate_quality_suitability_triage_semantics. expected_evaluation must come
+    from current policy, analyses, and resolved budget, not the agent output or another
+    copy of the report. Python cannot verify arbitrary caller-provided object provenance.
     """
     issues: list[str] = []
     actual_input = report.triage_input.model_dump(mode="json")
@@ -340,7 +346,7 @@ def validate_triage_report_semantics(
     extra = sorted(papers - set(expected_input.scope.paper_ids))
     if extra:
         issues.append(f"report.quality_analyses: paper IDs outside input scope {extra!r}")
-    # 缺少论文分析本身是 incomplete；是否正确阻断，由 evaluator 结果比对负责。
+    # Missing paper analysis is itself incomplete; comparison with the evaluator determines whether it correctly blocks.
     if report.suitability_analysis.scope_id != expected_input.scope.scope_id:
         issues.append("report.suitability_analysis.scope_id: differs from expected_input")
     candidates = report.suitability_analysis.task_construction.sequential_milestone_candidates

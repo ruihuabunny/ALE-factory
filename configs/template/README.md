@@ -1,8 +1,8 @@
-# 主实验模板
+# Main experiment template
 
-每篇论文一个入口。以 Clarabel 为例，在项目根目录运行 `./configs/clarabel/run_clarabel.sh` 即可从 repo discovery 跑到 Harbor export。加 `--check-only` 可以离线检查配置。
+There is one entry point per paper. For example, run `./configs/clarabel/run_clarabel.sh` from the project root to execute from repo discovery through Harbor export. Add `--check-only` to check the configuration offline.
 
-## 新增论文
+## Adding a paper
 
 ```bash
 paper=my_paper
@@ -11,19 +11,19 @@ mv "configs/$paper/run_template.sh" "configs/$paper/run_$paper.sh"
 sed -i "s|configs/template/|configs/$paper/|g" "configs/$paper/_presets/first_five_stages.yaml"
 ```
 
-在新目录的 `repo_discovery.yaml` 填写种子仓库、论文标题、期刊或会议和发表年份。七份阶段 YAML 均可独立编辑。模板的 Stage 3 和 Stage 4 共用 `configs/_shared/budgets.yaml`。需要多仓库绑定时，在联调配置的 `manual_check` 中设置 `source_repo_only: false` 和 `baseline_bindings`。
+Fill in the seed repository, paper title, journal or conference, and publication year in the new directory's `repo_discovery.yaml`. Each of the seven stage YAML files can be edited independently. Stages 3 and 4 in the template share `configs/_shared/budgets.yaml`. For multiple repository bindings, set `source_repo_only: false` and `baseline_bindings` in the integration configuration's `manual_check`.
 
 ```bash
 "configs/$paper/run_$paper.sh" --check-only
 "configs/$paper/run_$paper.sh"
 ```
 
-## 运行结果
+## Results
 
-入口使用论文的 `_presets/first_five_stages.yaml` 从 Stage 1 新建一轮运行，处理该配置发现的全部 workflow。OSQP 的整篇运行使用该论文总配置的通用预算。
+The entry point starts a new run at Stage 1 using the paper's `_presets/first_five_stages.yaml`, processing all workflows discovered by the configuration. A full-paper OSQP run uses the general budget from that paper's overall configuration.
 
-`task_construction.yaml` 的 `inputs` 和 `harbor_export.yaml` 的 `manifests` 可留为空列表。Stage 6 使用本轮选定的全部序列、源码快照和 Stage 5 参考工作区。复现结果、环境检查和构建记录在可用时随任务传入。Stage 7 接收本轮 Stage 6 返回的 manifest，包括草稿，由 Harbor 逐项记录导出结果。
+The `inputs` in `task_construction.yaml` and `manifests` in `harbor_export.yaml` may be empty lists. Stage 6 uses all sequences selected in this run, their source snapshots, and Stage 5 reference workspaces. Reproduction results and environment inspection and build records are passed with the task when available. Stage 7 receives the manifests returned by Stage 6, including drafts, and Harbor records each export result.
 
-终端会打印每阶段的 `status`、各 workflow 的状态和产物位置。有可用产物的 `incomplete`、`blocked` 等结果会继续传递。某条 workflow 缺少下游必需输入时，终端列出缺项，其他 workflow 继续。运行目录内的 `task_construction.yaml` 和 `harbor_export.yaml` 保存实际交接路径。Stage 6 的原始 workflow ID 会保留，同一轮跨来源重名时用不同的 task ID 区分。
+The terminal prints the `status` of each stage, each workflow's status, and artifact locations. Results such as `incomplete` and `blocked` are passed on when usable artifacts exist. If a workflow lacks required downstream inputs, the terminal lists them and other workflows continue. `task_construction.yaml` and `harbor_export.yaml` in the run directory record the actual handoff paths. Stage 6 retains the original workflow ID; duplicate names from different sources in the same run are distinguished by task ID.
 
-退出码 `0` 表示导出完成，`2` 表示缺少下游必需产物，`1` 表示执行或导出出错，`130` 表示取消。Stage 1–6 默认使用项目的 `.venv`，Harbor 默认使用 `.venv-harbor`。可通过 `ALE_PYTHON` 和 `ALE_HARBOR_PYTHON` 分别指定解释器。
+Exit code `0` means export completed, `2` means required downstream artifacts are missing, `1` means execution or export failed, and `130` means cancellation. Stages 1–6 use the project's `.venv` by default; Harbor uses `.venv-harbor`. Set `ALE_PYTHON` and `ALE_HARBOR_PYTHON` respectively to select interpreters.

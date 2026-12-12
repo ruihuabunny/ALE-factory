@@ -1,5 +1,5 @@
-# C 手工配置。模型和各调用时限采用已留存的 Stage 6 preset。writer sbx 使用原生默认 2 CPU / 4096 MiB。
-# candidate 的 24 CPU / 32768 MiB 和 Docker base_image 来自 D 发布包。S4/S5 产物在 C 运行后回填。
+# Manual C configuration. Model and per-call timeouts follow the retained Stage 6 preset. Writer sbx uses native defaults of 2 CPUs / 4096 MiB.
+# Candidate 24 CPUs / 32768 MiB and Docker base_image come from the D release package. Fill S4/S5 artifacts after the C run.
 inputs:
 - workflow_id: AFTER_C_WORKFLOW_ID
   task_id: osqp-table-5-C-001

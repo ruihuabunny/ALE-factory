@@ -1,27 +1,27 @@
 """Single-workflow orchestration for reproducibility analysis.
 
-业务入口只消费 collection 的 PreparedReproducibilityInput。router 每轮只选
-一个动作，stage 保存冻结请求、调用现有六个 agent、接入校验并管理候选寿命。
-局部结果不直接 patch 草稿；只有通过全局校验的 finalizer 输出成为新草稿。
-所有 triage decision 均可进入规划；这里没有新的准入 evaluator。
+The business entry point consumes only collection's PreparedReproducibilityInput. Each router round selects
+one action; the stage saves the frozen request, invokes the six existing agents, validates, and manages candidate lifetimes.
+Local results do not directly patch the draft; only globally validated finalizer output becomes a new draft.
+All triage decisions may enter planning; there is no new admission evaluator here.
 
-校验类型、worker 调用/输出绑定和语义校验入口统一位于
-contracts/validation/reproducibility_analysis/run.py；stage 只调用这些接口。
-局部/全局语义校验器仍是必需依赖，没有默认空实现。
+Validation types, worker call/output binding, and semantic validation entry points are centralized in
+contracts/validation/reproducibility_analysis/run.py; the stage only calls these interfaces.
+Local/global semantic validators remain required dependencies with no default no-op implementation.
 
-runtime 的调用次数/轮数/实际耗时与 materials.budget_profile 中的实验预算
-分别管理。单 workflow 顺序运行；跨 workflow 可共享 CodexRunControl。
-本版保存审计和中间版本，不提供跨进程 resume，也不执行 milestone。
+Runtime call counts, rounds, and elapsed time are managed separately from the experiment budget in
+materials.budget_profile. A single workflow runs serially; workflows may share CodexRunControl.
+This version saves audit and intermediate versions, does not support cross-process resume, and does not execute milestones.
 
-按固定 input/plan/base/目标/授权匹配最新候选，向 worker/finalizer 提供
-候选全文与原诊断，较早兼容记录供选择性合并。原文档 bytes 只进入校验；
-历史 rejected 不进入 available，也不因后续修订成功改写原校验结论。
+Match the latest candidate by pinned input/plan/base/target/authorization and supply worker/finalizer with
+its full text and original diagnostics; earlier compatible records support selective merging. Original document bytes go only to validation;
+historical rejected results do not become available and later successful revisions do not rewrite their original validation outcomes.
 
-agent_reasoning_effort 按六个 agent 的角色默认值补全，可分别覆盖。
-reasoning_effort 仅为全局回退；将某角色的 agent_reasoning_effort 配置为
-None（YAML null），该角色才使用全局值。model/web_search 仍由 stage 统一传入。
-配置读取、默认值、参数校验和路径解析集中在 src/config/config_loader.py；
-本入口只接收 runtime_config 映射，程序调用也复用同一套 runtime resolver。
+agent_reasoning_effort is completed from role defaults for all six agents and each role may be overridden.
+reasoning_effort is a global fallback only; a role inherits it only when its agent_reasoning_effort is
+None (YAML null). model/web_search are still supplied uniformly by the stage.
+Configuration loading, defaults, parameter validation, and path resolution are centralized in src/config/config_loader.py;
+this entry point accepts a runtime_config mapping, and programmatic calls use the same runtime resolver.
 """
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ _SHARED: dict[str, tuple[PlanningObjectKind, str]] = {
 
 @dataclass(frozen=True)
 class ReproducibilityStageResult:
-    """completed 仅指规划完成；stopped 不等于 reject 或执行失败。"""
+    """completed means planning complete only; stopped is not reject or execution failure."""
     status: StageStatus
     run_dir: Path
     stop_reason: str
@@ -142,7 +142,7 @@ def _default_agents() -> dict[str, Callable[..., Any]]:
 
 
 class _Run:
-    """一个 workflow 的状态；不会跨 workflow 共享候选或反馈。"""
+    """State for one workflow; candidates and feedback are not shared across workflows."""
     def __init__(self, prepared, settings, validators, agents, control, run_dir):
         self.prepared, self.settings, self.validators = prepared, settings, validators
         self.agents, self.control, self.run_dir = agents, control, run_dir
@@ -587,18 +587,18 @@ def run_reproducibility_analysis(
     run_control: CodexRunControl | None = None,
     agents: Mapping[str, Callable[..., Any]] | None = None,
 ) -> ReproducibilityStageResult:
-    """执行一个 workflow 的规划循环；不读取 discovery/license，也不重做 collection。
+    """Run one workflow's planning loop without reading discovery/license or repeating collection.
 
-    validators 必须接入真实的局部/全局语义校验。agents 默认为现有六个适配器；
-    注入仅用于离线测试/后端替换，不能省略绑定与语义验证。
-    runtime_config 只接受 RUNTIME_DEFAULTS 中的键，相对路径以开发仓库为根。
-    所有调用（含 router、失败与 worker 重试）计入 max_calls；每次 router
-    请求计一个 max_rounds。max_seconds 包括排队/重试/校验和持久化。
-    外部取消及配置/IO/validator 程序错误记录后抛出；预算耗尽等正常停止返回
-    stopped。已启动的运行统一保存报告；无全局分析时 analysis=null，局部
-    候选/反馈保留为待办，不虚构完整 plan。异常尽力保存报告后原样抛出，
-    在异常的 reproducibility_stage_result 属性中提供已保存结果供 batch 索引。
-    输入准备失败/不可写磁盘/强制杀进程不保证报告；报告存在不表示规划完成。
+    validators must provide real local/global semantic validation. agents default to the six existing adapters;
+    injection supports offline testing/backend replacement and cannot omit binding or semantic validation.
+    runtime_config accepts only RUNTIME_DEFAULTS keys; relative paths use the development repository root.
+    All calls (including router, failures, and worker retries) count toward max_calls; each router
+    request counts one max_rounds. max_seconds includes queueing, retries, validation, and persistence.
+    External cancellation and configuration/IO/validator programming errors are recorded then raised; normal stops such as exhausted budget return
+    stopped. Started runs save reports; without global analysis use analysis=null, with local
+    candidates/feedback retained as pending, not a fabricated complete plan. Exceptions attempt to save a report before propagating unchanged,
+    with saved results in the exception's reproducibility_stage_result attribute for the batch index.
+    Input preparation failure, unwritable disk, or forced termination cannot guarantee a report; its existence does not mean planning is complete.
     """
     if not isinstance(prepared, PreparedReproducibilityInput):
         raise TypeError("prepared must come from collect_reproducibility_input().")

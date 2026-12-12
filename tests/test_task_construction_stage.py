@@ -45,7 +45,7 @@ class EvalConstructionTests(unittest.TestCase):
             "analysis": {"plan": {
                 "sequences": [
                     {"sequence_id": "s1", "milestones": [{
-                        "milestone_id": "m1", "objective": "复现实验",
+                        "milestone_id": "m1", "objective": "Reproduce the experiment",
                         "operation": "PRIVATE_REFERENCE_MARKER: run the reference script",
                     }]},
                     {"sequence_id": "not-selected", "milestones": []},
@@ -59,19 +59,19 @@ class EvalConstructionTests(unittest.TestCase):
         self.response = {
             "schema_version": "0.2", "input_id": "fixture-input",
             "task_prompt": {
-                "title": "复现实验", "objective": "复现实验并提供支持科学结论的结果。",
+                "title": "Reproduce the experiment", "objective": "Reproduce the experiment and provide results supporting the scientific conclusion.",
                 "milestone_sequences": [{
-                    "sequence_id": "public-s1", "objective": "获得可信结果",
+                    "sequence_id": "public-s1", "objective": "Obtain credible results",
                     "milestones": [{
-                        "milestone_id": "public-m1", "objective": "复现所选实验结果",
-                        "completion_criteria": ["结果和依据足以支持所要求的科学结论。"],
+                        "milestone_id": "public-m1", "objective": "Reproduce the selected experiment's results",
+                        "completion_criteria": ["Results and evidence are sufficient to support the required scientific conclusion."],
                         "depends_on": [],
                     }],
                 }],
                 "execution_constraints": [],
             },
             "supporting_documents": [{
-                "path": "science.md", "description": "科学条件", "content": "公开科学定义",
+                "path": "science.md", "description": "Scientific conditions", "content": "Public scientific definition",
             }],
             "source_mappings": [{
                 "output_pointer": "/task_prompt", "source_refs": [],
@@ -79,7 +79,7 @@ class EvalConstructionTests(unittest.TestCase):
             }],
             "issues": [{
                 "description": "PRIVATE_ISSUE_MARKER", "affected_output_pointers": [],
-                "source_refs": [], "needed_information": "后续审阅此草案",
+                "source_refs": [], "needed_information": "Review this draft later",
             }],
         }
         self.fixture.write_text(json.dumps(self.response, ensure_ascii=False))
@@ -102,7 +102,7 @@ def input_json(title):
     return json.loads(prompt.split("### " + title)[1].split("```json\n")[1].split("\n```")[0])
 if kind == "EvalTaskPromptResult":
     response = json.loads(Path(os.environ["FIXTURE_PATH"]).read_text())
-    identity = input_json("调用身份与 context 来源")
+    identity = input_json("Invocation identity and context source")
     response["input_id"] = identity["input_id"]
 elif kind == "FindReproductionResultsResult":
     if mode == "finder-fail":
@@ -150,7 +150,7 @@ print(json.dumps({"type":"turn.completed"}))
 
     def test_real_runner_local_taskspace_assembly_and_private_boundary(self):
         before = self.report.read_bytes()
-        result = self.run_stage(candidate_instructions=["使用调用方提供的运行环境。"])
+        result = self.run_stage(candidate_instructions=["Use the runtime environment provided by the caller."])
         self.assertEqual(result.status, "constructed")
         candidate = result.taskspace_path / "candidate"
         self.assertTrue((candidate / "repos/source/reproduction").is_dir())
@@ -158,13 +158,13 @@ print(json.dumps({"type":"turn.completed"}))
         self.assertFalse((candidate / "repos/source/repaired.py").exists())
         self.assertTrue((result.taskspace_path / "verifier/reference/repos/source/outputs/result.json").is_file())
         self.assertTrue((result.taskspace_path / "verifier/reference/reports/baseline_result.json").is_file())
-        self.assertEqual((candidate / "documents/science.md").read_text(), "公开科学定义")
+        self.assertEqual((candidate / "documents/science.md").read_text(), "Public scientific definition")
         context = json.loads(result.context_path.read_text())
         self.assertEqual(set(context), {"schema_version", "sequence"})
         self.assertEqual([x["sequence_id"] for x in context["sequence"]], ["s1"])
         task = result.task_prompt_path.read_text()
         self.assertIn("repos/source/reproduction/", task)
-        self.assertIn("使用调用方提供的运行环境", task)
+        self.assertIn("Use the runtime environment provided by the caller", task)
         self.assertIn("documents/science.md", task)
         self.assertNotIn(str(self.root), task)
         for path in candidate.rglob("*"):

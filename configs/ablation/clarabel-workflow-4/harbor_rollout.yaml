@@ -1,6 +1,6 @@
-# Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
-# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/clarabel-osqp-n3-20261109-060937/workflow_4--eval-task-001__BxiQSSy/result.json
-# 提供 --path 绑定本轮选中的新导出包。
+# Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
+# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/clarabel-osqp-n3-20261109-060937/workflow_4--eval-task-001__BxiQSSy/result.json
+# Pass --path to select the newly exported package for this run.
 jobs_dir: /data/ruihu/ALE-factory/runs/ablation/clarabel-workflow-4/harbor
 n_concurrent_trials: 2
 agents:

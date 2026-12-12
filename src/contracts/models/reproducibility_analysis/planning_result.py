@@ -1,49 +1,49 @@
 """Local planning-result contracts for reproducibility analysis (draft).
 
 
-职责边界：
-- MilestonePlanningResult 返回指定 sequence 内一组步骤的局部候选。
-- SequencePlanningResult 返回一组完整序列候选，允许一对多拆分、多对一合并。
-- definitions 携带新增/修订对象的完整定义；未返回的共享定义不会被删除。
-- 本轮已有草稿用 base_plan_ref 固定；基于上游直接规划时显式为 null。
-  source_* 始终引用固定 TriageReport；base_* 始终引用该草稿，不能混用。
-- change_proposals 说明固定上游到本次候选的净变化，不是可执行 patch。
-  最终 PlanChange 仍由完整 plan 汇总后整理，不能直接拼接各轮提案。
-- workflow 的整体目标覆盖、共享定义冲突、SequenceGroup 的 all/any 关系
-  和计划级验收由全局规划/归并负责；局部 agent 通过 followups 提交需求。
-- repair 只设计如何修复；执行问题不会因为返回了计划就自动关闭。
+Responsibilities:
+- MilestonePlanningResult returns a local candidate for a group of steps within a selected sequence.
+- SequencePlanningResult returns complete sequence candidates, allowing one-to-many splits and many-to-one merges.
+- definitions contain complete definitions for added/revised objects; unreturned shared definitions are not deleted.
+- base_plan_ref fixes an existing draft this round; use explicit null when planning directly from upstream.
+  source_* always reference the fixed TriageReport and base_* always reference that draft; do not mix them.
+- change_proposals describe net changes from fixed upstream to this candidate, not executable patches.
+  Final PlanChange entries are organized after aggregation of the complete plan, not concatenated from round proposals.
+- Global planning/merging handles workflow-wide objective coverage, shared-definition conflicts,
+  SequenceGroup all/any relations, and plan-level acceptance; local agents submit needs through followups.
+- repair only plans how to repair; execution issues are not automatically closed by returning a plan.
 
-调用方约定：
-1. stage 为每次逻辑请求分配 request_id，保存不可变的调用材料：固定
-   ReproducibilityInput、TriageContext、预算、源材料、局部选择、可写对象、
-   已提供的局部结果和可选草稿。身份字段由 agent 原样返回。
-   相同材料的运行重试可沿用 request_id；材料改变必须建立新请求。
-2. 非 null 的 base_plan_ref 必须由 stage 从实际保存的草稿计算并提供；
-   agent 不生成 hash。需要的共享定义必须实际提供，不能只有文件引用。
-3. 输出沿用调用方提供的当前计划 ID；新 ID 使用调用方分配的命名空间。
-   并发结果中同 ID、不同内容属于冲突，不能用后到结果静默覆盖先到结果。
-4. 完成语义归并前，这些结果只能作为候选材料，不能直接交给执行 stage。
-   coverage 仅评价本次局部分析；不是全局准入或可执行性标记。
+Caller conventions:
+1. The stage assigns a request_id per logical request and saves immutable invocation materials: fixed
+   ReproducibilityInput, TriageContext, budget, source materials, local selection, writable objects,
+   supplied local results, and optional draft. The agent echoes identity fields unchanged.
+   Execution retries with identical materials may reuse request_id; changed materials require a new request.
+2. The stage must calculate and provide a non-null base_plan_ref from the actually saved draft;
+   the agent does not generate hashes. Required shared definitions must actually be supplied, not merely file refs.
+3. Output retains the caller-provided current plan ID; new IDs use the caller-assigned namespace.
+   Equal IDs with different content in concurrent results are conflicts; later results must not silently overwrite earlier ones.
+4. Before semantic merging, these results are candidate material only and cannot be handed directly to execution stages.
+   coverage assesses only this local analysis, not global admission or executability.
 
-后续 semantic validation 需要检查（本文件不实现）：
-- input_id/request_id/mode/base_plan_ref 和 source/base 选择与实际请求一致。
-- source refs 与所有 before_refs 均绑定 input.upstream_triage 的固定报告；
-  before 的 pointer 相对于完整报告，不相对于 TriageContext 或当前草稿。
-- 返回步骤/序列及 definitions 中的 ID 唯一、引用可解析、修改未越过授权范围；
-  引用解析对象为本次候选加已提供的固定草稿目录，不能引用兄弟调用的未决结果。
-- base_* 是本次请求明确交给 agent 的草稿对象集合；对象不能因漏写而消失。
-  每个被替换的旧 ID 必须在对应 retired_base_* 中显式列出。
-- 空输出可表示材料不足；不能据此删除输入对象。删除上游对象须有有依据的
-  remove/split/merge 等变更提案；纯草稿对象的撤销保留理由，不伪造上游来源。
-- 校验 change_proposals 的基数、同类变换、依据及前后引用；汇总时重新整理
-  相对同一上游的净变化，抵消中间修改，并重写所有受 ID 映射影响的引用。
-- 检查问题处置、目标覆盖、产物生产者、依赖 DAG、预算和 end-to-end 验收；
-  未解决的 followup 不因局部 coverage=pass 而自动消失。
+Subsequent semantic validation must check (not implemented in this file):
+- input_id/request_id/mode/base_plan_ref and source/base selections match the actual request.
+- Source refs and all before_refs bind to the fixed input.upstream_triage report; before pointers are relative
+  to the complete report, not TriageContext or the current draft.
+- IDs of returned steps/sequences and definitions are unique, refs resolve, and edits stay within authorization.
+  Resolve references against this candidate plus the supplied fixed draft catalog, never unresolved sibling-call results.
+- base_* are the draft objects explicitly assigned to the agent in this request; objects cannot disappear by omission.
+  Every replaced old ID must be explicitly listed in the corresponding retired_base_*.
+- Empty output can mean insufficient materials and does not delete input objects. Upstream deletion needs justified
+  remove/split/merge proposals; preserve reasons for withdrawing draft-only objects without inventing upstream sources.
+- Validate change_proposals cardinality, same-kind transformations, rationale, and before/after refs; during aggregation
+  reconstruct net changes against the same upstream, cancel intermediate edits, and rewrite all refs affected by ID mappings.
+- Check issue disposition, objective coverage, artifact producers, dependency DAG, budget, and end-to-end acceptance;
+  unresolved followups do not automatically disappear because local coverage=pass.
 
-确认初稿后，可在已有 run.py 的 CONTRACT_MODELS 注册：
+After confirming the draft, register in existing run.py CONTRACT_MODELS:
     "milestone_planning_result": MilestonePlanningResult
     "sequence_planning_result": SequencePlanningResult
-并在包 __init__.py 显式导出这两个类。现有最终 plan/report 模型无需在此改写。
+and explicitly export both classes in package __init__.py. Existing final plan/report models need no rewriting here.
 """
 
 from __future__ import annotations
@@ -81,245 +81,265 @@ PlanningObjectKind = Literal[
 
 
 class PlanningObjectRef(ContractModel):
-    """引用本次候选或已提供草稿中的对象，不是最终 PlanObjectRef。
+    """Reference an object in this candidate or supplied draft, not a final PlanObjectRef.
 
-    非 milestone ID 在对应目录中解析；milestone 使用 sequence_id 消歧。
-    change_proposals.after_refs 进一步要求对象必须由本结果完整返回。
-    followups 可引用本结果或调用方实际提供的草稿对象。
+    Resolve non-milestone IDs in their corresponding catalogs; disambiguate
+    milestones using sequence_id. change_proposals.after_refs further requires
+    objects to be returned completely by this result. Followups may reference
+    this result or draft objects actually supplied by the caller.
     """
 
     object_kind: PlanningObjectKind = Field(
-        description="候选对象类型；criterion 对应 acceptance_criteria，不支持 plan 或 sequence_group。",
+        description="Candidate object type; criterion corresponds to acceptance_criteria. plan and sequence_group are unsupported.",
     )
     object_id: NonEmptyStr = Field(
-        description="本次候选或实际提供的固定草稿中已有定义的 ID，不引用兄弟调用的未决产物。",
+        description="ID defined in this candidate or actually supplied fixed draft; do not reference unresolved sibling-call outputs.",
     )
     sequence_id: NonEmptyStr | None = Field(
         default=None,
-        description="仅 milestone 必填所属候选/草稿 sequence_id；其他类型为 null。",
+        description="Only milestone requires its parent candidate/draft sequence_id; other types use null.",
     )
 
 
 class PlanningDefinitions(ContractModel):
-    """局部结果所提出的目录对象；每个对象必须给出完整定义。
+    """Catalog objects proposed by a local result; each must have a complete definition.
 
-    复用现有输出模型，字段中的计划 ID 表示拟进入最终 plan 的候选 ID。
-    引用可指向本结果或实际提供的草稿目录；不存在的定义必须作为缺口保留，
-    不能仅编造一个 ID。被接受后，归并方统一处理 ID 和所有嵌套引用。
+    Reuse existing output models; plan IDs in fields are candidate IDs intended
+    for the final plan. References may target this result or the actually supplied
+    draft catalog. Preserve missing definitions as gaps, not invented IDs. Once
+    accepted, the merger handles IDs and all nested refs consistently.
 
-    未返回的旧定义保持不变；这里不是完整 ReproductionPlan，也没有隐式
-    删除或 last-write-wins 规则。已有共享对象默认只读，修改需在本次请求
-    明确授予的范围内，否则通过 followups 提请全局处理。
+    Unreturned old definitions remain unchanged; this is not a complete
+    ReproductionPlan and has no implicit deletion or last-write-wins rule.
+    Existing shared objects are read-only by default; modify only within this
+    request's explicit authorization, otherwise submit followups for global handling.
 
-    targets 不得擅自改变固定 workflow scope；issue_resolutions 保留事实、
-    处置与关闭条件。安排 repair/verify 步骤仍保持执行问题为 open。
+    targets must not independently change fixed workflow scope. issue_resolutions
+    preserve facts, disposition, and closure conditions. Scheduling repair/verify
+    steps still leaves execution issues open.
     """
 
     targets: list[ReproductionTarget] = Field(
-        description="本次新增/修订的目标候选；不包含未修改的共享目标，无候选时显式 []。",
+        description="Target candidates added/revised this round, excluding unchanged shared targets; explicitly [] when none.",
     )
     protocols: list[ReproductionProtocol] = Field(
-        description="本次新增/修订协议的完整定义，不能只返回有变化的字段。",
+        description="Complete definitions of protocols added/revised this round, not changed fields alone.",
     )
     artifacts: list[ArtifactSpec] = Field(
-        description="本次新增/修订的产物定义；同一路径的修复前后状态使用不同 artifact_id。",
+        description="Artifact definitions added/revised this round; use different artifact_id values for pre/post-repair states at the same path.",
     )
     oracles: list[OracleSpec] = Field(
-        description="本次提出的验收依据定义，保留来源、独立性、限制和 pending issues。",
+        description="Acceptance-basis definitions proposed this round, preserving provenance, independence, limitations, and pending issues.",
     )
     acceptance_criteria: list[AcceptanceCriterion] = Field(
-        description="本次新增/修订的验收规格，不含已执行的通过/失败结果。",
+        description="Acceptance specifications added/revised this round, excluding executed pass/fail results.",
     )
     issue_resolutions: list[IssueResolutionPlan] = Field(
-        description="本次新增/修订的问题处置方案；不能以计划已写好为理由标记问题已解决。",
+        description="Issue disposition plans added/revised this round; writing a plan does not resolve the issue.",
     )
 
 
 class PlanChangeProposal(ContractModel):
-    """固定上游到局部候选的净变更提案，供最终归并使用。
+    """Net change proposal from fixed upstream to a local candidate, for final merging.
 
-    operation 的含义沿用 PlanChange：
-    add 为 0 -> N，revise/relink 为 1 -> 1，split 为 1 -> N，
-    merge 为 N -> 1，remove 为 N -> 0；split/merge 中 N 至少为 2。
-    除 add/remove 外，前后对象角色相同；split/merge 仅用于步骤或序列。
+    operation follows PlanChange semantics: add is 0 -> N, revise/relink 1 -> 1,
+    split 1 -> N, merge N -> 1, remove N -> 0; N is at least 2 for split/merge.
+    Except add/remove, before and after objects have the same role; split/merge
+    apply only to steps or sequences.
 
-    before_refs 只引用固定上游报告，不能引用本轮草稿。after_refs 只引用
-    本结果明确返回的 milestones/sequences 或 definitions 中的对象。
-    在此未返回完整定义的父 sequence，不能仅凭其 ID 声称已完成 relink；
-    应用 followup 交给 sequence 规划处理。
+    before_refs reference only the fixed upstream report, not this round's draft.
+    after_refs reference only milestones/sequences or definitions objects fully
+    returned by this result. A parent sequence whose full definition is not returned
+    here cannot be claimed relinked solely by ID; use a followup for sequence planning.
 
-    proposal_id 仅在所属结果内唯一，不是最终 change_id。多轮提案不可按
-    执行顺序拼成 patch；最终归并重新形成相对固定上游的 PlanChange。
-    草稿中新建再撤回的对象可能不产生最终净变化，不伪造其上游 before。
+    proposal_id is unique only within this result, not the final change_id.
+    Multi-round proposals cannot be concatenated as a patch in execution order;
+    final merging recomputes PlanChange relative to fixed upstream. An object
+    created and withdrawn in the draft may have no net change; do not invent its
+    upstream before.
     """
 
     proposal_id: NonEmptyStr = Field(
-        description="在本结果 change_proposals 内唯一；跨结果定位还须携带 request_id。",
+        description="Unique within this result's change_proposals; cross-result identification also requires request_id.",
     )
     issue_refs: list[NonEmptyStr] = Field(
-        description="引用 definitions 或实际提供的草稿目录中的 issue_id；无关联问题时显式 []。",
+        description="Reference issue_id in definitions or the actually supplied draft catalog; explicitly [] when no related issue exists.",
     )
     operation: PlanChangeOperation = Field(
-        description="沿用 add/revise/split/merge/remove/relink 的净变更语义，不是操作执行指令。",
+        description="Use add/revise/split/merge/remove/relink net-change semantics; not execution instructions.",
     )
     before_refs: list[SourcePlanObjectRef] = Field(
-        description="固定上游报告中的旧对象；本局部模型只处理 PlanningObjectKind 允许的角色，add 时 []。",
+        description="Old objects in the fixed upstream report; this local model handles only PlanningObjectKind roles. Use [] for add.",
     )
     after_refs: list[PlanningObjectRef] = Field(
-        description="本结果完整返回的候选对象，不指向中间版本或未输出的占位符；remove 时 []。",
+        description="Candidate objects completely returned by this result, not intermediate versions or unreturned placeholders; use [] for remove.",
     )
     reason: NonEmptyStr = Field(
-        description="说明实质修改、影响范围及依据；普通模型投影或 ID 规范化不单独算变更。",
+        description="Explain substantive edits, affected scope, and rationale; ordinary model projection or ID normalization alone is not a change.",
     )
     evidence: list[EvidenceRef] = Field(default_factory=list)
 
 
 class PlanningFollowup(ContractModel):
-    """超出本次局部修改边界、需更大范围处理的规划事项。
+    """A planning item outside this local edit boundary requiring broader handling.
 
-    例如修改 m1 的输出后需要重连未授权修改的 m2，或两条 sequence 的
-    共享协议存在冲突。此对象不是第二份 IssueResolutionPlan，也不改变
-    issue 的 disposition。由后续归并记录其处理，不在此伪造 resolved。
+    Examples include reconnecting an unauthorized m2 after changing m1 output,
+    or conflicting shared protocols across sequences. This is not a second
+    IssueResolutionPlan and does not change issue disposition. Later merging
+    records handling; do not fabricate resolved here.
     """
 
     target_scope: Literal["sequence", "workflow"] = Field(
-        description="需要协调的范围；MilestonePlanningResult 可交给 sequence 或 workflow，序列结果交给 workflow。",
+        description="Scope requiring coordination; MilestonePlanningResult may hand off to sequence or workflow, sequence results to workflow.",
     )
-    reason: NonEmptyStr = Field(description="为何局部结果不足以独立完成这项调整。")
+    reason: NonEmptyStr = Field(description="Why the local result cannot independently complete this adjustment.")
     required_action: NonEmptyStr = Field(
-        description="下一步应核对或修改什么，以及需要满足的条件；不是已经完成的工作。",
+        description="What to check or change next and conditions to satisfy; not work already completed.",
     )
     related_issue_refs: list[NonEmptyStr] = Field(
-        description="相关问题 ID，在本结果 definitions 或已提供的固定草稿目录中解析。",
+        description="Related issue IDs resolved in this result's definitions or the supplied fixed draft catalog.",
     )
     affected_object_refs: list[PlanningObjectRef] = Field(
-        description="受影响的候选/草稿对象；[] 表示尚未绑定对象，不能编造 ID。",
+        description="Affected candidate/draft objects; [] means none are bound yet. Do not invent IDs.",
     )
     source_object_refs: list[SourcePlanObjectRef] = Field(
-        description="需要定位的固定上游对象；新发现的整合事项可以显式 []。",
+        description="Fixed upstream objects needing location; newly discovered integration matters may explicitly use [].",
     )
     blocks_integration: bool = Field(
-        description="true 表示该局部候选整合为最终方案前必须处理；false 仍需保留或明确交接。",
+        description="true means handling is required before integrating this candidate into the final plan; false still requires retention or explicit handoff.",
     )
 
 
 class _PlanningResultBase(ContractModel):
-    """共同的调用绑定和候选材料；继承后字段保持在结果根级。
+    """Shared invocation bindings and candidate material; inherited fields remain at the result root.
 
-    agent 返回调用方给定的身份字段，不自建新的 input/request 或草稿版本。
-    运行错误、取消和超时由 stage 记录，不能包装为 coverage=unknown 的
-    正常结果。信息不足但完成了分析时，才用局部 coverage 和缺口表达。
+    The agent returns caller-supplied identity fields without creating new input,
+    request, or draft versions. The stage records runtime errors, cancellations,
+    and timeouts; do not wrap them as normal coverage=unknown results. Use local
+    coverage and gaps for insufficient information only when analysis completed.
     """
 
     schema_version: SCHEMA_VERSION = "0.1"
     input_id: NonEmptyStr = Field(
-        description="沿用本轮 ReproducibilityInput.input_id，不使用 workflow_id 或 request_id 代替。",
+        description="Retain this round's ReproducibilityInput.input_id; do not substitute workflow_id or request_id.",
     )
     request_id: NonEmptyStr = Field(
-        description="调用方提供的局部逻辑请求 ID，绑定固定材料、局部选择及可写范围；不是运行 attempt_id。",
+        description="Caller-provided local logical request ID binding fixed materials, local selection, and writable scope; not runtime attempt_id.",
     )
     mode: PlanningMode = Field(
-        description="原样返回本次 plan/repair 调用模式；repair 仍只输出规划，不执行代码修复。",
+        description="Return this plan/repair invocation mode unchanged; repair still outputs plans only and does not execute code repairs.",
     )
     base_plan_ref: DocumentRef | None = Field(
-        description="调用方提供的实际草稿文件及 sha256；直接基于上游规划时显式 null，不由 agent 计算或猜测。",
+        description="Actual draft file and sha256 supplied by the caller; explicitly null for direct upstream planning. The agent does not compute or guess them.",
     )
     definitions: PlanningDefinitions = Field(
-        description="本局部候选提出的目录定义；与已提供的固定草稿目录共同构成待核验的引用环境。",
+        description="Catalog definitions proposed by this local candidate; together with the supplied fixed draft catalog they form the reference environment to validate.",
     )
     change_proposals: list[PlanChangeProposal] = Field(
-        description="相对固定上游到本候选的净变更提案；无实质变化时显式 []，最终归并前不是 PlanChange。",
+        description="Net change proposals from fixed upstream to this candidate; explicitly [] without substantive changes. They are not final PlanChange before merging.",
     )
     followups: list[PlanningFollowup] = Field(
-        description="越过当前处理边界的协调需求；不可静默修改未授权对象，无需求时显式 []。",
+        description="Coordination needs beyond the current boundary; do not silently modify unauthorized objects. Explicitly [] when none.",
     )
     candidate_dispositions: list[CandidateDisposition] = Field(
         default_factory=list,
-        description="对本轮选中或修订上下文内仍 eligible 的旧候选作明确修订/撤回；原样吸收时 []。不复制历史处置记录，不改写历史原文或关闭未解决 followup。",
+        description="Explicitly revise/withdraw old candidates still eligible within selected or revision context; [] if incorporated unchanged. Do not copy historical dispositions, rewrite historical text, or close unresolved followups.",
     )
     coverage: CheckResult = Field(
-        description="仅评价本次局部规划的分析覆盖；不表示全局 coverage、计划可执行、修复成功或完成复现。",
+        description="Assess only analysis coverage for this local planning, not global coverage, executability, successful repair, or completed reproduction.",
     )
     summary: NonEmptyStr = Field(
-        description="概述本候选、保留的缺口和本轮草稿调整；纯草稿对象的撤销也应说明理由。",
+        description="Summarize the candidate, retained gaps, and draft adjustments; explain withdrawal of draft-only objects as well.",
     )
 
 
 class MilestonePlanningResult(_PlanningResultBase):
-    """同一 sequence 内一组步骤的局部候选，可供 plan/repair 共用。
+    """A local candidate for a set of steps within one sequence, used for plan or repair.
 
-    一般请求以一个 milestone 为中心；拆分可返回多个步骤；合并只允许
-    涉及调用方明确纳入本次请求的步骤。milestones 返回完整步骤定义，
-    未返回且未显式退休的旧步骤由固定草稿保留，不必重复输出；不返回范围外节点。
+    A request generally centers on one milestone; splitting may return multiple
+    steps, and merging may involve only steps explicitly included by the caller.
+    milestones returns complete step definitions; old steps not returned and not
+    explicitly retired stay in the fixed draft and need not be repeated. Do not
+    return out-of-scope nodes.
 
-    sequence_id 是本轮目标计划的父序列 ID。若该序列尚未形成草稿，ID 由
-    调用方预先分配，归并方之后必须真正定义它，不能将未落地的父 ID
-    当作有效最终引用。改变父序列、修改范围外步骤或重连它们应提交 followup。
+    sequence_id is the candidate/draft parent sequence ID this round. If the
+    sequence has no draft, the caller assigns its ID beforehand and the merger
+    must actually define it; an unmaterialized parent ID is not a valid final
+    reference. Submit followups to change parent sequences, modify out-of-scope
+    steps, or reconnect them.
 
-    base_milestone_ids 是固定草稿中本次被分配的步骤集合，不要求全部返回。
-    未返回且未退休的步骤沿用旧定义；返回的步骤必须提供完整定义。改变 ID、
-    拆分或合并后不再保留的旧 ID 必须显式列入 retired_base_milestone_ids。
-    该列表不是上游删除日志。空输出不删除旧步骤，也不表示修订完成；
-    未完成工作在 coverage/followups 中如实记录，等待修订或归并。
+    base_milestone_ids is the fixed-draft step set assigned this round, not all
+    necessarily returned. Unreturned and unretired steps keep old definitions;
+    returned steps require complete definitions. Explicitly list old IDs no
+    longer retained after ID changes, splits, or merges in
+    retired_base_milestone_ids. This is not an upstream deletion log. Empty output
+    does not delete old steps or indicate completed revision; honestly record
+    unfinished work in coverage/followups for revision or merging.
 
-    source_milestone_refs 记录本次选中的上游范围；各输出步骤自己的
-    source_milestone_refs 记录实际 lineage，二者不能按数组位置配对。
-    新增草稿步骤可没有上游来源，仍由 request_id 和 base 选择明确对象。
+    source_milestone_refs records selected upstream scope; each output step's
+    own source_milestone_refs records actual lineage. Do not pair them by array
+    position. New draft steps may have no upstream source; request_id and base
+    selection still identify the object.
     """
 
     sequence_id: NonEmptyStr = Field(
-        description="调用方指定的本轮候选/草稿父序列 ID；不自动等于上游 sequence_id。",
+        description="Caller-specified candidate/draft parent sequence ID this round; not automatically equal to upstream sequence_id.",
     )
     base_milestone_ids: list[NonEmptyStr] = Field(
-        description="原样返回本次获准处理的草稿步骤 ID，均位于 sequence_id；无草稿步骤时显式 []。",
+        description="Echo authorized draft step IDs unchanged, all within sequence_id; explicitly [] when there are no draft steps.",
     )
     source_milestone_refs: list[SourceMilestoneRef] = Field(
-        description="调用方明确选中的固定上游步骤范围；无上游步骤时 []，不是隐式全选。",
+        description="Fixed upstream step scope explicitly selected by the caller; [] if no upstream steps, not implicit select-all.",
     )
     milestones: list[MilestonePlan] = Field(
-        description="本次局部候选的完整步骤定义，可为一个或多个；[] 表示没有返回步骤，不能据此删除旧步骤。",
+        description="Complete local candidate step definitions, one or more; [] means no steps returned and does not delete old steps.",
     )
     retired_base_milestone_ids: list[NonEmptyStr] = Field(
-        description="明确提议从当前草稿移除/替换的旧步骤 ID，须是 base_milestone_ids 的子集；无退休对象时 []。",
+        description="Old step IDs explicitly proposed for removal/replacement from the draft, a subset of base_milestone_ids; [] if none retired.",
     )
 
 
 class SequencePlanningResult(_PlanningResultBase):
-    """一组完整的序列候选，可供 sequence plan/repair 共用。
+    """Complete sequence candidates for sequence planning or repair.
 
-    sequences 中每项包含该候选的全部 milestones，包括保留的步骤；
-    不能只返回修改过的步骤。允许拆分一条、合并多条或提出新的序列。
-    合并涉及的所有旧序列必须在调用方明确给定的 source/base 范围内。
+    Each sequences entry contains all candidate milestones, including retained
+    steps; do not return changed steps alone. One sequence may be split,
+    multiple merged, or new sequences proposed. All old sequences involved in a
+    merge must lie in the source/base scope explicitly supplied by the caller.
 
-    base_sequence_ids 不要求全部返回；未返回且未退休的序列沿用固定草稿
-    中的旧定义，不必重复输出。返回的序列仍须包含完整定义。未完成的修订
-    在 coverage/followups 中如实记录，不因沿用旧定义而宣称修订完成。
-    retired_base_sequence_ids 明确记录草稿中不再保留的旧序列 ID，
-    不能仅通过未返回某条序列表达删除；没有草稿时两者都必须为 []。
-    source_sequence_refs 是上游选择，输出内的 source_sequence_refs
-    是实际 lineage；它们不意味着列表按位置一一对应。
+    base_sequence_ids need not all be returned; sequences neither returned nor
+    retired keep fixed-draft definitions without repetition. Returned sequences
+    still need complete definitions. Honestly record unfinished revisions in
+    coverage/followups rather than claiming completion because old definitions
+    remain. retired_base_sequence_ids explicitly lists old draft sequences no
+    longer retained; omission alone cannot express deletion. Both lists must be
+    [] when no draft exists. source_sequence_refs are upstream selection; output
+    source_sequence_refs represent actual lineage, not positional pairing.
 
-    本结果可以吸收多个 milestone 结果，但必须先解决它们之间的冲突、
-    局部 followups、输入输出绑定与依赖。未解决事项升级为 workflow
-    followup，不得因为复制了所有步骤就宣称端到端规划完整。
+    This result may incorporate multiple milestone results but must first resolve
+    their conflicts, local followups, input/output bindings, and dependencies.
+    Escalate unresolved matters to workflow followups; copying every step does
+    not prove end-to-end planning complete.
 
-    不生成 SequenceGroup，也不决定整个 workflow 的最终 coverage；
-    需要调整 all/any 关系、跨序列共享定义或整体目标覆盖时提交 followup。
-    当前执行模型只允许 sequence 内产物依赖；跨序列共享必需中间状态
-    应提出合并为同一 sequence 的分支结构，不能创建跨序列生产者引用。
+    Do not generate SequenceGroup or decide final workflow-wide coverage. Submit
+    followups when all/any relations, cross-sequence shared definitions, or
+    overall objective coverage require changes. The current execution model
+    permits only intra-sequence artifact dependencies; when sequences share a
+    necessary intermediate state, propose merging them into a branched structure
+    within one sequence rather than creating cross-sequence producer references.
     """
 
     base_sequence_ids: list[NonEmptyStr] = Field(
-        description="原样返回本次获准处理的固定草稿序列 ID；无草稿序列时显式 []。",
+        description="Echo fixed-draft sequence IDs authorized for this request unchanged; explicitly [] if none.",
     )
     source_sequence_refs: list[SourceSequenceRef] = Field(
-        description="调用方明确选中的固定上游序列范围；[] 不表示全选，可用于有依据的新计划。",
+        description="Fixed upstream sequence scope explicitly selected by the caller; [] does not mean select-all and may be used for justified new plans.",
     )
     sequences: list[MilestoneSequence] = Field(
-        description="本次提出的完整序列定义，包括保留与新增步骤；允许多条，[] 不构成删除或完成结论。",
+        description="Complete proposed sequence definitions, including retained and new steps; multiple allowed. [] does not imply deletion or completion.",
     )
     retired_base_sequence_ids: list[NonEmptyStr] = Field(
-        description="明确提议从草稿移除/替换的旧序列 ID，须是 base_sequence_ids 的子集；无退休对象时 []。",
+        description="Old sequence IDs explicitly proposed for removal/replacement from the draft, a subset of base_sequence_ids; [] if none retired.",
     )
 
 

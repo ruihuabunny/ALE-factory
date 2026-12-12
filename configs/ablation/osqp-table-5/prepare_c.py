@@ -14,22 +14,22 @@ def read(path):
 
 def seconds(value, field, minimum=0):
     if type(value) not in (int, float) or not math.isfinite(value) or value < minimum:
-        raise ValueError(f"{field} 需要 >= {minimum} 的有限秒数")
+        raise ValueError(f"{field} requires finite seconds >= {minimum}")
     return value
 
 
 def allocation(rows, name):
     if not isinstance(rows, list) or not rows:
-        raise ValueError(f"请填写 {name} 的全部 D attempt 时限")
+        raise ValueError(f"Fill in all D attempt time limits for {name}")
     total = 0
     for row in rows:
         count, timeout = 1, row
         if isinstance(row, dict):
             if set(row) != {"count", "timeout_s"}:
-                raise ValueError(f"{name} 的分组格式为 {{count: 正整数, timeout_s: 秒}}")
+                raise ValueError(f"{name} group format is {{count: positive integer, timeout_s: seconds}}")
             count, timeout = row["count"], row["timeout_s"]
         if type(count) is not int or count < 1 or seconds(timeout, name) == 0:
-            raise ValueError(f"{name} 的次数和单次时限都必须为正")
+            raise ValueError(f"{name} count and per-attempt timeout must both be positive")
         total += count * timeout
     return total
 
@@ -39,8 +39,8 @@ def outer(spec, key, runtime, field, attempt_window, overhead):
     value = seconds(runtime[field] if override is None else override, key)
     required = attempt_window + overhead
     if value < required or value == attempt_window:
-        raise ValueError(f"{field}={value:g}s；合并时限与预留共 {required:g}s。"
-                         f"若实验预算允许，请明确填写足够的 {key}，或核对 D 的分配。")
+        raise ValueError(f"{field}={value:g}s; combined time limits and reserves total {required:g}s. "
+                         f"If the experiment budget permits, explicitly set a sufficient {key}, or check D allocations.")
     runtime[field] = value
 
 
@@ -48,7 +48,7 @@ def prepare(directory):
     spec = read(directory / "c.yaml")
     target = read(directory / "target.yaml")["target_experiment"]["target_id"]
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", target) or ".." in target or "FILL_" in target:
-        raise ValueError("请填写 target.yaml 的 target_id")
+        raise ValueError("Fill in target_id in target.yaml")
     entry = read(spec["d_first_five_config"])
     stages = entry["stages"]
     discovery = read(stages["repo_discovery"]["config"])
@@ -64,7 +64,7 @@ def prepare(directory):
     if worker_s is None:
         worker_s = allocation(spec["d_s5_worker_attempt_timeouts_s"], "d_s5_worker_attempt_timeouts_s")
     elif seconds(worker_s, "c_s5_worker_timeout_s") == 0:
-        raise ValueError("c_s5_worker_timeout_s 必须大于 0")
+        raise ValueError("c_s5_worker_timeout_s must be greater than 0")
     reserve = spec["c_s5_finalise_reserve_s"]
     if reserve is not None:
         baseline["finalise_reserve_s"] = seconds(reserve, "c_s5_finalise_reserve_s")
@@ -80,7 +80,7 @@ def prepare(directory):
 
     out = directory / "C-generated"
     if out.exists():
-        raise FileExistsError(f"{out} 已存在；请用新的目标配置目录保存另一版")
+        raise FileExistsError(f"{out} already exists; use a new target configuration directory for another version")
     workspaces = Path("../ALE-factory-workspaces")
     discovery.setdefault("runtime", {})["snapshot_root"] = str(workspaces / "repo-discovery_ablation" / target / "C")
     entry["manual_check"].update(output_root=f"runs/ablation/{target}/C",

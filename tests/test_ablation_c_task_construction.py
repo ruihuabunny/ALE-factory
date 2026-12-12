@@ -98,7 +98,7 @@ class ContinuationTests(unittest.TestCase):
         other.mkdir(parents=True)
         wrong_group = self.launch("--check-dir", other, "--check-only")
         self.assertEqual(wrong_group.returncode, 2)
-        self.assertIn("本任务的 C 组", wrong_group.stderr)
+        self.assertIn("a C run directory for this task", wrong_group.stderr)
 
     def test_preview_reads_record_without_rechecking_digest_or_workspace(self):
         baseline = self.fixture.baseline

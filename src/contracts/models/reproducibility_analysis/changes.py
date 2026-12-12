@@ -1,11 +1,12 @@
 """Net changes from upstream candidate plans to the full revised plan.
 
-PlanChange 表示计划层面的修改，不是代码 patch，也不是修复成功记录。
-本轮 before 统一引用 ReproducibilityInput.upstream_triage 固定的报告；
-after 统一引用 ReproducibilityAnalysis.plan 中的最终对象。记录之间没有
-隐含执行顺序，也不引用本轮尚未输出的中间版本。下游直接消费完整 plan。
+PlanChange represents plan-level changes, not code patches or repair-success records.
+This round's before references the fixed ReproducibilityInput.upstream_triage report;
+after references final objects in ReproducibilityAnalysis.plan. Records imply no
+execution order and do not reference intermediate versions not output this round.
+Downstream consumes the complete plan directly.
 
-此文件只定义 contract，不解析 JSON Pointer、不应用修改、不执行验证。
+This file only defines the contract; it does not resolve JSON Pointers, apply changes, or validate.
 """
 
 from __future__ import annotations
@@ -28,93 +29,97 @@ ObjectPointer = Annotated[str, Field(min_length=1, pattern=r"^/")]
 
 
 class SourcePlanObjectRef(ContractModel):
-    """精确引用固定上游报告中的计划对象或计划定义片段。
+    """Precisely reference a plan object or plan-definition fragment in the fixed upstream report.
 
-    report_id 必须等于本轮 input.upstream_triage.report_id，其文件版本由
-    输入中的 SHA-256 绑定。result_pointer 是相对于完整报告根的 JSON
-    Pointer，例如 /suitability_analysis/task_construction/
-    sequential_milestone_candidates/0/milestones/1；不相对于裁剪后的视图。
+    report_id must equal this round's input.upstream_triage.report_id, whose file version
+    is bound by the input SHA-256. result_pointer is a JSON Pointer relative to the complete
+    report root, e.g. /suitability_analysis/task_construction/
+    sequential_milestone_candidates/0/milestones/1, not relative to a projected view.
 
-    object_kind 表达该片段的计划角色，不要求上游使用同名模型。上游
-    artifact_id 可能仅在 milestone 内唯一，因此完整定位以报告与 pointer
-    为准，不能只按 object_id 查找。object_id 沿用已有 ID；自然语言验收
-    条件等没有 ID 的片段填 null，不为它们编造上游 ID。
+    object_kind expresses the fragment's plan role without requiring an upstream model of
+    the same name. Upstream artifact_id may only be unique within a milestone, so use the
+    report and pointer for complete location, not object_id alone. Retain existing object_id;
+    use null for fragments without IDs, such as natural-language acceptance conditions,
+    rather than inventing upstream IDs.
     """
 
-    report_id: NonEmptyStr = Field(description="本轮 input.upstream_triage.report_id。")
-    result_pointer: ObjectPointer = Field(description="相对于完整上游报告根的 JSON Pointer。")
-    object_kind: PlanObjectKind = Field(description="上游片段在计划中的语义角色，不要求上游模型具有同名类型。")
+    report_id: NonEmptyStr = Field(description="This round's input.upstream_triage.report_id.")
+    result_pointer: ObjectPointer = Field(description="JSON Pointer relative to the complete upstream report root.")
+    object_kind: PlanObjectKind = Field(description="Semantic plan role of the upstream fragment, without requiring an upstream type of the same name.")
     object_id: NonEmptyStr | None = Field(
         default=None,
-        description="上游对象已有的 ID；无 ID 的片段为 null，定位仍由 result_pointer 完成。",
+        description="Existing upstream object ID; null for fragments without IDs, which are still located by result_pointer.",
     )
 
 
 class PlanObjectRef(ContractModel):
-    """引用本轮最终 plan 的对象，不复制对象定义。
+    """Reference an object in the final plan for this round without copying its definition.
 
-    object_kind 决定查询集合：criterion 对应 plan.acceptance_criteria，
-    sequence_group 对应 plan.sequence_groups，其余名称按 plan 同名集合
-    解析。plan 类型的 object_id 等于 plan.plan_id。
+    object_kind determines the queried collection: criterion means plan.acceptance_criteria,
+    sequence_group means plan.sequence_groups, and other names resolve to same-named plan
+    collections. A plan object's object_id equals plan.plan_id.
 
-    milestone 类型的 object_id 是 milestone_id，必须同时指定 sequence_id；
-    其他类型的 ID 在对应 plan 集合内唯一，sequence_id 填 null。after_refs
-    只指向本轮最终 plan 中真实存在的定义，不指向中间草稿或待创建占位符。
+    A milestone object's object_id is milestone_id and requires sequence_id. Other IDs are
+    unique in their respective plan collection and use sequence_id=null. after_refs points
+    only to definitions actually present in this round's final plan, not intermediate drafts
+    or placeholders for objects yet to be created.
     """
 
     object_kind: PlanObjectKind = Field(
-        description="决定在最终 plan 的哪个集合解析 ID；criterion 对应 acceptance_criteria，sequence_group 对应 sequence_groups。",
+        description="Determines which final-plan collection resolves the ID; criterion maps to acceptance_criteria and sequence_group to sequence_groups.",
     )
     object_id: NonEmptyStr = Field(
-        description="最终 plan 中该角色的真实 ID；milestone 使用 milestone_id，plan 使用根 plan_id。",
+        description="Actual final-plan ID for this role; milestone uses milestone_id and plan uses the root plan_id.",
     )
     sequence_id: NonEmptyStr | None = Field(
         default=None,
-        description="仅 milestone 使用，指向该 milestone 所属的最终 sequence。",
+        description="Used only for milestones, identifying their final parent sequence.",
     )
 
 
 class PlanChange(ContractModel):
-    """一个有界的旧对象到新对象的净变换及其原因。
+    """One bounded net transformation from old to new objects, with its reason.
 
-    operation 约定如下，跨字段关系留待后续 validation 实现：
-    - add：before=[]，after 非空；新增计划对象。
-    - revise：1 个 before -> 1 个 after，角色相同，修改该对象的计划内容。
-    - split：1 个 before -> 多个 after，角色相同，拆分 milestone 或 sequence。
-    - merge：多个 before -> 1 个 after，角色相同，合并 milestone 或 sequence。
-    - remove：before 非空，after=[]；删除需说明不再适用的依据，不能借此
-      丢弃必须完成的目标、验收、问题或约束。
-    - relink：1 个 before -> 1 个 after，角色相同，仅调整现有对象的依赖、
-      输入绑定、协议/验收引用或序列组关系。新增节点自己的依赖随 add 描述。
+    Operations follow these conventions; cross-field relationships are for later validation:
+    - add: before=[], after nonempty; add plan objects.
+    - revise: one before -> one after, same role; modify plan content.
+    - split: one before -> multiple after, same role; split a milestone or sequence.
+    - merge: multiple before -> one after, same role; merge milestones or sequences.
+    - remove: before nonempty, after=[]; justify why the object no longer applies and do not
+      discard required objectives, acceptance conditions, issues, or constraints.
+    - relink: one before -> one after, same role; change only dependencies, input bindings,
+      protocol/acceptance references, or sequence-group relationships. A new node's own
+      dependencies are described with add.
 
-    before/after 是同一变更的对象集合，不是按下标配对的批量编辑列表。
-    实际字段和边的最终值写在完整 plan 中；reason 解释净修改及其依据。
-    同一字段本轮多次修改应归并成相对上游的最终差异，不模拟 patch 执行。
-    对象 ID 规范化或换成新模型的普通投影不单独算 substantive change。
+    before/after are object sets for one change, not index-paired batch edits. Put actual
+    final field and edge values in the complete plan; reason explains the net change and basis.
+    Consolidate repeated changes to one field into the final difference from upstream, rather
+    than simulating patch execution. ID normalization or ordinary projection to a new model
+    is not itself a substantive change.
 
-    issue_refs 指向同一 analysis.plan.issue_resolutions 的 issue_id；
-    无 issue 的合理计划扩展可以用 []，但仍需 reason。关联仅在本侧保存，
-    IssueResolutionPlan 不另存反向 change ID 列表。source_*_refs 只提供
-    来源 lineage，具体修订方式和变更理由以本对象为准。
+    issue_refs points to issue_id in the same analysis.plan.issue_resolutions; justified plan
+    extensions without issues may use [] but still require reason. The association is stored
+    only here; IssueResolutionPlan has no reverse change ID list. source_*_refs gives lineage
+    only; this object specifies revision method and reasons.
 
-    插入 kind='repair' 的 milestone 只表示安排了未来修复。无论新增了
-    多少 PlanChange，都不能据此将执行问题的 disposition 从 open 改成已解决。
+    Inserting a kind='repair' milestone only schedules future repair. No number of added
+    PlanChanges can change an execution issue's disposition from open to resolved on that basis.
     """
 
-    change_id: NonEmptyStr = Field(description="在本轮 analysis.plan_changes 内唯一。")
+    change_id: NonEmptyStr = Field(description="Unique within this round's analysis.plan_changes.")
     issue_refs: list[NonEmptyStr] = Field(
-        description="引用 analysis.plan.issue_resolutions；无关联问题时显式填写 []。",
+        description="Reference analysis.plan.issue_resolutions; explicitly use [] if no issue is associated.",
     )
     operation: PlanChangeOperation = Field(
-        description="add 为新增，revise 为修改，split/merge 为拆分/合并，remove 为删除，relink 为重连引用；记录净变换，不执行 patch。",
+        description="add adds, revise modifies, split/merge splits or merges, remove deletes, and relink reconnects references; record net changes without executing a patch.",
     )
     before_refs: list[SourcePlanObjectRef] = Field(
-        description="固定上游报告中的旧对象；add 时显式填写 []。",
+        description="Old objects in the fixed upstream report; explicitly use [] for add.",
     )
     after_refs: list[PlanObjectRef] = Field(
-        description="analysis.plan 中最终的新对象；remove 时显式填写 []。",
+        description="Final new objects in analysis.plan; explicitly use [] for remove.",
     )
-    reason: NonEmptyStr = Field(description="解释修改了什么、为什么修改及其范围。")
+    reason: NonEmptyStr = Field(description="Explain what changed, why, and its scope.")
     evidence: list[EvidenceRef] = Field(default_factory=list)
 
 

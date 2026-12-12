@@ -1,4 +1,4 @@
-# D Harbor candidate 未指定 CPU 和内存。还原 Docker 默认值。
+# D Harbor candidate specifies no CPU or memory limits. Restore Docker defaults.
 services:
   main:
     cpus: !reset null

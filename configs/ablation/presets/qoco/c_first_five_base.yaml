@@ -1,4 +1,4 @@
-# C 前五阶段的基础配置。prepare_c.py 会填入具体 target 的快照、工作区、日志目录和单次时限。
+# Base configuration for the first five C stages. prepare_c.py fills in the target snapshot, workspace, log directory, and per-call time limit.
 schema_version: '0.1'
 stages:
   repo_discovery:

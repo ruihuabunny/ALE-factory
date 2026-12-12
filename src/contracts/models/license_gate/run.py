@@ -1,4 +1,4 @@
-"""导出 license gate schemas，并校验 JSON 是否符合对应模型。"""
+"""Export license gate schemas and validate JSON against the corresponding model."""
 
 import argparse
 import json
@@ -13,7 +13,7 @@ from .common import (
 )
 
 
-# 1. 模型注册表：名字 -> Pydantic 模型类。
+# 1. Model registry: name -> Pydantic model class.
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "license_info": LicenseInfo,
     "license_gate_policy": LicenseGatePolicy,
@@ -21,11 +21,11 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
 }
 
 
-# 2. 导出 JSON Schema。
+# 2. Export JSON Schema.
 def export_schemas(
     output_dir: str | Path | None = None,
 ) -> list[Path]:
-    """output_dir 是 schema 根目录；文件写入其 license_gate 子目录。"""
+    """output_dir is the schema root; files are written to its license_gate subdirectory."""
 
     if output_dir is None:
         schema_root = Path(__file__).resolve().parents[4] / "schemas"
@@ -55,12 +55,12 @@ def export_schemas(
     return exported_paths
 
 
-# 3. JSON 结构校验：返回解析后的模型对象。
+# 3. JSON structural validation: return the parsed model.
 def validate_json(
     model_name: str,
     data: str | bytes | bytearray,
 ) -> BaseModel:
-    """执行 Pydantic 模型校验；额外业务语义由 validation 模块检查。"""
+    """Validate the Pydantic model; the validation module checks additional business semantics."""
 
     if model_name not in CONTRACT_MODELS:
         raise ValueError(f"Unknown contract: {model_name}")
@@ -69,12 +69,12 @@ def validate_json(
     return model.model_validate_json(data)
 
 
-# 4. 命令行接口。
+# 4. Command-line interface.
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command")
 
-    # export 子命令。
+    # export subcommand.
     export_parser = commands.add_parser(
         "export",
         help="Export license gate JSON Schemas.",
@@ -85,7 +85,7 @@ def main(argv: list[str] | None = None) -> None:
         help="Schema root directory; defaults to project schemas/.",
     )
 
-    # validate 子命令。
+    # validate subcommand.
     validate_parser = commands.add_parser(
         "validate",
         help="Validate JSON against a license gate model.",
@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     try:
-        # 不传子命令时，默认导出 schema。
+        # Export schemas by default when no subcommand is supplied.
         if args.command in (None, "export"):
             paths = export_schemas(
                 getattr(args, "output_dir", None)
@@ -126,6 +126,6 @@ def main(argv: list[str] | None = None) -> None:
         parser.exit(1, f"{exc}\n")
 
 
-# 导入此模块时不会自动执行 CLI。
+# Importing this module does not automatically execute the CLI.
 if __name__ == "__main__":
     main()

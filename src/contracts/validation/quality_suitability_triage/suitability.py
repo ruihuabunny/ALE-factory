@@ -1,26 +1,30 @@
 """Deterministic semantic validation for one workflow's SuitabilityAnalysis.
 
-复用同目录 common.py；所有模型参数须先通过 Pydantic 结构校验。
+Reuse common.py in this directory; all model parameters must first pass Pydantic
+structural validation. expected_input is the independent input retained by the stage
+before agent calls; quality_analyses is a list of report.PaperQualityAnalysis bindings
+that must have passed research_quality semantic validation and belong to the same fixed
+input. Retain duplicate paper_id entries in the list rather than silently overwriting
+them by first converting to a dict. The stage handles upstream manifest, license,
+snapshot, and budget resolution.
 
-expected_input 是 stage 在调用 agent 前保留的独立输入；quality_analyses
-使用 report.PaperQualityAnalysis 的绑定列表，须先完成 research_quality
-语义校验，并属于同一个固定输入。列表保留重复 paper_id，避免先转 dict
-导致重复绑定被静默覆盖。上游 manifest、许可、快照及预算解析由 stage 负责。
+This file checks references and deterministic consistency only, not admission:
+- The evaluator applies CheckRule.required/on_fail/on_unknown/allow_not_applicable/
+  defer_to; valid fail/unknown/N/A statuses are not errors merely by status, and
+  required=False does not waive consistency.
+- Missing candidates, verification, or acceptance artifact coverage is incomplete,
+  becoming inconsistent only if coverage=pass/N/A is also claimed. The evaluator must
+  independently check coverage, apply on_incomplete, and aggregate alternatives; this
+  file does not count viable candidates or generate DeferredCheck.
+- Conditional applicability of grading modes does not change with CheckRule switches;
+  do not allow incorrect N/A to skip checks required for a chosen mode or report
+  compatibility=pass for an unallowed mode.
 
-本文件只检查引用及可确定的自洽性，不执行准入：
-- CheckRule.required/on_fail/on_unknown/allow_not_applicable/defer_to 由 evaluator
-  应用；合法 fail/unknown/N/A 不因其状态本身报错，required=False 不免除自洽性。
-- 缺少候选、verification 或验收产物覆盖本身属于 incomplete；只有同时声称
-  coverage=pass/N/A 才构成矛盾。evaluator 仍须独立检查覆盖并应用 on_incomplete。
-- min_milestones、min_feasible_variants、min_viable_sequences、allowed_axes
-  及备选方案聚合由 evaluator 处理；本文件不计数可行方案或生成 DeferredCheck。
-- grading mode 的条件适用性不随 CheckRule 开关改变；不接受通过错误的 N/A
-  跳过所选模式需要的检查，也不接受把未允许的模式写成 compatibility=pass。
-
-局限：自然语言 scope 是否真实覆盖、状态依赖是否有意义、两项变体是否
-实质重复、证据是否充分、是否实际提高难度，不能由本文件证明。硬件说明
-是自由文本，不能用 GPU 等关键词自动裁定 CPU 兼容性。网络需求不自动等于
-外部服务需求，setup 登录也不自动等于运行期登录。资源预算比较留给 evaluator。
+Limitations: this file cannot prove natural-language scope coverage, meaningful state
+requirements, substantive variant duplication, evidence sufficiency, or actual difficulty
+increase. Hardware descriptions are free text; do not infer CPU compatibility from GPU
+keywords. Network need does not automatically mean external services, and setup login
+not runtime login. The evaluator compares resource budgets.
 """
 
 from __future__ import annotations
@@ -56,7 +60,7 @@ if TYPE_CHECKING:
 def _check_coverage_claim(
     check: CheckResult, gaps: list[str], path: str, issues: list[str],
 ) -> None:
-    """覆盖缺口不直接抛错；与完整/不适用声明冲突时才是自洽性错误。"""
+    """Coverage gaps do not directly raise; only conflict with complete/not-applicable claims is a consistency error."""
     if gaps and check.status in ("pass", "not_applicable"):
         issues.append(
             f"{path}: status={check.status!r} contradicts incomplete coverage: "
@@ -78,7 +82,7 @@ def _check_component_refs(
     paper_ids: set[str],
     issues: list[str],
 ) -> None:
-    """按 paper/kind/component/step 逐级解析；不混用两种步骤命名空间。"""
+    """Resolve by paper/kind/component/step without mixing the two step namespaces."""
     papers = index_unique(
         quality_analyses, lambda item: item.paper_id, "quality_analyses", issues,
     )
@@ -212,8 +216,8 @@ def _check_materials(
             "analysis.materials.data_availability: pass contradicts unavailable/unknown "
             f"required datasets {unresolved!r}"
         )
-    # dataset_id=None 可以记录新材料；可获得不表示已获授权或已纳入固定输入。
-    # 不在这里伪造上游 ID，也不把许可证未检查改写成 availability='unavailable'。
+    # dataset_id=None may record new material; availability does not imply permission or inclusion in fixed inputs.
+    # Do not invent upstream IDs here or rewrite unchecked licensing as availability='unavailable'.
     missing = sorted(dataset_ids - reported_ids)
     return [f"selected datasets absent from material inventory: {missing!r}"] if missing else []
 
@@ -296,7 +300,7 @@ def _check_sequence(
         sequence.sequential_dependency_clarity, has_dependency,
         f"{path}.sequential_dependency_clarity", "a dependency on an earlier milestone", issues,
     )
-    # depends_on 也可以表示状态依赖，不强制每条边都消费一个文件产物。
+    # depends_on may represent state dependencies; not every edge must consume a file artifact.
     for i, probe in enumerate(sequence.variant_probes):
         probe_path = f"{path}.variant_probes[{i}]"
         targets = check_unique(probe.milestone_ids, f"{probe_path}.milestone_ids", issues)
@@ -413,8 +417,8 @@ def _check_verification(
             verification.answer_isolation_feasibility, verification.protected_artifacts,
             f"{path}.answer_isolation_feasibility", "protected_artifacts", issues,
         )
-        # randomness_controls=[] 可以对应确定性评分，不自动判为不稳定。
-        # coverage=pass 仅声称没有覆盖缺口，不要求所有子项 CheckResult 都 pass。
+        # randomness_controls=[] may represent deterministic scoring and does not automatically imply instability.
+        # coverage=pass only claims no coverage gaps; it does not require every subitem CheckResult to pass.
     return gaps
 
 
@@ -424,14 +428,14 @@ def validate_suitability_analysis_semantics(
     expected_input: TriageInput,
     quality_analyses: Sequence[PaperQualityAnalysis],
 ) -> None:
-    """汇总确定性自洽性错误，失败抛 TriageSemanticError，成功返回 None。
+    """Collect deterministic consistency errors; raise TriageSemanticError on failure and return None on success.
 
-    quality_analyses 是按 paper_id 绑定的、已校验的质量分析列表，不是按位置
-    与 scope.paper_ids 配对的列表。缺少未被引用的论文分析由 report/evaluator
-    处理；已经出现的 ComponentRef 无法解析则属于引用错误。
-
-    本函数不修改任何参数、不执行 I/O、不调用 LLM。返回 None 仅表示这些
-    自洽性检查通过；不表示 scope 完整、候选可进入下一阶段或任务已经复现。
+    quality_analyses is a validated list of quality analyses bound by paper_id, not a
+    list paired positionally with scope.paper_ids. Missing unreferenced analyses are
+    handled by report/evaluator; an unresolvable existing ComponentRef is a reference error.
+    This function does not mutate parameters, perform I/O, or call an LLM. Returning None
+    means only these consistency checks passed, not that scope is complete, a candidate
+    may advance, or the task has been reproduced.
     """
     issues: list[str] = []
     scope = expected_input.scope
@@ -449,8 +453,8 @@ def validate_suitability_analysis_semantics(
         sequences, lambda item: item.sequence_id,
         "analysis.task_construction.sequential_milestone_candidates", issues,
     )
-    # milestone_id / variant_id 各自在整个 suitability analysis 内唯一；
-    # artifact_id / oracle_id 则保持各自 milestone 的局部命名空间。
+    # milestone_id / variant_id are each unique throughout the suitability analysis;
+    # artifact_id / oracle_id retain their respective milestone-local namespaces.
     for field, id_field in (("milestones", "milestone_id"), ("variant_probes", "variant_id")):
         check_unique(
             (getattr(item, id_field) for sequence in sequences for item in getattr(sequence, field)),

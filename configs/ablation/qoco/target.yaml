@@ -1,7 +1,7 @@
 paper:
   ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/attempt-0001/acquisition/paper-vor-response.html
-  pointer: 'QOCO: a quadratic objective conic optimizer with custom solver generation，2026-03-28 正式版出版社预览，DOI 10.1007/s12532-026-00311-8。CPU
-    builtin benchmark；公开预印本 https://arxiv.org/pdf/2503.12658v4 的 §5.1/Fig. 5 提供实验背景。'
+  pointer: 'QOCO: a quadratic objective conic optimizer with custom solver generation, 2026-03-28 publisher preview of the final version, DOI 10.1007/s12532-026-00311-8. CPU
+    builtin benchmark; public preprint https://arxiv.org/pdf/2503.12658v4 §5.1/Fig. 5 provides experiment background.'
 repository_and_revision:
 - repo_id: source
   url: https://github.com/qoco-org/qoco
@@ -10,17 +10,17 @@ repository_and_revision:
     ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration-qoco/check-79p9gtqg/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: qoco
-  objective: 用 QOCO 的 CPU builtin 后端运行固定二进制问题集。
-  scope: benchmarks/benchmark_runner.c 读取 data_1 的全部 273 个 .bin，逐文件报告状态、迭代、迭代细化、初始化和求解时间。data_2 是论文基准脚本来源。
+  objective: Run the fixed binary problem set using QOCO’s CPU builtin backend.
+  scope: benchmarks/benchmark_runner.c reads all 273 .bin files in data_1 and reports status, iterations, iterative refinement, initialization and solve time per file. data_2 is the source of the paper benchmark scripts.
   data_refs:
   - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/data/data1-15347cedb5222444426345157d6de6eb47b65ecf
-    pointer: qoco-org/qoco-test-problems @ 15347cedb5222444426345157d6de6eb47b65ecf，benchmarks/data gitlink 的 273 个原始
-      .bin
+    pointer: qoco-org/qoco-test-problems @ 15347cedb5222444426345157d6de6eb47b65ecf, 273 original
+      .bin files from the benchmarks/data gitlink
   - ref: https://github.com/qoco-org/qoco-benchmarks/tree/d7e00f5880bde2503a216afac57646eb3175e053
-    pointer: data_2，公开基准脚本版本
+    pointer: data_2, public benchmark script version
 execution_context:
-  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.
   allowed_tools:
-  - C/C++、CMake
-  - shell、Git 与该固定版本的公开脚本
-  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。
+  - C/C++, CMake
+  - shell, Git, and public scripts at the pinned version
+  budget: Use the CPU, memory, and synthesis time limit injected by the host for this call.

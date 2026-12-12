@@ -1,14 +1,14 @@
 """Load a fixed triage report for reproducibility-analysis input preparation.
 
-输入是上游已经验证过的 TriageReport 文件。本模块从同一份原始字节解析
-完整报告并计算 SHA-256，生成可直接用于 ReproducibilityInput 的来源引用。
-若调用方已有固定引用，同时核对文件位置、哈希、report_id 和原始 decision。
+Input is an upstream-validated TriageReport file. This module parses the complete report and computes
+SHA-256 from the same raw bytes, producing a source reference usable in ReproducibilityInput.
+When the caller supplies a fixed reference, also check file location, hash, report_id, and original decision.
 
-connector 不重跑上游 semantic validator / evaluator，不选择候选、不裁剪
-TriageContext、不解析快照或预算。完整 scope、检查、证据、许可引用及延期
-事项原样交给 collection；与其他材料的绑定由 collection / validation 核验。
-allow / review / reject 均交给下游；reject 进入 repair 规划，具体动作和
-目标由 router / stage 确定。本模块不按 decision 过滤，也不改写原始决定。
+The connector does not rerun upstream semantic validators / evaluators, choose candidates, trim
+TriageContext, or parse snapshots or budgets. Complete scope, checks, evidence, license references, and
+deferred items pass unchanged to collection; collection / validation checks bindings to other materials.
+allow / review / reject all go downstream; reject enters repair planning, with actions and
+targets determined by router / stage. This module does not filter by or rewrite the decision.
 """
 
 from __future__ import annotations
@@ -23,14 +23,14 @@ from src.contracts.models.reproducibility_analysis.input import TriageReportRef
 
 @dataclass(frozen=True)
 class PreparedTriageInput:
-    """Stage 内部的读取结果，不新增 JSON contract。
+    """Stage-internal read result; no new JSON contract.
 
-    upstream_triage 可直接赋给 ReproducibilityInput.upstream_triage；source_id、
-    commit_sha、snapshot_ref 和 scope 从 triage_report.triage_input 读取，避免
-    复制出多份可能冲突的绑定。reject 报告也完整保留，供下游定位 repair
-    所需的问题、候选、证据及范围；进入 repair 不代表原问题已经解决。
+    upstream_triage can be assigned directly to ReproducibilityInput.upstream_triage; read source_id,
+    commit_sha, snapshot_ref, and scope from triage_report.triage_input to avoid
+    duplicate potentially conflicting bindings. Retain reject reports completely so downstream can locate repair
+    issues, candidates, evidence, and scope; entering repair does not mean the original issue is resolved.
 
-    frozen 仅禁止重绑容器字段；内部 Pydantic 模型仍须作为只读上下文传递。
+    frozen prevents rebinding container fields only; nested Pydantic models must still be passed as read-only context.
     """
 
     upstream_triage: TriageReportRef
@@ -42,22 +42,22 @@ def connect_triage(
     *,
     expected_ref: TriageReportRef | None = None,
 ) -> PreparedTriageInput:
-    """读取一份完整报告，保留原始判断并固定本次交接的来源版本。
+    """Read a complete report, preserve original judgments, and pin its version for this handoff.
 
-    首次读取时不传 expected_ref，生成绝对路径引用。恢复已有输入时可传入
-    固定引用：ref 必须解析到同一文件路径，sha256 必须匹配实际读取字节，
-    report_id / decision 必须匹配报告。匹配后保留 expected_ref.ref 原值，
-    避免规范化路径改写已有输入绑定；返回的引用是新对象，不复用调用方模型。
+    Omit expected_ref on first read to generate an absolute-path reference. When restoring existing input,
+    a fixed reference may be supplied: ref must resolve to the same file and sha256 match the actual bytes,
+    and report_id / decision must match the report. After matching, retain the original expected_ref.ref
+    to avoid rewriting an existing binding through path normalization; return a new reference object.
 
-    report_path 和 expected_ref.ref 均按本地文件路径处理，相对路径相对于
-    当前工作目录解析，支持 ~；本函数不下载 URL、不猜测其他产物的相对根目录。
-    同内容的另一位置不能静默替代已绑定来源，需由调用方显式建立新输入绑定。
+    Treat report_path and expected_ref.ref as local file paths; resolve relative paths against
+    the current directory, supporting ~. Do not download URLs or guess roots relative to other artifacts.
+    A different location with identical content cannot silently replace the bound source; the caller must explicitly bind it.
 
-    allow / review / reject 均返回完整结果，reject 留待 stage 进入 repair。
-    不使用 viable_sequence_ids 过滤候选，也不因 unknown、pending checks
-    或空候选而丢弃报告；本函数不将上游事实判断重新解释为路由决定。
-    原文件读取及 Pydantic 解析错误原样抛出；绑定不符抛出 ValueError，
-    不将准备错误包装为业务上的 review / reject 或空报告。
+    Return complete results for allow / review / reject; stage handles reject through repair.
+    Do not filter candidates by viable_sequence_ids or discard reports because of unknown, pending checks,
+    or empty candidates; do not reinterpret upstream factual judgments as routing decisions.
+    Propagate file reading and Pydantic parsing errors unchanged; raise ValueError on binding mismatches.
+    Do not present preparation errors as business review / reject or an empty report.
     """
 
     path = Path(report_path).expanduser().resolve(strict=True)

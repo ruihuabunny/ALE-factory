@@ -1,12 +1,12 @@
-"""获取论文 PDF，并记录可追溯的本地材料；不修改 repo_manifest。
+"""Retrieve paper PDFs and record traceable local materials without modifying repo_manifest.
 
-stage 决定 cache_root，例如 <repo_workspace>/papers（与 snapshot 同级）。
-本模块负责 PDF 链接、DOI/论文主页解析、固定版本 arXiv、本地文件和缓存；collection
-负责将 PaperMaterial 汇总成 paper_materials.json。这里的 cache.json 仅供
-缓存复用，不是新的 discovery / license / quality 结论。
+The stage selects cache_root, e.g. <repo_workspace>/papers (alongside the snapshot).
+This module handles PDF links, DOI/paper homepage resolution, version-pinned arXiv, local files, and cache; collection
+aggregates PaperMaterial into paper_materials.json. cache.json is only for
+cache reuse, not a new discovery / license / quality conclusion.
 
-只依赖已有 httpx 和项目 contracts；不需要 pypdf，也不提取正文。
-ready 仅表示文件已准备好；文件头检查不证明完整可解析性或论文身份。
+Only existing httpx and project contracts are required; pypdf and body extraction are not needed.
+ready only means the file is prepared; a header check does not establish full parseability or paper identity.
 """
 
 from __future__ import annotations
@@ -51,21 +51,21 @@ _SUPPLEMENT = re.compile(
 
 
 class PaperResolutionError(ValueError):
-    """现有身份线索不足以确定下载地址或固定版本。"""
+    """Existing identity clues are insufficient to determine a download URL or pinned version."""
 
 
 class PDFContentError(ValueError):
-    """响应/文件没有通过大小、文件头或固定版本来源检查。"""
+    """The response/file failed a size, header, or version-pinned provenance check."""
 
 
 @dataclass
 class PaperMaterial:
-    """材料准备结果；manifest_sha256 + paper_id 绑定所属 manifest。
+    """Material preparation result; manifest_sha256 + paper_id binds the owning manifest.
 
-    requested_version 保留输入要求（也可来自 arXiv 标识内的 vN）；
-    resolved_version 仅在最终 arXiv URL 确认固定版本时填写，不能由期望值
-    直接推定。本地 PDF / 普通 PDF 链接的正文版本由后续检查确认。
-    retrieved_at 为带时区的 UTC 时间，复用缓存时保留原值。
+    requested_version retains the input requirement (possibly vN in the arXiv identifier);
+    resolved_version is populated only when the final arXiv URL confirms a fixed version; it cannot be inferred
+    from the expected value. Subsequent checks confirm versions of local PDFs / ordinary PDF links.
+    retrieved_at is timezone-aware UTC; retain its original value on cache reuse.
     """
 
     manifest_sha256: str
@@ -80,11 +80,11 @@ class PaperMaterial:
     retrieved_at: datetime | None = None
     error: str | None = None
     pending_checks: list[str] = field(default_factory=list)
-    # 请求、跳转和失败线索；不把抓取失败当成论文质量结论。
+    # Request, redirect, and failure clues; retrieval failure is not a paper-quality conclusion.
     resolution_attempts: list[dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        """将 Path / datetime 转为 JSON 可保存的字符串。"""
+        """Convert Path / datetime to JSON-storable strings."""
 
         payload = asdict(self)
         payload["local_path"] = str(self.local_path) if self.local_path else None
@@ -96,7 +96,7 @@ class PaperMaterial:
 
 @dataclass(frozen=True)
 class DownloadedPDF:
-    """一次成功下载；哈希和大小对应实际保存字节，失败通过异常表达。"""
+    """One successful download; hash and size refer to actual saved bytes; failures raise exceptions."""
 
     local_path: Path
     sha256: str
@@ -119,7 +119,7 @@ class _PDFSource:
 
 
 def _parse_arxiv(value: str) -> _ArxivRef | None:
-    """识别新/旧 arXiv ID、arXiv: 前缀及官方 abs/pdf URL；不请求网络。"""
+    """Recognize new/old arXiv IDs, arXiv: prefixes, and official abs/pdf URLs without network requests."""
 
     value = value.strip()
     if "://" in value:
@@ -154,44 +154,44 @@ def _requested_version(identity: PaperIdentity) -> str | None:
 
 
 def _resolve_source(identity: PaperIdentity) -> _PDFSource:
-    """有 arXiv 身份时优先固定官方版本；普通来源只接受路径以 .pdf 结尾。"""
+    """When an arXiv identity exists prefer the pinned official version; ordinary sources require a .pdf path suffix."""
 
     url = str(identity.url) if identity.url else None
     refs: list[_ArxivRef] = []
     if identity.arxiv_id:
         ref = _parse_arxiv(identity.arxiv_id)
         if ref is None:
-            raise PaperResolutionError("arxiv_id 格式无法识别，请补充明确的 arXiv ID。")
+            raise PaperResolutionError("Unrecognized arxiv_id format; supply an explicit arXiv ID.")
         refs.append(ref)
     if url and urlsplit(url).hostname in _ARXIV_HOSTS:
         ref = _parse_arxiv(url)
         if ref is None:
-            raise PaperResolutionError("需要 arXiv /abs/ 或 /pdf/ 链接及固定版本。")
+            raise PaperResolutionError("An arXiv /abs/ or /pdf/ link and pinned version are required.")
         refs.append(ref)
     if refs:
         if len({ref.identifier for ref in refs}) != 1:
-            raise PaperResolutionError("arxiv_id 与 URL 指向不同论文，请先消除冲突。")
+            raise PaperResolutionError("arxiv_id and URL identify different papers; resolve the conflict first.")
         versions = {ref.version for ref in refs if ref.version is not None}
         if identity.version:
             match = re.fullmatch(
                 r"(?:arxiv[\s:]+)?(v[1-9]\d*)", identity.version, re.IGNORECASE
             )
             if match is None:
-                raise PaperResolutionError("arXiv 来源需要 vN 或 arXiv vN 格式的版本。")
+                raise PaperResolutionError("An arXiv source requires a version in vN or arXiv vN format.")
             versions.add(match[1].lower())
         if not versions:
-            raise PaperResolutionError("arXiv 版本未固定；请指定 vN，不自动采用最新版。")
+            raise PaperResolutionError("The arXiv version is unpinned; specify vN. The latest version is not selected automatically.")
         if len(versions) != 1:
-            raise PaperResolutionError("arXiv ID、URL 与 version 的版本要求冲突。")
+            raise PaperResolutionError("Version requirements in the arXiv ID, URL, and version conflict.")
         ref = _ArxivRef(refs[0].identifier, versions.pop())
         return _PDFSource(f"https://arxiv.org/pdf/{ref.identifier}{ref.version}", ref)
     if url and urlsplit(url).path.lower().endswith(".pdf"):
         return _PDFSource(url)
-    raise PaperResolutionError("离线解析需要明确 PDF 链接或固定版本 arXiv；DOI/论文主页由 prepare_paper 在线解析。")
+    raise PaperResolutionError("Offline resolution requires an explicit PDF link or version-pinned arXiv; prepare_paper resolves DOI/paper homepages online.")
 
 
 def _http_url(value: str, base: str = "") -> str | None:
-    """解析相对地址，去掉页码等 fragment；只保留无内嵌凭据的 HTTP(S) URL。"""
+    """Resolve relative URLs, strip fragments such as page numbers, and retain only HTTP(S) URLs without embedded credentials."""
     try:
         parts = urlsplit(urljoin(base, value.strip()))
         if (
@@ -199,7 +199,7 @@ def _http_url(value: str, base: str = "") -> str | None:
             or parts.username is not None or parts.password is not None
         ):
             return None
-        _ = parts.port  # 同时检查非法端口。
+        _ = parts.port  # Also check for invalid ports.
         return urlunsplit(parts._replace(fragment=""))
     except ValueError:
         return None
@@ -220,10 +220,10 @@ def _normalize_doi(value: str) -> str | None:
 def _expected_doi(identity: PaperIdentity) -> str | None:
     doi = _normalize_doi(identity.doi) if identity.doi else None
     if identity.doi and doi is None:
-        raise PaperResolutionError("doi 格式无法识别，请提供 10.xxxx/... 或 doi.org URL。")
+        raise PaperResolutionError("Unrecognized doi format; provide 10.xxxx/... or a doi.org URL.")
     url_doi = _normalize_doi(str(identity.url)) if identity.url else None
     if doi and url_doi and doi != url_doi:
-        raise PaperResolutionError("doi 与 URL 指向不同论文，请先消除冲突。")
+        raise PaperResolutionError("doi and URL identify different papers; resolve the conflict first.")
     return doi or url_doi
 
 
@@ -235,7 +235,7 @@ def _looks_like_pdf(url: str) -> bool:
 def _candidate_sources(
     paper: CandidatePaper, candidate_urls: Iterable[str] = (),
 ) -> list[_PDFSource]:
-    """只消费本篇论文的线索；arXiv 身份/版本冲突不能用备用地址绕过。"""
+    """Use clues for this paper only; alternative addresses cannot bypass arXiv identity/version conflicts."""
     identity = paper.paper_identity
     url = str(identity.url) if identity.url else None
     if identity.arxiv_id or (url and urlsplit(url).hostname in _ARXIV_HOSTS):
@@ -245,8 +245,8 @@ def _candidate_sources(
     if doi:
         values.append("https://doi.org/" + quote(doi, safe="/:()"))
     values.extend(candidate_urls)
-    # EvidenceRef.location 可带页码或 Markdown 包装。不解析 summary，也不扫描
-    # 全 manifest 的 evidence，避免将其他论文/补充材料当成本篇正文。
+    # EvidenceRef.location may contain page numbers or Markdown wrappers. Do not parse summary or scan
+    # evidence across the entire manifest, to avoid mistaking other papers/supplements for this paper's body.
     for evidence in paper.evidence:
         for match in re.finditer(r"https?://[^\s<>\"']+", evidence.location):
             hint = match[0].rstrip(".,;")
@@ -259,16 +259,16 @@ def _candidate_sources(
     sources: dict[str, _PDFSource] = {}
     for value in values:
         parsed = _http_url(value)
-        # 出版版本与 arXiv 版本不能静默互换；arXiv 必须走上面的固定身份分支。
+        # Published and arXiv versions must not be silently interchanged; arXiv must use the pinned identity branch above.
         if parsed and urlsplit(parsed).hostname not in _ARXIV_HOSTS:
             sources.setdefault(parsed, _PDFSource(parsed))
     if not sources:
-        raise PaperResolutionError("需要论文 URL、有效 DOI、本篇 evidence 中的 PDF 链接或显式本地 PDF。")
+        raise PaperResolutionError("A paper URL, valid DOI, PDF link in this paper's evidence, or explicit local PDF is required.")
     return list(sources.values())
 
 
 class _PaperPage(HTMLParser):
-    """读取当前 HTML 的正文 PDF 线索；不执行脚本或通用网页爬取。"""
+    """Read main-text PDF clues from current HTML; do not execute scripts or perform general web crawling."""
 
     def __init__(self, url: str) -> None:
         super().__init__(convert_charrefs=True)
@@ -324,15 +324,15 @@ class _PaperPage(HTMLParser):
             for value in self.meta.get(name, []) if (doi := _normalize_doi(value))
         }
         if expected_doi and page_dois and page_dois != {expected_doi}:
-            raise PaperResolutionError("论文主页 DOI 与输入不一致或包含多篇论文，不能自动选取 PDF。")
-        # DOI 一致时容许标题排版差异；没有 DOI 可核对时拒绝明确的标题冲突。
+            raise PaperResolutionError("The paper homepage DOI conflicts with input or contains multiple papers; a PDF cannot be selected automatically.")
+        # Allow title formatting differences when DOI matches; reject clear title conflicts when DOI cannot be checked.
         titles = self.meta.get("citation_title", []) + self.meta.get("bepress_citation_title", [])
         def normalize(value: str) -> str:
             return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", value).casefold())
 
         if identity.title and titles and not (expected_doi and page_dois == {expected_doi}):
             if any(normalize(title) != normalize(identity.title) for title in titles):
-                raise PaperResolutionError("论文主页标题与输入不一致，需核对论文身份后提供 PDF。")
+                raise PaperResolutionError("The paper homepage title conflicts with input; verify paper identity and supply a PDF.")
         metadata = [
             value for name in ("citation_pdf_url", "bepress_citation_pdf_url", "wkhealth_pdf_url")
             for value in self.meta.get(name, [])
@@ -343,18 +343,18 @@ class _PaperPage(HTMLParser):
                 and not _SUPPLEMENT.search(unquote(url))
             ))
             if len(urls) > 1:
-                raise PaperResolutionError("论文主页有多个正文 PDF 候选，需明确目标文件；未自动选择第一个。")
+                raise PaperResolutionError("The paper homepage has multiple main-text PDF candidates; specify the target file. The first is not automatically selected.")
             if urls:
                 return urls
-        raise PaperResolutionError("论文主页未提供可识别的正文 PDF 链接；需补充 PDF URL 或本地文件。")
+        raise PaperResolutionError("The paper homepage has no recognizable main-text PDF link; supply a PDF URL or local file.")
 
 
 @dataclass(eq=False)
 class PaperClient:
-    """复用 HTTP 连接；PDF 默认最大 64 MiB，主页最多 2 MiB。
+    """Reuse HTTP connections; the default PDF maximum is 64 MiB and homepage maximum is 2 MiB.
 
-    每篇最多尝试 8 个地址，每次最多 5 次 HTTP 跳转；HTML 链接最多跟进两层。
-    不执行 JavaScript、不绕过登录/付费墙。建议 with 管理。
+    Try up to 8 addresses per paper, with up to 5 HTTP redirects each; follow HTML links up to two levels.
+    Do not execute JavaScript or bypass login/paywalls. Prefer a with statement for lifecycle management.
     """
 
     timeout_s: float = 30.0
@@ -364,7 +364,7 @@ class PaperClient:
     _client: httpx.Client = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
-        # 配置错误直接抛出，不转成单篇论文下载失败。
+        # Raise configuration errors directly instead of converting them to per-paper download failures.
         if not math.isfinite(self.timeout_s) or self.timeout_s <= 0:
             raise ValueError("timeout_s must be finite and positive")
         for name in ("max_bytes", "max_page_bytes", "max_resolution_attempts"):
@@ -379,7 +379,7 @@ class PaperClient:
         )
 
     def close(self) -> None:
-        """关闭连接池。timeout_s 是 HTTP 操作超时，不是整批任务总时限。"""
+        """Close the connection pool. timeout_s is an HTTP operation timeout, not the full batch time limit."""
         self._client.close()
 
     def __enter__(self) -> Self:
@@ -395,7 +395,7 @@ class PaperClient:
 
     @staticmethod
     def resolve_pdf_url(identity: PaperIdentity) -> str | None:
-        """保留离线快捷接口；DOI/论文主页请用 prepare_paper 在线解析并下载。"""
+        """Retain the offline convenience interface; use prepare_paper for online DOI/homepage resolution and download."""
         try:
             return _resolve_source(identity).url
         except PaperResolutionError:
@@ -404,7 +404,7 @@ class PaperClient:
     def _fingerprint(
         self, chunks: Iterable[bytes], sink: IO[bytes] | None = None,
     ) -> tuple[str, int]:
-        """对下载、本地复制、缓存核验使用同样的大小/文件头/哈希检查。"""
+        """Use the same size/header/hash checks for downloads, local copies, and cache validation."""
         digest = hashlib.sha256()
         size = 0
         header = b""
@@ -422,7 +422,7 @@ class PaperClient:
         return digest.hexdigest(), size
 
     def _save_pdf(self, chunks: Iterable[bytes], destination: Path) -> tuple[str, int]:
-        """同目录临时文件 + 原子替换；失败清理临时文件，保留已有 destination。"""
+        """Use a same-directory temporary file and atomic replacement; on failure remove the temporary file and retain the existing destination."""
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary: Path | None = None
         try:
@@ -431,7 +431,7 @@ class PaperClient:
             ) as handle:
                 temporary = Path(handle.name)
                 fingerprint = self._fingerprint(chunks, handle.file)
-            # 关闭句柄后再替换，也能在 Windows 上使用。
+            # Close the handle before replacement for Windows compatibility.
             temporary.replace(destination)
             return fingerprint
         finally:
@@ -439,10 +439,10 @@ class PaperClient:
                 temporary.unlink(missing_ok=True)
 
     def download_pdf(self, url: str, destination: Path) -> DownloadedPDF:
-        """流式下载，成功才替换 destination；HTTP/文件系统/内容错误直接抛出。
+        """Stream the download and replace destination only on success; raise HTTP/filesystem/content errors directly.
 
-        Content-Type 只用于拒绝明确 HTML 错误页，实际内容必须通过 PDF 文件头
-        检查。大小上限针对解压后的实际保存字节；本方法不确认论文身份。
+        Content-Type only rejects explicit HTML error pages; actual content must pass the PDF header
+        check. The size limit applies to decompressed bytes actually saved; this method does not confirm paper identity.
         """
         parts = urlsplit(url)
         if parts.scheme not in {"http", "https"} or not parts.hostname:
@@ -466,9 +466,9 @@ class PaperClient:
     def _fetch_candidate(
         self, url: str, source: _PDFSource, destination: Path,
     ) -> DownloadedPDF | _PaperPage:
-        """同一请求内识别 PDF 或读取有大小上限的 HTML，避免把响应下载两遍。"""
+        """Detect a PDF or read size-limited HTML in one request to avoid downloading the response twice."""
         if urlsplit(url).hostname in _ARXIV_HOSTS and source.arxiv is None:
-            raise PaperResolutionError("普通论文来源不能静默替换为 arXiv；请显式指定论文及固定版本。")
+            raise PaperResolutionError("An ordinary paper source cannot be silently replaced by arXiv; explicitly specify the paper and pinned version.")
         with self._client.stream("GET", url) as response:
             response.raise_for_status()
             if response.status_code != 200:
@@ -478,7 +478,7 @@ class PaperClient:
                 if _parse_arxiv(final_url) != source.arxiv:
                     raise PDFContentError("Final URL does not confirm the requested arXiv paper and version")
             elif urlsplit(final_url).hostname in _ARXIV_HOSTS:
-                raise PaperResolutionError("最终地址是 arXiv，尚未确认与目标出版版本一致。")
+                raise PaperResolutionError("The final address is arXiv; correspondence to the target published version has not been confirmed.")
             content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
             chunks = iter(response.iter_bytes(_CHUNK_SIZE))
             first = next(chunks, b"")
@@ -517,7 +517,7 @@ class PaperClient:
             if url in visited:
                 continue
             if request_count >= self.max_resolution_attempts:
-                raise PaperResolutionError("论文地址解析达到尝试上限；请查看 resolution_attempts 并补充直接 PDF 或本地文件。")
+                raise PaperResolutionError("Paper URL resolution reached the attempt limit; inspect resolution_attempts and supply a direct PDF or local file.")
             request_count += 1
             visited.add(url)
             attempt = {"url": url}
@@ -531,9 +531,9 @@ class PaperClient:
                 visited.add(result.url)
                 links = result.pdf_urls(identity)
                 if depth >= 2:
-                    raise PaperResolutionError("PDF 链接仍返回多层网页；需提供直接 PDF 或本地文件。")
+                    raise PaperResolutionError("The PDF link still returns nested web pages; provide a direct PDF or local file.")
                 attempt["outcome"] = "page"
-                # 先跟进当前论文页明确的正文链接，再尝试其他已知来源。
+                # First follow explicit main-text links on the current paper page, then try other known sources.
                 queue.extendleft((source, link, depth + 1) for link in reversed(links))
             except PaperResolutionError as exc:
                 attempt.update(outcome="needs_resolution", detail=str(exc))
@@ -542,12 +542,12 @@ class PaperClient:
                 errors.append(exc)
         if errors:
             raise errors[-1]
-        detail = next((item["detail"] for item in reversed(attempts) if "detail" in item), "没有找到可用正文 PDF，可能存在循环链接。")
+        detail = next((item["detail"] for item in reversed(attempts) if "detail" in item), "No usable main-text PDF found; links may be cyclic.")
         raise PaperResolutionError(detail)
 
     @staticmethod
     def _cache_directory(cache_root: Path, manifest_sha256: str, paper: CandidatePaper) -> Path:
-        """路径安全的可读前缀；完整绑定仍保存在 cache.json 内并在读取时核对。"""
+        """Path-safe readable prefix; the complete binding remains in cache.json and is checked on read."""
         identity = paper.paper_identity.model_dump(mode="json")
         binding = json.dumps(
             {"paper_id": paper.paper_id, "identity": identity}, sort_keys=True, ensure_ascii=False,
@@ -560,7 +560,7 @@ class PaperClient:
         self, directory: Path, paper: CandidatePaper, manifest_sha256: str,
         candidate_urls: Iterable[str] = (),
     ) -> PaperMaterial | None:
-        """损坏/过期/不匹配的缓存视为未命中；不复用仅有同名 PDF 的目录。"""
+        """Treat damaged/stale/mismatched cache as a miss; do not reuse a directory merely because a PDF has the same name."""
         try:
             data = json.loads((directory / "cache.json").read_text(encoding="utf-8"))
             if not isinstance(data, dict) or data.get("cache_schema_version") not in {1, _CACHE_SCHEMA_VERSION}:
@@ -581,7 +581,7 @@ class PaperClient:
             digest = record.get("sha256")
             if not isinstance(digest, str) or _SHA256.fullmatch(digest) is None:
                 return None
-            # 元数据只接受本目录中的内容哈希文件名，不能通过路径跳到外部文件。
+            # Metadata accepts only content-hash filenames in this directory; paths must not escape to external files.
             if record.get("local_path") != f"{digest}.pdf":
                 return None
             pdf_path = directory / f"{digest}.pdf"
@@ -635,7 +635,7 @@ class PaperClient:
             material.pending_checks = list(dict.fromkeys([*paper.pending_checks, *checks]))
             return material
         except (OSError, ValueError, KeyError, TypeError):
-            # 仅包围缓存读取/解码；不掩盖下载流程或调用方的程序错误。
+            # Catch only cache reading/decoding; do not mask download or caller programming errors.
             return None
 
     @staticmethod
@@ -669,17 +669,17 @@ class PaperClient:
         local_pdf: Path | None = None,
         candidate_urls: Iterable[str] = (),
     ) -> PaperMaterial:
-        """优先复制显式本地 PDF，否则校验缓存，再解析地址并下载。
+        """Prefer copying an explicit local PDF; otherwise validate cache, resolve the address, and download.
 
-        本地文件的实际版本仍未知，可 ready 并保留待核验项；自动下载 arXiv
-        必须固定版本。不能解析为 needs_resolution；可预期的获取失败为
-        failed；错误配置/程序错误抛出。不会修改 paper 或输入 manifest。
+        The actual version of a local file remains unknown; it may be ready with pending checks retained. Automatically downloaded arXiv
+        must be version-pinned. Unresolvable inputs become needs_resolution; expected retrieval failures become
+        failed; configuration/programming errors raise. Does not modify paper or the input manifest.
 
-        无需 stage 新增参数：自动读取 paper_identity 的 URL/DOI，以及本篇
-        paper.evidence 中的 PDF URL。candidate_urls 是可选的本篇备用来源，
-        例如调用方已按 paper_id 归属的 workflow 证据；不自动搜索全 manifest。
-        requested_url 记录成功来源的入口，resolved_url 记录最终 PDF 地址，
-        resolution_attempts 记录中间解析和失败。下载成功仍不代表正文已读取。
+        No new stage parameters: automatically read URL/DOI from paper_identity and this paper's
+        PDF URLs in paper.evidence. candidate_urls are optional alternative sources for this paper,
+        e.g. workflow evidence assigned to paper_id by the caller; do not search the entire manifest automatically.
+        requested_url records the successful source entry point; resolved_url records the final PDF URL;
+        resolution_attempts records intermediate resolutions and failures. A successful download does not mean the body was read.
         """
         if _SHA256.fullmatch(manifest_sha256) is None:
             raise ValueError("manifest_sha256 must be a lowercase 64-character SHA-256 hex digest")
@@ -717,7 +717,7 @@ class PaperClient:
                     resolved_url = original.as_uri()
                     resolved_version = None
                     retrieved_at = datetime.now(timezone.utc)
-                    material.pending_checks.append("本地 PDF 的论文身份及版本需要核验；未根据文件名认定版本。")
+                    material.pending_checks.append("The local PDF's paper identity and version require verification; its version was not inferred from the filename.")
                 else:
                     downloaded = self._download_from_sources(
                         sources, identity, destination, material.resolution_attempts,
@@ -732,10 +732,10 @@ class PaperClient:
                             raise PDFContentError("Final URL does not confirm the requested arXiv paper and version")
                         resolved_version = final_ref.version
                     else:
-                        material.pending_checks.append("普通来源 PDF 不能单凭 URL 或网页元数据核实正文身份及版本。")
+                        material.pending_checks.append("A PDF from an ordinary source cannot have its main-text identity and version verified from URL or page metadata alone.")
                     digest, size = downloaded.sha256, downloaded.size_bytes
                     retrieved_at = downloaded.retrieved_at
-                # 内容寻址：重新提供本地 PDF 时，先前记录指向的旧文件仍保留。
+                # Content-addressed: when a local PDF is supplied again, files referenced by previous records remain.
                 saved_path = directory / f"{digest}.pdf"
                 destination.replace(saved_path)
             material.status = "ready"
@@ -744,7 +744,7 @@ class PaperClient:
             material.local_path = saved_path
             material.sha256 = digest
             material.retrieved_at = retrieved_at
-            material.pending_checks.append("仅检查 PDF 文件头；完整可解析性与正文身份仍需后续核验。")
+            material.pending_checks.append("Only the PDF header was checked; full parseability and main-text identity require subsequent verification.")
             material.pending_checks = list(dict.fromkeys(material.pending_checks))
             self._write_cache(directory, paper, material, size)
             return material
@@ -754,7 +754,7 @@ class PaperClient:
         except (httpx.HTTPError, httpx.InvalidURL, OSError, PDFContentError) as exc:
             material.status = "failed"
             material.error = f"{type(exc).__name__}: {exc}"
-            # 即使文件已写完而元数据保存失败，也不把这次结果标为可用缓存。
+            # If metadata saving fails after the file is written, do not mark this result as usable cache.
             material.local_path = None
             material.sha256 = None
             material.retrieved_at = None

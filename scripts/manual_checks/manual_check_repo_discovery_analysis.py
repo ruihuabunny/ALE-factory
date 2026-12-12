@@ -1,17 +1,17 @@
-"""在项目根目录运行 scripts/manual_checks/ 中的脚本，检查单个仓库的 search -> analysis 衔接。
+"""Run scripts in scripts/manual_checks/ from the project root to check one repository's search -> analysis handoff.
 
-重新搜索后分析：
+Search again and analyze:
     python scripts/manual_checks/manual_check_repo_discovery_analysis.py
 
-复用已有 search 结果，只执行采集和 analysis：
+Reuse an existing search result and perform only collection and analysis:
     python scripts/manual_checks/manual_check_repo_discovery_analysis.py --search-result <result.json>
 
-源码归档默认保存在 Git 仓库旁的 ALE-factory-workspaces/repo-discovery/。
-可用 --snapshot-root 指定仓库外目录；相对路径以启动时的当前目录为基准。
-每次运行创建独立目录，成功或失败后均保留；日志和结果仍保存在 runs/。
+Source archives default to ALE-factory-workspaces/repo-discovery/ beside the Git repository.
+Use --snapshot-root to specify a directory outside the repository; relative paths use the launch working directory.
+Each run creates a separate directory retained on success or failure; logs and results remain in runs/.
 
-需要已配置好的 Codex CLI；使用修订后的 analyze_repository 接口。
-GitHubClient 可从 GITHUB_TOKEN 或 GH_TOKEN 环境变量获得可选认证。
+Requires configured Codex CLI and uses the revised analyze_repository interface.
+GitHubClient can obtain optional authentication from GITHUB_TOKEN or GH_TOKEN environment variables.
 """
 
 import argparse
@@ -26,7 +26,7 @@ from urllib.parse import urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# 脚本放在 scripts/manual_checks/，直接运行时也能导入项目中的 src 包。
+# The script lives in scripts/manual_checks/ and can import the project's src package when run directly.
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -45,35 +45,35 @@ from src.contracts.validation.repo_discovery import (
 
 
 def resolve_snapshot_root(path: Path) -> Path:
-    """解析用户路径及符号链接，拒绝把源码归档放入 ALE-factory 仓库。"""
+    """Resolve user paths and symlinks and reject source archives inside the ALE-factory repository."""
     snapshot_root = path.expanduser().resolve()
     if snapshot_root.is_relative_to(PROJECT_ROOT.resolve()):
         raise ValueError(
-            f"--snapshot-root 必须位于 ALE-factory Git 仓库外，收到：{snapshot_root}"
+            f"--snapshot-root must be outside the ALE-factory Git repository; received: {snapshot_root}"
         )
     return snapshot_root
 
 
 def parse_github_repository(repo_url: str) -> tuple[str, str]:
-    """把 GitHub 仓库主页 URL 拆成 owner 和 repo，供现有 client 使用。"""
+    """Split a GitHub repository homepage URL into owner and repo for the existing client."""
     parsed = urlparse(repo_url)
     parts = parsed.path.strip("/").split("/")
     if parsed.hostname != "github.com" or len(parts) != 2 or not all(parts):
-        raise ValueError(f"需要 GitHub 仓库主页 URL：https://github.com/owner/repo；收到 {repo_url}")
+        raise ValueError(f"Expected a GitHub repository homepage URL: https://github.com/owner/repo; received {repo_url}")
     return parts[0], parts[1].removesuffix(".git")
 
 
 def extract_snapshot(archive_path: Path, destination: Path) -> Path:
-    """解压 GitHub tarball，返回其内部真正包含源码的根目录。"""
+    """Extract a GitHub tarball and return the root directory actually containing source."""
     destination.mkdir(parents=True, exist_ok=False)
     with tarfile.open(archive_path, mode="r:gz") as archive:
-        # Python 3.12 支持 data 过滤器，拒绝写出目标目录的归档成员。
+        # Python 3.12 supports the data filter, rejecting archive members that escape the destination.
         archive.extractall(path=destination, filter="data")
 
-    # GitHub tarball 带有一层 owner-repo-sha/ 目录，不能把它的父目录当 workspace。
+    # A GitHub tarball has an owner-repo-sha/ directory; its parent cannot be used as the workspace.
     entries = list(destination.iterdir())
     if len(entries) != 1 or not entries[0].is_dir():
-        raise ValueError(f"预期 GitHub 快照包含一个源码根目录，请检查：{destination}")
+        raise ValueError(f"Expected one source root directory in the GitHub snapshot; inspect: {destination}")
     return entries[0].resolve()
 
 
@@ -82,19 +82,19 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--search-result",
         type=Path,
-        help="已有 RepoDiscoverySearchResult JSON；省略时重新调用 search_repository。",
+        help="Existing RepoDiscoverySearchResult JSON; if omitted, call search_repository again.",
     )
     parser.add_argument(
         "--snapshot-root",
         type=Path,
         default=PROJECT_ROOT.parent / "ALE-factory-workspaces" / "repo-discovery",
-        help="源码归档根目录（必须在 Git 仓库外）；默认 ../ALE-factory-workspaces/repo-discovery。",
+        help="Source archive root (must be outside the Git repository); defaults to ../ALE-factory-workspaces/repo-discovery.",
     )
     parser.add_argument(
         "--timeout-s",
         type=float,
         default=900,
-        help="每次 Codex 调用的超时秒数，默认 1200；不含 GitHub 采集时间。",
+        help="Timeout in seconds per Codex call, default 1200; excludes GitHub collection time.",
     )
     args = parser.parse_args(argv)
     try:
@@ -102,17 +102,17 @@ def main(argv: list[str] | None = None) -> None:
     except (OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
 
-    # 1. 日志和结果留在 runs/；源码压缩包及解压目录放到仓库外独立目录。
+    # 1. Keep logs and results in runs/; place source archives and extracted directories in a separate location outside the repository.
     root = PROJECT_ROOT
     run_root = root / "runs/analysis_smoke"
     run_root.mkdir(parents=True, exist_ok=True)
     check_dir = Path(tempfile.mkdtemp(prefix="check-", dir=run_root))
-    print(f"本次检查目录：{check_dir}", flush=True)
+    print(f"Check directory: {check_dir}", flush=True)
 
     snapshot_root.mkdir(parents=True, exist_ok=True)
     snapshot_run_dir = Path(tempfile.mkdtemp(prefix=f"{check_dir.name}-", dir=snapshot_root))
     archive_destination = snapshot_run_dir / "snapshot.tar.gz"
-    print(f"本次 snapshot 工作目录：{snapshot_run_dir}", flush=True)
+    print(f"Snapshot working directory: {snapshot_run_dir}", flush=True)
     snapshot_metadata_path = check_dir / "snapshot.json"
     snapshot_metadata = {
         "snapshot_root": str(snapshot_root),
@@ -129,10 +129,10 @@ def main(argv: list[str] | None = None) -> None:
     prompt_root = root / "src/agents/prompts/repo_discovery"
     spec = load_discovery_spec(root / "configs/osqp/repo_discovery.yaml")
 
-    # 2. 获取 search 结果。新搜索只取一个候选；复用结果时读取文件里的候选。
+    # 2. Obtain search results. A new search selects one candidate; reuse reads candidates from the file.
     if args.search_result is None:
         spec.max_candidates = 1
-        print("开始搜索一个候选仓库……", flush=True)
+        print("Searching for one candidate repository…", flush=True)
         search_result = search_repository(
             spec=spec,
             workspace=root,
@@ -144,7 +144,7 @@ def main(argv: list[str] | None = None) -> None:
         )
     else:
         search_path = args.search_result.expanduser().resolve(strict=True)
-        print(f"复用 search 结果：{search_path}", flush=True)
+        print(f"Reusing search result: {search_path}", flush=True)
         search_result = RepoDiscoverySearchResult.model_validate_json(
             search_path.read_text(encoding="utf-8")
         )
@@ -154,18 +154,18 @@ def main(argv: list[str] | None = None) -> None:
         search_result.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     if not search_result.candidates:
-        raise SystemExit(f"Search 未返回候选，无法开始 analysis。请检查：{search_result_path}")
+        raise SystemExit(f"Search returned no candidates; analysis cannot start. Inspect: {search_result_path}")
 
-    # 本脚本只 smoke test 第一个候选；正式批处理以后由 discover.py 遍历。
+    # This script smoke-tests only the first candidate; production batch traversal is handled later by discover.py.
     candidate = search_result.candidates[0]
-    print(f"分析第一个候选：{candidate.repo_url}", flush=True)
+    print(f"Analyzing first candidate: {candidate.repo_url}", flush=True)
 
-    # 3. 使用现有 GitHubClient 核实身份、解析 commit 并下载该版本源码。
+    # 3. Use the existing GitHubClient to verify identity, resolve the commit, and download that source version.
     owner, repo = parse_github_repository(str(candidate.repo_url))
     client = GitHubClient(token=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
     try:
         metadata = client.get_repository(owner, repo)
-        # 使用 GitHub 返回的规范身份，兼容仓库更名或转移后的重定向。
+        # Use the canonical identity returned by GitHub to support redirects after renames or transfers.
         repo_identity = RepoIdentity(
             source_id=f"github:{metadata['id']}",
             repo_url=metadata["html_url"],
@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> None:
             repo_identity.name,
             ref=f"heads/{metadata['default_branch']}",
         )
-        print(f"固定 commit：{commit_sha}", flush=True)
+        print(f"Pinned commit: {commit_sha}", flush=True)
         archive_path = client.download_snapshot(
             repo_identity.owner,
             repo_identity.name,
@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> None:
     finally:
         client.close()
 
-    # 4. download_snapshot 返回压缩包路径；解压后才能作为 analysis 的 workspace。
+    # 4. download_snapshot returns the archive path; it must be extracted before use as the analysis workspace.
     snapshot_dir = extract_snapshot(archive_path, snapshot_run_dir / "snapshot")
     snapshot_metadata.update(
         archive_path=str(archive_path),
@@ -198,10 +198,10 @@ def main(argv: list[str] | None = None) -> None:
     snapshot_metadata_path.write_text(
         json.dumps(snapshot_metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    print(f"源码快照目录：{snapshot_dir}", flush=True)
-    print("开始 analysis……", flush=True)
+    print(f"Source snapshot directory: {snapshot_dir}", flush=True)
+    print("Starting analysis…", flush=True)
 
-    # 5. 自动把当前候选、核实后的身份和固定源码快照传给 analysis。
+    # 5. Pass the current candidate, verified identity, and pinned source snapshot to analysis automatically.
     result = analyze_repository(
         spec=spec,
         repo_identity=repo_identity,
@@ -215,18 +215,18 @@ def main(argv: list[str] | None = None) -> None:
         model="gpt-6-astra",
         reasoning_effort="medium"
     )
-    # 新增：检查跨对象的一致性。
+    # Check consistency across objects.
     validate_analysis_semantics(result)
 
-    # 6. 检查输出类型并保存结果；analysis 没有 search 的 candidates 字段。
+    # 6. Check the output type and save results; analysis has no search candidates field.
     assert isinstance(result, RepoDiscoveryAnalysis)
     result_json = result.model_dump_json(indent=2)
     result_path = check_dir / "analysis_result.json"
     result_path.write_text(result_json + "\n", encoding="utf-8")
-    print(f"分析结果：{result_path}")
-    print(f"候选论文：{len(result.paper_hints)}；候选 workflow：{len(result.candidate_workflows)}")
+    print(f"Analysis result: {result_path}")
+    print(f"Candidate papers: {len(result.paper_hints)}; candidate workflows: {len(result.candidate_workflows)}")
     print(result_json)
-    # schema 合法只验证结构；需结合 scan_scope、evidence 和 pending_checks 核对内容。
+    # A valid schema only verifies structure; review content with scan_scope, evidence, and pending_checks.
 
 
 if __name__ == "__main__":

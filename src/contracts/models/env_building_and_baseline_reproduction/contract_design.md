@@ -1,159 +1,90 @@
 # Workflow workspace contracts 0.3
 
-一个 workflow 执行实例使用一个稳定 workspace。workspace 内有一个或多个 repo，
-每个 repo 有独立 Git 和自己的 `.venv`。多篇论文可以共用 repo，一篇论文也可以
-依赖多个 repo；论文数量不决定 workspace 或 repo 数量。
+One workflow execution instance uses one stable workspace. A workspace contains one or more repos, each with independent Git and its own `.venv`. Multiple papers can share a repo, and one paper can depend on multiple repos; paper count does not determine workspace or repo count.
 
-规范布局为 `workspaces/<workspace_id>/repos/<repo_id>/.venv`。
-`repo_path` 相对于 workspace 根，规范值为 `repos/<repo_id>`；执行 cwd、产物路径、
-环境位置都显式绑定，不依赖 factory 进程的 cwd。repo 内 Git patch/inventory 路径
-仍相对于该 repo，不能与 workspace 相对路径混淆。
+The canonical layout is `workspaces/<workspace_id>/repos/<repo_id>/.venv`. `repo_path` is relative to the workspace root and canonically `repos/<repo_id>`; execution cwd, artifact paths, and environment locations are explicitly bound, independent of the factory process cwd. Git patch/inventory paths inside a repo remain relative to that repo and must not be confused with workspace-relative paths.
 
-## 身份与固定输入
+## Identity and fixed inputs
 
-- `WorkflowRef` 保存 `workflow_id`、`definition_ref` 和全部 `paper_ids`。
-  definition 的固定引用限定局部 ID 命名空间，同名 workflow 不自动合并。
-- `WorkspaceRef` 保存共享根、唯一 workflow、完整 `repositories` 和创建时的
-  `parent_state_ref`。跨 attempt 不换 workspace，不用上一轮状态改写创建血缘。
-- `WorkspaceRepositoryRef` 保存 `repo_id`、`repo_path`、`paper_ids`，并继承
-  `RepositorySourceRef` 的来源 `source_id/commit_sha/snapshot_ref`。
-  修复后的 HEAD 不改写来源版本。相同来源版本共同使用一个 repo 条目；不同
-  commit/snapshot 使用不同 repo_id 和目录。辅助 repo 可以有空 paper_ids。
-- `EnvRepositoryRef` 复用共享 repo 类型。inspection/context/workspace/build 中
-  同一 repo_id 的完整条目必须一致，失败 repo 也留在固定目录。
-- `ReproductionContext` 显式冻结 workflow、完整 repo 目录和 sequence→repo
-  需求绑定；各 sequence 可以共享 repo，也可以联合多个 repo。
-  `source` 的单个三元组只追溯上游报告，不再是唯一执行 repo 或“主 repo”。
-  原 component_refs、source_checks、paper_id 和全部计划验收规则保留。
-  本次没有实现跨多份独立上游报告合并计划；多 paper 不等于必须有多个报告。
+- `WorkflowRef` stores `workflow_id`, `definition_ref`, and all `paper_ids`. The pinned definition reference scopes local ID namespaces; identically named workflows do not automatically merge.
+- `WorkspaceRef` stores the shared root, unique workflow, complete `repositories`, and creation-time `parent_state_ref`. Attempts reuse the workspace and do not rewrite creation lineage with the previous attempt's state.
+- `WorkspaceRepositoryRef` stores `repo_id`, `repo_path`, and `paper_ids`, inheriting source `source_id/commit_sha/snapshot_ref` from `RepositorySourceRef`. A repaired HEAD does not rewrite source version. The same source version shares one repo entry; different commits/snapshots use different repo IDs and directories. Auxiliary repos may have empty paper_ids.
+- `EnvRepositoryRef` reuses the shared repo type. Complete entries for the same repo_id must match across inspection/context/workspace/build; failed repos also remain in the fixed catalog.
+- `ReproductionContext` explicitly freezes the workflow, complete repo catalog, and sequence→repo requirement bindings; sequences may share a repo or jointly use multiple repos. The single `source` triple traces the upstream report only; it is no longer the sole execution repo or a “primary repo.” Preserve original component_refs, source_checks, paper_id, and all plan acceptance rules. Merging plans from multiple independent upstream reports is not implemented; multiple papers do not necessarily require multiple reports.
 
-每个 workflow 执行实例只绑定一个 workspace。显式派生副本属于新的执行实例，
-使用新 workspace_id，逐 repo 核验创建血缘及来源；恢复旧材料可以在当前
-workspace 内完成，并保存实际操作日志及新状态。身份登记、路径隔离和
-真实来源核验由 runtime/registry/独立 validation 执行，不在 Pydantic 模型中做 I/O。
+Each workflow execution instance binds exactly one workspace. An explicitly derived copy is a new execution instance with a new workspace_id, with creation lineage and source verified per repo. Old materials may be restored within the current workspace, preserving actual operation logs and the new state. Identity registration, path isolation, and actual source verification are handled by runtime/registry/independent validation, not I/O in Pydantic models.
 
-## 整体状态与 repo 状态
+## Overall state and repo states
 
-许可准入对 `LicenseGateDecision` 的 allow/review 同等直接放行。全部 inspection、build、router、worker 和 finalise 调用统一追加 [许可准入规则](../../../agents/prompts/shared/license_admission.md)。旧计划仅由许可 review 及其待查项形成的门槛按当前策略视为准入满足，输出记录原决定、旧判据及策略依据，不重写历史报告或哈希。其他 review、实际依赖、预算、权限和科学验收规则保持独立；未运行的实验不能因此变成成功。
+License admission directly admits `LicenseGateDecision` allow/review equally. All inspection, build, router, worker, and finalise calls append the shared [license admission policy](../../../agents/prompts/shared/license_admission.md). Old gates based solely on license review and its pending checks count as satisfied under current policy; outputs record the original decision, old criterion, and policy basis without rewriting historical reports or hashes. Other reviews, actual dependencies, budgets, permissions, and scientific acceptance remain independent; unrun experiments do not thereby become successful.
 
-| 类型/位置 | 含义 |
+| Type/location | Meaning |
 | --- | --- |
-| `WorkspaceStateRef` | 整个 workspace 的一个不可变 checkpoint |
-| `RepositoryStateRef` | `workspace_state_ref + repo_id`，选取整体状态的一个 repo 条目 |
-| `WorkspaceStateManifest.repositories[]` | 全部登记 repo 的 `RepositoryStateManifest`，失败/未准备项也保留 |
-| `RepositoryStateManifest.git` | 当前 repo 的 HEAD、历史对象、patch 和文件分类；未取得可为 null 并记录缺口 |
-| `RepositoryStateManifest.environment_manifest_ref` | 当前 repo 的实际环境清单；不同 repo 不共用一个全局环境 |
-| `WorkspaceStateManifest.files_manifest_ref` | 共享材料及各 repo 必要额外文件，DirectoryManifest 的 root_path 为 `.` |
-| `WorkspaceStateManifest.deleted_paths` | 额外材料的已证实删除，使用完整 workspace 相对路径 |
+| `WorkspaceStateRef` | One immutable checkpoint of the whole workspace |
+| `RepositoryStateRef` | `workspace_state_ref + repo_id`, selecting one repo entry from the overall state |
+| `WorkspaceStateManifest.repositories[]` | `RepositoryStateManifest` for every registered repo, retaining failed / unprepared entries |
+| `RepositoryStateManifest.git` | Current repo HEAD, historical objects, patch, and file classifications; may be null with a recorded gap when unavailable |
+| `RepositoryStateManifest.environment_manifest_ref` | Actual environment manifest for the current repo; repos do not share a global environment |
+| `WorkspaceStateManifest.files_manifest_ref` | Shared materials and necessary extra files from repos; DirectoryManifest root_path is `.` |
+| `WorkspaceStateManifest.deleted_paths` | Confirmed deletion of extra materials, using full workspace-relative paths |
 
-Git tracked 删除由各 repo 的 patch 表达。目录 manifest 的遗漏不自动意味着删除；
-旧字节、旧 manifest、日志和历史索引版本不可覆盖。每个 repo 保留自己的 HEAD、
-patch 基准和 Git 对象；环境沿用已有记录，ignored 文件与规则不采集。
+Git-tracked deletions are expressed through each repo's patch. Omission from a directory manifest does not automatically mean deletion. Old bytes, manifests, logs, and history-index versions must not be overwritten. Each repo retains its own HEAD, patch base, and Git objects; environments reuse existing records, and ignored files and rules are not collected.
 
-新 checkpoint 中未改变的 repo 可以复用已保存材料，但要确认当前仍匹配。采集
-边界必须协调全部相关写入者，不能把不同时间的局部观察拼成“完整共同状态”。
-部分采集必须在 repo 条目及整体 capture_gaps 记录缺口。null/[]、新 state_id、
-相同 HEAD、schema 通过都不证明可恢复、环境就绪或科学验收通过。
+An unchanged repo in a new checkpoint may reuse saved material after confirming it still matches. The capture boundary must coordinate all relevant writers; do not combine partial observations from different times as a “complete joint state.” Partial capture records gaps in repo entries and overall capture_gaps. null/[], a new state_id, matching HEAD, or schema pass does not establish recoverability, environment readiness, or scientific acceptance.
 
-锁由后续 runtime 实现：workspace 生命周期/registry 锁、repo 写入锁、整体采集
-边界分别处理。不同 repo 可以在授权范围内协作或并行；同一 repo 的冲突写入
-需要互斥；整体状态发布前需要一致采集。contracts 不把 workspace 锁解释为
-整个 workflow 执行期间独占所有 repo，也不在数据模型中实现锁。
+Locks are implemented by later runtime: workspace lifecycle/registry lock, repo write lock, and overall capture boundary are separate. Different repos may collaborate or run in parallel within authorization; conflicting writes to the same repo need mutual exclusion, and overall state publication requires consistent capture. Contracts do not interpret a workspace lock as exclusive ownership of all repos for the entire workflow, nor implement locks in data models.
 
-## 构建、attempt 与 history
+## Build, attempt, and history
 
-`EnvBuildResult` 仍是一份单 repo 构建结果，但 workspace 指向共享根；其
-input/output/check 状态用 RepositoryStateRef。`BuiltEnvironment` 显式带
-workspace_id/repo_id，环境目录为 `<repo_path>/.venv`，运行入口使用该 repo
-的实际解释器。workflow build 的根级 input/output 状态则是整体状态。
-较早完成的单 repo 构建记录直接交接；workflow 不再次验证其环境。
+`EnvBuildResult` remains a single-repo build result, but workspace points to the shared root; input/output/check states use RepositoryStateRef. `BuiltEnvironment` explicitly carries workspace_id/repo_id, its environment directory is `<repo_path>/.venv`, and the runtime entry uses that repo's actual interpreter. Root workflow-build input/output states are overall workspace states. Earlier completed single-repo build records are handed off directly; the workflow does not revalidate their environments.
 
-报告中的 WorkspaceRef 按非空 workspace_id 解析到已有登记，不比较副本的全文或列表顺序；
-实际执行和写入继续使用 stage 登记的 workspace。环境 inspection/build 的 scope 描述无需
-逐字一致；sequence 引用须存在且非空。build 只报告本轮涉及的 inspection issues，
-未涉及事项继续由 inspection_ref 保留，不要求复制全部处置。
+Resolve report WorkspaceRef by nonempty workspace_id to an existing registration, without comparing full copies or list order; actual execution and writes use the stage-registered workspace. Environment inspection/build scope descriptions need not match verbatim; sequence references must exist and be nonempty. Build reports only inspection issues involved this round; inspection_ref retains uninvolved issues without requiring every disposition to be copied.
 
-attempt、最终 result、history record 和 resume 的根级 workspace/state 都表示
-整个 workflow。根级 `environment` 和 anchor 兼容投影已移除，环境只放在
-repository_states/repository_resumes 的 repo 行中。这些数组必须显式提供，
-但可为固定目录的子集或空列表；未上报不表示删除、环境缺失或状态改变。
-已上报行的实际缺口保留 null、capture_gaps 或 pending_checks；固定目录仍由
-context/workspace 保留，stage 独立采集的观察不因 agent 部分上报而丢失。
-报告、runtime、history 索引及 finalise 之间不以状态引用、环境或缺口记录的
-结构相等判断 repo 状态身份。repo 状态记录及变更验证沿用 Git commit、patch
-和正反向应用检查；attempt 身份比较只包含调用 ID、序号及执行/校验状态。
-repo 行的状态引用须解析到所属 workspace/repo 的已有非空记录，无需等于
-外层 input/output/resume 的整体 checkpoint。整体产生新采集记录时，repo
-可以沿用旧 selector；仅修改 ignored items 时也不要求前后 Git 内容不同。
-stage 直接复制已保存的 Git checkpoint 引用到 assembled 根级终态，并补齐缺少的 repo 输出引用；
-已有 repo 引用可继续保留。commit、patch、reverse 信息沿用原记录，组装时不重新展开或
-核验整套 Git inventory。raw/assembled 不做字段副本相等比较，引用只检查存在且非空。
-attempt 的根级及逐 repo 输入引用也可选取已有的较早 checkpoint，无需等于
-当前 resume 的引用。多个恢复/组合来源沿用根级和逐 repo 的 source_state_refs
-列表，读取时逐项检查存在且非空；不要求落在裁剪后的内联 history 中。
-来源引用与实际合并结果分开记录，stage 自己的调用起点观察继续保留。
+Root workspace/state for attempts, final result, history records, and resume represents the entire workflow. Root `environment` and anchor compatibility projections were removed; environments appear only in repo rows of repository_states/repository_resumes. These arrays must be explicit but may be subsets of the fixed catalog or empty; an unreported row does not imply deletion, missing environment, or changed state. Actual gaps in reported rows retain null, capture_gaps, or pending_checks. The fixed catalog remains in context/workspace, and observations independently captured by the stage are not lost because the agent reports only part of it.
 
-repo 行的 `environment` 是历史来源：可直接给 `DocumentRef`，也兼容
-`BuiltEnvironment` 的 `manifest_ref`。只检查引用存在且非空，不要求属于
-当前 checkpoint/resume，不用历史的路径、环境 ID 或运行入口校验当前环境。
-首次 attempt 可为 null；声明的环境引用只需存在且非空，首次与后续采用相同规则。
-stage 的 capture 传递已有环境记录，不读取其安装内容、包清单或历史依赖。
+Do not determine repo-state identity by structural equality of state references, environments, or gaps among reports, runtime, history indexes, and finalise. Repo state records and change validation continue using Git commit, patch, and forward/reverse application checks; attempt identity comparison includes only invocation ID, ordinal, and execution/validation statuses. Repo-row state refs must resolve to existing nonempty records belonging to their workspace/repo, but need not equal enclosing input/output/resume overall checkpoints. When overall capture creates a new record, repos may retain old selectors; modifying only ignored items also does not require Git content to differ.
 
-执行/评估/checker/产物增加显式 `repository_ids`，支持一次跨多个 repo；空数组
-只表示不涉及 repo 的共享/外部操作，既不是全部 repo，也不是未知归属。
-产物保留原来源 repo 与 captured_state；history binding 独立记录目标 repo 和
-完整 workspace 路径，允许跨 repo 交接。`ReproductionChange` 用 workspace_id
-和 repo_id 分别定位，跨 repo 修改分开记录；共享文件显式 repo_id=null。
-历史复用仍需核对字节、环境、规格、依赖和重新检查要求，不自动转移旧 pass。
+The stage directly copies saved Git checkpoint references to the assembled root final state and fills missing repo output references; existing repo refs may remain. Commit, patch, and reverse information comes from the original record, without re-expanding or verifying the entire Git inventory during assembly. Raw/assembled copies are not compared field-by-field; references are checked only for existence and nonemptiness. Root and per-repo attempt input refs may select an earlier existing checkpoint and need not equal current resume refs. Multiple restore/composition sources remain in root and per-repo source_state_refs lists; check each reference exists and is nonempty when reading, without requiring it to appear in cropped inline history. Record source references separately from actual merge results, retaining the stage's own observation at call start.
 
-## 版本与迁移
+A repo row's `environment` is historical provenance: it may be a `DocumentRef` directly or a `BuiltEnvironment` `manifest_ref`. Check only that the reference exists and is nonempty; do not require it to belong to the current checkpoint/resume or use historical paths, environment IDs, or runtime entry points to validate the current environment. It may be null on the first attempt; declared environment references only need to exist and be nonempty under the same rule for first and later attempts. Stage capture passes existing environment records without reading installation contents, package lists, or historical dependencies.
 
-这是破坏性 contract 变更。阶段顶层文档升到 **0.3**，未改变结构的
-DirectoryManifest 保留 **0.2**。共享引用随包含它们的协议版本使用；它们不
-自行生成版本号。新增 workflow_ref/workspace_ref/repository_state_ref 的独立
-schema 导出，供 registry/state 消费。旧格式不做默认空数组或 anchor 兼容转换。
+Execution/evaluation/checker/artifacts add explicit `repository_ids` to support operations across multiple repos. An empty array means only shared/external operations unrelated to any repo, not all repos or unknown ownership. Artifacts retain their source repo and captured_state; history binding independently records target repo and full workspace path, allowing cross-repo handoff. `ReproductionChange` uses workspace_id and repo_id separately; record changes across repos separately, with shared files explicitly repo_id=null. Historical reuse still requires checking bytes, environment, specifications, dependencies, and recheck requirements; old passes do not automatically transfer.
 
-| 旧字段/假设 | 0.3 对应 |
+## Versions and migration
+
+This is a breaking contract change. Stage top-level documents advance to **0.3**; structurally unchanged DirectoryManifest remains **0.2**. Shared references use versions of protocols containing them and do not independently generate version numbers. Add independent schema exports for workflow_ref/workspace_ref/repository_state_ref for registry/state consumers. Old formats do not receive default empty arrays or anchor compatibility conversion.
+
+| Old field / assumption | 0.3 equivalent |
 | --- | --- |
-| `workspace.source_*` | `workspace.repositories[i]` 的固定来源 |
-| workflow 级裸 `workflow_id` | `workflow: WorkflowRef` |
-| 每个 repo 一个 workspace / `workspace_id → repo` | 一个 workspace + 显式 repo_id / repo_path |
+| `workspace.source_*` | Fixed source of `workspace.repositories[i]` |
+| Workflow-level bare `workflow_id` | `workflow: WorkflowRef` |
+| One workspace per repo / `workspace_id → repo` | One workspace plus explicit repo_id / repo_path |
 | `workspace/repo/.venv` | `workspace/repos/<repo_id>/.venv` |
 | `WorkspaceStateManifest.git` | `repositories[i].git` |
-| 根级 environment manifest | `repositories[i].environment_manifest_ref` |
-| 单 repo build 的 WorkspaceStateRef | RepositoryStateRef |
-| attempt/result/resume 根级 environment | 各 repo 行 environment |
-| 可省略/default=[] 的 repo 状态行 | 数组字段必填，可为子集或空列表；只校验已上报行，固定目录独立保留 |
+| Root environment manifest | `repositories[i].environment_manifest_ref` |
+| WorkspaceStateRef for a single-repo build | RepositoryStateRef |
+| Root attempt/result/resume environment | Environment in each repo row |
+| Optional/default=[] repo state rows | Array field required; subset or empty permitted. Validate only reported rows, keeping fixed catalog independently |
 
-已有旧记录应保存原始字节和版本，按实际来源/状态另行迁移，不改写旧材料。
-contracts、schemas、validation、agent、prompt 和 stage 同步维护。
-运行路径和写入权限使用 stage 登记信息；env 报告副本不触发环境重新验收。
+Preserve old records' original bytes and versions; migrate separately according to actual provenance/state without rewriting old materials. Maintain contracts, schemas, validation, agents, prompts, and stages in sync. Runtime paths and write permissions use stage registration; environment report copies do not trigger environment reacceptance.
 
-结构检查与 schema 导出：
+Structural checks and schema export:
 
 ```bash
 python -m unittest scripts.manual_checks.check_workflow_workspace_contracts -v
 python -m src.contracts.models.env_building_and_baseline_reproduction.run export
 ```
 
-## Git request 跨轮上下文
+## Git request context across rounds
 
-worker 的 `git_operation_requests` 与 stage 的执行回执分别保留。runtime 的
-`git_checkpoints.operation_feedback` 内联最近批次完整 requests/results；
-`operation_history` 保留较早批次的 attempt、操作、repo/目标、执行/处理状态和原始引用；
-`pending_operations` 保留全部未处理项的完整正文与后续动作。较早已处理项只内联摘要，原始文件不裁剪。
+Retain worker `git_operation_requests` separately from stage execution receipts. Runtime `git_checkpoints.operation_feedback` inlines complete requests/results for the latest batch; `operation_history` preserves older batches' attempts, operations, repo/target, execution/handling statuses, and original references; `pending_operations` retains complete text and next actions for all unresolved items. Earlier handled items inline summaries only; original files are not cropped.
 
-可选 `git_operation_followups` 以原 attempt_id/request_index 定位，status 为
-pending/resolved/withdrawn，附 note 和 evidence_refs。resolved 需要已有非空证据；
-引用检查不证明科学成功，也不把原 failed/not_executed/unconfirmed 改成 completed。
-只有已接受且 completed 的 worker 反馈生效；无效反馈单独留诊断，不关闭原待办。
-没有反馈、无 Git 请求的新 attempt、新批次、空 resume.pending_checks 都不隐式关闭待办。
-重试仍需显式新 request，确认处理须等待实际结果；待办不新增 dispatch 硬门槛。
+Optional `git_operation_followups` identify original attempt_id/request_index, with pending/resolved/withdrawn status, note, and evidence_refs. resolved requires existing nonempty evidence; reference checks do not establish scientific success or turn original failed/not_executed/unconfirmed into completed. Only accepted and completed worker feedback takes effect; retain invalid feedback as separate diagnostics without closing the original pending item. No feedback, a new attempt with no Git requests, a new batch, or empty resume.pending_checks does not implicitly close pending items. Retries still require explicit new requests; confirmed handling awaits actual results. Pending items do not add a dispatch hard gate.
 
-## Env build 交接与 capture（当前规则）
+## Env build handoff and capture (current rules)
 
-EnvBuildResult/WorkflowEnvBuildResult 的报告接收只使用结构解析与引用存在、非空条件；不另设 report_validation，不重查环境位置/身份、venv、包列表或 readiness 覆盖矩阵，不比较引用 SHA 或报告副本。构建报告直接进入 router/worker，具体运行错误由后续实际执行处理。
+EnvBuildResult/WorkflowEnvBuildResult report acceptance uses structural parsing and existing nonempty references only. Do not add report_validation or recheck environment location/identity, venv, package lists, or readiness coverage matrices, and do not compare reference SHA or report copies. Build reports go directly to router/worker; subsequent actual execution handles specific runtime errors.
 
-每次 build 只 capture 当前授权 repo；其他 repo 的记录复用。Git 提供非 ignored 文件清单并保存 tracked 删除；不扫描/记录/比较 ignored 文件、规则或来源，不读取历史目录清单的 payload，也不做额外文件历史删除比较。Git 历史使用已有固定 checkpoint refs。旧 ignored 字段只兼容读取，不校验、不序列化。
+Each build captures only the currently authorized repo; reuse records for other repos. Git supplies a non-ignored file inventory and records tracked deletions. Do not scan, record, or compare ignored files, rules, or sources; do not read historical directory-manifest payloads or perform extra historical-deletion comparisons. Git history uses existing pinned checkpoint refs. Legacy ignored fields are accepted only for reading, without validation or serialization.
 
-只有 env build 安装内容与过大的生成数据/结果/cache 可以被 ignored。复现实验源码、脚本、配置、checker 和测试绝对不能写入 ignored；可引用报告、日志及结果摘要也存放在非 ignored 路径。S02/S04 的控制逻辑保持不变；不加入上一版的报告抢救模块或 partial checkpoint 恢复系统。
+Only env-build installation content and oversized generated data/results/cache may be ignored. Reproduction source, scripts, configuration, checker, and tests must never be ignored; referenceable reports, logs, and result summaries also go in non-ignored paths. S02/S04 control logic stays unchanged; do not add the previous report-rescue module or partial-checkpoint recovery system.

@@ -19,11 +19,11 @@ class EnvInspectionContext(ContractModel):
 
     schema_version: Literal["0.1"] = "0.1"
     env_inspection_result: dict[str, Any] = Field(
-        description="完整的 workflow_env_inspection_result.json 或单 repo inspection JSON；不裁剪、不重组。",
+        description="The complete workflow_env_inspection_result.json or single-repo inspection JSON; do not trim or restructure it.",
     )
     env_build_result: dict[str, Any] | None = Field(
         default=None,
-        description="可选的完整 workflow/env build JSON；未提供时为 null，不推断已安装状态。",
+        description="The optional complete workflow/env build JSON; null if not supplied. Do not infer installation status.",
     )
 
 

@@ -2,23 +2,23 @@
   "$defs": {
     "ReproductionResultFile": {
       "additionalProperties": false,
-      "description": "一个已实际找到的文件及其科学用途，不内联大型数值内容。",
+      "description": "A file actually found and its scientific use, without inlining large numerical content.",
       "properties": {
         "repo_id": {
-          "description": "文件所属的输入 workspace_roots 中的 repo。",
+          "description": "The repo in the input workspace_roots that owns the file.",
           "minLength": 1,
           "title": "Repo Id",
           "type": "string"
         },
         "path": {
-          "description": "Finder sandbox 内该现存文件的可读绝对路径，位于对应 repo 根目录内。不是仅有目录、猜测路径、生成命令或 sandbox 外的 host 路径。",
+          "description": "Readable absolute path of this existing file in the finder sandbox, inside the corresponding repo root. Not merely a directory, guessed path, generation command, or host path outside the sandbox.",
           "minLength": 1,
           "title": "Path",
           "type": "string"
         },
         "pointer": {
           "default": "",
-          "description": "文件内的 JSON 字段、表格行列、报告章节或曲线位置；空值表示整份文件。",
+          "description": "A JSON field, table row or column, report section, or curve location within the file; empty means the entire file.",
           "title": "Pointer",
           "type": "string"
         },
@@ -33,19 +33,19 @@
           "type": "string"
         },
         "scope": {
-          "description": "对应公开任务的科研目标及实际覆盖范围，例如 Table 5、某 solver／精度档位或性能曲线。",
+          "description": "The public task's scientific objective and actual coverage, such as Table 5, a solver/precision level, or a performance curve.",
           "minLength": 1,
           "title": "Scope",
           "type": "string"
         },
         "description": {
-          "description": "文件实际包含什么，以及 rubrics agent 应从中读取什么。",
+          "description": "What the file actually contains and what the rubrics agent should read from it.",
           "minLength": 1,
           "title": "Description",
           "type": "string"
         },
         "selection_basis": {
-          "description": "实际阅读后选择该文件的定位依据，如报告引用、表头或运行记录对应关系；区分最终结果与旧运行／示例数据。不是新的数值正确性证明或科学验收结论。",
+          "description": "The basis for selecting the file after actually reading it, such as report references, table headers, or corresponding run records; distinguish final results from old runs or example data. This is not a new proof of numerical correctness or a scientific acceptance conclusion.",
           "minLength": 1,
           "title": "Selection Basis",
           "type": "string"
@@ -64,7 +64,7 @@
     },
     "ReproductionResultsIssue": {
       "additionalProperties": false,
-      "description": "某个科研目标的结果缺失、文件不可读或候选文件歧义。",
+      "description": "Missing results, unreadable files, or ambiguous candidates for a scientific objective.",
       "properties": {
         "scope": {
           "minLength": 1,
@@ -72,13 +72,13 @@
           "type": "string"
         },
         "description": {
-          "description": "具体找不到什么或无法确定什么，不把猜测路径写成已找到。",
+          "description": "What specifically cannot be found or determined; do not present guessed paths as found.",
           "minLength": 1,
           "title": "Description",
           "type": "string"
         },
         "needed_information": {
-          "description": "所需文件、已有结果的只读入口或需调用方澄清的选择。",
+          "description": "Required files, read-only entry points for existing results, or a choice the caller must clarify.",
           "minLength": 1,
           "title": "Needed Information",
           "type": "string"
@@ -94,7 +94,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Finder 返回的私有文件索引；stage 保存后再交给 rubrics agent。",
+  "description": "Private file index returned by the finder; the stage saves it before passing it to the rubrics agent.",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -108,7 +108,7 @@
       "type": "string"
     },
     "result_files": {
-      "description": "优先列最终结果，再列实际需要的中间结果、协议和 uncertainty 证据，不返回全量目录清单。",
+      "description": "List final results first, followed by intermediate results, protocols, and uncertainty evidence actually needed; do not return a full directory inventory.",
       "items": {
         "$ref": "#/$defs/ReproductionResultFile"
       },
@@ -116,7 +116,7 @@
       "type": "array"
     },
     "issues": {
-      "description": "保留局部缺口，同时返回已找到的文件；空 result_files 不代表结果通过或不存在。",
+      "description": "Preserve partial gaps while returning found files; an empty result_files does not imply the result passed or does not exist.",
       "items": {
         "$ref": "#/$defs/ReproductionResultsIssue"
       },

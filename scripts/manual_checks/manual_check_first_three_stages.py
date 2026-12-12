@@ -1,7 +1,7 @@
 """Live continuity check: discovery -> license batch -> collection -> triage.
 
 
-从项目根目录运行：
+Run from the project root:
     python scripts/manual_checks/manual_check_first_three_stages.py
     python scripts/manual_checks/manual_check_first_three_stages.py --check-only
     python scripts/manual_checks/manual_check_first_three_stages.py \
@@ -9,19 +9,19 @@
     python scripts/manual_checks/manual_check_first_three_stages.py \
         --discovery-run runs/.../run.json --license-batch runs/.../batch.json
 
-默认新跑三个 stage，只覆盖一个仓库候选及其全部 workflows；--max-candidates
-可扩大新 discovery 的范围。复用路径必须指向同一批真实产物，不扫描历史目录。
-模型、effort、timeout 和策略均读取各 stage 的 YAML；并发数可由 CLI 覆盖：
---max-repo-workers 仅 discovery，--max-job-workers 仅 license gate，
---max-codex-processes 统一覆盖三个 stage；未指定时使用各自 YAML。
-手动检查输出统一放在
-独立 check-* 目录。第三阶段调用统一并发 batch，逐项运行 check_triage 核对产物；
-各 workflow 的 triage_config.yaml 可用于单独重跑第三阶段。
+By default run three stages from scratch for one candidate repository and all its workflows; --max-candidates
+can expand new discovery. Reuse paths must point to actual artifacts from the same batch; historical directories are not scanned.
+Model, effort, timeout, and policy come from each stage YAML; concurrency can be overridden via CLI:
+--max-repo-workers is discovery-only, --max-job-workers is license-gate-only,
+--max-codex-processes overrides all three stages; absent overrides, each YAML applies.
+Manual-check outputs are stored under
+separate check-* directories. Stage 3 invokes a shared concurrent batch and runs check_triage per item to check artifacts;
+each workflow's triage_config.yaml can be used to rerun Stage 3 independently.
 
-退出码：0=至少一份完整 report 且无执行/衔接错误；1=执行或校验失败；
-2=没有覆盖完整三阶段（没有候选、没有 workflow 或全部被许可 reject）。
-review/reject 是业务结论；报告合法不要求 can_proceed=True。--check-only 的
-0 只表示配置、入口及静态文件可用，不证明模型调用或完整链路成功。
+Exit codes: 0 = at least one complete report and no execution/handoff errors; 1 = execution or validation failed;
+2 = incomplete three-stage coverage (no candidates, no workflow, or all license-rejected).
+review/reject are business conclusions; a valid report does not require can_proceed=True. A
+--check-only exit code 0 only means configuration, entry points, and static files are available; it does not prove model calls or full pipeline success.
 """
 
 from __future__ import annotations
@@ -90,13 +90,13 @@ def require(condition: bool, message: str) -> None:
 
 
 def preflight(args: argparse.Namespace):
-    """先检查配置及真正需要的入口；不下载材料、不调用模型。"""
+    """First check configuration and genuinely required entry points; do not download materials or call models."""
     discovery = importlib.import_module("src.stages.repo_discovery.discover")
     single = importlib.import_module("src.stages.license_gate.license_gate")
     spec, discovery_runtime = load_repo_discovery_config(args.discovery_config)
     _, license_runtime = load_license_gate_config(args.license_config)
     policy, raw_runtime = load_quality_suitability_triage_config(args.triage_config)
-    # CLI > 各 stage YAML；None 表示未覆盖，避免默认值遮掉 YAML。
+    # CLI > each stage YAML; None means no override, preventing defaults from masking YAML.
     if args.max_repo_workers is not None:
         discovery_runtime["max_repo_workers"] = args.max_repo_workers
     if args.max_job_workers is not None:
@@ -105,7 +105,7 @@ def preflight(args: argparse.Namespace):
         for settings in (discovery_runtime, license_runtime, raw_runtime):
             settings["max_codex_processes"] = args.max_codex_processes
     validate_triage_policy_semantics(policy)
-    raw_runtime.pop("license_batch", None)  # 本次检查绑定本次上游批次。
+    raw_runtime.pop("license_batch", None)  # This check binds the current upstream batch.
     collection = raw_runtime.pop("collection", {})
     require(isinstance(collection, dict), "runtime.collection must be a mapping")
     allowed = {"manifest_path", "license_decision_path", "workflow_id", "scope_id",
@@ -134,8 +134,8 @@ def preflight(args: argparse.Namespace):
                          "src/agents/prompts/repo_discovery/repo_discovery_analysis.md"]
     if args.license_batch is None:
         require(callable(getattr(single, "run_license_gate", None)),
-                "src/stages/license_gate/license_gate.py 缺少 run_license_gate；"
-                "请先放入已完成的 license_gate_stage.py 实现。")
+                "src/stages/license_gate/license_gate.py is missing run_license_gate; "
+                "first supply the completed license_gate_stage.py implementation.")
         license_runtime.pop("discovery_run", None)
         single._runtime(license_runtime, {})
         static_files += ["src/agents/prompts/license_gate/license_gate.md",
@@ -153,7 +153,7 @@ def preflight(args: argparse.Namespace):
     ).resolve()
     require(not args.output_root.is_relative_to(snapshot_root),
             "Manual check output_root must be outside snapshot_root")
-    require(shutil.which("codex") is not None, "找不到 Codex CLI；请在已配置 Codex 的环境运行。")
+    require(shutil.which("codex") is not None, "Codex CLI not found; run in an environment with Codex configured.")
     return discovery, spec, discovery_runtime, policy, runtime, collection, budget
 
 
@@ -174,7 +174,7 @@ def run_discovery(discovery, spec, runtime, run_dir: Path) -> Path:
 
 
 def discovery_jobs(run_path: Path):
-    """检查持久化衔接；保留每个成功仓库内的全部 workflow ID。"""
+    """Check persisted handoff and retain all workflow IDs from each successful repository."""
     from scripts.manual_checks.manual_check_repo_discovery import check_artifacts
 
     record = read_json(run_path)
@@ -229,7 +229,7 @@ def check_license_batch(batch: dict, jobs: list[LicenseGateJob]) -> None:
 
 
 def check_triage(result, prepared) -> None:
-    """读回最终产物，核对输入、所有论文及许可状态在 stage 间保持一致。"""
+    """Reread final artifacts and verify inputs, all papers, and license status remain consistent across stages."""
     record = read_json(result.run_dir / "run.json")
     require(record["status"] == result.status and record["can_proceed"] == result.can_proceed,
             "Triage return/run record mismatch")
@@ -296,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Preflight failed: {exc}", file=sys.stderr)
         return 1
     if args.check_only:
-        print("配置、预算、入口和静态文件检查通过；尚未调用模型。")
+        print("Configuration, budget, entry-point, and static-file checks passed; no model has been called.")
         return 0
 
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -304,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     summary_path = check_dir / "manual_check.json"
     summary = {"status": "running", "started_at": datetime.now(timezone.utc).isoformat(),
                "check_dir": str(check_dir), "items": [], "errors": []}
-    print(f"检查目录：{check_dir}", flush=True)
+    print(f"Check directory: {check_dir}", flush=True)
     write_json(summary_path, summary)
     try:
         import yaml
@@ -377,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         summary["finished_at"] = datetime.now(timezone.utc).isoformat()
         write_json(summary_path, summary)
-        print(f"检查状态：{summary['status']}；结果：{summary_path}", flush=True)
+        print(f"Check status: {summary['status']}; result: {summary_path}", flush=True)
         if summary["errors"]:
             print(json.dumps(summary["errors"], ensure_ascii=False, indent=2), file=sys.stderr)
 

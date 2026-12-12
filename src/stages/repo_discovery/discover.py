@@ -1,50 +1,46 @@
-"""Repo discovery 的正式编排入口；配合现有 package 使用。
+"""Official repo discovery orchestration entry point for use with the existing package.
 
-基于 repo-discovery-design@e1f85ad，放到 src/stages/repo_discovery/discover.py。
-这是替换文件；同目录 collection.py 以及现有 agent/runtime/contracts 均继续使用。
-运行环境沿用现有项目：Linux/WSL、Python 3.12、Pydantic 2、httpx、PyYAML、Codex CLI。
+Based on repo-discovery-design@e1f85ad at src/stages/repo_discovery/discover.py.
+This replacement retains collection.py and existing agent/runtime/contracts. Use the project's
+existing environment: Linux/WSL, Python 3.12, Pydantic 2, httpx, PyYAML, Codex CLI.
 
-如何集成
---------
-1. __init__.py 保持 ``from .discover import discover``。
-2. __main__.py 保持导入本文件的 main，并执行 ``raise SystemExit(main())``。
-3. 在项目根目录运行：
+Integration:
+1. Keep __init__.py importing from .discover import discover.
+2. Keep __main__.py importing this file's main and executing raise SystemExit(main()).
+3. From the project root run:
        python -m src.stages.repo_discovery --max-candidates 1
-   可指定 --output-root runs/repo_discovery；旧 --run-dir 参数仍作为别名接受。
-4. Python 调用：
+   --output-root runs/repo_discovery may be specified; legacy --run-dir remains an alias.
+4. Python:
        spec = load_discovery_spec(Path("configs/osqp/repo_discovery.yaml"))
        manifests = discover(spec, run_dir=Path("runs/my_discovery"))
-   run_dir 是一次运行的目录，必须不存在或为空；CLI 的 output-root 是父目录。
+   run_dir is one run's directory and must not exist or be empty; CLI output-root is a parent.
 
-接口分工
---------
-main：解析命令行、加载配置、创建本次目录、调用 discover。
-discover：搜索一次、顺序核实身份并去重、并发处理候选，返回成功的 list[RepoManifest]。
-_identify_candidate：顺序核实身份并去重；_process_candidate：并发处理已准入候选。
-agents：组装 prompt，调用 runtime，将 JSON 解析成已有 contract。
-integrations：获取 GitHub 的客观数据；collection：URL 解析、解压、文件清单。
-contracts：定义数据结构；contracts/.../run.py 只导出 schema / 校验 JSON。
+Responsibilities:
+main parses CLI, loads configuration, creates this run directory, and calls discover.
+discover searches once, verifies identities and deduplicates serially, processes candidates
+concurrently, and returns successful list[RepoManifest].
+_identify_candidate serially verifies identity and deduplicates; _process_candidate processes admitted candidates concurrently.
+agents assemble prompts, call runtime, and parse JSON into existing contracts.
+integrations gets objective GitHub facts; collection handles URL parsing, extraction, and inventories.
+contracts define structures; contracts/.../run.py only exports schema / validates JSON.
 
-参数规则
---------
-spec 是“找什么”；model / reasoning_effort / timeout_s 是“怎么调用 agent”。
-本 stage 的默认值集中在下方常量，并显式传给 agent；CLI 也复用这些默认值。
-直接调用其他模块仍使用那些模块自己的默认值；本文件不修改它们。
-timeout_s 是每次 agent 调用的超时，不是整批总预算，也不包含 GitHub 请求时间。
-max_candidates 沿用原实现：限制已核实身份的不同仓库尝试数，包含后续失败的仓库。
+Arguments:
+spec is what to find; model / reasoning_effort / timeout_s govern agent invocation.
+Stage defaults are centralized in constants below, passed explicitly to agents, and reused by CLI.
+Direct calls to other modules retain their own defaults; this file does not modify them.
+timeout_s is per agent call, not a batch-wide budget and excludes GitHub request time.
+max_candidates limits attempts of distinct identity-verified repositories, including later failures.
 
-后续去重
---------
-manual_check_repo_discovery_analysis.py 中的 URL 解析、解压和快照目录校验，
-应改为导入 collection.py；resolve_snapshot_root 还需传入 PROJECT_ROOT。
-若检查整个流程，manual check 直接调用 discover；若只检查某个 agent，直接调用它。
-本次不增加配置 class 或新的业务 contract；跨模块的 reasoning 类型仍可另行统一。
+Further deduplication:
+manual_check_repo_discovery_analysis.py should import URL parsing, extraction, and snapshot directory
+validation from collection.py; resolve_snapshot_root also requires PROJECT_ROOT.
+For the whole flow, manual check calls discover directly; to check one agent it calls that agent directly.
+No configuration class or business contract is added here; cross-module reasoning types can be unified separately.
 
-输出与异常
-----------
-保留原来的 run.json、search_result.json、candidate 和 snapshot 布局。
-单仓库失败会记录 error.json 并继续；搜索/整体准备失败会记录错误并抛出。
-返回成功 manifest 不表示通过准入：RepoAssessment 仍需已有设计中的准入策略。
+Outputs and exceptions:
+Retain the existing run.json, search_result.json, candidate, and snapshot layouts.
+Single-repository failures record error.json and continue; search/overall preparation failures are recorded and raised.
+Successful manifest return does not imply admission: RepoAssessment still requires the designed admission policy.
 """
 
 import argparse
@@ -80,7 +76,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 LOGGER = logging.getLogger(__name__)
 PROMPT_ROOT = PROJECT_ROOT / "src/agents/prompts/repo_discovery"
 
-# 只决定本 stage 的默认调用策略；参数传入后会覆盖 agent / runner 自身的默认值。
+# Only sets this stage's default calling policy; passed arguments override agent / runner defaults.
 ReasoningEffort = Literal["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
 DEFAULT_MODEL = "gpt-6-sol"
 DEFAULT_TIMEOUT_S = 900
@@ -109,7 +105,7 @@ def _identify_candidate(
     candidate_dir: Path, record: dict[str, Any],
     seen_urls: set[tuple[str, str]], seen_ids: set[str],
 ) -> tuple[RepoIdentity, str] | None:
-    """只在调度线程调用；保持候选顺序、去重及 max_candidates 计数语义。"""
+    """Call only on the scheduling thread; preserve candidate order, deduplication, and max_candidates counting semantics."""
     record["step"] = "identity"
     owner, repo = parse_github_repository(str(candidate.repo_url))
     normalized_url = (owner.lower(), repo.lower())
@@ -118,7 +114,7 @@ def _identify_candidate(
         return None
     seen_urls.add(normalized_url)
 
-    # 1. GitHubClient 提供事实，RepoIdentity 提供这些事实的结构。
+    # 1. GitHubClient supplies facts; RepoIdentity structures them.
     metadata = client.get_repository(owner, repo)
     _write_json(candidate_dir / "repository.json", metadata)
     identity = RepoIdentity(
@@ -150,9 +146,9 @@ def _process_candidate(
     reasoning_effort: ReasoningEffort | None,
     run_control: CodexRunControl,
 ) -> RepoManifest:
-    """处理已核实身份的候选；record 为 worker 私有副本，目录按候选隔离。"""
+    """Process an identity-verified candidate; record is worker-private and directories are isolated per candidate."""
     run_control.raise_if_cancelled()
-    # 2. 固定版本，再下载这一版本。解压直接复用 collection.py。
+    # 2. Pin the version and download it; reuse collection.py for extraction.
     record["step"] = "resolve_commit"
     commit_sha = client.resolve_commit(
         identity.owner, identity.name, ref=f"heads/{default_branch}",
@@ -176,7 +172,7 @@ def _process_candidate(
     snapshot.update(archive_path=str(archive), workspace=str(source_dir))
     _write_json(candidate_dir / "snapshot.json", snapshot)
 
-    # 3. 确定性采集只列文件名；理解源码和论文的工作交给已有 analysis agent。
+    # 3. Deterministic collection lists filenames only; source and paper interpretation belong to the existing analysis agent.
     record["step"] = "collect_snapshot"
     collection = collect_snapshot_files(source_dir)
     run_control.raise_if_cancelled()
@@ -190,11 +186,11 @@ def _process_candidate(
         schema_path=stage_dir / "schemas/repo_discovery/repo_discovery_analysis.schema.json",
         model=model, reasoning_effort=reasoning_effort, run_control=run_control,
     )
-    # 新增：检查跨对象的一致性。
+    # Check cross-object consistency.
     validate_analysis_semantics(analysis)
     _write_json(candidate_dir / "analysis_result.json", analysis.model_dump(mode="json"))
 
-    # 4. 拼装已有 contract；不重新定义一套 manifest 字段或业务判断。
+    # 4. Assemble existing contracts; do not redefine manifest fields or business judgments.
     record["step"] = "manifest"
     manifest = RepoManifest(
         repo_identity=identity, commit_sha=commit_sha, snapshot_ref=str(source_dir),
@@ -223,12 +219,12 @@ def discover(
     max_codex_processes: int = DEFAULT_CODEX_PROCESSES,
     run_control: CodexRunControl | None = None,
 ) -> list[RepoManifest]:
-    """公开 Python 接口：串联现有包，返回成功的仓库档案。
+    """Public Python interface: compose existing packages and return successful repository records.
 
-    spec 是位置参数；* 后面的参数必须写名字，以免多个 Path / str 传错位置。
-    workspace 只用于 search；analysis 的 workspace 始终是下载后的固定源码快照。
-    search_result 为 None 时搜索，为对象/JSON Path 时复用已有候选。
-    run_dir/run.json 保存失败和跳过记录，空列表不一定表示本轮没有失败。
+    spec is positional; arguments after * must be named to avoid confusing multiple Path / str values.
+    workspace is used for search only; analysis always uses the downloaded pinned source snapshot.
+    Search when search_result is None; reuse candidates when it is an object/JSON Path.
+    run_dir/run.json records failures and skips; an empty list does not necessarily mean this run had no failures.
     """
     if not math.isfinite(timeout_s) or timeout_s <= 0:
         raise ValueError("timeout_s must be a finite positive number")
@@ -267,11 +263,11 @@ def discover(
     client = None
     manifests: list[RepoManifest] = []
     try:
-        # A. 初始化输入和 schema。直接调用已有 exporter，不手写 schema。
+        # A. Initialize inputs and schema; call the existing exporter instead of writing schemas by hand.
         _write_json(stage_dir / "discovery_spec.json", spec.model_dump(mode="json"))
         export_schemas(stage_dir / "schemas")
 
-        # B. Search 只调用一次；返回的是已有 RepoDiscoverySearchResult 对象。
+        # B. Call search once; it returns the existing RepoDiscoverySearchResult object.
         if search_result is None:
             search_result = search_repository(
                 spec=spec, workspace=workspace, run_dir=stage_dir / "search", timeout_s=timeout_s,
@@ -285,12 +281,12 @@ def discover(
             search_result = RepoDiscoverySearchResult.model_validate_json(search_path.read_bytes())
         _write_json(stage_dir / "search_result.json", search_result.model_dump(mode="json"))
 
-        # C1. 身份核实、去重、名额分配只在主线程完成。
+        # C1. Identity verification, deduplication, and quota allocation happen only on the main thread.
         if search_result.candidates:
             snapshot_root.mkdir(parents=True, exist_ok=True)
             snapshot_run_dir = Path(tempfile.mkdtemp(prefix=f"{stage_dir.name}-", dir=snapshot_root))
             record["snapshot_run_dir"] = str(snapshot_run_dir)
-            # 底层 httpx.Client 支持线程共享；全部 workers 退出后才 close。
+            # The underlying httpx.Client is thread-shareable; close only after all workers exit.
             client = GitHubClient(token=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
             seen_urls: set[tuple[str, str]] = set()
             seen_ids: set[str] = set()
@@ -326,7 +322,7 @@ def discover(
                     item.pop("step", None)
                     _write_json(run_path, record)
 
-            # C2. 下载、解压、analysis、manifest 并发；worker 不写批次 run.json。
+            # C2. Download, extraction, analysis, and manifest run concurrently; workers do not write batch run.json.
             def process(job):
                 index, candidate, identity, default_branch, candidate_dir, item = job
                 local_record = {**item, "status": "running", "step": "queued"}
@@ -379,12 +375,12 @@ def discover(
             finally:
                 pool.shutdown(wait=True, cancel_futures=True)
                 for future in futures:
-                    # 正常结果重复赋值是幂等的；取消时也保留已经完成的产物。
+                    # Repeated assignment of normal results is idempotent; retain completed artifacts on cancellation.
                     if future.cancelled() or future.exception() is None:
                         collect_result(future)
                 manifests = [by_index[index] for index in sorted(by_index)]
 
-        # D. 批次状态与单次 Codex 状态分开记录：一次搜索 + 多次 analysis 可以部分成功。
+        # D. Record batch status separately from individual Codex status: one search plus multiple analyses can partially succeed.
         failed = sum(item["status"] == "failed" for item in record["candidates"])
         record.update(
             status=("partial" if manifests else "failed") if failed else "completed",
@@ -412,7 +408,7 @@ def discover(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """命令行适配器：把字符串参数转成 discover 所需的 Python 对象。"""
+    """CLI adapter: convert string arguments into Python objects required by discover."""
     parser = argparse.ArgumentParser(description="Search repositories, pin snapshots and run analysis.")
     parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "configs/osqp/repo_discovery.yaml")
     parser.add_argument(
@@ -435,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
         spec, runtime_config = load_repo_discovery_config(
             args.config.expanduser()
         )
-        # 最低优先级：代码默认值。
+        # Lowest priority: code defaults.
         runtime_defaults = {
             "output_root": PROJECT_ROOT / "runs/repo_discovery",
             "snapshot_root": None,
@@ -450,20 +446,20 @@ def main(argv: list[str] | None = None) -> int:
             "analysis_reasoning_effort": DEFAULT_ANALYSIS_EFFORT,
         }
 
-        # 防止 YAML 字段拼错后被静默忽略。
+        # Prevent misspelled YAML fields from being silently ignored.
         unknown_keys = runtime_config.keys() - runtime_defaults.keys()
         if unknown_keys:
-            raise ValueError(f"未知的 runtime 配置字段：{unknown_keys}")
+            raise ValueError(f"Unknown runtime configuration fields: {unknown_keys}")
 
         for name, default in runtime_defaults.items():
             cli_value = getattr(args, name)
 
             if cli_value is None:
-                # 命令行未指定：读取 YAML；YAML 未配置：使用默认值。
+                # If not specified by CLI, read YAML; if not configured there, use defaults.
                 value = runtime_config.get(name, default)
                 setattr(args, name, value)
 
-        # 这里统一约定：YAML 和 CLI 的相对路径都以项目根目录为基准。
+        # Convention: YAML and CLI relative paths are both based on the project root.
         for name in ("output_root", "snapshot_root", "search_result"):
             value = getattr(args, name)
 
@@ -476,7 +472,7 @@ def main(argv: list[str] | None = None) -> int:
 
             setattr(args, name, path.resolve())
 
-        # YAML 数值也显式转换；正数、有限值检查沿用 discover()。
+        # Convert YAML numbers explicitly; use discover() checks for positive, finite values.
         args.timeout_s = float(args.timeout_s)
 
         if args.max_candidates is not None:

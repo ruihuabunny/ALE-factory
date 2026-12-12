@@ -18,34 +18,34 @@ from src.contracts.validation.repo_discovery import (
 
 @dataclass
 class PreparedLicenseInput:
-    """Stage 内部的返回值容器，不是新的 JSON contract。"""
+    """Stage-internal return container, not a new JSON contract."""
 
     manifest: RepoManifest
     license_info: LicenseInfo
 
 
 def _load_manifest(path: Path) -> tuple[RepoManifest, str]:
-    """读取、校验 manifest，并返回其内容哈希。"""
+    """Read and validate the manifest and return its content hash."""
 
-    # 同一份字节用于解析和计算哈希。
+    # Use the same bytes for parsing and hashing.
     raw = path.read_bytes()
 
-    # 校验字段、类型和模型约束。
+    # Validate fields, types, and model constraints.
     manifest = RepoManifest.model_validate_json(raw)
 
-    # 复用已有的 ID 唯一性和引用存在性检查。
+    # Reuse existing checks for unique IDs and existing references.
     validate_analysis_semantics(manifest.analysis)
 
     digest = sha256(raw).hexdigest()
     return manifest, digest
 
 
-# workflow 选择函数。选择由调用方决定，这个函数负责检查和查找。
+# Workflow selection. The caller decides selection; this function checks and looks up entries.
 def _select_workflows(
     manifest: RepoManifest,
     workflow_ids: list[str],
 ) -> list[WorkflowCandidate]:
-    """按调用方指定的顺序返回 workflows。"""
+    """Return workflows in caller-specified order."""
 
     if not workflow_ids:
         raise ValueError("At least one workflow_id is required.")
@@ -72,7 +72,7 @@ def _select_workflows(
     ]
 
 
-# 组装 LicenseInfo。这一部分做的是按引用取材料、去重和初始化
+# Assemble LicenseInfo by resolving referenced materials, deduplicating, and initializing
 def _build_license_info(
     manifest: RepoManifest,
     workflows: list[WorkflowCandidate],
@@ -80,7 +80,7 @@ def _build_license_info(
     manifest_ref: str,
     manifest_sha256: str,
 ) -> LicenseInfo:
-    """根据选中的 workflows 创建待评估的许可信息。"""
+    """Create license information for assessment based on selected workflows."""
 
     analysis = manifest.analysis
 
@@ -93,7 +93,7 @@ def _build_license_info(
         for dataset in analysis.dataset_hints
     }
 
-    # 多个 workflow 共用同一材料时，只保留一次。
+    # Keep one copy when multiple workflows use the same material.
     paper_ids = sorted({
         paper_id
         for workflow in workflows
@@ -132,11 +132,11 @@ def _build_license_info(
         coverage_status="incomplete",
         checked_scope=[],
         pending_checks=[
-            "尚未核验所选 workflows 的材料覆盖、材料版本及许可情况。"
+            "Material coverage, versions, and licenses for selected workflows have not yet been verified."
         ],
     )
 
-    # 后续修改 info 时，避免连带修改 manifest 中共享的身份对象。
+    # Avoid changing identity objects shared with the manifest when info is later modified.
     return info.model_copy(deep=True)
 
 
@@ -146,7 +146,7 @@ def connect_repo_manifest(
     *,
     workflow_ids: list[str],
 ) -> PreparedLicenseInput:
-    """将 repo discovery 产物转换为 license gate 的待评估输入。"""
+    """Convert repo discovery artifacts into license gate assessment inputs."""
 
     path = Path(manifest_path).expanduser().resolve(strict=True)
 

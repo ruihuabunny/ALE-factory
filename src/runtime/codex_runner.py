@@ -93,7 +93,7 @@ class CodexRunControl:
 
 
 class CodexRunError(RuntimeError):
-    """一次调用失败；stage 可通过 kind 和 attempt_dir 定位原因与日志。"""
+    """One invocation failed; the stage can use kind and attempt_dir to locate its cause and logs."""
 
     def __init__(self, kind: str, message: str, attempt_dir: Path) -> None:
         self.kind = kind
@@ -110,7 +110,7 @@ def _reject_non_json_constant(value: str) -> None:
     raise ValueError(f"Invalid JSON constant: {value}")
 
 def _read_events(path: Path) -> dict[str, Any]:
-    """按行读取日志，避免将完整长轨迹加载进内存；保留终止状态及 usage。"""
+    """Read logs line by line instead of loading an entire long trajectory; retain terminal status and usage."""
     summary: dict[str, Any] = {
         "thread_id": None,
         "terminal_event": None,
@@ -136,12 +136,12 @@ def _read_events(path: Path) -> dict[str, Any]:
                 summary["terminal_event"] = kind
                 if kind == "turn.completed":
                     summary["usage"] = event.get("usage")
-            # error 事件可能随后恢复；由最终 turn 状态和退出码判断是否失败。
-            # 其他事件完整保留在 events.jsonl，runner 不解释其业务语义。
+            # An error event may recover later; determine failure from final turn status and exit code.
+            # Other events are retained in full in events.jsonl; the runner does not interpret their business semantics.
     return summary
 
 def _stop_process_group(process: subprocess.Popen[bytes]) -> None:
-    """Linux/WSL：终止本次进程组，覆盖普通 shell/tool 子进程。"""
+    """Linux/WSL: terminate this process group, including ordinary shell/tool children."""
     try:
         os.killpg(process.pid, signal.SIGTERM)
     except ProcessLookupError:
@@ -150,45 +150,45 @@ def _stop_process_group(process: subprocess.Popen[bytes]) -> None:
         process.wait(timeout=5)
     except subprocess.TimeoutExpired:
         pass
-    # 即使主进程已退出，仍清理同组中忽略 SIGTERM 的子进程。
+    # Even if the main process exited, clean up group children that ignore SIGTERM.
     try:
         os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
     process.wait()
-    # 主动脱离进程组的守护进程不由此函数管理；严格资源隔离应使用容器/cgroup。
+    # Daemons that deliberately leave the process group are unmanaged; use containers/cgroups for strict resource isolation.
 
 def _prepare_codex_output_schema(schema: dict[str, Any]) -> None:
-    """原地适配当前 contract 导出的 schema。"""
+    """Adapt the schema exported by the current contract in place."""
 
-    # 默认值由本地 Pydantic 模型处理
+    # Defaults are handled by the local Pydantic model
     schema.pop("default", None)
     
     if "$ref" in schema:
         schema.pop("description", None)
         schema.pop("title", None)
 
-    # uri 不在官方支持的 format 列表中；
-    # URL 合法性仍由返回结果的 HttpUrl 类型校验
+    # uri is not in the officially supported format list;
+    # URL validity is still checked by the returned result's HttpUrl type
     if schema.get("format") == "uri":
         schema.pop("format")
 
-    # 当前对象定义的所有字段，都要求显式输出
+    # Require explicit output of every field defined on the current object
     properties = schema.get("properties")
     if properties is not None:
         schema["required"] = list(properties)
 
-    # 继续处理字段和被引用的模型定义
+    # Continue processing fields and referenced model definitions
     for keyword in ("properties", "$defs"):
         for child in schema.get(keyword, {}).values():
             _prepare_codex_output_schema(child)
 
-    # 处理数组元素
+    # Process array elements
     items = schema.get("items")
     if isinstance(items, dict):
         _prepare_codex_output_schema(items)
 
-    # 处理联合类型，包括“字符串或 null”
+    # Process union types, including string or null
     for child in schema.get("anyOf", []):
         _prepare_codex_output_schema(child)
 
@@ -258,32 +258,32 @@ def run_codex(
     writable_roots: Sequence[str | Path] = (),
     execution: SandboxSession | None = None,
 ) -> Path:
-    """执行一次 Codex 任务；成功返回最终 JSON 的绝对路径，失败抛出异常。
+    """Execute one Codex task; return the absolute path to final JSON on success, or raise on failure.
 
-    timeout_s 限制本地 Codex 进程或沙箱 exec 调用，包括推理、工具调用及 CLI
-    内部等待。排队不计入此预算；本地终止清理约额外 5 秒，沙箱身份查询、
-    生命周期操作及停止确认使用 SbxOptions 中各自的超时。输出文件采集和
-    schema/业务校验不计入执行预算，也不代表 stage 的累计时间分配。
-    output_validator 接收原始 JSON 文本，必须在校验失败时抛异常（返回值不使用）。
-    未传 output_validator 时，本地只检查 JSON 语法；CLI 负责请求 schema 输出。
-    参数/输入文件错误在启动前直接抛出 ValueError/OSError，不会调用模型。
-    run_control 共享并发进程配额和取消信号；排队不计入 timeout_s。
-    每次调用仍使用独立 attempt_dir 及 stdout/stderr 文件。
-    writable_roots 只为 workspace-write 指定额外的独立工作目录，由调用方
-    绑定并校验业务归属；逐项转为 --add-dir，不扩大到这些目录的共同父目录。
-    network_access 控制 workspace-write 沙箱内命令的联网权限，与 web_search
-    独立；默认显式关闭，开启时必须使用 workspace-write，不改变文件写入范围。
+    timeout_s limits the local Codex process or sandbox exec call, including inference, tool calls, and CLI
+    internal waits. Queueing is excluded; local termination cleanup adds about 5 seconds. Sandbox identity
+    lookup, lifecycle operations, and stop confirmation use their respective SbxOptions timeouts. Output collection
+    and schema/business validation are outside the execution budget, which is not the stage's cumulative time allocation.
+    output_validator receives raw JSON text and must raise on validation failure (its return value is unused).
+    Without output_validator, local checking covers JSON syntax only; the CLI requests schema output.
+    Parameter/input file errors raise ValueError/OSError before launch; the model is not called.
+    run_control shares concurrent process quotas and cancellation signals; queueing is excluded from timeout_s.
+    Each call still uses a separate attempt_dir and stdout/stderr files.
+    writable_roots supplies additional independent working directories only for workspace-write; the caller
+    binds and validates their business ownership. Each becomes --add-dir without granting their common parent.
+    network_access controls command networking inside the workspace-write sandbox independently
+    of web_search; explicitly off by default, it requires workspace-write when enabled and does not widen write scope.
 
-    execution=None 保留本地执行；否则借用已打开且任务已空闲的 SandboxSession。
-    调用方须独占该会话，并在整个调用期间持有 stage 的工作区/仓库锁。
-    本函数不会创建、关闭、移除会话或扩展挂载；workflow 会话执行后确认任务子进程已回收，再收集结果；VM 由 workflow 关闭。
-    SandboxCleanupError 原样向上传播：调用方不得继续采集或调度该工作区。
-    会话的 primary_workspace 承载每次调用独立的 schema/结果交换目录；
-    run_dir 必须与所有挂载目录分离，成功返回值仍是宿主机 result.json 路径。
-    codex_bin 在沙箱分支表示 guest 可执行文件，env 仅传显式值；不复制宿主机
-    环境。CLI 路径由 runner 转换，prompt 正文中的路径须由调用方事先映射。
-    sandbox/network_access 仍是 Codex 内层设置；外层网络策略由会话决定。
-    失败时保留交换目录和沙箱 operations 日志，位置记录于 run.json。
+    execution=None retains local execution; otherwise borrow an open, idle SandboxSession.
+    The caller must have exclusive use of the session and hold the stage workspace/repository lock throughout.
+    This function does not create, close, remove, or extend session mounts. After workflow session execution, confirm task children are reclaimed before collecting results; the workflow closes the VM.
+    SandboxCleanupError propagates unchanged: the caller must not continue collecting or scheduling that workspace.
+    The session primary_workspace holds a separate schema/result exchange directory for each call;
+    run_dir must be separate from all mounts, and the successful return remains the host result.json path.
+    In the sandbox branch codex_bin is the guest executable; env passes explicit values only without copying
+    the host environment. The runner translates CLI paths; the caller must pre-map paths in prompt text.
+    sandbox/network_access remain inner Codex settings; the session determines the outer network policy.
+    On failure, retain exchange directories and sandbox operations logs; their locations are recorded in run.json.
     """
     if os.name != "posix":
         raise NotImplementedError("This runner targets Linux/WSL; run it inside WSL.")
@@ -347,7 +347,7 @@ def run_codex(
     if not isinstance(schema, dict) or not schema:
         raise ValueError("schema_path must contain a nonempty JSON Schema object")
 
-    # 新增：在保存并传给 Codex 之前适配
+    # Adapt before saving and passing to Codex
     _prepare_codex_output_schema(schema)
 
     if execution is None:
@@ -379,7 +379,7 @@ def run_codex(
     stderr_path.touch()
 
     metadata: dict[str, Any] = {
-        "schema_version": "0.2",  # 本文件的日志格式版本，不是业务 contract 版本
+        "schema_version": "0.2",  # Log format version for this file, not a business contract version
         "attempt_id": attempt_dir.name,
         "status": "queued",
         "started_at": datetime.now(timezone.utc).isoformat(),

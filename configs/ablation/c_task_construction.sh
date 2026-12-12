@@ -4,7 +4,7 @@ set -euo pipefail
 
 entry_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 if [[ ${entry_dir##*/} != C-generated ]]; then
-    echo '请运行 configs/ablation/<target>/C-generated/c_task_construction.sh' >&2
+    echo 'Run configs/ablation/<target>/C-generated/c_task_construction.sh' >&2
     exit 2
 fi
 project=$(cd -- "$entry_dir/../../../.." && pwd -P)

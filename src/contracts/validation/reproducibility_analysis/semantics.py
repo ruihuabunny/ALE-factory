@@ -1,28 +1,28 @@
 """Deterministic semantic validation for reproducibility-analysis plans.
 
-本模块实现局部候选、最终计划和终止报告的语义规则。
-统一入口是 run.validate_run_output / run.validate_report：负责结构重解析、调用/输出绑定、
-默认校验器装配、局部/全局分发及返回值检查。这里不提供 stage 工厂，
-也不从 run.py 反向导入；共享 Python 类型定义在 types.py。
-直接调用下方规则函数时，调用方须先完成结构和绑定检查。
+This module implements semantic rules for local candidates, final plans, and terminal reports.
+The unified entry points are run.validate_run_output / run.validate_report: they handle structural reparsing, call/output binding,
+default validator assembly, local/global dispatch, and return-value checks. This module does not provide the stage factory
+or import back from run.py; shared Python types are defined in types.py.
+When directly calling the rules below, callers must first complete structural and binding checks.
 
-纯函数：不读文件、不调用模型、不执行实验、不修改输入。accepted 表示结构
-及授权自洽；complete 表示可机械检查的规划义务齐全，不表示科学命题、证据、
-修复或执行结果已被证明。缺失内容保留为未完成草稿；矛盾/越权结构拒收。
+Pure functions: no file reads, model calls, experiments, or input mutation. accepted means structure
+and authorization are consistent; complete means mechanically checkable planning obligations are satisfied, not that scientific claims, evidence,
+repairs, or execution results are proven. Missing content remains an incomplete draft; contradictory/unauthorized structure is rejected.
 
-保守边界：
-* selected 局部结果允许重新表述、修订和归并；交接只校验非空引用与
-  已提供来源，不比较新旧生成内容。candidate_dispositions 可显式记录
-  替代/撤回；新结果独立校验，历史原文和原校验结论不改写。
-* 检查来源 ID、pointer 和非空内容，允许 issue/check 描述随分析更新；不判定 scope、证据
-  真实性、任意公式、CPU 硬件文字描述或总体调度的科学正确性。
-* 可以将仍 open 的执行问题交接给后续处理；校验 issue 引用存在且内容非空，
-  不强制当前候选补齐 resolving milestone、关闭判据或证据清单。
-  unknown 不等于 fail，安排或移交 repair 不等于已经修复。
-* 不累加备选 wall_time 或跨阶段峰值。只比较协议估计的同 phase/resource
-  界限；跨协议总资源需后续确认。上界超限不等于必然超限。
-* semantic_key 是忽略当前对象命名、展示顺序和说明措辞的结构指纹，只用于
-  无进展检测，不用于认证证据、接受候选或证明图同构。
+Conservative boundaries:
+* Selected local results may be rephrased, revised, and consolidated; handoff checks only nonempty references and
+  supplied sources, not old/new generated content. candidate_dispositions may explicitly record
+  replacement/withdrawal; new results are validated independently, and historical text and validation conclusions are not rewritten.
+* Check source IDs, pointers, and nonempty content; issue/check descriptions may update with analysis. Do not judge scope, evidence
+  authenticity, arbitrary formulas, CPU hardware descriptions, or overall scheduling for scientific correctness.
+* Still-open execution issues may be handed off for later handling; check issue references exist and content is nonempty,
+  without forcing the current candidate to add resolving milestones, closure criteria, or evidence lists.
+  unknown does not mean fail; scheduling or handing off repair does not mean it is fixed.
+* Do not sum alternative wall_time or cross-stage peaks. Compare only protocol-estimated limits for the same phase/resource;
+  cross-protocol total resources need later confirmation. An upper bound exceeding the limit does not prove actual exceedance.
+* semantic_key is a structural fingerprint ignoring object naming, display order, and explanatory wording, used only
+  to detect no progress, not to authenticate evidence, accept candidates, or prove graph isomorphism.
 """
 from __future__ import annotations
 

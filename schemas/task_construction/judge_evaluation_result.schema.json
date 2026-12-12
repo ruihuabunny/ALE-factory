@@ -2,16 +2,16 @@
   "$defs": {
     "JudgeCriterionResult": {
       "additionalProperties": false,
-      "description": "按一个 Stage 6 criterion 的 evaluation_instructions 给出结论。",
+      "description": "A conclusion following one Stage 6 criterion's evaluation_instructions.",
       "properties": {
         "criterion_id": {
-          "description": "固定 rubrics 中的 criterion_id。",
+          "description": "The criterion_id in the fixed rubrics.",
           "minLength": 1,
           "title": "Criterion Id",
           "type": "string"
         },
         "verdict": {
-          "description": "按 rubric 判 pass/fail；候选缺少必要证据时判 fail；因私有参考或评测端问题无法判定时填 unassessable。",
+          "description": "Judge pass/fail under the rubric; fail when necessary candidate evidence is missing; use unassessable when private reference or evaluation-side issues prevent judgment.",
           "enum": [
             "pass",
             "fail",
@@ -21,13 +21,13 @@
           "type": "string"
         },
         "reason": {
-          "description": "结合本项条件和证据解释判定；证据缺失时说明查找位置及缺失原因。",
+          "description": "Explain the verdict using this item's conditions and evidence; when evidence is missing, state where it was sought and why it is missing.",
           "minLength": 1,
           "title": "Reason",
           "type": "string"
         },
         "candidate_evidence": {
-          "description": "直接支持定性结论或跨指标判断的候选证据；已有 observation 引用无需重复。",
+          "description": "Candidate evidence directly supporting a qualitative conclusion or cross-metric judgment; observation references need not be repeated.",
           "items": {
             "$ref": "#/$defs/JudgeRubricsSourceRef"
           },
@@ -35,7 +35,7 @@
           "type": "array"
         },
         "metric_observations": {
-          "description": "每个 rubric metric 记录一次；本项没有 metric 时填 []。",
+          "description": "Record each rubric metric once; use [] when this item has no metrics.",
           "items": {
             "$ref": "#/$defs/JudgeMetricObservation"
           },
@@ -54,11 +54,11 @@
             }
           ],
           "default": null,
-          "description": "本 criterion 基础贡献中受已确认的 20% 协议扣减影响的份额（0~1）；不能判定时为 null。",
+          "description": "The share (0–1) of this criterion's base contribution affected by a confirmed 20% protocol deduction; null if undetermined.",
           "title": "Protocol Penalty Share"
         },
         "protocol_observations": {
-          "description": "每个 rubric protocol condition 记录一次；本项没有协议条件时填 []。",
+          "description": "Record each rubric protocol condition once; use [] when this item has no protocol conditions.",
           "items": {
             "$ref": "#/$defs/JudgeProtocolObservation"
           },
@@ -79,10 +79,10 @@
     },
     "JudgeMetricObservation": {
       "additionalProperties": false,
-      "description": "对当前 criterion 的一个量化指标取证。",
+      "description": "Evidence for one quantitative metric of the current criterion.",
       "properties": {
         "metric_index": {
-          "description": "Stage 6 criterion.metrics 的零基下标。",
+          "description": "Zero-based index in Stage 6 criterion.metrics.",
           "minimum": 0,
           "title": "Metric Index",
           "type": "integer"
@@ -96,11 +96,11 @@
               "type": "null"
             }
           ],
-          "description": "候选产物中按 rubric 口径取得的有限数值；无法取得时填 null，并在 note 中说明原因。",
+          "description": "Finite value obtained from candidate artifacts using the rubric's conventions; null if unavailable, with the reason in note.",
           "title": "Candidate Value"
         },
         "candidate_evidence": {
-          "description": "读数或计算该指标所用的候选证据。",
+          "description": "Candidate evidence used to read or calculate the metric.",
           "items": {
             "$ref": "#/$defs/JudgeRubricsSourceRef"
           },
@@ -108,7 +108,7 @@
           "type": "array"
         },
         "note": {
-          "description": "必要的取数、单位换算或缺失说明；直接可比的读数可填空字符串。",
+          "description": "Explanation of extraction, unit conversion, or missing data as needed; directly comparable readings may use an empty string.",
           "title": "Note",
           "type": "string"
         }
@@ -124,10 +124,10 @@
     },
     "JudgeProtocolObservation": {
       "additionalProperties": false,
-      "description": "记录候选实验的实际设置及其对当前 criterion 的影响。",
+      "description": "Record the candidate experiment's actual setting and its effect on the current criterion.",
       "properties": {
         "condition_index": {
-          "description": "Stage 6 criterion.protocol_conditions 的零基下标。",
+          "description": "Zero-based index in Stage 6 criterion.protocol_conditions.",
           "minimum": 0,
           "title": "Condition Index",
           "type": "integer"
@@ -142,11 +142,11 @@
               "type": "null"
             }
           ],
-          "description": "证据支持的实际生效设置；无法确定时填 null。",
+          "description": "Effective setting supported by evidence; null if undetermined.",
           "title": "Observed Setting"
         },
         "candidate_evidence": {
-          "description": "支持实际设置或差异判断的候选证据。",
+          "description": "Candidate evidence supporting the setting or difference.",
           "items": {
             "$ref": "#/$defs/JudgeRubricsSourceRef"
           },
@@ -154,7 +154,7 @@
           "type": "array"
         },
         "impact": {
-          "description": "与参考约定的可比性、对本项的影响，或现有证据无法判定的部分。",
+          "description": "Comparability with the reference convention, effects on this item, or aspects unresolved by existing evidence.",
           "minLength": 1,
           "title": "Impact",
           "type": "string"
@@ -171,7 +171,7 @@
     },
     "JudgeRubricsSourceRef": {
       "additionalProperties": false,
-      "description": "实际材料或产物的位置；不要求 agent 计算 hash。",
+      "description": "Location of actual material or artifacts; the agent need not compute hashes.",
       "properties": {
         "ref": {
           "minLength": 1,
@@ -180,7 +180,7 @@
         },
         "pointer": {
           "default": "",
-          "description": "JSON Pointer、章节、表格行列等内部位置；空值表示整份材料。",
+          "description": "Internal location such as a JSON Pointer, section, or table row/column; empty means the whole material.",
           "title": "Pointer",
           "type": "string"
         }
@@ -193,7 +193,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "一次 judge 调用的结构化返回，由 verifier 对照固定 rubrics 汇总。",
+  "description": "Structured output of one judge invocation, aggregated by the verifier against fixed rubrics.",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -202,13 +202,13 @@
       "type": "string"
     },
     "input_id": {
-      "description": "原样返回本次评测的输入标识。",
+      "description": "Return the evaluation input identifier unchanged.",
       "minLength": 1,
       "title": "Input Id",
       "type": "string"
     },
     "criterion_results": {
-      "description": "固定 rubrics 中每个 criterion 各返回一次；按 criterion_id 对齐。",
+      "description": "Return each criterion from the fixed rubrics exactly once, aligned by criterion_id.",
       "items": {
         "$ref": "#/$defs/JudgeCriterionResult"
       },

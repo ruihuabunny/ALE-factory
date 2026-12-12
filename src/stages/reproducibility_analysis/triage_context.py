@@ -1,20 +1,20 @@
 """Build a source-preserving TriageContext from one fixed triage report.
 
-本模块由 collection 调用，只做确定性投影、目录化和 ID 关联，不调用 agent、
-不读写文件、不应用准入规则，也不修改上游报告或输入。
+Called by collection, this module performs deterministic projection, cataloging, and ID linking only; it does not call agents,
+read/write files, apply admission rules, or modify the upstream report or inputs.
 
-第一版保留固定 scope 内全部论文/组件/执行材料及检查；只选择显式指定的
-候选计划正文。未选候选的 fail/unknown/pending 和原始决定/延期记录仍保留，
-其 concern 标记 out_of_scope；无法可靠归属时标记 undetermined 并记录 gap。
-这是一种保守的结构裁剪，不承诺任意报告都能缩小到固定 token 数。
+Version one retains all papers, components, execution materials, and checks within fixed scope; only explicitly selected
+candidate plan bodies are included. Unselected candidates' fail/unknown/pending and original decision/deferral records remain;
+their concerns are marked out_of_scope, or undetermined with a gap when attribution is unreliable.
+This is conservative structural pruning; arbitrary reports are not guaranteed to fit a fixed token count.
 
-来源 pointer 永远使用完整报告的原下标。CheckResult 正文只进入 checks；
-EvidenceRef 仅按完整内容去重，保留相同证据在原报告中的全部出现位置。
-缺失 verification 不伪造，准备缺口也不改写为上游 fail/unknown。
+Source pointers always retain original full-report indices. CheckResult bodies appear only in checks;
+EvidenceRef is deduplicated only by complete content, retaining every occurrence location in the original report.
+Do not fabricate missing verification or rewrite preparation gaps as upstream fail/unknown.
 
-文件字节与 SHA-256 由 connect_triage 核验。这里核对 PreparedTriageInput 与
-ReproducibilityInput 的固定身份。完整计划语义校验、预算和许可材料解析、
-gap 是否阻断调用及 plan/repair 路由仍由 collection/validation/stage 负责。
+connect_triage verifies file bytes and SHA-256. Here, check the pinned identity between PreparedTriageInput and
+ReproducibilityInput. Full plan semantic validation, budget and licensing material parsing,
+whether gaps block calls, and plan/repair routing remain collection/validation/stage responsibilities.
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ def _component(key: _ComponentKey) -> ComponentRef:
 
 
 def _category(path: str | None) -> ctx.ConcernCategory:
-    """只根据声明的规则路径分类，不从 reason 文本推断根因。"""
+    """Classify only by declared rule paths; do not infer root causes from reason text."""
     path = path or ""
     if path == "on_incomplete" or path.endswith(("coverage", "scope_alignment")) or ".min_" in path:
         return "coverage"
@@ -157,11 +157,11 @@ class _Builder:
         return value
 
     def identifier(self, prefix: str, value: Any) -> str:
-        """目录键只在固定 context 内有意义，跨报告须携带 upstream_triage。
+        """Catalog keys have meaning only within the pinned context; cross-report references require upstream_triage.
 
-        check/evidence 在完整原报告遍历时预编号，因此改变候选选择不会让
-        同一原检查/证据换号。record/concern 则按确定性的构造顺序编号。
-        使用完整规范内容作内部键，无截断哈希冲突，也不改写上游 evidence_id。
+        check/evidence are pre-numbered when traversing the complete original report, so changing candidate selection does not
+        renumber the same original check/evidence. record/concern are numbered in deterministic construction order.
+        Use complete canonical contents as internal keys without truncated-hash collisions or rewriting upstream evidence_id.
         """
         identity = prefix, _canonical(value)
         if identity not in self._identifiers:
@@ -186,7 +186,7 @@ class _Builder:
             self.gaps.append(gap)
 
     def _reject_duplicate_identities(self) -> None:
-        """无法唯一指定输入对象时直接报准备错误，不悄悄选第一个。"""
+        """Raise a preparation error if the input object cannot be uniquely identified; do not silently choose the first."""
         for key, pointers in self.sequence_paths.items():
             if len(pointers) != 1:
                 raise ValueError(f"Ambiguous source sequence_id {key!r}: {pointers!r}")
@@ -223,7 +223,7 @@ class _Builder:
         return matches[0] if len(matches) == 1 else None
 
     def address(self, pointer: str) -> _Address:
-        """对象身份按结构字段定位；与上游 evaluator 的 object_ids 约定一致。"""
+        """Locate object identity using structural fields, consistent with upstream evaluator object_ids conventions."""
         parts = pointer.split("/")[1:]
         parent = pointer.rsplit("/", 1)[0]
         if parts[0] == "quality_analyses":
@@ -521,7 +521,7 @@ class _Builder:
         return result
 
     def sequence_references(self, sequence: ctx.SequenceContext) -> None:
-        """核对投影后必须可定位的依赖；完整 DAG/验收语义仍由 validator 检查。"""
+        """Check dependencies that must resolve after projection; validators still check full DAG/acceptance semantics."""
         milestones = {m.milestone_id: m for m in sequence.milestones}
 
         def artifact(mid: str, aid: str, p: str) -> None:
@@ -698,22 +698,22 @@ def build_triage_context(
     *,
     reproducibility_input: ReproducibilityInput,
 ) -> ctx.TriageContext:
-    """将 connector 的固定报告投影为本次分析的独立上下文。
+    """Project the connector's pinned report into an independent context for this analysis.
 
-    collection 先组装 ReproducibilityInput，再将同一 PreparedTriageInput
-    传入本函数；input 的 scope/source/commit/snapshot 必须沿用原报告。
-    execution_constraints 与 budget_profile 是本轮固定配置，不要求等于
-    上游 policy；其实际解析与适用性由 collection 负责。
+    collection first assembles ReproducibilityInput and passes the same PreparedTriageInput
+    to this function; input scope/source/commit/snapshot must retain the original report's values.
+    execution_constraints and budget_profile are fixed for this round and need not equal
+    the upstream policy; collection resolves them and checks applicability.
 
-    原报告 decision=reject 正常返回，保留原决定供 router 进入 repair 规划。
-    selected_source_sequence_ids=[] 返回 sequences=[]，同时保留固定范围的
-    论文、组件、执行材料、原问题和记录，供基于 scope 的新计划使用。
-    所选候选按原报告顺序输出；完整保留其 milestones、依赖和 variants。
+    Original report decision=reject returns normally, preserving the decision for router repair planning.
+    selected_source_sequence_ids=[] returns sequences=[] while retaining fixed-scope
+    papers, components, execution materials, original issues, and records for a new scope-based plan.
+    Output selected candidates in original report order, fully retaining milestones, dependencies, and variants.
 
-    固定身份冲突、选择不存在或重复、无法唯一命名的基础对象抛 ValueError；
-    缺少/歧义 verification、未解析引用等进入 preparation_gaps，是否阻断
-    agent 调用由上层决定。没有完整运行上游或最终计划的语义校验。
-    相同输入结果可重复；不修改任何传入模型，返回值也不共享可变子模型。
+    Raise ValueError for pinned identity conflicts, nonexistent/duplicate selections, or unnameable base objects.
+    Missing/ambiguous verification and unresolved references go to preparation_gaps; the upper layer decides whether they block
+    agent calls. This function does not perform full upstream or final-plan semantic validation.
+    Identical inputs produce repeatable results; no input models are modified and returned mutable submodels are not shared.
     """
     if not isinstance(prepared, PreparedTriageInput):
         raise TypeError("prepared must be a PreparedTriageInput.")

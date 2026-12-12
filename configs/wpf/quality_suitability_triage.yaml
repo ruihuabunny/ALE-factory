@@ -1,11 +1,11 @@
-# 顶层直接对应 TriagePolicy；只有 runtime 由 loader 分离，不能再包一层 policy。
+# The top level maps directly to TriagePolicy; the loader separates runtime. Do not wrap it in policy.
 schema_version: "0.1"
 policy_id: ale-cpu-code-triage
 policy_version: "0.1"
 budget_profile_ref: ale-wpf-cpu24-mem16-v1
 on_incomplete: review
 
-# 未列出的 CheckRule 继承现有 contract 默认值，仍然执行检查。
+# Unlisted CheckRules inherit contract defaults and are still checked.
 quality:
   min_experiments: 1
   min_evaluations: 1
@@ -52,7 +52,7 @@ suitability:
   on_insufficient_viable_sequences: review
   task_construction:
     min_milestones: 2
-    # 与 contract 默认值一致：分析变体潜力，首轮联调不强制至少一个可行变体。
+    # As in the contract defaults, analyze variant potential without requiring a viable variant in the first integration run.
     variant_potential:
       required: false
       on_fail: review
@@ -61,11 +61,11 @@ suitability:
       defer_to: null
     variants:
       min_feasible_variants: 1
-      # allowed_axes 沿用 contract 的全部 16 个轴。
+      # allowed_axes retains all 16 contract axes.
   task_verification:
     milestones:
       allowed_grading_modes: [hard, hybrid]
-  # execution/materials/重复性检查沿用 contract：未知时延期到 reproducibility_analysis。
+  # Execution, materials and repeatability checks follow the contract; unknowns are deferred to reproducibility_analysis.
 
 execution_constraints:
   require_cpu_only: true
@@ -75,32 +75,32 @@ execution_constraints:
 
 runtime:
   output_root: runs/quality_suitability_triage
-  # 内层 ALE-factory 开发仓库；source_dir 仍由 collection 从 manifest 取得。
+  # Inner ALE-factory development repository; collection still obtains source_dir from the manifest.
   workspace: .
-  timeout_s: 1800  # 每次 agent 调用的超时，不是实验/评分资源预算。
+  timeout_s: 1800  # Timeout per agent call, not the experiment or scoring resource budget.
   model: gpt-6-sol
   reasoning_effort: xhigh
   web_search: live
-  # quality（逐 paper）与 suitability 研究草稿并发；汇合后绑定真实组件 ID。
+  # Quality (per paper) and suitability research drafts run concurrently; real component IDs are bound after joining.
   parallel_analyses: true
-  max_workflow_workers: 2  # batch / manual check 同时运行的 workflow 上限
-  max_quality_workers: 2   # 每个 workflow 内同时分析的 paper 上限
-  max_codex_processes: 4   # 整个 batch 共享的 Codex 进程上限，排队不计 timeout_s
-  # 完全串行调试：parallel_analyses=false，以上三个上限均设为 1。
+  max_workflow_workers: 2  # Maximum workflows running concurrently in a batch or manual check
+  max_quality_workers: 2   # Maximum papers analyzed concurrently per workflow
+  max_codex_processes: 4   # Codex process limit shared across the batch; queueing does not count toward timeout_s
+  # For fully serial debugging, set parallel_analyses=false and all three limits above to 1.
   budget_profile: configs/wpf/_presets/budgets.yaml
 
   collection:
-    # manual check 自动从本次产物填入下面四项，不需要手抄 ID/路径。
-    # 若直接调用单份 triage stage，请先填写这四项，或使用 manual check
-    # 为每个 workflow 保存的 triage_config.yaml。
+    # Manual check fills the following four fields from this run; no need to copy IDs or paths.
+    # When calling a single triage stage directly, fill in these four fields first, or use
+    # the triage_config.yaml saved by manual check for each workflow.
     manifest_path: null
     license_decision_path: null
     workflow_id: null
     scope_id: null
-    # null = workflow 的全部关联材料；不要将 paper_ids 设为空列表。
+    # null = all associated workflow materials; do not set paper_ids to an empty list.
     paper_ids: null
     dataset_ids: null
     description: null
-    # manual check 从 discovery run.json 继承；单份 stage 的 null 使用默认外置目录。
+    # Manual check inherits from discovery run.json; null in a standalone stage uses the default external directory.
     snapshot_root: null
     local_pdfs: {}

@@ -21,7 +21,7 @@ def select_check(root, requested):
     if requested is None:
         candidates = [path for base in (root, upstream) for path in base.glob("check-*") if path.is_dir()]
         if not candidates:
-            raise ValueError(f"找不到 C 组运行目录：{root}")
+            raise ValueError(f"C run directory not found: {root}")
         # A resume updates the summary in place. Include unfinished newer checks.
         def updated(path):
             summary = path / "manual_check.json"
@@ -37,7 +37,7 @@ def select_check(root, requested):
     known = any(path == (base / path.name).resolve() for base in (root, upstream))
     if (not path.is_dir() or not path.name.startswith("check-")
             or (not known and path.parent.parts[-3:] != root.parts[-3:])):
-        raise ValueError(f"--check-dir 需要属于本任务的 C 组运行目录：{root}")
+        raise ValueError(f"--check-dir must refer to a C run directory for this task: {root}")
     return path
 
 
@@ -47,7 +47,7 @@ def bind_task(entry, check):
     task, = config["inputs"]
     summary = json.loads((check / "manual_check.json").read_bytes())
     if not summary.get("baseline_batch"):
-        raise ValueError(f"{check.name} 尚无 Stage 5 批次（总状态 {summary['status']}）")
+        raise ValueError(f"{check.name} has no Stage 5 batch yet (overall status {summary['status']})")
     batch = json.loads(Path(summary["baseline_batch"]).read_bytes())
     matches = []
     for item in batch["items"]:
@@ -59,11 +59,11 @@ def bind_task(entry, check):
                 continue
         matches.append(item)
     if len(matches) != 1:
-        raise ValueError(f"{check.name} 中与目标来源及 workflow 匹配的 Stage 5 记录有 {len(matches)} 条")
+        raise ValueError(f"{check.name} has Stage 5 records matching the target source and workflow: {len(matches)}")
     item = matches[0]
     result_ref = item.get("result_ref")
     if not result_ref:
-        raise ValueError(f"{check.name} 的 {item['workflow_id']} 尚无 Stage 5 最终结果（{item['status']}）")
+        raise ValueError(f"{check.name}: {item['workflow_id']} has no Stage 5 final result yet ({item['status']})")
     result = json.loads(Path(result_ref["ref"]).read_bytes())
     workspace = result["workspace"]
     workspace_path = Path(workspace["workspace_ref"])
@@ -98,7 +98,7 @@ def run(entry, preset, requested, check_only):
     project = entry.parents[3]
     settings = read_config_mapping(entry / "first_five_stages.yaml")["manual_check"]
     check = select_check(project / settings["output_root"], requested)
-    print(f"C 组上游记录：{check}", flush=True)
+    print(f"C upstream record: {check}", flush=True)
     config, workspace_path, item = bind_task(entry, check)
     result_ref, report_ref = item["result_ref"], item["source_report_ref"]
     runtime = config["runtime"]
@@ -133,10 +133,10 @@ def run(entry, preset, requested, check_only):
             if batch.exit_code:
                 return batch.exit_code
         else:
-            print(f"沿用已构建任务：{manifest}", flush=True)
+            print(f"Reusing constructed task: {manifest}", flush=True)
         export_config = handoff / "harbor_export.yaml"
         export_config.write_text(yaml.safe_dump(harbor, sort_keys=False, allow_unicode=True), encoding="utf-8")
-        print(f"Stage 7 配置：{export_config}", flush=True)
+        print(f"Stage 7 configuration: {export_config}", flush=True)
         python = project / ".venv-harbor/bin/python"
         return subprocess.run([str(python) if python.is_file() else sys.executable,
                                "-m", "src.stages.harbor_export.batch", "--config", str(export_config)],
@@ -144,9 +144,9 @@ def run(entry, preset, requested, check_only):
 
 
 def main(entry, preset, arguments):
-    parser = argparse.ArgumentParser(description="从本任务的 C 组最终结果构建任务并导出 Harbor 数据集。")
-    parser.add_argument("--check-dir", type=Path, help="指定 check-* 目录或 manual_check.json，默认选最近更新的一轮")
-    parser.add_argument("--check-only", action="store_true", help="显示本次运行的构建和导出配置")
+    parser = argparse.ArgumentParser(description="Construct a task from this target’s final C result and export a Harbor dataset.")
+    parser.add_argument("--check-dir", type=Path, help="Select a check-* directory or manual_check.json; defaults to the most recently updated run")
+    parser.add_argument("--check-only", action="store_true", help="Show construction and export configuration for this run")
     args = parser.parse_args(arguments)
     try:
         return run(entry.resolve(), preset, args.check_dir, args.check_only)

@@ -35,53 +35,54 @@ def analyze_license(
     ] | None = "max",
     run_control: CodexRunControl | None = None,
 ) -> LicenseInfo:
-    """分析固定仓库快照及所选 workflows 关联材料的许可信息。
+    """Analyze licenses for a fixed repository snapshot and materials associated with selected workflows.
 
-    license_info 是 connector 准备的初始对象；本函数不原地修改它。
-    manifest 提供 workflows、材料引用及已有线索，policy 提供检查要求。
-    调用方须保证这些输入相互对应，workspace 对应指定 commit 的快照。
+    license_info is the connector-prepared initial object; this function does not
+    modify it in place. manifest supplies workflows, material references, and
+    leads; policy provides inspection requirements. The caller ensures inputs
+    correspond and workspace is the snapshot at the specified commit.
 
-    prompt_path 应指向 src/agents/prompts/license_gate/license_gate.md。
-    schema_path 应指向 schemas/license_gate/license_info.schema.json。
-    run_dir 用于 runner 保存本次调用的日志与结果，应位于目标快照之外。
+    prompt_path should point to src/agents/prompts/license_gate/license_gate.md.
+    schema_path should point to schemas/license_gate/license_info.schema.json.
+    run_dir stores runner logs and results and should be outside the target snapshot.
 
-    返回新的 LicenseInfo。结果的来源绑定、业务语义及最终准入由 stage
-    后续处理；模型调用失败或结构校验失败时，异常直接交给调用方处理。
+    Return a new LicenseInfo. The stage handles source binding, business semantics,
+    and admission; model call or structural validation exceptions propagate to caller.
     """
-    # 1. 解析快照的绝对路径，确保 prompt 与 runner 使用相同目录。
+    # 1. Resolve the absolute snapshot path so the prompt and runner use the same directory.
     workspace = workspace.expanduser().resolve(strict=True)
     if not workspace.is_dir():
         raise NotADirectoryError(workspace)
 
-    # 2. 读取固定指令，并把三个输入对象序列化为 JSON 文本。
+    # 2. Read fixed instructions and serialize the three input objects as JSON.
     instructions = prompt_path.read_text(encoding="utf-8")
     license_info_json = license_info.model_dump_json(indent=2)
     manifest_json = manifest.model_dump_json(indent=2)
     policy_json = policy.model_dump_json(indent=2)
 
-    # 3. 在指令后追加本次运行输入，字段含义与已有 prompt 对应。
+    # 3. Append this run's inputs to the instructions, with fields matching the existing prompt.
     prompt = (
         f"{instructions}\n\n"
-        "## 本次运行输入\n\n"
-        "### 初始 LicenseInfo\n\n"
-        "以下对象是本次许可分析的输入基底，身份和材料清单按指令保留。\n\n"
+        "## Inputs for this run\n\n"
+        "### Initial LicenseInfo\n\n"
+        "The following object is the input baseline for license analysis; retain identities and material inventories as instructed.\n\n"
         f"```json\n{license_info_json}\n```\n\n"
-        "### 对应的 RepoManifest\n\n"
-        "以下 manifest 提供所选 workflows、材料引用和待核验线索。\n\n"
+        "### Corresponding RepoManifest\n\n"
+        "The following manifest provides selected workflows, material references, and leads to verify.\n\n"
         f"```json\n{manifest_json}\n```\n\n"
         "### LicenseGatePolicy\n\n"
-        "根据 required_uses 确定检查要求，最终准入决定由 evaluator 生成。\n\n"
+        "Use required_uses to determine inspection requirements; the evaluator generates the final admission decision.\n\n"
         f"```json\n{policy_json}\n```\n\n"
-        "### 固定源码快照\n\n"
+        "### Fixed source snapshot\n\n"
         f"- `snapshot_root`: `{workspace}`\n"
         f"- `commit_sha`: `{license_info.commit_sha}`\n\n"
-        "当前工作目录就是上述快照根目录；源码证据路径相对于此目录。\n"
-        "快照可能不含 `.git`，版本以调用方提供的 commit_sha 为准。\n"
-        "不要通过父目录的 Git 上下文推断版本，或用线上默认分支替换快照。\n"
-        "最终只返回一个 LicenseInfo JSON 对象，不输出准入决定。\n"
+        "The current working directory is the snapshot root above; source evidence paths are relative to it.\n"
+        "The snapshot may lack `.git`; use the commit_sha supplied by the caller.\n"
+        "Do not infer the version from a parent Git context or replace the snapshot with the online default branch.\n"
+        "Return only one LicenseInfo JSON object; do not output an admission decision.\n"
     )
 
-    # 4. 复用通用 runner：调用 Codex、记录轨迹，并校验输出结构。
+    # 4. Reuse the shared runner to call Codex, record the trace, and validate output structure.
     result_path = run_codex(
         prompt=prompt,
         run_control=run_control,
@@ -97,6 +98,6 @@ def analyze_license(
         output_validator=LicenseInfo.model_validate_json,
     )
 
-    # 5. runner 返回 Path；读取结果，再解析成供 stage 使用的模型对象。
+    # 5. The runner returns a Path; read and parse the result into a model for the stage.
     result_json = result_path.read_text(encoding="utf-8")
     return LicenseInfo.model_validate_json(result_json)

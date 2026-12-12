@@ -1,7 +1,7 @@
-"""批处理离线集成测试，目标：tests/test_license_gate_batch.py。
+"""Offline batch integration tests for tests/test_license_gate_batch.py.
 
-复用先前 test_license_gate_integration.py 的合成输入；仅 mock agent，
-真实执行 batch、单份 stage、connector 和 evaluator，不调用 Codex。
+Reuse synthetic inputs from test_license_gate_integration.py; mock only the agent,
+execute the real batch, single stage, connector, and evaluator without calling Codex.
 """
 
 import contextlib

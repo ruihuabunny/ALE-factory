@@ -1,34 +1,44 @@
-"""Static environment inspection contracts for env-building and baseline reproduction.
+"""Static environment inspection contracts for environment building and baseline reproduction.
 
-EnvInspectionResult 是 inspect_environment agent 的静态检查结果。它记录
-固定源码快照中的环境声明、安装说明及信息缺口，不表示依赖已解析、环境
-已安装、命令已执行或 baseline 已复现。字段描述可随 Pydantic schema
-传给 agent；本文件不读取仓库、不执行脚本、不生成 ID。
+EnvInspectionResult is the inspect_environment agent's static inspection result.
+It records environment declarations, setup instructions, and information gaps in
+pinned source snapshots; it does not imply dependencies were resolved, environments
+installed, commands run, or the baseline reproduced. Pydantic schema descriptions
+may be provided to the agent; this file does not read repos, execute scripts, or
+create IDs.
 
-常见发现入口包括 requirements/constraints、pyproject、setup、各类
-lockfile、Conda environment、Dockerfile、构建脚本、CI 和安装文档。
-文件名只是线索；ecosystem 保持开放，不把研究仓库限定为 Python。
-完整依赖文件保留在 snapshot，通过 sources 引用；无需展开整个 lockfile。
+Common sources include requirements/constraints, pyproject, setup, lockfiles,
+Conda environments, Dockerfiles, build scripts, CI, and installation documents.
+Filenames are leads; ecosystems remain open and research repos are not restricted to
+Python. Full dependency files remain in the snapshot and are referenced by sources;
+there is no need to expand entire lockfiles.
 
-环境检查以 repo 为单位：一份 EnvInspectionResult 只检查一个固定 repo
-版本。同一 workflow 可依赖多个 repo，分别调用检查 agent；不能把不同
-repo 的 requirements、recipe 或 source ID 拼成一个安装目录。
-WorkflowEnvInspectionResult 由 stage 汇总逐 repo 的固定结果，并保留每条
-sequence 所需的全部 repo。跨 repo 的版本差异不自动构成依赖冲突；如果
-它们必须在同一 Python 进程内导入，仍需单独说明真实的兼容性要求。
+Inspection is per repo: one EnvInspectionResult inspects one pinned repo version.
+A workflow may depend on multiple repos inspected by separate agent calls; do not
+combine requirements, recipes, or source IDs across repos into one installation.
+The stage aggregates pinned per-repo results into WorkflowEnvInspectionResult and
+retains every repo needed by each sequence. Cross-repo version differences are not
+automatic conflicts; separately explain actual compatibility requirements when they
+must be imported into the same Python process.
 
-语义约定（后续由独立 validation 模块检查，不在模型中写 validator）：
-- input_id 和 repo 来源身份沿用调用方输入；inspection_scope 描述无需逐字一致，sequence ID 引用须存在且非空。
-- 各目录 ID 分别唯一，source/requirement 引用必须可解析。
-- 路径相对于固定 snapshot；证据必须支持相应声明、条件与归属。
-- 声明、约束、推断分别保留；constraint 本身不要求安装对应软件。
-- 多种安装方案分开记录；不能默认合并所有 manifest、extras 或版本要求。
-- 缺失材料、未读范围、动态配置和未知适用条件保留在 issues 中。
-- complete 仅指约定范围的静态检查完成；允许仍有待构建阶段确认的问题。
-  partial/blocked 必须说明未完成范围及后续动作，不能因列表为空声称无依赖。
+Semantic conventions (checked by separate validation later, not model validators):
+- Retain caller input_id and repo identity; inspection_scope need not match verbatim;
+  sequence ID references must exist and be nonempty.
+- IDs are unique within each catalog; source/requirement references must resolve.
+- Paths are relative to the pinned snapshot; evidence must support relevant claims,
+  conditions, and attribution.
+- Preserve declarations, constraints, and inferences separately; a constraint alone
+  does not require installation.
+- Record alternative setup recipes separately; do not merge all manifests, extras,
+  or version requirements by default.
+- Retain missing materials, unread scopes, dynamic configuration, and unknown
+  applicability conditions in issues.
+- complete means only that the agreed static scope was inspected; questions may
+  still need build-stage confirmation. partial/blocked must identify unfinished scope
+  and follow-up; empty lists do not establish no dependencies.
 
-本草稿复用现有 quality_suitability_triage.common 的基础类型和 EvidenceRef；
-输入 context、实际构建结果与 stage report 后续分别定义。
+This draft reuses quality_suitability_triage.common base types and EvidenceRef;
+input context, actual build results, and stage report are defined separately.
 """
 
 from __future__ import annotations
@@ -67,215 +77,223 @@ EnvIssueKind = Literal[
 
 
 class EnvRepositoryRef(WorkspaceRepositoryRef):
-    """workflow 内冻结的 repo 绑定，复用共享来源/路径/多论文映射。
+    """Repo binding frozen within a workflow, reusing shared source/path/multi-paper mappings.
 
-    检查仍面向该 repo 的只读 snapshot；repo_path 只是后续在同一 workflow
-    workspace 内的计划位置，不能据此声称 clone 或环境构建已成功。
+    Inspection still targets the read-only repo snapshot; repo_path is only its
+    planned location within the same workflow workspace and does not prove clone
+    or environment build success.
     """
 
 
 class EnvInspectionScope(EnvRepositoryRef):
-    """一次单 repo 检查所服务的 workflow/sequence 范围。
+    """Workflow/sequence scope served by one single-repo inspection.
 
-    sequence_ids 属于该冻结输入绑定的最终 ReproductionPlan，不与 triage
-    候选 ID 混用。只列出本 repo 所服务的选中序列，不代表该 workflow 的
-    其他 repo 已被检查。[] 仅表示本 repo 的声明 workflow 范围。
+    sequence_ids belong to the final ReproductionPlan of this frozen binding, not
+    triage candidate IDs. List only selected sequences served by this repo; this
+    does not mean other workflow repos were inspected. [] denotes only this repo's
+    declared workflow scope.
     """
 
-    workflow: WorkflowRef = Field(description="所属固定 workflow 及完整论文范围；与当前 repo 的 paper_ids 和上层目录联合校验。")
+    workflow: WorkflowRef = Field(description="Owning fixed workflow and complete paper scope; checked jointly with the current repo's paper_ids and parent catalog.")
     sequence_ids: list[NonEmptyStr] = Field(
-        description="本 repo 服务的最终 plan 序列 ID；不合并其他 repo 的检查范围；[] 不自动表示 workflow 全部环境已覆盖。",
+        description="Final plan sequence IDs served by this repo; do not merge other repo inspection scopes. [] does not automatically mean all workflow environments are covered.",
     )
     inspection_scope: NonEmptyStr = Field(
-        description="检查范围说明，如实验入口、子目录与相关构建用途；可按实际观察重新表述，不作逐字相等校验。",
+        description="Inspection scope, such as experiment entry points, subdirectories, and related build uses; may be rephrased to reflect observations without verbatim equality checks.",
     )
 
 
 class EnvSource(ContractModel):
-    """已定位的环境相关文件，包括存在但无法完整读取的文件。
+    """Located environment files, including files that exist but cannot be read fully.
 
-    同一路径通常登记一次；文件内不同位置由 EvidenceRef.location 定位。
-    被引用但缺失的文件写入 issues，不伪造为已读取的 EnvSource。
+    Usually register a path once; EvidenceRef.location identifies positions within
+    files. Referenced missing files belong in issues, not fabricated read EnvSources.
     """
 
-    env_source_id: NonEmptyStr = Field(description="本结果 sources 内唯一的文件标识。")
-    path: NonEmptyStr = Field(description="固定 snapshot 内的文件相对路径。")
-    kind: EnvSourceKind = Field(description="文件承担的主要角色，不仅按扩展名判断。")
+    env_source_id: NonEmptyStr = Field(description="File identifier unique within this result's sources.")
+    path: NonEmptyStr = Field(description="Relative file path within the pinned snapshot.")
+    kind: EnvSourceKind = Field(description="The file's main role, not determined solely by extension.")
     ecosystem: NonEmptyStr | None = Field(
-        description="所属工具或生态，如 pip、conda、Julia、CMake；混合或未知时 null。",
+        description="Associated tool or ecosystem, e.g. pip, conda, Julia, or CMake; null if mixed or unknown.",
     )
     read_status: Literal["read", "partially_read", "unreadable"] = Field(
-        description="实际读取情况；read 不代表其中声明正确或可安装。",
+        description="Actual read status; read does not mean declarations are correct or installable.",
     )
     inspected_scope: NonEmptyStr = Field(
-        description="实际读取的文件范围、章节或字段；未完整读取时说明限制。",
+        description="File scope, sections, or fields actually read; explain limitations if incomplete.",
     )
     referenced_paths: list[NonEmptyStr] = Field(
         description=(
-            "文件中关联的本地依赖/约束/配置路径，能解析时按 snapshot 根表示；"
-            "未能定位或缺失时同时记录 issue。外部依赖地址保留在原始声明中。"
+            "Associated local dependency/constraint/configuration paths in the file, relative to snapshot root when resolvable; "
+            "record an issue when missing or unlocatable. External dependency addresses remain in original declarations."
         ),
     )
 
 
 class EnvRequirement(ContractModel):
-    """一项有依据的环境需求或约束；不是已安装软件清单。
+    """One evidence-backed environment requirement or constraint, not an installed-software inventory.
 
-    specification 保留声明自身的语法，例如版本范围、extras、markers、
-    VCS revision 或本地路径，不强行转换成统一的 name/version 模型。
-    不枚举所有传递依赖；从 lockfile 摘录的条目不能冒充直接依赖。
+    specification preserves the declaration's own syntax, such as version ranges,
+    extras, markers, VCS revisions, or local paths, without forcing a uniform
+    name/version model. Do not enumerate all transitive dependencies; lockfile
+    excerpts must not be represented as direct dependencies.
     """
 
-    requirement_id: NonEmptyStr = Field(description="本结果 requirements 内唯一的标识。")
-    kind: EnvRequirementKind = Field(description="运行时、软件包、平台等需求类别。")
+    requirement_id: NonEmptyStr = Field(description="Identifier unique within this result's requirements.")
+    kind: EnvRequirementKind = Field(description="Requirement category such as runtime, package, or platform.")
     role: EnvRequirementRole = Field(
-        description="requirement 表示需求；constraint 仅限制已选依赖，不单独要求安装。",
+        description="requirement denotes a requirement; constraint only limits selected dependencies and does not itself require installation.",
     )
     ecosystem: NonEmptyStr | None = Field(
-        description="解释该声明的工具或生态；无法确定或不适用时 null。",
+        description="Tool or ecosystem interpreting this declaration; null if unknown or inapplicable.",
     )
     specification: NonEmptyStr = Field(
         description=(
-            "declared 时保留相关原始声明或原文片段；inferred 时明确表达推断出的要求。"
-            "保留版本、条件、路径和来源地址；不要用猜测的精确版本替代版本范围。"
+            "For declared retain the original declaration or excerpt; for inferred explicitly state the inferred requirement. "
+            "Retain versions, conditions, paths, and source addresses; do not replace version ranges with guessed exact versions."
         ),
     )
     basis: EnvRequirementBasis = Field(
-        description="declared 为来源明确声明；inferred 为从材料推断，须给出推断依据。",
+        description="declared means explicitly stated by a source; inferred means inferred from materials and requires a rationale.",
     )
     applicability: NonEmptyStr = Field(
         description=(
-            "适用的构建/运行/测试用途、安装方案、依赖组、平台或可选条件；"
-            "归属未知需明确说明并记录 issue，不能把全部 extras 默认选中。"
+            "Applicable build/run/test use, setup recipe, dependency group, platform, or optional condition; "
+            "if attribution is unknown, say so and record an issue; do not select all extras by default."
         ),
     )
     source_ids: list[NonEmptyStr] = Field(
-        min_length=1, description="对应 sources 中的 env_source_id。",
+        min_length=1, description="Corresponding env_source_id values in sources.",
     )
     evidence: list[EvidenceRef] = Field(
         min_length=1,
-        description="可定位到所引用文件的证据；推断项须说明推断过程与限制。",
+        description="Evidence locatable in referenced files; inferred entries must explain reasoning and limitations.",
     )
 
 
 class EnvSetupInstruction(ContractModel):
-    """仓库已有的安装或初始化说明；不是本阶段生成的执行计划。
+    """Installation or initialization instructions already in the repo, not a plan generated here.
 
-    同一安装方案使用相同 recipe_id；备选方案使用不同 recipe_id，不能将
-    不同方案的步骤直接拼接。只摘录已有说明；新增修复命令由构建阶段规划。
+    Use the same recipe_id for one installation recipe and different IDs for
+    alternatives; do not concatenate steps across alternatives. Extract only
+    existing instructions; the build stage plans new repair commands.
     """
 
-    instruction_id: NonEmptyStr = Field(description="本结果 setup_instructions 内唯一的标识。")
+    instruction_id: NonEmptyStr = Field(description="Identifier unique within this result's setup_instructions.")
     recipe_id: NonEmptyStr = Field(
-        description="本结果内的安装方案分组键，如 readme-pip 或 readme-conda；不表示选定。",
+        description="Installation recipe grouping key within this result, such as readme-pip or readme-conda; does not indicate selection.",
     )
-    description: NonEmptyStr = Field(description="原说明要求完成的安装、编译或初始化操作。")
+    description: NonEmptyStr = Field(description="Installation, compilation, or initialization operation required by the original instruction.")
     command: NonEmptyStr | None = Field(
-        description="来源已有的命令文本；未给出具体命令时 null，不补造可执行命令。",
+        description="Command text present in the source; null if no specific command is provided, without inventing one.",
     )
     working_directory: NonEmptyStr | None = Field(
-        description="可从来源确定的工作目录，相对于 snapshot；根目录为 '.'，未知为 null。",
+        description="Working directory determinable from the source, relative to snapshot; '.' for root, null if unknown.",
     )
     order: int | None = Field(
-        ge=1, description="来源能确定的同一 recipe 内步骤次序，从 1 开始；无法确定时 null。",
+        ge=1, description="Source-determinable step order within a recipe, starting at 1; null if undetermined.",
     )
-    applicability: NonEmptyStr = Field(description="该方案/步骤适用的环境、组件及前置条件。")
+    applicability: NonEmptyStr = Field(description="Environments, components, and prerequisites to which this recipe/step applies.")
     source_ids: list[NonEmptyStr] = Field(
-        min_length=1, description="提供该说明的 env_source_id。",
+        min_length=1, description="env_source_id values supplying this instruction.",
     )
     evidence: list[EvidenceRef] = Field(
-        min_length=1, description="支持操作、命令及次序的原始材料位置。",
+        min_length=1, description="Original material locations supporting the operation, command, and order.",
     )
 
 
 class EnvInspectionIssue(ContractModel):
-    """静态检查留下的未解决问题；不替代完整的上游 issue/handoff。
+    """Unresolved static-inspection issues, not a substitute for the full upstream issue/handoff.
 
-    版本声明只在适用范围重叠且确实不兼容时构成冲突；多个安装方案本身
-    不等于冲突。没有文件或读取失败，不证明环境无法构建。
+    Version declarations conflict only if their scopes overlap and they are actually
+    incompatible; multiple recipes are not themselves conflicts. Missing files or
+    read failures do not prove the environment cannot be built.
     """
 
-    issue_id: NonEmptyStr = Field(description="本结果 issues 内唯一的标识。")
-    kind: EnvIssueKind = Field(description="信息缺口、冲突或检查限制的类别。")
-    description: NonEmptyStr = Field(description="具体缺少什么、哪些声明冲突或什么尚未确定。")
-    impact: NonEmptyStr = Field(description="影响哪个范围及后续什么判断；不自行给出 stage 准入决定。")
+    issue_id: NonEmptyStr = Field(description="Identifier unique within this result's issues.")
+    kind: EnvIssueKind = Field(description="Category of information gap, conflict, or inspection limitation.")
+    description: NonEmptyStr = Field(description="What specifically is missing, which declarations conflict, or what remains undetermined.")
+    impact: NonEmptyStr = Field(description="Which scope and subsequent judgments are affected; do not independently decide stage admission.")
     source_ids: list[NonEmptyStr] = Field(
-        description="涉及的已有 env_source_id；文件缺失等情况可为 []。",
+        description="Existing env_source_id values involved; may be [] for missing files and similar cases.",
     )
     requirement_ids: list[NonEmptyStr] = Field(
-        description="涉及的已有 requirement_id；未形成需求条目时可为 []。",
+        description="Existing requirement_id values involved; may be [] when no requirement entry was formed.",
     )
     required_follow_up: NonEmptyStr = Field(
-        description="下一步需要读取、澄清或在构建阶段执行什么，才能确认该事项。",
+        description="What must next be read, clarified, or executed during build to confirm this issue.",
     )
     evidence: list[EvidenceRef] = Field(
-        description="已有材料证据；缺失项可为 []，但 description 须说明实际搜索范围或读取失败。",
+        description="Existing material evidence; may be [] for missing items, but description must state actual search scope or read failure.",
     )
 
 
 class EnvInspectionResult(ContractModel):
-    """一次固定输入下，对单个 repo 版本的静态环境检查结果。
+    """Static environment inspection result for one repo version under fixed inputs.
 
-    所有列表显式提供；[] 只说明本轮未记录条目，不证明仓库没有依赖、
-    没有安装步骤或不存在问题。summary 说明结果及限制，不替代结构字段。
-    即使 inspection_status=complete，也仍需实际依赖解析、构建和验证，
-    并且不能据此宣称同一 workflow 的其他 repo 或整个 workflow 已就绪。
+    Provide all lists explicitly. [] means no entries were recorded this round, not
+    that the repo has no dependencies, setup steps, or issues. summary explains
+    findings and limitations without replacing structured fields. Even complete
+    inspection still requires actual dependency resolution, build, and validation;
+    it cannot establish readiness of other repos or the entire workflow.
     """
 
     schema_version: Literal["0.3"] = "0.3"
     input_id: NonEmptyStr = Field(
-        description="沿用调用方的固定输入 ID，绑定上游报告/计划版本及执行约束；不重新生成。",
+        description="Retain the caller's fixed input ID binding upstream report/plan version and execution constraints; do not regenerate it.",
     )
-    scope: EnvInspectionScope = Field(description="沿用本次单 repo 调用的来源版本与 workflow/sequence 范围。")
+    scope: EnvInspectionScope = Field(description="Retain this single-repo invocation's source version and workflow/sequence scope.")
     inspection_status: EnvInspectionStatus = Field(
-        description="complete 为约定静态范围完成；partial 为部分完成；blocked 为无法开展实质检查。",
+        description="complete means agreed static scope completed; partial means partially completed; blocked means no substantive inspection possible.",
     )
-    sources: list[EnvSource] = Field(description="本次定位的环境文件及其实际读取范围。")
-    requirements: list[EnvRequirement] = Field(description="仅属于当前 repo 范围的需求和约束，不混入其他 repo 的安装需求，也不是解析后的安装结果。")
-    setup_instructions: list[EnvSetupInstruction] = Field(description="当前 repo 按安装方案区分的原始说明；recipe_id/source_ids 仅在本结果内解析。")
-    issues: list[EnvInspectionIssue] = Field(description="未解决的缺口、冲突和检查限制；无已知问题时显式 []。")
-    summary: NonEmptyStr = Field(description="概括检查发现及未覆盖范围，不宣称环境构建或复现成功。")
+    sources: list[EnvSource] = Field(description="Environment files located and their actual read scopes.")
+    requirements: list[EnvRequirement] = Field(description="Requirements and constraints for this repo only; exclude other repos' installation requirements and do not treat as resolved installation results.")
+    setup_instructions: list[EnvSetupInstruction] = Field(description="Current repo's original instructions grouped by setup recipe; recipe_id/source_ids resolve only within this result.")
+    issues: list[EnvInspectionIssue] = Field(description="Unresolved gaps, conflicts, and inspection limitations; explicitly [] if no known issues.")
+    summary: NonEmptyStr = Field(description="Summarize inspection findings and uncovered scope without claiming environment build or reproduction success.")
 
 
 class SequenceRepositoryBinding(ContractModel):
-    """调用方冻结的一个目标范围所必需的全部 repo 环境。
+    """All repo environments required by one caller-frozen target scope.
 
-    不由 agent 减少依赖以取得 ready。同一 repo 可服务多个 sequence，
-    在各绑定中沿用同一 repo_id 及完整目录条目，stage 可复用其独立环境。
-    workflow 未选具体 sequence 时仅允许一条 sequence_id=null 的绑定。
+    The agent must not reduce dependencies to obtain ready. A repo may serve multiple
+    sequences; retain the same repo_id and complete catalog entry across bindings so
+    the stage can reuse its independent environment. When no specific workflow
+    sequence is selected, only one binding with sequence_id=null is allowed.
     """
 
-    sequence_id: NonEmptyStr | None = Field(description="最终 plan 的选中 sequence ID；仅 workflow 的 sequence_ids=[] 时为 null。")
-    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="该范围全部必需的 repo 目录条目；repo_id 唯一且逐字段匹配完整目录，不因检查/构建缺失而删除。")
+    sequence_id: NonEmptyStr | None = Field(description="Selected sequence ID in the final plan; null only when workflow sequence_ids=[].")
+    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="All required repo catalog entries for this scope; repo_id values are unique and field-by-field match the complete catalog, without deletion for missing inspection/build.")
 
 
 class RepositoryInspectionRecord(ContractModel):
-    """一份已保存的单 repo 检查结果及其原文档引用，由 stage 汇总。"""
+    """A saved single-repo inspection result and original document reference, aggregated by the stage."""
 
-    inspection_ref: DocumentRef = Field(description="该单 repo EnvInspectionResult 的固定文件及实际字节哈希。")
-    result: EnvInspectionResult = Field(description="引用文档的完整结构内容；不能只保留成功结果或重新编排局部 ID。")
+    inspection_ref: DocumentRef = Field(description="Pinned file and actual byte hash of this single-repo EnvInspectionResult.")
+    result: EnvInspectionResult = Field(description="Complete structured contents of the referenced document; do not retain only successful results or rearrange local IDs.")
 
 
 class WorkflowEnvInspectionResult(ContractModel):
-    """workflow 的 repo 环境目录；由 stage 汇总，不由单 repo agent 输出。
+    """Workflow repo environment catalog, aggregated by the stage rather than output by a single-repo agent.
 
-    repositories 与 sequence_repository_bindings 来自固定输入；inspections
-    仅保留实际得到的单 repo 结果，遗漏项仍留在固定目录中。相同 source_id
-    但不同 commit/snapshot 的目标分别分配 repo_id 和目录。每个 repo 的局部 source、
-    requirement、recipe 和 issue ID 只在其自己的结果内解析。
-    complete 要求固定目录中的全部 repo 检查 complete；否则如实保留
-    partial/blocked 及缺口，不把没有冲突的多个独立环境强行合并。
+    repositories and sequence_repository_bindings come from fixed inputs; inspections
+    retains only single-repo results actually obtained, while omissions remain in the
+    fixed catalog. Targets with the same source_id but different commit/snapshot get
+    separate repo_ids and directories. Each repo's local source, requirement, recipe,
+    and issue IDs resolve only in its own result. complete requires all fixed-catalog
+    repos inspected complete; otherwise retain partial/blocked and gaps accurately,
+    without forcibly merging independent environments merely because no conflict exists.
     """
 
     schema_version: Literal["0.3"] = "0.3"
-    input_id: NonEmptyStr = Field(description="固定 workflow 环境输入的 ID；各单 repo 调用使用独立 input_id。")
-    workflow: WorkflowRef = Field(description="固定 workflow 定义及全部论文范围；本报告覆盖其明确选中的 sequence/repo。")
-    sequence_ids: list[NonEmptyStr] = Field(description="本次 workflow 选中的完整最终 plan 序列 ID；[] 表示 workflow 范围。")
-    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="同一 workflow workspace 内全部必需 repo 的固定身份、来源、路径和论文映射；失败或缺失也保留条目。")
-    sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="每个选中目标范围对应的完整 repo 环境需求，恰好覆盖 sequence_ids 或唯一 null 范围。")
-    inspections: list[RepositoryInspectionRecord] = Field(description="实际可用的逐 repo 固定检查记录；每个 repo_id 至多一条，完整来源/路径/论文绑定匹配目录，不混入历史重试。")
-    inspection_status: EnvInspectionStatus = Field(description="全部必需 repo complete 才为 complete；有可用但未完成范围为 partial，均未取得实质检查为 blocked。")
-    summary: NonEmptyStr = Field(description="说明逐 repo 覆盖、未取得记录的来源与原因，以及跨 repo 配合所需的后续确认。")
+    input_id: NonEmptyStr = Field(description="ID of the fixed workflow environment input; each single-repo invocation uses its own input_id.")
+    workflow: WorkflowRef = Field(description="Fixed workflow definition and full paper scope; this report covers explicitly selected sequences/repos.")
+    sequence_ids: list[NonEmptyStr] = Field(description="Complete final-plan sequence IDs selected for this workflow; [] denotes workflow scope.")
+    repositories: list[EnvRepositoryRef] = Field(min_length=1, description="Fixed identity, source, path, and paper mapping for all required repos in the workflow workspace; retain entries even when failed or missing.")
+    sequence_repository_bindings: list[SequenceRepositoryBinding] = Field(min_length=1, description="Complete repo environment requirements for each selected target scope, covering exactly sequence_ids or the sole null scope.")
+    inspections: list[RepositoryInspectionRecord] = Field(description="Actually available pinned per-repo inspection records; at most one per repo_id, with complete source/path/paper binding matching the catalog and no historical retries.")
+    inspection_status: EnvInspectionStatus = Field(description="complete only if all required repos are complete; partial if some usable scope remains incomplete; blocked if no substantive inspections were obtained.")
+    summary: NonEmptyStr = Field(description="Explain per-repo coverage, sources and reasons for missing records, and follow-up needed for cross-repo coordination.")
 
 
 __all__ = [

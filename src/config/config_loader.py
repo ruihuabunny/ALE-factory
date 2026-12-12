@@ -49,27 +49,27 @@ def read_yaml(config_path: str | Path) -> dict[str, Any]:
 
     if not isinstance(raw_config, dict):
         raise ValueError(
-            f"配置文件的顶层必须是键值对：{config_path}"
+            f"The configuration file's top level must be a mapping: {config_path}"
         )
     return raw_config
 
 def load_repo_discovery_config(
     config_path: str | Path,
 ) -> tuple[DiscoverySpec, dict[str, Any]]:
-    """读取 YAML，分别返回检索配置和运行配置。"""
+    """Read YAML and return discovery and runtime configurations separately."""
 
     raw_config = read_yaml(config_path)
 
-    # 取出运行配置，并从检索配置中移除。
-    # YAML 没有 runtime 时，使用空字典。
+    # Extract runtime configuration and remove it from discovery configuration.
+    # Use an empty dictionary when YAML has no runtime.
     runtime_config = raw_config.pop("runtime", {})
 
     if not isinstance(runtime_config, dict):
         raise ValueError(
-            f"runtime 必须是键值对：{config_path}"
+            f"runtime must be a mapping: {config_path}"
         )
 
-    # 剩下的字段全部交给 DiscoverySpec 校验。
+    # Pass all remaining fields to DiscoverySpec for validation.
     spec = DiscoverySpec.model_validate(raw_config)
 
     return spec, runtime_config
@@ -78,7 +78,7 @@ def load_repo_discovery_config(
 def load_discovery_spec(
     config_path: str | Path,
 ) -> DiscoverySpec:
-    """只返回检索配置，保留原有调用方式。"""
+    """Return only the discovery configuration, preserving the existing calling convention."""
 
     spec, _ = load_repo_discovery_config(config_path)
     return spec
@@ -91,16 +91,16 @@ def load_license_gate_config(
     runtime_config = raw_config.pop("runtime", {})
 
     if not isinstance(runtime_config, dict):
-        raise ValueError("runtime 必须是键值对")
+        raise ValueError("runtime must be a mapping")
 
     policy = LicenseGatePolicy.model_validate(raw_config)
     return policy, runtime_config
 
 
 def read_config_mapping(config_path: str | Path) -> dict[str, Any]:
-    """读取非空 JSON/YAML 映射，供 triage 配置、预算和本地 PDF 索引使用。
+    """Read a nonempty JSON/YAML mapping for triage configuration, budgets, and local PDF indices.
 
-    保留既有 read_yaml 及其他 stages 的读取行为；不读取任意文件扩展名。
+    Preserve existing read_yaml and other stages' reading behavior; do not read arbitrary file extensions.
     """
     path = Path(config_path)
     if path.suffix.lower() == ".json":
@@ -197,11 +197,11 @@ def load_integration_config(
 def load_quality_suitability_triage_config(
     config_path: str | Path,
 ) -> tuple[TriagePolicy, dict[str, Any]]:
-    """分别返回 triage policy 与 runtime；顶层格式沿用现有 stages。"""
+    """Return triage policy and runtime separately; the top-level format follows existing stages."""
     raw_config = read_config_mapping(config_path)
     runtime_config = raw_config.pop("runtime", {})
     if not isinstance(runtime_config, dict):
-        raise ValueError(f"runtime 必须是键值对：{config_path}")
+        raise ValueError(f"runtime must be a mapping: {config_path}")
     policy = TriagePolicy.model_validate(raw_config)
     return policy, runtime_config
 
@@ -211,11 +211,11 @@ def load_budget_profile(
     *,
     expected_ref: str,
 ) -> dict[str, Any]:
-    """读取单份固定预算，确认 profile_ref 与 policy 中的引用完全一致。
+    """Read one fixed budget and verify profile_ref exactly matches the reference in the policy.
 
-    config_path 对应一份 profile，不从多 profile 文件中猜测选择或提供默认额度。
-    limits、单位及适用范围由 stage 的 budget_resolver 处理；这里不导入 evaluator。
-    stage 用回调延迟调用本函数，许可 reject 的跳过路径不会读取预算。
+    config_path identifies one profile; do not guess a selection from multi-profile files or supply default limits.
+    The stage's budget_resolver handles limits, units, and scope; evaluator is not imported here.
+    The stage defers this function via callback; the license-reject skip path does not read the budget.
     """
     if not isinstance(expected_ref, str) or not expected_ref.strip():
         raise ValueError("expected_ref must be a non-empty budget reference.")

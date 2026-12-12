@@ -1,7 +1,7 @@
-# Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
-# candidate 专用 Compose 还原 D candidate 的资源，独立 verifier 沿用 D 的设置。
-# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/wpf-gsbks9st-20261114-072231/wpf-workflow_4--eval-task-001__JSiMAM6/result.json
-# 提供 --path 绑定本轮选中的新导出包。
+# Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
+# Candidate-specific Compose restores D candidate resources; the independent verifier retains D settings.
+# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/wpf-gsbks9st-20261114-072231/wpf-workflow_4--eval-task-001__JSiMAM6/result.json
+# Pass --path to select the newly exported package for this run.
 jobs_dir: /data/ruihu/ALE-factory/runs/ablation/wpf-workflow-4/harbor
 n_concurrent_trials: 2
 agents:

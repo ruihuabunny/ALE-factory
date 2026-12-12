@@ -1,6 +1,6 @@
-# S4 仍按 D 每次 dispatch 的分配合并。S5 的 D 分配保留在 d_s5_worker_attempt_timeouts_s。
-# C 单个 worker 的时限取最终 D attempt index 各调用回执的 elapsed_s 之和，四个角色共用一次。
-# 现有生成器通过 d_first_five_config 读取新盘的 C 基础配置。
+# S4 still combines allocations for each D dispatch. The D allocations for S5 are retained in d_s5_worker_attempt_timeouts_s.
+# The C worker time limit is the sum of elapsed_s across call receipts at the final D attempt index, shared by all four roles.
+# The existing generator reads the C base configuration from the new storage via d_first_five_config.
 d_first_five_config: configs/ablation/presets/rimless-wheel/c_first_five_base.yaml
 d_s4_attempt_timeouts_s:
 - count: 2

@@ -1,6 +1,6 @@
-# S4 按每次 dispatch 已分配的重试槽位计。S5 按选中 D 结果的 attempt index 逐次读取实际下发的 timeout_s（含续跑与 deadline 截断）。
-# 四种 worker 共用上述分配。C 的统一外层上限为 S4 五小时、S5 十小时。finalise 预留沿用 D，other_work_s=0 检查名义窗口。
-# 现有生成器通过 d_first_five_config 读取新盘的 C 基础配置。
+# S4 counts retry slots allocated per dispatch. S5 reads each actual timeout_s from the selected D result attempt index, including resumed runs and deadline truncation.
+# All four worker types share the above allocation. C outer limits are five hours for S4 and ten hours for S5. Finalise reserve follows D; other_work_s=0 checks the nominal window.
+# The existing generator reads the C base configuration from the new storage via d_first_five_config.
 d_first_five_config: configs/ablation/presets/wpf/c_first_five_base.yaml
 d_s4_attempt_timeouts_s:
 - count: 2

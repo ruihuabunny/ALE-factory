@@ -1,7 +1,7 @@
-# 资源预算为 24 逻辑 CPU 和 16 GiB 内存。
-# 本文件是一份 profile，不要再包 profiles:；引用必须与 TriagePolicy 完全一致。
-# 数值按每个 workflow scope、各 phase 的总时间/资源峰值解释。
-# 不包含 Codex 调用时间；改额度后请同步升级两份配置里的 profile_ref。
+# Resource budget: 24 logical CPUs and 16 GiB of memory.
+# This file is one profile; do not wrap it in profiles:. References must match TriagePolicy exactly.
+# Values represent total time and peak resources per workflow scope and phase.
+# Codex call time is excluded; update profile_ref in both configurations when changing the budget.
 profile_ref: ale-osqp-basic-qp-cpu24-mem16-v1
 limits:
   - {phase: setup, resource: cpu_cores, unit: cores, maximum: 24}

@@ -1,15 +1,18 @@
 """Shared types and check contracts for quality_suitability_triage.
 
-本文件保存基础模型、共享类型和枚举、CheckResult、CheckRule、规则工厂及
-DeferredCheck。它不导入本阶段的 policy 或分析模块，避免循环依赖。
+This file contains base models, shared types and enumerations, CheckResult,
+CheckRule, rule factories, and DeferredCheck. It does not import stage policy or
+analysis modules, avoiding circular dependencies.
 
-SuitabilityPolicy 与 ExecutionConstraints 定义于 suitability_policy.py；
-质量规则定义于 quality_policy.py。两个 policy 模块复用这里的基础类型，
-triage.py 再组合完整 TriagePolicy，本模块不反向导入它们。
+SuitabilityPolicy and ExecutionConstraints are defined in suitability_policy.py;
+quality rules are defined in quality_policy.py. Both policy modules reuse these
+base types, and triage.py combines a complete TriagePolicy. This module does not
+import them back.
 
-本文件仅定义字段、类型和基础约束。跨字段一致性、证据条件、ID 引用及
-覆盖检查交给 src/contracts/validation/quality_suitability_triage/；
-准入决定由 stage 的 evaluator 计算，不在模型中添加语义验证装饰器。
+This file defines fields, types, and basic constraints only. Cross-field
+consistency, evidence conditions, ID references, and coverage checks belong to
+src/contracts/validation/quality_suitability_triage/. The stage evaluator
+computes admission decisions; models do not add semantic validation decorators.
 """
 
 from __future__ import annotations
@@ -66,7 +69,7 @@ AlignmentAspect = Literal[
 
 
 class ContractModel(BaseModel):
-    """本阶段共享的基础配置。"""
+    """Base configuration shared by this stage."""
 
     model_config = ConfigDict(
         extra="forbid",
@@ -76,43 +79,52 @@ class ContractModel(BaseModel):
 
 
 class CheckResult(ContractModel):
-    """限定范围的检查结果；不直接表示最终准入决定。
+    """A scoped check result, not a final admission decision.
 
-    pass/fail 需要支持证据；unknown 需要明确的待查事项。pass 可以保留
-    scope 之外的后续执行检查，pending_checks 非空不自动阻断准入。
-    not_applicable 的适用性理由写入 reason；它是否可接受由 policy 决定。
-    本地校验不能证明证据真实或论证成立，也不能代替完整的语义验证。
+    pass/fail require supporting evidence; unknown requires explicit pending
+    checks. A pass may retain later execution checks outside its scope; nonempty
+    pending_checks do not automatically block admission. Explain applicability
+    of not_applicable in reason; policy determines whether it is acceptable.
+    Local validation cannot prove evidence authentic or arguments valid, and
+    cannot replace full semantic validation.
     """
 
     status: CheckStatus
-    scope: NonEmptyStr = Field(description="检查命题、对象及实际覆盖范围。")
-    reason: NonEmptyStr = Field(description="结论依据、限制或不适用理由。")
+    scope: NonEmptyStr = Field(description="Proposition checked, object, and actual scope covered.")
+    reason: NonEmptyStr = Field(description="Basis and limitations of the conclusion, or reason for non-applicability.")
     evidence: list[EvidenceRef] = Field(default_factory=list)
     pending_checks: list[NonEmptyStr] = Field(default_factory=list)
 
 
 class CheckRule(ContractModel):
-    """一个检查项如何参与准入；不是检查结果。
+    """How one check participates in admission; not a check result.
 
-    required=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据
-    自洽性校验，也不允许伪造 pass。非必查项的 fail/N/A 不阻断准入；
-    unknown 在 on_unknown='defer' 时仍生成交接记录，配置为 review 时
-    仅保留分析结果。required=True 时：
-    - pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。
-    - not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，
-      否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。
-    - 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。
-    defer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续
-    后续分析，不代表已经满足实验执行或任务发布条件。review 同样可在
-    整体报告允许交接时进入 reproducibility_analysis，但不等同于 defer，
-    也不自动生成 DeferredCheck。非必查项的事实及 pending_checks 仍须保留。
+    required=False disables only mandatory admission for this check, not
+    validation of output structure, ID references, or evidence consistency,
+    and does not permit a fabricated pass. A non-required fail/N/A does not
+    block admission; unknown still generates a handoff record when
+    on_unknown='defer', and retains only the analysis result when set to review.
+    With required=True:
+    - pass satisfies the rule; fail uses on_fail; unknown uses on_unknown.
+    - not_applicable is acceptable only if justified and
+      allow_not_applicable=True; otherwise use TriagePolicy.on_incomplete
+      without rewriting it as an actual fail.
+    - Insufficient check coverage uses on_incomplete; omissions cannot
+      automatically become deferrable unknowns.
+    defer retains unknown and lets the evaluator generate DeferredCheck; it
+    permits further analysis only, not experiment execution or task publication.
+    review can likewise enter reproducibility_analysis when the overall report
+    permits handoff, but is not defer and does not automatically produce a
+    DeferredCheck. Preserve facts and pending_checks of non-required checks.
 
-    未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项
-    默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用
-    reproducibility_analysis，其他情况默认为 None。显式参数始终保留，
-    包括显式 defer_to=None；不自洽的组合仍由 policy semantic validation
-    报错。none 表示不产生阻断原因，不能作为 DecisionReason 写入报告。
-    默认工厂依赖前序字段，required 和 on_unknown 必须保持在依赖项之前。
+    Unless explicitly configured, required checks default fail -> reject and
+    unknown -> review; optional checks default fail -> none and unknown -> defer.
+    defer_to defaults to reproducibility_analysis when deferred and None
+    otherwise. Explicit parameters, including defer_to=None, are preserved;
+    inconsistent combinations still fail policy semantic validation. none means
+    no blocking reason and cannot be written as DecisionReason in the report.
+    Default factories depend on preceding fields: required and on_unknown must
+    remain before their dependents.
     """
 
     required: bool = True
@@ -141,18 +153,21 @@ def _deferred_rule() -> CheckRule:
 
 
 class DeferredCheck(ContractModel):
-    """evaluator 为规则允许延期的 unknown 生成的交接记录，保存于 TriageReport。
+    """A handoff record created by the evaluator for an unknown the rule allows to be deferred, saved in TriageReport.
 
-    check_path 是规则路径，不是自然语言，也不应交给 eval 执行；如
-    quality.experiments.method_rigor 或 suitability.execution.resource_feasibility。
-    object_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，
-    scope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。
-    evaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实
-    为 unknown。allow/review/reject 报告均可向 reproducibility_analysis
-    交接相关公共项及显式选中候选的延期项；reject 进入 repair 规划，
-    不改写原决定或关闭检查。下游仍须收集
-    相关原始 fail/unknown、带 pending 的 pass 和可选检查；本清单不是全部
-    待处理问题的替代品，不能因已有计划就声称完成核验。
+    check_path is a rule path, not natural language and not code for eval to
+    execute, such as quality.experiments.method_rigor or
+    suitability.execution.resource_feasibility. object_ids are IDs already in
+    the result; their namespace follows the check path/result type, while
+    scope_id binds them to the input scope. Cross-paper quality checks must also
+    specify paper_id. The evaluator must verify that the rule allows defer,
+    the responsible stage matches the rule, and the target result is unknown.
+    allow/review/reject reports may all hand off relevant common items and
+    deferred checks of explicitly selected candidates to reproducibility_analysis;
+    reject enters repair planning without rewriting the original decision or
+    closing checks. Downstream must still collect relevant original fail/unknown,
+    passes with pending checks, and optional checks. This list does not replace
+    all outstanding issues; an existing plan does not mean verification is done.
     """
 
     scope_id: NonEmptyStr

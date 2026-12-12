@@ -119,36 +119,36 @@ def _render_task(result: EvalTaskPromptResult, repositories: list[dict[str, Any]
         for milestone in sequence.milestones:
             lines.extend([f"### {milestone.milestone_id}", "", milestone.objective, ""])
             if milestone.completion_criteria:
-                lines.extend(["完成条件：", ""])
+                lines.extend(["Completion criteria:", ""])
                 lines.extend(f"- {criterion}" for criterion in milestone.completion_criteria)
                 lines.append("")
             if milestone.depends_on:
-                lines.extend(["必要前置目标：" + "、".join(milestone.depends_on), ""])
+                lines.extend(["Required prerequisite objectives:" + ", ".join(milestone.depends_on), ""])
     if prompt.execution_constraints:
-        lines.extend(["## 任务约束", ""])
+        lines.extend(["## Task constraints", ""])
         lines.extend(f"- {constraint}" for constraint in prompt.execution_constraints)
         lines.append("")
     if result.supporting_documents:
-        lines.extend(["## 补充科学规格", ""])
+        lines.extend(["## Supplementary scientific specifications", ""])
         for document in result.supporting_documents:
             link = quote("documents/" + Path(document.path).as_posix(), safe="/")
             lines.append(f"- [{document.path}]({link})：{document.description}")
         lines.append("")
-    lines.extend(["## 工作区与结果提交", "", "以下路径相对于本任务 TASK.md 所在目录：", ""])
+    lines.extend(["## Workspace and result submission", "", "The following paths are relative to the directory containing this task's TASK.md:", ""])
     for repository in repositories:
         location = repository["candidate_relative_path"]
-        lines.append(f"- repo `{repository['repo_id']}`：`{location}/`；结果入口：`{location}/reproduction/`。")
+        lines.append(f"- repo `{repository['repo_id']}`: `{location}/`; results: `{location}/reproduction/`.")
     lines.extend([
         "",
-        "请在各 repo 的 reproduction/ 中保存与本次任务相关的最终复现结果、图表、"
-        "必要运行记录和简要说明。文件名和组织方式可按任务需要选择。源码修改可以"
-        "保留在 repo 的正常位置。若已有工具的产物必须保存在其他位置，请在"
-        "reproduction/ 中说明其 repo 内相对位置及生成方式，使评测者能够定位和核查。"
-        "完成结论应有实际产物或执行证据支持。",
+        "Save final reproduction results, figures, "
+        "necessary run records, and a brief explanation relevant to this task in each repo's reproduction/. Choose filenames and organization as needed. Source changes may "
+        "remain in their normal repo locations. If an existing tool must save artifacts elsewhere, use "
+        "reproduction/ to explain their repo-relative locations and how they were generated, so evaluators can locate and inspect them. "
+        "Completion claims should be supported by actual artifacts or execution evidence.",
         "",
     ])
     if candidate_instructions:
-        lines.extend(["## 运行约定", ""])
+        lines.extend(["## Runtime conventions", ""])
         lines.extend(f"- {instruction}" for instruction in candidate_instructions)
         lines.append("")
     return "\n".join(lines)

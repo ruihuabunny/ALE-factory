@@ -1,22 +1,30 @@
-"""面向 agent judge 的 Eval task-prompt writing agent 输出草案（0.2）。
+"""Draft output contract (0.2) for the Eval task-prompt writing agent using an agent judge.
 
-task_prompt 与 supporting_documents 是可公开的任务内容；source_mappings、
-issues 仅供构造端使用。Stage 注入工作区入口、资源挂载与运行预算，再渲染
-TASK.md，不能直接将整个 agent result 暴露给 candidate。
+task_prompt and supporting_documents are public task content; source_mappings
+and issues are private to construction. The stage injects workspace entry
+points, resource mounts, and runtime budgets before rendering TASK.md. The full
+agent result must not be exposed directly to the candidate.
 
-调用方从选定的 Stage 4 sequences、必要科学定义及 Stage 5 生效规格中准备
-本次输入。公开正文抽象出完整复现任务的科学目标、milestones、完成条件和
-必要依赖；参考命令、修复位置、私有中间答案及 repo 用途导览不进入正文。
-Candidate 可在预算内自行规划、探索、调试、重复运行和恢复。
+The caller prepares inputs from selected Stage 4 sequences, necessary scientific
+definitions, and effective Stage 5 specifications. The public text abstracts
+scientific objectives, milestones, completion criteria, and necessary
+dependencies for the complete reproduction task; reference commands, repair
+locations, private intermediate answers, and repo role guides are excluded.
+Candidates may plan, explore, debug, rerun, and recover within the budget.
 
-评测由 agent judge 围绕公开完成条件取证。Candidate 应保留完成条件实际
-需要的实现、结果或说明；不为自动评分统一要求脚本入口、函数签名、文件名、
-目录布局或输出格式。任务本身确有接口或格式要求时，在相应完成条件中说明。
-公开依赖表达科学上的前置关系，不要求复刻参考实现的步骤或线性执行顺序。
+The agent judge gathers evidence against public completion criteria. The
+candidate should retain implementations, results, or explanations actually
+required by those criteria; no universal script entry point, function signature,
+filename, directory layout, or output format is imposed for automatic scoring.
+When the task itself requires an interface or format, specify it in the
+corresponding completion criterion. Public dependencies express scientific
+prerequisites; they do not require reproducing reference implementation steps
+or a linear execution order.
 
-本模块仅声明字段、类型与基础约束，不读取材料、不生成 judge rubric 或
-评分结果，也不生成 workspace、hidden tests 或 RL reward。
-不添加引用唯一性、历史内容相等、hash 比较、覆盖检查或其他语义验证。
+This module only declares fields, types, and basic constraints. It does not
+read materials, generate judge rubrics or scores, or generate workspaces,
+hidden tests, or RL rewards. It adds no reference uniqueness, historical
+content equality, hash comparison, coverage, or other semantic validation.
 """
 
 from __future__ import annotations
@@ -29,158 +37,159 @@ from ...quality_suitability_triage.common import ContractModel, NonEmptyStr
 
 
 class EvalPromptSourceRef(ContractModel):
-    """私有来源定位；绑定版本和解析引用由调用方负责。"""
+    """Private source location; the caller binds versions and resolves references."""
 
     ref: NonEmptyStr = Field(
-        description="实际输入中的材料引用或文档位置；不要求 agent 重新计算 hash。",
+        description="Material reference or document location in the actual input; the agent need not recompute hashes.",
     )
     pointer: str = Field(
         default="",
-        description="来源文档内的位置，如 JSON Pointer、章节或页码；空字符串表示整份材料。",
+        description="Location in the source document, such as a JSON Pointer, section, or page number; an empty string means the whole material.",
     )
 
 
 class EvalTaskMilestone(ContractModel):
-    """一项公开复现目标；允许 candidate 自行选择达到目标的实现路线。"""
+    """A public reproduction objective; the candidate may choose its own implementation route."""
 
     milestone_id: NonEmptyStr = Field(
-        description="本任务内的公开目标标识；可重新命名，与上游目标的关系保存在私有 source_mappings 中。",
+        description="Public objective identifier within this task; it may be renamed, with its relationship to the upstream objective retained in private source_mappings.",
     )
     objective: NonEmptyStr = Field(
-        description="必须完成的科学工作或达到的结果。抽象上游计划中的目标，不照搬参考命令、临时修复、代码位置或工具操作清单。",
+        description="Scientific work to complete or result to achieve. Abstract the objective from the upstream plan without copying reference commands, temporary fixes, code locations, or tool-operation checklists.",
     )
     completion_criteria: list[NonEmptyStr] = Field(
         default_factory=list,
         description=(
-            "公开、可观察的完成条件，包括必要的实验范围、科学验收标准，以及应保留的实现、"
-            "结果或说明。依据实际任务填写，支持 agent judge 读取产物、检查代码或运行工具取证；"
-            "不以 candidate 自述完成代替证据，不为统一评分强制脚本名、路径、JSON 格式或函数签名。"
-            "任务本身必需的输入输出约定、数值容差、方法或文件格式应在此明确。"
-            "有条件的要求写明适用条件；空列表仅保留草案。"
+            "Public, observable completion conditions, including the necessary experiment scope, scientific acceptance criteria, and implementations, "
+            "results, or explanations to retain. Tailor them to the task so an agent judge can read artifacts, inspect code, or use tools to gather evidence; "
+            "do not substitute candidate self-reports for evidence or impose script names, paths, JSON formats, or function signatures solely for uniform scoring. "
+            "Specify input/output conventions, numerical tolerances, methods, or file formats that the task itself requires. "
+            "State applicability conditions for conditional requirements; an empty list is only a draft."
         ),
     )
     depends_on: list[NonEmptyStr] = Field(
         default_factory=list,
         description=(
-            "本任务内必要前置目标的公开 milestone_id，可跨 sequence 引用。"
-            "仅保留真实的科学或产物依赖；列表位置不表示执行顺序，不为独立目标增加串行关系。"
-            "无需前置目标时为空。"
+            "Public milestone_id values of necessary prerequisite objectives within this task; cross-sequence references are allowed. "
+            "Retain only genuine scientific or artifact dependencies; list position does not imply execution order, and independent objectives must not be serialized. "
+            "Empty if no prerequisites are needed."
         ),
     )
 
 
 class EvalTaskMilestoneSequence(ContractModel):
-    """选定上游 sequence 的公开科学目标集合，保留必要的依赖分支。"""
+    """Public scientific objectives for a selected upstream sequence, retaining necessary dependency branches."""
 
     sequence_id: NonEmptyStr = Field(
-        description="本任务内的公开序列标识；不必与上游 sequence ID 相同。",
+        description="Public sequence identifier within this task; it need not match the upstream sequence ID.",
     )
     objective: NonEmptyStr = Field(
-        description="该序列覆盖的复现范围与最终科学目标，不包含私有参考答案或完整执行方案。",
+        description="Reproduction scope and final scientific objective of this sequence, excluding private reference answers and the complete execution plan.",
     )
     milestones: list[EvalTaskMilestone] = Field(
         default_factory=list,
         description=(
-            "完成该序列所需的公开复现目标。可合并或拆分上游 milestones，"
-            "保留必要科学工作和依赖；安装、临时修复等参考操作不机械地变成必做步骤。"
-            "不要求逐项照搬参考过程，也不将单个完整 workflow 拆成独立小任务。"
-            "空列表仅保留草案。"
+            "Public reproduction objectives required to complete this sequence. Upstream milestones may be merged or split, "
+            "while retaining necessary scientific work and dependencies; reference operations such as installation or temporary repairs do not automatically become required steps. "
+            "Do not require copying each step of the reference process or split a single complete workflow into independent small tasks. "
+            "An empty list is only a draft."
         ),
     )
 
 
 class EvalTaskPrompt(ContractModel):
-    """供 stage 渲染的公开任务正文。"""
+    """Public task text for the stage to render."""
 
-    title: NonEmptyStr = Field(description="简短、具体的复现任务名称。")
+    title: NonEmptyStr = Field(description="A brief, specific reproduction task name.")
     objective: NonEmptyStr = Field(
-        description="说明本次科学对象、选定 workflow 的整体范围和最终复现目标。",
+        description="Describe the scientific subject, overall scope of the selected workflow, and final reproduction objective.",
     )
     milestone_sequences: list[EvalTaskMilestoneSequence] = Field(
         default_factory=list,
         description=(
-            "本任务必须完成的复现序列及其公开目标；完整任务可包含多个相关序列。"
-            "以科学终点和必要依赖定义任务范围，执行路线由 candidate 自行规划。"
-            "空列表仅保留草案，不表示任务已经完整。"
+            "Reproduction sequences and public objectives required for this task; a complete task may contain multiple related sequences. "
+            "Define scope by the scientific endpoint and necessary dependencies; the candidate plans its own execution route. "
+            "An empty list is only a draft and does not indicate the task is complete."
         ),
     )
     execution_constraints: list[NonEmptyStr] = Field(
         default_factory=list,
         description=(
-            "固定输入已经声明或任务本身必需的方法、工具、可修改范围等限制；"
-            "无附加约束时为空。预算、网络和挂载以 stage 配置为准，"
-            "不自行发明限制或禁止正常的探索、调试、重复运行与恢复。"
+            "Restrictions on methods, tools, modifiable scope, and similar matters declared by fixed inputs or required by the task itself; "
+            "empty if there are no additional constraints. Budgets, network, and mounts follow the stage configuration; "
+            "do not invent restrictions or prohibit normal exploration, debugging, rerunning, and recovery."
         ),
     )
 
 
 class EvalPromptDocument(ContractModel):
-    """按需补充的公开科学规格。"""
+    """Supplementary public scientific specification as needed."""
 
     path: NonEmptyStr = Field(
-        description="相对于 stage 指定公开文档根目录的新文件路径；不能覆盖来源 repo 文件。",
+        description="New file path relative to the public document root specified by the stage; it must not overwrite source repo files.",
     )
-    description: NonEmptyStr = Field(description="本次新增规格文档的用途。")
+    description: NonEmptyStr = Field(description="Purpose of the newly added specification document.")
     content: NonEmptyStr = Field(
         description=(
-            "完整公开正文，仅补充任务所必需而 candidate 材料中缺失的科学定义、"
-            "实验条件或实际格式要求。已有内容引用即可，不为统一提交模板额外创建协议文档。"
-            "不生成 repo 导览、解题教程、参考修复方案、私有参考结果或内部 judge 评分规则。"
+            "Complete public text supplementing only scientific definitions, "
+            "experimental conditions, or actual format requirements needed by the task but missing from candidate materials. "
+            "Reference existing content instead of creating extra protocol documents for a uniform submission template. "
+            "Do not generate repo guides, solution tutorials, reference repairs, private reference results, or internal judge scoring rules."
         ),
     )
 
 
 class EvalPromptSourceMapping(ContractModel):
-    """公开内容到构造依据的私有映射，允许合并或拆分来源。"""
+    """Private mapping from public content to its construction basis; sources may be merged or split."""
 
     output_pointer: NonEmptyStr = Field(
-        description="相对于本 result 根的 JSON Pointer，定位公开字段或文档；用于追踪，不要求与上游对象一一对应。",
+        description="JSON Pointer relative to this result's root locating a public field or document; for traceability, not necessarily one-to-one with upstream objects.",
     )
     source_refs: list[EvalPromptSourceRef] = Field(
         default_factory=list,
-        description="实际采用的上游 sequence、milestone、科学规格或 Stage 5 生效修订等材料；可保留多份相关历史记录。",
+        description="Upstream sequences, milestones, scientific specifications, effective Stage 5 revisions, or other materials actually used; multiple relevant historical records may be retained.",
     )
     note: str = Field(
         default="",
-        description="必要的目标抽象、依赖保留、合并或拆分说明，不进入 TASK.md。",
+        description="Explanation of objective abstraction, dependency preservation, merging, or splitting as needed; not included in TASK.md.",
     )
 
 
 class EvalPromptIssue(ContractModel):
-    """具体构造缺口或冲突；不是公开题目要求或自动拒绝结论。"""
+    """A specific construction gap or conflict, not a public task requirement or automatic rejection."""
 
     description: NonEmptyStr
     affected_output_pointers: list[NonEmptyStr] = Field(
         default_factory=list,
-        description="受影响的输出位置；尚未形成相应内容时可为空。",
+        description="Affected output locations; may be empty if the corresponding content has not yet been formed.",
     )
     source_refs: list[EvalPromptSourceRef] = Field(default_factory=list)
     needed_information: NonEmptyStr = Field(
-        description="补齐缺口所需的具体信息或需要澄清的科学条件；不因无法取得次要元数据而擅自扩大阻塞范围。",
+        description="Specific information needed to fill the gap or scientific conditions requiring clarification; do not expand blocking scope merely because secondary metadata is unavailable.",
     )
 
 
 class EvalTaskPromptResult(ContractModel):
-    """一次 Eval task-prompt agent 调用的输出；不是 stage 发布或评测结果。"""
+    """Output of one Eval task-prompt agent invocation, not a stage publication or evaluation result."""
 
     schema_version: Literal["0.2"] = "0.2"
     input_id: NonEmptyStr = Field(
-        description="对应本次实际固定输入；task_id、workflow_id、时间和发布信息由 stage 管理。",
+        description="Corresponds to the actual fixed input; task_id, workflow_id, time, and publication information are managed by the stage.",
     )
     task_prompt: EvalTaskPrompt | None = Field(
-        description="可渲染的公开任务草案；无法形成任务正文时为 null 并保留具体 issues。非 null 不证明任务可解或 judge 验收已通过。",
+        description="Renderable public task draft; null with specific issues if task text cannot be formed. A non-null value does not prove solvability or judge acceptance.",
     )
     supporting_documents: list[EvalPromptDocument] = Field(
         default_factory=list,
-        description="按需新增的公开科学规格文件；不要求为每个任务生成单独规格文档。",
+        description="Public scientific specification files added as needed; a separate specification document is not required for every task.",
     )
     source_mappings: list[EvalPromptSourceMapping] = Field(
         default_factory=list,
-        description="私有构造依据；不要求逐 milestone 全量映射或历史对象逐字相等。",
+        description="Private construction basis; exhaustive per-milestone mappings or verbatim equality of historical objects are not required.",
     )
     issues: list[EvalPromptIssue] = Field(
         default_factory=list,
-        description="具体缺口或冲突；不填造不存在的科学要求、数值容差或参考结果来补齐草案。",
+        description="Specific gaps or conflicts; do not invent nonexistent scientific requirements, numerical tolerances, or reference results to complete the draft.",
     )
 
 

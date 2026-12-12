@@ -1,5 +1,5 @@
 schema_version: '0.2'
-# 填写论文及其源码仓库，年份、期刊名和关键词按实际发表版本填写。
+# Fill in the paper and source repository; use the year, venue and keywords of the published version.
 seed_repositories: [https://github.com/REPLACE_OWNER/REPLACE_REPO]
 venues: [REPLACE_VENUE]
 publication_years: []

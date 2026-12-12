@@ -1,4 +1,4 @@
-# C 手工配置。与 S3 使用同一份 Table 5 科学预算。
+# Manual C configuration. Use the same Table 5 scientific budget as S3.
 budget_path: configs/osqp/_presets/table5/budgets.yaml
 validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 inputs: []

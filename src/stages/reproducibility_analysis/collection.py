@@ -1,19 +1,19 @@
 """Collect fixed inputs and local materials for reproducibility analysis.
 
-调用 connect_triage 读取 triage 的固定报告，组装 ReproducibilityInput，再由
-triage_context.py 生成独立 TriageContext。discovery 结果的整合和 license
-筛选由 triage 负责；这里不回读 manifest/license decision，也不重复准入。
-返回的 materials 可直接交给现有六个 agent 入口，不重复内嵌完整 triage。
+Call connect_triage to read the pinned triage report and assemble ReproducibilityInput; then
+triage_context.py generates an independent TriageContext. Triage handles discovery integration and license
+screening; this module does not reread manifest/license decisions or repeat admission.
+Returned materials can go directly to the six existing agent entry points without embedding full triage again.
 
-输入：已保存的 TriageReport、本轮 input_id/显式候选选择、实际预算文件。
-源码路径直接使用报告内的 snapshot_ref；论文索引默认复用报告旁的
-paper_materials.json。不重新推断 discovery 目录布局、下载或解析论文。
-哈希/版本/范围错配抛准备错误；论文文件缺失等可修复材料问题保留为 gap。
-triage 的 allow/review/reject 原样交接，不按 viable_sequence_ids 或 decision 过滤。
+Inputs: saved TriageReport, this round's input_id/explicit candidate selection, and an actual budget file.
+Source path comes directly from report snapshot_ref; the paper index defaults to
+paper_materials.json beside the report. Do not infer discovery layout again or download/parse papers.
+Hash/version/scope mismatches raise preparation errors; recoverable material issues such as missing papers remain gaps.
+Pass triage allow/review/reject unchanged; do not filter by viable_sequence_ids or decision.
 
-只准备静态材料，不调用 agent、不创建运行目录、不写快照或报告，不安排
-router 请求、草稿恢复、重试或运行预算。源码目录与 runner workspace 分离。
-路径存在不能证明快照内容未被修改；快照完整性仍由上游/执行环境保证。
+Prepare static materials only: do not call agents, create run directories, write snapshots or reports,
+or arrange router requests, draft recovery, retries, or runtime budgets. Source and runner workspaces are separate.
+Path existence does not prove snapshot content unchanged; upstream/execution environment must ensure integrity.
 """
 
 from __future__ import annotations
@@ -44,13 +44,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 @dataclass(frozen=True)
 class PreparedReproducibilityInput:
-    """Stage 内部容器；复用现有 JSON contracts，不额外导出 schema。
+    """Stage-internal container reusing existing JSON contracts without exporting another schema.
 
-    triage 保留完整来源，供 stage 核验/溯源，不能再次整个拼入 prompt。
-    materials.reproducibility_input 是输入的唯一存储位置，属性仅作便捷访问。
-    materials.source_dir 是报告交接的源码目录；不重建 discovery workspace。
-    所有 gap 保存在 triage_context.preparation_gaps，是否阻断调用由 stage
-    决定。frozen 不冻结内部模型/字典；后续应将本次结果作为只读输入使用。
+    triage retains complete provenance for stage verification/traceability; do not embed it entirely in prompts again.
+    materials.reproducibility_input is the sole storage location for input; properties are access conveniences.
+    materials.source_dir is the source directory handed off by the report; do not recreate discovery workspace.
+    All gaps are kept in triage_context.preparation_gaps; the stage decides whether they block
+    invocation. frozen does not freeze nested models/dicts; subsequent users should treat this result as read-only.
     """
 
     triage: PreparedTriageInput
@@ -68,7 +68,7 @@ def _path(value: str | Path, project: Path) -> Path:
 
 
 def _json_snapshot(value: Any) -> Any:
-    """严格复制 JSON 内容，不通过 default=str 掩盖未解析对象。"""
+    """Strictly copy JSON contents without hiding unresolved objects with default=str."""
     if isinstance(value, dict):
         if any(not isinstance(key, str) for key in value):
             raise TypeError("Material mappings must have string keys.")
@@ -79,7 +79,7 @@ def _json_snapshot(value: Any) -> Any:
 
 
 def _read_mapping(path: Path) -> tuple[dict[str, Any], DocumentRef]:
-    """内容解析和 SHA-256 来自同一次读取，避免两次读文件绑定不同版本。"""
+    """Parse contents and compute SHA-256 from the same read to avoid binding different versions."""
     raw = path.read_bytes()
     if path.suffix.lower() == ".json":
         data = json.loads(raw)
@@ -93,11 +93,11 @@ def _read_mapping(path: Path) -> tuple[dict[str, Any], DocumentRef]:
 
 
 def _read_budget(path: Path) -> tuple[dict[str, Any], DocumentRef]:
-    """沿用 configs/_shared/budgets.yaml 的单 profile 格式，只复用预算类型校验。
+    """Use the single-profile format of configs/_shared/budgets.yaml, reusing only budget type validation.
 
-    profile_ref 是文件内逻辑版本名；DocumentRef.ref 是本轮读取文件的位置，
-    两者不混用。本轮可明确选择不同于 triage policy 的预算，不套用旧额度。
-    不调用 evaluate_triage，也不把实验 wall_time 当作 Codex 调用时限。
+    profile_ref is the logical version name in the file; DocumentRef.ref is the file location read this round;
+    do not conflate them. This round may explicitly choose a budget different from triage policy, without applying old limits.
+    Do not call evaluate_triage or treat experiment wall_time as a Codex call timeout.
     """
     profile, ref = _read_mapping(path)
     name = profile.get("profile_ref")
@@ -124,8 +124,8 @@ def _file_hash(path: Path) -> str:
 
 
 def _paper_gap(index: int, description: str) -> PreparationGap:
-    # source_refs 只能指向完整 triage report；外部索引及文件定位写入 description
-    # 和 source_materials，不能制造指向外部 paper_materials.json 的 report pointer。
+    # source_refs may refer only to the complete triage report; put external index/file locations in description
+    # and source_materials, not fabricated report pointers into external paper_materials.json.
     return PreparationGap(kind="unresolved_reference", source_refs=[
         ReportRecordRef(result_pointer=f"/triage_input/scope/paper_ids/{index}")], description=description)
 
@@ -133,10 +133,10 @@ def _paper_gap(index: int, description: str) -> PreparationGap:
 def _paper_materials(
     index_path: Path, *, explicit_path: bool, fixed: TriageInput, source_dir: Path, project: Path,
 ) -> tuple[DocumentRef | None, list[dict[str, Any]], list[dict[str, Any]], list[PreparationGap]]:
-    """复用上游索引，分别保存原始准备状态和本次本地文件可访问状态。
+    """Reuse the upstream index, preserving original preparation status and current local file accessibility separately.
 
-    原 status=ready 不自动证明文件仍存在。缺文件/哈希变化生成 gap，不修改
-    原 PaperMaterial.status。索引绑定错配或非法结构直接报错，不能串用 scope。
+    Original status=ready does not prove the file still exists. Missing files/changed hashes create gaps without changing
+    the original PaperMaterial.status. Index binding mismatch or invalid structure raises an error; do not mix scopes.
     """
     selected = fixed.scope.paper_ids
     if not index_path.exists() and not explicit_path:
@@ -144,7 +144,7 @@ def _paper_materials(
                 for i, pid in enumerate(selected)]
         return None, [], [{"paper_id": pid, "status": "missing_index", "local_path": None} for pid in selected], gaps
     index, ref = _read_mapping(index_path)
-    # 只比较 triage 报告与其材料索引中已交接的绑定值，不打开这些来源引用。
+    # Compare only bindings handed off in the triage report and material index; do not open these source references.
     for name in ("manifest_ref", "manifest_sha256", "license_decision_ref", "license_decision_sha256",
                  "source_id", "commit_sha", "snapshot_ref"):
         if index.get(name) != getattr(fixed, name):
@@ -153,7 +153,7 @@ def _paper_materials(
         raise ValueError("paper_materials.json scope differs from the fixed triage scope.")
     if not isinstance(index.get("source_dir"), str) or _path(index["source_dir"], project) != source_dir:
         raise ValueError("paper_materials.json source_dir differs from the triage snapshot_ref.")
-    # 论文位置使用每条记录的 local_path；本阶段不创建或推断 papers 缓存目录。
+    # Use each record's local_path for papers; this stage does not create or infer a papers cache directory.
     records = index.get("paper_materials")
     if not isinstance(records, list):
         raise TypeError("paper_materials.json must contain a paper_materials list.")
@@ -212,24 +212,24 @@ def collect_reproducibility_input(
     analysis_instructions: Sequence[str] = (),
     expected_input: ReproducibilityInput | None = None,
 ) -> PreparedReproducibilityInput:
-    """为一次固定 scope 的分析准备材料；调用者负责 input_id 与候选选择。
+    """Prepare materials for one fixed-scope analysis; caller owns input_id and candidate selection.
 
-    全部显式相对路径及报告内部相对引用以 project_root 为根；默认 project
-    是内层开发仓库。源码目录由 triage_input.snapshot_ref 直接解析，不依赖
-    discovery 的目录层级或原始 manifest/license decision 文件，不搜索 .git。
-    未提供 paper_materials_path 时读取报告旁同名索引；默认索引缺失产生 gap，
-    显式指定的索引无法读取则抛错。只复用现有文件，不启动 PaperClient。
+    All explicit relative paths and report-internal relative references use project_root; the default project
+    is the inner development repository. Resolve source directly from triage_input.snapshot_ref, without relying on
+    discovery layout or original manifest/license decision files; do not search for .git.
+    If paper_materials_path is omitted, read the same-named index beside the report; missing default index creates a gap,
+    while an explicitly supplied unreadable index raises an error. Reuse existing files only; do not start PaperClient.
 
-    budget_path 必须是含 profile_ref/limits 的实际 JSON/YAML 文件，其字节
-    SHA-256 绑定到 input.budget_profile；资源规则复用现有 ResourceLimit。
-    execution_constraints=None 时沿用上游配置，显式值则绑定为本轮约束。
-    selected_source_sequence_ids 必须显式提供；[] 保持空选择，不能自动全选。
+    budget_path must be an actual JSON/YAML file with profile_ref/limits; its bytes'
+    SHA-256 is bound to input.budget_profile; resource rules reuse existing ResourceLimit.
+    With execution_constraints=None, inherit upstream configuration; explicit values bind this round's constraints.
+    selected_source_sequence_ids must be explicit; [] remains an empty selection and does not select all.
 
-    expected_input 用于复核已有的固定输入，包括原报告/预算的文件哈希、
-    scope、选择及指令。它应来自本函数的上次输出；论文索引等额外材料的
-    本次哈希另见 source_materials，不宣称 expected_input 绑定了这些字段。
-    返回 materials 的 base_plan/base_plan_ref 均为 None；草稿加载及各轮状态
-    由 stage 管理。这里不创建 router request，也不决定哪些 gap 可以继续。
+    expected_input rechecks existing pinned input, including original report/budget file hashes,
+    scope, selection, and instructions. It should come from this function's previous output; current hashes of
+    extra materials such as the paper index are in source_materials, not claimed bound by expected_input.
+    Returned materials have base_plan/base_plan_ref None; the stage manages draft loading and round state.
+    This function does not create router requests or decide which gaps permit continuation.
     """
     project = Path(project_root).expanduser()
     if not project.is_absolute():

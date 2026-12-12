@@ -2,16 +2,16 @@
   "$defs": {
     "DocumentRef": {
       "additionalProperties": false,
-      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "description": "Caller-bound file reference and content digest; this model does not read files.",
       "properties": {
         "ref": {
-          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "description": "Fixed file location or document reference resolved by the caller; this field does not trigger a read.",
           "minLength": 1,
           "title": "Ref",
           "type": "string"
         },
         "sha256": {
-          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "description": "SHA-256 of the referenced file's actual contents, binding the input version.",
           "pattern": "^[0-9a-f]{64}$",
           "title": "Sha256",
           "type": "string"
@@ -26,7 +26,7 @@
     },
     "ExecutionConstraints": {
       "additionalProperties": false,
-      "description": "选定工作流的实验与评测要求；不限制调用 agent 模型的推理硬件。\n\nruntime 指实验与评测运行期。准备阶段的下载或登录需求另在分析中记录，\n不能据此假定运行期也允许联网、登录或访问外部服务。",
+      "description": "Experiment and evaluation requirements for the selected workflow; they do not constrain the inference hardware used to call the agent model.\n\nruntime refers to experiment and evaluation execution. Download or login requirements during preparation are recorded separately in the analysis; they do not imply that network access, login, or external services are allowed at runtime.",
       "properties": {
         "require_cpu_only": {
           "default": true,
@@ -54,28 +54,28 @@
     },
     "TriageReportRef": {
       "additionalProperties": false,
-      "description": "固定上游报告的引用；report_id 与 decision 由 stage 从该报告提取。",
+      "description": "Reference to a fixed upstream report; stage extracts report_id and decision from it.",
       "properties": {
         "ref": {
-          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "description": "Fixed file location or document reference resolved by the caller; this field does not trigger a read.",
           "minLength": 1,
           "title": "Ref",
           "type": "string"
         },
         "sha256": {
-          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "description": "SHA-256 of the referenced file's actual contents, binding the input version.",
           "pattern": "^[0-9a-f]{64}$",
           "title": "Sha256",
           "type": "string"
         },
         "report_id": {
-          "description": "从所引用 TriageReport 提取的原始 report_id，与 ref 和 sha256 对应。",
+          "description": "Original report_id extracted from the referenced TriageReport, corresponding to ref and sha256.",
           "minLength": 1,
           "title": "Report Id",
           "type": "string"
         },
         "decision": {
-          "description": "上游报告的原始决定；allow/review/reject 均可继续分析，reject 进入 repair 规划，由 router/stage 分流，不由 agent 改写。",
+          "description": "Original upstream decision; allow/review/reject may all proceed to analysis. Reject enters repair planning routed by router/stage; the agent does not rewrite it.",
           "enum": [
             "allow",
             "review",
@@ -96,7 +96,7 @@
     },
     "TriageScope": {
       "additionalProperties": false,
-      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，TriageReport.quality_analyses 通过\nPaperQualityAnalysis 将 paper_id 与 analysis 逐份绑定；相关分析共同\n覆盖本范围，缺失论文的分析按 policy 的覆盖规则处理。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
+      "description": "Caller-selected scope of one workflow; IDs retain those from the fixed manifest.\n\npaper_ids is the set of papers to check in this invocation; do not silently\nselect the first. QualityAnalysis is a single-paper model, and\nTriageReport.quality_analyses binds each paper_id to its analysis via\nPaperQualityAnalysis. Relevant analyses jointly cover this scope; missing\npaper analyses follow policy coverage rules. dataset_ids=[] only means the\ninput currently lists no datasets and does not prove there are no unidentified\ndata dependencies; dataset_coverage and semantic validation handle that.",
       "properties": {
         "scope_id": {
           "minLength": 1,
@@ -126,7 +126,7 @@
           "type": "array"
         },
         "description": {
-          "description": "选定方法、工作流部分或候选目标的边界；不能代替结构化 ID。",
+          "description": "Boundary of the selected method, workflow portion, or candidate objective; does not replace structured IDs.",
           "minLength": 1,
           "title": "Description",
           "type": "string"
@@ -144,7 +144,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "一个固定来源/commit/workflow scope 的分析输入。\n\nallow / review / reject 均可继续分析；reject 交由 router/stage 依据\n原始问题进入 repair 规划。保留原始 decision，形成计划不表示已修复。\nunknown 是单项检查状态，不是 TriageReport 的第四种 decision。\n不能仅依赖 viable_sequence_ids 过滤候选，否则待修复候选会被丢失。\n\nselected_source_sequence_ids 显式列出本次要细化的上游候选；[] 仅表示\n尚无候选被指定，仍可依据固定 scope 形成有证据的新计划。它不表示自动\n选中所有序列。相关 fail/unknown、deferred checks 和未关闭许可问题需\n从完整报告提取，包括 required=False 的检查，不能只收 decision_reasons。\n\n上游报告、预算文件的真实内容由调用方解析并提供，引用字符串本身不是\nagent 已读过材料的证明。以下绑定字段由 stage 提取，不让 agent 重猜。\nbudget_profile 是本次实际选用并冻结的预算文件；没有可解析预算属于\n输入准备缺口，不以空值或无限预算替代。本模块不执行这些准备工作。",
+  "description": "Analysis input with a fixed source/commit/workflow scope.\n\nallow / review / reject may all proceed; router/stage routes reject to repair\nplanning based on the original issues. Preserve the original decision; a plan\ndoes not prove a repair. unknown is an individual check status, not a fourth\nTriageReport decision. Do not filter candidates solely by viable_sequence_ids,\nwhich would discard candidates needing repair.\n\nselected_source_sequence_ids explicitly lists upstream candidates to refine;\n[] means none has been specified, but an evidence-based new plan may still\nbe formed within the fixed scope. It does not select all sequences automatically.\nExtract relevant fail/unknown, deferred checks and unresolved license issues\nfrom the complete report, including required=False checks, not only decision_reasons.\n\nThe caller resolves and supplies actual upstream report and budget contents;\nreference strings do not prove the agent read them. Stage extracts the binding\nfields below instead of having the agent guess. budget_profile is the budget\nfile actually selected and frozen; a missing resolvable budget is an input\npreparation gap, not a null or unlimited budget. This module does not perform preparation.",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -153,39 +153,39 @@
       "type": "string"
     },
     "input_id": {
-      "description": "由调用方为本次固定分析输入提供的标识，输出 analysis.input_id 沿用它。",
+      "description": "Caller-supplied identifier for this fixed analysis input, retained as output analysis.input_id.",
       "minLength": 1,
       "title": "Input Id",
       "type": "string"
     },
     "upstream_triage": {
       "$ref": "#/$defs/TriageReportRef",
-      "description": "固定上游报告的来源绑定；调用方仍需解析并向 agent 提供实际材料。"
+      "description": "Source binding for the fixed upstream report; the caller still resolves and supplies actual materials to the agent."
     },
     "source_id": {
-      "description": "沿用上游 manifest 的仓库来源 ID，不重新根据名称猜测。",
+      "description": "Preserve the upstream manifest's repository source ID; do not guess again from names.",
       "minLength": 1,
       "title": "Source Id",
       "type": "string"
     },
     "commit_sha": {
-      "description": "本次分析绑定的仓库 commit，与 source_id 和 snapshot_ref 一致。",
+      "description": "Repository commit bound to this analysis, consistent with source_id and snapshot_ref.",
       "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
       "title": "Commit Sha",
       "type": "string"
     },
     "snapshot_ref": {
-      "description": "该 commit 对应源码快照的可解析位置；引用不代表已执行其中代码。",
+      "description": "Resolvable location of the source snapshot for this commit; a reference does not mean its code was executed.",
       "minLength": 1,
       "title": "Snapshot Ref",
       "type": "string"
     },
     "scope": {
       "$ref": "#/$defs/TriageScope",
-      "description": "沿用上游选定的 workflow、论文、数据集及范围，不默默扩大或缩小。"
+      "description": "Retain the upstream-selected workflow, papers, datasets, and scope without silently expanding or narrowing it."
     },
     "selected_source_sequence_ids": {
-      "description": "从上游候选选定的 sequence_id，可包含 review 候选；[] 表示尚未指定，不自动全选。",
+      "description": "sequence_ids selected from upstream candidates, including review candidates; [] means not yet specified, not automatically all.",
       "items": {
         "minLength": 1,
         "type": "string"
@@ -195,14 +195,14 @@
     },
     "execution_constraints": {
       "$ref": "#/$defs/ExecutionConstraints",
-      "description": "本次实际适用的执行约束；不因上游总体 allow 而解除。"
+      "description": "Execution constraints actually applicable here; upstream overall allow does not lift them."
     },
     "budget_profile": {
       "$ref": "#/$defs/DocumentRef",
-      "description": "实际采用的固定预算文件及内容摘要；必须可解析，不能把缺失预算当作无限。"
+      "description": "Fixed budget file actually used and its digest; it must be resolvable and a missing budget is not unlimited."
     },
     "analysis_instructions": {
-      "description": "调用方补充的本次分析要求；[] 表示无补充，不解除既有范围与约束。",
+      "description": "Caller-supplied additional analysis requirements; [] means none, and does not lift existing scope and constraints.",
       "items": {
         "minLength": 1,
         "type": "string"

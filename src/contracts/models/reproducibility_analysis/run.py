@@ -1,18 +1,18 @@
-"""导出 reproducibility_analysis schemas，并解析/校验 contract JSON。
+"""Export reproducibility_analysis schemas and parse/validate contract JSON.
 
 
-在项目根目录运行：
+Run from the project root:
     python -m src.contracts.models.reproducibility_analysis.run
     python -m src.contracts.models.reproducibility_analysis.run export --output-dir schemas
     python -m src.contracts.models.reproducibility_analysis.run validate reproducibility_analysis PATH
 
-无子命令时默认导出本阶段的7份 schema。校验使用 Pydantic 的模型字段、
-类型、默认值及基础约束，返回对应模型对象；不证明 ID 引用、依赖图、
-计划变更、问题覆盖或验收依据在语义上正确。相关检查由 validation 及
-stage 处理，后续准入聚合由 evaluator 负责。
+Without a subcommand, export this stage's seven schemas by default. Validation uses Pydantic model fields,
+types, defaults, and basic constraints and returns the model; it does not establish that ID references, dependency graphs,
+plan changes, issue coverage, or acceptance bases are semantically correct. Those checks are handled by validation and
+stage; evaluator handles subsequent admission aggregation.
 
-本模块直接引用已有模型，导入时不写文件、不调用 agent 或访问网络。
-它不解析上游报告引用、不执行 milestone，也不判断修复或复现是否成功。
+This module directly imports existing models; importing does not write files, call agents, or access the network.
+It does not resolve upstream report references, execute milestones, or determine repair/reproduction success.
 """
 
 from __future__ import annotations
@@ -32,11 +32,11 @@ from .router import ReproductionRoutingDecision
 from .revision_context import PlanningRevisionContext
 
 
-# 只注册需要独立交换、保存或校验的顶层 contract。
-# reproduction_plan 供下游单独保存、读取最终完整计划。
-# MilestonePlan、MilestoneSequence、PlanChange 等子模型随所属顶层模型
-# 进入 schema 的 $defs，不重复导出单独文件。
-# 命名同时用作 validate 的 model 参数及 schema 文件名。
+# Register only top-level contracts requiring separate exchange, persistence, or validation.
+# reproduction_plan lets downstream independently save and read the final complete plan.
+# Submodels such as MilestonePlan, MilestoneSequence, and PlanChange enter their top-level
+# schema's $defs; do not also export separate files.
+# Names serve both as validate model arguments and schema filenames.
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "reproducibility_input": ReproducibilityInput,
     "reproducibility_analysis": ReproducibilityAnalysis,
@@ -51,24 +51,24 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
 
 
 def export_schemas(output_dir: str | Path | None = None) -> list[Path]:
-    """导出本阶段的7份 JSON Schema，返回它们的绝对路径。
+    """Export this stage's seven JSON Schemas and return their absolute paths.
 
-    output_dir 是所有阶段共享的 schema 根目录；本阶段写入其中的
-    reproducibility_analysis/ 子目录。默认使用项目根目录下的 schemas/，
-    不受当前工作目录影响。显式相对路径则相对于调用者的工作目录解析。
+    output_dir is the schema root shared by all stages; this stage writes its
+    reproducibility_analysis/ subdirectory. By default it uses schemas/ under the project root,
+    regardless of current working directory. Explicit relative paths resolve against the caller's working directory.
 
-    已注册文件按当前模型重新生成；不删除目录内的其他文件。
-    agent 的输出 schema 使用 reproducibility_analysis，包含完整 plan
-    和必填 plan_changes；reproducibility_report 描述 stage 组装的报告。
-    reproduction_plan 仅描述计划本身，不替代 agent 的完整分析输出。
-    triage_context 描述 collection 聚合的独立输入视图，不是 agent 输出。
+    Regenerate registered files from current models without deleting other files in the directory.
+    The agent output schema uses reproducibility_analysis and includes a complete plan
+    and required plan_changes; reproducibility_report describes the stage-assembled report.
+    reproduction_plan describes the plan only and does not replace the agent's complete analysis output.
+    triage_context describes a separate collection-aggregated input view, not agent output.
     """
     if output_dir is None:
         schema_root = Path(__file__).resolve().parents[4] / "schemas"
     else:
         schema_root = Path(output_dir).expanduser().resolve()
 
-    # 先完成所有模型的 schema 生成，再开始写入。
+    # Generate all model schemas before writing any files.
     documents = {
         name: json.dumps(
             model.model_json_schema(mode="validation"),
@@ -93,12 +93,12 @@ def validate_json(
     model_name: str,
     data: str | bytes | bytearray,
 ) -> BaseModel:
-    """按注册名称执行模型结构校验，返回对应的 Pydantic 模型对象。
+    """Validate model structure by registered name and return the corresponding Pydantic model.
 
-    未知模型名抛出 ValueError；JSON 或字段不符合模型时抛出 ValidationError。
-    保留各模型既有的默认值、类型转换及约束行为，不额外执行业务语义校验。
-    输入必须是 JSON 文本或字节；上游报告、预算文件和快照的加载仍由调用方
-    完成。本函数不补造 plan_changes，不把结构通过解释为计划已可执行。
+    Unknown model names raise ValueError; invalid JSON or fields raise ValidationError.
+    Preserve model defaults, type conversion, and constraint behavior without additional business-semantic validation.
+    Input must be JSON text or bytes; loading upstream reports, budget files, and snapshots remains
+    the caller's responsibility. This function does not fabricate plan_changes or treat structural validity as executability.
     """
     try:
         model = CONTRACT_MODELS[model_name]

@@ -1,4 +1,4 @@
-# C 手工配置。Table 5 论文范围、固定公开数据和本地论文 PDF 从 target.yaml 对齐。
+# Manual C configuration. Align Table 5 paper scope, pinned public data and local paper PDF with target.yaml.
 schema_version: '0.1'
 policy_id: ale-cpu-code-triage
 policy_version: '0.1'
@@ -89,8 +89,8 @@ runtime:
     scope_id: null
     paper_ids: null
     dataset_ids: null
-    description: OSQP 2020 期刊版 §8.3 Table 5 及 Fig. 5。138 题 × OSQP、Gurobi、MOSEK × 两档精度。保留每个组合的状态和计时，并按原文的 1000 秒单题上限、失败计时和 1 秒平移几何均值汇总。
-      数据集和版本见 https://github.com/osqp/osqp_benchmarks/tree/5c79e870c4bd697383f66f5dff26aea29dc1ebfa/problem_classes/maros_meszaros_data。
+    description: OSQP 2020 journal version §8.3 Table 5 and Fig. 5. 138 problems × OSQP, Gurobi and MOSEK × two precision levels. Retain status and timing for each combination and aggregate using the paper's 1000-second per-problem limit, failure timing and one-second shifted geometric mean.
+      Dataset and revision are at https://github.com/osqp/osqp_benchmarks/tree/5c79e870c4bd697383f66f5dff26aea29dc1ebfa/problem_classes/maros_meszaros_data
     snapshot_root: null
     local_pdfs:
       paper_1: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf

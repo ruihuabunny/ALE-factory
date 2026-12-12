@@ -1,4 +1,4 @@
-# 仅在 C 自己的 S4/S5 产物就绪后填写；模型/每次调用时限取该 target 的 D Stage 6 配置。
+# Fill only after C’s own S4/S5 artifacts are ready; use the model and per-call limits from the target’s D Stage 6 configuration.
 inputs:
   - workflow_id: "FILL_C_STAGE4_WORKFLOW_ID"
     task_id: "FILL_TARGET_ID-C-001"
@@ -18,12 +18,12 @@ runtime:
   model: "FILL_D_STAGE6_MODEL"
   reasoning_effort: "FILL_D_STAGE6_EFFORT"
   web_search: "FILL_D_STAGE6_WEB_SEARCH"
-  timeout_s: null                 # 填与 D 对齐的数值
-  finder_timeout_s: null          # null 继承 timeout_s
+  timeout_s: null                 # Set a value aligned with D
+  finder_timeout_s: null          # null inherits timeout_s
   rubrics_timeout_s: null
   env_requirement_timeout_s: null
   sandbox_template: "docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1"
   env_requirement_options:
     runtime_requirements:
       cpus: 24
-      memory_mb: null             # 填该 target 的 8192 / 16384 / 32768
+      memory_mb: null             # Set 8192 / 16384 / 32768 for this target

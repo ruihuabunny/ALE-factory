@@ -1,6 +1,6 @@
 paper:
   ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/papers/6aa5e36c16db61f9adaa4ca1324a052231bf548307bfd224a0675f47c4e802d6/paper_1-96422d3155e5a19e008d234f24fe15f9193d30bd8856fde19f6ed55c004f5a1c/84fd1fdaabfca1b3eba57ca5e67e4553d0fcc0f26984dc46564f0cc6570e0005.pdf
-  pointer: Nonstationary Distribution Estimation via Wasserstein Probability Flows，v2，arXiv:2507.05893v2 §5.3，Tables
+  pointer: Nonstationary Distribution Estimation via Wasserstein Probability Flows, v2, arXiv:2507.05893v2 §5.3, Tables
     6–7
 repository_and_revision:
 - repo_id: source
@@ -10,15 +10,15 @@ repository_and_revision:
     ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-o2ziyexo/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: wpf-workflow-5
-  objective: 比较十股月收益滚动组合的样本外风险成本。
-  scope: 使用 stock-returns.csv 中 2014-01 至 2023-12 的 120 个月，后 60 个月为测试期。比较 SAA、窗口、指数平滑及三种 WPF 距离，使用表 6 参数、过去 24 月选参和
-    95% CVaR 风险成本。
+  objective: Compare out-of-sample risk costs for rolling portfolios of monthly returns on ten stocks.
+  scope: Use the 120 months from 2014-01 through 2023-12 in stock-returns.csv, with the last 60 months as the test period. Compare SAA, window, exponential smoothing and three WPF distances, using Table 6 parameters, parameter selection over the preceding 24 months and
+    95% CVaR risk cost.
   data_refs:
   - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831/stock-returns.csv
     pointer: stock-returns.csv @ dc83831dd30661751ed7a8c9773c8549f1b3964c
 execution_context:
-  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.
   allowed_tools:
   - Julia、JuMP
-  - shell、Git 与该固定版本的公开脚本
-  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。
+  - shell, Git, and public scripts at the pinned version
+  budget: Use the CPU, memory, and synthesis time limit injected by the host for this call.

@@ -1,6 +1,6 @@
 paper:
   ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/papers/f5c19a205212889083e7da0a1932a372c83cd0ed246f9bc3520a8f780a795e20/paper_1-e1a37eaacff4317da14d3bb851e48954995469101cddf8689599ff7d3c400e42/460c5ac0667d82f0b2f380269becc2ecfcffbac22f817f4518a783836452a6f2.pdf
-  pointer: 'Compressed sensing: a discrete optimization approach，Version of record; 11 July 2024，§6.1.1 和 §6.1.5，Fig.
+  pointer: 'Compressed sensing: a discrete optimization approach, Version of record; 11 July 2024, §6.1.1 and §6.1.5, Fig.
     5'
 repository_and_revision:
 - repo_id: source
@@ -10,15 +10,15 @@ repository_and_revision:
     ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_compressed_sensing/check-agheaqrm/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: compressed-sensing-workflow-1
-  objective: 比较压缩感知的七种估计方法以及 SOC 和 SOS 的松弛下界。
-  scope: 按 generateSyntheticData.jl 生成 n=50、m=25、k=10 的配对实例，alpha=0.05:0.05:0.90，每档 100 例。比较 BPD、IRWL1、OMP、BnB_Primal、BnB_Dual、SOC_Relax、SOS
-    的解、支持集、时间与下界。
+  objective: Compare seven compressed-sensing estimators and SOC and SOS relaxation lower bounds.
+  scope: Generate paired instances according to generateSyntheticData.jl with n=50, m=25, k=10, alpha=0.05:0.05:0.90 and 100 instances per setting. Compare BPD, IRWL1, OMP, BnB_Primal, BnB_Dual, SOC_Relax and SOS
+    solutions, support sets, times and lower bounds.
   data_refs:
   - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978/scripts/generateSyntheticData.jl
     pointer: scripts/generateSyntheticData.jl @ 9b3f9785d834d2c9a0dcedfffc6b84dbf7d45aa2
 execution_context:
-  environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。
+  environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.
   allowed_tools:
   - Julia、JuMP
-  - shell、Git 与该固定版本的公开脚本
-  budget: 以宿主在本次调用注入的 CPU、内存和合成时限为准。
+  - shell, Git, and public scripts at the pinned version
+  budget: Use the CPU, memory, and synthesis time limit injected by the host for this call.

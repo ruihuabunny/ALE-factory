@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "一次搜索的输入；对应 repo_discovery.yaml 中的检索配置。",
+  "description": "Input to one search, corresponding to search settings in repo_discovery.yaml.",
   "properties": {
     "schema_version": {
       "const": "0.2",
@@ -9,7 +9,7 @@
       "type": "string"
     },
     "venues": {
-      "description": "目标 journal/conference 等",
+      "description": "Target journals, conferences, etc.",
       "items": {
         "type": "string"
       },
@@ -25,7 +25,7 @@
       "type": "array"
     },
     "subjects": {
-      "description": "目标研究主题",
+      "description": "Target research topics",
       "items": {
         "type": "string"
       },
@@ -33,7 +33,7 @@
       "type": "array"
     },
     "keywords": {
-      "description": "搜索扩展词",
+      "description": "Search expansion terms",
       "items": {
         "type": "string"
       },
@@ -52,7 +52,7 @@
     },
     "max_candidates": {
       "default": 20,
-      "description": "最多处理的去重后仓库数，含 seeds",
+      "description": "Maximum number of deduplicated repositories to process, including seeds",
       "minimum": 1,
       "title": "Max Candidates",
       "type": "integer"

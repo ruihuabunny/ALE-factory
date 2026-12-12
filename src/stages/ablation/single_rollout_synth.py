@@ -134,7 +134,7 @@ def run_single_rollout_stage(
             guest_root = Path(session.guest_path(frozen))
             inputs = guest_inputs(payload, session, frozen)
             inputs["execution_context"]["budget"] += (
-                f"\n本次实际分配：{sandbox.cpus} logical CPUs, {sandbox.memory_mib} MiB RAM, "
+                f"\nResources allocated for this run: {sandbox.cpus} logical CPUs, {sandbox.memory_mib} MiB RAM, "
                 f"Codex timeout {timeout_s:g} s."
             )
             result = run_single_rollout_synth(

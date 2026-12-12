@@ -2,7 +2,7 @@
   "$defs": {
     "AlignmentRequirements": {
       "additionalProperties": false,
-      "description": "按组件类型指定必须覆盖的论文—代码核验方面。\n\n列表内要求逐项覆盖，不是任选一项。evaluator 对输入范围内的每个组件\n检查相应 aspect 是否有充分覆盖。只检查组件的一个 step 不自动覆盖整个\n组件；不能仅靠已有 checks 的数量或 coverage.status 判断完成。\n不适用的 aspect 仍须说明理由，并遵守 checks.allow_not_applicable。",
+      "description": "Specify required paper–code review aspects by component type.\n\nEvery listed aspect must be covered, not merely one. The evaluator checks\nadequate coverage of each relevant aspect for every in-scope component.\nChecking one step does not automatically cover the entire component; check\ncounts or coverage.status alone cannot establish completion. Explain\ninapplicable aspects and follow checks.allow_not_applicable.",
       "properties": {
         "experiment": {
           "items": {
@@ -50,7 +50,7 @@
     },
     "CheckResult": {
       "additionalProperties": false,
-      "description": "限定范围的检查结果；不直接表示最终准入决定。\n\npass/fail 需要支持证据；unknown 需要明确的待查事项。pass 可以保留\nscope 之外的后续执行检查，pending_checks 非空不自动阻断准入。\nnot_applicable 的适用性理由写入 reason；它是否可接受由 policy 决定。\n本地校验不能证明证据真实或论证成立，也不能代替完整的语义验证。",
+      "description": "A scoped check result, not a final admission decision.\n\npass/fail require supporting evidence; unknown requires explicit pending\nchecks. A pass may retain later execution checks outside its scope; nonempty\npending_checks do not automatically block admission. Explain applicability\nof not_applicable in reason; policy determines whether it is acceptable.\nLocal validation cannot prove evidence authentic or arguments valid, and\ncannot replace full semantic validation.",
       "properties": {
         "status": {
           "enum": [
@@ -63,13 +63,13 @@
           "type": "string"
         },
         "scope": {
-          "description": "检查命题、对象及实际覆盖范围。",
+          "description": "Proposition checked, object, and actual scope covered.",
           "minLength": 1,
           "title": "Scope",
           "type": "string"
         },
         "reason": {
-          "description": "结论依据、限制或不适用理由。",
+          "description": "Basis and limitations of the conclusion, or reason for non-applicability.",
           "minLength": 1,
           "title": "Reason",
           "type": "string"
@@ -100,7 +100,7 @@
     },
     "CheckRule": {
       "additionalProperties": false,
-      "description": "一个检查项如何参与准入；不是检查结果。\n\nrequired=False 只关闭本项的强制准入，不关闭输出结构、ID 引用及证据\n自洽性校验，也不允许伪造 pass。非必查项的 fail/N/A 不阻断准入；\nunknown 在 on_unknown='defer' 时仍生成交接记录，配置为 review 时\n仅保留分析结果。required=True 时：\n- pass 满足本项规则；fail 使用 on_fail；unknown 使用 on_unknown。\n- not_applicable 只有适用性成立且 allow_not_applicable=True 才可接受，\n  否则按 TriagePolicy.on_incomplete 处理，不把它改写为事实上的 fail。\n- 检查覆盖不足按 on_incomplete 处理，不能把漏报自动当作可延期的 unknown。\ndefer 保留 unknown，由 evaluator 生成 DeferredCheck；它只允许继续\n后续分析，不代表已经满足实验执行或任务发布条件。review 同样可在\n整体报告允许交接时进入 reproducibility_analysis，但不等同于 defer，\n也不自动生成 DeferredCheck。非必查项的事实及 pending_checks 仍须保留。\n\n未显式配置时，必查项默认 fail -> reject、unknown -> review；非必查项\n默认 fail -> none、unknown -> defer。defer_to 在延期时默认使用\nreproducibility_analysis，其他情况默认为 None。显式参数始终保留，\n包括显式 defer_to=None；不自洽的组合仍由 policy semantic validation\n报错。none 表示不产生阻断原因，不能作为 DecisionReason 写入报告。\n默认工厂依赖前序字段，required 和 on_unknown 必须保持在依赖项之前。",
+      "description": "How one check participates in admission; not a check result.\n\nrequired=False disables only mandatory admission for this check, not\nvalidation of output structure, ID references, or evidence consistency,\nand does not permit a fabricated pass. A non-required fail/N/A does not\nblock admission; unknown still generates a handoff record when\non_unknown='defer', and retains only the analysis result when set to review.\nWith required=True:\n- pass satisfies the rule; fail uses on_fail; unknown uses on_unknown.\n- not_applicable is acceptable only if justified and\n  allow_not_applicable=True; otherwise use TriagePolicy.on_incomplete\n  without rewriting it as an actual fail.\n- Insufficient check coverage uses on_incomplete; omissions cannot\n  automatically become deferrable unknowns.\ndefer retains unknown and lets the evaluator generate DeferredCheck; it\npermits further analysis only, not experiment execution or task publication.\nreview can likewise enter reproducibility_analysis when the overall report\npermits handoff, but is not defer and does not automatically produce a\nDeferredCheck. Preserve facts and pending_checks of non-required checks.\n\nUnless explicitly configured, required checks default fail -> reject and\nunknown -> review; optional checks default fail -> none and unknown -> defer.\ndefer_to defaults to reproducibility_analysis when deferred and None\notherwise. Explicit parameters, including defer_to=None, are preserved;\ninconsistent combinations still fail policy semantic validation. none means\nno blocking reason and cannot be written as DecisionReason in the report.\nDefault factories depend on preceding fields: required and on_unknown must\nremain before their dependents.",
       "properties": {
         "required": {
           "default": true,
@@ -147,7 +147,7 @@
     },
     "ComponentRef": {
       "additionalProperties": false,
-      "description": "引用已有质量分析中的组件，不复制论文、实验或评估定义。",
+      "description": "Reference a component in an existing quality analysis without duplicating paper, experiment, or evaluation definitions.",
       "properties": {
         "paper_id": {
           "minLength": 1,
@@ -191,7 +191,7 @@
     },
     "DatasetIdentity": {
       "additionalProperties": false,
-      "description": "单个数据集的身份；对应论文通过 paper_refs 关联。",
+      "description": "Identity of one dataset; related papers are linked through paper_refs.",
       "properties": {
         "name": {
           "anyOf": [
@@ -230,7 +230,7 @@
             }
           ],
           "default": null,
-          "description": "如 DOI 或数据源稳定标识",
+          "description": "For example, a DOI or stable data-source identifier",
           "title": "Persistent Id"
         },
         "version": {
@@ -251,7 +251,7 @@
     },
     "DatasetTraceability": {
       "additionalProperties": false,
-      "description": "单个已识别数据集及其关系核验；第三方数据不自动判为失败。",
+      "description": "An identified dataset and relationship checks; third-party data does not automatically fail.",
       "properties": {
         "dataset_id": {
           "anyOf": [
@@ -286,7 +286,7 @@
     },
     "DatasetTraceabilityPolicy": {
       "additionalProperties": false,
-      "description": "对应 source_traceability.datasets 中每个属于当前范围的数据集。",
+      "description": "Applies to each in-scope dataset in source_traceability.datasets.",
       "properties": {
         "paper_dataset_alignment": {
           "$ref": "#/$defs/CheckRule"
@@ -300,7 +300,7 @@
     },
     "DecisionReason": {
       "additionalProperties": false,
-      "description": "evaluator 产生的一项准入原因；其作用范围由所在父对象确定。\n\n放在 TriageReport.decision_reasons 中时，作用于整个 workflow scope；\n放在 SequenceDecision.decision_reasons 中时，只作用于该候选序列。\n检查事实、证据及原始状态保留在分析中，此处记录规则应用后的影响。\n\npolicy_path 相对 TriagePolicy，指向 CheckRule 或参与判断的 policy 参数，\n如 quality.experiments.method_rigor、suitability.min_viable_sequences、\nsuitability.task_construction.min_milestones 或 on_incomplete。\n参数对应的处理动作仍按 policy 约定解析，不对字符串使用 eval。\n\npaper_id 用于质量分析中的论文命名空间。object_ids 沿用已有实验、评估、\n步骤、序列、里程碑或变体 ID，具体命名空间按规则路径和父对象解析。\n[] 明确表示父对象的整体范围，例如全局可行候选数量不足；不能用空列表\n代替本应定位到具体组件的原因，也不能为缺失的分析对象编造 ID。\n\n这里只记录使本层不能判为 allow 的 review/reject 原因；review 不等于\n停止后续分析，也不能从该动作推断事实检查一定为 fail。可延期 unknown\n通过 DeferredCheck 记录；可选检查的普通观察继续保留在原分析中。",
+      "description": "An admission reason produced by the evaluator; its scope is determined by its parent object.\n\nWhen placed in TriageReport.decision_reasons, it applies to the entire workflow scope; when placed in SequenceDecision.decision_reasons, it applies only to that candidate sequence. Check facts, evidence, and original status remain in the analysis; this records the effect after applying the rule.\n\npolicy_path is relative to TriagePolicy and points to a CheckRule or policy parameter involved in the judgment, such as quality.experiments.method_rigor, suitability.min_viable_sequences, suitability.task_construction.min_milestones, or on_incomplete. Actions associated with parameters are interpreted according to the policy; do not use eval on strings.\n\npaper_id identifies a paper namespace in quality analysis. object_ids retain existing experiment, evaluation, step, sequence, milestone, or variant IDs; resolve their specific namespaces using the rule path and parent object. [] explicitly represents the parent object's overall scope, for example an insufficient global count of viable candidates. Do not use an empty list when the reason should identify a specific component, or invent IDs for missing analysis objects.\n\nRecord only review/reject reasons that prevent this level from being judged allow; review does not mean later analysis must stop, and the action does not imply that the factual check is necessarily fail. Deferrable unknown checks are recorded through DeferredCheck; ordinary observations from optional checks remain in the original analysis.",
       "properties": {
         "policy_path": {
           "minLength": 1,
@@ -321,7 +321,7 @@
           "title": "Paper Id"
         },
         "object_ids": {
-          "description": "被该原因定位的已有对象；整体原因显式填写空列表。",
+          "description": "Existing objects identified by this reason; use an explicit empty list for a scope-wide reason.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -339,7 +339,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "说明观察或缺口如何触发此规则及其阻断动作。",
+          "description": "Explain how the observation or gap triggers this rule and its blocking action.",
           "minLength": 1,
           "title": "Reason",
           "type": "string"
@@ -356,7 +356,7 @@
     },
     "DeferredCheck": {
       "additionalProperties": false,
-      "description": "evaluator 为规则允许延期的 unknown 生成的交接记录，保存于 TriageReport。\n\ncheck_path 是规则路径，不是自然语言，也不应交给 eval 执行；如\nquality.experiments.method_rigor 或 suitability.execution.resource_feasibility。\nobject_ids 使用结果中已有的对象 ID；其命名空间由检查路径/结果类型确定，\nscope_id 将它们绑定到输入范围。跨论文的质量检查必须同时指定 paper_id。\nevaluator 还须验证规则确实允许 defer、负责阶段与规则一致、目标结果确实\n为 unknown。allow/review/reject 报告均可向 reproducibility_analysis\n交接相关公共项及显式选中候选的延期项；reject 进入 repair 规划，\n不改写原决定或关闭检查。下游仍须收集\n相关原始 fail/unknown、带 pending 的 pass 和可选检查；本清单不是全部\n待处理问题的替代品，不能因已有计划就声称完成核验。",
+      "description": "A handoff record created by the evaluator for an unknown the rule allows to be deferred, saved in TriageReport.\n\ncheck_path is a rule path, not natural language and not code for eval to\nexecute, such as quality.experiments.method_rigor or\nsuitability.execution.resource_feasibility. object_ids are IDs already in\nthe result; their namespace follows the check path/result type, while\nscope_id binds them to the input scope. Cross-paper quality checks must also\nspecify paper_id. The evaluator must verify that the rule allows defer,\nthe responsible stage matches the rule, and the target result is unknown.\nallow/review/reject reports may all hand off relevant common items and\ndeferred checks of explicitly selected candidates to reproducibility_analysis;\nreject enters repair planning without rewriting the original decision or\nclosing checks. Downstream must still collect relevant original fail/unknown,\npasses with pending checks, and optional checks. This list does not replace\nall outstanding issues; an existing plan does not mean verification is done.",
       "properties": {
         "scope_id": {
           "minLength": 1,
@@ -423,7 +423,7 @@
     },
     "EvaluationDesign": {
       "additionalProperties": false,
-      "description": "一个评估设计；experiment_ids 是候选关联，不自动声明匹配成功。",
+      "description": "An evaluation design; experiment_ids are candidate associations, not automatic confirmation of a match.",
       "properties": {
         "evaluation_id": {
           "minLength": 1,
@@ -459,7 +459,7 @@
         },
         "design_rigor": {
           "$ref": "#/$defs/CheckResult",
-          "description": "检查整体评估设计是否支持声明目标，包括适用的指标、对照和实验条件。"
+          "description": "Check whether the overall design supports the stated objective, including applicable metrics, controls, and experiment conditions."
         },
         "inconsistent_evaluation_steps": {
           "items": {
@@ -482,7 +482,7 @@
     },
     "EvaluationPolicy": {
       "additionalProperties": false,
-      "description": "应用到每个范围内的 EvaluationDesign。",
+      "description": "Applies to each in-scope EvaluationDesign.",
       "properties": {
         "design_specification": {
           "$ref": "#/$defs/CheckRule"
@@ -502,7 +502,7 @@
     },
     "EvaluationStatement": {
       "additionalProperties": false,
-      "description": "评估步骤中的一个具体陈述。",
+      "description": "A specific statement in an evaluation step.",
       "properties": {
         "step_id": {
           "minLength": 1,
@@ -546,7 +546,7 @@
     },
     "EvaluationStep": {
       "additionalProperties": false,
-      "description": "候选评估中的关键步骤，可关联一个或多个实验步骤。",
+      "description": "A key candidate evaluation step, potentially linked to one or more experiment steps.",
       "properties": {
         "evaluation_step_id": {
           "minLength": 1,
@@ -559,7 +559,7 @@
           "type": "string"
         },
         "experiment_step_ids": {
-          "description": "关联的实验步骤 ID；未定位具体步骤时可为空，并在检查中说明限制。",
+          "description": "Related experiment step IDs; may be empty if no specific step is located, with the limitation explained in the check.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -576,7 +576,7 @@
           "type": "array"
         },
         "expected_outputs": {
-          "description": "预期指标或评估产物，不表示已经计算得到。",
+          "description": "Expected metrics or evaluation artifacts; does not mean they have already been computed.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -612,7 +612,7 @@
         },
         "evaluation_step_rigor": {
           "$ref": "#/$defs/CheckResult",
-          "description": "核验该评估动作、指标或比较是否适用于其输入与声明的目标。"
+          "description": "Check whether the evaluation action, metric, or comparison applies to its inputs and stated objective."
         }
       },
       "required": [
@@ -626,7 +626,7 @@
     },
     "EvaluationStepPolicy": {
       "additionalProperties": false,
-      "description": "应用到 evaluations[*].evaluation_method[*]。",
+      "description": "Applies to evaluations[*].evaluation_method[*].",
       "properties": {
         "specification_check": {
           "$ref": "#/$defs/CheckRule"
@@ -640,28 +640,28 @@
     },
     "EvidenceRef": {
       "additionalProperties": false,
-      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "description": "Locatable evidence from a repository, paper, dataset, or external material.",
       "properties": {
         "evidence_id": {
-          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "description": "Evidence record identifier within the analysis, not a global material ID. Stages that normalize numbering generate final IDs from the namespace and complete evidence content after saving raw output; in that case, the agent only needs a nonempty temporary label.",
           "minLength": 1,
           "title": "Evidence Id",
           "type": "string"
         },
         "location": {
-          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "description": "Relative path and location in the source snapshot, or an external source URL with section/page location",
           "minLength": 1,
           "title": "Location",
           "type": "string"
         },
         "summary": {
-          "description": "证据内容及它支持的具体判断",
+          "description": "Evidence content and the specific judgment it supports",
           "minLength": 1,
           "title": "Summary",
           "type": "string"
         },
         "basis": {
-          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "description": "Direct observation, source declaration, or inference from materials; none automatically proves experimental success",
           "enum": [
             "observed",
             "declared",
@@ -680,7 +680,7 @@
             }
           ],
           "default": null,
-          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "description": "External material version, such as arXiv v2 or a dataset release; repository evidence is bound by commit",
           "title": "Source Version"
         }
       },
@@ -695,7 +695,7 @@
     },
     "ExecutionAssessment": {
       "additionalProperties": false,
-      "description": "固定 scope 的需求及其与当前执行约束/预算的兼容性。\n\n候选方案和变体必须在这些约束内；若提出不同的执行需求，要在其可行性\n分析中明确说明并核验，不能沿用原始工作流的 pass 自动放行。",
+      "description": "Fixed-scope requirements and compatibility with current execution constraints/budget.\n\nCandidates and variants must remain within these constraints; differing\nexecution needs must be explained and checked in their feasibility analyses,\nnot automatically admitted by inheriting the original workflow's pass.",
       "properties": {
         "requirements": {
           "items": {
@@ -735,7 +735,7 @@
     },
     "ExecutionConstraints": {
       "additionalProperties": false,
-      "description": "选定工作流的实验与评测要求；不限制调用 agent 模型的推理硬件。\n\nruntime 指实验与评测运行期。准备阶段的下载或登录需求另在分析中记录，\n不能据此假定运行期也允许联网、登录或访问外部服务。",
+      "description": "Experiment and evaluation requirements for the selected workflow; they do not constrain the inference hardware used to call the agent model.\n\nruntime refers to experiment and evaluation execution. Download or login requirements during preparation are recorded separately in the analysis; they do not imply that network access, login, or external services are allowed at runtime.",
       "properties": {
         "require_cpu_only": {
           "default": true,
@@ -763,7 +763,7 @@
     },
     "ExecutionPolicy": {
       "additionalProperties": false,
-      "description": "对应 SuitabilityAnalysis.execution。\n\ncpu/code 约束关闭时，相应检查可说明理由后使用 not_applicable；\n未确认硬件或实验需求不能当作不适用。资源预算解析失败属于输入准备\n错误，不是可延期的资源需求未知。安装和执行结果由后续阶段核验。",
+      "description": "Corresponds to SuitabilityAnalysis.execution.\n\nWhen CPU/code constraints are disabled, corresponding checks may use\nnot_applicable with reasons; unconfirmed hardware or experiment needs are\nnot inapplicable. Budget resolution failure is an input preparation error,\nnot deferrable unknown resource requirements. Later stages check installation\nand execution results.",
       "properties": {
         "cpu_compatibility": {
           "$ref": "#/$defs/CheckRule"
@@ -783,7 +783,7 @@
     },
     "ExecutionRequirement": {
       "additionalProperties": false,
-      "description": "一个有材料依据的执行需求；unknown 不能被当作 optional。",
+      "description": "An evidence-backed execution requirement; unknown must not be treated as optional.",
       "properties": {
         "requirement_id": {
           "minLength": 1,
@@ -852,7 +852,7 @@
     },
     "ExperimentEvaluationAlignment": {
       "additionalProperties": false,
-      "description": "核验实验与评估的关系，不代替论文与代码的双边核验。\n\n例如：评估输入是否对应实验产物，评估所用数据和条件是否适用。",
+      "description": "Check experiment–evaluation relationships, not a substitute for bilateral paper–code checks.\n\nFor example, whether evaluation inputs match experiment artifacts and\nwhether evaluation data and conditions apply.",
       "properties": {
         "experiment_id": {
           "minLength": 1,
@@ -878,7 +878,7 @@
     },
     "ExperimentPolicy": {
       "additionalProperties": false,
-      "description": "应用到每个范围内的 ExperimentSpec；不配置某个具体实验的内容。",
+      "description": "Applies to each in-scope ExperimentSpec; it does not configure a specific experiment's contents.",
       "properties": {
         "method_specification": {
           "$ref": "#/$defs/CheckRule"
@@ -888,11 +888,11 @@
         },
         "paper_method_vs_documentation": {
           "$ref": "#/$defs/CheckRule",
-          "description": "论文与文档的偏差默认进入复核，不据此直接否定实现。"
+          "description": "Paper/documentation deviations default to review and do not directly invalidate the implementation."
         },
         "documentation_vs_implementation": {
           "$ref": "#/$defs/CheckRule",
-          "description": "文档与实现的偏差默认进入复核，不据此直接否定论文方法。"
+          "description": "Documentation/implementation deviations default to review and do not directly invalidate the paper method."
         },
         "method_rigor": {
           "$ref": "#/$defs/CheckRule"
@@ -906,7 +906,7 @@
     },
     "ExperimentSpec": {
       "additionalProperties": false,
-      "description": "一个候选实验及其方法质量检查。空步骤列表表示未提取到步骤。",
+      "description": "A candidate experiment and method-quality checks. An empty step list means no steps were extracted.",
       "properties": {
         "experiment_id": {
           "minLength": 1,
@@ -939,7 +939,7 @@
         },
         "method_rigor": {
           "$ref": "#/$defs/CheckResult",
-          "description": "在声明范围内审查方法、假设及论证是否合理。说明清楚不自动代表严谨；未审查的推导、证明和执行结果应列为未决项。"
+          "description": "Review whether methods, assumptions, and reasoning are sound in the declared scope. Clear description does not automatically imply rigor; list unreviewed derivations, proofs, and execution results as pending."
         },
         "inconsistent_experiment_steps": {
           "items": {
@@ -963,7 +963,7 @@
     },
     "ExperimentStatement": {
       "additionalProperties": false,
-      "description": "实验步骤中的一个具体陈述，用于定位矛盾的某一侧。",
+      "description": "A specific experiment-step statement locating one side of a contradiction.",
       "properties": {
         "step_id": {
           "minLength": 1,
@@ -1006,7 +1006,7 @@
     },
     "ExperimentStep": {
       "additionalProperties": false,
-      "description": "候选实验中能从材料定位的关键步骤，不要求补全执行计划。",
+      "description": "A key candidate experiment step locatable in materials; a complete execution plan is not required.",
       "properties": {
         "experiment_step_id": {
           "minLength": 1,
@@ -1027,7 +1027,7 @@
           "type": "array"
         },
         "expected_outputs": {
-          "description": "材料描述的预期产物，不能填写成实际执行结果。",
+          "description": "Expected artifacts described in materials; do not present them as actual execution results.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1051,7 +1051,7 @@
           "type": "array"
         },
         "missing_information": {
-          "description": "材料中缺失或不明确的信息；材料未说明不等于实现缺少该动作。",
+          "description": "Information missing or unclear in materials; absent documentation does not mean the implementation lacks the action.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1061,7 +1061,7 @@
         },
         "specification_check": {
           "$ref": "#/$defs/CheckResult",
-          "description": "核验上述步骤描述的依据和完整性；evidence 同时定位所提取的步骤材料。"
+          "description": "Check the basis and completeness of the step description; evidence also locates the extracted step material."
         }
       },
       "required": [
@@ -1074,7 +1074,7 @@
     },
     "ExperimentStepPolicy": {
       "additionalProperties": false,
-      "description": "应用到 experiments[*].experiment_method[*]。",
+      "description": "Applies to experiments[*].experiment_method[*].",
       "properties": {
         "specification_check": {
           "$ref": "#/$defs/CheckRule"
@@ -1085,7 +1085,7 @@
     },
     "InconsistentEvaluationSteps": {
       "additionalProperties": false,
-      "description": "一对评估设计中的矛盾陈述。",
+      "description": "A pair of contradictory statements in an evaluation design.",
       "properties": {
         "left": {
           "$ref": "#/$defs/EvaluationStatement"
@@ -1109,10 +1109,10 @@
     },
     "InconsistentExperimentSteps": {
       "additionalProperties": false,
-      "description": "一对有证据的矛盾陈述，明确归属于一个方法一致性检查。\n\n允许位于同一步骤的不同位置。check_name 指向 ExperimentSpec 的检查\n字段；两侧证据必须对应该关系，文档偏差不能自动否定论文与实现的一致性。\n同一问题若影响多个关系，应分别记录各关系的陈述与证据。",
+      "description": "An evidenced pair of contradictory statements assigned to one method-consistency check.\n\nStatements may be at different locations within one step. check_name points\nto an ExperimentSpec check field; evidence on both sides must match that\nrelationship. Documentation deviations do not automatically disprove paper–\nimplementation consistency. If an issue affects multiple relationships,\nrecord statements and evidence separately for each.",
       "properties": {
         "check_name": {
-          "description": "这条矛盾对应的 ExperimentSpec 检查字段；只约束该项状态。",
+          "description": "ExperimentSpec check field corresponding to this contradiction; constrains only that item's status.",
           "enum": [
             "paper_method_vs_implementation",
             "paper_method_vs_documentation",
@@ -1144,7 +1144,7 @@
     },
     "MaterialAssessment": {
       "additionalProperties": false,
-      "description": "清单覆盖 scope 的必要材料；空清单不自动证明无需数据或依赖。",
+      "description": "Inventory of scope-required materials; an empty inventory does not automatically prove no data or dependencies are needed.",
       "properties": {
         "requirements": {
           "items": {
@@ -1169,11 +1169,11 @@
     },
     "MaterialPolicy": {
       "additionalProperties": false,
-      "description": "对应 SuitabilityAnalysis.materials；材料可获得性不代替许可判断。",
+      "description": "Corresponds to SuitabilityAnalysis.materials; availability does not replace licensing judgment.",
       "properties": {
         "data_availability": {
           "$ref": "#/$defs/CheckRule",
-          "description": "仅确认无需数据材料时可为 N/A；清单为空不能证明无数据依赖。"
+          "description": "N/A is allowed only when no data materials are confirmed necessary; an empty list cannot prove no dependency."
         },
         "dependency_feasibility": {
           "$ref": "#/$defs/CheckRule"
@@ -1184,7 +1184,7 @@
     },
     "MaterialRequirement": {
       "additionalProperties": false,
-      "description": "所需数据、权重、配置或软件；不声称可获得就等于获得授权。\n\ndataset_id 只引用已知 manifest ID，不能为未识别数据集编造上游身份。\n新发现的必要材料仍要进入相应的上游检查。获取需要登录与运行需要登录\n是不同事实，分别记录在 acquisition_method 和 ExecutionRequirement。",
+      "description": "Required data, weights, configuration, or software; availability does not imply authorization.\n\ndataset_id references only known manifest IDs; do not invent upstream identities for unidentified datasets. Newly discovered required material must still enter the corresponding upstream checks. Acquisition requiring login and runtime requiring login are distinct facts, recorded separately in acquisition_method and ExecutionRequirement.",
       "properties": {
         "material_id": {
           "minLength": 1,
@@ -1303,7 +1303,7 @@
     },
     "MilestoneArtifactRef": {
       "additionalProperties": false,
-      "description": "当前 sequence 内的输出引用；不跨备选序列引用。",
+      "description": "Output references within the current sequence; do not refer across alternative sequences.",
       "properties": {
         "milestone_id": {
           "minLength": 1,
@@ -1325,7 +1325,7 @@
     },
     "MilestoneInput": {
       "additionalProperties": false,
-      "description": "候选输入。milestone_output 必须有 upstream_output；其他 origin 不填。\n\nprovided 通过 component_refs/evidence 定位提供材料；unknown 保留待查。\n前序产物属于可提供的任务上下文，不应把隐藏答案或 grader 文件直接列为输入。",
+      "description": "Candidate input. milestone_output requires upstream_output; other origins leave it empty.\n\nprovided locates supplied materials through component_refs/evidence; unknown\nremains pending. Earlier artifacts may be supplied task context, but hidden\nanswers or grader files should not be listed directly as inputs.",
       "properties": {
         "description": {
           "minLength": 1,
@@ -1376,7 +1376,7 @@
     },
     "MilestonePolicy": {
       "additionalProperties": false,
-      "description": "统一应用到每个候选序列的每个 PotentialMilestone。",
+      "description": "Apply uniformly to each PotentialMilestone in every candidate sequence.",
       "properties": {
         "task_boundary_clarity": {
           "$ref": "#/$defs/CheckRule"
@@ -1387,7 +1387,7 @@
     },
     "MilestoneVerificationPolicy": {
       "additionalProperties": false,
-      "description": "逐里程碑应用，字段对应 MilestoneVerificationPotential。\n\n默认允许 hard/hybrid。proposed_grading_mode=None 表示尚未确定，不能\n自动推断为 hard，也不能因此给模式相关检查填 N/A。\n\n模式已确认后：\n- hard：硬验证器检查适用；LLM 和 hybrid aggregation 检查为 N/A。\n- llm：LLM 检查适用；硬验证器和 hybrid aggregation 检查为 N/A。\n- hybrid：硬验证器、LLM 和 aggregation 三项均适用。\n\nCheckRule 决定适用检查如何参与准入；allow_not_applicable 不允许跳过\n当前模式需要的检查。模式与 N/A 的一致性不是可以关闭的规则。\noracle 可以是数学性质、参考实现、可信求解器、已知答案或评价准则。\n不强制每个任务使用论文/原仓库作为参考，也不重复评判其授权。",
+      "description": "Apply per milestone; fields correspond to MilestoneVerificationPotential.\n\nhard/hybrid are allowed by default. proposed_grading_mode=None means\nundetermined, not automatically hard; mode-dependent checks cannot be N/A.\n\nOnce confirmed:\n- hard: hard-verifier check applies; LLM and hybrid aggregation are N/A.\n- llm: LLM check applies; hard verifier and hybrid aggregation are N/A.\n- hybrid: all three checks apply.\n\nCheckRule determines admission impact of applicable checks;\nallow_not_applicable cannot skip checks required by the current mode. Mode/N/A\nconsistency cannot be disabled. Oracles may be mathematical properties,\nreference implementations, trusted solvers, known answers, or criteria. Not\nevery task must use the paper/original repo as reference or rejudge licensing.",
       "properties": {
         "allowed_grading_modes": {
           "items": {
@@ -1419,11 +1419,11 @@
         },
         "reference_material_sufficiency": {
           "$ref": "#/$defs/CheckRule",
-          "description": "仅评估参考论文/代码的技术充分性；不是 license gate。"
+          "description": "Assess only technical sufficiency of reference paper/code; this is not a license gate."
         },
         "hidden_test_feasibility": {
           "$ref": "#/$defs/CheckRule",
-          "description": "检查隐藏评测输入/条件及其判定依据的构建潜力。"
+          "description": "Check potential to construct hidden evaluation inputs/conditions and their decision basis."
         }
       },
       "title": "MilestoneVerificationPolicy",
@@ -1431,7 +1431,7 @@
     },
     "MilestoneVerificationPotential": {
       "additionalProperties": false,
-      "description": "一个 milestone 的评分潜力；通过 ID 关联 construction。\n\ntarget_artifact_ids 位于对应 milestone；须覆盖所有 required_for_acceptance\n的输出。CheckResult 保留未知和待验证项；只有静态依据充分时才声称可行。\nhard mode 不要求额外构造 LLM judge；hybrid mode 须明确各自负责的条件及\n合并方式，不能让软评分抵消必须满足的正确性条件。",
+      "description": "One milestone's grading potential, linked to construction by ID.\n\ntarget_artifact_ids belong to the milestone and cover every output marked\nrequired_for_acceptance. CheckResult preserves unknown and pending items;\nclaim feasibility only with sufficient static support. hard mode does not\nrequire an LLM judge; hybrid must identify each part's conditions and\naggregation without allowing soft scores to offset mandatory correctness.",
       "properties": {
         "milestone_id": {
           "minLength": 1,
@@ -1544,7 +1544,7 @@
     },
     "OracleCandidate": {
       "additionalProperties": false,
-      "description": "一种候选正确性依据；存在来源不自动证明该来源适用于新任务。\n\n论文中的某个数值只适用于相应设置；改动数据/假设后的任务需重新判断。\nLLM judge 仍需有依据的评价准则，不能仅将另一个模型的回答当作真值。",
+      "description": "A possible correctness basis; existence of a source does not automatically make it applicable to the new task.\n\nA paper value applies only to its corresponding setting; reassess tasks\nwith changed data/assumptions. LLM judges still need grounded criteria;\nanother model's response alone cannot be ground truth.",
       "properties": {
         "oracle_id": {
           "minLength": 1,
@@ -1595,7 +1595,7 @@
     },
     "PaperCodeAlignment": {
       "additionalProperties": false,
-      "description": "论文与代码的逐项检查；不保存容易与子项矛盾的 all_pairs_matched。",
+      "description": "Itemized paper–code checks; do not store all_pairs_matched, which may contradict entries.",
       "properties": {
         "checks": {
           "items": {
@@ -1606,7 +1606,7 @@
         },
         "coverage": {
           "$ref": "#/$defs/CheckResult",
-          "description": "说明已检查的候选范围及遗漏；coverage=pass 仅表示检查范围得到覆盖，不代表每条 alignment 都通过，也不代表审查了整个仓库。"
+          "description": "Describe checked candidate scope and omissions; coverage=pass only means the check scope is covered, not that every alignment passed or the entire repository was reviewed."
         }
       },
       "required": [
@@ -1617,7 +1617,7 @@
     },
     "PaperCodeAlignmentCheck": {
       "additionalProperties": false,
-      "description": "某个实验/评估组件在论文和代码中的对应关系。\n\n两侧分别记录命题与证据，assessment 记录综合判断。对已检查范围作出\npass/fail 需要双边材料；若一侧尚未定位，应保留 unknown。repo 中已有\n结果文件可以作为静态材料，不能当作本阶段的重新运行结果。",
+      "description": "Paper–code correspondence for an experiment/evaluation component.\n\nRecord propositions and evidence for each side; assessment records the\ncombined judgment. pass/fail in the checked scope requires material on both\nsides; retain unknown if one is unlocated. Existing repository result files\nare static materials, not results rerun during this stage.",
       "properties": {
         "component_kind": {
           "enum": [
@@ -1643,7 +1643,7 @@
             }
           ],
           "default": null,
-          "description": "可选：进一步定位到该组件内部的一个步骤。",
+          "description": "Optional: further locate a step within the component.",
           "title": "Step Id"
         },
         "aspect": {
@@ -1720,14 +1720,14 @@
       "properties": {
         "checks": {
           "$ref": "#/$defs/CheckRule",
-          "description": "实现偏差默认产生 review；整体报告可交接时，由复现分析评估 repair，原检查与准入决定保持不变。"
+          "description": "Implementation deviations default to review; when the overall report can be handed off, reproduction analysis assesses repair while original checks and admission decisions remain unchanged."
         },
         "coverage": {
           "$ref": "#/$defs/CheckRule"
         },
         "required_aspects": {
           "$ref": "#/$defs/AlignmentRequirements",
-          "description": "checks.required=True 时强制检查这些方面的覆盖。"
+          "description": "When checks.required=True, coverage of these aspects must be checked."
         }
       },
       "title": "PaperCodeAlignmentPolicy",
@@ -1735,7 +1735,7 @@
     },
     "PaperIdentity": {
       "additionalProperties": false,
-      "description": "单篇论文的身份线索；字段允许尚未确定，是否确认由 CandidatePaper 记录。",
+      "description": "Identity clues for one paper; fields may remain undetermined and CandidatePaper records confirmation.",
       "properties": {
         "title": {
           "anyOf": [
@@ -1798,7 +1798,7 @@
             }
           ],
           "default": null,
-          "description": "如 arXiv v2 或出版版本",
+          "description": "For example, arXiv v2 or the published version",
           "title": "Version"
         },
         "authors": {
@@ -1839,7 +1839,7 @@
     },
     "PaperQualityAnalysis": {
       "additionalProperties": false,
-      "description": "一篇选定论文在当前 workflow scope 下的质量分析。\n\npaper_id 沿用 manifest 的 ID，不依据标题或列表位置重新生成。\nanalysis 中保留既有论文、仓库和数据身份；外层 ID 负责与 TriageScope\n及 SuitabilityAnalysis.ComponentRef 建立明确关联。\n同一论文参与多个 workflow 时，质量分析的实际范围须分别对应各自输入。",
+      "description": "Quality analysis of one selected paper in the current workflow scope.\n\nRetain the manifest paper_id rather than regenerating it from title or list\nposition. analysis preserves existing paper, repository, and dataset identity;\nthe outer ID explicitly binds TriageScope and SuitabilityAnalysis.ComponentRef.\nWhen a paper participates in multiple workflows, each analysis scope must\ncorrespond to its respective input.",
       "properties": {
         "paper_id": {
           "minLength": 1,
@@ -1859,7 +1859,7 @@
     },
     "PotentialMilestone": {
       "additionalProperties": false,
-      "description": "单个候选里程碑；尚未生成最终 task instruction 或实际执行轨迹。\n\nmilestone_id 在本分析内唯一，便于 DeferredCheck 引用；例如 seq_1.m1。",
+      "description": "One candidate milestone; no final task instruction or actual execution trajectory has yet been generated.\n\nmilestone_id is unique in this analysis for DeferredCheck references, e.g. seq_1.m1.",
       "properties": {
         "milestone_id": {
           "minLength": 1,
@@ -1901,7 +1901,7 @@
           "type": "array"
         },
         "editable_targets": {
-          "description": "拟允许实现/修改的模块或材料；未生成文件时可以描述目标边界。",
+          "description": "Modules or materials proposed as editable/implementable; describe target boundaries if files do not yet exist.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1923,7 +1923,7 @@
     },
     "QualityAnalysis": {
       "additionalProperties": false,
-      "description": "单个论文—仓库组合的研究质量分析，不包含最终准入决定。\n\nexperiment_id / evaluation_id 各自在本报告内唯一；experiment_step_id\n在全部实验中唯一，evaluation_step_id 在全部评估中唯一。可使用\nexp_1.step_1、eval_1.step_1 等前缀命名，但不强制某种字符串格式。",
+      "description": "Research-quality analysis for one paper–repository combination, excluding the final admission decision.\n\nexperiment_id / evaluation_id are each unique within this report;\nexperiment_step_id is unique across all experiments, evaluation_step_id\nacross all evaluations. Prefixes such as exp_1.step_1 and eval_1.step_1 may\nbe used, but no specific string format is required.",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -1932,7 +1932,7 @@
           "type": "string"
         },
         "assessment_scope": {
-          "description": "本次选择核验的候选工作流、论文方法或实验范围。",
+          "description": "Candidate workflow, paper method, or experiment scope selected for this review.",
           "minLength": 1,
           "title": "Assessment Scope",
           "type": "string"
@@ -1966,7 +1966,7 @@
         },
         "coverage": {
           "$ref": "#/$defs/CheckResult",
-          "description": "记录整体材料覆盖和未决事项；不能把空实验/评估列表自动视为已通过。"
+          "description": "Record overall material coverage and pending matters; empty experiment/evaluation lists cannot automatically count as passed."
         }
       },
       "required": [
@@ -1980,7 +1980,7 @@
     },
     "QualityPolicy": {
       "additionalProperties": false,
-      "description": "科研质量规则；应用到当前 workflow 所需的每份 QualityAnalysis。\n\nexperiments/evaluations 等字段是统一规则，不是对象列表。完整范围由\nTriageInput 固定，agent 不能为满足规则自行删去困难的实验或关联材料。\n下方最小数量按每份声明的分析范围核验；不满足按 on_incomplete 处理。\n引用、矛盾记录和 CheckResult 状态之间的一致性不属于可关闭的 policy。",
+      "description": "Research quality rules applied to every QualityAnalysis required by the workflow.\n\nFields such as experiments/evaluations are common rules, not object lists.\nTriageInput fixes complete scope; agents cannot remove difficult experiments\nor associated materials to satisfy rules. Check the minimum counts below per\ndeclared analysis scope; handle unmet counts under on_incomplete. Consistency\nof references, contradiction records, and CheckResult statuses is not a\npolicy option that can be disabled.",
       "properties": {
         "source_reliability": {
           "$ref": "#/$defs/SourceReliabilityPolicy"
@@ -1993,7 +1993,7 @@
         },
         "experiment_evaluation_alignments": {
           "$ref": "#/$defs/CheckRule",
-          "description": "应用到每条 .assessment；必查时还需核对每个范围内实验是否具有相应评估及关系检查，不能将空列表当作全部通过。"
+          "description": "Apply to each .assessment; when required, also check whether every in-scope experiment has a corresponding evaluation and relationship check. An empty list cannot count as all passing."
         },
         "paper_code_alignment": {
           "$ref": "#/$defs/PaperCodeAlignmentPolicy"
@@ -2019,10 +2019,10 @@
     },
     "RepoIdentity": {
       "additionalProperties": false,
-      "description": "由 collector/stage 填写的单个仓库身份。",
+      "description": "Identity of one repository, filled by the collector/stage.",
       "properties": {
         "source_id": {
-          "description": "如 github:<稳定 repository ID>",
+          "description": "For example, github:<stable repository ID>",
           "minLength": 1,
           "title": "Source Id",
           "type": "string"
@@ -2056,7 +2056,7 @@
     },
     "ResourceEstimate": {
       "additionalProperties": false,
-      "description": "静态材料支持的区间估计，不是本阶段实际运行测量。\n\ncpu_cores 使用 cores，memory/disk 使用 GiB，wall_time 使用 seconds；\n上下界均为 None 表示没有可用数值，不能解释为零或无限预算。单位、\nlower_bound <= upper_bound 和预算比较由语义验证/evaluator 负责。\n多个阶段的峰值内存不可简单相加；基准硬件差异必须在 basis 中说明。",
+      "description": "Interval estimate supported by static materials, not an actual measurement from this stage.\n\ncpu_cores uses cores, memory/disk uses GiB, and wall_time uses seconds; both bounds None mean no numerical values are available, not zero or an infinite budget. Semantic validation/evaluator checks units, lower_bound <= upper_bound, and budget comparisons. Peak memory across stages cannot simply be summed; basis must explain reference-hardware differences.",
       "properties": {
         "phase": {
           "enum": [
@@ -2097,7 +2097,7 @@
             }
           ],
           "default": null,
-          "description": "在所声明范围、目标硬件和允许的执行方式下有依据成立的资源需求下界。对于 wall_time，允许并发时不能把串行累计耗时直接当作下界；某个执行方案的耗时或一次历史测量也不自动构成下界。无法支持有效下界时为 null。",
+          "description": "An evidence-backed lower bound on resource needs under the declared scope, target hardware, and allowed execution methods. For wall_time, when concurrency is allowed, do not directly treat cumulative serial duration as a lower bound; duration of one execution plan or a single historical measurement is not automatically a lower bound. Use null when a valid lower bound is unsupported.",
           "title": "Lower Bound"
         },
         "upper_bound": {
@@ -2111,7 +2111,7 @@
             }
           ],
           "default": null,
-          "description": "在明确执行方案及其适用条件下有依据成立的资源需求上界。对于 wall_time，须考虑任务依赖、并发限制和资源竞争。未知时为 null；上界超过预算本身不能证明必然超预算。",
+          "description": "An evidence-backed upper bound on resource needs under an explicit execution plan and applicable conditions. For wall_time, account for task dependencies, concurrency limits, and resource contention. Use null if unknown; an upper bound exceeding budget does not by itself prove the budget must be exceeded.",
           "title": "Upper Bound"
         },
         "basis": {
@@ -2145,7 +2145,7 @@
     },
     "SequenceDecision": {
       "additionalProperties": false,
-      "description": "一个备选里程碑序列的局部准入结果，由 evaluator 生成。\n\nsequence_id 同时关联 task_construction 中的候选与 task_verification。\ndecision 依据该候选的 construction、verification 及适用的数量/覆盖\n要求计算。公共质量、执行、材料检查的阻断原因保留在根级报告中。\n\n局部 allow 表示此候选满足当前的序列准入规则，包括规则允许的延期，\n因而计入 viable_sequence_ids。局部 review/reject 不计入该列表，也不\n直接否决其他备选。allow 时 decision_reasons 应为空；review/reject\n需要非空原因，且本层 action 按 reject 优先于 review 聚合。\n\n交给 reproducibility_analysis 时保留报告整体决定：allow/review/reject\n均可继续分析，reject 进入 repair 规划。调用方可显式选择待修复的\nreview/reject 候选，保留原始决定、检查和原因；不能仅使用 viable_sequence_ids\n作为候选来源。局部 allow 也不表示计划已经执行或任务可以发布。",
+      "description": "Local admission result for one alternative milestone sequence, produced by the evaluator.\n\nsequence_id links the task_construction candidate and task_verification.\ndecision uses that candidate's construction, verification, and applicable\ncount/coverage requirements. Blocking reasons from common quality, execution,\nand material checks remain at report root.\n\nLocal allow means this candidate meets current sequence admission rules,\nincluding permitted deferrals, and is counted in viable_sequence_ids.\nLocal review/reject are not listed and do not directly veto other alternatives.\nFor allow decision_reasons should be empty; review/reject need nonempty\nreasons, with reject taking priority over review when actions are aggregated.\n\nPreserve the overall report decision in reproducibility_analysis handoff:\nallow/review/reject may all continue, with reject entering repair planning.\nThe caller may explicitly select review/reject candidates for repair while\nretaining original decisions, checks, and reasons; viable_sequence_ids alone\ncannot be the candidate source. Local allow does not mean the plan has run\nor the task can be published.",
       "properties": {
         "sequence_id": {
           "minLength": 1,
@@ -2167,7 +2167,7 @@
           "type": "string"
         },
         "decision_reasons": {
-          "description": "仅本候选的阻断原因；无阻断时显式填写空列表。",
+          "description": "Blocking reasons for this candidate only; explicitly use [] if none.",
           "items": {
             "$ref": "#/$defs/DecisionReason"
           },
@@ -2186,7 +2186,7 @@
     },
     "SequentialMilestonesCandidate": {
       "additionalProperties": false,
-      "description": "覆盖同一输入 scope 的一个备选方案；不复制其他备选的里程碑。\n\nmilestone 顺序及其 depends_on/inputs 共同描述依赖关系。scope_alignment\n核验输入要求的覆盖；sequence_boundary_clarity 核验整体起终点；\nsequential_dependency_clarity 核验有意义的产物或状态依赖。\nvariant_potential 应由具体 probe 支持，不等于 variant_probes 非空。",
+      "description": "One alternative covering the same input scope; do not duplicate other alternatives' milestones.\n\nMilestone order and depends_on/inputs jointly describe dependencies.\nscope_alignment checks coverage of input requirements;\nsequence_boundary_clarity checks overall start/end;\nsequential_dependency_clarity checks meaningful artifact/state dependencies.\nvariant_potential needs a concrete probe, not merely nonempty variant_probes.",
       "properties": {
         "sequence_id": {
           "minLength": 1,
@@ -2264,7 +2264,7 @@
     },
     "SourceReliability": {
       "additionalProperties": false,
-      "description": "来源身份判断。fork 是仓库关系，不作为实现者身份类别。",
+      "description": "Source identity judgment. A fork is a repository relationship, not an implementer identity category.",
       "properties": {
         "source_traceability": {
           "$ref": "#/$defs/TraceableSource"
@@ -2281,7 +2281,7 @@
         },
         "implementation_origin_check": {
           "$ref": "#/$defs/CheckResult",
-          "description": "核验实现由论文作者、第三方或双方提供；信息不足时 origin 为 unknown。"
+          "description": "Check whether implementation is by the paper's authors, third parties, or both; origin is unknown if information is insufficient."
         }
       },
       "required": [
@@ -2302,7 +2302,7 @@
           "$ref": "#/$defs/CheckRule"
         },
         "allowed_implementation_origins": {
-          "description": "origin 检查参与准入时接受的已确认来源；第三方实现默认可以接收。unknown 按 implementation_origin_check.on_unknown 处理。",
+          "description": "Confirmed origins accepted when origin checks participate in admission; third-party implementations are accepted by default. Handle unknown according to implementation_origin_check.on_unknown.",
           "items": {
             "enum": [
               "author",
@@ -2331,7 +2331,7 @@
     },
     "StateActionPair": {
       "additionalProperties": false,
-      "description": "材料中记载的关键状态与动作；不是 agent 的实际执行轨迹。",
+      "description": "Key states and actions recorded in the material; not the agent's actual execution trace.",
       "properties": {
         "state": {
           "minLength": 1,
@@ -2353,7 +2353,7 @@
     },
     "SuitabilityAnalysis": {
       "additionalProperties": false,
-      "description": "一个 workflow scope 的静态适用性分析，不包含最终准入决定。\n\nscope_id 绑定 TriageInput.scope；来源、commit、预算与 policy 从输入获取，\n不在此重复定义。每个候选需要一份同 sequence_id 的 task_verification。\ncoverage 说明整个 scope 的材料和分析覆盖，不能将空候选、空评分清单\n或不存在的材料当作通过。evaluator 记录各候选及整体报告的决定；\n下游调用方对整体 allow/review/reject 均可显式选择分析候选，\n包括待修复的 review/reject 候选，不能仅以 viable_sequence_ids 过滤。\n整体 reject 进入 repair 规划；原始候选、评分、检查、证据及决定保留。",
+      "description": "Static suitability analysis for one workflow scope, excluding final admission decision.\n\nscope_id binds TriageInput.scope; source, commit, budget, and policy come\nfrom input and are not duplicated. Each candidate needs one task_verification\nwith the same sequence_id. coverage describes material and analysis coverage\nfor the whole scope; empty candidates, grading lists, or nonexistent materials\ncannot count as pass. The evaluator records candidate and overall decisions.\nDownstream callers may explicitly choose candidates for overall allow/review/\nreject, including review/reject candidates for repair; do not filter solely\nby viable_sequence_ids. Overall reject enters repair planning; preserve\noriginal candidates, grading, checks, evidence, and decisions.",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -2398,7 +2398,7 @@
     },
     "SuitabilityPolicy": {
       "additionalProperties": false,
-      "description": "一个固定 workflow scope 的适用性准入规则。\n\n全局检查先按各自 CheckRule 处理。候选序列的 construction 与其对应的\nverification 联合形成该候选的局部 decision。只有序列级 allow 计入\nmin_viable_sequences；review/reject 不计入，合法延期不改写 unknown。\n该计数不负责选定后续分析候选：整体报告允许交接时，调用方可显式选择\n待修复的 review 候选，并保留其问题与原始决定。\n\n候选覆盖完整但序列级 allow 的方案数量不足时，使用\non_insufficient_viable_sequences。缺失本应报告的检查/verification 则按\nTriagePolicy.on_incomplete 处理；非法引用仍是验证错误。\n本模型不保存 viable_sequence_ids、最终 decision 或 DeferredCheck。",
+      "description": "Suitability admission rules for a fixed workflow scope.\n\nApply each CheckRule to global checks first. Each candidate's construction\nand corresponding verification jointly yield its local decision. Only\nsequence-level allow counts toward min_viable_sequences; review/reject do\nnot, and valid deferral does not rewrite unknown. The count does not choose\ndownstream candidates: when the overall report permits handoff, the caller\nmay explicitly select review candidates for repair, preserving issues and\noriginal decisions.\n\nWhen candidate coverage is complete but too few sequences are allow, use\non_insufficient_viable_sequences. Missing checks/verification that should\nhave been reported use TriagePolicy.on_incomplete; invalid references remain\nvalidation errors. This model stores no viable_sequence_ids, final decision,\nor DeferredCheck.",
       "properties": {
         "execution": {
           "$ref": "#/$defs/ExecutionPolicy"
@@ -2437,7 +2437,7 @@
     },
     "TaskArtifact": {
       "additionalProperties": false,
-      "description": "需要 agent 产出的内容，不表示产物已经生成。\n\nrequired_for_acceptance=False 可描述辅助产物，但不能据此跳过输入 scope\n要求验收的核心目标；是否属于核心目标由 scope/coverage 核验。",
+      "description": "Content the agent must produce, not evidence that the artifact already exists.\n\nrequired_for_acceptance=False may describe auxiliary artifacts, not skip\ncore objectives requiring acceptance under input scope; scope/coverage\ndetermines whether an objective is core.",
       "properties": {
         "artifact_id": {
           "minLength": 1,
@@ -2493,7 +2493,7 @@
     },
     "TaskConstructionPolicy": {
       "additionalProperties": false,
-      "description": "统一规则，应用到每个 SequentialMilestonesCandidate。\n\nscope_alignment 检查整个候选是否覆盖输入要求；sequence_boundary_clarity\n检查整个序列的起点、终点和完成标准；milestones.task_boundary_clarity\n检查单个里程碑的输入、可修改部分和输出，三者不互相代替。\nmin_milestones 约束每个候选；有两个编号并不证明存在实质的顺序依赖。",
+      "description": "Uniform rules for every SequentialMilestonesCandidate.\n\nscope_alignment checks the candidate's coverage of input requirements;\nsequence_boundary_clarity checks the full sequence's start, end, and\ncompletion criteria; milestones.task_boundary_clarity checks each milestone's\ninputs, editable parts, and outputs. They do not replace one another.\nmin_milestones constrains each candidate; two labels do not establish a\nsubstantive sequential dependency.",
       "properties": {
         "scope_alignment": {
           "$ref": "#/$defs/CheckRule"
@@ -2506,7 +2506,7 @@
         },
         "substantive_work_potential": {
           "$ref": "#/$defs/CheckRule",
-          "description": "检查有意义的任务工作量，不据此声称已测得 agent 难度。"
+          "description": "Check meaningful task work; do not claim agent difficulty has been measured."
         },
         "milestones": {
           "$ref": "#/$defs/MilestonePolicy"
@@ -2519,7 +2519,7 @@
         },
         "variant_potential": {
           "$ref": "#/$defs/CheckRule",
-          "description": "默认作为分析信息；启用后须有符合 variants 要求的具体 probe。"
+          "description": "Analytical information by default; when enabled, requires a concrete probe satisfying variants requirements."
         },
         "variants": {
           "$ref": "#/$defs/VariantPolicy"
@@ -2530,7 +2530,7 @@
     },
     "TaskConstructionPotential": {
       "additionalProperties": false,
-      "description": "候选清单；空列表可表达尚未找到方案，不能被当作全部候选通过。",
+      "description": "Candidate inventory; an empty list may mean no plan found and cannot mean all candidates passed.",
       "properties": {
         "sequential_milestone_candidates": {
           "items": {
@@ -2545,7 +2545,7 @@
     },
     "TaskVerificationPolicy": {
       "additionalProperties": false,
-      "description": "统一应用到每个 TaskVerificationPotential，按 sequence_id 关联。\n\n每个候选序列恰有一份 verification；其中每个 milestone 恰有一份\n评分分析。coverage 检查里程碑及需要验收的输出覆盖，不代表检查均通过。\n原始产物是否存在、运行是否稳定和隔离是否实际生效，仍须后续执行验证。",
+      "description": "Apply uniformly to each TaskVerificationPotential, linked by sequence_id.\n\nEach candidate has exactly one verification; each milestone has exactly one\ngrading analysis. coverage checks milestones and acceptance-required outputs,\nnot whether all checks pass. Artifact existence, runtime stability, and\neffective isolation still require later execution verification.",
       "properties": {
         "milestones": {
           "$ref": "#/$defs/MilestoneVerificationPolicy"
@@ -2565,7 +2565,7 @@
     },
     "TaskVerificationPotential": {
       "additionalProperties": false,
-      "description": "整个序列的评分分析；不再保存 milestone_info 的第二份副本。\n\nprotected_artifacts 描述需要隔离的参考答案、隐藏输入或 grader 材料，\n不是本阶段已经实施的访问控制。randomness_controls 是待执行的控制思路，\n不能把固定 seed 的计划写成实测评分稳定。coverage 核验逐里程碑评分覆盖。",
+      "description": "Grading analysis for the full sequence, without a duplicate milestone_info copy.\n\nprotected_artifacts describes reference answers, hidden inputs, or grader\nmaterials needing isolation, not access controls implemented in this stage.\nrandomness_controls are proposed controls; a fixed-seed plan is not measured\ngrading stability. coverage checks per-milestone grading coverage.",
       "properties": {
         "sequence_id": {
           "minLength": 1,
@@ -2616,7 +2616,7 @@
     },
     "TraceableSource": {
       "additionalProperties": false,
-      "description": "论文、仓库和数据来源的可追溯性，不认证科研结论。",
+      "description": "Traceability of paper, repository, and data sources, not certification of scientific conclusions.",
       "properties": {
         "paper": {
           "$ref": "#/$defs/PaperIdentity"
@@ -2636,7 +2636,7 @@
         },
         "dataset_coverage": {
           "$ref": "#/$defs/CheckResult",
-          "description": "说明候选范围的数据依赖是否已识别。datasets 为空不代表没有数据依赖；未定位时保留 unknown。确认不涉及数据集时可用 not_applicable 并说明理由。"
+          "description": "State whether data dependencies in the candidate scope have been identified. Empty datasets does not mean no dependencies; retain unknown when unlocated. If no dataset is involved, not_applicable may be used with a reason."
         }
       },
       "required": [
@@ -2650,18 +2650,18 @@
     },
     "TraceableSourcePolicy": {
       "additionalProperties": false,
-      "description": "对应 TraceableSource；身份描述由输入/结果保存，不在此重复配置。",
+      "description": "Corresponds to TraceableSource; input/results retain identity descriptions, which are not configured again here.",
       "properties": {
         "paper_repo_alignment": {
           "$ref": "#/$defs/CheckRule"
         },
         "dataset_coverage": {
           "$ref": "#/$defs/CheckRule",
-          "description": "只有确认没有数据依赖时才可接受 not_applicable。"
+          "description": "Accept not_applicable only when absence of data dependencies is confirmed."
         },
         "datasets": {
           "$ref": "#/$defs/DatasetTraceabilityPolicy",
-          "description": "应用到当前范围内每个数据集；空列表不自动证明无数据依赖。"
+          "description": "Apply to each in-scope dataset; an empty list does not automatically prove there are no data dependencies."
         }
       },
       "title": "TraceableSourcePolicy",
@@ -2669,7 +2669,7 @@
     },
     "TriageInput": {
       "additionalProperties": false,
-      "description": "由 stage 组装的单个 workflow 输入，不直接从 policy YAML 生成。\n\nstage 解析引用并向 agent 提供该范围的实际材料。它须验证：\n- manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；\n- scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；\n- 许可准入将 LicenseGateDecision 的 allow/review 同等直接放行，reject 跳过；\n- 保留许可决定对材料、用途和义务的实际覆盖及未决事项，review 不代表\n  所有权限已获准；本输入的许可引用指向完整原决定，不只保留 decision；\n- 新增、替换或扩大的材料范围及用途须重新进行相应许可核验；\n- policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。\n许可 review 及附带待查记录不再阻断后续分析、构建和复现；来源绑定和\n其他阶段的准入规则独立核对。许可事实原样保留，不因放行自动消除。\n这些跨产物条件不是本模型的格式校验能够独立证明的。",
+      "description": "Stage-assembled input for one workflow, not generated directly from policy YAML.\n\nThe stage resolves references and supplies actual materials in scope to agents.\nIt must verify:\n- manifest/license decision file hashes, source_id, commit, and snapshot agree;\n- scope workflow/paper/dataset IDs resolve and their relationships are correct;\n- license admission directly admits LicenseGateDecision allow/review equally\n  and skips reject;\n- actual license coverage of materials, uses, and obligations and unresolved\n  matters are retained; review does not imply all permissions are granted.\n  This input's license reference points to the full original decision, not\n  just decision;\n- added, replaced, or expanded material scopes and uses undergo applicable\n  renewed license checks;\n- the policy budget reference resolves; a reference string alone does not\n  prove a budget is configured.\nLicense review and associated pending records no longer block later analysis,\nbuilding, or reproduction. Source bindings and other stages' admission rules\nare checked independently. License facts remain unchanged by admission.\nModel format validation alone cannot establish these cross-artifact conditions.",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -2735,7 +2735,7 @@
     },
     "TriagePolicy": {
       "additionalProperties": false,
-      "description": "用户配置的准入规则，不保存具体候选及其核验结果。\n\nevaluator 对固定 scope 内的检查应用 CheckRule，并处理数量和覆盖要求，\n生成报告与序列级决定。allow/review/reject 保留各自含义；报告的下游\n分析路由另按接收阶段的入口约定处理，不改写原始检查。",
+      "description": "User-configured admission rules, not concrete candidates or their check results.\n\nThe evaluator applies CheckRule to checks in the fixed scope, handles count\nand coverage requirements, and generates reports and sequence decisions.\nallow/review/reject retain their meanings; downstream analysis routing follows\nthe receiving stage's entry conventions without rewriting original checks.",
       "properties": {
         "schema_version": {
           "const": "0.1",
@@ -2749,7 +2749,7 @@
           "type": "string"
         },
         "policy_version": {
-          "description": "规则内容版本，与 schema_version 分开。",
+          "description": "Rule content version, distinct from schema_version.",
           "minLength": 1,
           "title": "Policy Version",
           "type": "string"
@@ -2764,7 +2764,7 @@
           "$ref": "#/$defs/ExecutionConstraints"
         },
         "budget_profile_ref": {
-          "description": "可解析的固定版本预算引用，供 stage 加载；不得当作未配置即无限制。解析失败应阻断准备过程；资源需求尚不清楚则记录 unknown。不在本文件预设运行时间、内存或磁盘阈值。",
+          "description": "A resolvable fixed-version budget reference for the stage to load; do not treat missing configuration as unlimited. A resolution failure must block preparation; record unknown if resource needs are unclear. This file does not preset runtime, memory, or disk thresholds.",
           "minLength": 1,
           "title": "Budget Profile Ref",
           "type": "string"
@@ -2790,7 +2790,7 @@
     },
     "TriageScope": {
       "additionalProperties": false,
-      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，TriageReport.quality_analyses 通过\nPaperQualityAnalysis 将 paper_id 与 analysis 逐份绑定；相关分析共同\n覆盖本范围，缺失论文的分析按 policy 的覆盖规则处理。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
+      "description": "Caller-selected scope of one workflow; IDs retain those from the fixed manifest.\n\npaper_ids is the set of papers to check in this invocation; do not silently\nselect the first. QualityAnalysis is a single-paper model, and\nTriageReport.quality_analyses binds each paper_id to its analysis via\nPaperQualityAnalysis. Relevant analyses jointly cover this scope; missing\npaper analyses follow policy coverage rules. dataset_ids=[] only means the\ninput currently lists no datasets and does not prove there are no unidentified\ndata dependencies; dataset_coverage and semantic validation handle that.",
       "properties": {
         "scope_id": {
           "minLength": 1,
@@ -2820,7 +2820,7 @@
           "type": "array"
         },
         "description": {
-          "description": "选定方法、工作流部分或候选目标的边界；不能代替结构化 ID。",
+          "description": "Boundary of the selected method, workflow portion, or candidate objective; does not replace structured IDs.",
           "minLength": 1,
           "title": "Description",
           "type": "string"
@@ -2838,7 +2838,7 @@
     },
     "VariantPolicy": {
       "additionalProperties": false,
-      "description": "统一应用到每个候选序列内部的备选 VariantProbe。\n\nfeasibility 判定每个 probe 是否可用于支持 variant_potential，而非要求\n每个备选变体都成功。只有 construction.variant_potential.required=True\n时，下方最低数量才参与候选序列的强制准入。可计数 probe 必须有真实\n改动、合法目标引用、适用的验证思路，且 feasibility=pass；unknown、\n重复描述或 allowed_axes 之外的 probe 不计数。未允许的轴可以保留在报告。\nrequired=False 不关闭 probe 结构、引用和证据自洽性校验。",
+      "description": "Apply uniformly to alternative VariantProbes in each candidate sequence.\n\nfeasibility judges whether a probe can support variant_potential, not that\nevery alternative must succeed. The minimum count participates in mandatory\nsequence admission only when construction.variant_potential.required=True.\nCountable probes must have real changes, valid target references, applicable\nverification ideas, and feasibility=pass; unknowns, duplicates, and probes\noutside allowed_axes do not count. Disallowed axes may remain in the report.\nrequired=False does not disable structural, reference, or evidence consistency\nvalidation for probes.",
       "properties": {
         "allowed_axes": {
           "items": {
@@ -2881,7 +2881,7 @@
     },
     "VariantProbe": {
       "additionalProperties": false,
-      "description": "一项单轴变体设想；轴标签本身不能证明任务发生了实质变化。\n\nvariant_id 在本分析内唯一，例如 seq_1.v1；milestone_ids 引用所属序列。\n暂未定位目标时允许空列表，但 feasibility\n不能因此声称 pass。verification_idea 必须说明变化后如何判断正确；\n原始 oracle、阈值或实验结论不能未经核验直接沿用。\n\nvalidity_requirements 记录新任务成立的条件及必须保留的范围/执行约束。\n改变假设、问题规模或预算后，必须重新检查适用性。feasibility.evidence\n同时记录设想依据，不把设想描述当作已经实现或提高难度的证明。",
+      "description": "One single-axis variant idea; the axis label alone does not prove substantive task change.\n\nvariant_id is unique here, e.g. seq_1.v1; milestone_ids refer to the owning\nsequence. An empty list is permitted while the target is unlocated, but\nfeasibility cannot pass on that basis. verification_idea must state how to\njudge correctness after the change; original oracles, thresholds, and\nexperimental conclusions cannot be reused without verification.\n\nvalidity_requirements records conditions for the new task and scope/execution\nconstraints to retain. Recheck applicability after changing assumptions,\nscale, or budget. feasibility.evidence records the idea's basis; a proposal\nis not proof of implementation or increased difficulty.",
       "properties": {
         "variant_id": {
           "minLength": 1,
@@ -2965,7 +2965,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "一次评估中，一个 workflow 的选定 scope 对应一份最终报告。\n\ntriage_input 是本次实际使用的完整输入快照，内含来源、commit、许可引用、\nscope 及 policy。本层不再复制 workflow_id、paper_ids、policy 或哈希，\n以免同一信息出现两份互相矛盾的值。\n\nquality_analyses 的目标集合为 triage_input.scope.paper_ids。每个已产生\n的质量分析按 paper_id 保存一次；输入要求的分析缺失时，evaluator 应按\non_incomplete 产生阻断原因。空列表不会被解释为所有论文都已通过。\nsuitability_analysis 保留原始候选及检查结果，包括失败或未知的备选。\n\nsequence_decisions 覆盖原分析中的全部候选；viable_sequence_ids 仅列\n序列级 allow 的候选。该列表可在整体 review/reject 时非空，表示局部\n分析结论仍有价值。下游交接约定为整体 allow/review/reject 均进入\n复现分析，reject 进入 repair 规划；接收阶段保留原始决定和问题。\nviable 仅表示序列级 allow，不是所有可分析候选的清单，也不证明已复现、\n测得 agent 难度或满足发布条件。调用方须显式选择候选，可包含 review\n或 reject 候选；显式空选择不自动代表全部候选。\n\n根级 decision_reasons 保存公共阻断项及候选聚合后的阻断原因，例如\n可行候选不足；不重复收集各备选的局部原因。根级 allow 时该列表为空，\nreview/reject 时须有与最终决定一致的原因。reason_summary 可概述局部\n结果，但不会替代结构化原因或改变 evaluator 的结果。\n\ndeferred_checks 是本报告中规则允许延期的检查清单，保留其原对象身份。\n清单允许包含最终未获准候选的延期检查，表示该检查的局部处理结果。\n整体 allow/review/reject 报告均交接相关公共延期项及显式选中候选\n对应的延期项；reject 进入 repair 规划。接收方按 scope/paper/object ID 解析归属，\n并保留相关 fail/unknown、带 pending 的 pass、required=False 的观察及\n尚未关闭的许可问题，不能只读取 decision_reasons 或 deferred_checks。\n\nreproducibility_analysis 的 collection 将所需材料聚合为独立 TriageContext。\n完整原报告仍是来源依据，所有来源 JSON Pointer 保持指向原报告；裁剪\n视图不重新编号来源，也不把缺失 verification 或证据包装成已解决问题。\n不同决定均可保存报告；执行异常或非法结构仍按运行/校验错误处理。",
+  "description": "Final report for one workflow's selected scope in one evaluation.\n\ntriage_input is the complete input snapshot actually used, including source,\ncommit, license reference, scope, and policy. This level does not duplicate\nworkflow_id, paper_ids, policy, or hashes, avoiding contradictory copies.\n\nquality_analyses targets triage_input.scope.paper_ids. Save each produced\nquality analysis once by paper_id; when required analyses are missing, the\nevaluator creates blocking reasons under on_incomplete. An empty list does\nnot mean every paper passed. suitability_analysis preserves original\ncandidates and checks, including failed or unknown alternatives.\n\nsequence_decisions covers every original candidate; viable_sequence_ids\nlists only sequence-level allow. The list may be nonempty under overall\nreview/reject, preserving valuable local findings. Overall allow/review/reject\nall hand off to reproduction analysis, with reject entering repair planning;\nthe receiving stage preserves original decisions and issues. viable means\nonly sequence-level allow, not all analyzable candidates, reproduction,\nmeasured agent difficulty, or publication readiness. The caller explicitly\nselects candidates, including review/reject if needed; explicit empty\nselection does not automatically mean all candidates.\n\nRoot decision_reasons contains common blocking items and aggregated candidate\nreasons, such as too few viable candidates, without collecting every local\nreason again. It is empty for root allow; review/reject require reasons\nconsistent with the final decision. reason_summary may summarize local\nresults but cannot replace structured reasons or change evaluator results.\n\ndeferred_checks lists rule-permitted deferrals and preserves original object\nidentities. It may include deferred checks from candidates not ultimately\nadmitted, representing local check outcomes. Overall allow/review/reject\nall hand off relevant common deferrals and those for explicitly selected\ncandidates; reject enters repair planning. Receivers resolve ownership by\nscope/paper/object ID and preserve relevant fail/unknown, passes with pending,\nrequired=False observations, and unresolved license issues, not just\ndecision_reasons or deferred_checks.\n\nreproducibility_analysis collection aggregates needed material into a\nseparate TriageContext. The complete original report remains the source,\nand source JSON Pointers still point into it; projected views do not renumber\nsources or represent missing verification/evidence as resolved. Reports may\nbe saved for any decision; execution exceptions and illegal structures remain\nruntime/validation errors.",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -2974,13 +2974,13 @@
       "type": "string"
     },
     "report_id": {
-      "description": "由 stage 为本份评估报告生成的唯一 ID，不直接等同于 workflow_id。",
+      "description": "Unique ID generated by the stage for this evaluation report, not directly equivalent to workflow_id.",
       "minLength": 1,
       "title": "Report Id",
       "type": "string"
     },
     "created_at": {
-      "description": "由 stage 提供带时区的报告生成时间，建议使用 UTC。",
+      "description": "Timezone-aware report creation time supplied by the stage; UTC is recommended.",
       "format": "date-time",
       "title": "Created At",
       "type": "string"
@@ -2989,7 +2989,7 @@
       "$ref": "#/$defs/TriageInput"
     },
     "quality_analyses": {
-      "description": "当前 scope 中逐篇绑定的质量分析；覆盖缺口须参与准入判断。",
+      "description": "Per-paper quality analyses bound in the current scope; coverage gaps must participate in admission.",
       "items": {
         "$ref": "#/$defs/PaperQualityAnalysis"
       },
@@ -3000,7 +3000,7 @@
       "$ref": "#/$defs/SuitabilityAnalysis"
     },
     "sequence_decisions": {
-      "description": "按候选声明顺序保存全部候选的局部决定，包括 review/reject。",
+      "description": "Local decisions for all candidates in declared order, including review/reject.",
       "items": {
         "$ref": "#/$defs/SequenceDecision"
       },
@@ -3008,7 +3008,7 @@
       "type": "array"
     },
     "viable_sequence_ids": {
-      "description": "仅列全部序列级 allow 的 ID，供可行候选计数；下游先检查整体 decision，再显式选择候选，可包含 review。",
+      "description": "List only all sequence-level allow IDs for viable count; downstream checks overall decision first, then explicitly selects candidates, which may include review.",
       "items": {
         "minLength": 1,
         "type": "string"
@@ -3031,7 +3031,7 @@
       "type": "string"
     },
     "decision_reasons": {
-      "description": "作用于整个 workflow scope 的阻断原因及聚合原因。",
+      "description": "Blocking and aggregation reasons applying to the whole workflow scope.",
       "items": {
         "$ref": "#/$defs/DecisionReason"
       },
@@ -3039,7 +3039,7 @@
       "type": "array"
     },
     "deferred_checks": {
-      "description": "evaluator 为合法延期的 unknown 生成；整体 allow/review 按范围交接相关项，无延期时显式 []，不替代原始检查。",
+      "description": "Generated by the evaluator for valid deferred unknowns; overall allow/review hand off relevant items by scope. Use [] when none; does not replace original checks.",
       "items": {
         "$ref": "#/$defs/DeferredCheck"
       },

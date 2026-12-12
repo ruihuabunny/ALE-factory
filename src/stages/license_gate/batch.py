@@ -1,8 +1,8 @@
-"""批量调用单份 license gate。目标：src/stages/license_gate/batch.py。
+"""Batch calls to the single license gate. Target:src/stages/license_gate/batch.py。
 
-一份任务 = 固定 manifest + 该 manifest 内的一组 workflow IDs。
-None 表示选择该 manifest 的全部候选 workflows；显式空列表是错误。
-每份任务单独分析和决策，单份失败不终止其他任务；按 job 并发，主线程汇总。
+One job = a fixed manifest + a set of workflow IDs from it.
+None selects all candidate workflows in that manifest; an explicit empty list is an error.
+Analyze and decide each job independently; one failure does not stop others. Jobs run concurrently and the main thread aggregates.
 """
 
 from __future__ import annotations
@@ -28,17 +28,17 @@ from . import license_gate as single
 
 @dataclass(frozen=True)
 class LicenseGateJob:
-    """批次内部的任务描述，不改变现有 LicenseInfo/Decision contract。"""
+    """Internal batch job description; does not change existing LicenseInfo/Decision contracts."""
 
     manifest_path: str | Path
     workflow_ids: tuple[str, ...] | None = None
 
 
 def jobs_from_discovery_run(run_path: str | Path) -> list[LicenseGateJob]:
-    """从指定 discovery run.json 中读取已成功写出的 manifest 引用。
+    """Read successfully written manifest references from the specified discovery run.json.
 
-    不扫描整个历史 runs 目录；completed 只表示 discovery 运行成功，
-    不代表已通过 repo assessment。调用方可先筛选任务及 workflow IDs。
+    Do not scan the entire historical runs directory; completed only means discovery succeeded,
+    not that repo assessment passed. The caller may filter jobs and workflow IDs first.
     """
     record = json.loads(single._path(run_path, exists=True).read_text(encoding="utf-8"))
     if not isinstance(record, dict) or not isinstance(record.get("candidates"), list):
@@ -73,11 +73,11 @@ def run_license_gate_batch(
     max_codex_processes: int | None = None,
     run_control: CodexRunControl | None = None,
 ) -> dict[str, Any]:
-    """为每个任务调用 run_license_gate，逐项保存 batch.json。
+    """Call run_license_gate for each job and save batch.json incrementally.
 
-    复用同一 package 中单份 stage 的路径、runtime 和 JSON 写入工具。
-    参数及全局配置错误在调用 agent 前抛出；单份输入/运行错误记录后继续。
-    timeout_s 是每个任务的超时，不是整个批次的时间预算。
+    Reuse single-stage path, runtime, and JSON writing tools in the same package.
+    Argument and global configuration errors raise before agent calls; record individual input/runtime errors and continue.
+    timeout_s is per job, not the total batch time budget.
     """
     config_path = single._path(config_path, exists=True)
     policy, raw_runtime = load_license_gate_config(config_path)
@@ -92,8 +92,8 @@ def run_license_gate_batch(
                CodexRunControl(runtime["max_codex_processes"])).child()
     control.raise_if_cancelled()
 
-    # 先读取任务范围。损坏的 manifest 留作单份错误；在任何落盘之前，
-    # 检查批次输出目录不会位于能够解析的目标快照内。
+    # First read job scopes. Keep corrupt manifests as individual errors; before writing anything,
+    # check that batch output is not inside any resolvable target snapshot.
     prepared = []
     for job in jobs:
         control.raise_if_cancelled()
@@ -118,7 +118,7 @@ def run_license_gate_batch(
 
     root.mkdir(parents=True, exist_ok=True)
     batch_dir = Path(tempfile.mkdtemp(prefix="license-gate-batch-", dir=root))
-    # 所有任务使用同一份配置快照，避免原 YAML 在批次运行中变化。
+    # All jobs use the same configuration snapshot to avoid YAML changes during the batch.
     config_snapshot = batch_dir / "config.yaml"
     config_snapshot.write_text(yaml.safe_dump(
         {**policy.model_dump(mode="json"), "runtime": runtime},
@@ -133,7 +133,7 @@ def run_license_gate_batch(
     }
     report_path = batch_dir / "batch.json"
     single._write_json(report_path, report)
-    # 共用的自定义核验回调仍串行调用；模型与独立 stage 可以并发。
+    # Shared custom verification callbacks are still called serially; models and independent stages can run concurrently.
     provider_lock = Lock()
 
     def verify(info, policy):
@@ -143,7 +143,7 @@ def run_license_gate_batch(
             return verification_provider(info, policy)
 
     def process(item):
-        item = {**item, "status": "running"}  # worker 独占此副本及 job_dir。
+        item = {**item, "status": "running"}  # The worker exclusively owns this copy and job_dir.
         job_dir = Path(item["output_root"])
         if item["error"] is None:
             try:
@@ -208,7 +208,7 @@ def run_license_gate_batch(
         report["status"] = "failed"
         raise
     finally:
-        # 必须先取消，再 shutdown；否则 Ctrl+C 会等模型自然超时。
+        # Cancel before shutdown; otherwise Ctrl+C waits for model timeout.
         if pool is not None:
             pool.shutdown(wait=True, cancel_futures=True)
         for future, index in futures.items():
@@ -247,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if discovery_run is None:
         parser.error(
-            "请通过 --discovery-run 或 runtime.discovery_run 指定输入"
+            "Specify input using --discovery-run or runtime.discovery_run"
         )
     try:
         report = run_license_gate_batch(

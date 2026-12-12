@@ -1,5 +1,5 @@
-# osqp-table-5 A 组合成使用 24 CPU、32 GiB，其他设置来自同目录的 baseline_reproduction.yaml。
-# 2026-11-02 的版本 cecbdd5:configs/baseline_reproduction.yaml。原运行的 S5 runtime 缺失，CLI 覆盖尚待核实。
+# osqp-table-5 A synthesis uses 24 CPUs and 32 GiB; other settings come from baseline_reproduction.yaml in this directory.
+# Version cecbdd5:configs/baseline_reproduction.yaml from 2026-11-02. The original S5 runtime is missing; CLI overrides remain unverified.
 runtime:
   max_codex_per_workflow: 1
   sandbox:

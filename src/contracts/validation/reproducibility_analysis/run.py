@@ -1,16 +1,16 @@
 """Validation boundary used by the reproducibility-analysis stage.
 
-只接受 contracts 模型和 Python 调用数据；不导入 stage、agents、runner，
-不读写文件、不安排调用、不修改候选目录或草稿。stage 根据校验结果编排。
+Accept only contract models and Python call data; do not import stage, agents, or runner,
+read/write files, schedule calls, or change candidate directories or drafts. The stage orchestrates based on validation results.
 
-本模块是 stage 的 validation 集成入口：复用 planning/router 的调用检查，
-统一执行输出结构/绑定检查，装配并分发 semantics 的局部/全局规则，再核对
-ValidationOutcome。共享类型位于 types.py，在这里重新导出供现有调用方使用。
-默认工厂接入实际语义规则；StageValidators 注入保留用于测试或替换规则。
-semantics.py 不负责工厂、调用绑定或 stage/runtime 编排。
+This module is the stage validation integration entry point: reuse planning/router call checks,
+perform output structure/binding checks, assemble and dispatch local/global semantics rules, then check
+ValidationOutcome. Shared types live in types.py and are re-exported here for existing callers.
+The default factory connects actual semantic rules; StageValidators injection remains for testing or replacement.
+semantics.py does not handle factories, call binding, or stage/runtime orchestration.
 
-这是 validation 的 Python 入口，与 models/reproducibility_analysis/run.py
-的 schema 导出入口分开，不新增 JSON contract 或命令行行为。
+This is the Python validation entry point, separate from models/reproducibility_analysis/run.py
+for schema export; it adds no JSON contract or command-line behavior.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def validate_stage_validators(validators: object) -> None:
 
 
 def build_stage_validators() -> StageValidators:
-    """默认零参数工厂；stage/batch/config 均从本入口获取实际语义校验器。"""
+    """Default zero-argument factory; stage/batch/config obtain actual semantic validators here."""
     return StageValidators(
         local=semantics.validate_local_result_semantics,
         analysis=semantics.validate_analysis_semantics,
@@ -51,7 +51,7 @@ def build_stage_validators() -> StageValidators:
 def _validate_output_binding(
     result: LocalResult | ReproducibilityAnalysis, context: ValidationContext,
 ) -> tuple[ValidationIssue, ...]:
-    """核对冻结调用的输出身份；语义规则不能代替或跳过这个边界。"""
+    """Check output identity against the frozen call; semantic rules cannot replace or bypass this boundary."""
     validate_materials(context.triage_context, context.materials)
     fixed = context.materials.reproducibility_input
     if context.triage_report.report_id != fixed.upstream_triage.report_id:
@@ -94,11 +94,11 @@ def _validate_output_binding(
 def validate_worker_call(
     context: ValidationContext, arguments: Mapping[str, Any],
 ) -> Callable[[str], LocalResult | ReproducibilityAnalysis]:
-    """在调度前检查实际调用材料，返回绑定本次请求的 JSON 输出校验器。
+    """Check actual call materials before scheduling and return a JSON output validator bound to the request.
 
-    stage 负责按已接受的路由选择正文；此处复核选出的正文、请求、授权和
-    finalizer 参数。调用方不能只校验一个选择、随后调用另一个选择。
-    返回的闭包冻结身份字段，适用于实际 agent 和离线替代适配器。
+    The stage selects content according to the accepted route; this checks selected content, request, authorization, and
+    finalizer parameters. The caller cannot validate one selection and then invoke another.
+    The returned closure freezes identity fields for actual agents and offline replacement adapters.
     """
     if not isinstance(context, ValidationContext) or not isinstance(arguments, Mapping):
         raise TypeError("Provide ValidationContext and worker argument mapping.")
@@ -160,7 +160,7 @@ def validate_validation_outcome(
     outcome: ValidationOutcome, *, global_call: bool,
     feedback: Sequence[RoutingFeedback], available_results: Sequence[LocalResult],
 ) -> None:
-    """纯检查：不修改反馈、退休结果或更新运行状态。"""
+    """Pure check: do not modify feedback, retire results, or update run state."""
     if not isinstance(outcome, ValidationOutcome):
         raise TypeError("Semantic validator must return ValidationOutcome, never None.")
     if not isinstance(outcome.accepted, bool) or not isinstance(outcome.complete, bool):
@@ -195,12 +195,12 @@ def validate_run_output(
     context: ValidationContext,
     validators: StageValidators | None = None,
 ) -> ValidationOutcome:
-    """统一执行输出结构/绑定检查、语义校验和返回值检查。
+    """Perform output structure/binding checks, semantic validation, and return-value checks.
 
-    检查范围使用调用时冻结的反馈与候选目录。适配器收到独立副本，不能靠
-    修改上下文来扩大授权，也不能修改 stage 随后接受的原始候选。
-    validate_worker_call 仍负责调度前的正文/路由授权检查，本入口复核返回对象。
-    结构无效抛出模型校验异常；绑定/语义不满足返回拒收结果；程序错误原样抛出。
+    The scope uses feedback and candidate directories frozen at call time. Adapters receive independent copies and cannot
+    expand authorization by changing context or modify the original candidate subsequently accepted by the stage.
+    validate_worker_call still checks content/route authorization before scheduling; this entry point checks the returned object.
+    Invalid structure raises model validation errors; failed binding/semantics return rejection; programming errors propagate unchanged.
     """
     if not isinstance(context, ValidationContext):
         raise TypeError("Provide a ValidationContext.")
@@ -253,7 +253,7 @@ def is_analysis_complete(
     analysis: ReproducibilityAnalysis | None, *, globally_complete: bool,
     available_results: Sequence[LocalResult], feedback: Sequence[RoutingFeedback],
 ) -> bool:
-    """判断已校验的当前状态；何时停止和如何记账由 stage 决定。"""
+    """Judge the validated current state; the stage decides when to stop and how to account."""
     return (analysis is not None and globally_complete and not available_results
             and analysis.coverage.status == "pass"
             and not any(item.blocks_planning and not item.resolved for item in feedback))

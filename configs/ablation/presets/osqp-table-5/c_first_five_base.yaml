@@ -1,4 +1,4 @@
-# C 手工入口。采用本机 Table 5 的分阶段 preset，重新执行 discovery、规划和复现。
+# Manual C entry point. Use the local Table 5 stage presets to rerun discovery, planning and reproduction.
 schema_version: '0.1'
 stages:
   repo_discovery:

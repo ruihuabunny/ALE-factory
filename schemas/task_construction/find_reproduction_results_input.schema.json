@@ -2,22 +2,22 @@
   "$defs": {
     "EvalTaskMilestone": {
       "additionalProperties": false,
-      "description": "一项公开复现目标；允许 candidate 自行选择达到目标的实现路线。",
+      "description": "A public reproduction objective; the candidate may choose its own implementation route.",
       "properties": {
         "milestone_id": {
-          "description": "本任务内的公开目标标识；可重新命名，与上游目标的关系保存在私有 source_mappings 中。",
+          "description": "Public objective identifier within this task; it may be renamed, with its relationship to the upstream objective retained in private source_mappings.",
           "minLength": 1,
           "title": "Milestone Id",
           "type": "string"
         },
         "objective": {
-          "description": "必须完成的科学工作或达到的结果。抽象上游计划中的目标，不照搬参考命令、临时修复、代码位置或工具操作清单。",
+          "description": "Scientific work to complete or result to achieve. Abstract the objective from the upstream plan without copying reference commands, temporary fixes, code locations, or tool-operation checklists.",
           "minLength": 1,
           "title": "Objective",
           "type": "string"
         },
         "completion_criteria": {
-          "description": "公开、可观察的完成条件，包括必要的实验范围、科学验收标准，以及应保留的实现、结果或说明。依据实际任务填写，支持 agent judge 读取产物、检查代码或运行工具取证；不以 candidate 自述完成代替证据，不为统一评分强制脚本名、路径、JSON 格式或函数签名。任务本身必需的输入输出约定、数值容差、方法或文件格式应在此明确。有条件的要求写明适用条件；空列表仅保留草案。",
+          "description": "Public, observable completion conditions, including the necessary experiment scope, scientific acceptance criteria, and implementations, results, or explanations to retain. Tailor them to the task so an agent judge can read artifacts, inspect code, or use tools to gather evidence; do not substitute candidate self-reports for evidence or impose script names, paths, JSON formats, or function signatures solely for uniform scoring. Specify input/output conventions, numerical tolerances, methods, or file formats that the task itself requires. State applicability conditions for conditional requirements; an empty list is only a draft.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -26,7 +26,7 @@
           "type": "array"
         },
         "depends_on": {
-          "description": "本任务内必要前置目标的公开 milestone_id，可跨 sequence 引用。仅保留真实的科学或产物依赖；列表位置不表示执行顺序，不为独立目标增加串行关系。无需前置目标时为空。",
+          "description": "Public milestone_id values of necessary prerequisite objectives within this task; cross-sequence references are allowed. Retain only genuine scientific or artifact dependencies; list position does not imply execution order, and independent objectives must not be serialized. Empty if no prerequisites are needed.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -44,22 +44,22 @@
     },
     "EvalTaskMilestoneSequence": {
       "additionalProperties": false,
-      "description": "选定上游 sequence 的公开科学目标集合，保留必要的依赖分支。",
+      "description": "Public scientific objectives for a selected upstream sequence, retaining necessary dependency branches.",
       "properties": {
         "sequence_id": {
-          "description": "本任务内的公开序列标识；不必与上游 sequence ID 相同。",
+          "description": "Public sequence identifier within this task; it need not match the upstream sequence ID.",
           "minLength": 1,
           "title": "Sequence Id",
           "type": "string"
         },
         "objective": {
-          "description": "该序列覆盖的复现范围与最终科学目标，不包含私有参考答案或完整执行方案。",
+          "description": "Reproduction scope and final scientific objective of this sequence, excluding private reference answers and the complete execution plan.",
           "minLength": 1,
           "title": "Objective",
           "type": "string"
         },
         "milestones": {
-          "description": "完成该序列所需的公开复现目标。可合并或拆分上游 milestones，保留必要科学工作和依赖；安装、临时修复等参考操作不机械地变成必做步骤。不要求逐项照搬参考过程，也不将单个完整 workflow 拆成独立小任务。空列表仅保留草案。",
+          "description": "Public reproduction objectives required to complete this sequence. Upstream milestones may be merged or split, while retaining necessary scientific work and dependencies; reference operations such as installation or temporary repairs do not automatically become required steps. Do not require copying each step of the reference process or split a single complete workflow into independent small tasks. An empty list is only a draft.",
           "items": {
             "$ref": "#/$defs/EvalTaskMilestone"
           },
@@ -76,22 +76,22 @@
     },
     "EvalTaskPrompt": {
       "additionalProperties": false,
-      "description": "供 stage 渲染的公开任务正文。",
+      "description": "Public task text for the stage to render.",
       "properties": {
         "title": {
-          "description": "简短、具体的复现任务名称。",
+          "description": "A brief, specific reproduction task name.",
           "minLength": 1,
           "title": "Title",
           "type": "string"
         },
         "objective": {
-          "description": "说明本次科学对象、选定 workflow 的整体范围和最终复现目标。",
+          "description": "Describe the scientific subject, overall scope of the selected workflow, and final reproduction objective.",
           "minLength": 1,
           "title": "Objective",
           "type": "string"
         },
         "milestone_sequences": {
-          "description": "本任务必须完成的复现序列及其公开目标；完整任务可包含多个相关序列。以科学终点和必要依赖定义任务范围，执行路线由 candidate 自行规划。空列表仅保留草案，不表示任务已经完整。",
+          "description": "Reproduction sequences and public objectives required for this task; a complete task may contain multiple related sequences. Define scope by the scientific endpoint and necessary dependencies; the candidate plans its own execution route. An empty list is only a draft and does not indicate the task is complete.",
           "items": {
             "$ref": "#/$defs/EvalTaskMilestoneSequence"
           },
@@ -99,7 +99,7 @@
           "type": "array"
         },
         "execution_constraints": {
-          "description": "固定输入已经声明或任务本身必需的方法、工具、可修改范围等限制；无附加约束时为空。预算、网络和挂载以 stage 配置为准，不自行发明限制或禁止正常的探索、调试、重复运行与恢复。",
+          "description": "Restrictions on methods, tools, modifiable scope, and similar matters declared by fixed inputs or required by the task itself; empty if there are no additional constraints. Budgets, network, and mounts follow the stage configuration; do not invent restrictions or prohibit normal exploration, debugging, rerunning, and recovery.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -117,7 +117,7 @@
     },
     "ReproductionResultsWorkspace": {
       "additionalProperties": false,
-      "description": "Stage 提供的选定 Stage 5 repo 工作区入口；可包含多个 repo。",
+      "description": "Stage-provided entry point to a selected Stage 5 repo workspace; multiple repos are allowed.",
       "properties": {
         "repo_id": {
           "minLength": 1,
@@ -125,7 +125,7 @@
           "type": "string"
         },
         "path": {
-          "description": "Finder sandbox 内实际可读的 repo 根目录绝对路径，按只读方式挂载。Stage 负责选择相应 Stage 5 状态；agent 不选择其他 workflow 或 latest attempt。",
+          "description": "Absolute path to the repo root actually readable in the finder sandbox, mounted read-only. The stage selects the corresponding Stage 5 state; the agent does not select another workflow or latest attempt.",
           "minLength": 1,
           "title": "Path",
           "type": "string"
@@ -140,7 +140,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "调用方固定的科学范围及只读目录，不包含 Stage 8 结果。",
+  "description": "Caller-fixed scientific scope and read-only directories; excludes Stage 8 results.",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -155,10 +155,10 @@
     },
     "task_prompt": {
       "$ref": "#/$defs/EvalTaskPrompt",
-      "description": "内联公开任务及 completion criteria，用于确定应找哪些实验结果，不要求额外挂载题目文件。"
+      "description": "Inline public task and completion criteria used to determine which experiment results to find; no separate task file mount is required."
     },
     "workspace_roots": {
-      "description": "选定 Stage 5 状态中实际提供的 repo 目录；只在这些可读范围内查找。",
+      "description": "Repo directories actually supplied in the selected Stage 5 state; search only within these readable scopes.",
       "items": {
         "$ref": "#/$defs/ReproductionResultsWorkspace"
       },

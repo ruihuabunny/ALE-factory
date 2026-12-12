@@ -16,13 +16,13 @@ from ..workspace import WorkspaceStateRef
 
 
 class GitCaptureRequest(ContractModel):
-    capture_id: NonEmptyStr = Field(description="Stage 分配的本次采集标识。")
+    capture_id: NonEmptyStr = Field(description="Capture identifier assigned by the stage for this invocation.")
     phase: Literal["attempt_end", "post_operations", "environment_build", "resume"] = Field(
-        description="本次采集边界：worker 结束、Git requests 执行后、环境构建结束或续接已有 run。",
+        description="Capture boundary: after a worker, after Git requests, after environment build, or when resuming an existing run.",
     )
-    workspace_id: NonEmptyStr = Field(description="实际采集所属的 workflow workspace。")
+    workspace_id: NonEmptyStr = Field(description="Workflow workspace to which the actual capture belongs.")
     input_state_ref: WorkspaceStateRef | None = Field(
-        default=None, description="已有的输入状态引用；缺失时 null，不要求等于最新 checkpoint。",
+        default=None, description="Existing input state reference; null if unavailable, and need not equal the latest checkpoint.",
     )
 
 
@@ -36,13 +36,13 @@ class GitCaptureResult(ContractModel):
     request: GitCaptureRequest
     status: Literal["captured", "failed"]
     state_ref: WorkspaceStateRef | None = Field(
-        default=None, description="实际保存的采集结果；失败时必须 null，不能用旧状态冒充。",
+        default=None, description="Actually saved capture result; must be null on failure and must not be replaced by an old state.",
     )
     git_checkpoint_ref: DocumentRef | None = Field(
-        default=None, description="自动 checkpoint 的独立回执；后续 manifest 采集失败时仍可保留。",
+        default=None, description="Independent receipt for the automatic checkpoint; may be retained even if subsequent manifest capture fails.",
     )
     diagnostics: list[GitCaptureDiagnostic] = Field(
-        default_factory=list, description="保留具体失败或归档缺口；captured 也可带非致命诊断。",
+        default_factory=list, description="Retain specific failures or archival gaps; captured may also have nonfatal diagnostics.",
     )
 
 

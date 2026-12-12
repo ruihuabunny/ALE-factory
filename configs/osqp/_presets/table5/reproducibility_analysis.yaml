@@ -1,40 +1,40 @@
-# 运行入口：python -m src.stages.reproducibility_analysis.batch
-# config_loader 负责读取、覆盖合并和路径解析；全部相对路径以开发仓库为根。
-# CLI 只覆盖对应项，例如：--model gpt-6-astra --route-reasoning-effort medium
-# --plan-sequence-reasoning-effort xhigh 只修改 plan_sequence，不影响其他角色。
-# --reasoning-effort 只修改全局回退；角色使用 null / CLI inherit 才继承它。
+# Entry point: python -m src.stages.reproducibility_analysis.batch
+# config_loader reads, merges overrides and resolves paths; all relative paths use the development repository root.
+# CLI overrides only the corresponding fields, for example: --model gpt-6-astra --route-reasoning-effort medium
+# --plan-sequence-reasoning-effort xhigh changes only plan_sequence, not other roles.
+# --reasoning-effort changes only the global fallback; roles inherit it only with null / CLI inherit.
 
-# 复现实验资源预算；与下面的 Codex 调用/规划耗时预算分别管理。
+# Reproduction experiment resource budget; managed separately from the Codex call/planning time budget below.
 budget_path: configs/osqp/_presets/table5/budgets.yaml
 
-# 真实结构/绑定/语义校验的集成工厂；返回 StageValidators，batch 负责实例化。
-# CLI 也可用 --validators-factory 覆盖；manual check 可向 main 注入 validators。
-# null 会在启动模型前报错，不会默认放行语义校验。
+# Integration factory for actual structural, binding and semantic validation; returns StageValidators, instantiated by batch.
+# CLI can override with --validators-factory; manual check can inject validators into main.
+# null causes an error before model startup; semantic validation is not bypassed by default.
 validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 
-# 联调入口会按当前论文的上游报告填入输入。
+# The integration entry point fills inputs from the current paper’s upstream report.
 inputs: []
-# 其他输入项的写法示例；请填写实际路径/ID。
+# Example syntax for other inputs; fill in actual paths and IDs.
 # inputs:
 #   - triage_report_path: runs/quality_suitability_triage/<run>/<workflow>/triage_report.json
 #     input_id: reproduction-workflow-a
-#     selected_source_sequence_ids: [seq_1]  # 改为报告中实际需要分析的 sequence_id
-#     # [] 表示明确不选任何上游序列，不代表自动全选或只选 viable 序列。
-#     # 不按上游 allow/review/reject 过滤输入；repair 由 stage/router 决定。
-#     # budget_path: configs/osqp/_presets/table5/budgets.yaml   # 可为单项覆盖顶层实验预算
-#     # paper_materials_path: ...          # 默认复用 triage 报告旁的 paper_materials.json
-#     # execution_constraints: ...        # 默认继承上游执行约束
-#     # analysis_instructions: []          # 可选的本轮分析指令
+#     selected_source_sequence_ids: [seq_1]  # Replace with the sequence_id actually requiring analysis in the report
+#     # [] explicitly selects no upstream sequences; it does not select all or only viable sequences.
+#     # Inputs are not filtered by upstream allow/review/reject; stage/router decides repair.
+#     # budget_path: configs/osqp/_presets/table5/budgets.yaml   # Optionally override the top-level experiment budget for this item
+#     # paper_materials_path: ...          # By default reuse paper_materials.json beside the triage report
+#     # execution_constraints: ...        # Inherit upstream execution constraints by default
+#     # analysis_instructions: []          # Optional analysis instructions for this run
 
 runtime:
   output_root: runs/reproducibility_analysis
-  workspace: .  # 开发仓库；源码 snapshot 路径由 collection 交接
-  # 与 quality_suitability_triage 的现有模型配置一致。
+  workspace: .  # Development repository; collection hands off the source snapshot path
+  # Matches the existing quality_suitability_triage model configuration.
   model: gpt-6-sol
-  reasoning_effort: xhigh  # 全局回退值；仅供下面显式设为 null 的角色使用
-  # 未列出的角色使用 agents/reproducibility_analysis.py 中的默认值。
-  # 可通过 --<角色名，使用连字符>-reasoning-effort 单独覆盖。
-  # 例如 route: null 或 --route-reasoning-effort inherit 会使用全局回退。
+  reasoning_effort: xhigh  # Global fallback, used only for roles explicitly set to null below
+  # Unlisted roles use defaults in agents/reproducibility_analysis.py.
+  # Override individually with --<hyphenated-role-name>-reasoning-effort.
+  # For example, route: null or --route-reasoning-effort inherit uses the global fallback.
   agent_reasoning_effort:
     route: high
     plan_milestone: xhigh
@@ -43,12 +43,12 @@ runtime:
     repair_sequence: max
     finalize: xhigh
   web_search: live
-  timeout_s: 2400         # 单次 agent 调用时限；不含 runner 排队
-  max_seconds: 7200     # 单 workflow 从启动起的实际耗时；含排队、重试和校验
-  max_calls: 12          # 包括 router、失败调用和 worker 重试
+  timeout_s: 2400         # Time limit per agent call, excluding runner queueing
+  max_seconds: 7200     # Elapsed time per workflow from startup, including queueing, retries, and validation
+  max_calls: 12          # Includes router, failed calls, and worker retries
   max_rounds: 6
   max_attempts: 2
   max_no_progress: 3
   max_repeated_task: 2
-  max_job_workers: 2     # 同时运行的 input_id 数量
-  max_codex_processes: 4 # 整个 batch 共享；传入外部 run_control 时沿用其配额
+  max_job_workers: 2     # Number of input IDs running concurrently
+  max_codex_processes: 4 # Shared across the batch; use the external run_control quota when provided

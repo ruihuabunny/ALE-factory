@@ -2,27 +2,27 @@
   "$defs": {
     "AssessmentProbe": {
       "additionalProperties": false,
-      "description": "一个 repo/paper/dataset/workflow 的一组初步评估；外层提供对象身份。\n\n维度名就是稳定名称，不再给整组配置一个含义模糊的 check_id。\n不适用的维度显式填写 not_applicable，适用但未检查的填写 unknown。\npass 只表示该维度在已声明的初筛范围内得到支持，不是科研结论认证。",
+      "description": "A set of preliminary assessments for one repo/paper/dataset/workflow; the enclosing object identifies it.\n\nDimension names are stable; no ambiguous group-wide check_id is used.\nExplicitly use not_applicable for inapplicable dimensions and unknown when applicable but unchecked.\npass only means support within the declared preliminary scope, not certification of a scientific conclusion.",
       "properties": {
         "topic_relevance": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "研究主题/用途是否符合 DiscoverySpec.subjects；venue/year 单独检查"
+          "description": "Whether the topic/use matches DiscoverySpec.subjects; venue/year are checked separately"
         },
         "source_reliability": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "对象来源是否可追溯，身份与来源声明是否一致；第三方来源不自动失败"
+          "description": "Whether provenance is traceable and identity/source claims agree; third-party sources do not automatically fail"
         },
         "data_reliability": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "初查数据来源、版本、处理说明是否清楚一致；不表示已审计数据真实性"
+          "description": "Preliminary check that data source, version, and processing descriptions are clear and consistent; not an authenticity audit"
         },
         "method_rigor": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "初查方法、假设、实验条件的说明及明显矛盾；深层正确性留待质量评估"
+          "description": "Preliminary check of methods, assumptions, experiment conditions, and obvious contradictions; deep correctness is deferred to quality assessment"
         },
         "result_reliability": {
           "$ref": "#/$defs/ProbeResult",
-          "description": "初查结果、方法和实验是否可对应，以及已有验证记录；不表示已复现"
+          "description": "Preliminary check of correspondence among results, methods, and experiments and existing validation records; does not imply reproduction"
         }
       },
       "title": "AssessmentProbe",
@@ -30,28 +30,28 @@
     },
     "EvidenceRef": {
       "additionalProperties": false,
-      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "description": "Locatable evidence from a repository, paper, dataset, or external material.",
       "properties": {
         "evidence_id": {
-          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "description": "Evidence record identifier within the analysis, not a global material ID. Stages that normalize numbering generate final IDs from the namespace and complete evidence content after saving raw output; in that case, the agent only needs a nonempty temporary label.",
           "minLength": 1,
           "title": "Evidence Id",
           "type": "string"
         },
         "location": {
-          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "description": "Relative path and location in the source snapshot, or an external source URL with section/page location",
           "minLength": 1,
           "title": "Location",
           "type": "string"
         },
         "summary": {
-          "description": "证据内容及它支持的具体判断",
+          "description": "Evidence content and the specific judgment it supports",
           "minLength": 1,
           "title": "Summary",
           "type": "string"
         },
         "basis": {
-          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "description": "Direct observation, source declaration, or inference from materials; none automatically proves experimental success",
           "enum": [
             "observed",
             "declared",
@@ -70,7 +70,7 @@
             }
           ],
           "default": null,
-          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "description": "External material version, such as arXiv v2 or a dataset release; repository evidence is bound by commit",
           "title": "Source Version"
         }
       },
@@ -85,7 +85,7 @@
     },
     "ProbeResult": {
       "additionalProperties": false,
-      "description": "一个维度的结果；显式给出状态和原因，不构成最终准入决定。",
+      "description": "Result for one dimension, with explicit status and reason; not a final admission decision.",
       "properties": {
         "status": {
           "enum": [
@@ -98,7 +98,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "说明结论、实际检查范围及局限；未发现信息不自动等于 fail",
+          "description": "Explain the conclusion, actual inspection scope, and limitations; missing information does not automatically mean fail",
           "minLength": 1,
           "title": "Reason",
           "type": "string"
@@ -127,20 +127,20 @@
     },
     "WorkflowAssessment": {
       "additionalProperties": false,
-      "description": "预留的逐 workflow 策略评估；详细候选信息保存在 manifest。\n\n当前 discovery stage 尚未生成本模型；decision 使用 discovery 自身的\nproceed/reject/needs_review，不与 license 或 triage 的三态决定互换。",
+      "description": "Reserved per-workflow policy assessment; detailed candidate information remains in the manifest.\n\nThe discovery stage does not yet generate this model; decision uses discovery's own\nproceed/reject/needs_review values, not interchangeable with license or triage decisions.",
       "properties": {
         "workflow_id": {
-          "description": "对应 manifest.analysis.candidate_workflows 中的 workflow_id",
+          "description": "Corresponding workflow_id in manifest.analysis.candidate_workflows",
           "minLength": 1,
           "title": "Workflow Id",
           "type": "string"
         },
         "workflow_probe": {
           "$ref": "#/$defs/AssessmentProbe",
-          "description": "转存相应 WorkflowAnalysis.workflow_probe；不另行生成一套同名判断"
+          "description": "Copies the corresponding WorkflowAnalysis.workflow_probe; does not generate a separate set of judgments"
         },
         "decision": {
-          "description": "由 stage 根据 assessment_policy 计算",
+          "description": "Computed by the stage according to assessment_policy",
           "enum": [
             "proceed",
             "reject",
@@ -155,7 +155,7 @@
           "type": "string"
         },
         "blocking_check_ids": {
-          "description": "策略中定义的稳定检查名，如 topic_relevance、cpu_only；不是证据 ID",
+          "description": "Stable policy check names, such as topic_relevance or cpu_only, not evidence IDs",
           "items": {
             "type": "string"
           },
@@ -174,7 +174,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "固定 manifest 的前期策略报告 contract；当前策略生成入口尚待接入。\n\nproceed：仓库级必选检查满足，且至少一个 workflow 可继续。\nreject：有确定的仓库级阻塞，或已经充分核验没有可继续的 workflow。\nneeds_review：证据不足或冲突，尚不能作出上述决定。\n\n具体必选维度、资源限制、论文关联要求、unknown/not_applicable 的处理，\n由 assessment_policy_ref 规定；仅本次必选项参与硬准入。\n未完成的科研深评不自动否定 discovery 线索；当前交接先进入\nlicense_gate，再由质量/适用性分析处理相应范围。此处的 needs_review\n不自动映射为后续阶段的 review，也不替代接收阶段的入口规则。",
+  "description": "Preliminary policy report contract for a fixed manifest; policy generation is not yet wired.\n\nproceed: required repository checks pass and at least one workflow can continue.\nreject: a confirmed repository-level blocker exists, or sufficient verification found no workflow can continue.\nneeds_review: evidence is insufficient or conflicting and neither decision can be made.\n\nRequired dimensions, resource limits, paper relationships, and unknown/not_applicable handling\nare set by assessment_policy_ref; only required items for this run participate in hard admission.\nIncomplete deep scientific review does not automatically invalidate discovery clues; the current\nhandoff enters license_gate first, followed by quality/suitability analysis. needs_review here\ndoes not automatically map to later-stage review or replace the receiving stage's entry rules.",
   "properties": {
     "schema_version": {
       "const": "0.2",
@@ -188,19 +188,19 @@
       "type": "string"
     },
     "manifest_ref": {
-      "description": "输入 RepoManifest 的固定版本引用",
+      "description": "Pinned reference to the input RepoManifest",
       "minLength": 1,
       "title": "Manifest Ref",
       "type": "string"
     },
     "source_id": {
-      "description": "与输入 manifest.repo_identity.source_id 相同",
+      "description": "Same as input manifest.repo_identity.source_id",
       "minLength": 1,
       "title": "Source Id",
       "type": "string"
     },
     "commit_sha": {
-      "description": "与输入 manifest.commit_sha 相同",
+      "description": "Same as input manifest.commit_sha",
       "minLength": 1,
       "title": "Commit Sha",
       "type": "string"
@@ -211,18 +211,18 @@
       "type": "string"
     },
     "assessment_policy_ref": {
-      "description": "本次实际使用的版本化准入规则，含检查名、必选项及聚合规则",
+      "description": "Versioned admission rules actually used, including check names, required items, and aggregation",
       "minLength": 1,
       "title": "Assessment Policy Ref",
       "type": "string"
     },
     "repo_probe": {
       "$ref": "#/$defs/AssessmentProbe",
-      "description": "转存 manifest.analysis.repo_probe；论文/数据集评估从 manifest 读取"
+      "description": "Copies manifest.analysis.repo_probe; paper/dataset assessments are read from the manifest"
     },
     "repo_code_license_precheck": {
       "$ref": "#/$defs/ProbeResult",
-      "description": "可选的仓库代码商业使用许可初筛；证据须说明范围，不覆盖数据/权重，不替代 license_gate 的正式决定；尚未检查保持 unknown"
+      "description": "Optional preliminary commercial-use licensing check for repository code; evidence must specify scope and does not cover data/weights, does not replace the formal license_gate decision; retain unknown if unchecked"
     },
     "workflow_assessments": {
       "items": {
@@ -246,7 +246,7 @@
       "type": "string"
     },
     "blocking_check_ids": {
-      "description": "仓库级策略检查名；workflow 级阻塞记录在各自 WorkflowAssessment",
+      "description": "Repository-level policy check names; workflow-level blockers are recorded in each WorkflowAssessment",
       "items": {
         "type": "string"
       },

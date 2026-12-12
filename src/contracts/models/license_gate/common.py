@@ -1,9 +1,10 @@
 """License evidence, policy, and decisions for fixed workflow materials.
 
-LicenseInfo 保存许可事实及覆盖缺口；LicenseGatePolicy 定义所需用途和动作；
-LicenseGateDecision 由 evaluator 生成。工厂许可准入对 allow/review 同等
-直接放行，reject 跳过；后续分析、构建和复现不因许可 review 再次阻塞。
-放行不改写原始许可决定、权限证据、待查项或义务的事实状态。
+LicenseInfo records license facts and coverage gaps; LicenseGatePolicy defines
+required uses and actions; the evaluator generates LicenseGateDecision. Factory
+license admission admits allow/review equally and skips reject; later analysis,
+builds, and reproduction are not reblocked by license review. Admission does not
+rewrite original decisions, evidence, pending checks, or obligations.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ ObligationType = Literal[
 
 
 class ContractModel(BaseModel):
-    """共享基础配置；跨对象及业务规则由 validation / evaluator 核验。"""
+    """Shared base configuration; validation/evaluator checks cross-object and business rules."""
 
     model_config = ConfigDict(
         extra="forbid",
@@ -45,63 +46,66 @@ class ContractModel(BaseModel):
 
 
 class EvidenceRef(ContractModel):
-    """可定位到指定版本材料的证据；summary 是解释，quote 是原文摘录。"""
+    """Evidence locating a specific material version; summary explains it, and quote is an original excerpt."""
 
     evidence_id: NonEmptyStr
     location: NonEmptyStr = Field(
-        description="快照内相对路径加行号、外部 URL 加章节/页码，或履行义务的产物定位。"
+        description="A snapshot-relative path and line number, external URL and section/page, or location of an obligation-fulfillment artifact."
     )
-    summary: NonEmptyStr = Field(description="证据内容及其支持的具体判断。")
-    quote: NonEmptyStr | None = Field(default=None, description="可选的原文摘录。")
+    summary: NonEmptyStr = Field(description="The evidence content and the specific assessment it supports.")
+    quote: NonEmptyStr | None = Field(default=None, description="Optional excerpt from the original.")
     source_version: NonEmptyStr | None = Field(
         default=None,
-        description="外部材料的版本或内容哈希；仓库快照证据使用 LicenseInfo.commit_sha。",
+        description="Version or content hash for external material; repository snapshot evidence uses LicenseInfo.commit_sha.",
     )
 
 
 class ApplicableScope(ContractModel):
-    """许可证覆盖的材料范围；用途和动作由 PermissionAssessment 表达。"""
+    """Material scope covered by the license; uses and actions are expressed by PermissionAssessment."""
 
-    scope_id: NonEmptyStr = Field(description="本次 LicenseInfo 内唯一的材料范围标识。")
+    scope_id: NonEmptyStr = Field(description="Material-scope identifier unique within this LicenseInfo.")
     applicable_scope: NonEmptyStr = Field(
-        description="覆盖范围说明，如仓库自有源码、论文全文或某个数据子集。"
+        description="Description of the covered scope, such as repository-owned source, a full paper, or a dataset subset."
     )
     locations: list[NonEmptyStr] = Field(
         min_length=1,
-        description="该范围对应的文件、目录、章节、URL 或数据子集定位；不解释为 glob。",
+        description="Files, directories, sections, URLs, or dataset subset locations corresponding to the scope; not interpreted as globs.",
     )
     applicable_evidence: list[EvidenceRef] = Field(
-        description="支持覆盖范围的证据；空列表表示范围声明尚未得到证实。"
+        description="Evidence supporting the covered scope; an empty list means the scope claim is not yet substantiated."
     )
 
 
 class UserObligation(ContractModel):
-    """在父权限评估的用途和动作下，已确认适用的一项许可义务。
+    """A license obligation confirmed applicable to the parent permission assessment's use and action.
 
-    obligation_trigger 保留触发条件说明，evaluator 不自行解析这段自然语言。
-    如果触发条件尚未确定，父 PermissionAssessment 应为 unknown，并记录待查项。
-    other 表示当前枚举未覆盖的义务，应进入人工或专门规则检查。
+    obligation_trigger retains the triggering condition; the evaluator does not
+    parse its natural language. If undetermined, the parent PermissionAssessment
+    should be unknown and record pending checks. other denotes an obligation outside
+    the enumeration, requiring human or specialized review.
     """
 
     obligation_id: NonEmptyStr
     obligation_type: ObligationType
     trigger_actions: list[UseAction] = Field(min_length=1)
-    obligation_trigger: NonEmptyStr = Field(description="许可原文所规定的触发条件。")
-    obligation_description: NonEmptyStr = Field(description="具体需要履行的内容及范围。")
+    obligation_trigger: NonEmptyStr = Field(description="Triggering conditions specified by the license text.")
+    obligation_description: NonEmptyStr = Field(description="Specific obligation to fulfill and its scope.")
     evidence: list[EvidenceRef] = Field(min_length=1)
 
 
 class PermissionAssessment(ContractModel):
-    """针对父 LicenseAssessment 的范围及所选授权路径，评估一个用途和动作。
+    """Assess one use and action under the parent LicenseAssessment's scope and selected license route.
 
-    execute 指运行代码或将数据用于实验；不将其视为复制、训练或再分发等
-    其他权利的通用授权。超出 UseAction 的用途需扩展 contract 或进入 review。
-    academic / commercial 是用途标签，两者并非互斥的法律分类；需要时分别评估。
+    execute means running code or using data in experiments; it is not general
+    authorization for copying, training, redistribution, or other rights. Uses
+    outside UseAction require contract extension or review. academic/commercial
+    are use labels, not mutually exclusive legal classifications; assess as needed.
 
-    allowed：该动作已确认获准，且没有在该上下文触发的许可义务。
-    conditional：该动作获准且存在适用义务；即使已履行，也保留义务及此状态。
-    prohibited：有证据明确不允许该动作。
-    unknown：证据、解释或条件尚不充分；未发现许可证也属于此类。
+    allowed: confirmed permitted with no obligations triggered in context.
+    conditional: permitted with obligations; retain both even if fulfilled.
+    prohibited: evidence explicitly disallows the action.
+    unknown: evidence, interpretation, or conditions are insufficient, including
+    when no license is found.
     """
 
     scenario: UseScenario
@@ -110,117 +114,120 @@ class PermissionAssessment(ContractModel):
     reason_summary: NonEmptyStr
     evidence: list[EvidenceRef]
     obligations: list[UserObligation] = Field(
-        description="明确提交列表；空列表仅在权限评估完成后表示没有适用义务。"
+        description="Submit the list explicitly; an empty list means no applicable obligations only after the permission assessment is complete."
     )
-    pending_checks: list[NonEmptyStr] = Field(description="仅记录影响本条权限判断的待查事项。")
+    pending_checks: list[NonEmptyStr] = Field(description="Record only pending checks affecting this permission assessment.")
 
 
 class LicenseAssessment(ContractModel):
-    """一个明确材料范围及一条所选授权路径的评估。
+    """Assessment of one explicit material scope and selected license route.
 
-    license_expression 记录来源声明，如 MIT OR Apache-2.0。
-    selected_expression 记录实际评估采用的路径，如 MIT。没有选择项时两者相同。
-    AND 要求完整保留累计义务，WITH 必须保留例外；自定义条款可使用 LicenseRef。
-    多个 LicenseAssessment 不自动构成 OR；不同文件的授权范围必须分别说明。
+    license_expression records the source declaration, e.g. MIT OR Apache-2.0.
+    selected_expression records the route actually assessed, e.g. MIT; without a
+    choice they match. AND requires all cumulative obligations; WITH preserves
+    exceptions; custom terms may use LicenseRef. Multiple LicenseAssessment entries
+    do not automatically form OR; explain different file scopes separately.
     """
 
     assessment_id: NonEmptyStr
-    license_name: NonEmptyStr | None = Field(default=None, description="便于展示的许可名称。")
+    license_name: NonEmptyStr | None = Field(default=None, description="License name for display.")
     license_expression: NonEmptyStr | None = Field(
         default=None,
-        description="完整 SPDX 表达式；未知时为 null。语法及条款对应关系由 validation 核验。",
+        description="Complete SPDX expression, or null if unknown. Validation checks syntax and term correspondence.",
     )
     selected_expression: NonEmptyStr | None = Field(
         default=None,
-        description="所有 permissions 共同采用的授权路径；尚未选定时为 null。",
+        description="License route shared by all permissions; null if not yet selected.",
     )
-    license_evidence: list[EvidenceRef] = Field(description="支持许可声明及表达式的来源证据。")
+    license_evidence: list[EvidenceRef] = Field(description="Source evidence supporting the license declaration and expression.")
     applicable_scope: ApplicableScope
     permissions: list[PermissionAssessment] = Field(min_length=1)
 
 
 
 class PaperLicenseInfo(ContractModel):
-    """本次使用的一篇论文及其许可评估。"""
+    """A paper used in this invocation and its license assessments."""
 
     paper_id: NonEmptyStr = Field(
-        description="沿用输入 manifest.analysis.paper_hints 中的 paper_id。"
+        description="Use the paper_id from the input manifest.analysis.paper_hints."
     )
     paper_identity: PaperIdentity
     paper_licenses: list[LicenseAssessment] = Field(
-        description="空列表表示尚无可用评估，不表示论文可以自由使用。"
+        description="An empty list means no assessment is available, not that the paper is free to use."
     )
 
 
 class DatasetLicenseInfo(ContractModel):
-    """本次使用的一个数据集及其许可评估。"""
+    """A dataset used in this invocation and its license assessments."""
 
     dataset_id: NonEmptyStr = Field(
-        description="沿用输入 manifest.analysis.dataset_hints 中的 dataset_id。"
+        description="Use the dataset_id from the input manifest.analysis.dataset_hints."
     )
     dataset_identity: DatasetIdentity
     dataset_licenses: list[LicenseAssessment] = Field(
-        description="空列表表示尚无可用评估，不表示数据集可以自由使用。"
+        description="An empty list means no assessment is available, not that the dataset is free to use."
     )
 
 
 class LicenseInfo(ContractModel):
-    """固定 manifest 下，指定 workflows 所涉及材料的许可信息。
+    """License information for materials in specified workflows under a fixed manifest.
 
-    来源、commit、workflow 与材料身份沿用调用方绑定；agent 提供评估事实，
-    evaluator 再生成 LicenseGateDecision。覆盖缺口和未知权限必须保留，
-    后续分析继续进行不使这些字段自动变为 complete 或 allowed。
+    Source, commit, workflow, and material identities follow caller bindings. The
+    agent supplies assessment facts and the evaluator generates LicenseGateDecision.
+    Preserve coverage gaps and unknown permissions; continuing downstream analysis
+    does not automatically make these fields complete or allowed.
     """
 
     schema_version: SCHEMA_VERSION
 
     manifest_ref: NonEmptyStr = Field(
-        description="输入 RepoManifest JSON 的可解析路径或 URI。"
+        description="Resolvable path or URI of the input RepoManifest JSON."
     )
     manifest_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
-        description="输入 manifest 文件原始字节的 SHA-256。"
+        description="SHA-256 of the raw input manifest file bytes."
     )
 
     workflow_ids: list[NonEmptyStr] = Field(
         min_length=1,
         description=(
-            "调用方指定的本次评估目标；"
-            "沿用 manifest 中的 workflow_id，列表内不得重复。"
+            "Assessment targets specified by the caller; "
+            "use workflow_id values from the manifest without duplicates."
         ),
     )
 
     repo_identity: RepoIdentity
     commit_sha: str = Field(
         pattern=r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
-        description="与输入 manifest.commit_sha 一致的完整 Git commit ID。",
+        description="Full Git commit ID matching the input manifest.commit_sha.",
     )
     repo_licenses: list[LicenseAssessment]
 
     papers: list[PaperLicenseInfo] = Field(
-        description="本次实际使用的论文清单；必须显式提交。"
+        description="List of papers actually used in this invocation; must be submitted explicitly."
     )
     datasets: list[DatasetLicenseInfo] = Field(
-        description="本次实际使用的数据集清单；必须显式提交。"
+        description="List of datasets actually used in this invocation; must be submitted explicitly."
     )
 
     coverage_status: Literal["complete", "incomplete"] = Field(
-        description="预定检查范围的材料覆盖是否完整；不表示授权获准。"
+        description="Whether material coverage in the planned inspection scope is complete; does not imply authorization."
     )
     checked_scope: list[NonEmptyStr] = Field(
-        description="已完成证据检查的 scope_id，可包含权限仍未知的范围。"
+        description="scope_id values with completed evidence checks; may include scopes with still-unknown permissions."
     )
     pending_checks: list[NonEmptyStr] = Field(
-        description="缺失材料、未知范围、版本未固定等整体待查项。"
+        description="Overall pending checks such as missing materials, unknown scope, or unpinned versions."
     )
 
 
 class LicenseUseRequirement(ContractModel):
-    """对某类材料要求的用途和动作；evaluator 展开到本次实际使用的各个范围。
+    """Required use and actions for a material type; the evaluator expands them to each actually used scope.
 
-    repo、paper、dataset 可指定不同动作。不得只遍历已有评估来判断覆盖完整，
-    还必须与工作流的材料清单核对。datasets=[] 只有确实不使用数据集时才可满足
-    数据集要求；不等同于数据集清单尚未采集。
+    repo, paper, and dataset may specify different actions. Do not judge coverage
+    completeness solely from existing assessments; also check the workflow's material
+    inventory. datasets=[] satisfies dataset requirements only when no dataset is
+    actually used; it is not equivalent to an uncollected inventory.
     """
 
     material_type: MaterialType
@@ -229,18 +236,19 @@ class LicenseUseRequirement(ContractModel):
 
 
 class LicenseGatePolicy(ContractModel):
-    """准入规则，不包含某个仓库的评估结果。
+    """Admission rules, excluding assessment results for a particular repository.
 
-    allow_with_plan 允许接纳具有明确义务处理计划的材料；不能代替实际履行。
-    accepted_obligations 只列出流程有能力落实的义务类型，不表示豁免。
-    同一义务类型的具体要求仍需核验，不能只按类型名称自动认可。
-    默认将未知、覆盖不完整及有条件授权记录为 review。工厂下游准入
-    将 allow/review 同等放行；原始 review 和未决事实不会因此改为 allow。
+    allow_with_plan permits materials with explicit obligation-handling plans; it
+    does not replace actual fulfillment. accepted_obligations lists only obligation
+    types the workflow can fulfill, not exemptions. Verify specific requirements;
+    do not automatically accept them by type name. By default, unknowns, incomplete
+    coverage, and conditional permissions are review. Factory downstream admission
+    treats allow/review equally; original review and unresolved facts do not become allow.
     """
 
     schema_version: SCHEMA_VERSION
     policy_id: NonEmptyStr
-    policy_version: NonEmptyStr = Field(description="规则内容版本，与 schema_version 分开。")
+    policy_version: NonEmptyStr = Field(description="Version of rule contents, distinct from schema_version.")
     required_uses: list[LicenseUseRequirement] = Field(min_length=1)
     accepted_obligations: list[ObligationType] = Field(default_factory=list)
     on_unknown: Literal["review", "reject"] = "review"
@@ -249,28 +257,30 @@ class LicenseGatePolicy(ContractModel):
 
 
 class ObligationHandling(ContractModel):
-    """义务的履行记录或处理计划；通过 obligation_id 关联被选中路径中的义务。"""
+    """Fulfillment record or handling plan, linked by obligation_id to an obligation in the selected route."""
 
     obligation_id: NonEmptyStr
     status: Literal["fulfilled", "planned", "unresolved"]
-    handling_description: NonEmptyStr = Field(description="履行措施、实施计划或当前阻碍。")
-    due_before: UseAction = Field(description="必须在该动作首次发生前完成，不隐含动作顺序。")
-    evidence: list[EvidenceRef] = Field(description="履行证据；计划或未解决状态可为空。")
+    handling_description: NonEmptyStr = Field(description="Fulfillment measures, implementation plan, or current obstacle.")
+    due_before: UseAction = Field(description="Must be completed before this action first occurs; does not imply an ordering of actions.")
+    evidence: list[EvidenceRef] = Field(description="Evidence of fulfillment; may be empty for planned or unresolved status.")
 
 
 class LicenseGateDecision(ContractModel):
-    """evaluator 生成的许可准入结果，保留实际规则及评估依据。
+    """License admission decision generated by the evaluator, retaining actual rules and assessment basis.
 
-    allow 表示满足本次 policy 的准入要求，仍须遵守适用义务及履行时点；
-    review 表示尚有待核对事实或义务；reject 表示未满足当前 policy。不能
-    仅凭 reject 推断某许可证在法律上禁止商用，reason_summary 须说明原因。
+    allow meets this policy's admission requirements while applicable obligations
+    and deadlines still apply; review means facts or obligations remain to be checked;
+    reject means current policy is not met. Do not infer legal prohibition of
+    commercial use from reject alone; reason_summary must explain the reason.
 
-    工厂许可准入将 allow/review 同等直接放行，reject 跳过；后续阶段
-    不再以同一许可 review 或附带待查项阻止分析、环境构建和复现实验。
-    这不把 review 改为 allow，也不宣称许可事实已核实或义务已履行。
-    下游须保留 policy、license_info、pending_checks 和 obligation_handling
-    的原始范围及状态。其他阶段的 review 不适用本许可准入规则。
-    模型结构校验不代替跨对象 semantic validation 或 evaluator 的决定。
+    Factory admission directly admits allow/review equally and skips reject; later
+    stages no longer block analysis, builds, or reproduction on the same review or
+    pending checks. This neither changes review to allow nor claims facts verified
+    or obligations fulfilled. Downstream preserves the original scope and status of
+    policy, license_info, pending_checks, and obligation_handling. Reviews from other
+    stages are outside this rule. Structural validation does not replace cross-object
+    semantic validation or the evaluator's decision.
     """
 
     schema_version: SCHEMA_VERSION
@@ -279,7 +289,7 @@ class LicenseGateDecision(ContractModel):
     policy: LicenseGatePolicy
     license_info: LicenseInfo
     evaluated_scope: list[NonEmptyStr] = Field(
-        description="本次决策实际覆盖的 scope_id；必须覆盖 policy 所需材料，不能自行缩小。"
+        description="scope_id values actually covered by this decision; they must cover policy-required materials and cannot be arbitrarily reduced."
     )
     obligation_handling: list[ObligationHandling]
-    pending_checks: list[NonEmptyStr] = Field(description="本次许可判断仍未解决的待查项；allow/review 放行后继续保留，不重新阻断下游，也不视为已关闭。")
+    pending_checks: list[NonEmptyStr] = Field(description="Unresolved checks for this license decision; retain them after allow/review admission without reblocking downstream or treating them as closed.")

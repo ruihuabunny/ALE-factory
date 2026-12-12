@@ -41,7 +41,7 @@ def validate_planning_request(
     mode: Literal["plan", "repair"], context: TriageContext,
     materials: ReproducibilityMaterials,
 ) -> dict[str, Any]:
-    """只核对调用选择/绑定，不代替 DAG、变更、coverage 等语义 validation。"""
+    """Check call selection/binding only; do not replace semantic validation of DAGs, changes, coverage, and so on."""
     validate_identifier(request.request_id, "request_id")
     validate_identifier(request.id_namespace, "id_namespace")
     validate_instructions(request.instructions, "request.instructions", required=mode == "repair")
@@ -132,7 +132,7 @@ def validate_milestone_selection(
             raise ValueError("Upstream milestone objects must match the explicit source selection.")
     elif request.sequence_id != sequence.sequence_id or set(ids) != set(request.base_milestone_ids):
         raise ValueError("Draft milestone objects must match sequence_id/base_milestone_ids.")
-    # 正文已经在 context/base_plan 中，避免重复塞入整条序列和中心节点。
+    # The content is already in context/base_plan; avoid duplicating the entire sequence and central node.
     return {"sequence_origin": kind, "sequence_input_id": sequence.sequence_id,
             "current_milestone_ids": ids}
 

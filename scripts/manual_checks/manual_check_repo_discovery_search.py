@@ -4,7 +4,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# 直接运行脚本时，将项目根目录加入导入路径，确保可以导入 src 包。
+# Add the project root to the import path when running this script directly.
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -15,21 +15,21 @@ from src.contracts.models.repo_discovery.run import export_schemas
 
 
 def main() -> None:
-    # 1. 脚本位于 scripts/manual_checks/，所有路径统一从项目根目录开始。
+    # 1. Resolve all paths from the project root.
     root = PROJECT_ROOT
 
-    # 2. 使用现有入口，从 contract 导出 schema
+    # 2. Export the schema from the contract using the existing entry point.
     export_schemas(output_dir=root / "schemas")
 
-    # 3. 加载已有配置
+    # 3. Load the existing configuration.
     spec = load_discovery_spec(root / "configs/osqp/repo_discovery.yaml")
 
-    # 只修改本次运行的对象，让返回结果便于检查；不修改 YAML
+    # Modify only this run’s object for easier inspection; leave the YAML unchanged.
     spec.max_candidates = 1
 
-    # 4. 真实调用 search_repository
+    # 4. Call search_repository.
     run_dir = root / "runs/search_smoke"
-    print(f"开始搜索，日志目录：{run_dir}")
+    print(f"Starting search; log directory: {run_dir}")
 
     result = search_repository(
         spec=spec,
@@ -47,11 +47,11 @@ def main() -> None:
         model="gpt-6-astra"
     )
 
-    # 5. 检查返回类型和候选数量
+    # 5. Check the return type and candidate count.
     assert isinstance(result, RepoDiscoverySearchResult)
     assert len(result.candidates) <= spec.max_candidates
 
-    # 打印完整结果，检查实际搜索内容
+    # Print the complete result for inspection.
     print(result.model_dump_json(indent=2))
 
 

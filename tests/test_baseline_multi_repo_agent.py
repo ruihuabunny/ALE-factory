@@ -59,7 +59,7 @@ class MultiRepoAgentTests(unittest.TestCase):
     def test_custom_worker_prompt_keeps_policy_and_legacy_license_record(self):
         custom = self.f.root / "custom-worker.md"
         custom.write_text("Execute the fixed supplied plan.", encoding="utf-8")
-        legacy = "license_gate=review; c_license: 缺项或仍为 review 不通过。"
+        legacy = "license_gate=review; c_license: missing information or remaining in review does not pass."
         for action in ("reproduce_milestone", "repair_milestone", "reproduce_sequence", "repair_sequence"):
             with self.subTest(action=action):
                 options = self.worker(action, prompt_path=custom)
@@ -128,8 +128,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(access["writable_roots"], [])
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "high")
-        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
-        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
+        self.assertIn("it does not create a Git checkpoint or recapture state for this read-only invocation", call["prompt"])
+        self.assertNotIn("## Git capture and this invocation's handoff", call["prompt"])
         options["runtime_context"] = self.unbound_runtime([self.f.repos[0]])
         with patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
             agent.inspect_environment(**options)
@@ -185,7 +185,7 @@ class MultiRepoAgentTests(unittest.TestCase):
                 self.assertEqual(call["model"], "gpt-6-sol")
                 self.assertEqual(options["runtime_context"], before)
                 self.assertEqual(call["prompt"].count(agent.git_capture_handoff_prompt()), 1)
-                self.assertNotIn("每次 agent 函数返回", call["prompt"])
+                self.assertNotIn("every agent function returns", call["prompt"])
                 self.assertNotIn("environment", result.model_dump())
                 self.assertTrue(all("workspace" not in row.model_dump() for row in result.repository_states))
 
@@ -344,8 +344,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertNotIn("authorizations", section(call["prompt"], "routing_request"))
         self.assertNotIn("### adapter_execution_context\n", call["prompt"])
         self.assertNotIn("### runtime_context\n", call["prompt"])
-        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
-        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
+        self.assertIn("it does not create a Git checkpoint or recapture state for this read-only invocation", call["prompt"])
+        self.assertNotIn("## Git capture and this invocation's handoff", call["prompt"])
 
     def test_router_omits_large_file_maps_but_keeps_decision_context(self):
         self.f.retain(self.f.attempt())
@@ -530,8 +530,8 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertNotIn("### stage_normalised_record_catalog", call["prompt"])
         self.assertEqual(call["sandbox"], "read-only")
         self.assertEqual(call["reasoning_effort"], "xhigh")
-        self.assertIn("不因本次只读调用创建 Git checkpoint 或重新采集状态", call["prompt"])
-        self.assertNotIn("## Git 采集与本轮交接", call["prompt"])
+        self.assertIn("it does not create a Git checkpoint or recapture state for this read-only invocation", call["prompt"])
+        self.assertNotIn("## Git capture and this invocation's handoff", call["prompt"])
         self.assertNotIn("environment", section(call["prompt"], "fixed_output_bindings"))
 
     def test_finaliser_can_report_all_not_run_with_empty_complete_index(self):
@@ -603,11 +603,11 @@ class PromptContractTests(unittest.TestCase):
                 schema = json.loads((agent._SCHEMA_DIR / (name + ".schema.json")).read_text())
                 self.assertEqual(schema, CONTRACT_MODELS[name].model_json_schema(mode="validation"))
                 if filename == "router.md":
-                    table = prompt.split("## 输出字段与动作组合", 1)[1].split("| action |", 1)[0]
+                    table = prompt.split("## Output fields and action combinations", 1)[1].split("| action |", 1)[0]
                     fields = re.findall(r"^\| `([a-z_]+)` \|", table, re.M)
                     self.assertIn(f'`"{schema["properties"]["schema_version"]["const"]}"`', prompt)
                 else:
-                    field_line = next(line for line in prompt.splitlines() if "`schema_version`、" in line)
+                    field_line = next(line for line in prompt.splitlines() if line.startswith("`schema_version`"))
                     fields = re.findall(r"`([a-z_]+)`", field_line)
                     self.assertIn(f'schema_version="{schema["properties"]["schema_version"]["const"]}"', prompt)
                 self.assertEqual(set(fields), set(CONTRACT_MODELS[name].model_fields))
