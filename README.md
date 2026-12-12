@@ -2,6 +2,8 @@
 
 English | [简体中文](README.zh-CN.md)
 
+**Branch and language note.** The `main-en` branch is the English translation of [`main`](https://github.com/ruihuabunny/ALE-factory/tree/main), covering documentation, agent prompts, and contract descriptions. The experiments reported in the Paper2ALE paper used Chinese-language prompts from the frozen experimental version. The English translation is provided for readability and reuse; its performance equivalence to the original Chinese prompts has not been separately evaluated.
+
 **Turn reproducible research workflows into long-horizon, executable agent tasks.**
 
 ALE-factory discovers research repositories, checks source eligibility, plans and executes scientific reproduction, then constructs public tasks with private reference evidence and fixed evaluation rubrics. Tasks are exported to Harbor for candidate execution and independent agent-judge evaluation.
