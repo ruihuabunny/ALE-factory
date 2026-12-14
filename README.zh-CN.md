@@ -4,7 +4,7 @@
 
 论文实验使用本版本的中文提示词。英文翻译版供阅读参考。
 
-请从本目录运行命令。消融配置中的路径以项目根目录为基准，外部工作区位于相邻的 `../ALE-factory-workspaces/`。如需为 B 组使用独立磁盘，可设置 `ALE_ABLATION_B_ROOT`。历史运行记录、输入快照、私有镜像和凭据未打包。复跑前请先准备外部输入，并更新配置中指向历史运行、工作区和预算文件的路径。
+[复现指南](#复现指南) · [离线检查](#离线检查) · [恢复消融输入](#a-组和-b-组) · [评测已有任务](#harbor-评测)
 
 **从真实科研工作流构建 Agent Last Exam（ALE）风格任务的自动化工厂。**
 
@@ -238,19 +238,116 @@ Trial 的 verifier 日志包括：
 | C | 多阶段构建，合并规划与复现 worker 预算，baseline worker 仅执行一次 attempt |
 | D | 包含迭代复现和修复的完整流程 |
 
-```bash
-T=configs/ablation/clarabel-workflow-1
-bash "$T/run_ab.sh" "$T" check
-bash "$T/run_ab.sh" "$T" A
-bash "$T/run_ab.sh" "$T" B
+下面的[复现指南](#复现指南)以 OSQP Table 5 为例，说明如何恢复输入、启动各组实验并核对导出结果。
 
-"$T/C-generated/run_c.sh" --check-only
-"$T/C-generated/run_c.sh" --no-reuse
-"$T/C-generated/c_task_construction.sh" --check-only
-"$T/C-generated/c_task_construction.sh"
+新增目标时，复制 [template](configs/ablation/template/)，填写配置后只运行一次 `python "$T/prepare_c.py" "$T"`。已有 `C-generated/` 的目标直接使用现有配置。
+
+## 复现指南
+
+与论文结果对照时，请使用**中文实现**。英文版供阅读参考。先按[环境配置说明](#1-准备运行环境)准备 Python 3.12，再从所选版本的根目录用 Bash 执行下列命令。合成任务时激活 `.venv`，Harbor 使用独立的 `.venv-harbor`。
+
+| 目标 | 入口 | 所需材料 |
+|---|---|---|
+| 离线检查流程 | [配置检查](#离线检查) | 源码及 Python 依赖 |
+| 从论文合成新任务 | [D 组完整流程](#d-组完整流程) | 模型访问权限、论文材料、沙箱及求解器环境 |
+| 对比合成方法 | [A 组和 B 组](#a-组和-b-组)或 [C 组](#c-组) | 匹配的实验输入、代码版本和资源预算 |
+| 评测已有任务 | [Harbor 评测](#harbor-评测) | 完整的本地导出批次或单独提供的任务包 |
+
+### 离线检查
+
+```bash
+bash configs/clarabel/run_clarabel.sh --check-only
+T=configs/ablation/osqp-table-5
+bash "$T/C-generated/run_c.sh" --check-only
 ```
 
-执行前检查目标的 `target.yaml`、`ab.env`、`c.yaml`、生成的 C 配置及[目标说明](configs/ablation/clarabel-workflow-1/README.md)。输入快照、科学范围、预算和选择规则需与对照实验一致。A/B 的 `check` 检查输入、预算及输出路径，需核对这些路径适用于当前机器。B 执行 K 次尝试，由实验者完成选择。C 的后续入口从已保存运行构建并导出任务，可用 `--check-dir` 指定某轮记录。
+第一条命令应列出 Clarabel 的七个阶段，最后一条应提示已加载 C 组前五个阶段的配置。这两项检查不会调用模型，也不会确认论文文件、预算内容、镜像或许可证是否可用。下文的 A/B 预检还会检查本地输入路径是否存在。
+
+### D 组完整流程
+
+以 [Clarabel 配置](configs/clarabel/) 为例。先确认模型可用，检查本机 `sbx` 路径、Docker 镜像、求解器许可证及认证信息。以下命令会实际调用模型并消耗计算资源。
+
+```bash
+bash configs/clarabel/run_clarabel.sh
+```
+
+根据终端打印的路径，核对各工作流的状态、实际使用的 `task_construction.yaml` 和 `harbor_export.yaml`，以及 `batch.json` 的逐项导出结果。导出成功只能确认打包完成，科学结果是否一致、评分标准是否有效仍需另行审核。与指定实验对比时，须使用对应的预设，并核对本轮发现的提交版本、数据集和选中工作流。例如 [OSQP Table 5](configs/osqp/_presets/table5/first_five_stages.yaml) 有独立的 Stage 1–5 配置。
+
+### 本地路径和输入材料
+
+压缩包不含历史 `runs/`、`jobs/`、外部工作区、私有镜像、凭据及 22 个预构建任务包。中英文版并排解压时默认共用相邻工作区，运行两个版本时请将输出分开保存。
+
+| 设置 | 本地配置方法 |
+|---|---|
+| `runs/` 和 `jobs/` | 新运行会写入相应记录。指向旧 `check-*` 或 trial 的输入路径需要对应的真实文件，仅创建空目录无法恢复输入。 |
+| `../ALE-factory-workspaces/` | 默认存放外部快照、复现工作区、任务工作区和导出包。具体位置以各 YAML 为准。 |
+| `ALE_ABLATION_B_ROOT` | 可将 B 组的复现工作区、任务工作区及导出包放到另一块磁盘。日志仍保存在 `runs/ablation/` 下。 |
+| `ALE_HARBOR_BIN` | 可覆盖导出脚本使用的 Harbor 程序路径，默认值为 `.venv-harbor/bin/harbor`。 |
+
+### A 组和 B 组
+
+[24 个目标](configs/ablation/)都引用了历史 Stage 1 快照。请在本地配置副本中调整路径。以 [OSQP Table 5](configs/ablation/osqp-table-5/target.yaml) 为例，联网时先把指定版本的源码下载到一个新目录。
+
+```bash
+T=configs/ablation/osqp-table-5
+SRC=../paper2ale-inputs/osqp
+git clone --no-checkout https://github.com/osqp/osqp.git "$SRC"
+git -C "$SRC" checkout --detach 1572ae068e9ce9ca723cf8223548ade1ff7acc29
+git -C "$SRC" rev-parse HEAD
+```
+
+1. 将输出的 SHA 与 `$T/target.yaml` 中的 `repository_and_revision[0].commit_sha` 比对。将 `repository_and_revision[0].snapshot_ref.ref` 填为实际路径 `../paper2ale-inputs/osqp`。也可使用 URL 和提交版本匹配、归档文件可访问的 Stage 1 `snapshot.json`。
+2. 将 `paper.ref` 指向指定的 2020 年期刊版论文。按 `target_experiment.data_refs` 核对 Maros–Mészáros 数据集版本。若使用本地数据，把对应的 `ref` 指向数据文件或目录。保留 138 个实例、求解器设置、两档精度和计时协议。
+3. 核对 `$T/ab.env` 中的预设、模型、时限及 `B_SELECTION_RULE`。先单独执行预检，补齐所有缺失输入后再启动实验。
+
+```bash
+bash "$T/run_ab.sh" "$T" check
+```
+
+```bash
+bash "$T/run_ab.sh" "$T" A
+bash "$T/run_ab.sh" "$T" B
+```
+
+A 组执行一次合成。B 组独立执行三次，由实验者在候选评测前按指定规则选择一次结果，记录各次评分、选择理由和选中的 input ID。分别使用各组选中且状态为 `constructed` 的运行所打印的导出配置。
+
+```bash
+EXPORT_CONFIG=/path/to/selected/harbor_export.yaml
+.venv-harbor/bin/python -m src.stages.harbor_export.batch --config "$EXPORT_CONFIG"
+```
+
+### C 组
+
+使用现有的 `C-generated/` 配置。仓库已包含 [Table 5 的资源预算](configs/osqp/_presets/table5/budgets.yaml)。请将 [Stage 3 预设](configs/ablation/presets/osqp-table-5/quality_suitability_triage.yaml)中的 `runtime.collection.local_pdfs.paper_1` 指向 A/B 使用的同一篇 PDF。
+
+**其余 23 个目标**引用的 `planning_budget.json` 来自历史运行。请按 `C-generated/first_five_stages.yaml` 找到 Stage 3 和 Stage 4 的实际配置，将 `runtime.budget_profile` 与 `budget_path` 指向对应预算文件。核对文件中的 `profile_ref` 与 `budget_profile_ref` 是否一致。如 `c.yaml` 提供了 `d_budget_source.s4_budget.sha256`，再比对文件的 SHA-256。若拿不到原始预算，请把重建或替代预算的运行单独标明，直接套用通用默认值可能改变实验条件。
+
+```bash
+T=configs/ablation/osqp-table-5
+bash "$T/C-generated/run_c.sh" --no-reuse
+```
+
+Stage 5 生成最终记录后，将以下示例目录替换为刚核对过的实际运行目录。确认选中的工作流和源码版本，再构建并导出任务。
+
+```bash
+CHECK=runs/ablation/osqp-table-5/C/check-REPLACE_ME
+bash "$T/C-generated/c_task_construction.sh" --check-dir "$CHECK" --check-only
+bash "$T/C-generated/c_task_construction.sh" --check-dir "$CHECK"
+```
+
+### Harbor 评测
+
+已有完整导出包时可跳过合成。本机 Stage 7 生成的批次可按[评测步骤](#4-执行导出的评测)使用 `rollout_job.yaml` 和 `run_rollout.sh`。若移动过整个批次，先检查数据集、启动脚本和 verifier 的路径。
+
+若单独解压了一个 **Table 5 任务包**，将 `TASK` 指向含 `task.toml` 的目录，选用对应的 rollout 配置。按 [Harbor 指南](docs/stage7_harbor_export.md)分别配置候选和 verifier 的认证信息，将私有参考材料保留在候选工作区之外。
+
+```bash
+TASK=/path/to/unpacked/osqp-table-5
+JOB=configs/ablation/osqp-table-5/harbor_rollout.yaml
+.venv-harbor/bin/harbor run -c "$JOB" --path "$TASK" --dry-run
+```
+
+核对最终配置并检查 verifier 环境后，去掉 `--dry-run` 启动真实评测。查看 `evaluation_status.json`、`judge_result.json` 和 `score_breakdown.json`。缺少 `reward.json` 与有效零分应分开记录。汇总时保留目标清单、模型与执行框架版本、资源限制，以及失败和未完成的试验记录。
 
 ## 开发与检查
 

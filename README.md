@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 The reported experiments used the original Chinese prompts in this version. The English translation is provided for reference.
 
-Run commands from this directory. Ablation paths are relative to the project root. External workspaces use the sibling directory `../ALE-factory-workspaces/`. Set `ALE_ABLATION_B_ROOT` to place Group B on a separate volume if needed. Historical runs, input snapshots, private images and credentials are omitted. Supply the external inputs and update references to prior runs, workspaces and budget files before rerunning the experiments.
+[Reproduction guide](#reproduction-guide) · [Offline checks](#offline-checks) · [Restore ablation inputs](#arms-a-and-b) · [Evaluate existing tasks](#harbor-evaluation)
 
 **A factory for building Agent Last Exam (ALE)-style tasks from real research workflows.**
 
@@ -238,19 +238,116 @@ Migrating an experiment requires its referenced workspaces, taskspaces, private 
 | C | Multi-stage construction with consolidated planning/reproduction worker budgets and one baseline worker attempt |
 | D | Full pipeline with iterative reproduction and repair |
 
-```bash
-T=configs/ablation/clarabel-workflow-1
-bash "$T/run_ab.sh" "$T" check
-bash "$T/run_ab.sh" "$T" A
-bash "$T/run_ab.sh" "$T" B
+The [reproduction guide](#reproduction-guide) uses OSQP Table 5 to show how to restore missing inputs, run the ablations and check the exports.
 
-"$T/C-generated/run_c.sh" --check-only
-"$T/C-generated/run_c.sh" --no-reuse
-"$T/C-generated/c_task_construction.sh" --check-only
-"$T/C-generated/c_task_construction.sh"
+For a new target, copy the [template](configs/ablation/template/), fill in the configuration and run `python "$T/prepare_c.py" "$T"` once. Existing targets already include generated configurations.
+
+## Reproduction guide
+
+Use the **Chinese implementation** for comparisons with the paper. The English version is a translation for inspection. Run the commands below in Bash from the selected version's root, after [setting up Python 3.12](#1-prepare-the-runtime). Activate `.venv` for synthesis. Harbor uses `.venv-harbor`.
+
+| Goal | Start here | What you need |
+|---|---|---|
+| Inspect the pipeline offline | [Configuration checks](#offline-checks) | Source and Python dependencies |
+| Synthesize new tasks | [Full pipeline D](#full-pipeline-d) | Model access, source materials, a sandbox and solver dependencies |
+| Compare synthesis methods | [A and B](#arms-a-and-b) or [C](#arm-c) | Matched inputs, revisions and resource profiles |
+| Evaluate existing tasks | [Harbor evaluation](#harbor-evaluation) | A complete local export or separately supplied task packages |
+
+### Offline checks
+
+```bash
+bash configs/clarabel/run_clarabel.sh --check-only
+T=configs/ablation/osqp-table-5
+bash "$T/C-generated/run_c.sh" --check-only
 ```
 
-Review the target's `target.yaml`, `ab.env`, `c.yaml`, generated C configs, and [target guide](configs/ablation/clarabel-workflow-1/README.md) before execution. Input snapshots, scientific scope, budgets, and selection rules must match the comparison. A/B `check` validates inputs, declared budgets, and output paths; review these paths for the local machine. B runs K attempts and leaves selection to the experimenter. C's follow-up entry constructs and exports tasks from a saved C run; use `--check-dir` to select a specific run.
+Expect seven configured stages for Clarabel and a message confirming that C loaded five stage configurations. These commands do not run models or verify the paper files, budget contents, images or licenses. The A/B input check below also tests whether local inputs exist.
+
+### Full pipeline D
+
+Use the [Clarabel configuration](configs/clarabel/) for a fresh end-to-end run. Check model availability, the local `sbx` executable, Docker images, solver licenses and authentication first. Live runs consume model and compute budgets.
+
+```bash
+bash configs/clarabel/run_clarabel.sh
+```
+
+Follow the printed run and export paths. Inspect the workflow statuses, resolved `task_construction.yaml` and `harbor_export.yaml`, and each item in `batch.json`. A successful export confirms packaging. Assess scientific agreement and rubric quality separately. For a target-specific comparison, use its matching preset and confirm the discovered commit, dataset and selected workflow before comparing results. For example, [OSQP Table 5](configs/osqp/_presets/table5/first_five_stages.yaml) has its own Stage 1–5 preset.
+
+### Local paths and inputs
+
+The archive omits historical `runs/` and `jobs/`, external workspaces, private images, credentials and the 22 prebuilt tasks. Keep outputs from the two language versions separate. They share a default sibling workspace when unpacked side by side.
+
+| Setting | How to bind it on this machine |
+|---|---|
+| `runs/` and `jobs/` | New runs create output records. A reference to a previous `check-*` or trial requires the corresponding input artifact. Creating an empty directory will not supply it. |
+| `../ALE-factory-workspaces/` | Default location for external snapshots, workspaces, taskspaces and exports. Check each YAML for overrides. |
+| `ALE_ABLATION_B_ROOT` | Optional alternate root for B's workspaces, taskspaces and exports. B's run logs stay under `runs/ablation/`. |
+| `ALE_HARBOR_BIN` | Optional Harbor executable override for the generated launcher. The default is `.venv-harbor/bin/harbor`. |
+
+### Arms A and B
+
+All 24 supplied [targets](configs/ablation/) refer to historical Stage 1 snapshots. Work on a local copy of the configuration. For [OSQP Table 5](configs/ablation/osqp-table-5/target.yaml), prepare the pinned source in a new directory with network access.
+
+```bash
+T=configs/ablation/osqp-table-5
+SRC=../paper2ale-inputs/osqp
+git clone --no-checkout https://github.com/osqp/osqp.git "$SRC"
+git -C "$SRC" checkout --detach 1572ae068e9ce9ca723cf8223548ade1ff7acc29
+git -C "$SRC" rev-parse HEAD
+```
+
+1. Verify the printed SHA against `repository_and_revision[0].commit_sha` in `$T/target.yaml`. Set `repository_and_revision[0].snapshot_ref.ref` to the literal path `../paper2ale-inputs/osqp`. A Stage 1 `snapshot.json` with the matching URL, commit and accessible archive also works.
+2. Set `paper.ref` to a local copy of the specified 2020 journal article. Check `target_experiment.data_refs` against the pinned Maros–Mészáros dataset. If using local data, point each relevant `ref` to its file or directory. Preserve the 138 instances, solver settings, accuracy levels and timing protocol.
+3. Check the presets, model, time limits and `B_SELECTION_RULE` in `$T/ab.env`. Run the first command below separately. Resolve missing inputs before launching either live arm.
+
+```bash
+bash "$T/run_ab.sh" "$T" check
+```
+
+```bash
+bash "$T/run_ab.sh" "$T" A
+bash "$T/run_ab.sh" "$T" B
+```
+
+A makes one attempt. B runs three independent attempts. Before candidate evaluation, apply the recorded selection rule and save the scores, rationale and selected input ID. For each arm, use the export configuration printed by the chosen `constructed` run.
+
+```bash
+EXPORT_CONFIG=/path/to/selected/harbor_export.yaml
+.venv-harbor/bin/python -m src.stages.harbor_export.batch --config "$EXPORT_CONFIG"
+```
+
+### Arm C
+
+Use the supplied `C-generated/` files. The [Table 5 profile](configs/osqp/_presets/table5/budgets.yaml) is included. Point `runtime.collection.local_pdfs.paper_1` in the [Stage 3 preset](configs/ablation/presets/osqp-table-5/quality_suitability_triage.yaml) to the same PDF used for A/B.
+
+**For the other 23 targets**, the configured `planning_budget.json` was part of a historical run. Follow `C-generated/first_five_stages.yaml` to locate the Stage 3 and 4 configurations. Bind `runtime.budget_profile` and `budget_path` to the matching budget file. Check its `profile_ref` against `budget_profile_ref` and compare its SHA-256 with `d_budget_source.s4_budget.sha256` in `c.yaml` where available. If the original profile is unavailable, document any reconstruction or substituted budget as a separate experimental condition. A generic default can change the comparison.
+
+```bash
+T=configs/ablation/osqp-table-5
+bash "$T/C-generated/run_c.sh" --no-reuse
+```
+
+After Stage 5 produces its final record, replace the example directory below with the specific run you just inspected. Verify the selected workflow and source revision before constructing and exporting the task.
+
+```bash
+CHECK=runs/ablation/osqp-table-5/C/check-REPLACE_ME
+bash "$T/C-generated/c_task_construction.sh" --check-dir "$CHECK" --check-only
+bash "$T/C-generated/c_task_construction.sh" --check-dir "$CHECK"
+```
+
+### Harbor evaluation
+
+Skip synthesis when you already have a complete export. For a local Stage 7 batch, use the generated `rollout_job.yaml` and `run_rollout.sh` described in [the evaluation instructions](#4-run-the-exported-evaluation). If you moved a batch, check the dataset, launcher and verifier paths first.
+
+For a separately unpacked **single Table 5 task**, point `TASK` at the directory containing `task.toml`. Use the matching rollout preset. Configure candidate and verifier access separately as described in the [Harbor guide](docs/stage7_harbor_export.md). Keep private references outside the candidate workspace.
+
+```bash
+TASK=/path/to/unpacked/osqp-table-5
+JOB=configs/ablation/osqp-table-5/harbor_rollout.yaml
+.venv-harbor/bin/harbor run -c "$JOB" --path "$TASK" --dry-run
+```
+
+After reviewing the resolved configuration and checking the verifier environment, repeat without `--dry-run` for a live trial. Inspect `evaluation_status.json`, `judge_result.json` and `score_breakdown.json`. Record missing `reward.json` separately from a valid zero. For comparisons, retain the target inventory, model and harness versions, resource limits and all failed or incomplete trials.
 
 ## Development and checks
 
