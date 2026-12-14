@@ -16,27 +16,27 @@ d_s5_worker_attempt_timeouts_s:
 - 9000
 d_budget_source:
   integration_configs:
-  - /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/integration_config.json
-  - /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-00xxacdz/integration_config.json
+  - runs/integration_rimless_wheel/check-l0m80v5a/integration_config.json
+  - runs/integration_rimless_wheel/check-00xxacdz/integration_config.json
   stage_config_sources:
     repo_discovery:
-      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_rimless_wheel/repo_discovery.yaml
+      recorded_path: configs/integration_rimless_wheel/repo_discovery.yaml
       recorded_sha256: 71e043ca69d180cdf02493c072a7721c74201afb900e334ac16b56ff7db8ebc3
       git_blob: 0decd7b16b6252eaf488da288e2666e1ff3d1d9a
     license_gate:
-      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_rimless_wheel/license_gate.yaml
+      recorded_path: configs/integration_rimless_wheel/license_gate.yaml
       recorded_sha256: e9ec9f7cea436b0cf0a974f81945617ffef51a23dc036e879352e660c044941e
       git_blob: f4a60e0ecc51038d3c9929a0341b4dea0217a35b
     quality_suitability_triage:
-      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_rimless_wheel/quality_suitability_triage.yaml
+      recorded_path: configs/integration_rimless_wheel/quality_suitability_triage.yaml
       recorded_sha256: 0094716eb37a308164c40bb3d22134f16ea08ca18b4d5647b10bcb98836e8ae1
       git_blob: 2064a376ff23c9d986db40f25c5fd77df8760827
     reproducibility_analysis:
-      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_rimless_wheel/reproducibility_analysis.yaml
+      recorded_path: configs/integration_rimless_wheel/reproducibility_analysis.yaml
       recorded_sha256: eeff0245cabf3eb2b17230e39d460f167defa64482a9960d50f11165a7393024
       git_blob: 1bd93f912b607291025c8c282476f6e1491760ac
     env_building_and_baseline_reproduction:
-      recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_rimless_wheel/baseline_reproduction.yaml
+      recorded_path: configs/integration_rimless_wheel/baseline_reproduction.yaml
       recorded_sha256: d43a9c1545524adc3597916e86e1f377d4f9af9d6a0cebbca0a2b7240d03048a
       git_blob: be50fdd72fd99de7215d118678a747ab86b99746
   stage_concurrency:
@@ -61,23 +61,23 @@ d_budget_source:
       max_job_workers: 2
       max_codex_processes: 2
   d_entry:
-    recorded_path: /home/ruihu/projects/ALE-factory/ALE-factory/configs/integration_rimless_wheel/configs.yaml
+    recorded_path: configs/integration_rimless_wheel/configs.yaml
     recorded_sha256: 5f1c00efe8032ff75a72d9c20073f3c2fc38c628dc26cc94ed09c0fcc7fa5a9f
     git_blob: feef41a486141f1c22989143b74885ba0f05a21a
-  s3_budget: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/triage/quality-suitability-batch-_43h3ju9/job-0001/quality-suitability-jxarrrnm/budget_profile.json
+  s3_budget: runs/integration_rimless_wheel/check-l0m80v5a/triage/quality-suitability-batch-_43h3ju9/job-0001/quality-suitability-jxarrrnm/budget_profile.json
   s4_budget:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/planning_budget.json
+    ref: runs/integration_rimless_wheel/check-l0m80v5a/planning_budget.json
     sha256: 5b43472bc11a719ecff0ff5f9408cdabfe1e5c5b9ac0cb298e7f2a5f0f0f8b41
-  s4_run: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/analysis/reproducibility-batch-vq5mf7eg/analysis-625c1d1c914329ff9e7c90e78cb8d0559b0acf3--c029616649e5bdf522c0e2f3126f6df9ef08a4a0c04e83e6cb348d6f008fe05a/reproducibility-f6zrocxl/run.json
-  s5_runtime: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-00xxacdz/baseline_runtime.json
-  s5_allocation: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-00xxacdz/baseline/workflows/baseline-c9fe7e927e709df7b26fe05dc3438a40db14dce--a4206985c8170569af631474f15a0c52eb4cbdf3d2ddee41f2a0cb70a28ce078/run/constraints.json
-  s5_selection: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-00xxacdz/handoffs/c9fe7e927e709df7b26fe05dc3438a40db14dce4026d95ecced7bc45e25d927d/selection.json
-  d_constructed_manifest: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_1/eval-task-001/construction_manifest.json
-  d_baseline_result: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_1/eval-task-001/verifier/reference/reports/baseline_result.json
+  s4_run: runs/integration_rimless_wheel/check-l0m80v5a/analysis/reproducibility-batch-vq5mf7eg/analysis-625c1d1c914329ff9e7c90e78cb8d0559b0acf3--c029616649e5bdf522c0e2f3126f6df9ef08a4a0c04e83e6cb348d6f008fe05a/reproducibility-f6zrocxl/run.json
+  s5_runtime: runs/integration_rimless_wheel/check-00xxacdz/baseline_runtime.json
+  s5_allocation: runs/integration_rimless_wheel/check-00xxacdz/baseline/workflows/baseline-c9fe7e927e709df7b26fe05dc3438a40db14dce--a4206985c8170569af631474f15a0c52eb4cbdf3d2ddee41f2a0cb70a28ce078/run/constraints.json
+  s5_selection: runs/integration_rimless_wheel/check-00xxacdz/handoffs/c9fe7e927e709df7b26fe05dc3438a40db14dce4026d95ecced7bc45e25d927d/selection.json
+  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_1/eval-task-001/construction_manifest.json
+  d_baseline_result: ../ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_1/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-00xxacdz/baseline/workflows/baseline-c9fe7e927e709df7b26fe05dc3438a40db14dce--a4206985c8170569af631474f15a0c52eb4cbdf3d2ddee41f2a0cb70a28ce078/run/registry/history/0eca5ada1e6a7e3afb3709c4f883f08eed244ba81cba65d95b68d8d63f9185a2.json
+    ref: runs/integration_rimless_wheel/check-00xxacdz/baseline/workflows/baseline-c9fe7e927e709df7b26fe05dc3438a40db14dce--a4206985c8170569af631474f15a0c52eb4cbdf3d2ddee41f2a0cb70a28ce078/run/registry/history/0eca5ada1e6a7e3afb3709c4f883f08eed244ba81cba65d95b68d8d63f9185a2.json
     sha256: 0eca5ada1e6a7e3afb3709c4f883f08eed244ba81cba65d95b68d8d63f9185a2
-  worker_run_root: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-00xxacdz/baseline/workflows/baseline-c9fe7e927e709df7b26fe05dc3438a40db14dce--a4206985c8170569af631474f15a0c52eb4cbdf3d2ddee41f2a0cb70a28ce078/run/attempts
+  worker_run_root: runs/integration_rimless_wheel/check-00xxacdz/baseline/workflows/baseline-c9fe7e927e709df7b26fe05dc3438a40db14dce--a4206985c8170569af631474f15a0c52eb4cbdf3d2ddee41f2a0cb70a28ce078/run/attempts
   worker_run_pattern: '{attempt:04d}/agent/codex-*/run.json'
   worker_timeout_field: timeout_s
   worker_attempt_indexes:
@@ -107,31 +107,31 @@ c_target:
   expected_commit_sha: da566c47a96dfada9674f037321e65531488817f
   d_sequence_ids:
   - plan-8823c57a48ce41dfb2d972168bb95bbb:worker:0001:new:s_fig3
-  d_report: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/analysis/reproducibility-batch-vq5mf7eg/analysis-625c1d1c914329ff9e7c90e78cb8d0559b0acf3--c029616649e5bdf522c0e2f3126f6df9ef08a4a0c04e83e6cb348d6f008fe05a/reproducibility-f6zrocxl/reproducibility_report.json
+  d_report: runs/integration_rimless_wheel/check-l0m80v5a/analysis/reproducibility-batch-vq5mf7eg/analysis-625c1d1c914329ff9e7c90e78cb8d0559b0acf3--c029616649e5bdf522c0e2f3126f6df9ef08a4a0c04e83e6cb348d6f008fe05a/reproducibility-f6zrocxl/reproducibility_report.json
   d_sequence_repository_bindings:
   - sequence_id: plan-8823c57a48ce41dfb2d972168bb95bbb:worker:0001:new:s_fig3
     repositories:
     - source_id: github:1084398408
       commit_sha: da566c47a96dfada9674f037321e65531488817f
-      snapshot_ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4
+      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4
       repo_id: source
       repo_path: repos/source
       paper_ids:
       - paper_1
 d_stage6:
-  run: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run
-  sandbox_state: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/sandbox/state.json
+  run: runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run
+  sandbox_state: runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/sandbox/state.json
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_1/eval-task-001/task.toml
+  task_config: ../ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_1/eval-task-001/task.toml
   candidate_requirements: {}
-  environment_caller_options_source: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/environment/codex-a0lw2sjj/prompt.txt
+  environment_caller_options_source: runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/environment/codex-a0lw2sjj/prompt.txt
   call_records:
-    task_prompt: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/task_prompt/codex-stwfee1u/run.json
-    finder: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/finder/codex-g02caxpt/run.json
-    environment: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/environment/codex-a0lw2sjj/run.json
-    rubrics: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/rubrics/codex-th_f0zcs/run.json
+    task_prompt: runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/task_prompt/codex-stwfee1u/run.json
+    finder: runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/finder/codex-g02caxpt/run.json
+    environment: runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/environment/codex-a0lw2sjj/run.json
+    rubrics: runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0001/run/calls/rubrics/codex-th_f0zcs/run.json
 c_s4_max_seconds: 18000
 c_s5_worker_timeout_s: 19248.425
 c_s5_budget_basis:
@@ -147,7 +147,7 @@ c_s5_budget_basis:
   - 1996.641
   - 2119.835
   - 1555.662
-  s5_workflow_run_dir: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-00xxacdz/baseline/workflows/baseline-c9fe7e927e709df7b26fe05dc3438a40db14dce--a4206985c8170569af631474f15a0c52eb4cbdf3d2ddee41f2a0cb70a28ce078/run
+  s5_workflow_run_dir: runs/integration_rimless_wheel/check-00xxacdz/baseline/workflows/baseline-c9fe7e927e709df7b26fe05dc3438a40db14dce--a4206985c8170569af631474f15a0c52eb4cbdf3d2ddee41f2a0cb70a28ce078/run
   outer_cap_basis: shared_10h
   d_s5_segments:
   - record: run.json
@@ -157,19 +157,19 @@ c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-8ysjf55p/tasks/rimless-wheel-workflow_1--eval-task-001
+d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-8ysjf55p/tasks/rimless-wheel-workflow_1--eval-task-001
 d_harbor_jobs:
-- /home/ruihu/projects/ALE-factory/ALE-factory/jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/config.json
+- jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/config.json
 d_harbor_candidate:
   workdir: /workspace/candidate
   cpus: 24
   memory_mb: 32768
 d_harbor_cli_environment_overrides: &id001 {}
 d_harbor_job_concurrency: 2
-d_harbor_primary_candidate_job: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/config.json
+d_harbor_primary_candidate_job: jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/config.json
 d_harbor_scoring_cli_environment_overrides: *id001
-d_harbor_candidate_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/rimless-wheel-workflow_1--eval-t__64cbEVS/result.json
-d_harbor_scoring_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/rimless-wheel-workflow_1--eval-t__64cbEVS/result.json
+d_harbor_candidate_trial: jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/rimless-wheel-workflow_1--eval-t__64cbEVS/result.json
+d_harbor_scoring_trial: jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/rimless-wheel-workflow_1--eval-t__64cbEVS/result.json
 d_harbor_effective_candidate_resources:
   cpus: 24
   memory_mb: 32768

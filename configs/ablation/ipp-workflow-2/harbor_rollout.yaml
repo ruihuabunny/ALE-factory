@@ -1,7 +1,7 @@
 # Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
-# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/ipp-eywknhyv-20261111-123339/ipp-workflow_2--eval-task-001__imYETmv/result.json
+# D candidate invocation: jobs/ipp-eywknhyv-20261111-123339/ipp-workflow_2--eval-task-001__imYETmv/result.json
 # Pass --path to select the newly exported package for this run.
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/ipp-workflow-2/harbor
+jobs_dir: runs/ablation/ipp-workflow-2/harbor
 n_concurrent_trials: 2
 agents:
 - name: codex

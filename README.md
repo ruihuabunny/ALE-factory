@@ -2,7 +2,9 @@
 
 English | [简体中文](README.zh-CN.md)
 
-**Branch and language note.** The `main-en` branch is the English translation of [`main`](https://github.com/ruihuabunny/ALE-factory/tree/main), covering documentation, agent prompts, and contract descriptions. The experiments reported in the Paper2ALE paper used Chinese-language prompts from the frozen experimental version. The English translation is provided for readability and reuse; its performance equivalence to the original Chinese prompts has not been separately evaluated.
+This English translation is provided for reference. The reported experiments used the original Chinese prompts. Performance equivalence of the translation has not been evaluated separately.
+
+Run commands from this directory. Ablation paths are relative to the project root. External workspaces use the sibling directory `../ALE-factory-workspaces/`. Set `ALE_ABLATION_B_ROOT` to place Group B on a separate volume if needed. Historical runs, input snapshots, private images and credentials are omitted. Supply the external inputs and update references to prior runs, workspaces and budget files before rerunning the experiments.
 
 **Turn reproducible research workflows into long-horizon, executable agent tasks.**
 
@@ -226,6 +228,6 @@ Run the offline regression suite with:
 
 Contracts live in `src/contracts/models/`. The global schema CLI currently registers discovery; other implemented stages expose exporters in their own `run.py` modules. Notes such as [Stage 6 planning](docs/stage6_task_construction_plan.md) and [verifier training research](docs/verifier_cold_start_and_iterative_rl_plan.md) include proposed work; use the executable entry points above for current operation.
 
-## License
+## Third-party notices
 
-ALE-factory's first-party source code is covered by the [Paper2ALE Research Use License v0.3](LICENSE). Attribution and third-party notices are in [NOTICE](NOTICE). Commercial licensing inquiries should be directed to the maintainers. Third-party materials and separately distributed task packages retain their accompanying terms.
+The verifier policy retains its upstream [license](src/stages/harbor_export/verifier_policy/LICENSE) and [attribution notice](src/stages/harbor_export/verifier_policy/NOTICE).

@@ -1,4 +1,4 @@
-# D Stage 6 invocation record: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_state_polynomials/check-l2vgd76g/task_export/7ea9a217/task_construction/batch-f5de7bfaafaf4f869bc89fcbc86f7375/job-0001/run
+# D Stage 6 invocation record: runs/integration_state_polynomials/check-l2vgd76g/task_export/7ea9a217/task_construction/batch-f5de7bfaafaf4f869bc89fcbc86f7375/job-0001/run
 # writer, finder, and rubrics share an sbx session with 2 CPU / 4096 MiB, supplied by the native SandboxSpec defaults. environment runs on the host.
 # env_requirement_options comes from the caller contract received by the D environment branch. See c.yaml for resources in the D build result.
 # Fill in AFTER_C_* after running C for this target.
@@ -26,7 +26,7 @@ runtime:
   web_search: disabled
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   output_root: runs/ablation/state-polynomial-workflow-2/C/task_construction
-  taskspaces_root: /data/ruihu/ALE-factory-workspaces/taskspaces-ablation/state-polynomial-workflow-2/C
+  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/state-polynomial-workflow-2/C
   env_requirement_options:
     base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []

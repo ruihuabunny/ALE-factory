@@ -1,7 +1,7 @@
 # Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
-# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/rimless-wheel-workflow_2--eval-t__XUusND9/result.json
+# D candidate invocation: jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/rimless-wheel-workflow_2--eval-t__XUusND9/result.json
 # Pass --path to select the newly exported package for this run.
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/rimless-wheel-workflow-2/harbor
+jobs_dir: runs/ablation/rimless-wheel-workflow-2/harbor
 n_concurrent_trials: 2
 agents:
 - name: codex

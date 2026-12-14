@@ -1,8 +1,8 @@
 # Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
 # Candidate-specific Compose restores D candidate resources; the independent verifier retains D settings.
-# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/state-polynomials-lctxiadw-apparmor-20261115-082316/state-polynomials-workflow_2--ev__F3sohkm/result.json
+# D candidate invocation: jobs/state-polynomials-lctxiadw-apparmor-20261115-082316/state-polynomials-workflow_2--ev__F3sohkm/result.json
 # Pass --path to select the newly exported package for this run.
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/state-polynomial-workflow-2/harbor
+jobs_dir: runs/ablation/state-polynomial-workflow-2/harbor
 n_concurrent_trials: 1
 agents:
 - name: codex
@@ -12,4 +12,4 @@ agents:
 environment:
   type: docker
   extra_docker_compose:
-  - /data/ruihu/ALE-factory/configs/ablation/presets/harbor/candidate-no-explicit-limits.yaml
+  - configs/ablation/presets/harbor/candidate-no-explicit-limits.yaml

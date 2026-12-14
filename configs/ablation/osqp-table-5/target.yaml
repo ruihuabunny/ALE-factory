@@ -1,5 +1,5 @@
 paper:
-  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf
+  ref: ../ALE-factory-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf
   pointer: 'OSQP: an operator splitting solver for quadratic programs, Mathematical Programming Computation 12 (2020),
     637–672, §8.3, Table 5 and Fig. 5'
 repository_and_revision:
@@ -7,7 +7,7 @@ repository_and_revision:
   url: https://github.com/osqp/osqp
   commit_sha: 1572ae068e9ce9ca723cf8223548ade1ff7acc29
   snapshot_ref:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-jd5udy25/discovery/candidates/0001/snapshot.json
+    ref: runs/integration/check-jd5udy25/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: osqp-table-5
   objective: Compare reliability and solve time of three QP solvers on the complete Maros–Mészáros benchmark.

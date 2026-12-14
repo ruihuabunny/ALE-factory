@@ -1,7 +1,7 @@
 # Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
-# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/fast-path-planning-batch-vh981p15-20261115-121000/workflow_3--fast-path-planning-e__byXFqNf/result.json
+# D candidate invocation: jobs/fast-path-planning-batch-vh981p15-20261115-121000/workflow_3--fast-path-planning-e__byXFqNf/result.json
 # Pass --path to select the newly exported package for this run.
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/fast-path-planning-workflow-3/harbor
+jobs_dir: runs/ablation/fast-path-planning-workflow-3/harbor
 n_concurrent_trials: 1
 agents:
 - name: codex

@@ -1,7 +1,7 @@
 # Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
-# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/workflow-qoco-0c60f8d7--eval-tas__FA5WY2N/result.json
+# D candidate invocation: jobs/2026-11-05__06-51-09/workflow-qoco-0c60f8d7--eval-tas__FA5WY2N/result.json
 # Pass --path to select the newly exported package for this run.
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/qoco/harbor
+jobs_dir: runs/ablation/qoco/harbor
 n_concurrent_trials: 2
 agents:
 - name: codex

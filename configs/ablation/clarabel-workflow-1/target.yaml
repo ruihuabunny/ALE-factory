@@ -1,5 +1,5 @@
 paper:
-  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/papers/ffcf0b6f321e3c0f330f3ced8308824e978f412a53dd8a56d52d37f077a78111/paper_1-1ae0b007333944d384fc4951f4b429912e0c84d0d1ea00330eddca89f43edeee/7a6532e2a3f20fb305698778f47d1945fc7105fe87c90d79a244ccc912ddaf59.pdf
+  ref: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/papers/ffcf0b6f321e3c0f330f3ced8308824e978f412a53dd8a56d52d37f077a78111/paper_1-1ae0b007333944d384fc4951f4b429912e0c84d0d1ea00330eddca89f43edeee/7a6532e2a3f20fb305698778f47d1945fc7105fe87c90d79a244ccc912ddaf59.pdf
   pointer: 'Clarabel: An interior-point solver for conic programs with quadratic objectives, version of record, §5.1.1, Fig.
     1 and Appendix A Table 1'
 repository_and_revision:
@@ -7,13 +7,13 @@ repository_and_revision:
   url: https://github.com/oxfordcontrol/ClarabelBenchmarks
   commit_sha: 3679912c6bbd3f64c5c962f9d1c09d524561c412
   snapshot_ref:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/clarabel/check-dn036iet/discovery/candidates/0001/snapshot.json
+    ref: runs/integration/clarabel/check-dn036iet/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: clarabel-workflow-1
   objective: Compare six solvers on the original Maros–Mészáros convex quadratic programs.
   scope: Solve 138 converted MAT instances with Clarabel (Julia), ClarabelRs, ECOS, HiGHS, MOSEK and Gurobi using the original problems and the paper’s single-thread, 300-second-per-problem settings; compare performance curves and per-problem results.
   data_refs:
-  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912/src/problem_sets/maros/targets/mat
+  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912/src/problem_sets/maros/targets/mat
     pointer: src/problem_sets/maros/targets/mat @ 3679912c6bbd3f64c5c962f9d1c09d524561c412
 execution_context:
   environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.

@@ -25,7 +25,7 @@ runtime:
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []
   web_search: disabled
-  taskspaces_root: /data/ruihu/ALE-factory-workspaces/taskspaces-ablation/osqp-table-5/C
+  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/osqp-table-5/C
   env_requirement_options:
     base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-v1
     runtime_requirements:

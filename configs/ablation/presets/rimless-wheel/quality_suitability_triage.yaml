@@ -81,7 +81,7 @@ runtime:
   max_workflow_workers: 2
   max_quality_workers: 2
   max_codex_processes: 2
-  budget_profile: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/planning_budget.json
+  budget_profile: runs/integration_rimless_wheel/check-l0m80v5a/planning_budget.json
   collection:
     description: 'Scope one workflow to Figure 3a–c of 10.1038/s41467-026-72485-7 (https://arxiv.org/pdf/2511.06515),
       the full actuated rimless wheel

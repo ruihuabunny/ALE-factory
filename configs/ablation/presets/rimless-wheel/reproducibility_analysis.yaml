@@ -1,5 +1,5 @@
 # See d_budget_source in the target c.yaml for D configuration sources and command-line arguments.
-budget_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/planning_budget.json
+budget_path: runs/integration_rimless_wheel/check-l0m80v5a/planning_budget.json
 validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 inputs: []
 runtime:

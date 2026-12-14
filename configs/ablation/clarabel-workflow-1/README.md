@@ -1,6 +1,6 @@
 # ALE synthesis ablation configuration
 
-For the ALE-factory `ablation` branch (`bb95026`). Run from the repository root on the server, using a Python environment with the project dependencies installed. Keep a completed configuration for each target.
+Run from the repository root on the server, using a Python environment with the project dependencies installed. Keep a completed configuration for each target.
 
 ```bash
 T=configs/ablation/osqp-basic-qp

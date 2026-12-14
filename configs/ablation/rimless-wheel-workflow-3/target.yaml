@@ -1,5 +1,5 @@
 paper:
-  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/papers/0915d0de329372c444a605ae12d5a0e942b8a33b137bda44778e2ebf543dd002/paper_1-7b839a721c0e1de3d5ed7c2df0378a85f0041af1bf6f3e23c4c17d421d119db7/cc28739eddf7f4bf64939b75978735d951ee9f7b536c50462b9e64b4481f234b.pdf
+  ref: ../ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/papers/0915d0de329372c444a605ae12d5a0e942b8a33b137bda44778e2ebf543dd002/paper_1-7b839a721c0e1de3d5ed7c2df0378a85f0041af1bf6f3e23c4c17d421d119db7/cc28739eddf7f4bf64939b75978735d951ee9f7b536c50462b9e64b4481f234b.pdf
   pointer: Koopman global linearization of contact dynamics for robot locomotion and manipulation enables elaborate
     control, Nature Communications 17, article 7749 (2026), Fig. 3a–c, Figure 3 simulation setup in the README
 repository_and_revision:
@@ -7,15 +7,15 @@ repository_and_revision:
   url: https://github.com/jterrone1/Koopman-for-Rimless-Wheel
   commit_sha: da566c47a96dfada9674f037321e65531488817f
   snapshot_ref:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_rimless_wheel/check-l0m80v5a/discovery/candidates/0001/snapshot.json
+    ref: runs/integration_rimless_wheel/check-l0m80v5a/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: rimless-wheel-workflow-3
   objective: Reproduce CCK-MPC closed-loop motion of the rimless wheel during contact transitions.
   scope: Use the precomputed CCK model, embedding compensation, trial 31 reference trajectory initial values and N=20; run for 20 seconds on CPU. Compare state, control and contact predictions using the public reference trajectory and model directories.
   data_refs:
-  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4/Data_Rimless_Wheel/reference_trajectory
+  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4/Data_Rimless_Wheel/reference_trajectory
     pointer: Data_Rimless_Wheel/reference_trajectory @ da566c47a96dfada9674f037321e65531488817f
-  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4/Data_Rimless_Wheel/koopman_models
+  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4/Data_Rimless_Wheel/koopman_models
     pointer: Data_Rimless_Wheel/koopman_models @ da566c47a96dfada9674f037321e65531488817f
 execution_context:
   environment: CPU, code-only reproduction; preconfigured solver license connections are allowed, using host-configured licenses. Dependency installation may use the synthesis call network permissions.

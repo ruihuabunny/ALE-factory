@@ -2,6 +2,10 @@
 
 [English](README.md) | 简体中文
 
+本版本为英文翻译，供阅读参考。论文实验使用原版中文提示词，未单独验证英译版的性能等价性。
+
+请从本目录运行命令。消融配置中的路径以项目根目录为基准，外部工作区位于相邻的 `../ALE-factory-workspaces/`。如需为 B 组使用独立磁盘，可设置 `ALE_ABLATION_B_ROOT`。历史运行记录、输入快照、私有镜像和凭据未打包。复跑前请先准备外部输入，并更新配置中指向历史运行、工作区和预算文件的路径。
+
 **将可复现的科研工作流转化为长时程、可执行的 agent 任务。**
 
 ALE-factory 从科研仓库出发，完成数据源准入、科学复现规划与执行，再构建公开任务、私有参考证据和固定评分 rubrics。任务通过 Harbor 导出，由 candidate 执行，并在独立 verifier 中进行 agent-judge 评测。
@@ -224,6 +228,6 @@ C 的下游入口默认选择最近更新的 C check，绑定其中记录的 Sta
 
 Contract 定义位于 `src/contracts/models/`。全局 schema CLI 目前注册 discovery，其他已实现阶段通过各自的 `run.py` 导出。[Stage 6 设计](docs/stage6_task_construction_plan.md)、[verifier 训练研究](docs/verifier_cold_start_and_iterative_rl_plan.md)等文档含规划内容，当前操作以上述可执行入口为准。
 
-## 许可证
+## 第三方声明
 
-ALE-factory 自研源码采用 [Paper2ALE Research Use License v0.3](LICENSE)。署名与第三方声明见 [NOTICE](NOTICE)。单独的商业授权请联系维护者。第三方材料和单独分发的任务包适用各自随附条款。
+验证器中的第三方策略文件保留了上游的[许可条款](src/stages/harbor_export/verifier_policy/LICENSE)与[署名声明](src/stages/harbor_export/verifier_policy/NOTICE)。

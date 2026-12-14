@@ -7,14 +7,14 @@ repository_and_revision:
   url: https://github.com/sisl/InformativePathPlanning
   commit_sha: c262dc1250c7931c2376fddc66d9b6e24e30da6b
   snapshot_ref:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_ipp/check-de5knmem/discovery/candidates/0001/snapshot.json
+    ref: runs/integration_ipp/check-de5knmem/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: ipp-workflow-2
   objective: Measure the empirical optimality gap of ASPO feasible paths relative to the continuous relaxation bound.
   scope: Using the figure_6 40×40 grid, MersenneTwister(12345), budgets 4:4:40 and 25 instances per group in src/run_paper_experiments.jl, compute paired gaps, means and standard errors for A-IPP and D-IPP
     over 500 problems total.
   data_refs:
-  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1/src/run_paper_experiments.jl
+  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1/src/run_paper_experiments.jl
     pointer: src/run_paper_experiments.jl @ c262dc1250c7931c2376fddc66d9b6e24e30da6b
 execution_context:
   environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.

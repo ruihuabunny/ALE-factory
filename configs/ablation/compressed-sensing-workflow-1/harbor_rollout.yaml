@@ -1,7 +1,7 @@
 # Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
-# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/compressed-sensing-workflow-1-optfix-20261113-095539/compressed-sensing-workflow_1--e__A9wwLUH/result.json
+# D candidate invocation: jobs/compressed-sensing-workflow-1-optfix-20261113-095539/compressed-sensing-workflow_1--e__A9wwLUH/result.json
 # Pass --path to select the newly exported package for this run.
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/compressed-sensing-workflow-1/harbor
+jobs_dir: runs/ablation/compressed-sensing-workflow-1/harbor
 n_concurrent_trials: 1
 agents:
 - name: codex

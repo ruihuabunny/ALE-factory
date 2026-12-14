@@ -1,8 +1,8 @@
 # Harbor candidate and verifier use the last actual candidate invocation and last saved score from this D export, respectively.
 # D later re-evaluated only the verifier. Candidate-specific Compose restores the original invocation resources; the independent verifier retains the re-evaluation settings.
-# D candidate invocation: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/clarabel-osqp-n3-20261109-060937/workflow_3--eval-task-001__Vpo435Y/result.json
+# D candidate invocation: jobs/clarabel-osqp-n3-20261109-060937/workflow_3--eval-task-001__Vpo435Y/result.json
 # Pass --path to select the newly exported package for this run.
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/clarabel-workflow-3/harbor
+jobs_dir: runs/ablation/clarabel-workflow-3/harbor
 n_concurrent_trials: 2
 agents:
 - name: codex
@@ -12,4 +12,4 @@ agents:
 environment:
   type: docker
   extra_docker_compose:
-  - /data/ruihu/ALE-factory/configs/ablation/presets/harbor/candidate-24cpu-32768m.yaml
+  - configs/ablation/presets/harbor/candidate-24cpu-32768m.yaml

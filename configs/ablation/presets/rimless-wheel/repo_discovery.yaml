@@ -15,7 +15,7 @@ runtime:
   max_repo_workers: 1
   max_codex_processes: 2
   output_root: runs/ablation
-  snapshot_root: /data/ruihu/ALE-factory-workspaces/repo-discovery-ablation
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery-ablation
   search_result: null
   timeout_s: 900
   search_model: gpt-6-sol

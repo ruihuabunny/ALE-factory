@@ -456,8 +456,8 @@ def publish_candidate_repository(
     *,
     organization: str | None = None,
     branch: str = "main",
-    author_name: str = "ALE-factory",
-    author_email: str = "ale-factory@users.noreply.github.com",
+    author_name: str = "Anonymous",
+    author_email: str = "anonymous@example.invalid",
     timeout_s: float = 600.0,
 ) -> PublishedCandidate:
     """Freeze/export one candidate repo, then publish it as a private repo.
@@ -550,8 +550,8 @@ def prepare_and_publish_candidate(
     reference_relative_path: str | Path | None = None,
     reference_exclude_paths: Sequence[str | Path] = (),
     branch: str = "main",
-    author_name: str = "ALE-factory",
-    author_email: str = "ale-factory@users.noreply.github.com",
+    author_name: str = "Anonymous",
+    author_email: str = "anonymous@example.invalid",
     timeout_s: float = 600.0,
 ) -> PublishedCandidate:
     """Prepare candidate, optionally collect its private reference, then publish.

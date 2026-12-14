@@ -1,4 +1,4 @@
-# D Stage 6 invocation record: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_compressed_sensing/check-agheaqrm/task_construction/batch-8024e1f6ef444f7ba9b8bc01a1c32268/job-0002/run
+# D Stage 6 invocation record: runs/integration_compressed_sensing/check-agheaqrm/task_construction/batch-8024e1f6ef444f7ba9b8bc01a1c32268/job-0002/run
 # writer, finder, and rubrics share an sbx session with 2 CPU / 4096 MiB, supplied by the native SandboxSpec defaults. environment runs on the host.
 # env_requirement_options comes from the caller contract received by the D environment branch. See c.yaml for resources in the D build result.
 # Fill in AFTER_C_* after running C for this target.
@@ -31,5 +31,5 @@ runtime:
       cpus: 24
       memory_mb: 32768
   output_root: runs/ablation/compressed-sensing-workflow-1/C/task_construction
-  taskspaces_root: /data/ruihu/ALE-factory-workspaces/taskspaces-ablation/compressed-sensing-workflow-1/C
+  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/compressed-sensing-workflow-1/C
   candidate_instructions: []

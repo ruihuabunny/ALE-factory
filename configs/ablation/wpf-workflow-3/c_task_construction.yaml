@@ -1,4 +1,4 @@
-# D Stage 6 invocation record: /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/wpf/check-o33wu73g/batch-8914184939f34b199218459c25c4d258/job-0003/run
+# D Stage 6 invocation record: runs/task_construction/wpf/check-o33wu73g/batch-8914184939f34b199218459c25c4d258/job-0003/run
 # writer, finder, and rubrics share an sbx session with 2 CPU / 4096 MiB, supplied by the native SandboxSpec defaults. environment runs on the host.
 # env_requirement_options comes from the caller contract received by the D environment branch. See c.yaml for resources in the D build result.
 # Fill in AFTER_C_* after running C for this target.
@@ -26,7 +26,7 @@ runtime:
   web_search: disabled
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   output_root: runs/ablation/wpf-workflow-3/C/task_construction
-  taskspaces_root: /data/ruihu/ALE-factory-workspaces/taskspaces-ablation/wpf-workflow-3/C
+  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/wpf-workflow-3/C
   env_requirement_options:
     base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []
