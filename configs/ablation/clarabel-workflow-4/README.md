@@ -1,6 +1,6 @@
 # ALE 合成消融配置
 
-适配 ALE-factory 的 `ablation` 分支（`bb95026`）。在服务器的仓库根目录、已安装项目依赖的 Python 环境中操作。每个目标保存一份填写好的配置。
+在服务器的仓库根目录、已安装项目依赖的 Python 环境中操作。每个目标保存一份填写好的配置。
 
 ```bash
 T=configs/ablation/osqp-basic-qp

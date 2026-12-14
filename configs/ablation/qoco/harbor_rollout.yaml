@@ -1,7 +1,7 @@
 # Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
-# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/workflow-qoco-0c60f8d7--eval-tas__FA5WY2N/result.json
+# D candidate 调用 jobs/2026-11-05__06-51-09/workflow-qoco-0c60f8d7--eval-tas__FA5WY2N/result.json
 # 提供 --path 绑定本轮选中的新导出包。
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/qoco/harbor
+jobs_dir: runs/ablation/qoco/harbor
 n_concurrent_trials: 2
 agents:
 - name: codex

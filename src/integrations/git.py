@@ -167,8 +167,8 @@ def initialize_snapshot_repository(
     repository_path: str | Path,
     *,
     branch: str = "main",
-    author_name: str = "ALE-factory",
-    author_email: str = "ale-factory@users.noreply.github.com",
+    author_name: str = "Anonymous",
+    author_email: str = "anonymous@example.invalid",
     message: str = "Initial candidate snapshot",
     timeout_s: float = 600.0,
 ) -> GitSnapshot:

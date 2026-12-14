@@ -1,5 +1,5 @@
 paper:
-  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/papers/2e2f1970e470dce96d3689e7682d68ac395936df829607088be35ccac7cff4fd/paper_1-e4810ddeb8857aa035c125fca20a170ad021b360248bdbea31f9c506ee230052/9530a19ab8d35dd818a76832f9edf63e98e6517c1e2f8c8afe049687adce29e5.pdf
+  ref: ../ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/papers/2e2f1970e470dce96d3689e7682d68ac395936df829607088be35ccac7cff4fd/paper_1-e4810ddeb8857aa035c125fca20a170ad021b360248bdbea31f9c506ee230052/9530a19ab8d35dd818a76832f9edf63e98e6517c1e2f8c8afe049687adce29e5.pdf
   pointer: Fast Path Planning Through Large Collections of Safe Boxes，IEEE Transactions on Robotics, volume 40,
     pages 3795–3811, 2024，§VII-B、Fig. 8、Table I 的实验背景；random_boxes.ipynb 的单个实例
 repository_and_revision:
@@ -7,13 +7,13 @@ repository_and_revision:
   url: https://github.com/cvxgrp/fastpathplanning
   commit_sha: b2a720710bde19e56d98778f13d6cfe75666c432
   snapshot_ref:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/discovery/candidates/0001/snapshot.json
+    ref: runs/integration_fast_path_planning/check-1mfi0x3s/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: fast-path-planning-workflow-2
   objective: 计算随机二维安全盒示例的平滑路径。
   scope: P=20、seed=0，400 个盒，从 (0,0) 到 (19,19)，T=20、alpha=[0,1,1]。输出该固定实例的连通路线、平滑轨迹、成本和本机计时。
   data_refs:
-  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/random_boxes.ipynb
+  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/random_boxes.ipynb
     pointer: examples/random_boxes.ipynb @ b2a720710bde19e56d98778f13d6cfe75666c432
 execution_context:
   environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。

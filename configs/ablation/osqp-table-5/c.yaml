@@ -4,13 +4,13 @@ d_first_five_config: configs/ablation/presets/osqp-table-5/c_first_five_base.yam
 d_s4_attempt_timeouts_s: null
 d_s5_worker_attempt_timeouts_s: []
 d_budget_source:
-  s1_check: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-p622p355
-  s4_check: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-hygojh_r
-  s5_check: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-mjn96kk9
+  s1_check: runs/integration/check-p622p355
+  s4_check: runs/integration/check-hygojh_r
+  s5_check: runs/integration/check-mjn96kk9
   s6_preset: cecbdd5:configs/task_construction.yaml
   s6_invocation: 00207953ea8246f7ada18a34356187d3
-  public_source_evidence: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
-  public_dataset_evidence: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_010/materials_review.json
+  public_source_evidence: ../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
+  public_dataset_evidence: ../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_010/materials_review.json
 manual_c_configuration:
   basis: manual_table5_preset
   entry_source: configs/osqp/_presets/table5/first_five_stages.yaml
@@ -51,26 +51,26 @@ c_target:
   - data_2
   benchmark_commit_sha: 5c79e870c4bd697383f66f5dff26aea29dc1ebfa
   paper_and_data_scope_ref: target.yaml
-  workflow_source: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
+  workflow_source: ../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
 c_s5_worker_timeout_s: 28800
 c_s4_max_seconds: 18000
 c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 2400
-d_harbor_task: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001
+d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001
 d_harbor_jobs:
-- /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/config.json
+- jobs/2026-11-05__06-51-09/config.json
 d_harbor_candidate:
   workdir: /workspace/candidate
   cpus: 24
   memory_mb: 32768
 d_harbor_cli_environment_overrides: &id001 {}
 d_harbor_job_concurrency: 2
-d_harbor_primary_candidate_job: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/config.json
+d_harbor_primary_candidate_job: jobs/2026-11-05__06-51-09/config.json
 d_harbor_scoring_cli_environment_overrides: *id001
-d_harbor_candidate_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/workflow-osqp-table5--eval-task__Fqw6z6P/result.json
-d_harbor_scoring_trial: /home/ruihu/projects/ALE-factory/ALE-factory/jobs/2026-11-05__06-51-09/workflow-osqp-table5--eval-task__Fqw6z6P/result.json
+d_harbor_candidate_trial: jobs/2026-11-05__06-51-09/workflow-osqp-table5--eval-task__Fqw6z6P/result.json
+d_harbor_scoring_trial: jobs/2026-11-05__06-51-09/workflow-osqp-table5--eval-task__Fqw6z6P/result.json
 d_harbor_effective_candidate_resources: *id002
 d_harbor_effective_verifier_resources:
   cpus: 2

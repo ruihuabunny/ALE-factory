@@ -81,7 +81,7 @@ runtime:
   max_workflow_workers: 2
   max_quality_workers: 2
   max_codex_processes: 2
-  budget_profile: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration-qoco/check-79p9gtqg/planning_budget.json
+  budget_profile: runs/integration-qoco/check-79p9gtqg/planning_budget.json
   collection:
     manifest_path: null
     license_decision_path: null

@@ -1,15 +1,15 @@
 schema_version: '0.1'
 stages:
   repo_discovery:
-    config: /data/ruihu/ALE-factory/configs/ablation/fast-path-planning-workflow-4/C-generated/repo_discovery.yaml
+    config: configs/ablation/fast-path-planning-workflow-4/C-generated/repo_discovery.yaml
   license_gate:
     config: configs/ablation/presets/fast-path-planning/license_gate.yaml
   quality_suitability_triage:
     config: configs/ablation/presets/fast-path-planning/quality_suitability_triage.yaml
   reproducibility_analysis:
-    config: /data/ruihu/ALE-factory/configs/ablation/fast-path-planning-workflow-4/C-generated/reproducibility_analysis.yaml
+    config: configs/ablation/fast-path-planning-workflow-4/C-generated/reproducibility_analysis.yaml
   env_building_and_baseline_reproduction:
-    config: /data/ruihu/ALE-factory/configs/ablation/fast-path-planning-workflow-4/C-generated/baseline_reproduction.yaml
+    config: configs/ablation/fast-path-planning-workflow-4/C-generated/baseline_reproduction.yaml
 manual_check:
   output_root: runs/ablation/fast-path-planning-workflow-4/C
   max_candidates: 1

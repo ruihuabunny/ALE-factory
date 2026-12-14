@@ -1,4 +1,4 @@
-# D Stage 6 调用记录 /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_compressed_sensing/check-agheaqrm/task_construction/batch-8024e1f6ef444f7ba9b8bc01a1c32268/job-0002/run
+# D Stage 6 调用记录 runs/integration_compressed_sensing/check-agheaqrm/task_construction/batch-8024e1f6ef444f7ba9b8bc01a1c32268/job-0002/run
 # writer、finder、rubrics 共用 2 CPU / 4096 MiB 的 sbx 会话，资源由原生 SandboxSpec 默认值提供。environment 在宿主执行。
 # env_requirement_options 源于 D 环境分支实际收到的调用方约定。D 构建结果的资源另见 c.yaml。
 # AFTER_C_* 在本目标 C 运行后填写。
@@ -31,5 +31,5 @@ runtime:
       cpus: 24
       memory_mb: 32768
   output_root: runs/ablation/compressed-sensing-workflow-1/C/task_construction
-  taskspaces_root: /data/ruihu/ALE-factory-workspaces/taskspaces-ablation/compressed-sensing-workflow-1/C
+  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/compressed-sensing-workflow-1/C
   candidate_instructions: []

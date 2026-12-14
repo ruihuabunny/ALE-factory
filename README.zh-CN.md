@@ -2,13 +2,17 @@
 
 [English](README.md) | 简体中文
 
+论文实验使用本版本的中文提示词。英文翻译版供阅读参考。
+
+请从本目录运行命令。消融配置中的路径以项目根目录为基准，外部工作区位于相邻的 `../ALE-factory-workspaces/`。如需为 B 组使用独立磁盘，可设置 `ALE_ABLATION_B_ROOT`。历史运行记录、输入快照、私有镜像和凭据未打包。复跑前请先准备外部输入，并更新配置中指向历史运行、工作区和预算文件的路径。
+
 **从真实科研工作流构建 Agent Last Exam（ALE）风格任务的自动化工厂。**
 
 ALE-factory 将论文、科研仓库、数据集和科学软件环境转化为长时程、可执行的 agent 任务。系统完成科研工作流的发现与筛选，在隔离工作区中复现，再构建公开题目与私有评分标准，最终导出为可运行的 Harbor 任务，用于候选 agent 评测。
 
 任务的构建单位是一个**完整科研工作流**：包括科学目标、里程碑依赖图、已有实验用例及交付物。任务保留真实专家工作中的规划、实现、调试、实验与集成过程。
 
-[快速开始](#快速开始) · [生产流程](#生产流程) · [配置说明](#配置说明) · [评测机制](#评测机制) · [消融实验](#消融实验) · [详细文档](#详细文档) · [许可证](#许可证)
+[快速开始](#快速开始) · [生产流程](#生产流程) · [配置说明](#配置说明) · [评测机制](#评测机制) · [消融实验](#消融实验) · [详细文档](#详细文档) · [第三方声明](#第三方声明)
 
 ## 生产流程
 
@@ -272,6 +276,6 @@ PYTHONPATH=tests .venv-harbor/bin/python -m unittest \
 - [Harbor 导出、Verifier 配置与补评](docs/stage7_harbor_export.md)
 - [消融配置与预算](configs/ablation/clarabel-workflow-1/README.md)
 
-## 许可证
+## 第三方声明
 
-ALE-factory 原始源码采用 [Paper2ALE Research Use License v0.3](LICENSE)。归属及第三方声明见 [NOTICE](NOTICE)。商业使用以及企业资助或委托的项目需另行取得事先书面许可。第三方材料和单独分发的任务包遵循各自随附的条款。
+验证器中的第三方策略文件保留了上游的[许可条款](src/stages/harbor_export/verifier_policy/LICENSE)与[署名声明](src/stages/harbor_export/verifier_policy/NOTICE)。

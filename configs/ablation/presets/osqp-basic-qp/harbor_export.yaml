@@ -1,5 +1,5 @@
 # 从 D 导出包、验证器设置和 rollout_job.yaml 核对。A/B stage 按 input_id 写入唯一 manifest。
-output_root: /data/ruihu/ALE-factory-workspaces/harbor-exports-ablation
+output_root: ../ALE-factory-workspaces/harbor-exports-ablation
 agent_timeout_s: 36000.0
 rollout_model: openai/gpt-6.1-sol
 rollout_reasoning_effort: max

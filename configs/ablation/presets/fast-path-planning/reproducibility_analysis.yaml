@@ -1,5 +1,5 @@
 # D 配置来源和命令行参数见目标 c.yaml 的 d_budget_source。
-budget_path: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_fast_path_planning/check-1mfi0x3s/planning_budget.json
+budget_path: runs/integration_fast_path_planning/check-1mfi0x3s/planning_budget.json
 validators_factory: src.contracts.validation.reproducibility_analysis.run:build_stage_validators
 inputs: []
 runtime:

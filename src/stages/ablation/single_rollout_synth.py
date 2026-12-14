@@ -1,4 +1,5 @@
 """Run one A or B synthesis attempt and prepare its Stage 7 export handoff."""
+import os
 from pathlib import Path
 
 import yaml
@@ -43,7 +44,8 @@ def ablation_paths(target: str, input_id: str, *, project_root: Path = PROJECT,
     identifier(target)
     identifier(input_id)
     if workspace_parent is None and input_id.startswith(f"{target}-B-"):
-        workspace_parent = Path("/data/ruihu/ablation-b")
+        if root := os.environ.get("ALE_ABLATION_B_ROOT"):
+            workspace_parent = Path(root).expanduser()
     project = project_root.resolve()
     parent = (project / workspace_parent if workspace_parent is not None else
               project.parent / "ALE-factory-workspaces").resolve()

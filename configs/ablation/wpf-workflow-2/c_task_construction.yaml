@@ -1,4 +1,4 @@
-# D Stage 6 调用记录 /home/ruihu/projects/ALE-factory/ALE-factory/runs/task_construction/wpf/check-o33wu73g/batch-8914184939f34b199218459c25c4d258/job-0001/run
+# D Stage 6 调用记录 runs/task_construction/wpf/check-o33wu73g/batch-8914184939f34b199218459c25c4d258/job-0001/run
 # writer、finder、rubrics 共用 2 CPU / 4096 MiB 的 sbx 会话，资源由原生 SandboxSpec 默认值提供。environment 在宿主执行。
 # env_requirement_options 源于 D 环境分支实际收到的调用方约定。D 构建结果的资源另见 c.yaml。
 # AFTER_C_* 在本目标 C 运行后填写。
@@ -26,7 +26,7 @@ runtime:
   web_search: disabled
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   output_root: runs/ablation/wpf-workflow-2/C/task_construction
-  taskspaces_root: /data/ruihu/ALE-factory-workspaces/taskspaces-ablation/wpf-workflow-2/C
+  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/wpf-workflow-2/C
   env_requirement_options:
     base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []

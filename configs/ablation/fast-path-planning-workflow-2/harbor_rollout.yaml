@@ -1,7 +1,7 @@
 # Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
-# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/fast-path-planning-batch-vh981p15-20261115-121000/workflow_2--fast-path-planning-e__3MkNTSE/result.json
+# D candidate 调用 jobs/fast-path-planning-batch-vh981p15-20261115-121000/workflow_2--fast-path-planning-e__3MkNTSE/result.json
 # 提供 --path 绑定本轮选中的新导出包。
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/fast-path-planning-workflow-2/harbor
+jobs_dir: runs/ablation/fast-path-planning-workflow-2/harbor
 n_concurrent_trials: 1
 agents:
 - name: codex

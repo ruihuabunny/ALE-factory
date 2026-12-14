@@ -1,5 +1,5 @@
 paper:
-  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/workspaces/manual-7ea9a217249a0a31aa64064a3fbcc608/repos/source/reproduction/attempt-1/papers/arxiv-v2.pdf
+  ref: ../ALE-factory-workspaces/workspaces/manual-7ea9a217249a0a31aa64064a3fbcc608/repos/source/reproduction/attempt-1/papers/arxiv-v2.pdf
   pointer: 'State polynomials: positivity, optimization and nonlinear Bell inequalities，arXiv v2，arXiv:2301.12513v2，§§7.2、8.1；期刊
     DOI 10.1007/s10107-023-02024-5'
 repository_and_revision:
@@ -7,13 +7,13 @@ repository_and_revision:
   url: https://github.com/wangjie212/NCTSSOS
   commit_sha: f26780d9dbc4c05e2cf3c64e988689426378a783
   snapshot_ref:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration_state_polynomials/check-p6hu9w9f/discovery/candidates/0001/snapshot.json
+    ref: runs/integration_state_polynomials/check-p6hu9w9f/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: state-polynomial-workflow-2
   objective: 求所选非线性 Bell 不等式与双局域网络问题的实数 SDP 松弛上界。
   scope: 按 examples/stateopt.jl 比对例 7.2.1(d=3)、7.2.2(d=2)、7.2.3(d=2)、8.1.1(d=3)、8.1.2(d=3)，以及在数学输入和资源允许时的 8.1.3(d=3、4)。
   data_refs:
-  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-krmv_orp/0001/snapshot/wangjie212-NCTSSOS-f26780d/examples/stateopt.jl
+  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-krmv_orp/0001/snapshot/wangjie212-NCTSSOS-f26780d/examples/stateopt.jl
     pointer: examples/stateopt.jl @ f26780d9dbc4c05e2cf3c64e988689426378a783
 execution_context:
   environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。

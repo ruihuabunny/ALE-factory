@@ -1,5 +1,5 @@
 paper:
-  ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/papers/6aa5e36c16db61f9adaa4ca1324a052231bf548307bfd224a0675f47c4e802d6/paper_1-96422d3155e5a19e008d234f24fe15f9193d30bd8856fde19f6ed55c004f5a1c/84fd1fdaabfca1b3eba57ca5e67e4553d0fcc0f26984dc46564f0cc6570e0005.pdf
+  ref: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/papers/6aa5e36c16db61f9adaa4ca1324a052231bf548307bfd224a0675f47c4e802d6/paper_1-96422d3155e5a19e008d234f24fe15f9193d30bd8856fde19f6ed55c004f5a1c/84fd1fdaabfca1b3eba57ca5e67e4553d0fcc0f26984dc46564f0cc6570e0005.pdf
   pointer: Nonstationary Distribution Estimation via Wasserstein Probability Flows，v2，arXiv:2507.05893v2 §5.2，Table
     5 和 Figs. 4–6
 repository_and_revision:
@@ -7,13 +7,13 @@ repository_and_revision:
   url: https://github.com/dominickeehan/wasserstein-probability-flows
   commit_sha: dc83831dd30661751ed7a8c9773c8549f1b3964c
   snapshot_ref:
-    ref: /home/ruihu/projects/ALE-factory/ALE-factory/runs/integration/check-o2ziyexo/discovery/candidates/0001/snapshot.json
+    ref: runs/integration/check-o2ziyexo/discovery/candidates/0001/snapshot.json
 target_experiment:
   target_id: wpf-workflow-4
   objective: 比较五种乳制品月价格的一步预测。
   scope: dairy-prices.csv 的 168 个月、五列价格；118 个月初始训练、50 个月测试。比较 SAA、窗口、指数平滑和三种 WPF 距离，在每个时点按此前 24 个月选择参数。
   data_refs:
-  - ref: /home/ruihu/projects/ALE-factory/ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831/dairy-prices.csv
+  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831/dairy-prices.csv
     pointer: dairy-prices.csv @ dc83831dd30661751ed7a8c9773c8549f1b3964c
 execution_context:
   environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。

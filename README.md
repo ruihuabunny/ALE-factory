@@ -2,13 +2,17 @@
 
 English | [简体中文](README.zh-CN.md)
 
+The reported experiments used the original Chinese prompts in this version. The English translation is provided for reference.
+
+Run commands from this directory. Ablation paths are relative to the project root. External workspaces use the sibling directory `../ALE-factory-workspaces/`. Set `ALE_ABLATION_B_ROOT` to place Group B on a separate volume if needed. Historical runs, input snapshots, private images and credentials are omitted. Supply the external inputs and update references to prior runs, workspaces and budget files before rerunning the experiments.
+
 **A factory for building Agent Last Exam (ALE)-style tasks from real research workflows.**
 
 ALE-factory turns papers, research repositories, datasets, and scientific software environments into long-horizon, executable agent tasks. It discovers and screens research workflows, reproduces them in isolated workspaces, constructs public task instructions and private evaluation rubrics, and exports runnable Harbor tasks for candidate evaluation.
 
 The unit of construction is a **complete research workflow**: its scientific objective, milestone dependency graph, existing experimental cases, and required deliverables. Tasks preserve the planning, implementation, debugging, experimentation, and integration that make expert work challenging.
 
-[Quick start](#quick-start) · [Pipeline](#pipeline) · [Configuration](#configuration) · [Evaluation](#evaluation) · [Ablations](#ablation-experiments) · [Documentation](#documentation) · [License](#license)
+[Quick start](#quick-start) · [Pipeline](#pipeline) · [Configuration](#configuration) · [Evaluation](#evaluation) · [Ablations](#ablation-experiments) · [Documentation](#documentation) · [Third-party notices](#third-party-notices)
 
 ## Pipeline
 
@@ -272,6 +276,6 @@ Offline checks use fixtures and mocked services. Full scientific reproduction an
 - [Harbor export, verifier setup, and regrading](docs/stage7_harbor_export.md)
 - [Ablation configuration and budgets](configs/ablation/clarabel-workflow-1/README.md)
 
-## License
+## Third-party notices
 
-The original ALE-factory source code is available under the [Paper2ALE Research Use License v0.3](LICENSE). See [NOTICE](NOTICE) for attribution and third-party notices. Commercial use and industry-sponsored or commissioned work require separate prior written permission. Third-party materials and separately distributed task packages are governed by their accompanying terms.
+The verifier policy retains its upstream [license](src/stages/harbor_export/verifier_policy/LICENSE) and [attribution notice](src/stages/harbor_export/verifier_policy/NOTICE).

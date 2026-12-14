@@ -1,7 +1,7 @@
 # Harbor candidate 与 verifier 分别取该 D 导出包最后一次实际 candidate 调用及最后一次已保存的评分。
-# D candidate 调用 /home/ruihu/projects/ALE-factory/ALE-factory/jobs/ipp-eywknhyv-20261111-123339/ipp-workflow_2--eval-task-001__imYETmv/result.json
+# D candidate 调用 jobs/ipp-eywknhyv-20261111-123339/ipp-workflow_2--eval-task-001__imYETmv/result.json
 # 提供 --path 绑定本轮选中的新导出包。
-jobs_dir: /data/ruihu/ALE-factory/runs/ablation/ipp-workflow-2/harbor
+jobs_dir: runs/ablation/ipp-workflow-2/harbor
 n_concurrent_trials: 2
 agents:
 - name: codex
