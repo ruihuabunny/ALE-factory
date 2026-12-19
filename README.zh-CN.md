@@ -2,7 +2,11 @@
 
 [English](README.md) | 简体中文
 
-**从真实科研工作流构建 Agent Last Exam（ALE）风格任务的自动化工厂。**
+**ALE-factory 是 Paper2ALE 的配套工具，用于将真实科研工作流转化为 Agents’ Last Exam（ALE）风格的任务。**
+
+**22 个 Harbor 任务**提供[英文版](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-en)和[中文版](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-cn-main)。请从 Release 附件下载所需的 `.tar.zst` 及 `SHA256SUMS.txt`。完整包包含私有评分依据和参考结果，评测时只向候选 agent 提供公开工作区。
+
+论文实验使用冻结版本的中文提示词。[`main-en`](https://github.com/ruihuabunny/ALE-factory/tree/main-en) 提供英文翻译，英文提示词的性能等价性尚未单独验证。
 
 ALE-factory 将论文、科研仓库、数据集和科学软件环境转化为长时程、可执行的 agent 任务。系统完成科研工作流的发现与筛选，在隔离工作区中复现，再构建公开题目与私有评分标准，最终导出为可运行的 Harbor 任务，用于候选 agent 评测。
 
@@ -231,8 +235,10 @@ Trial 的 verifier 日志包括：
 |---|---|
 | A | 从公开科研输入进行一次合成 rollout |
 | B | K 次独立合成 rollout，按声明的 best-of-K 规则选择 |
-| C | 多阶段构建，合并规划与复现 worker 预算，baseline worker 仅执行一次 attempt |
+| C | 多阶段合成。Stage 4 最多一轮路由和一次规划 worker 调用，Stage 5 最多一次复现 worker 尝试，另行执行 finalise |
 | D | 包含迭代复现和修复的完整流程 |
+
+**换机器运行前**，请先按[目标配置指南](configs/ablation/clarabel-workflow-1/README.md)核对 `target.yaml` 中的论文与快照、`ab.env` 中的预设和 `C-generated/first_five_stages.yaml` 中的绝对路径。已提交的 C 组配置引用原服务器目录。将路径改为本机位置，保留原始输入版本，再分别运行下方的检查命令。
 
 ```bash
 T=configs/ablation/clarabel-workflow-1
@@ -246,7 +252,7 @@ bash "$T/run_ab.sh" "$T" B
 "$T/C-generated/c_task_construction.sh"
 ```
 
-执行前检查目标的 `target.yaml`、`ab.env`、`c.yaml`、生成的 C 配置及[目标说明](configs/ablation/clarabel-workflow-1/README.md)。输入快照、科学范围、预算和选择规则需与对照实验一致。A/B 的 `check` 检查输入、预算及输出路径，需核对这些路径适用于当前机器。B 执行 K 次尝试，由实验者完成选择。C 的后续入口从已保存运行构建并导出任务，可用 `--check-dir` 指定某轮记录。
+A/B 的 `check` 检查本地输入、预算及输出路径。B 组由实验者按 `B_SELECTION_RULE` 从 K 次运行中选出一次，在评测前记录其 input ID。C 组后续入口默认使用最近更新的运行，可用 `--check-dir` 指定记录。
 
 ## 开发与检查
 

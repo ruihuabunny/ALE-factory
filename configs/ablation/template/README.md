@@ -1,29 +1,42 @@
 # ALE 合成消融配置
 
-适配 ALE-factory 的 `ablation` 分支（`bb95026`）。在服务器的仓库根目录、已安装项目依赖的 Python 环境中操作。每个目标保存一份填写好的配置。
+在仓库根目录激活项目的 Python 环境。每个目标使用独立目录。已有目标可直接设置 `T`，例如下方的 OSQP Basic QP。
 
 ```bash
 T=configs/ablation/osqp-basic-qp
-cp -r configs/ablation/templates "$T"
 ```
 
-| 文件 | 在服务器填写的内容 |
+新增目标时，改用下列命令复制模板。选择尚不存在的目录名，填写各文件后再运行检查。
+
+```bash
+T=configs/ablation/my-target
+test ! -e "$T" && cp -a configs/ablation/template "$T"
+```
+
+| 文件 | 需要核对的内容 |
 |---|---|
-| `target.yaml` | 公共论文、原始仓库及固定 SHA、目标实验范围、数据、可用环境与工具。A/B 共用。 |
-| `ab.env` | 同目标的 baseline 与 Harbor preset、模型、权限、A/B 时限、B 的 K 和选择规则。 |
-| `c.yaml` | D 实际使用的 S1–S5 配置入口、D 的 attempt 时限分配、外层时间预算。 |
-| `c_task_construction.yaml` | 保存本目标的 Stage 6 设置。后续入口从选中的 C 组运行自动填入报告、序列、快照、复现目录及环境记录。 |
+| `target.yaml` | A/B 共用的论文、源码快照与固定 SHA、数据、实验范围和工具。 |
+| `ab.env` | A/B 合成预设、模型、权限、时限、K 和选择规则，以及导出使用的 `HARBOR_CONFIG`。 |
+| `c.yaml` | `d_first_five_config` 选定的基础配置、D 组预算依据、C 组时限和目标范围。 |
+| `c_task_construction.yaml` | C 组 Stage 6 设置。后续入口从已有运行绑定报告、序列、快照、复现目录和环境记录。 |
 
-## A: single rollout 和 B: independent rollout best-of-K
+**迁移到新机器时**，先将 `target.yaml` 中的输入指向本机的同版本文件，并检查 `ab.env` 中的预设与可执行文件路径。已有 `C-generated/first_five_stages.yaml` 使用原服务器的绝对路径。请将 Stage 1、4、5 的 `config` 分别指向本目标 `C-generated/` 中的 `repo_discovery.yaml`、`reproducibility_analysis.yaml` 和 `baseline_reproduction.yaml`。可使用相对仓库根目录的路径。保留历史记录中的来源信息。
 
-在 `BASELINE_CONFIG` 填该 target 生效的 `baseline_reproduction.yaml`。stage 从其 `runtime.sandbox` 读取镜像、CPU、内存和网络规则。单次合成时限来自命令行。A/B 运行同一份 target，各次使用独立的 input ID、sandbox 和工作目录。检查 `ab.env` 中的模型、搜索与网络设置和该目标实验的约定一致。
+## A 组单次合成与 B 组独立合成后择优
 
-| target | 仓库内的 baseline preset | CPU / RAM |
-|---|---|---|
-| OSQP Basic QP | `configs/osqp/_presets/basic_qp/baseline_reproduction.yaml` | 24 / 16 GiB |
-| OSQP Table 5 | `configs/osqp/_presets/table5/baseline_reproduction.yaml` | 24 / 8 GiB |
-| WPF | `configs/wpf/baseline_reproduction.yaml` | 24 / 16 GiB |
-| Clarabel、IPP、QOCO | `configs/{clarabel,ipp,qoco}/baseline_reproduction.yaml`，选对应目录 | 24 / 32 GiB |
+`run_ab.sh` 从 `ab.env` 读取 `BASELINE_CONFIG`。OSQP Table 5 的 A 组单独使用 `A_BASELINE_CONFIG`。下表列出仓库中 `configs/ablation/presets/` 下的合成沙箱配置，取自 `runtime.sandbox`。Harbor 候选评测另行配置。
+
+| 目标 | 组别 | 合成预设 | CPU | 内存 |
+|---|---|---|---:|---:|
+| OSQP Basic QP | A, B | `osqp-basic-qp/ab_synthesis.yaml` | 24 | 32 GiB |
+| OSQP Table 5 | A | `osqp-table-5/a_synthesis.yaml` | 24 | 32 GiB |
+| OSQP Table 5 | B | `osqp-table-5/baseline_reproduction.yaml` | 2 | 4 GiB |
+| Clarabel, WPF | A, B | `{clarabel,wpf}/baseline_reproduction.yaml` | 24 | 16 GiB |
+| IPP, QOCO | A, B | `{ipp,qoco}/baseline_reproduction.yaml` | 24 | 32 GiB |
+| Compressed sensing, fast path planning | A, B | `{compressed-sensing,fast-path-planning}/baseline_reproduction.yaml` | 24 | 32 GiB |
+| Rimless wheel, state polynomial | A, B | `{rimless-wheel,state-polynomial}/baseline_reproduction.yaml` | 24 | 32 GiB |
+
+花括号表示可选目录，按目标选择一个。先执行 `check`，确认本地材料、预设、预算和输出路径通过检查，再按需执行 A 或 B。源码可使用 Stage 1 的 `snapshot.json` 或固定提交的 Git 工作区。
 
 ```bash
 bash "$T/run_ab.sh" "$T" check
@@ -31,40 +44,39 @@ bash "$T/run_ab.sh" "$T" A
 bash "$T/run_ab.sh" "$T" B
 ```
 
-`check` 渲染 prompt 并检查本地材料路径、preset 和预算。源码可指向 Stage 1 的 `snapshot.json` 或含固定 commit 的 Git checkout。正式 stage 会绑定源码，建立 sandbox。B 顺序调用 K 次；一条失败后继续后续独立调用。脚本检查声明的预算分配，B 的合计为 K × 单次时限 + 选择及编排预留。选择过程由实验者按预登记规则执行，记录实际开销和选中的唯一 input ID。
+A 运行一次。B 顺序执行 `B_K` 次独立合成，每次分配独立的 input ID、沙箱和工作区。一次失败后继续后续调用。B 的预算包含 `B_K × B_TIMEOUT_S` 以及选择和编排预留。实验者在候选评测前按 `B_SELECTION_RULE` 选择结果，记录各次开销、评分依据及选中的 input ID。
 
-每次调用后查看 `runs/ablation/<target_id>/<input_id>/run.json`。状态为 `constructed` 时，其 `harbor_config` 给出这一条的导出配置。A 和 B 选中的结果可分别执行 `python -m src.stages.harbor_export.batch --config <该条的harbor_export.yaml>`。
+查看 `runs/ablation/<target_id>/<input_id>/run.json`。若状态为 `constructed`，将其中的 `harbor_config` 路径传给 `.venv-harbor/bin/python -m src.stages.harbor_export.batch --config PATH`，分别导出 A 和 B 入选结果。
 
-## C:multi-stage single rollout 的预算和独立运行
+## C 组的调用限制与预算
 
-生成器从服务器上对应目标的 D 配置复制各 stage 设置。D 如有命令行覆盖，请把生效值填进源 preset 副本或 C 的分配表。复制后的 S1 快照进入 `repo-discovery_ablation/<target>/C`，S5 工作目录进入 `workspaces_ablation/<target>/C`，运行日志进入 `runs/ablation/<target>/C`。
+已提交的 24 个目标使用以下限制。[启动器](../run_c.py)在本次进程中拼接提示词，向 router 指定预期动作。YAML 限制调用次数。若前置条件不满足，阶段可能提前结束。
 
-| 阶段 | C 的配置 | D 的合并口径 |
-|---|---|---|
-| S4 复现规划 | `runtime.max_attempts: 1`，`runtime.timeout_s: 总和` | 每个 worker dispatch 允许的尝试。D 每次等额时可直接从 D 的 `max_attempts × timeout_s` 计算。 |
-| S5 baseline | `runtime.attempt_limit: 1`，四个 `runtime.workers.*.timeout_s` 均取同一总和 | 同一目标所有 D baseline worker attempts 的分配。四种 worker 共用 attempt 总数，C 由 router 选择其中一种。 |
-| S5 其他调用 | 沿用 D 的 inspection、build、router、finalise 设置 | 它们有独立的调用预算，均不占 worker attempt 数。 |
+- **Stage 4** 设置 `max_rounds: 1`、`max_calls: 2`、`max_attempts: 1`。具备规划条件时，提示词要求 router 首轮选择 `finalize`。同一个 worker 接收序列规划与全局归并提示词，一次提交完整计划。没有第二轮规划或修复。
+- **Stage 5** 设置 `attempt_limit: 1`。有获准的工作时，提示词要求 router 首轮选择 `reproduce_sequence`。worker 同时接收复现和 finalise 提示词，在一次尝试中执行、核验并保存证据。独立的 finaliser 根据实际终态出具报告。环境检查、构建、路由和 finalise 有各自的调用预算。
 
-例如 D 的三个 S5 worker attempts 分别分到 4800、4800、7200 秒，在 `c.yaml` 填 `d_s5_worker_attempt_timeouts_s: [4800, 4800, 7200]`。生成的 C 只有一个 16800 秒的 worker attempt。等额时可填 `[{count: 3, timeout_s: 4800}]`。默认按 D 分配求和。目标若填写了 `c_s5_worker_timeout_s`，四类 worker 共用该值。按实耗设置的目标在 `c.yaml` 记录逐次 `elapsed_s`，手工配置则记录预算算式。
+`prepare_c.py` 从 `d_first_five_config` 读取基础配置。若 D 组使用命令行覆盖，需在预设副本或预算表中记录生效值。Stage 4 按 `d_s4_attempt_timeouts_s` 合并一次 dispatch 的时限，该字段为 `null` 时使用基础配置的 `max_attempts × timeout_s`。router 和 worker 共用合并后的单次时限。
 
-S4 的原生 YAML 只有一个 `runtime.timeout_s`，router 等调用也会读取这个合并后的值。`max_attempts` 管一次 dispatch 内的重试，router 仍可发起后续规划或 repair round。S5 的 `attempt_limit` 则约束整个 workflow 的 worker 总次数。
+Stage 5 将 `d_s5_worker_attempt_timeouts_s` 求和，例如 `[4800, 4800, 7200]` 对应一次 16,800 秒的尝试。等额分配可写为 `[{count: 3, timeout_s: 4800}]`。若设置 `c_s5_worker_timeout_s`，四类 worker 的超时均采用此值。请在 `c.yaml` 中记录分配或实耗依据。
 
-两个 stage 都按剩余 wall clock 截断单次调用。S4 的可用时间为 `max_seconds − 已用时间`；S5 worker 的可用时间为 `total_timeout_s − finalise_reserve_s − 已用时间`。生成器核对配置的秒数与预留，发现窗口过小时给出下界。外层 cap 默认继承 D，可在 `c.yaml` 显式覆盖。若调整了 cap，请连同 D 的原值记录；启动后仍以当时剩余时限为准。
+实际调用受剩余时间限制。Stage 4 可用 `max_seconds − 已用时间`，Stage 5 worker 可用 `total_timeout_s − finalise_reserve_s − 已用时间`。在 `c.yaml` 中核对外层时限、预留及其依据。
 
-新目标先用 `python "$T/prepare_c.py" "$T"` 生成入口。已有 `C-generated/` 的目标可以直接运行。
+## 生成与运行 C 组
+
+仅在新目标没有 `C-generated/` 时执行 `python "$T/prepare_c.py" "$T"`。生成器会拒绝覆盖已有目录。它从基础配置继承 Stage 4 的 `max_rounds` 和 `max_calls`，请核对生成结果是否满足上面的单轮限制。已有目标先核对本机路径，再运行检查。
 
 ```bash
 "$T/C-generated/run_c.sh" --check-only
 "$T/C-generated/run_c.sh" --no-reuse
 ```
 
-运行前核对 D 的入口指向本目标；C 使用独立的 discovery 时，核对其产出的论文、SHA、数据版本和选中序列与 A/B 一致。多仓库目标沿用该目标的完整 baseline bindings。需要更改尚未启动的生成配置时可以直接编辑 `C-generated/` 中的 YAML；新一版实验请保存在单独目录。
+独立 discovery 时核对论文、SHA、数据版本和序列范围。多仓库目标需保留完整的 baseline bindings。默认在 `../ALE-factory-workspaces/` 下分别使用 `repo-discovery_ablation/<target>/C` 和 `workspaces_ablation/<target>/C` 保存快照及工作区，日志位于 `runs/ablation/<target>/C`。
 
-已有 C 组运行记录时，直接执行本目标的后续入口。脚本会从最近更新的运行取出 Stage 4 计划、Stage 5 最终结果、环境记录及对应仓库，沿用本目标的构建与 Harbor 配置。
+Stage 5 最终记录生成后，用以下入口核对交接内容、构建任务并导出到 Harbor。
 
 ```bash
 "$T/C-generated/c_task_construction.sh" --check-only
 "$T/C-generated/c_task_construction.sh"
 ```
 
-用 `--check-dir check-xxxx` 指定某次运行，也可传入该运行的完整目录或 `manual_check.json` 路径。若该轮尚未产出 Stage 5 最终记录，脚本会指出缺失项并退出。Stage 6 的日志与配置保存在该任务的 `C/task_construction/<check>/<配置标识>/` 下。构建完成后导出本次任务，终端会显示 Harbor 数据集路径。若导出中断，重新运行同一命令会复用已构建的任务。
+默认选择最近更新的运行。可用 `--check-dir check-xxxx`、完整目录或 `manual_check.json` 路径指定记录。Stage 6 日志和配置位于 `C/task_construction/<check>/<配置标识>/`。若导出中断，重跑同一命令可复用匹配的已构建任务。

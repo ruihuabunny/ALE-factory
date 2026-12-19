@@ -2,7 +2,11 @@
 
 English | [简体中文](README.zh-CN.md)
 
-**A factory for building Agent Last Exam (ALE)-style tasks from real research workflows.**
+**ALE-factory is the software behind Paper2ALE. It builds Agents’ Last Exam (ALE)-style tasks from research workflows.**
+
+Download the **22 Paper2ALE Harbor tasks** in [English](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-en) or [Chinese](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-cn-main). Select the `.tar.zst` assets and `SHA256SUMS.txt` on the release page. Each archive contains private grading materials and reference results. Give the candidate only the public workspace.
+
+The paper used Chinese prompts from the frozen experimental version. [`main-en`](https://github.com/ruihuabunny/ALE-factory/tree/main-en) provides an English translation. We have not separately evaluated the performance of the translated prompts.
 
 ALE-factory turns papers, research repositories, datasets, and scientific software environments into long-horizon, executable agent tasks. It discovers and screens research workflows, reproduces them in isolated workspaces, constructs public task instructions and private evaluation rubrics, and exports runnable Harbor tasks for candidate evaluation.
 
@@ -231,8 +235,10 @@ Migrating an experiment requires its referenced workspaces, taskspaces, private 
 |---|---|
 | A | One synthesis rollout from public research inputs |
 | B | K independent synthesis rollouts with a declared best-of-K selection rule |
-| C | Multi-stage construction with consolidated planning/reproduction worker budgets and one baseline worker attempt |
+| C | Multi-stage synthesis with at most one routing round and one planning worker call in Stage 4, then at most one reproduction worker attempt and separate finalisation in Stage 5 |
 | D | Full pipeline with iterative reproduction and repair |
+
+**Before running on a new host**, follow the [target guide](configs/ablation/clarabel-workflow-1/README.md) to locate the paper and snapshots in `target.yaml`, check the presets in `ab.env`, and update the absolute paths in `C-generated/first_five_stages.yaml`. The committed C configurations point to the original server. Preserve the input revisions and run each check before launching its arm.
 
 ```bash
 T=configs/ablation/clarabel-workflow-1
@@ -246,7 +252,7 @@ bash "$T/run_ab.sh" "$T" B
 "$T/C-generated/c_task_construction.sh"
 ```
 
-Review the target's `target.yaml`, `ab.env`, `c.yaml`, generated C configs, and [target guide](configs/ablation/clarabel-workflow-1/README.md) before execution. Input snapshots, scientific scope, budgets, and selection rules must match the comparison. A/B `check` validates inputs, declared budgets, and output paths; review these paths for the local machine. B runs K attempts and leaves selection to the experimenter. C's follow-up entry constructs and exports tasks from a saved C run; use `--check-dir` to select a specific run.
+A/B `check` validates local inputs, budgets and output paths. For B, select one of the K runs using `B_SELECTION_RULE` and record its input ID before evaluation. The C downstream launcher uses the most recently updated run by default. Pass `--check-dir` to select a specific run.
 
 ## Development and checks
 

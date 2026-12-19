@@ -1,7 +1,7 @@
 # Repo discovery 调用入口
 
-本 stage 按 `manual_checks/manual_check_repo_discovery_search.py` 和
-`manual_checks/manual_check_repo_discovery_analysis.py` 的调用方式，串联已有接口：
+本 stage 按 `scripts/manual_checks/manual_check_repo_discovery_search.py` 和
+`scripts/manual_checks/manual_check_repo_discovery_analysis.py` 的调用方式，串联已有接口：
 
 `DiscoverySpec → search_repository → GitHub 固定快照 → analyze_repository → RepoManifest`
 
@@ -32,9 +32,14 @@
   --snapshot-root /tmp/ale-repo-discovery
 ```
 
-用 `--config` 指定配置，`--run-dir` 指定日志父目录。
-`--search-model`／`--analysis-model` 默认均为 `gpt-6-astra`；
-`--search-reasoning-effort` 默认 `xhigh`，`--analysis-reasoning-effort` 默认 `medium`。
+用 `--config` 选择配置文件，用 `--output-root`（别名 `--run-dir`）指定日志父目录。命令行参数优先于 YAML 的 `runtime` 字段，未配置的选项使用代码默认值。
+
+| 参数 | 默认加载的 [OSQP 配置](../../../configs/osqp/repo_discovery.yaml) | [代码默认值](discover.py) |
+|---|---|---|
+| `--search-model`、`--analysis-model` | `gpt-6-sol` | `gpt-6-sol` |
+| `--search-reasoning-effort` | `medium` | `medium` |
+| `--analysis-reasoning-effort` | `high` | `xhigh` |
+
 每次调用的 timeout 不包含 GitHub 请求时间。GitHub 可选认证沿用
 `GITHUB_TOKEN` 或 `GH_TOKEN`，Codex CLI 的配置和认证沿用两个 manual check。
 
@@ -69,7 +74,7 @@ Python 接口的 `run_dir` 是本次运行目录，必须不存在或为空；�
 
 源码归档和解压目录默认位于项目仓库旁的
 `ALE-factory-workspaces/repo-discovery/`，每次运行独立保存；成功和失败都保留。
-自定义 `snapshot_root` 必须在 ALE-factory 仓库外，相对路径以启动目录为准。
+自定义 `snapshot_root` 必须在 ALE-factory 仓库外。命令行入口以仓库根目录为基准解析 `snapshot_root`、`output_root` 和 `search_result` 的相对路径。
 
 去重使用 GitHub 返回的稳定 repository ID，并使用规范 owner/name 解析默认分支的
 commit 后下载。最多处理 `max_candidates` 个核实身份后的不同仓库（含失败尝试）；
