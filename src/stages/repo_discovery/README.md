@@ -1,8 +1,8 @@
 # Repo discovery entry point
 
 This stage composes the existing interfaces following
-`manual_checks/manual_check_repo_discovery_search.py` and
-`manual_checks/manual_check_repo_discovery_analysis.py`:
+`scripts/manual_checks/manual_check_repo_discovery_search.py` and
+`scripts/manual_checks/manual_check_repo_discovery_analysis.py`:
 
 `DiscoverySpec → search_repository → GitHub pinned snapshot → analyze_repository → RepoManifest`
 
@@ -34,9 +34,14 @@ Reuse existing search results and go directly to snapshot collection and analysi
   --snapshot-root /tmp/ale-repo-discovery
 ```
 
-Use `--config` for configuration and `--run-dir` for the log parent directory.
-`--search-model` and `--analysis-model` both default to `gpt-6-astra`;
-`--search-reasoning-effort` defaults to `xhigh` and `--analysis-reasoning-effort` to `medium`.
+Use `--config` to select a configuration and `--output-root` (alias `--run-dir`) for the log parent directory. CLI options override YAML `runtime` fields. Unset options fall back to the code defaults.
+
+| Option | Default [OSQP configuration](../../../configs/osqp/repo_discovery.yaml) | [Code fallback](discover.py) |
+|---|---|---|
+| `--search-model`, `--analysis-model` | `gpt-6-sol` | `gpt-6-sol` |
+| `--search-reasoning-effort` | `medium` | `medium` |
+| `--analysis-reasoning-effort` | `high` | `xhigh` |
+
 Per-call timeout excludes GitHub request time. Optional GitHub authentication uses
 `GITHUB_TOKEN` or `GH_TOKEN`; Codex CLI configuration and authentication follow the two manual checks.
 
@@ -72,7 +77,7 @@ Default logs are under `runs/repo_discovery/discovery-*/`:
 
 Source archives and extracted directories default to `ALE-factory-workspaces/repo-discovery/`
 beside the project repository, saved separately per run and retained for both success and failure.
-A custom `snapshot_root` must be outside the ALE-factory repository; relative paths use the launch directory.
+A custom `snapshot_root` must be outside the ALE-factory repository. The CLI resolves relative `snapshot_root`, `output_root` and `search_result` paths against the repository root.
 
 Deduplication uses GitHub's stable repository ID; the canonical owner/name is used to resolve the default
 branch commit and download it. At most `max_candidates` distinct identity-verified repositories are

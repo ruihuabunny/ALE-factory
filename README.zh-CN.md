@@ -2,7 +2,11 @@
 
 [English](README.md) | 简体中文
 
-**将可复现的科研工作流转化为长时程、可执行的 agent 任务。**
+**ALE-factory 是 Paper2ALE 的配套工具，用于将真实科研工作流转化为 Agents’ Last Exam（ALE）风格的任务。**
+
+**22 个 Harbor 任务**提供[英文版](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-en)和[中文版](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-cn-main)。请从 Release 附件下载所需的 `.tar.zst` 及 `SHA256SUMS.txt`。完整包包含私有评分依据和参考结果，评测时只向候选 agent 提供公开工作区。
+
+本分支 `main-en` 翻译自 [`main`](https://github.com/ruihuabunny/ALE-factory/tree/main)。论文实验使用冻结版本的中文提示词，英文提示词的性能等价性尚未单独验证。
 
 ALE-factory 从科研仓库出发，完成数据源准入、科学复现规划与执行，再构建公开任务、私有参考证据和固定评分 rubrics。任务通过 Harbor 导出，由 candidate 执行，并在独立 verifier 中进行 agent-judge 评测。
 
@@ -179,8 +183,10 @@ Python 检查 criterion 和 observation 覆盖、复算容差比较，并按固�
 |---|---|
 | A | 一次 synthesis rollout 生成任务、参考证据、rubrics 与环境配方 |
 | B | K 次独立 synthesis rollout，按记录的规则选出一个，再执行下游 candidate 评测 |
-| C | 保留多阶段流程，将规划及复现 worker 预算合并为单次调用，再进入 Stage 6/7 |
+| C | 多阶段合成。Stage 4 最多一轮路由和一次规划 worker 调用，Stage 5 最多一次复现 worker 尝试，另行执行 finalise |
 | D | 完整工厂流程，包含路由调度的规划、复现与修复 |
+
+**换机器运行前**，请先按[目标配置指南](configs/ablation/osqp-basic-qp/README.md)核对 `target.yaml` 中的论文与快照、`ab.env` 中的预设和 `C-generated/first_five_stages.yaml` 中的绝对路径。已提交的 C 组配置引用原服务器目录。将路径改为本机位置，保留原始输入版本，再分别运行下方的检查命令。
 
 ```bash
 T=configs/ablation/osqp-basic-qp
@@ -198,7 +204,7 @@ A/B 使用独立 input ID 和工作区。B 顺序执行 K 次调用，实验者�
 
 C 的下游入口默认选择最近更新的 C check，绑定其中记录的 Stage 4/5 产物，完成任务构建与导出。可用 `--check-dir check-…` 明确选择。重试导出时会复用匹配的已构造任务。
 
-新增目标时，复制 `configs/ablation/template/`，填写 `target.yaml`、`ab.env`、`c.yaml` 和 `c_task_construction.yaml`，再执行一次 `python "$T/prepare_c.py" "$T"` 生成 `C-generated/`。各组须对齐论文、源码版本、实验范围、资源限制及预算口径。预算分配和接续细节见[目标配置指南](configs/ablation/osqp-basic-qp/README.md)，其中历史分支及路径示例需按当前环境调整。
+新增目标时，将 `configs/ablation/template/` 复制到新目录，填写 `target.yaml`、`ab.env`、`c.yaml` 和 `c_task_construction.yaml`，按[目标配置指南](configs/ablation/osqp-basic-qp/README.md)生成并检查 C 组配置。
 
 ## 目录与开发
 

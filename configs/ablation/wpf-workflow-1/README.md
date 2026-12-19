@@ -1,29 +1,42 @@
-# ALE synthesis ablation configuration
+# ALE synthesis ablations
 
-For the ALE-factory `ablation` branch (`bb95026`). Run from the repository root on the server, using a Python environment with the project dependencies installed. Keep a completed configuration for each target.
+Run from the repository root with the project Python environment active. Use one directory per target. To inspect an existing target, set `T` to its directory.
 
 ```bash
 T=configs/ablation/osqp-basic-qp
-cp -r configs/ablation/templates "$T"
 ```
 
-| File | Contents to fill in on the server |
+For a new target, use the following commands instead. Choose an unused directory name and complete the files before running any checks.
+
+```bash
+T=configs/ablation/my-target
+test ! -e "$T" && cp -a configs/ablation/template "$T"
+```
+
+| File | What to check |
 |---|---|
-| `target.yaml` | Public paper, original repository and pinned SHA, target experiment scope, data, available environment and tools. Shared by A/B. |
-| `ab.env` | Baseline and Harbor presets for the same target, model, permissions, A/B time limits, B's K and selection rule. |
-| `c.yaml` | S1–S5 configuration entry used by D, D's attempt time allocations and outer time budget. |
-| `c_task_construction.yaml` | Stage 6 settings for this target. The downstream entry point fills in the report, sequence, snapshot, reproduction directory and environment records from the selected C run. |
+| `target.yaml` | Paper, source snapshot and pinned SHA, data, experiment scope and tools shared by A and B. |
+| `ab.env` | A/B synthesis presets, model, permissions, time limits, K, selection rule and `HARBOR_CONFIG` for export. |
+| `c.yaml` | Base configuration selected by `d_first_five_config`, D budget records, C time limits and target scope. |
+| `c_task_construction.yaml` | Stage 6 settings for C. The downstream launcher binds the report, sequences, snapshots, reproduced repositories and environment records from a saved run. |
 
-## A: single rollout and B: independent rollout best-of-K
+**On a new host**, point the inputs in `target.yaml` to local copies of the same revisions and check the preset and executable paths in `ab.env`. The committed `C-generated/first_five_stages.yaml` uses absolute paths from the original server. Set the Stage 1, 4 and 5 `config` entries to this target’s `C-generated/repo_discovery.yaml`, `C-generated/reproducibility_analysis.yaml` and `C-generated/baseline_reproduction.yaml` respectively. Paths may be relative to the repository root. Preserve historical provenance records.
 
-Set `BASELINE_CONFIG` to the target's effective `baseline_reproduction.yaml`. The stage reads the image, CPU, memory and network rules from its `runtime.sandbox`. The time limit for one synthesis comes from the command line. A/B use the same target, with independent input IDs, sandboxes and working directories for each call. Check that model, search and network settings in `ab.env` match the experiment's agreement.
+## A and B synthesis
 
-| Target | Baseline preset in the repository | CPU / RAM |
-|---|---|---|
-| OSQP Basic QP | `configs/osqp/_presets/basic_qp/baseline_reproduction.yaml` | 24 / 16 GiB |
-| OSQP Table 5 | `configs/osqp/_presets/table5/baseline_reproduction.yaml` | 24 / 8 GiB |
-| WPF | `configs/wpf/baseline_reproduction.yaml` | 24 / 16 GiB |
-| Clarabel, IPP, QOCO | `configs/{clarabel,ipp,qoco}/baseline_reproduction.yaml`, select the corresponding directory | 24 / 32 GiB |
+`run_ab.sh` reads `BASELINE_CONFIG` from `ab.env`. For OSQP Table 5, arm A uses `A_BASELINE_CONFIG`. The table lists synthesis sandbox limits from `runtime.sandbox` in the committed presets under `configs/ablation/presets/`. Harbor candidate evaluation has separate settings.
+
+| Target | Arm | Synthesis preset | CPUs | RAM |
+|---|---|---|---:|---:|
+| OSQP Basic QP | A, B | `osqp-basic-qp/ab_synthesis.yaml` | 24 | 32 GiB |
+| OSQP Table 5 | A | `osqp-table-5/a_synthesis.yaml` | 24 | 32 GiB |
+| OSQP Table 5 | B | `osqp-table-5/baseline_reproduction.yaml` | 2 | 4 GiB |
+| Clarabel, WPF | A, B | `{clarabel,wpf}/baseline_reproduction.yaml` | 24 | 16 GiB |
+| IPP, QOCO | A, B | `{ipp,qoco}/baseline_reproduction.yaml` | 24 | 32 GiB |
+| Compressed sensing, fast path planning | A, B | `{compressed-sensing,fast-path-planning}/baseline_reproduction.yaml` | 24 | 32 GiB |
+| Rimless wheel, state polynomial | A, B | `{rimless-wheel,state-polynomial}/baseline_reproduction.yaml` | 24 | 32 GiB |
+
+Braces list alternative directories. Choose the one for your target. Run `check` to validate inputs, presets, budgets and output paths before starting A or B. The source can be a Stage 1 `snapshot.json` or a Git checkout at the pinned commit.
 
 ```bash
 bash "$T/run_ab.sh" "$T" check
@@ -31,40 +44,39 @@ bash "$T/run_ab.sh" "$T" A
 bash "$T/run_ab.sh" "$T" B
 ```
 
-`check` renders the prompt and checks local material paths, presets and budgets. Source may point to the Stage 1 `snapshot.json` or a Git checkout at a fixed commit. The actual stage binds the source and creates a sandbox. B makes K sequential calls; a failed call does not prevent subsequent independent calls. The script checks the declared budget allocation: B's total is K × the per-call limit plus reserves for selection and orchestration. The experimenter selects according to the preregistered rule and records actual costs and the single selected input ID.
+A runs once. B runs `B_K` independent calls sequentially, each with its own input ID, sandbox and workspace. A failed call leaves the remaining calls eligible to run. Budget for `B_K × B_TIMEOUT_S` plus selection and orchestration overhead. Before candidate evaluation, apply `B_SELECTION_RULE` and record the costs, selection rationale and chosen input ID.
 
-After each call inspect `runs/ablation/<target_id>/<input_id>/run.json`. When its status is `constructed`, `harbor_config` identifies that run's export configuration. Export the selected A and B results separately with `python -m src.stages.harbor_export.batch --config <that-run-harbor_export.yaml>`.
+Inspect `runs/ablation/<target_id>/<input_id>/run.json`. For a `constructed` result, replace `PATH` in `.venv-harbor/bin/python -m src.stages.harbor_export.batch --config PATH` with its `harbor_config` path. Export the selected A and B results separately.
 
-## C: budget and independent execution for a multi-stage single rollout
+## Arm C call limits and budgets
 
-The generator copies stage settings from D's configuration for the target on the server. If D has command-line overrides, enter their effective values in a copy of the source preset or C's allocation table. The copied S1 snapshots go to `repo-discovery_ablation/<target>/C`, the S5 working directory to `workspaces_ablation/<target>/C`, and run logs to `runs/ablation/<target>/C`.
+The 24 supplied targets use the limits below. The [launcher](../run_c.py) combines prompt templates for the current process and instructs each router which action to request. The YAML settings cap the number of calls. A stage may stop early if prerequisites are missing.
 
-| Stage | C configuration | D allocation combined |
-|---|---|---|
-| S4 reproduction planning | `runtime.max_attempts: 1`, `runtime.timeout_s: sum` | Attempts allowed per worker dispatch. If D's attempts have equal allocations, calculate directly from D's `max_attempts × timeout_s`. |
-| S5 baseline | `runtime.attempt_limit: 1`, all four `runtime.workers.*.timeout_s` set to the same sum | Allocations for all D baseline worker attempts for the same target. The four worker types share the attempt total; C's router selects one. |
-| Other S5 calls | Retain D's inspection, build, router and finalise settings | These have separate call budgets and do not count against worker attempts. |
+- **Stage 4** sets `max_rounds: 1`, `max_calls: 2` and `max_attempts: 1`. When planning is possible, the router is instructed to select `finalize` immediately. One worker receives both the sequence planning and finalisation prompts and returns the complete plan. No second planning or repair round is available.
+- **Stage 5** sets `attempt_limit: 1`. When work is authorised, the router is instructed to select `reproduce_sequence`. The worker receives the reproduction and finalise prompts together, executes the sequence, checks results and records evidence in one attempt. A separate finaliser reports the actual end state. Inspection, build, routing and finalisation have separate call budgets.
 
-For example, if D's three S5 worker attempts receive 4800, 4800 and 7200 seconds, set `d_s5_worker_attempt_timeouts_s: [4800, 4800, 7200]` in `c.yaml`. The generated C has one 16800-second worker attempt. For equal allocations, use `[{count: 3, timeout_s: 4800}]`. By default D's allocations are summed. If the target sets `c_s5_worker_timeout_s`, all four worker types use that value. For targets based on actual consumption, record each `elapsed_s` in `c.yaml`; for manual configurations, record the budget calculation.
+`prepare_c.py` reads the base preset from `d_first_five_config`. Record effective D overrides in a preset copy or the allocation table. Stage 4 sums `d_s4_attempt_timeouts_s` for one dispatch. A value of `null` uses the base `max_attempts × timeout_s`. The router and worker both read the resulting per-call limit.
 
-S4's native YAML has only one `runtime.timeout_s`, which router and other calls also read after consolidation. `max_attempts` controls retries within a dispatch; the router can still initiate subsequent planning or repair rounds. S5's `attempt_limit` constrains the total worker calls for the entire workflow.
+Stage 5 sums `d_s5_worker_attempt_timeouts_s`. For example, `[4800, 4800, 7200]` gives one attempt up to 16,800 seconds. Equal allocations can use `[{count: 3, timeout_s: 4800}]`. An explicit `c_s5_worker_timeout_s` overrides the sum for all four worker roles. Record the allocation or measured time basis in `c.yaml`.
 
-Both stages truncate individual calls to the remaining wall-clock time. S4's available time is `max_seconds − elapsed time`; S5 workers have `total_timeout_s − finalise_reserve_s − elapsed time`. The generator checks configured seconds and reserves and reports a lower bound when the window is too small. The outer cap defaults to D's and can be overridden in `c.yaml`. If adjusted, record D's original value as well; after startup, the remaining time at that point still applies.
+Remaining wall time bounds every call. Stage 4 has `max_seconds − elapsed time` available. The Stage 5 worker has `total_timeout_s − finalise_reserve_s − elapsed time`. Check the outer limits, reserves and their basis in `c.yaml`.
 
-For a new target, first generate the entry point with `python "$T/prepare_c.py" "$T"`. Targets with an existing `C-generated/` can run directly.
+## Preparing and running C
+
+Run `python "$T/prepare_c.py" "$T"` only for a new target without `C-generated/`. The generator refuses to overwrite an existing directory. It inherits Stage 4 `max_rounds` and `max_calls` from the base preset, so verify the generated limits against the single-round settings above. For supplied targets, check local paths before running the preflight.
 
 ```bash
 "$T/C-generated/run_c.sh" --check-only
 "$T/C-generated/run_c.sh" --no-reuse
 ```
 
-Before running, verify that D's entry points to this target. If C uses independent discovery, verify that its paper, SHA, data version and selected sequence agree with A/B. Multi-repository targets retain the target's complete baseline bindings. To change generated configuration before it has started, edit the YAML in `C-generated/` directly; save a new experiment version in a separate directory.
+For independent discovery, check the paper, SHA, data version and sequence scope against A/B. Preserve all baseline bindings for multi-repository targets. By default, snapshots and workspaces go under `../ALE-factory-workspaces/` in `repo-discovery_ablation/<target>/C` and `workspaces_ablation/<target>/C` respectively. Logs go to `runs/ablation/<target>/C`.
 
-When a C run already exists, run the target's downstream entry point. The script takes the Stage 4 plan, Stage 5 final result, environment records and corresponding repository from the most recently updated run, and retains the target's build and Harbor settings.
+Once the Stage 5 final record exists, check the handoff, construct the task and export it to Harbor.
 
 ```bash
 "$T/C-generated/c_task_construction.sh" --check-only
 "$T/C-generated/c_task_construction.sh"
 ```
 
-Use `--check-dir check-xxxx` to select a run, or pass its full directory or `manual_check.json` path. If the run has not produced the Stage 5 final record, the script reports the missing item and exits. Stage 6 logs and configuration are saved under the task's `C/task_construction/<check>/<configuration-id>/`. After construction the task is exported and the terminal displays the Harbor dataset path. If export is interrupted, rerun the same command to reuse the constructed task.
+The launcher selects the most recently updated run by default. Pass `--check-dir` with a `check-xxxx` name, full directory or `manual_check.json` path to select another. Stage 6 logs and configuration are under `C/task_construction/<check>/<configuration-id>/`. If export stops, rerun the same command to reuse a matching constructed task.

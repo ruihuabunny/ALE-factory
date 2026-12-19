@@ -4,7 +4,9 @@ English | [简体中文](README.zh-CN.md)
 
 **Branch and language note.** The `main-en` branch is the English translation of [`main`](https://github.com/ruihuabunny/ALE-factory/tree/main), covering documentation, agent prompts, and contract descriptions. The experiments reported in the Paper2ALE paper used Chinese-language prompts from the frozen experimental version. The English translation is provided for readability and reuse; its performance equivalence to the original Chinese prompts has not been separately evaluated.
 
-**Turn reproducible research workflows into long-horizon, executable agent tasks.**
+**ALE-factory is the software behind Paper2ALE. It builds Agents’ Last Exam (ALE)-style tasks from research workflows.**
+
+Download the **22 Paper2ALE Harbor tasks** in [English](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-en) or [Chinese](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-cn-main). Select the `.tar.zst` assets and `SHA256SUMS.txt` on the release page. Each archive contains private grading materials and reference results. Give the candidate only the public workspace.
 
 ALE-factory discovers research repositories, checks source eligibility, plans and executes scientific reproduction, then constructs public tasks with private reference evidence and fixed evaluation rubrics. Tasks are exported to Harbor for candidate execution and independent agent-judge evaluation.
 
@@ -181,8 +183,10 @@ The root [run_candidate_rollout.sh](run_candidate_rollout.sh) is an earlier dire
 |---|---|
 | A | One synthesis rollout produces a task, reference evidence, rubrics, and environment recipe |
 | B | K independent synthesis rollouts; select one using the recorded rule before downstream candidate evaluation |
-| C | Keep the multi-stage pipeline, consolidate planning/reproduction worker budgets into single invocations, then use Stage 6/7 |
+| C | Multi-stage synthesis with at most one routing round and one planning worker call in Stage 4, then at most one reproduction worker attempt and separate finalisation in Stage 5 |
 | D | Full factory pipeline with routed planning, reproduction, and repair |
+
+**Before running on a new host**, follow the [target guide](configs/ablation/osqp-basic-qp/README.md) to locate the paper and snapshots in `target.yaml`, check the presets in `ab.env`, and update the absolute paths in `C-generated/first_five_stages.yaml`. The committed C configurations point to the original server. Preserve the input revisions and run each check before launching its arm.
 
 ```bash
 T=configs/ablation/osqp-basic-qp
@@ -200,7 +204,7 @@ A/B use independent input IDs and workspaces. B runs K calls sequentially; the e
 
 C's downstream launcher defaults to the most recently updated C check, binds its recorded Stage 4/5 artifacts, constructs the task, and exports it. Use `--check-dir check-…` for an explicit selection. A matching constructed task is reused when retrying export.
 
-For a new target, copy `configs/ablation/template/`, fill in `target.yaml`, `ab.env`, `c.yaml`, and `c_task_construction.yaml`, then run `python "$T/prepare_c.py" "$T"` once to create `C-generated/`. Keep paper, source revision, scope, resources, and budget accounting aligned across arms. See [the target guide](configs/ablation/osqp-basic-qp/README.md) for allocation and continuation details; its historical branch/path examples may need adjustment.
+For a new target, copy `configs/ablation/template/` to a fresh directory and fill in `target.yaml`, `ab.env`, `c.yaml` and `c_task_construction.yaml`. Follow the [target guide](configs/ablation/osqp-basic-qp/README.md) to generate and verify the C configuration.
 
 ## Repository layout and development
 
