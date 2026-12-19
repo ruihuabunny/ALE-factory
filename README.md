@@ -24,8 +24,10 @@ flowchart TD
     D --> E["5. Environment building and baseline reproduction"]
     E --> F["6. Task, private reference, rubrics, and environment recipe"]
     F --> G["7. Harbor export"]
-    G --> H["Harbor candidate rollout"]
+    G --> P["8. Task package audit"]
+    P --> H["Harbor candidate rollout"]
     H --> I["Independent verifier and scoring"]
+    I --> V["Verifier/grading audit of selected trials"]
 ```
 
 | Stage | Responsibility | Main artifacts |
@@ -37,8 +39,9 @@ flowchart TD
 | 5 · `env_building_and_baseline_reproduction` | Inspect and build environments; reproduce, diagnose, repair, and finalize workflows | Reference workspaces, reproduction results, environment records, attempt history |
 | 6 · `task_construction` | Write the public objective, locate private reference results, freeze rubrics, and collect the environment recipe | Taskspaces and `construction_manifest.json` |
 | 7 · `harbor_export` | Package public inputs, candidate environments, private references, and verifier configuration | Harbor dataset, batch report, rollout job, and launcher |
+| 8 · Task package audit | Before candidate rollout, check that the public requirements, experimental protocol, reference artifacts, and grading criteria agree. Verify that the task can run and that public files reveal no private answers. | Expert assessment of the task package |
 
-The paper launcher runs Stages 1–7 using artifacts produced by that invocation. Harbor then runs the candidate and transfers its final workspace to a separate verifier for judging and scoring.
+The per-paper launcher runs Stages 1–7. In Stage 8, domain experts audit the exported task package. Once the package passes review, Harbor runs the candidate and a separate verifier grades the submission against the fixed rubric.
 
 Stage orchestration, artifact checks, numerical comparisons, and score aggregation are handled in Python. Codex agents perform scientific analysis, planning, reproduction, task writing, and rubric-based judging. Pydantic models and semantic validators define the stage contracts.
 
@@ -90,7 +93,7 @@ Launcher exit codes: `0` = export completed, `2` = required downstream artifacts
 
 ### 4. Run the exported evaluation
 
-Set `BATCH` to the export directory printed by Stage 7:
+After the Stage 8 task package audit, set `BATCH` to the export directory printed by Stage 7:
 
 ```bash
 BATCH='../ALE-factory-workspaces/harbor_exports/batch-REPLACE_ME'
@@ -202,6 +205,8 @@ Trial verifier logs contain:
 | `reward.json` | Reward for a valid scored evaluation |
 
 A candidate failure can yield a valid zero score. Evaluation errors or unassessable results retain diagnostics without a numerical reward. Batch export failures remain in `batch.json`; preserve the original batch inventory when reporting aggregate results.
+
+The **verifier/grading audit** takes place after candidate rollout and automated grading. For each selected trial, reviewers compare the verdicts, cited evidence, and score calculation with the candidate submission and fixed rubric. They distinguish candidate failures from evaluation errors.
 
 ## Artifacts and repository layout
 

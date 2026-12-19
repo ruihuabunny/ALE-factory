@@ -24,8 +24,10 @@ flowchart TD
     D --> E["5. 环境构建与 baseline 复现"]
     E --> F["6. 题目、私有参考、rubrics 与环境配方构建"]
     F --> G["7. Harbor 导出"]
-    G --> H["Harbor 候选 agent 执行"]
+    G --> P["8. 专家审核任务包"]
+    P --> H["Harbor 候选 agent 执行"]
     H --> I["独立 verifier 核验与评分"]
+    I --> V["人工复核所选 trial 的判定与评分"]
 ```
 
 | 阶段 | 职责 | 主要产物 |
@@ -37,8 +39,9 @@ flowchart TD
 | 5 · `env_building_and_baseline_reproduction` | 检查并构建环境，执行复现、诊断、修复及最终验收 | 参考工作区、复现结果、环境记录、attempt 历史 |
 | 6 · `task_construction` | 编写公开目标、定位私有参考结果、固定 rubrics 并收集环境配方 | Taskspace 与 `construction_manifest.json` |
 | 7 · `harbor_export` | 打包公开输入、候选环境、私有参考及 verifier 配置 | Harbor 数据集、批次报告、评测配置和启动脚本 |
+| 8 · 任务包审核（Task package audit） | 在 candidate rollout 前核对公开要求、实验协议、参考产物和评分标准是否一致，检查任务能否执行及私有答案是否泄露 | 任务包审核结论 |
 
-每篇论文的主入口使用本轮产物串联 Stage 1–7。导出完成后，由 Harbor 执行候选任务，并将最终工作区传入独立 verifier 核验与评分。
+每篇论文的启动脚本自动执行 Stage 1–7。Stage 8 由领域专家审核导出的任务包。审核通过后，Harbor 运行候选 agent，独立 verifier 按固定规则评分。
 
 阶段调度、产物检查、数值比较和分数聚合由 Python 程序处理；科研分析、规划、复现、题目编写和基于 rubrics 的判断由 Codex agent 完成。阶段间使用 Pydantic 模型和语义校验器定义 contract。
 
@@ -90,7 +93,7 @@ source .venv/bin/activate
 
 ### 4. 执行导出的评测
 
-将 `BATCH` 替换为 Stage 7 打印的导出目录：
+完成 Stage 8 任务包审核后，将 `BATCH` 设为 Stage 7 打印的导出目录：
 
 ```bash
 BATCH='../ALE-factory-workspaces/harbor_exports/batch-REPLACE_ME'
@@ -202,6 +205,8 @@ Trial 的 verifier 日志包括：
 | `reward.json` | 有效评分对应的 reward |
 
 候选失败可以得到有效的零分；评测端故障或无法判断时保留诊断，不生成数值 reward。批量导出失败会保留在 `batch.json` 中，汇总实验结果时需保留原始批次清单。
+
+**评分审核（Verifier/grading audit）** 在 candidate rollout 和自动评分结束后进行。审核人员对照候选提交和固定评分标准，复核所选 trial 的逐项判定、证据引用和分数计算，区分候选 agent 的失败与评测端故障。
 
 ## 产物与仓库结构
 

@@ -1,6 +1,6 @@
 # Stage 7 批量导出 Harbor tasks
 
-在 ALE-factory 仓库根目录运行。Stage 6 固定题目与 rubrics，本阶段从宿主机 taskspaces 导出本地 dataset。Stage 8 才启动 Harbor job，随后在独立 verifier 中执行 judge。第一版支持 Linux、单步、Dockerfile 任务。
+在 ALE-factory 仓库根目录运行。Stage 6 固定题目和评分标准，Stage 7 从宿主机 taskspaces 导出本地数据集。导出后先由专家审核任务包，再启动 Harbor 执行候选评测。第一版支持 Linux、单步、Dockerfile 任务。
 
 ## 初次导出
 
@@ -22,7 +22,15 @@ uv run --no-project --with 'harbor==0.25.0' --with PyYAML python -m src.stages.h
 
 CLI 打印本次的 `Dataset:` 与 `Batch report:`。每次新建一个 batch 目录。每个任务在暂存目录组装并由 Harbor 的 Task 类加载，通过后才移入 `tasks/<workflow-id>--<task-id>/`。失败任务记入 `batch.json`，其他任务继续。进程以非零退出码表示至少一项失败。部分成功时，`tasks/` 只包含已导出的任务；完整 benchmark 的分母要以原批次清单为准。
 
-## Verifier 运行环境与批量预防
+## Stage 8 · 候选执行前的任务包审核（Task package audit）
+
+领域专家在 candidate rollout 前审核导出的任务包。`batch.json` 记录导出状态，沙箱预检验证运行环境，两者都不能代替这一步。
+
+1. 对照原实验协议检查 `instruction.md` 的输入、约束和交付要求，确认候选工作区具备执行任务所需的公开材料，且未泄露私有答案。
+2. 将 `tests/private/` 中的参考值追溯到对应的 Stage 5 复现记录，独立复算关键数值。
+3. 对照公开要求检查 `tests/private/judge_rubrics.json` 的评分项、容差和权重。若需修订，重新核对受影响的内容，使用审核通过的版本进行评测。
+
+## Verifier 运行环境与批量预检
 
 Stage 7 为每个 task 的 `tests/` 统一生成 Docker Compose 配置和 seccomp 文件。规则来自 OpenClaw 固定版本中基于 Moby 默认策略扩展的 bubblewrap 配置，来源与许可放在 `src/stages/harbor_export/verifier_policy/`。规则作用于整个 verifier 容器，容器启用 no-new-privileges 并显式移除 SYS_ADMIN capability。内部 Codex 按只读模式执行。Compose 使用 Harbor 提供的 `${CONTEXT_DIR}` 定位本 task 的 seccomp 文件。
 
@@ -64,7 +72,7 @@ JOB='/replace/with/printed/batch-xxxx/rollout_job.yaml'
 export ALE_JUDGE_AUTH_B64="$(base64 -w0 < "$HOME/.codex/auth.json")"
 ```
 
-这份登录文件只在 verifier 内临时解码给 judge CLI，退出后删除。Base64 不是加密；运行记录和完整 task 包均应按私有材料管理。该变量不配置 candidate 的登录，也不提供 Gurobi WLS / MOSEK 许可。准备好 candidate 运行环境后，去掉 `--dry-run` 开始 Stage 8 的真实 trial。首轮建议保留 `-n 1`。
+这份登录文件只在 verifier 内临时解码给 judge CLI，退出后删除。Base64 不是加密；运行记录和完整 task 包均应按私有材料管理。该变量不配置 candidate 的登录，也不提供 Gurobi WLS / MOSEK 许可。任务包通过审核且候选运行环境就绪后，去掉 `--dry-run` 启动实际的 candidate rollout。首轮建议保留 `-n 1`。
 
 ## 产物和评分
 
@@ -74,3 +82,7 @@ export ALE_JUDGE_AUTH_B64="$(base64 -w0 < "$HOME/.codex/auth.json")"
 - `tests/test.sh` 是 Harbor verifier 入口。Judge 只读核查，输出逐项 verdict、观测和证据。verifier 检查 criterion/指标/协议条件的覆盖，按固定容差重新计算数值比较，按 rubric 的组内权重和组预算生成总分。具体指标之间的逻辑组合遵循 judge 按 evaluation_instructions 作出的基础判定。
 - 每项的 `protocol_penalty_share` 表示该项基础贡献中须乘 0.80 的份额。例如受影响部分占一半，系数就是 0.90。不同 criterion 独立扣；同一 criterion 中使用固定的 instance 份额。定性影响和权重依据仍在 `impact` 中。旧的 rubrics 若明确要求跨项去重，需要先将该规则统一后再评测。
 - 结果在 trial 的 verifier 日志中：`judge_result.json`、`score_breakdown.json`、`evaluation_status.json`。只有有效总分才写 `reward.json`。Candidate 失败可以正常得到 0；无法判定或评测端故障则保留诊断，无数值 reward。
+
+## 候选执行与自动评分后的评分审核（Verifier/grading audit）
+
+审核人员对所选 trial 复核 verifier 的判定和计分。先查看 `evaluation_status.json`，区分候选失败、证据不足和评测端故障。再根据可用日志，对照候选最终工作区和固定评分标准，逐项核实 `judge_result.json` 引用的证据，检查误判。若已生成 `score_breakdown.json`，复算容差比较、协议扣分和加权总分，并与有效的 `reward.json` 核对。
