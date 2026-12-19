@@ -1,6 +1,6 @@
 # Stage 6 — Long-Horizon Task Construction
 
-Status: design and implementation plan. Updated following the 2026-11-01 discussion to use **Stage 5 final reproduction results as reference GT, with an agent judge accepting against rubrics**: Stage 6 jointly constructs the public reproduction task, private acceptance rubrics, reference context, and candidate starting point. The rubrics contract, schema, and writing prompt have draft versions; the rubrics agent call and Stage 6/8 wiring remain to be implemented, so successful task construction must not be treated as rubrics having been generated.
+This plan describes Stage 6. Using **the final Stage 5 reproduction results as reference ground truth**, Stage 6 constructs the public task, private rubrics, reference context, and candidate starting workspace. See [Stage 6 wiring](stage6_serial_wiring.md) for the current implementation and the meaning of `constructed`.
 
 **Current scope: prioritize Eval; defer RL; retain SFT for later consideration.** This version replaces the previous mandatory hidden-test hard verifier plan; it does not require each workflow to split hidden cases, generate a reference input replacement interface, or write a dedicated scoring program.
 
@@ -27,7 +27,7 @@ Variants construction is not currently performed: no numerical instances are syn
 
 ## 2. Stage responsibilities
 
-Retain the nine-stage numbering after merging Stage 6 / 7:
+Stage numbers follow the Paper2ALE paper. Synthesis ends with expert review in Stage 8. Candidate evaluation and the subsequent grading audit are listed separately.
 
 | Stage | Responsibility in this plan |
 |---|---|
@@ -36,8 +36,9 @@ Retain the nine-stage numbering after merging Stage 6 / 7:
 | Stage 5 | Supply successful reproduction state, code, artifacts, execution records, environment information, and effective specification revisions |
 | Stage 6 | Create taskspace, collect reference, assemble context, construct task and rubric, prepare result entry points, and publish candidate repo |
 | Stage 7 | Package the fixed public task, candidate starting point, environment, and private judge materials |
-| Stage 8 | Run independent candidate rollouts, save final submissions, invoke judge, and aggregate conclusions under fixed rules |
-| Stage 9 | Assess difficulty and quality from submissions, evidence, and judge results, checking false accepts and false rejects |
+| Stage 8 · Task package audit | Before candidate rollout, domain experts compare the public task with the source protocol, trace reference values to Stage 5 artifacts, and check rubric coverage, executability, and possible answer leakage |
+| Candidate rollout and automated grading | Harbor saves the final submission. A separate verifier applies the fixed rubric and aggregates the score. |
+| Verifier/grading audit | After candidate rollout and automated grading, reviewers check the verdicts, protocol penalties, and total score against the submission and evidence for each selected trial |
 
 Stage 6 does not rerun all of Stage 5. Completed construction does not mean the candidate has passed acceptance or that judge reliability or task difficulty has been empirically confirmed.
 
@@ -158,13 +159,13 @@ The finder contract, prompt, schema export, and explanation of the rubrics input
 
 The rubric agent reads the public task draft, context, caller-selected and confirmed Stage 5 final results, and necessary reference materials, and outputs itemized acceptance rubrics. Stage 5 final results are this task's empirical reference GT; construction does not require reproving every numerical solution correct or building dedicated verification programs for every instance.
 
-Evaluation focuses on differences between Stage 8 final scientific results and Stage 5 final reproduction results, particularly numerical differences, rather than whether intermediate processes match. For example, the OSQP main experiment compares Table 5 success rates / counts for three solvers, shifted geometric means of solution time, and related conclusions; it does not individually check every QP solution. Each item records score_group, criterion identifier, public objective references, scientific result, within-group weight, Stage 5 reference conclusion, evidence location, and judgment instructions.
+Evaluation focuses on differences between the candidate’s final scientific results and Stage 5 final reproduction results, particularly numerical differences, rather than whether intermediate processes match. For example, the OSQP main experiment compares Table 5 success rates / counts for three solvers, shifted geometric means of solution time, and related conclusions; it does not individually check every QP solution. Each item records score_group, criterion identifier, public objective references, scientific result, within-group weight, Stage 5 reference conclusion, evidence location, and judgment instructions.
 
 The default score budget follows; the two intermediate groups total at most 10%, and intermediate shares may be lowered with the difference assigned to final results. Intermediate requirements must also be coordinated with public completion criteria before rollout; do not add mandatory artifacts the candidate was not told about.
 
 | score_group | Default total score share | OSQP main experiment example |
 | --- | --- | --- |
-| final_result | 90% | Numerical differences and main conclusions of Stage 5 and Stage 8 Table 5 summaries |
+| final_result | 90% | Differences in Table 5 summary values and main conclusions between the candidate submission and the Stage 5 reference |
 | intermediate_qualitative | 3% | Agreement of supporting performance curve trends / shapes and scientific interpretation |
 | intermediate_quantitative | 7% | Quantitative agreement with Stage 5 for curve statistics at fixed thresholds or normalized areas, relevant performance ratios, etc. |
 
@@ -172,7 +173,7 @@ Intermediate artifacts are evaluated for scientific information, not merely file
 
 Numerical conditions use `abs(candidate - reference) <= absolute_tolerance + relative_tolerance * abs(reference)`; relative tolerance `0.10` means 10%. Tolerance must adequately account for applicable uncertainty in the metric's experiment, such as timing noise, system load / thread scheduling, warmup and caching, randomness, finite samples, or existing repeated-run variation. Same-machine execution does not imply no variation. Prefer existing records; without repeated-run evidence, allow a sufficiently explained, conservative, explicitly uncalibrated design tolerance without inventing confidence intervals or variation estimates. Derived ratios and curve metrics also require their own uncertainty consideration rather than a mechanical uniform percentage. Do not invent numbers for qualitative conclusions.
 
-`protocol_conditions` specifies actual Stage 5 scientific conventions, public scientific semantics Stage 8 should follow, and the judge's comparison method. The judge reports actual Stage 8 settings, differences, sources, and effects on relevant results. For example, Stage 5 using `max_iter=10**9` for an approximately unlimited iteration count versus Stage 8 truncating at `max_iter=4000` is a scientific-convention difference, not timing uncertainty to absorb by widening tolerance. Equivalent settings with the same scientific semantics need not match literally. This check belongs to relevant result items, not a separate high-weight process audit or uniform penalty on unrelated results.
+`protocol_conditions` specifies actual Stage 5 scientific conventions, the public protocol the candidate should follow, and the judge's comparison method. The judge reports the candidate’s actual settings, differences, sources, and effects on relevant results. For example, Stage 5 using `max_iter=10**9` for an approximately unlimited iteration count versus the candidate truncating at `max_iter=4000` is a scientific-convention difference, not timing uncertainty to absorb by widening tolerance. Equivalent settings with the same scientific semantics need not match literally. This check belongs to relevant result items, not a separate high-weight process audit or uniform penalty on unrelated results.
 
 This version uses `grouped_weighted_binary`: each item pass=1, fail=0; first compute `sum(weight * item_score) / sum(weight)` within each group, then sum using score_allocation. Adding intermediate items or metrics cannot change their total score budget; intermediate failure does not erase final-result credit already earned. By default, all final items passing and all intermediate items failing still gives 0.90. During construction set shares of truly inapplicable groups to 0 and assign them to final results; do not give full credit to an empty group with nonzero share. Shares summing to 1 and intermediate shares totaling at most 10% are construction conventions; the contract adds no cross-field validation.
 
@@ -190,24 +191,26 @@ The stage saves the public task, fixed rubric, context, source mappings, referen
 
 Construction uses three semantic entry points: task prompt agent, find reproduction results agent, and rubric agent. The finder returns only file locations; file preparation, context assembly, path translation, index persistence, and publication are handled by the stage / deterministic tools. On operation failure, retain materials and receipts and revise only the specific issue; do not add a complex router or repeat full analysis.
 
-Publication retries reuse existing candidate, prompt, rubric, and reference records without reconstructing unrelated material. Stage 7 later packages the fixed task revision; Stage 8 runs candidate and judge.
+Publication retries reuse existing candidate, prompt, rubric, and reference records without reconstructing unrelated material. Stage 7 exports the fixed revision as a Harbor task package for expert review in Stage 8.
 
 ## 5. Actual agent-judge evaluation flow
 
-The following handoff is defined by Stage 6 and executed by later rollout:
+Once the package passes the Stage 8 task package audit, Harbor and the independent verifier use the reviewed revision for evaluation.
 
 1. The candidate starts from the declared initial copy, receives final `TASK.md`, and leaves a reproduction-result entry point in the corresponding `reproduction/`.
 2. When the candidate ends or its runtime budget is exhausted, save the final workspace and available artifacts, run status, and log references, retaining the actual degree of completion.
 3. The stage assembles `EvalAgentJudgeInput`: task, fixed rubric, context, candidate final-state references, and actual result entry points for each repo.
 4. The judge reads necessary materials and gathers evidence per criterion, running submitted implementations, existing tests, or numerical calculations as needed; it need not read all Stage 5 or candidate history at once.
 5. The judge returns each item's `pass / fail / inconclusive`, reason, evidence locations, and unresolved matters; runtime faults are recorded separately.
-6. The stage aggregates the overall conclusion under fixed rubrics and saves task / rubric revisions, judge configuration, execution records, and result references.
+6. The verifier aggregates the score under the fixed rubric and records the task and rubric versions, judge configuration, execution records, and result references.
 
 Candidate self-report alone cannot prove completion. Insufficient evidence may produce `inconclusive`; inability to decide is not automatically a pass. Record candidate incompletion separately from judge execution faults.
 
 The judge may inspect and rerun in an independent runtime copy, but does not repair the candidate implementation before scoring. Reference code and artifacts may be used as needed for comparison or understanding; conclusions must still be bound to evidence from the current candidate submission.
 
-Evaluation results are evidence-based agent-judge acceptance, not deterministic hidden-test accuracy. Later quality control can use manually reviewed successful submissions and clearly failed submissions to check false accepts, false rejects, and judgment stability.
+The reported scores reflect evidence-based judgments under the rubric. They do not measure deterministic hidden-test accuracy.
+
+After automated grading, reviewers conduct a **verifier/grading audit** on selected trials. They check for false accepts and false rejects against the submission, fixed rubric, and reference evidence, then recompute numerical comparisons, protocol penalties, and totals. They record evaluation errors separately. See the [Harbor guide](stage7_harbor_export.md) for the relevant logs.
 
 ## 6. Reference and runtime environment
 
@@ -299,7 +302,7 @@ Implement in this order:
 4. Design and integrate rubric agent, coordinate public conditions selectively, and fix task / rubric revisions.
 5. Implement judge input and result contracts, connecting tool-based evidence gathering and fixed-rule aggregation.
 6. Complete private-repo publication and failure continuation; retries reuse existing materials.
-7. Use one successfully reproduced workflow to check minimal construction-to-package / rollout / judge integration. Observe scoring with reviewed successful and clearly failed submissions before subsequent difficulty and quality evaluation.
+7. Export a task package for one successfully reproduced workflow and complete expert review. Then run candidate evaluation and check grading against known successful and failed submissions.
 
 Implement Eval first in this round; SFT trajectory selection and organization will be discussed separately, and RL is deferred.
 
@@ -317,4 +320,4 @@ When construction is complete, the following should be discoverable and usable f
 
 If local construction completes but publication fails, retain artifacts, record incomplete operations, and support continuation; do not claim remote publication succeeded. If scientific evidence is insufficient to define a task or rubric, save specific gaps and revise selectively instead of inventing expected results.
 
-Stage 7 packages this fixed revision, Stage 8 obtains the candidate's final submission and runs the agent judge, and Stage 9 evaluates difficulty and quality based on actual evidence and results. Stage 6 completion does not require generating a dedicated hard verifier, completing hidden-case splitting, or producing RL data.
+Stage 6 ends with task construction. Stage 7 exports the package, and experts audit it in Stage 8 before candidate rollout. Candidate execution, automated grading, and the subsequent grading audit belong to downstream evaluation. Stage 6 completion does not require generating a dedicated hard verifier, completing hidden-case splitting, or producing RL data.

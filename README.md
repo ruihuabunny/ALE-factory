@@ -23,8 +23,9 @@ The task unit is a complete scientific workflow and its milestone dependency gra
 | 5. Environment and baseline reproduction | Prepare per-workflow environments; route reproduction and repair attempts; retain evidence and final assessments | [env_building_and_baseline_reproduction](src/stages/env_building_and_baseline_reproduction/) |
 | 6. Task construction | Write the public task, locate reference results, freeze judge rubrics, and collect the environment recipe | [task_construction](src/stages/task_construction/) |
 | 7. Harbor export | Package candidate workspaces, environment recipes, private references, and verifier entry points | [harbor_export](src/stages/harbor_export/) |
+| 8. Task package audit | Before candidate rollout, check that the public requirements, experimental protocol, reference artifacts, and grading criteria agree. Verify that the task can run and that public files reveal no private answers. | Independent domain experts |
 
-After export, Harbor runs the candidate and transfers its final workspace to a separate verifier. The judge reads the frozen rubrics and private reference evidence; Python validates response coverage and calculates the score.
+The per-paper launcher runs Stages 1–7. In Stage 8, domain experts audit the exported task package. Once the package passes review, Harbor runs the candidate and a separate verifier grades the submission against the fixed rubric.
 
 ```mermaid
 flowchart TD
@@ -34,8 +35,10 @@ flowchart TD
     D --> E["5. Environment and baseline reproduction"]
     E --> F["6. Task construction"]
     F --> G["7. Harbor export"]
-    G --> H["Harbor candidate rollout"]
+    G --> P["8. Task package audit"]
+    P --> H["Harbor candidate rollout"]
     H --> I["Independent verifier and score"]
+    I --> V["Verifier/grading audit of selected trials"]
     A -. "Original source snapshot" .-> F
     E -. "Private reference evidence" .-> I
 ```
@@ -136,7 +139,7 @@ See [Stage 6 wiring and artifacts](docs/stage6_serial_wiring.md) and [Harbor exp
 
 ## Candidate evaluation
 
-Use the job path printed by Stage 7:
+After the Stage 8 task package audit, use the job path printed by Stage 7:
 
 ```bash
 JOB='/replace/with/export-batch/rollout_job.yaml'
@@ -172,6 +175,8 @@ Set the model, endpoint, and credential environment variables first; remove `--d
 | `reward.json` | Numerical reward, written only for a valid overall score |
 
 Python checks criterion and observation coverage, recomputes tolerance comparisons, and aggregates the frozen weights and group allocations. Scientific verdicts follow the rubric's evaluation instructions. Protocol penalties apply as `1 − 0.20 × protocol_penalty_share` to the affected criterion contribution. A candidate can validly score zero; evaluation faults and unassessable evidence produce diagnostics without a numerical reward.
+
+The **verifier/grading audit** takes place after candidate rollout and automated grading. For each selected trial, reviewers compare the verdicts, cited evidence, and score calculation with the candidate submission and fixed rubric. They distinguish candidate failures from evaluation errors.
 
 The root [run_candidate_rollout.sh](run_candidate_rollout.sh) is an earlier direct-sbx smoke helper. Formal evaluation uses the exported Harbor job and independent verifier.
 

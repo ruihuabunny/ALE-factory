@@ -23,8 +23,9 @@ ALE-factory 从科研仓库出发，完成数据源准入、科学复现规划�
 | 5. 环境与 baseline 复现 | 准备工作流环境，调度复现与修复，保留证据及最终评估 | [env_building_and_baseline_reproduction](src/stages/env_building_and_baseline_reproduction/) |
 | 6. 任务构建 | 编写公开任务，定位参考结果，固定 judge rubrics，收集环境配方 | [task_construction](src/stages/task_construction/) |
 | 7. Harbor 导出 | 打包 candidate 工作区、环境配方、私有参考材料和 verifier 入口 | [harbor_export](src/stages/harbor_export/) |
+| 8. 任务包审核（Task package audit） | 在 candidate rollout 前核对公开要求、实验协议、参考产物和评分标准是否一致，检查任务能否执行及私有答案是否泄露 | 领域专家人工审核 |
 
-导出后，Harbor 执行 candidate，并将最终工作区交给独立 verifier。Judge 读取固定 rubrics 和私有参考证据，Python 检查评测回执覆盖并计算得分。
+每篇论文的启动脚本自动执行 Stage 1–7。Stage 8 由领域专家审核导出的任务包。审核通过后，Harbor 运行候选 agent，独立 verifier 按固定规则评分。
 
 ```mermaid
 flowchart TD
@@ -34,8 +35,10 @@ flowchart TD
     D --> E["5. 环境与 baseline 复现"]
     E --> F["6. 任务构建"]
     F --> G["7. Harbor 导出"]
-    G --> H["Harbor candidate 执行"]
+    G --> P["8. 专家审核任务包"]
+    P --> H["Harbor candidate 执行"]
     H --> I["独立 verifier 与计分"]
+    I --> V["人工复核所选 trial 的判定与评分"]
     A -. "原始源码快照" .-> F
     E -. "私有参考证据" .-> I
 ```
@@ -136,7 +139,7 @@ Stage 7 每次创建新的导出批次，写出 `batch.json` 和 `tasks/`。至�
 
 ## Candidate 评测
 
-使用 Stage 7 打印的 job 路径：
+完成 Stage 8 任务包审核后，使用 Stage 7 打印的 job 路径：
 
 ```bash
 JOB='/replace/with/export-batch/rollout_job.yaml'
@@ -172,6 +175,8 @@ bash "$(dirname "$JOB")/run_rollout.sh"
 | `reward.json` | 仅在总分有效时写出的数值 reward |
 
 Python 检查 criterion 和 observation 覆盖、复算容差比较，并按固定权重及组间分配汇总。科学 verdict 遵循 rubric 的 evaluation instructions。协议扣减对受影响 criterion 的贡献应用 `1 − 0.20 × protocol_penalty_share`。Candidate 可以正常得到零分；评测故障或证据无法判定时只保留诊断，不生成数值 reward。
+
+**评分审核（Verifier/grading audit）** 在 candidate rollout 和自动评分结束后进行。审核人员对照候选提交和固定评分标准，复核所选 trial 的逐项判定、证据引用和分数计算，区分候选 agent 的失败与评测端故障。
 
 根目录的 [run_candidate_rollout.sh](run_candidate_rollout.sh) 是早期直接使用 sbx 的 smoke 工具。正式评测使用导出的 Harbor job 和独立 verifier。
 
