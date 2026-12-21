@@ -2,6 +2,8 @@
 
 English | [简体中文](README.zh-CN.md)
 
+[arXiv:2612.31191](https://arxiv.org/abs/2612.31191) · [PDF](https://arxiv.org/pdf/2612.31191) · [BibTeX](#citation)
+
 **ALE-factory is the software behind Paper2ALE. It builds Agents’ Last Exam (ALE)-style tasks from research workflows.**
 
 Download the **22 Paper2ALE Harbor tasks** in [English](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-en) or [Chinese](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-cn-main). Select the `.tar.zst` assets and `SHA256SUMS.txt` on the release page. Each archive contains private grading materials and reference results. Give the candidate only the public workspace.
@@ -282,6 +284,23 @@ Offline checks use fixtures and mocked services. Full scientific reproduction an
 - [Stage 6 agent handoffs](docs/stage6_serial_wiring.md)
 - [Harbor export, verifier setup, and regrading](docs/stage7_harbor_export.md)
 - [Ablation configuration and budgets](configs/ablation/clarabel-workflow-1/README.md)
+
+## Citation
+
+If you use ALE-factory or the Paper2ALE tasks in your research, please cite the following paper.
+
+```bibtex
+@misc{luo2026paper2ale,
+  title         = {{Paper2ALE: Synthesizing Verifiable Long-Horizon Agents' Last Exam-Style Tasks from Research Papers}},
+  author        = {Ruihua Luo and Yuan Guo and Jiaxuan Li and Yilong Chen and Jiani Wu and Jie Xu},
+  year          = {2026},
+  eprint        = {2612.31191},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  doi           = {10.48550/arXiv.2612.31191},
+  url           = {https://arxiv.org/abs/2612.31191}
+}
+```
 
 ## License
 
