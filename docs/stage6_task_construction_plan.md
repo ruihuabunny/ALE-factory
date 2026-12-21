@@ -1,6 +1,6 @@
 # Stage 6 — Long-Horizon Task Construction
 
-状态：设计与实施计划。本文按 2026-11-01 的讨论更新为 **Stage 5 最终复现结果作为参考 GT、agent judge 按 rubrics 验收**：Stage 6 联合构造公开复现任务、私有验收 rubrics、参考上下文及 candidate 起点。Rubrics contract、schema 和撰写 prompt 已形成草案；rubrics agent 调用及 Stage 6/8 接线仍待实现，不能将现有任务构造成功视为已生成 rubrics。
+本文记录 Stage 6 的设计与实施计划。Stage 6 使用 **Stage 5 最终复现结果作为参考 GT**，构造公开复现任务、私有评分标准、参考上下文及候选 agent 的起始工作区。当前实现及 `constructed` 的含义见 [Stage 6 接线说明](stage6_serial_wiring.md)。
 
 **当前范围：Eval 优先推进；RL 暂缓；SFT 保留为后续考虑方向。** 本版取代强制构建 hidden-test hard verifier 的旧方案，不要求每个 workflow 划分 hidden cases、生成参考输入替换接口或编写专用评分程序。
 
@@ -27,7 +27,7 @@ Eval 统一采用能够读取文件、搜索证据、运行命令和数值工具
 
 ## 2. 阶段职责
 
-沿用合并 Stage 6／7 后的九阶段编号：
+Stage 8 是合成流程最后的专家审核。后续候选评测与评分审核单列。
 
 | 阶段 | 本方案中的职责 |
 |---|---|
@@ -36,8 +36,9 @@ Eval 统一采用能够读取文件、搜索证据、运行命令和数值工具
 | Stage 5 | 提供成功复现状态、代码、产物、执行记录、环境信息和生效规格修订 |
 | Stage 6 | 创建 taskspace、收集 reference、装配 context、构造任务与 rubric、准备结果入口、发布 candidate repo |
 | Stage 7 | 装配已确定的公开任务、candidate 起点、环境与私有 judge 材料 |
-| Stage 8 | 执行独立 candidate rollouts，保存最终提交，调用 judge 并按固定规则汇总结论 |
-| Stage 9 | 结合提交、证据和 judge 结果进行难度与质量评估，检查误接受和误拒绝 |
+| Stage 8 · 任务包审核（Task package audit） | 在 candidate rollout 前，领域专家核对公开任务与原实验协议，追溯参考值到 Stage 5 产物，检查评分标准覆盖、任务可执行性和私有答案泄露风险 |
+| 候选执行与自动评分 | Harbor 保存候选 agent 的最终提交，独立 verifier 按固定评分标准逐项判定并汇总得分 |
+| 评分审核（Verifier/grading audit） | 在 candidate rollout 和自动评分后，审核人员对照所选 trial 的提交与证据，复核 verifier 的逐项判定、协议扣分和总分 |
 
 Stage 6 不重复执行完整 Stage 5。构造完成不等于 candidate 已通过验收，也不等于 judge 可靠性或任务难度已获得实测确认。
 
@@ -158,13 +159,13 @@ Stage 将完整 finder 结果保存为私有 `verifier/find_reproduction_results
 
 Rubric agent 读取公开任务草案、context、调用方选定且已确认的 Stage 5 最终结果及必要参考材料，输出逐项验收 rubrics。Stage 5 最终结果作为本任务的经验参考 GT，不再要求构造端重新证明所有 numerical solutions 正确，也不为全部 instance 构造专用验证程序。
 
-评价以 Stage 8 最终科研结果和 Stage 5 最终复现结果的差别为主，尤其关注数值差别，不以中间过程是否相同为主。例如 OSQP 主实验的主结果比较 Table 5 对应三个 solver 的成功率／成功数量、求解时间的 shifted geometric means 及相关结论；不逐个检查全部 QP solution。每项记录 score_group、criterion 标识、公开目标引用、科研结果、组内权重、Stage 5 参考结论、证据位置及判断说明。
+评价以候选 agent 提交的最终科研结果和 Stage 5 最终复现结果的差别为主，尤其关注数值差别，不以中间过程是否相同为主。例如 OSQP 主实验的主结果比较 Table 5 对应三个 solver 的成功率／成功数量、求解时间的 shifted geometric means 及相关结论；不逐个检查全部 QP solution。每项记录 score_group、criterion 标识、公开目标引用、科研结果、组内权重、Stage 5 参考结论、证据位置及判断说明。
 
 默认总分预算如下，中间两组合计不超过 10%，可以降低中间份额并把差额交给最终结果。中间要求也需在 rollout 前与公开完成条件协调，不新增 candidate 未被告知的必交产物。
 
 | score_group | 默认总分占比 | OSQP 主实验例子 |
 | --- | --- | --- |
-| final_result | 90% | Stage 5 与 Stage 8 的 Table 5 汇总数值差别及主要结论 |
+| final_result | 90% | 候选提交与 Stage 5 参考结果在 Table 5 汇总数值和主要结论上的差异 |
 | intermediate_qualitative | 3% | 支持性性能曲线趋势／形态和科学解释是否相符 |
 | intermediate_quantitative | 7% | 曲线在固定阈值处的统计量或归一化面积、相关性能比值等与 Stage 5 的定量吻合程度 |
 
@@ -172,7 +173,7 @@ Rubric agent 读取公开任务草案、context、调用方选定且已确认的
 
 数值条件统一为 `abs(candidate - reference) <= absolute_tolerance + relative_tolerance * abs(reference)`，相对容差 `0.10` 表示 10%。容差需充分考虑指标对应实验的计时噪声、系统负载／线程调度、预热与缓存、随机性、有限样本或已有重复运行波动等实际适用 uncertainty；同机执行不等于无波动。已有记录优先，无重复运行证据时允许说明充分、保守且明确未校准的设计容差，不虚构置信区间或波动估计。派生比值和曲线指标也需考虑自身 uncertainty，不机械套用统一百分比。定性结论无需虚构数值。
 
-`protocol_conditions` 明确 Stage 5 的实际科学约定、Stage 8 应遵循的公开科学语义和 judge 的对照方法。Judge 需报告 Stage 8 实际设置、差异、来源及对相关结果的影响。例如 Stage 5 用 `max_iter=10**9` 表达近似不设上限，Stage 8 用 `max_iter=4000` 截断，两者是科学约定差异，不能当作计时 uncertainty 并靠放宽 tolerance 吸收；具有相同科学语义的等价设置则无需字面完全相同。该核对归属相关结果项，不另设高权重过程审计或对无关结果统一罚分。
+`protocol_conditions` 明确 Stage 5 的实际科学约定、候选 agent 应遵循的公开科学语义和 judge 的对照方法。Judge 需报告候选 agent 的实际设置、差异、来源及对相关结果的影响。例如 Stage 5 用 `max_iter=10**9` 表达近似不设上限，候选 agent 用 `max_iter=4000` 截断，两者是科学约定差异，不能当作计时 uncertainty 并靠放宽 tolerance 吸收；具有相同科学语义的等价设置则无需字面完全相同。该核对归属相关结果项，不另设高权重过程审计或对无关结果统一罚分。
 
 本版采用 `grouped_weighted_binary`：逐项 pass=1、fail=0，先在各组内算 `sum(weight * item_score) / sum(weight)`，再按 score_allocation 相加。增加中间项或指标不能改变其总分预算；中间项失败不清零已取得的最终结果得分。默认最终组全过、中间组全失败仍为 0.90。构造端将确实不适用的组份额提前设为 0，并把份额交给最终组，不把非零份额的空组算满分。份额之和为 1、中间合计最多 10% 是构造约定，contract 不新增跨字段 validation。
 
@@ -190,24 +191,26 @@ Stage 保存公开任务、固定 rubric、context、来源映射、reference �
 
 构造端采用 task prompt agent、find reproduction results agent 和 rubric agent 三个语义入口；finder 只返回文件位置，文件准备、context 装配、路径转换、索引落盘和发布由 stage／确定性工具负责。操作失败时保存材料与回执，只对具体问题定向修订，不增加复杂 router 或重复全量分析。
 
-发布重试复用已有 candidate、prompt、rubric 和参考记录，不重新构造无关材料。后续 Stage 7 装配固定的任务修订，Stage 8 执行 candidate 和 judge。
+发布重试复用已有 candidate、prompt、rubric 和参考记录，不重新构造无关材料。Stage 7 将固定版本导出为 Harbor 任务包，供 Stage 8 专家审核。
 
 ## 5. Agent judge 的实际评测流程
 
-以下是 Stage 6 需要定义、由后续 rollout 执行的衔接：
+Stage 8 任务包审核通过后，Harbor 和独立 verifier 按以下流程评测该版本。
 
 1. Candidate 从声明的初始副本开始，接收最终 `TASK.md`，并在对应 `reproduction/` 中留下复现结果入口。
 2. Candidate 结束或运行预算耗尽后，保存本次最终工作区及可用产物、运行状态和日志引用；保留真实完成程度。
 3. Stage 装配 `EvalAgentJudgeInput`：任务、固定 rubric、context、candidate 最终状态引用及各 repo 的实际结果入口。
 4. Judge 逐 criterion 读取必要材料并取证，按需运行提交实现、现成测试或数值计算；不要求一次性读入整个 Stage 5 或 candidate 历史。
 5. Judge 返回每项 `pass / fail / inconclusive`、理由、证据位置及无法确定的事项；运行故障单独记录。
-6. Stage 按固定 rubric 汇总整体结论，保存任务／rubric 修订、judge 配置、执行记录和结果引用。
+6. Verifier 按固定 rubric 汇总得分，保存任务与 rubric 版本、judge 配置、执行记录和结果引用。
 
 Candidate 的自述不能单独证明完成。证据不足允许返回 `inconclusive`，不把无法判定自动写成通过。Candidate 未完成要求与 judge 自身运行故障分别记录。
 
 Judge 可以在独立运行副本中检查和重跑，但不修复 candidate 的实现后再评分。参考代码和参考产物按需用于比较或理解，实际结论仍需绑定到当前 candidate 提交的证据。
 
-评测结果属于基于证据的 agent-judge 验收，不表述为确定性 hidden-test 正确率。后续质检可用已经人工审查的成功提交和明确失败提交检查误接受、误拒绝及结论稳定性。
+评测结果属于基于证据的 agent-judge 验收，不表述为确定性 hidden-test 正确率。
+
+自动评分结束后，审核人员对所选 trial 进行 **verifier/grading audit**。对照实际提交、固定 rubric 和参考证据，检查是否误判通过或失败，并复核数值容差比较、协议扣分和总分。评测端故障单独记录。详细日志见 [Harbor 导出与评分说明](stage7_harbor_export.md)。
 
 ## 6. Reference 与运行环境
 
@@ -299,7 +302,7 @@ Stage 5 的 Git 采集排除规则不自动决定 Stage 6 的公开材料。发�
 4. 设计并接入 rubric agent，定向协调公开条件，固定任务／rubric 修订。
 5. 实现 judge 输入和结果 contract，接通工具取证与固定规则汇总。
 6. 补齐 private repo 发布和失败续接；重试复用已有材料。
-7. 用一个已成功复现的 workflow 检查构造到 package／rollout／judge 的最小衔接，结合已审查成功提交和明确失败提交观察判分行为，再交后续难度与质量评估。
+7. 选取一个已成功复现的工作流，导出任务包并完成专家审核。随后运行候选评测，用已核实的成功与失败提交复核判分。
 
 本轮先落实 Eval；SFT 的轨迹选择和整理另行讨论，RL 暂不实施。
 
@@ -317,4 +320,4 @@ Stage 5 的 Git 采集排除规则不自动决定 Stage 6 的公开材料。发�
 
 本地构造完成但发布失败时，保留产物，记录未完成操作并支持续接；不宣称远端发布成功。科学依据不足以明确任务或 rubric 时，保存具体缺口并定向修订，不通过虚构期望结果补齐。
 
-Stage 7 装配这份固定修订，Stage 8 获取本次 candidate 最终提交并执行 agent judge，Stage 9 根据实际证据和结果评估难度与质量。Stage 6 不以生成专用 hard verifier、完成 hidden-case 划分或产出 RL 数据为完成条件。
+Stage 6 只负责构造任务及其评测材料。Stage 7 负责导出，Stage 8 负责在 candidate rollout 前审核任务包。候选执行、自动评分和后续评分审核均属于下游评测。Stage 6 不要求生成专用 hard verifier、完成 hidden-case 划分或产出 RL 数据。

@@ -54,7 +54,7 @@ Runtime logs are separate from taskspaces, with `calls/task_prompt/`, `calls/fin
 - Agent/runtime failure stops the chain, saves available earlier outputs, and re-raises the original failure. Batch processing records that task and continues according to its existing failure/cancellation rules.
 - Before a new invocation, stage removes the two latest private result aliases. Prior invocation records remain available, so a failure cannot silently reuse an old rubric as the new result.
 
-`constructed` means the public task and a non-null rubrics spec were assembled; it does not certify scientific adequacy or publish a task. There is no Stage 8 judge execution or remote publication in this change.
+`constructed` means Stage 6 assembled the public task and a non-null rubrics spec. Stage 6 does not publish the task remotely or certify its scientific adequacy. After [Stage 7 export](stage7_harbor_export.md), experts conduct the Stage 8 **task package audit** before candidate rollout. After the rollout and automated grading, the **verifier/grading audit** checks the verdicts and scores of selected trials against the submitted evidence.
 
 ## Offline checks
 
