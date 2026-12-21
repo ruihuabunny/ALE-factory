@@ -256,4 +256,4 @@ If you use ALE-factory or the Paper2ALE tasks in your research, please cite the 
 
 ## License
 
-ALE-factory's first-party source code is covered by the [Paper2ALE Research Use License v0.3](LICENSE). Attribution and third-party notices are in [NOTICE](NOTICE). Commercial licensing inquiries should be directed to the maintainers. Third-party materials and separately distributed task packages retain their accompanying terms.
+The [Paper2ALE Research Use License v0.4](LICENSE) covers original project materials across all branches, including anonymized review branches. The [main branch license](https://github.com/ruihuabunny/ALE-factory/blob/main/LICENSE) defines the scope and exclusions. See [NOTICE](NOTICE) for attribution. Commercial use and industry-sponsored or commissioned work require separate prior written permission. Third-party materials and separately licensed task packages remain subject to their own terms.

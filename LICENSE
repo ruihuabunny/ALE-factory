@@ -1,6 +1,6 @@
 # Paper2ALE Research Use License
 
-**Version 0.3**
+**Version 0.4**
 
 **Important limits.** This license covers only the activities listed in Section 2. Commercial use and industry-sponsored or commissioned projects require separate prior written permission. Section 6 provides for immediate suspension for material breaches. Section 7 limits warranties and liability, including for decisions based on evaluation results.
 
@@ -8,7 +8,11 @@
 
 **Licensor** means the holder of the rights licensed here or its authorized licensing representative. **You** means the individual or organization exercising rights under this license.
 
-**Software** means the Paper2ALE (ALE-factory) source code and related files that the Licensor expressly designates as covered by this license in a file notice or release manifest. A repository-level license notice may designate the source code as a group. Documentation, prompt collections, evaluation datasets and model weights are included only if the Licensor expressly identifies the relevant files or categories as covered. Their presence in the repository alone is insufficient.
+**Repository-wide scope.** The root `LICENSE` on the `main` branch of https://github.com/ruihuabunny/ALE-factory is the authoritative repository-wide license. The Licensor expressly designates all original Paper2ALE (ALE-factory) project materials in this repository as **Software** under this license, to the extent the Licensor has the right to license them and subject to the exclusions below. This includes source code, scripts, configuration files, schemas, tests, documentation, prompts and templates.
+
+This designation applies across all branches, including anonymized review branches, and to tags, snapshots and source archives of the repository. It applies even when a branch or copy omits the project’s `LICENSE` or `NOTICE` for anonymous review. Omission alone grants no additional rights and does not waive the redistribution requirements in Section 3.
+
+**Exceptions.** Materials that the Licensor expressly licenses separately remain subject to their own terms. Evaluation datasets, model weights and Outputs are covered as Software only if the Licensor expressly identifies them in a file notice or release manifest. The rules below for Third-Party Materials and protected portions of the Software in Outputs continue to apply.
 
 **Third-Party Materials** means code, models, data, papers and other materials supplied by third parties under their own terms. Those materials and separately licensed task packages are excluded from the Software. Their respective terms govern them, even when distributed with the Software.
 
