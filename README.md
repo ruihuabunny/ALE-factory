@@ -2,6 +2,8 @@
 
 English | [简体中文](README.zh-CN.md)
 
+[arXiv:2612.31191](https://arxiv.org/abs/2612.31191) · [PDF](https://arxiv.org/pdf/2612.31191) · [BibTeX](#citation)
+
 **Branch and language note.** The `main-en` branch is the English translation of [`main`](https://github.com/ruihuabunny/ALE-factory/tree/main), covering documentation, agent prompts, and contract descriptions. The experiments reported in the Paper2ALE paper used Chinese-language prompts from the frozen experimental version. The English translation is provided for readability and reuse; its performance equivalence to the original Chinese prompts has not been separately evaluated.
 
 **ALE-factory is the software behind Paper2ALE. It builds Agents’ Last Exam (ALE)-style tasks from research workflows.**
@@ -234,6 +236,23 @@ Run the offline regression suite with:
 ```
 
 Contracts live in `src/contracts/models/`. The global schema CLI currently registers discovery; other implemented stages expose exporters in their own `run.py` modules. Notes such as [Stage 6 planning](docs/stage6_task_construction_plan.md) and [verifier training research](docs/verifier_cold_start_and_iterative_rl_plan.md) include proposed work; use the executable entry points above for current operation.
+
+## Citation
+
+If you use ALE-factory or the Paper2ALE tasks in your research, please cite the following paper.
+
+```bibtex
+@misc{luo2026paper2ale,
+  title         = {{Paper2ALE: Synthesizing Verifiable Long-Horizon Agents' Last Exam-Style Tasks from Research Papers}},
+  author        = {Ruihua Luo and Yuan Guo and Jiaxuan Li and Yilong Chen and Jiani Wu and Jie Xu},
+  year          = {2026},
+  eprint        = {2612.31191},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  doi           = {10.48550/arXiv.2612.31191},
+  url           = {https://arxiv.org/abs/2612.31191}
+}
+```
 
 ## License
 

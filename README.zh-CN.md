@@ -2,6 +2,8 @@
 
 [English](README.md) | 简体中文
 
+[arXiv:2612.31191](https://arxiv.org/abs/2612.31191) · [PDF](https://arxiv.org/pdf/2612.31191) · [引用](#引用)
+
 **ALE-factory 是 Paper2ALE 的配套工具，用于将真实科研工作流转化为 Agents’ Last Exam（ALE）风格的任务。**
 
 **22 个 Harbor 任务**提供[英文版](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-en)和[中文版](https://github.com/ruihuabunny/ALE-factory/releases/tag/v1.0.0-cn-main)。请从 Release 附件下载所需的 `.tar.zst` 及 `SHA256SUMS.txt`。完整包包含私有评分依据和参考结果，评测时只向候选 agent 提供公开工作区。
@@ -234,6 +236,23 @@ C 的下游入口默认选择最近更新的 C check，绑定其中记录的 Sta
 ```
 
 Contract 定义位于 `src/contracts/models/`。全局 schema CLI 目前注册 discovery，其他已实现阶段通过各自的 `run.py` 导出。[Stage 6 设计](docs/stage6_task_construction_plan.md)、[verifier 训练研究](docs/verifier_cold_start_and_iterative_rl_plan.md)等文档含规划内容，当前操作以上述可执行入口为准。
+
+## 引用
+
+如果你的研究使用了 ALE-factory 或 Paper2ALE 任务，请引用以下论文。
+
+```bibtex
+@misc{luo2026paper2ale,
+  title         = {{Paper2ALE: Synthesizing Verifiable Long-Horizon Agents' Last Exam-Style Tasks from Research Papers}},
+  author        = {Ruihua Luo and Yuan Guo and Jiaxuan Li and Yilong Chen and Jiani Wu and Jie Xu},
+  year          = {2026},
+  eprint        = {2612.31191},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  doi           = {10.48550/arXiv.2612.31191},
+  url           = {https://arxiv.org/abs/2612.31191}
+}
+```
 
 ## 许可证
 

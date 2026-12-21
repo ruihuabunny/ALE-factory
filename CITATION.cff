@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use ALE-factory or the Paper2ALE tasks, please cite the Paper2ALE paper."
+title: ALE-factory
+type: software
+authors:
+  - name: "ALE-factory contributors"
+repository-code: "https://github.com/ruihuabunny/ALE-factory"
+preferred-citation:
+  type: article
+  title: "Paper2ALE: Synthesizing Verifiable Long-Horizon Agents' Last Exam-Style Tasks from Research Papers"
+  authors:
+    - family-names: "Luo"
+      given-names: "Ruihua"
+    - family-names: "Guo"
+      given-names: "Yuan"
+    - family-names: "Li"
+      given-names: "Jiaxuan"
+    - family-names: "Chen"
+      given-names: "Yilong"
+    - family-names: "Wu"
+      given-names: "Jiani"
+    - family-names: "Xu"
+      given-names: "Jie"
+  journal: "arXiv preprint arXiv:2612.31191"
+  year: 2026
+  doi: "10.48550/arXiv.2612.31191"
+  url: "https://arxiv.org/abs/2612.31191"
