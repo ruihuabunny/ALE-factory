@@ -274,4 +274,4 @@ PYTHONPATH=tests .venv-harbor/bin/python -m unittest \
 
 ## 许可证
 
-ALE-factory 原始源码采用 [Paper2ALE Research Use License v0.3](LICENSE)。归属及第三方声明见 [NOTICE](NOTICE)。商业使用以及企业资助或委托的项目需另行取得事先书面许可。第三方材料和单独分发的任务包遵循各自随附的条款。
+[Paper2ALE Research Use License v0.4](LICENSE) 适用于本仓库所有分支（含匿名评审分支）中的项目原创材料。具体范围和例外见 [main 分支的主许可](https://github.com/ruihuabunny/ALE-factory/blob/main/LICENSE)，署名信息见 [NOTICE](NOTICE)。商业使用以及企业资助或委托的项目需另行取得事先书面许可。第三方材料和单独授权的任务包遵循各自的条款。
