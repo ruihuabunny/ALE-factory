@@ -6,7 +6,7 @@ This English translation is provided for reference. The reported experiments use
 
 [Reproduction guide](#reproduction-guide) · [Offline checks](#offline-checks) · [Restore ablation inputs](#arms-a-and-b) · [Evaluate existing tasks](#harbor-evaluation)
 
-**Turn reproducible research workflows into long-horizon, executable agent tasks.**
+**ALE-factory builds executable Agents’ Last Exam (ALE)-style tasks from research workflows.**
 
 ALE-factory discovers research repositories, checks source eligibility, plans and executes scientific reproduction, then constructs public tasks with private reference evidence and fixed evaluation rubrics. Tasks are exported to Harbor for candidate execution and independent agent-judge evaluation.
 
@@ -23,8 +23,9 @@ The task unit is a complete scientific workflow and its milestone dependency gra
 | 5. Environment and baseline reproduction | Prepare per-workflow environments; route reproduction and repair attempts; retain evidence and final assessments | [env_building_and_baseline_reproduction](src/stages/env_building_and_baseline_reproduction/) |
 | 6. Task construction | Write the public task, locate reference results, freeze judge rubrics, and collect the environment recipe | [task_construction](src/stages/task_construction/) |
 | 7. Harbor export | Package candidate workspaces, environment recipes, private references, and verifier entry points | [harbor_export](src/stages/harbor_export/) |
+| 8. Task package audit | Before candidate rollout, check that the public requirements, experimental protocol, reference artifacts, and grading criteria agree. Verify that the task can run and that public files reveal no private answers. | Independent domain experts |
 
-After export, Harbor runs the candidate and transfers its final workspace to a separate verifier. The judge reads the frozen rubrics and private reference evidence; Python validates response coverage and calculates the score.
+The per-paper launcher runs Stages 1–7. In Stage 8, domain experts audit the exported task package. Once the package passes review, Harbor runs the candidate and a separate verifier grades the submission against the fixed rubric.
 
 ```mermaid
 flowchart TD
@@ -34,8 +35,10 @@ flowchart TD
     D --> E["5. Environment and baseline reproduction"]
     E --> F["6. Task construction"]
     F --> G["7. Harbor export"]
-    G --> H["Harbor candidate rollout"]
+    G --> P["8. Task package audit"]
+    P --> H["Harbor candidate rollout"]
     H --> I["Independent verifier and score"]
+    I --> V["Verifier/grading audit of selected trials"]
     A -. "Original source snapshot" .-> F
     E -. "Private reference evidence" .-> I
 ```
@@ -64,7 +67,7 @@ For live runs, prepare:
 - GitHub credentials for Stage 5 fork/clone: `GITHUB_TOKEN`, then `GH_TOKEN`, then an authenticated `gh` CLI.
 - Solver licenses and data access required by the workflow. Candidate authentication, judge authentication, and solver licensing are configured separately.
 
-Snapshots and execution workspaces normally live in a sibling `../ALE-factory-workspaces/` directory. Existing experiment configurations can reference server-specific paths and prior artifacts; adapt those bindings before reuse. Cloning this repository alone does not supply private images, licenses, data, or generated references.
+Snapshots and execution workspaces normally live in a sibling `../ALE-factory-workspaces/` directory. Check local paths and restore any required artifacts from earlier runs before reusing a configuration. Cloning this repository alone does not supply private images, licenses, data, or generated references.
 
 ## Main experiments
 
@@ -80,7 +83,7 @@ bash configs/osqp/run_osqp.sh
 
 The launcher starts fresh at Stage 1 and binds downstream inputs to artifacts from that invocation. Stage 6 `inputs` and Stage 7 `manifests` in the paper's source YAML may be empty: the launcher supplies them. The run directory retains the effective `task_construction.yaml` and `harbor_export.yaml`.
 
-Stage and workflow statuses, missing inputs, and artifact locations are printed during execution. Usable artifacts from incomplete or blocked upstream runs can still be passed downstream; their status remains recorded. A `constructed` task means the task and rubrics were assembled; successful export means packaging completed. Scientific adequacy and candidate performance require evaluation.
+Stage and workflow statuses, missing inputs, and artifact locations are printed during execution. Usable artifacts from incomplete or blocked upstream runs can still be passed downstream; their status remains recorded. A `constructed` task means the task and rubrics were assembled. Successful export means packaging completed. Experts review scientific adequacy in Stage 8. Candidate performance is measured after the package passes review.
 
 The main launcher exits with `0` for completed export, `2` for missing required downstream artifacts, `1` for execution/export failure, and `130` for cancellation. It defaults to `.venv/bin/python` and `.venv-harbor/bin/python`; override these with `ALE_PYTHON` and `ALE_HARBOR_PYTHON`.
 
@@ -136,7 +139,7 @@ See [Stage 6 wiring and artifacts](docs/stage6_serial_wiring.md) and [Harbor exp
 
 ## Candidate evaluation
 
-Use the job path printed by Stage 7:
+After the Stage 8 task package audit, use the job path printed by Stage 7:
 
 ```bash
 JOB='/replace/with/export-batch/rollout_job.yaml'
@@ -173,6 +176,8 @@ Set the model, endpoint, and credential environment variables first; remove `--d
 
 Python checks criterion and observation coverage, recomputes tolerance comparisons, and aggregates the frozen weights and group allocations. Scientific verdicts follow the rubric's evaluation instructions. Protocol penalties apply as `1 − 0.20 × protocol_penalty_share` to the affected criterion contribution. A candidate can validly score zero; evaluation faults and unassessable evidence produce diagnostics without a numerical reward.
 
+The **verifier/grading audit** takes place after candidate rollout and automated grading. For each selected trial, reviewers compare the verdicts, cited evidence, and score calculation with the candidate submission and fixed rubric. They distinguish candidate failures from evaluation errors.
+
 The root [run_candidate_rollout.sh](run_candidate_rollout.sh) is an earlier direct-sbx smoke helper. Formal evaluation uses the exported Harbor job and independent verifier.
 
 ## Synthesis ablations
@@ -183,7 +188,7 @@ The root [run_candidate_rollout.sh](run_candidate_rollout.sh) is an earlier dire
 |---|---|
 | A | One synthesis rollout produces a task, reference evidence, rubrics, and environment recipe |
 | B | K independent synthesis rollouts; select one using the recorded rule before downstream candidate evaluation |
-| C | Keep the multi-stage pipeline, consolidate planning/reproduction worker budgets into single invocations, then use Stage 6/7 |
+| C | Multi-stage synthesis. Stage 4 allows at most one routing round and one planning worker call. Stage 5 allows at most one reproduction worker attempt, with a separate finalisation step. |
 | D | Full factory pipeline with routed planning, reproduction, and repair |
 
 The [reproduction guide](#reproduction-guide) uses OSQP Table 5 to show how to restore missing inputs, run the ablations and check the exports.
@@ -219,7 +224,7 @@ Use the [Clarabel configuration](configs/clarabel/) for a fresh end-to-end run. 
 bash configs/clarabel/run_clarabel.sh
 ```
 
-Follow the printed run and export paths. Inspect the workflow statuses, resolved `task_construction.yaml` and `harbor_export.yaml`, and each item in `batch.json`. A successful export confirms packaging. Assess scientific agreement and rubric quality separately. For a target-specific comparison, use its matching preset and confirm the discovered commit, dataset and selected workflow before comparing results. For example, [OSQP Table 5](configs/osqp/_presets/table5/first_five_stages.yaml) has its own Stage 1–5 preset.
+Follow the printed run and export paths. Inspect the workflow statuses, resolved `task_construction.yaml` and `harbor_export.yaml`, and each item in `batch.json`. A successful export confirms packaging. During the [Stage 8 task package audit](docs/stage7_harbor_export.md), check scientific agreement and rubric coverage before running the candidate. For a target-specific comparison, use its matching preset and confirm the discovered commit, dataset and selected workflow before comparing results. For example, [OSQP Table 5](configs/osqp/_presets/table5/first_five_stages.yaml) has its own Stage 1–5 preset.
 
 ### Local paths and inputs
 
@@ -238,13 +243,13 @@ All 24 supplied [targets](configs/ablation/) refer to historical Stage 1 snapsho
 
 ```bash
 T=configs/ablation/osqp-table-5
-SRC=../paper2ale-inputs/osqp
+SRC=../reproduction-inputs/osqp
 git clone --no-checkout https://github.com/osqp/osqp.git "$SRC"
 git -C "$SRC" checkout --detach 1572ae068e9ce9ca723cf8223548ade1ff7acc29
 git -C "$SRC" rev-parse HEAD
 ```
 
-1. Verify the printed SHA against `repository_and_revision[0].commit_sha` in `$T/target.yaml`. Set `repository_and_revision[0].snapshot_ref.ref` to the literal path `../paper2ale-inputs/osqp`. A Stage 1 `snapshot.json` with the matching URL, commit and accessible archive also works.
+1. Verify the printed SHA against `repository_and_revision[0].commit_sha` in `$T/target.yaml`. Set `repository_and_revision[0].snapshot_ref.ref` to the literal path `../reproduction-inputs/osqp`. A Stage 1 `snapshot.json` with the matching URL, commit and accessible archive also works.
 2. Set `paper.ref` to a local copy of the specified 2020 journal article. Check `target_experiment.data_refs` against the pinned Maros–Mészáros dataset. If using local data, point each relevant `ref` to its file or directory. Preserve the 138 instances, solver settings, accuracy levels and timing protocol.
 3. Check the presets, model, time limits and `B_SELECTION_RULE` in `$T/ab.env`. Run the first command below separately. Resolve missing inputs before launching either live arm.
 
@@ -257,7 +262,7 @@ bash "$T/run_ab.sh" "$T" A
 bash "$T/run_ab.sh" "$T" B
 ```
 
-A makes one attempt. B runs three independent attempts. Before candidate evaluation, apply the recorded selection rule and save the scores, rationale and selected input ID. For each arm, use the export configuration printed by the chosen `constructed` run.
+A makes one attempt. B runs three independent attempts. Before candidate evaluation, apply `B_SELECTION_RULE` from `ab.env` and save the scores, rationale and selected input ID. For each arm, use the export configuration printed by the chosen `constructed` run.
 
 ```bash
 EXPORT_CONFIG=/path/to/selected/harbor_export.yaml
@@ -275,7 +280,7 @@ T=configs/ablation/osqp-table-5
 bash "$T/C-generated/run_c.sh" --no-reuse
 ```
 
-After Stage 5 produces its final record, replace the example directory below with the specific run you just inspected. Verify the selected workflow and source revision before constructing and exporting the task.
+By default, the downstream launcher selects the most recently updated C run. Once Stage 5 produces its final record, set `CHECK` to the run you inspected and pass it with `--check-dir`. Verify the selected workflow and source revision before constructing and exporting the task.
 
 ```bash
 CHECK=runs/ablation/osqp-table-5/C/check-REPLACE_ME
@@ -285,7 +290,7 @@ bash "$T/C-generated/c_task_construction.sh" --check-dir "$CHECK"
 
 ### Harbor evaluation
 
-Skip synthesis when you already have a complete export. For a local Stage 7 batch, use the generated `rollout_job.yaml` and `run_rollout.sh` described in [the evaluation instructions](#candidate-evaluation). If you moved a batch, check the dataset, launcher and verifier paths first.
+If you already have a complete export, skip synthesis and confirm that the exact revision you plan to evaluate passed the [Stage 8 task package audit](docs/stage7_harbor_export.md). For a local Stage 7 batch, use the generated `rollout_job.yaml` and `run_rollout.sh` described in [the evaluation instructions](#candidate-evaluation). If you moved a batch, check the dataset, launcher and verifier paths first.
 
 For a separately unpacked **single Table 5 task**, point `TASK` at the directory containing `task.toml`. Use the matching rollout preset. Configure candidate and verifier access separately as described in the [Harbor guide](docs/stage7_harbor_export.md). Keep private references outside the candidate workspace.
 

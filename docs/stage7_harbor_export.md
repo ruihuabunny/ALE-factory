@@ -1,6 +1,6 @@
 # Stage 7 batch export of Harbor tasks
 
-Run from the ALE-factory repository root. Stage 6 fixes the task and rubrics; this stage exports a local dataset from host taskspaces. Stage 8 starts the Harbor job, then executes the judge in an independent verifier. The first version supports Linux, single-step, Dockerfile tasks.
+Run from the ALE-factory repository root. Stage 6 fixes the task and rubrics. Stage 7 exports a local dataset from host taskspaces. Experts review each exported package before Harbor runs the candidate. The first version supports Linux, single-step, Dockerfile tasks.
 
 ## Initial export
 
@@ -21,6 +21,14 @@ uv run --no-project --with 'harbor==0.25.0' --with PyYAML python -m src.stages.h
 Alternatively run the same module directly in a Python environment containing Harbor 0.25.0 and PyYAML. Export does not build Docker images, initialize solver licenses, or call a model.
 
 The CLI prints this run's `Dataset:` and `Batch report:`. Each run creates a new batch directory. Each task is assembled in a staging directory and loaded by Harbor's Task class before being moved into `tasks/<workflow-id>--<task-id>/`. Failed tasks are recorded in `batch.json` while other tasks continue. A nonzero process exit code means at least one task failed. With partial success, `tasks/` contains only exported tasks; use the original batch manifest as the denominator for the complete benchmark.
+
+## Stage 8 · Task package audit before candidate rollout
+
+Domain experts review the exported package before the candidate runs. The export status in `batch.json` and the sandbox preflight cover technical checks only.
+
+1. Compare the inputs, constraints, and deliverables in `instruction.md` with the source protocol. Check that the candidate workspace supplies the required public materials without revealing private answers.
+2. Trace reference values in `tests/private/` to the corresponding Stage 5 execution records and independently recompute key quantities.
+3. Check the criteria, tolerances, and weights in `tests/private/judge_rubrics.json` against the public requirements. If the package changes, review the affected materials again and evaluate the approved revision.
 
 ## Verifier runtime and batch preflight
 
@@ -64,7 +72,7 @@ Codex in the separate verifier also needs authentication. The default configurat
 export ALE_JUDGE_AUTH_B64="$(base64 -w0 < "$HOME/.codex/auth.json")"
 ```
 
-This login file is temporarily decoded only inside the verifier for the judge CLI and deleted on exit. Base64 is not encryption; run records and complete task packages should be handled as private materials. This variable does not configure candidate login or provide Gurobi WLS / MOSEK licenses. Once the candidate runtime is ready, remove `--dry-run` to start the real Stage 8 trial. For the first run, retaining `-n 1` is recommended.
+This login file is temporarily decoded only inside the verifier for the judge CLI and deleted on exit. Base64 is not encryption; run records and complete task packages should be handled as private materials. This variable does not configure candidate login or provide Gurobi WLS / MOSEK licenses. Once the package passes review and the candidate runtime is ready, remove `--dry-run` to start the actual candidate rollout. For the first run, retaining `-n 1` is recommended.
 
 ## Artifacts and scoring
 
@@ -74,3 +82,7 @@ This login file is temporarily decoded only inside the verifier for the judge CL
 - `tests/test.sh` is the Harbor verifier entry point. The judge inspects read-only and outputs item verdicts, observations, and evidence. The verifier checks coverage of criteria/metrics/protocol conditions, recomputes numerical comparisons using fixed tolerances, and generates the total score using the rubric's within-group weights and group budgets. Logical combinations among metrics follow the judge's base verdict according to evaluation_instructions.
 - Each item's `protocol_penalty_share` is the portion of its base contribution to multiply by 0.80. For example, if half is affected, the factor is 0.90. Different criteria are penalized independently; within one criterion, use fixed instance shares. Qualitative impact and weight rationale remain in `impact`. If older rubrics explicitly require deduplication across items, harmonize that rule before evaluation.
 - Results are in the trial's verifier logs: `judge_result.json`, `score_breakdown.json`, and `evaluation_status.json`. Only a valid overall score produces `reward.json`. Candidate failure can legitimately receive 0; unassessable cases or evaluation-side faults retain diagnostics without a numerical reward.
+
+## Verifier/grading audit after candidate rollout and automated grading
+
+For each selected trial, reviewers first inspect `evaluation_status.json` to distinguish candidate failure from insufficient evidence or an evaluation error. When `judge_result.json` is available, they check its verdicts and evidence against the final candidate workspace and the fixed rubric to identify false accepts and false rejects. If `score_breakdown.json` exists, they recompute tolerance checks, protocol penalties, and the weighted total, then compare the total with `reward.json` when a valid reward was issued.

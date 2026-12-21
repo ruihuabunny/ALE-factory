@@ -6,7 +6,7 @@
 
 [复现指南](#复现指南) · [离线检查](#离线检查) · [恢复消融输入](#a-组和-b-组) · [评测已有任务](#harbor-评测)
 
-**将可复现的科研工作流转化为长时程、可执行的 agent 任务。**
+**ALE-factory 将真实科研工作流转化为 Agents’ Last Exam（ALE）风格的可执行任务。**
 
 ALE-factory 从科研仓库出发，完成数据源准入、科学复现规划与执行，再构建公开任务、私有参考证据和固定评分 rubrics。任务通过 Harbor 导出，由 candidate 执行，并在独立 verifier 中进行 agent-judge 评测。
 
@@ -23,8 +23,9 @@ ALE-factory 从科研仓库出发，完成数据源准入、科学复现规划�
 | 5. 环境与 baseline 复现 | 准备工作流环境，调度复现与修复，保留证据及最终评估 | [env_building_and_baseline_reproduction](src/stages/env_building_and_baseline_reproduction/) |
 | 6. 任务构建 | 编写公开任务，定位参考结果，固定 judge rubrics，收集环境配方 | [task_construction](src/stages/task_construction/) |
 | 7. Harbor 导出 | 打包 candidate 工作区、环境配方、私有参考材料和 verifier 入口 | [harbor_export](src/stages/harbor_export/) |
+| 8. 任务包审核（Task package audit） | 在 candidate rollout 前核对公开要求、实验协议、参考产物和评分标准是否一致，检查任务能否执行及私有答案是否泄露 | 领域专家人工审核 |
 
-导出后，Harbor 执行 candidate，并将最终工作区交给独立 verifier。Judge 读取固定 rubrics 和私有参考证据，Python 检查评测回执覆盖并计算得分。
+每篇论文的启动脚本自动执行 Stage 1–7。Stage 8 由领域专家审核导出的任务包。审核通过后，Harbor 运行候选 agent，独立 verifier 按固定规则评分。
 
 ```mermaid
 flowchart TD
@@ -34,8 +35,10 @@ flowchart TD
     D --> E["5. 环境与 baseline 复现"]
     E --> F["6. 任务构建"]
     F --> G["7. Harbor 导出"]
-    G --> H["Harbor candidate 执行"]
+    G --> P["8. 专家审核任务包"]
+    P --> H["Harbor candidate 执行"]
     H --> I["独立 verifier 与计分"]
+    I --> V["人工复核所选 trial 的判定与评分"]
     A -. "原始源码快照" .-> F
     E -. "私有参考证据" .-> I
 ```
@@ -64,7 +67,7 @@ source .venv/bin/activate
 - Stage 5 fork/clone 所需的 GitHub 凭据，依次读取 `GITHUB_TOKEN`、`GH_TOKEN`、已登录 `gh` CLI 的认证。
 - 工作流需要的 solver 许可证和数据访问权限。Candidate 认证、judge 认证与 solver 许可分别配置。
 
-快照和执行工作区通常保存在同级的 `../ALE-factory-workspaces/`。已有实验配置可能绑定特定服务器路径和历史产物，复用前需调整。仅 clone 本仓库不会提供私有镜像、许可证、数据和已生成的参考材料。
+快照和执行工作区通常保存在同级的 `../ALE-factory-workspaces/`。复用配置前，请核对本地路径并补齐所需的历史产物。仅 clone 本仓库不会提供私有镜像、许可证、数据和已生成的参考材料。
 
 ## 主实验
 
@@ -80,7 +83,7 @@ bash configs/osqp/run_osqp.sh
 
 启动器从 Stage 1 开始新一轮运行，并将本次产物绑定为下游输入。论文源配置中的 Stage 6 `inputs` 和 Stage 7 `manifests` 可以为空，启动器会自动填入。运行目录保存实际生效的 `task_construction.yaml` 和 `harbor_export.yaml`。
 
-执行过程中打印各阶段与工作流状态、缺失输入和产物位置。上游运行即使为 incomplete 或 blocked，只要存在可用产物，仍可继续交给下游，同时保留原状态。任务为 `constructed` 表示已组装任务与 rubrics，导出成功表示打包完成；科学质量和 candidate 表现需要通过评测确定。
+执行过程中打印各阶段与工作流状态、缺失输入和产物位置。上游运行即使为 incomplete 或 blocked，只要存在可用产物，仍可继续交给下游，同时保留原状态。任务为 `constructed` 表示已组装任务与 rubrics，导出成功表示打包完成。Stage 8 由专家审核任务的科学质量。审核通过后再评测候选 agent 的表现。
 
 主入口退出码：`0` 表示导出完成，`2` 表示缺少必要下游产物，`1` 表示执行或导出失败，`130` 表示取消。默认分别使用 `.venv/bin/python` 和 `.venv-harbor/bin/python`，可通过 `ALE_PYTHON`、`ALE_HARBOR_PYTHON` 覆盖。
 
@@ -136,7 +139,7 @@ Stage 7 每次创建新的导出批次，写出 `batch.json` 和 `tasks/`。至�
 
 ## Candidate 评测
 
-使用 Stage 7 打印的 job 路径：
+完成 Stage 8 任务包审核后，使用 Stage 7 打印的 job 路径：
 
 ```bash
 JOB='/replace/with/export-batch/rollout_job.yaml'
@@ -173,6 +176,8 @@ bash "$(dirname "$JOB")/run_rollout.sh"
 
 Python 检查 criterion 和 observation 覆盖、复算容差比较，并按固定权重及组间分配汇总。科学 verdict 遵循 rubric 的 evaluation instructions。协议扣减对受影响 criterion 的贡献应用 `1 − 0.20 × protocol_penalty_share`。Candidate 可以正常得到零分；评测故障或证据无法判定时只保留诊断，不生成数值 reward。
 
+**评分审核（Verifier/grading audit）** 在 candidate rollout 和自动评分结束后进行。审核人员对照候选提交和固定评分标准，复核所选 trial 的逐项判定、证据引用和分数计算，区分候选 agent 的失败与评测端故障。
+
 根目录的 [run_candidate_rollout.sh](run_candidate_rollout.sh) 是早期直接使用 sbx 的 smoke 工具。正式评测使用导出的 Harbor job 和独立 verifier。
 
 ## 构造消融实验
@@ -183,7 +188,7 @@ Python 检查 criterion 和 observation 覆盖、复算容差比较，并按固�
 |---|---|
 | A | 一次 synthesis rollout 生成任务、参考证据、rubrics 与环境配方 |
 | B | K 次独立 synthesis rollout，按记录的规则选出一个，再执行下游 candidate 评测 |
-| C | 保留多阶段流程，将规划及复现 worker 预算合并为单次调用，再进入 Stage 6/7 |
+| C | 多阶段合成。Stage 4 最多一轮路由和一次规划 worker 调用。Stage 5 最多一次复现 worker 尝试，另行执行 finalise。 |
 | D | 完整工厂流程，包含路由调度的规划、复现与修复 |
 
 下面的[复现指南](#复现指南)以 OSQP Table 5 为例，说明如何恢复输入、启动各组实验并核对导出结果。
@@ -219,7 +224,7 @@ bash "$T/C-generated/run_c.sh" --check-only
 bash configs/clarabel/run_clarabel.sh
 ```
 
-根据终端打印的路径，核对各工作流的状态、实际使用的 `task_construction.yaml` 和 `harbor_export.yaml`，以及 `batch.json` 的逐项导出结果。导出成功只能确认打包完成，科学结果是否一致、评分标准是否有效仍需另行审核。与指定实验对比时，须使用对应的预设，并核对本轮发现的提交版本、数据集和选中工作流。例如 [OSQP Table 5](configs/osqp/_presets/table5/first_five_stages.yaml) 有独立的 Stage 1–5 配置。
+根据终端打印的路径，核对各工作流的状态、实际使用的 `task_construction.yaml` 和 `harbor_export.yaml`，以及 `batch.json` 的逐项导出结果。导出成功只表示打包完成。候选执行前，请按 [Stage 8 任务包审核指南](docs/stage7_harbor_export.md)核对科学结果与评分标准。与指定实验对比时，须使用对应的预设，并核对本轮发现的提交版本、数据集和选中工作流。例如 [OSQP Table 5](configs/osqp/_presets/table5/first_five_stages.yaml) 有独立的 Stage 1–5 配置。
 
 ### 本地路径和输入材料
 
@@ -238,13 +243,13 @@ bash configs/clarabel/run_clarabel.sh
 
 ```bash
 T=configs/ablation/osqp-table-5
-SRC=../paper2ale-inputs/osqp
+SRC=../reproduction-inputs/osqp
 git clone --no-checkout https://github.com/osqp/osqp.git "$SRC"
 git -C "$SRC" checkout --detach 1572ae068e9ce9ca723cf8223548ade1ff7acc29
 git -C "$SRC" rev-parse HEAD
 ```
 
-1. 将输出的 SHA 与 `$T/target.yaml` 中的 `repository_and_revision[0].commit_sha` 比对。将 `repository_and_revision[0].snapshot_ref.ref` 填为实际路径 `../paper2ale-inputs/osqp`。也可使用 URL 和提交版本匹配、归档文件可访问的 Stage 1 `snapshot.json`。
+1. 将输出的 SHA 与 `$T/target.yaml` 中的 `repository_and_revision[0].commit_sha` 比对。将 `repository_and_revision[0].snapshot_ref.ref` 填为实际路径 `../reproduction-inputs/osqp`。也可使用 URL 和提交版本匹配、归档文件可访问的 Stage 1 `snapshot.json`。
 2. 将 `paper.ref` 指向指定的 2020 年期刊版论文。按 `target_experiment.data_refs` 核对 Maros–Mészáros 数据集版本。若使用本地数据，把对应的 `ref` 指向数据文件或目录。保留 138 个实例、求解器设置、两档精度和计时协议。
 3. 核对 `$T/ab.env` 中的预设、模型、时限及 `B_SELECTION_RULE`。先单独执行预检，补齐所有缺失输入后再启动实验。
 
@@ -257,7 +262,7 @@ bash "$T/run_ab.sh" "$T" A
 bash "$T/run_ab.sh" "$T" B
 ```
 
-A 组执行一次合成。B 组独立执行三次，由实验者在候选评测前按指定规则选择一次结果，记录各次评分、选择理由和选中的 input ID。分别使用各组选中且状态为 `constructed` 的运行所打印的导出配置。
+A 组执行一次合成。B 组独立执行三次，由实验者在候选评测前按 `ab.env` 中的 `B_SELECTION_RULE` 选择一次结果，记录各次评分、选择理由和选中的 input ID。分别使用各组选中且状态为 `constructed` 的运行所打印的导出配置。
 
 ```bash
 EXPORT_CONFIG=/path/to/selected/harbor_export.yaml
@@ -275,7 +280,7 @@ T=configs/ablation/osqp-table-5
 bash "$T/C-generated/run_c.sh" --no-reuse
 ```
 
-Stage 5 生成最终记录后，将以下示例目录替换为刚核对过的实际运行目录。确认选中的工作流和源码版本，再构建并导出任务。
+后续脚本默认选择最近更新的 C 组运行。Stage 5 生成最终记录后，将 `CHECK` 设为刚核对过的运行目录，通过 `--check-dir` 指定该次运行。确认选中的工作流和源码版本，再构建并导出任务。
 
 ```bash
 CHECK=runs/ablation/osqp-table-5/C/check-REPLACE_ME
@@ -285,7 +290,7 @@ bash "$T/C-generated/c_task_construction.sh" --check-dir "$CHECK"
 
 ### Harbor 评测
 
-已有完整导出包时可跳过合成。本机 Stage 7 生成的批次可按[评测步骤](#candidate-评测)使用 `rollout_job.yaml` 和 `run_rollout.sh`。若移动过整个批次，先检查数据集、启动脚本和 verifier 的路径。
+已有完整导出包时可跳过合成。请先确认待评测版本已通过 [Stage 8 任务包审核](docs/stage7_harbor_export.md)。本机 Stage 7 生成的批次可按[评测步骤](#candidate-评测)使用 `rollout_job.yaml` 和 `run_rollout.sh`。若移动过整个批次，先检查数据集、启动脚本和 verifier 的路径。
 
 若单独解压了一个 **Table 5 任务包**，将 `TASK` 指向含 `task.toml` 的目录，选用对应的 rollout 配置。按 [Harbor 指南](docs/stage7_harbor_export.md)分别配置候选和 verifier 的认证信息，将私有参考材料保留在候选工作区之外。
 
