@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-[arXiv:2612.31191](https://arxiv.org/abs/2612.31191) · [PDF](https://arxiv.org/pdf/2612.31191) · [BibTeX](#citation)
+[arXiv:2612.31191](https://arxiv.org/abs/2612.31191) · [![ArXivSignals](https://arxivsignals.io/badge/2612.31191.svg)](https://arxivsignals.io/papers/2612.31191) · [PDF](https://arxiv.org/pdf/2612.31191) · [BibTeX](#citation)
 
 **Branch and language note.** The `main-en` branch is the English translation of [`main`](https://github.com/ruihuabunny/ALE-factory/tree/main), covering documentation, agent prompts, and contract descriptions. The experiments reported in the Paper2ALE paper used Chinese-language prompts from the frozen experimental version. The English translation is provided for readability and reuse; its performance equivalence to the original Chinese prompts has not been separately evaluated.
 
