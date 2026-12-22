@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-[arXiv:2612.31191](https://arxiv.org/abs/2612.31191) · [PDF](https://arxiv.org/pdf/2612.31191) · [BibTeX](#citation)
+[arXiv:2612.31191](https://arxiv.org/abs/2612.31191) · [![ArXivSignals](https://arxivsignals.io/badge/2612.31191.svg)](https://arxivsignals.io/papers/2612.31191) · [PDF](https://arxiv.org/pdf/2612.31191) · [BibTeX](#citation)
 
 **ALE-factory is the software behind Paper2ALE. It builds Agents’ Last Exam (ALE)-style tasks from research workflows.**
 
