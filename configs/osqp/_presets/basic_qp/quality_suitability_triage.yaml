@@ -75,7 +75,7 @@ execution_constraints:
 
 runtime:
   output_root: runs/quality_suitability_triage
-  # Inner ALE-factory development repository; collection still obtains source_dir from the manifest.
+  # Inner paper2ale-anon development repository; collection still obtains source_dir from the manifest.
   workspace: .
   timeout_s: 1800  # Timeout per agent call, not the experiment or scoring resource budget.
   model: gpt-6-sol

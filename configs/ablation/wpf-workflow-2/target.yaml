@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/papers/6aa5e36c16db61f9adaa4ca1324a052231bf548307bfd224a0675f47c4e802d6/paper_1-96422d3155e5a19e008d234f24fe15f9193d30bd8856fde19f6ed55c004f5a1c/84fd1fdaabfca1b3eba57ca5e67e4553d0fcc0f26984dc46564f0cc6570e0005.pdf
+  ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-4xsprkmu/0001/papers/6aa5e36c16db61f9adaa4ca1324a052231bf548307bfd224a0675f47c4e802d6/paper_1-96422d3155e5a19e008d234f24fe15f9193d30bd8856fde19f6ed55c004f5a1c/84fd1fdaabfca1b3eba57ca5e67e4553d0fcc0f26984dc46564f0cc6570e0005.pdf
   pointer: Nonstationary Distribution Estimation via Wasserstein Probability Flows, v2, arXiv:2507.05893v2 §5.1, Tables
     1–2
 repository_and_revision:
@@ -13,7 +13,7 @@ target_experiment:
   objective: Compare ex post expected costs of six estimation methods for two-dimensional trimodal newsvendor decisions.
   scope: Compare SAA, window, simple exponential smoothing and WPF with L1, L2 and L∞ distances over the 1000 realizations in Table 2, using Table 1 parameter ranges and common random samples.
   data_refs:
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831/ex-post-multi-modal-and-multi-dimensional-newsvendor.jl
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831/ex-post-multi-modal-and-multi-dimensional-newsvendor.jl
     pointer: ex-post-multi-modal-and-multi-dimensional-newsvendor.jl @ dc83831dd30661751ed7a8c9773c8549f1b3964c
 execution_context:
   environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.

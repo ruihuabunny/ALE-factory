@@ -74,8 +74,8 @@ d_budget_source:
   s5_runtime: runs/integration_compressed_sensing/check-agheaqrm/baseline_runtime.json
   s5_allocation: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-863ef1280421a0bd6affce1e451561e4aa9568e--4d29314c84218f8495f63bfa70784909eda132a4825bb180e36a7cdefdeed3ec/run/constraints.json
   s5_selection: runs/integration_compressed_sensing/check-agheaqrm/handoffs/863ef1280421a0bd6affce1e451561e4aa9568e7a6dc75174641106014c26d18/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/compressed-sensing-workflow_1/eval-task-001/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/compressed-sensing-workflow_1/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/compressed-sensing-workflow_1/eval-task-001/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/compressed-sensing-workflow_1/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-863ef1280421a0bd6affce1e451561e4aa9568e--4d29314c84218f8495f63bfa70784909eda132a4825bb180e36a7cdefdeed3ec/run/registry/history/5318001b2be9a2335136eeef869b8cace95c575b0886bc901fa4cb69b17f9115.json
     sha256: 5318001b2be9a2335136eeef869b8cace95c575b0886bc901fa4cb69b17f9115
@@ -118,7 +118,7 @@ c_target:
     repositories:
     - source_id: github:411453221
       commit_sha: 9b3f9785d834d2c9a0dcedfffc6b84dbf7d45aa2
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -129,7 +129,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/compressed-sensing-workflow_1/eval-task-001/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/compressed-sensing-workflow_1/eval-task-001/task.toml
   candidate_requirements:
     cpus: 24
     memory_mb: 32768
@@ -167,7 +167,7 @@ c_s5_total_timeout_s: 39809
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-28lwm60t/tasks/compressed-sensing-workflow_1--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-28lwm60t/tasks/compressed-sensing-workflow_1--eval-task-001
 d_harbor_jobs:
 - jobs/compressed-sensing-workflow-1-20261113-094545/config.json
 - jobs/compressed-sensing-workflow-1-20261113-094631/config.json

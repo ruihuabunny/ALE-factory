@@ -1,4 +1,4 @@
-# A/B share this file per target. All local refs resolve from the ALE-factory root.
+# A/B share this file per target. All local refs resolve from the paper2ale-anon root.
 # A/B/C select the same public experiment and source version. Replace all FILL_* after copying to the target directory.
 paper:
   ref: "FILL_HOST_PAPER_PATH"

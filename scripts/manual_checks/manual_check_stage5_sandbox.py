@@ -47,7 +47,7 @@ def main() -> None:
     identifier = "sandbox-smoke-" + uuid4().hex[:12]
     records = project / "runs" / "sandbox-checks" / identifier
     records.mkdir(parents=True)
-    base = (args.workspaces_dir or project.parent / "ALE-factory-workspaces" / "workspaces").resolve()
+    base = (args.workspaces_dir or project.parent / "paper2ale-anon-workspaces" / "workspaces").resolve()
     parent = base / identifier
     parent.mkdir(parents=True)
     sentinel = records / "unmounted-factory-sentinel.txt"

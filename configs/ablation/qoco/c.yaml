@@ -67,8 +67,8 @@ d_budget_source:
   s5_runtime: runs/integration-qoco/check-79p9gtqg/baseline_runtime.json
   s5_allocation: runs/integration-qoco/check-79p9gtqg/baseline/workflows/baseline-0c60f8d771b4ef21c0ac501ea078f3833d76276--d0d82aa2de13b5690e8d8e33999baf573c0b8f9dd218d805dbd57a9da633b133/run/constraints.json
   s5_selection: runs/integration-qoco/check-79p9gtqg/handoffs/0c60f8d771b4ef21c0ac501ea078f3833d76276d53ba98389ede6dc2badf7085/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration-qoco/check-79p9gtqg/baseline/workflows/baseline-0c60f8d771b4ef21c0ac501ea078f3833d76276--d0d82aa2de13b5690e8d8e33999baf573c0b8f9dd218d805dbd57a9da633b133/run/registry/history/3ec63a1e0a304a066ac919bf5eb3170e86813c80c97f8f414e4608451582e6b9.json
     sha256: 3ec63a1e0a304a066ac919bf5eb3170e86813c80c97f8f414e4608451582e6b9
@@ -104,7 +104,7 @@ c_target:
     repositories:
     - source_id: github:787723757
       commit_sha: 019862545a79091e9c3f2d4c2c3dedb7cf0b813c
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-mvdm8kfg/0001/snapshot/qoco-org-qoco-0198625
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-mvdm8kfg/0001/snapshot/qoco-org-qoco-0198625
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -115,7 +115,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/task.toml
   candidate_requirements:
     cpus: 24
     memory_mb: 32768
@@ -130,7 +130,7 @@ c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-3uy81ifk/tasks/workflow-qoco-0c60f8d7--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-3uy81ifk/tasks/workflow-qoco-0c60f8d7--eval-task-001
 d_harbor_jobs:
 - jobs/2026-11-05__06-51-09/config.json
 d_harbor_candidate:

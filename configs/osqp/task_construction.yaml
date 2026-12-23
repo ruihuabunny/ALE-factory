@@ -7,8 +7,8 @@ inputs:
     sequence_ids: [plan-6e254ce9de5441aa92cdf4bfdb9eeb78:worker:0001:new:seq]
     repositories:
       - repo_id: source
-        snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-5wdfod5z/0001/snapshot.tar.gz
-        reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-ff039097a73d4dac6d32da741ab3452c/repos/source
+        snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-5wdfod5z/0001/snapshot.tar.gz
+        reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-ff039097a73d4dac6d32da741ab3452c/repos/source
         reference_source_ref: null
     baseline_result_path: runs/integration/check-mjn96kk9/baseline/workflows/baseline-ff039097a73d4dac6d32da741ab3452c3ff2d09--47a42d8eef5f0890e811e2c1202fd850ae7ffd369c514eab9f8ad2451615e971/run/finalise/result.json
     # Set the selected workflow_env_inspection_result.json to enable the parallel env branch.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the seven InformativePathPlanning synthesis stage configs.
 
-Run from the ALE-factory repository:
+Run from the paper2ale-anon repository:
     python prepare_ipp_config.py
 
 Copies the server's CURRENT stage settings, preserving model, reasoning effort,
@@ -48,7 +48,7 @@ def main() -> None:
     root = args.repo_root.expanduser().resolve()
     runner = root / "scripts/manual_checks/manual_check_first_five_stages.py"
     if not runner.is_file():
-        parser.error("Run from ALE-factory, or pass --repo-root /path/to/ALE-factory.")
+        parser.error("Run from paper2ale-anon, or pass --repo-root /path/to/paper2ale-anon.")
 
     integration = read_mapping(project_path(root, args.base_config))
     originals = {}

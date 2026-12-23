@@ -6,8 +6,8 @@ inputs:
   - plan-316b44c53ede4f1faac29b0a11bb16d8:worker:0001:new:seq
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-734e2654211bcb50a702b2551148b826/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-734e2654211bcb50a702b2551148b826/repos/source
     reference_source_ref: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-734e2654211bcb50a702b2551148b8267e6829f--971a3b888da250c705cd3d607734ed4686ef1b42a4fa35923ac133386f69d09f/run/resumes/dda970120ad24abe969adc7603ad27f3/finalise/result.json
   baseline_result_path: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-734e2654211bcb50a702b2551148b8267e6829f--971a3b888da250c705cd3d607734ed4686ef1b42a4fa35923ac133386f69d09f/run/resumes/dda970120ad24abe969adc7603ad27f3/finalise/result.json
   env_inspection_path: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-734e2654211bcb50a702b2551148b8267e6829f--971a3b888da250c705cd3d607734ed4686ef1b42a4fa35923ac133386f69d09f/run/environment/workflow_env_inspection_result.json
@@ -19,8 +19,8 @@ inputs:
   - plan-a8b2a7096960475d8092a445d328182a:worker:0001:new:s_sslsq
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-92772f50ad0dfc57b505efcc0f851179/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-92772f50ad0dfc57b505efcc0f851179/repos/source
     reference_source_ref: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-92772f50ad0dfc57b505efcc0f8511795ac6b82--dce857aba99e8270c4bb42eff6123537932c5e1930c2de124abb5a4cad55e912/run/resumes/f3367e3095264fb8a0116fea96d89a74/finalise/result.json
   baseline_result_path: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-92772f50ad0dfc57b505efcc0f8511795ac6b82--dce857aba99e8270c4bb42eff6123537932c5e1930c2de124abb5a4cad55e912/run/resumes/f3367e3095264fb8a0116fea96d89a74/finalise/result.json
   env_inspection_path: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-92772f50ad0dfc57b505efcc0f8511795ac6b82--dce857aba99e8270c4bb42eff6123537932c5e1930c2de124abb5a4cad55e912/run/environment/workflow_env_inspection_result.json
@@ -32,8 +32,8 @@ inputs:
   - plan-206f11edc2284aedb4a00496c5f91e80:worker:0001:new:s
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-37721e1f4f2390082d0ecf143c46780c/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-37721e1f4f2390082d0ecf143c46780c/repos/source
     reference_source_ref: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/finalise/result.json
   baseline_result_path: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/finalise/result.json
   env_inspection_path: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/environment/workflow_env_inspection_result.json
@@ -45,8 +45,8 @@ inputs:
   - plan-f67c6b2c1ed641b5a16c7cb0d2455567:worker:0001:new:seq
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-98fcc94f9747dda8a31e157e23d7822b/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-98fcc94f9747dda8a31e157e23d7822b/repos/source
     reference_source_ref: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/resumes/5112031093a34c12b048b5c1eeb707cb/finalise/result.json
   baseline_result_path: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/resumes/5112031093a34c12b048b5c1eeb707cb/finalise/result.json
   env_inspection_path: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-98fcc94f9747dda8a31e157e23d7822bca74493--64b4d505fd3a23b068d1430e3df96176c8618ae82b081ebd53274c401d9f49d3/run/environment/workflow_env_inspection_result.json
@@ -61,4 +61,4 @@ runtime:
   reasoning_effort: high
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo
+  taskspaces_root: ../paper2ale-anon-workspaces/taskspaces/clarabel/check-yubyqboo

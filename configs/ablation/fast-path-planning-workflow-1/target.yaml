@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/papers/2e2f1970e470dce96d3689e7682d68ac395936df829607088be35ccac7cff4fd/paper_1-e4810ddeb8857aa035c125fca20a170ad021b360248bdbea31f9c506ee230052/9530a19ab8d35dd818a76832f9edf63e98e6517c1e2f8c8afe049687adce29e5.pdf
+  ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-0e2w6j2s/0001/papers/2e2f1970e470dce96d3689e7682d68ac395936df829607088be35ccac7cff4fd/paper_1-e4810ddeb8857aa035c125fca20a170ad021b360248bdbea31f9c506ee230052/9530a19ab8d35dd818a76832f9edf63e98e6517c1e2f8c8afe049687adce29e5.pdf
   pointer: Fast Path Planning Through Large Collections of Safe Boxes, IEEE Transactions on Robotics, volume 40,
     pages 3795–3811, 2024, nine-box example small_2d.ipynb; see Fig. 6、§VII-D/Fig. 9
 repository_and_revision:
@@ -13,7 +13,7 @@ target_experiment:
   objective: Compute a safe polyline and smooth trajectory for the two-dimensional nine-box instance.
   scope: Use the notebook’s nine safe boxes, endpoints, derivative bounds and weights, T=10. Compare the connected route, C³ continuity of the piecewise Bézier curve, feasibility inside boxes and squared jerk cost.
   data_refs:
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/small_2d.ipynb
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/small_2d.ipynb
     pointer: examples/small_2d.ipynb @ b2a720710bde19e56d98778f13d6cfe75666c432
 execution_context:
   environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.

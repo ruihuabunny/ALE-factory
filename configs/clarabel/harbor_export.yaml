@@ -1,4 +1,4 @@
-output_root: ../ALE-factory-workspaces/harbor_exports
+output_root: ../paper2ale-anon-workspaces/harbor_exports
 agent_timeout_s: 36000
 rollout_model: openai/gpt-6.1-sol
 rollout_reasoning_effort: max
@@ -13,7 +13,7 @@ verifier_environment:
   cpus: 2
   memory_mb: 4096
 manifests:
-- ../ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_1/eval-task-001/construction_manifest.json
-- ../ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_2/eval-task-001/construction_manifest.json
-- ../ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_3/eval-task-001/construction_manifest.json
-- ../ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_4/eval-task-001/construction_manifest.json
+- ../paper2ale-anon-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_1/eval-task-001/construction_manifest.json
+- ../paper2ale-anon-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_2/eval-task-001/construction_manifest.json
+- ../paper2ale-anon-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_3/eval-task-001/construction_manifest.json
+- ../paper2ale-anon-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_4/eval-task-001/construction_manifest.json

@@ -1,4 +1,4 @@
-"""Shared contracts for the ALE-factory production workflow.
+"""Shared contracts for the paper2ale-anon production workflow.
 
 Goal:
     Describe the validated data exchanged by stages and their agents. The

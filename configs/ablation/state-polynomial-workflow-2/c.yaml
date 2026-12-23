@@ -70,8 +70,8 @@ d_budget_source:
   s5_runtime: runs/integration_state_polynomials/check-l2vgd76g/baseline_runtime.json
   s5_allocation: runs/integration_state_polynomials/check-l2vgd76g/baseline/workflows/baseline-7ea9a217249a0a31aa64064a3fbcc6089cee19b--30d706c5446f444cf488ff14c1fddcbf990ecf7a1a693394a56ec13516dcc04f/run/constraints.json
   s5_selection: runs/integration_state_polynomials/check-l2vgd76g/handoffs/7ea9a217249a0a31aa64064a3fbcc6089cee19bcae2ec050b8e9682e8a0cb6e2/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/state-polynomials-workflow_2/eval-task-001/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/state-polynomials-workflow_2/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/state-polynomials-workflow_2/eval-task-001/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/state-polynomials-workflow_2/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration_state_polynomials/check-l2vgd76g/baseline/workflows/baseline-7ea9a217249a0a31aa64064a3fbcc6089cee19b--30d706c5446f444cf488ff14c1fddcbf990ecf7a1a693394a56ec13516dcc04f/run/registry/history/ec3abba797a1549822fcaf3a4906221764363aaff9746b73ff655db6d423ddc1.json
     sha256: ec3abba797a1549822fcaf3a4906221764363aaff9746b73ff655db6d423ddc1
@@ -109,7 +109,7 @@ c_target:
     repositories:
     - source_id: github:286118711
       commit_sha: f26780d9dbc4c05e2cf3c64e988689426378a783
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-krmv_orp/0001/snapshot/wangjie212-NCTSSOS-f26780d
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-krmv_orp/0001/snapshot/wangjie212-NCTSSOS-f26780d
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -120,7 +120,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/state-polynomials-workflow_2/eval-task-001/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/state-polynomials-workflow_2/eval-task-001/task.toml
   candidate_requirements: {}
   environment_caller_options_source: runs/integration_state_polynomials/check-l2vgd76g/task_export/7ea9a217/task_construction/batch-f5de7bfaafaf4f869bc89fcbc86f7375/job-0001/run/calls/environment/codex-jnxvxavo/prompt.txt
   call_records:
@@ -151,7 +151,7 @@ c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-lctxiadw/tasks/state-polynomials-workflow_2--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-lctxiadw/tasks/state-polynomials-workflow_2--eval-task-001
 d_harbor_jobs:
 - jobs/state-polynomials-lctxiadw-apparmor-20261115-082316/config.json
 d_harbor_candidate:

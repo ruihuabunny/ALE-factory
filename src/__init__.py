@@ -1,4 +1,4 @@
-"""Goal: organize the ALE factory's documented Python module scaffolds.
+"""Goal: organize the paper2ale-anon's documented Python module scaffolds.
 
 Agents own semantic reasoning or target-agent interaction, stages own execution
 and gates, and contracts own the planned typed artifacts exchanged between them.

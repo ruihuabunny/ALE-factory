@@ -1475,7 +1475,7 @@ def run_baseline_reproduction(
         match_bindings(dict(workspace_id=item.workspace_id, reproduction_context=item.prepared.reproduction_context,
             fixed_parameters=item.prepared.fixed_parameters), dict(workspace_id=workspace_id,
             reproduction_context=prepared.reproduction_context, fixed_parameters=prepared.fixed_parameters), "workspace_request")
-    container = (PROJECT_ROOT.parent / "ALE-factory-workspaces" / "workspaces"
+    container = (PROJECT_ROOT.parent / "paper2ale-anon-workspaces" / "workspaces"
                  if workspaces_dir is None else Path(workspaces_dir))
     if not container.is_absolute() or ".." in container.parts:
         raise ValueError("workspaces_dir must be an explicit absolute path without '..'.")

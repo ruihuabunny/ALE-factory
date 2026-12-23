@@ -160,7 +160,7 @@ def load_integration_config(
     defaults: dict[str, Any] = dict(
         output_root="runs/integration", max_candidates=None,
         max_job_workers=None, max_codex_processes=None,
-        workspaces_dir="../ALE-factory-workspaces/workspaces", fork_organization=None,
+        workspaces_dir="../paper2ale-anon-workspaces/workspaces", fork_organization=None,
         source_repo_only=False, baseline_bindings=None,
     )
     options = raw.get("manual_check", {})

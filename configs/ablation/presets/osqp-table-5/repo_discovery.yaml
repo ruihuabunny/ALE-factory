@@ -13,7 +13,7 @@ runtime:
   max_repo_workers: 2
   max_codex_processes: 4
   output_root: runs/ablation/osqp-table-5/C/discovery
-  snapshot_root: ../ALE-factory-workspaces/repo-discovery-ablation/osqp-table-5/C
+  snapshot_root: ../paper2ale-anon-workspaces/repo-discovery-ablation/osqp-table-5/C
   search_result: null
   timeout_s: 900
   search_model: gpt-6-sol

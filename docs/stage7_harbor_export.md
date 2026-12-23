@@ -1,14 +1,14 @@
 # Stage 7 batch export of Harbor tasks
 
-Run from the ALE-factory repository root. Stage 6 fixes the task and rubrics. Stage 7 exports a local dataset from host taskspaces. Experts review each exported package before Harbor runs the candidate. The first version supports Linux, single-step, Dockerfile tasks.
+Run from the paper2ale-anon repository root. Stage 6 fixes the task and rubrics. Stage 7 exports a local dataset from host taskspaces. Experts review each exported package before Harbor runs the candidate. The first version supports Linux, single-step, Dockerfile tasks.
 
 ## Initial export
 
-Use the branch and local files with generated Stage 6 taskspaces. An example configuration is in `configs/_shared/harbor_export.yaml`. By default the exporter scans `../ALE-factory-workspaces/taskspaces/*/*/construction_manifest.json`. To test only OSQP first, replace `taskspaces_root` with:
+Use the branch and local files with generated Stage 6 taskspaces. An example configuration is in `configs/_shared/harbor_export.yaml`. By default the exporter scans `../paper2ale-anon-workspaces/taskspaces/*/*/construction_manifest.json`. To test only OSQP first, replace `taskspaces_root` with:
 
 ```yaml
 manifests:
-  - ../ALE-factory-workspaces/taskspaces/workflow-osqp-table5/eval-task-001/construction_manifest.json
+  - ../paper2ale-anon-workspaces/taskspaces/workflow-osqp-table5/eval-task-001/construction_manifest.json
 ```
 
 Prepare the independent verifier's `verifier_base_image`. The example uses the local private template name; it must be available to the Docker daemon running Harbor and contain `codex` runnable from PATH, Python 3.11+, and venv/pip. tests/Dockerfile uses this image as FROM and installs the repository-pinned Pydantic version at build time. The source environment and verifier use separate Dockerfiles. First inspect the local image:
@@ -37,7 +37,7 @@ Stage 7 generates Docker Compose configuration and a seccomp file for each task'
 Each export batch also generates `run_rollout.sh`. Use it for actual runs: first it checks the shared verifier base image's sandbox once on the current Docker daemon. The check uses temporary rubric and candidate files and calls local `codex sandbox`; Harbor starts only after read access and write denial are verified. The check requires no model and does not initialize solver licenses. If it fails, inspect its error output; candidate experiments in the batch have not yet started.
 
 ```bash
-../ALE-factory-workspaces/harbor_exports/batch-xxxx/run_rollout.sh
+../paper2ale-anon-workspaces/harbor_exports/batch-xxxx/run_rollout.sh
 ```
 
 By default the script uses `.venv-harbor/bin/harbor` in the repository root; specify another executable with `ALE_HARBOR_BIN`. Before the actual verifier starts the judge, it performs the same read/write check on the current rubric and candidate; diagnostics are saved in the trial's `verifier/sandbox_preflight.log`.
@@ -47,7 +47,7 @@ The same policy can be applied in bulk to already exported tasks. The directory 
 ```bash
 python3 -m src.stages.harbor_export.verifier_runtime \
   --image docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1 \
-  --update-exports ../ALE-factory-workspaces/harbor_exports
+  --update-exports ../paper2ale-anon-workspaces/harbor_exports
 ```
 
 The updater only installs shared policy files; newly exported tasks include the internal check before judge execution. The updater may be run repeatedly and reports results individually. A task with a custom verifier Compose file reports a conflict requiring its configuration to be merged. For jobs with saved artifacts, after updating use `harbor jobs regrade <original job directory> -p <corresponding tasks directory> -n 1` to create a regrading job.

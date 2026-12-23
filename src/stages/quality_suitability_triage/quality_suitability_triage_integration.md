@@ -167,7 +167,7 @@ Factory admission directly admits license `review` and `allow` equally, retainin
 
 ### 4.3 connect_ale_workspace.py
 
-`connect_ale_workspace()` locates source and paper cache using manifest `snapshot_ref` and configured `snapshot_root`. `PROJECT_ROOT` points to the inner development repository containing `src`, `configs`, etc.; its sibling `ALE-factory-workspaces/repo-discovery` is the default external workspace.
+`connect_ale_workspace()` locates source and paper cache using manifest `snapshot_ref` and configured `snapshot_root`. `PROJECT_ROOT` points to the inner development repository containing `src`, `configs`, etc.; its sibling `paper2ale-anon-workspaces/repo-discovery` is the default external workspace.
 
 | Path | Purpose |
 | --- | --- |

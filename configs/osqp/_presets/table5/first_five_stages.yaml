@@ -18,7 +18,7 @@ manual_check:
   max_candidates: 2
   max_job_workers: 2
   max_codex_processes: 2
-  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  workspaces_dir: ../paper2ale-anon-workspaces/workspaces
   fork_organization: null
   source_repo_only: true
   baseline_bindings: null

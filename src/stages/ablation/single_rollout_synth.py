@@ -48,7 +48,7 @@ def ablation_paths(target: str, input_id: str, *, project_root: Path = PROJECT,
             workspace_parent = Path(root).expanduser()
     project = project_root.resolve()
     parent = (project / workspace_parent if workspace_parent is not None else
-              project.parent / "ALE-factory-workspaces").resolve()
+              project.parent / "paper2ale-anon-workspaces").resolve()
     call = project / "runs" / "ablation" / target / input_id
     attempt = _output_root(parent, "workspaces-ablation") / target / input_id
     task = _output_root(parent, "taskspaces-ablation") / target / input_id

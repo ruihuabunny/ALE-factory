@@ -9,8 +9,8 @@ d_budget_source:
   s5_check: runs/integration/check-mjn96kk9
   s6_preset: cecbdd5:configs/task_construction.yaml
   s6_invocation: 00207953ea8246f7ada18a34356187d3
-  public_source_evidence: ../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
-  public_dataset_evidence: ../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_010/materials_review.json
+  public_source_evidence: ../paper2ale-anon-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
+  public_dataset_evidence: ../paper2ale-anon-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_010/materials_review.json
 manual_c_configuration:
   basis: manual_table5_preset
   entry_source: configs/osqp/_presets/table5/first_five_stages.yaml
@@ -51,14 +51,14 @@ c_target:
   - data_2
   benchmark_commit_sha: 5c79e870c4bd697383f66f5dff26aea29dc1ebfa
   paper_and_data_scope_ref: target.yaml
-  workflow_source: ../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
+  workflow_source: ../paper2ale-anon-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001/tests/private/reference/repos/source/baseline/attempt_011/paper_review.json
 c_s5_worker_timeout_s: 28800
 c_s4_max_seconds: 18000
 c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 2400
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-cisbg0d3/tasks/workflow-osqp-table5--eval-task-001
 d_harbor_jobs:
 - jobs/2026-11-05__06-51-09/config.json
 d_harbor_candidate:

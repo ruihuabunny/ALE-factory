@@ -1,4 +1,4 @@
-# ALE-factory: commercially usable license catalog and license gate recommendations
+# paper2ale-anon: commercially usable license catalog and license gate recommendations
 
 Checked: 2026-09-20. SPDX data version: 3.29.0; declared release date: 2026-09-16.
 
@@ -17,7 +17,7 @@ This is a scoped, auditable catalog, not an exhaustive list of every commerciall
 
 Sources:[Official SPDX data source downloaded for this catalog](https://raw.githubusercontent.com/spdx/license-list-data/main/json/licenses.json), [Official SPDX repository](https://github.com/spdx/license-list-data), [Official OSI catalog](https://opensource.org/licenses).`main` changes; record the data version and check date when reusing it.
 
-## Recommendations for common ALE-factory licenses
+## Recommendations for common paper2ale-anon licenses
 
 These are engineering policy recommendations; priority handling is not unconditional approval.
 
@@ -38,7 +38,7 @@ Sources:[MIT](https://opensource.org/license/mit), [Apache 2.0](https://www.apac
 
 ## A. All nondeprecated SPDX identifiers marked OSI-approved: 141 entries
 
-This table includes licenses for code, documentation, fonts, hardware, and other material. Inclusion only means identifiers meet catalog criteria; it is not an ALE-factory automatic-approval list.
+This table includes licenses for code, documentation, fonts, hardware, and other material. Inclusion only means identifiers meet catalog criteria; it is not an paper2ale-anon automatic-approval list.
 
 | SPDX identifier | License name | Terms |
 | --- | --- | --- |
@@ -278,6 +278,6 @@ First retain facts and evidence, then make admission decisions under explicit pr
 
 For an initial version, define clear obligation-handling rules for common MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, and ISC licenses. Retain others as commercially usable candidates and gradually expand automation. Reviewing copyleft can be a project choice to reduce delivery complexity, but the reason should not be stated as “commercial use prohibited.”
 
-For ALE-factory, separately verify the parent repository code, bundled/distributed dependencies and images, reused paper content, data and weights, and code snippets copied into trajectories. The first gate may explicitly record undiscovered or unverified assets; update licensing conclusions after reproduction downloads and final packaging scope are known.
+For paper2ale-anon, separately verify the parent repository code, bundled/distributed dependencies and images, reused paper content, data and weights, and code snippets copied into trajectories. The first gate may explicitly record undiscovered or unverified assets; update licensing conclusions after reproduction downloads and final packaging scope are known.
 
 Do not conclude AI training, trajectories, and model artifacts are all permitted or all subject to copyleft solely from a software license name. Assess what is actually copied, modified, or distributed and the licensed rights and specific obligations. For example, AGPL expressly connects whether output is covered to whether it constitutes a covered work; it does not automatically cover all outputs.[AGPL Section 2](https://opensource.org/license/agpl-3.0)

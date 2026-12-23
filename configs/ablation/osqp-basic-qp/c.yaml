@@ -69,8 +69,8 @@ d_budget_source:
   s5_runtime: runs/integration/check-9s5nmobn/baseline_runtime.json
   s5_allocation: runs/integration/check-9s5nmobn/baseline/workflows/baseline-f27fec81d149237244f83b5dea584c0c86cdfa3--ea9151c6bc2bfe3a72e1478c2e3e64818a90b3b5cac620ab775a30add6b8bb61/run/constraints.json
   s5_selection: runs/integration/check-9s5nmobn/handoffs/f27fec81d149237244f83b5dea584c0c86cdfa3d28ea6f3e1600fdb3e3907432/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/workflow-osqp-f27fec81/eval-task-001/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/workflow-osqp-f27fec81/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/workflow-osqp-f27fec81/eval-task-001/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/workflow-osqp-f27fec81/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration/check-9s5nmobn/baseline/workflows/baseline-f27fec81d149237244f83b5dea584c0c86cdfa3--ea9151c6bc2bfe3a72e1478c2e3e64818a90b3b5cac620ab775a30add6b8bb61/run/resumes/0b7a1328d4fe44b2a60310c836e9cda8/registry/history/a557a8c7e14ce112a7adbd8d40150c990d05644ef309a2ad164ada8f54f426a2.json
     sha256: a557a8c7e14ce112a7adbd8d40150c990d05644ef309a2ad164ada8f54f426a2
@@ -107,7 +107,7 @@ c_target:
     repositories:
     - source_id: github:69313892
       commit_sha: 1572ae068e9ce9ca723cf8223548ade1ff7acc29
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-5e9bha1y/0001/snapshot/osqp-osqp-1572ae0
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-5e9bha1y/0001/snapshot/osqp-osqp-1572ae0
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -118,7 +118,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/workflow-osqp-f27fec81/eval-task-001/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/workflow-osqp-f27fec81/eval-task-001/task.toml
   candidate_requirements:
     cpus: 24
     memory_mb: 16384
@@ -153,7 +153,7 @@ c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-osqp-retry-o9fborfo/tasks/workflow-osqp-f27fec81--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-osqp-retry-o9fborfo/tasks/workflow-osqp-f27fec81--eval-task-001
 d_harbor_jobs:
 - jobs/clarabel-osqp-n3-20261109-060937/config.json
 d_harbor_candidate:

@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/attempt-0001/acquisition/paper-vor-response.html
+  ref: ../paper2ale-anon-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/attempt-0001/acquisition/paper-vor-response.html
   pointer: 'QOCO: a quadratic objective conic optimizer with custom solver generation, 2026-03-28 publisher preview of the final version, DOI 10.1007/s12532-026-00311-8. CPU
     builtin benchmark; public preprint https://arxiv.org/pdf/2503.12658v4 §5.1/Fig. 5 provides experiment background.'
 repository_and_revision:
@@ -13,7 +13,7 @@ target_experiment:
   objective: Run the fixed binary problem set using QOCO’s CPU builtin backend.
   scope: benchmarks/benchmark_runner.c reads all 273 .bin files in data_1 and reports status, iterations, iterative refinement, initialization and solve time per file. data_2 is the source of the paper benchmark scripts.
   data_refs:
-  - ref: ../ALE-factory-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/data/data1-15347cedb5222444426345157d6de6eb47b65ecf
+  - ref: ../paper2ale-anon-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/data/data1-15347cedb5222444426345157d6de6eb47b65ecf
     pointer: qoco-org/qoco-test-problems @ 15347cedb5222444426345157d6de6eb47b65ecf, 273 original
       .bin files from the benchmarks/data gitlink
   - ref: https://github.com/qoco-org/qoco-benchmarks/tree/d7e00f5880bde2503a216afac57646eb3175e053

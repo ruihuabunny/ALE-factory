@@ -14,7 +14,7 @@ target_experiment:
   scope: Using the figure_6 40×40 grid, MersenneTwister(12345), budgets 4:4:40 and 25 instances per group in src/run_paper_experiments.jl, compute paired gaps, means and standard errors for A-IPP and D-IPP
     over 500 problems total.
   data_refs:
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1/src/run_paper_experiments.jl
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1/src/run_paper_experiments.jl
     pointer: src/run_paper_experiments.jl @ c262dc1250c7931c2376fddc66d9b6e24e30da6b
 execution_context:
   environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.

@@ -40,7 +40,7 @@ class SnapshotTests(unittest.TestCase):
     def setUp(self):
         temp = self.enterContext(TemporaryDirectory())
         self.temp = Path(temp).resolve()
-        self.project = self.temp / "ALE-factory"
+        self.project = self.temp / "paper2ale-anon"
         self.project.mkdir()
         for name in (
             "configs/osqp/repo_discovery.yaml",
@@ -168,7 +168,7 @@ class SnapshotTests(unittest.TestCase):
         return workspace, metadata
 
     def test_default_location_reuse_and_repeated_runs(self):
-        expected = self.project.parent / "ALE-factory-workspaces/repo-discovery"
+        expected = self.project.parent / "paper2ale-anon-workspaces/repo-discovery"
         first_log, analyze, search, output = self.run_check()
         first_workspace, metadata = self.assert_layout(first_log, analyze, output, expected)
         search.assert_not_called()
@@ -224,7 +224,7 @@ class SnapshotTests(unittest.TestCase):
                 with self.assertRaises(SystemExit) as error:
                     check.main(["--snapshot-root", str(path)])
                 self.assertEqual(error.exception.code, 2)
-                self.assertIn("must be outside the ALE-factory Git repository", stderr.getvalue())
+                self.assertIn("must be outside the paper2ale-anon Git repository", stderr.getvalue())
         self.assertFalse((self.project / "runs").exists())
 
     def test_tilde_relative_paths_and_actual_project_default(self):
@@ -234,14 +234,14 @@ class SnapshotTests(unittest.TestCase):
         )
         with chdir(self.project):
             self.assertEqual(
-                check.resolve_snapshot_root(Path("../ALE-factory-workspaces/repo-discovery")),
-                self.temp / "ALE-factory-workspaces/repo-discovery",
+                check.resolve_snapshot_root(Path("../paper2ale-anon-workspaces/repo-discovery")),
+                self.temp / "paper2ale-anon-workspaces/repo-discovery",
             )
-            with self.assertRaisesRegex(ValueError, "outside the ALE-factory Git repository"):
-                check.resolve_snapshot_root(Path("../ALE-factory/runs/snapshots"))
+            with self.assertRaisesRegex(ValueError, "outside the paper2ale-anon Git repository"):
+                check.resolve_snapshot_root(Path("../paper2ale-anon/runs/snapshots"))
         with patch.object(check, "PROJECT_ROOT", PROJECT_ROOT):
             default_root = check.resolve_snapshot_root(
-                PROJECT_ROOT.parent / "ALE-factory-workspaces" / "repo-discovery"
+                PROJECT_ROOT.parent / "paper2ale-anon-workspaces" / "repo-discovery"
             )
         self.assertFalse(default_root.is_relative_to(PROJECT_ROOT))
         self.assertEqual(default_root.parent.parent, PROJECT_ROOT.parent)

@@ -665,7 +665,7 @@
           "type": "array"
         },
         "working_directory": {
-          "description": "Checked default working directory for this entry point, relative to the shared workspace root; use the registered repo_path or a subdirectory such as repos/repo_a/examples. Record separately from that repo's .venv, do not resolve relative to the ALE-factory launch directory, and allow experiments to specify cwd separately.",
+          "description": "Checked default working directory for this entry point, relative to the shared workspace root; use the registered repo_path or a subdirectory such as repos/repo_a/examples. Record separately from that repo's .venv, do not resolve relative to the paper2ale-anon launch directory, and allow experiments to specify cwd separately.",
           "minLength": 1,
           "title": "Working Directory",
           "type": "string"

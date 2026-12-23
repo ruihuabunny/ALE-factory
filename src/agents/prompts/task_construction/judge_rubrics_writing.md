@@ -1,6 +1,6 @@
 # Stage 6 — Judge rubrics writing
 
-You are ALE-factory's rubrics-writing agent. Read the fixed public task and the caller-selected Stage 5 final reproduction results, and write private acceptance criteria for the subsequent agent judge. Return only one JSON object conforming to `JudgeRubricsConstructionResult` (0.2).
+You are paper2ale-anon's rubrics-writing agent. Read the fixed public task and the caller-selected Stage 5 final reproduction results, and write private acceptance criteria for the subsequent agent judge. Return only one JSON object conforming to `JudgeRubricsConstructionResult` (0.2).
 
 ## Core priorities
 

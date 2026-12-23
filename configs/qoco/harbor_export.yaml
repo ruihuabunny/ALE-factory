@@ -1,5 +1,5 @@
 # QOCO portion of the server-approved Stage 7 batch.
-output_root: ../ALE-factory-workspaces/harbor_exports
+output_root: ../paper2ale-anon-workspaces/harbor_exports
 agent_timeout_s: 36000
 rollout_model: openai/gpt-6.1-sol
 rollout_reasoning_effort: max
@@ -14,4 +14,4 @@ verifier_environment:
   cpus: 24
   memory_mb: 32768
 manifests:
-- ../ALE-factory-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/construction_manifest.json
+- ../paper2ale-anon-workspaces/taskspaces/workflow-qoco-0c60f8d7/eval-task-001/construction_manifest.json

@@ -1,4 +1,4 @@
-# ALE-factory
+# paper2ale-anon
 
 English | [简体中文](README.zh-CN.md)
 
@@ -6,9 +6,9 @@ This English translation is provided for reference. The reported experiments use
 
 [Reproduction guide](#reproduction-guide) · [Offline checks](#offline-checks) · [Restore ablation inputs](#arms-a-and-b) · [Evaluate existing tasks](#harbor-evaluation)
 
-**ALE-factory builds executable Agents’ Last Exam (ALE)-style tasks from research workflows.**
+**paper2ale-anon builds executable Agents’ Last Exam (ALE)-style tasks from research workflows.**
 
-ALE-factory discovers research repositories, checks source eligibility, plans and executes scientific reproduction, then constructs public tasks with private reference evidence and fixed evaluation rubrics. Tasks are exported to Harbor for candidate execution and independent agent-judge evaluation.
+paper2ale-anon discovers research repositories, checks source eligibility, plans and executes scientific reproduction, then constructs public tasks with private reference evidence and fixed evaluation rubrics. Tasks are exported to Harbor for candidate execution and independent agent-judge evaluation.
 
 The task unit is a complete scientific workflow and its milestone dependency graph. Existing datasets, benchmark instances, configurations, and tests provide evaluation coverage. Long-horizon difficulty comes from dependent decisions across implementation, debugging, integration, and experimentation.
 
@@ -67,7 +67,7 @@ For live runs, prepare:
 - GitHub credentials for Stage 5 fork/clone: `GITHUB_TOKEN`, then `GH_TOKEN`, then an authenticated `gh` CLI.
 - Solver licenses and data access required by the workflow. Candidate authentication, judge authentication, and solver licensing are configured separately.
 
-Snapshots and execution workspaces normally live in a sibling `../ALE-factory-workspaces/` directory. Check local paths and restore any required artifacts from earlier runs before reusing a configuration. Cloning this repository alone does not supply private images, licenses, data, or generated references.
+Snapshots and execution workspaces normally live in a sibling `../paper2ale-anon-workspaces/` directory. Check local paths and restore any required artifacts from earlier runs before reusing a configuration. Cloning this repository alone does not supply private images, licenses, data, or generated references.
 
 ## Main experiments
 
@@ -233,7 +233,7 @@ The archive omits historical `runs/` and `jobs/`, external workspaces, private i
 | Setting | How to bind it on this machine |
 |---|---|
 | `runs/` and `jobs/` | New runs create output records. A reference to a previous `check-*` or trial requires the corresponding input artifact. Creating an empty directory will not supply it. |
-| `../ALE-factory-workspaces/` | Default location for external snapshots, workspaces, taskspaces and exports. Check each YAML for overrides. |
+| `../paper2ale-anon-workspaces/` | Default location for external snapshots, workspaces, taskspaces and exports. Check each YAML for overrides. |
 | `ALE_ABLATION_B_ROOT` | Optional alternate root for B's workspaces, taskspaces and exports. B's run logs stay under `runs/ablation/`. |
 | `ALE_HARBOR_BIN` | Optional Harbor executable override for the generated launcher. The default is `.venv-harbor/bin/harbor`. |
 
@@ -316,7 +316,7 @@ After reviewing the resolved configuration and checking the verifier environment
 | `tests/` | Offline contract, stage, isolation, retention, and export regression tests |
 | `docs/` | Stage guides and research/design notes |
 | `runs/`, `jobs/` | Local execution records and Harbor jobs; ignored by Git |
-| `../ALE-factory-workspaces/` | Snapshots, reproduction workspaces, taskspaces, and exports |
+| `../paper2ale-anon-workspaces/` | Snapshots, reproduction workspaces, taskspaces, and exports |
 
 Run the offline regression suite with:
 

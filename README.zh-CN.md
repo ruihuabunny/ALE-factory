@@ -1,4 +1,4 @@
-# ALE-factory
+# paper2ale-anon
 
 [English](README.md) | 简体中文
 
@@ -6,9 +6,9 @@
 
 [复现指南](#复现指南) · [离线检查](#离线检查) · [恢复消融输入](#a-组和-b-组) · [评测已有任务](#harbor-评测)
 
-**ALE-factory 将真实科研工作流转化为 Agents’ Last Exam（ALE）风格的可执行任务。**
+**paper2ale-anon 将真实科研工作流转化为 Agents’ Last Exam（ALE）风格的可执行任务。**
 
-ALE-factory 从科研仓库出发，完成数据源准入、科学复现规划与执行，再构建公开任务、私有参考证据和固定评分 rubrics。任务通过 Harbor 导出，由 candidate 执行，并在独立 verifier 中进行 agent-judge 评测。
+paper2ale-anon 从科研仓库出发，完成数据源准入、科学复现规划与执行，再构建公开任务、私有参考证据和固定评分 rubrics。任务通过 Harbor 导出，由 candidate 执行，并在独立 verifier 中进行 agent-judge 评测。
 
 任务单位是完整科学工作流及其 milestone 依赖图。原仓库已有的数据集、基准实例、配置和测试提供验收覆盖；长时程难度来自实现、调试、集成和实验之间相互依赖的决策。
 
@@ -67,7 +67,7 @@ source .venv/bin/activate
 - Stage 5 fork/clone 所需的 GitHub 凭据，依次读取 `GITHUB_TOKEN`、`GH_TOKEN`、已登录 `gh` CLI 的认证。
 - 工作流需要的 solver 许可证和数据访问权限。Candidate 认证、judge 认证与 solver 许可分别配置。
 
-快照和执行工作区通常保存在同级的 `../ALE-factory-workspaces/`。复用配置前，请核对本地路径并补齐所需的历史产物。仅 clone 本仓库不会提供私有镜像、许可证、数据和已生成的参考材料。
+快照和执行工作区通常保存在同级的 `../paper2ale-anon-workspaces/`。复用配置前，请核对本地路径并补齐所需的历史产物。仅 clone 本仓库不会提供私有镜像、许可证、数据和已生成的参考材料。
 
 ## 主实验
 
@@ -233,7 +233,7 @@ bash configs/clarabel/run_clarabel.sh
 | 设置 | 本地配置方法 |
 |---|---|
 | `runs/` 和 `jobs/` | 新运行会写入相应记录。指向旧 `check-*` 或 trial 的输入路径需要对应的真实文件，仅创建空目录无法恢复输入。 |
-| `../ALE-factory-workspaces/` | 默认存放外部快照、复现工作区、任务工作区和导出包。具体位置以各 YAML 为准。 |
+| `../paper2ale-anon-workspaces/` | 默认存放外部快照、复现工作区、任务工作区和导出包。具体位置以各 YAML 为准。 |
 | `ALE_ABLATION_B_ROOT` | 可将 B 组的复现工作区、任务工作区及导出包放到另一块磁盘。日志仍保存在 `runs/ablation/` 下。 |
 | `ALE_HARBOR_BIN` | 可覆盖导出脚本使用的 Harbor 程序路径，默认值为 `.venv-harbor/bin/harbor`。 |
 
@@ -316,7 +316,7 @@ JOB=configs/ablation/osqp-table-5/harbor_rollout.yaml
 | `tests/` | 离线 contract、阶段、隔离、产物保留及导出回归测试 |
 | `docs/` | 阶段指南及研究、设计说明 |
 | `runs/`、`jobs/` | 本地运行记录与 Harbor jobs，不提交 Git |
-| `../ALE-factory-workspaces/` | 源码快照、复现工作区、taskspaces 与导出包 |
+| `../paper2ale-anon-workspaces/` | 源码快照、复现工作区、taskspaces 与导出包 |
 
 离线回归测试：
 

@@ -29,7 +29,7 @@ def resolve_snapshot_root(path: Path, project_root: Path) -> Path:
     """Resolve symlinks before checking that downloads stay outside this project."""
     root = path.expanduser().resolve()
     if root.is_relative_to(project_root.resolve()):
-        raise ValueError(f"snapshot_root must be outside the ALE-factory Git repository: {root}")
+        raise ValueError(f"snapshot_root must be outside the paper2ale-anon Git repository: {root}")
     return root
 
 

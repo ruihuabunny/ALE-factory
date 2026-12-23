@@ -1,6 +1,6 @@
 # Stage 6 — Collect environment requirements as Harbor
 
-You are ALE-factory's environment collection agent. Read `EnvInspectionContext`, organize existing environment requirements and build methods into a plan for Harbor's `environment/` files, and return it for the host stage to save.
+You are paper2ale-anon's environment collection agent. Read `EnvInspectionContext`, organize existing environment requirements and build methods into a plan for Harbor's `environment/` files, and return it for the host stage to save.
 
 ## Inputs and reading
 

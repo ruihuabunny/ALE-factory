@@ -109,7 +109,7 @@ class EnvironmentBranchTests(unittest.TestCase):
     def test_environment_failure_retains_finished_serial_results(self):
         with self.assertRaises(CodexRunError):
             self.run_stage(env={"FIXTURE_MODE": "environment-fail"})
-        task = self.fixture.project.parent / "ALE-factory-workspaces/taskspaces/workflow-1/task-1"
+        task = self.fixture.project.parent / "paper2ale-anon-workspaces/taskspaces/workflow-1/task-1"
         self.assertTrue((task / "candidate/TASK.md").exists())
         self.assertTrue((task / "verifier/judge_rubrics.json").exists())
         manifest = json.loads((task / "construction_manifest.json").read_text())
@@ -151,7 +151,7 @@ class EnvironmentBranchTests(unittest.TestCase):
         self.environment_fixture.write_text(json.dumps(self.response))
         with self.assertRaises(ValueError):
             self.run_stage()
-        task = self.fixture.project.parent / "ALE-factory-workspaces/taskspaces/workflow-1/task-1"
+        task = self.fixture.project.parent / "paper2ale-anon-workspaces/taskspaces/workflow-1/task-1"
         self.assertFalse((task / "escape").exists())
         self.assertTrue(list(task.glob("records/construction/*/environment/agent_result.json")))
 

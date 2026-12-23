@@ -16,7 +16,7 @@ workspace.source_* structure must not be silently interpreted as a workflow work
 
 The stage/runtime binds all identities, sources, paths, and hashes; agents cite
 them unchanged. The workspace is isolated from source snapshots and the
-ALE-factory control repository; sources must not be modified via hard links,
+paper2ale-anon control repository; sources must not be modified via hard links,
 symlinks, or overlapping directories. Each repo_path is distinct and
 non-overlapping, and all are within one root. A workspace_id retains a fixed
 workflow, repo directory, and creation lineage; location migrations require

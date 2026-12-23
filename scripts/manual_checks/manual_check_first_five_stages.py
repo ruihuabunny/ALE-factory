@@ -63,7 +63,7 @@ empty lists remain empty and cannot support pass. Environment inspection always 
 entrypoint/smoke_test; only dependency may be not_applicable when there are genuinely no dependencies.
 
 All records go to manual_check.output_root/check-* in the integration config (supplied value runs/integration),
-with execution workspaces by default in adjacent ALE-factory-workspaces/workspaces. Non-overwritable progress snapshots are in progress/;
+with execution workspaces by default in adjacent paper2ale-anon-workspaces/workspaces. Non-overwritable progress snapshots are in progress/;
 integration_config.json stores this run's config references and merged parameters;
 manual_check.json is written at completion. Stage 5 allocates a new workspace by default and does not automatically resume.
 --resume-check OLD/manual_check.json [--workflow-id ID] explicitly resumes an old Stage 5;

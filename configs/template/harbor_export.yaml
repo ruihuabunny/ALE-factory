@@ -1,4 +1,4 @@
-output_root: ../ALE-factory-workspaces/harbor_exports
+output_root: ../paper2ale-anon-workspaces/harbor_exports
 agent_timeout_s: 36000
 rollout_model: openai/gpt-6.1-sol
 rollout_reasoning_effort: max

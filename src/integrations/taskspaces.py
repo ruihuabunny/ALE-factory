@@ -99,15 +99,15 @@ def resolve_taskspaces_root(
     *,
     project_root: str | Path | None = None,
 ) -> Path:
-    """Default to project_root.parent/ALE-factory-workspaces/taskspaces."""
+    """Default to project_root.parent/paper2ale-anon-workspaces/taskspaces."""
     project = Path(project_root or _PROJECT_ROOT).expanduser().resolve()
     root = (
         Path(taskspaces_root).expanduser().resolve()
         if taskspaces_root is not None
-        else project.parent / "ALE-factory-workspaces" / "taskspaces"
+        else project.parent / "paper2ale-anon-workspaces" / "taskspaces"
     )
     if root.is_relative_to(project):
-        raise ValueError("taskspaces_root must be outside the ALE-factory source repo.")
+        raise ValueError("taskspaces_root must be outside the paper2ale-anon source repo.")
     return root
 
 

@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/papers/2e2f1970e470dce96d3689e7682d68ac395936df829607088be35ccac7cff4fd/paper_1-e4810ddeb8857aa035c125fca20a170ad021b360248bdbea31f9c506ee230052/9530a19ab8d35dd818a76832f9edf63e98e6517c1e2f8c8afe049687adce29e5.pdf
+  ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-0e2w6j2s/0001/papers/2e2f1970e470dce96d3689e7682d68ac395936df829607088be35ccac7cff4fd/paper_1-e4810ddeb8857aa035c125fca20a170ad021b360248bdbea31f9c506ee230052/9530a19ab8d35dd818a76832f9edf63e98e6517c1e2f8c8afe049687adce29e5.pdf
   pointer: Fast Path Planning Through Large Collections of Safe Boxes, IEEE Transactions on Robotics, volume 40,
     pages 3795–3811, 2024, maze example in accompanying code examples/maze.ipynb
 repository_and_revision:
@@ -14,9 +14,9 @@ target_experiment:
   scope: 20×20 grid, seed=0 for both generation steps, 10 additional interior walls removed and safe boxes shrunk by 0.01. From (0.5,0.5) to (19.5,19.5), T=200, alpha=[0,0,1]; reconstruct the route, piecewise seventh-degree
     Bézier path and two-dimensional overlay.
   data_refs:
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/maze.ipynb
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/maze.ipynb
     pointer: examples/maze.ipynb @ b2a720710bde19e56d98778f13d6cfe75666c432
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/maze.py
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207/examples/maze.py
     pointer: examples/maze.py @ b2a720710bde19e56d98778f13d6cfe75666c432
 execution_context:
   environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.

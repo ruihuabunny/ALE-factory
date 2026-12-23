@@ -27,7 +27,7 @@ runtime:
   # C writer, finder and rubrics use a shared sbx template.
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   output_root: runs/ablation/osqp-basic-qp/C/task_construction
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/osqp-basic-qp/C
+  taskspaces_root: ../paper2ale-anon-workspaces/taskspaces-ablation/osqp-basic-qp/C
   env_requirement_options:
     base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-v1
   candidate_instructions: []

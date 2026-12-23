@@ -1,8 +1,8 @@
 """Connect a loaded RepoManifest to an existing discovery workspace.
 
-PROJECT_ROOT is the inner ALE-factory development repository containing src,
+PROJECT_ROOT is the inner paper2ale-anon development repository containing src,
 configs, and .git. The default snapshot_root is the adjacent
-ALE-factory-workspaces/repo-discovery directory.
+paper2ale-anon-workspaces/repo-discovery directory.
 
 Use the existing discover.py layout without guessing from owner/name or cwd:
     <snapshot_root>/<run>/<candidate>/snapshot/<archive-root>  source
@@ -100,23 +100,23 @@ def connect_ale_workspace(
     """
     project = Path(project_root).expanduser()
     if not project.is_absolute():
-        raise ValueError("project_root must be an absolute path to the inner ALE-factory repository.")
+        raise ValueError("project_root must be an absolute path to the inner paper2ale-anon repository.")
     project = _existing_directory(project, label="project_root")
 
     root_path = (
-        project.parent / "ALE-factory-workspaces" / "repo-discovery"
+        project.parent / "paper2ale-anon-workspaces" / "repo-discovery"
         if snapshot_root is None
         else _from_project(snapshot_root, project)
     )
     root = _existing_directory(root_path, label="snapshot_root")
     if root.is_relative_to(project):
-        raise ValueError(f"snapshot_root must be outside the ALE-factory development repository: {root}")
+        raise ValueError(f"snapshot_root must be outside the paper2ale-anon development repository: {root}")
 
     source = _existing_directory(
         _from_project(manifest.snapshot_ref, project), label="manifest.snapshot_ref",
     )
     if source.is_relative_to(project):
-        raise ValueError(f"The source snapshot must be outside the ALE-factory development repository: {source}")
+        raise ValueError(f"The source snapshot must be outside the paper2ale-anon development repository: {source}")
     try:
         relative_source = source.relative_to(root)
     except ValueError as exc:

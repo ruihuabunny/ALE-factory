@@ -153,7 +153,7 @@ def jobs_from_license_batch(batch_path: str | Path) -> list[TriageJob]:
 def _protect_snapshots(root: Path, jobs: list[TriageJob], collection: dict[str, Any]) -> None:
     snapshot_root = collection.get("snapshot_root")
     protected = {single._path(snapshot_root) if snapshot_root is not None else
-                 (single.PROJECT_ROOT.parent / "ALE-factory-workspaces/repo-discovery").resolve()}
+                 (single.PROJECT_ROOT.parent / "paper2ale-anon-workspaces/repo-discovery").resolve()}
     for path in {job.manifest_path for job in jobs}:
         try:
             manifest = RepoManifest.model_validate_json(path.read_bytes())

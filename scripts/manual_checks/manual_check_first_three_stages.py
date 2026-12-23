@@ -149,7 +149,7 @@ def preflight(args: argparse.Namespace):
     snapshot_root = (read_json(args.discovery_run)["snapshot_root"] if args.discovery_run
                      else discovery_runtime.get("snapshot_root"))
     snapshot_root = path_from_project(snapshot_root) if snapshot_root is not None else (
-        PROJECT_ROOT.parent / "ALE-factory-workspaces/repo-discovery"
+        PROJECT_ROOT.parent / "paper2ale-anon-workspaces/repo-discovery"
     ).resolve()
     require(not args.output_root.is_relative_to(snapshot_root),
             "Manual check output_root must be outside snapshot_root")

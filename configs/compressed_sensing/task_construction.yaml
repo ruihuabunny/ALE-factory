@@ -9,8 +9,8 @@ inputs:
   env_build_path: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-05a63b5213a631e4a5de2964420ef78f5ef85bd--b686ba84908ee9ac663a4b030f5bb9372a04d644b59ff7d0870647eb3cb54e6e/run/environment/workflow_env_build_result.json
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-05a63b5213a631e4a5de2964420ef78f/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-05a63b5213a631e4a5de2964420ef78f/repos/source
     reference_source_ref: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-05a63b5213a631e4a5de2964420ef78f5ef85bd--b686ba84908ee9ac663a4b030f5bb9372a04d644b59ff7d0870647eb3cb54e6e/run/finalise/result.json
 - workflow_id: compressed-sensing-workflow_1
   task_id: eval-task-001
@@ -22,8 +22,8 @@ inputs:
   env_build_path: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-863ef1280421a0bd6affce1e451561e4aa9568e--4d29314c84218f8495f63bfa70784909eda132a4825bb180e36a7cdefdeed3ec/run/environment/workflow_env_build_result.json
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-863ef1280421a0bd6affce1e451561e4/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-863ef1280421a0bd6affce1e451561e4/repos/source
     reference_source_ref: runs/integration_compressed_sensing/check-agheaqrm/baseline/workflows/baseline-863ef1280421a0bd6affce1e451561e4aa9568e--4d29314c84218f8495f63bfa70784909eda132a4825bb180e36a7cdefdeed3ec/run/finalise/result.json
 runtime:
   output_root: runs/integration_compressed_sensing/check-agheaqrm/task_construction

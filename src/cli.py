@@ -1,4 +1,4 @@
-"""Goal: provide the command-line entry point for ALE factory runs.
+"""Goal: provide the command-line entry point for paper2ale-anon runs.
 
 Planned inputs: pipeline, model, and budget configuration; source-selection
     criteria; selected stages; output location; and optional resume/run identity.

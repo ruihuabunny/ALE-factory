@@ -110,8 +110,8 @@ d_budget_source:
   s5_runtime: runs/integration/check-o33wu73g/baseline_runtime.json
   s5_allocation: runs/integration/check-o33wu73g/baseline/workflows/baseline-d9a9763b3150b5199ec292da2d1ca1913f0c827--94bdc63cb815123a9af365fa533b2e399fa51520092545b144cb907318cb380d/run/constraints.json
   s5_selection: runs/integration/check-o33wu73g/handoffs/d9a9763b3150b5199ec292da2d1ca1913f0c827c019e865b5a70191164b6d079/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/wpf-workflow_2/eval-task-001/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/wpf-workflow_2/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/wpf-workflow_2/eval-task-001/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/wpf-workflow_2/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration/check-o33wu73g/baseline/workflows/baseline-d9a9763b3150b5199ec292da2d1ca1913f0c827--94bdc63cb815123a9af365fa533b2e399fa51520092545b144cb907318cb380d/run/resumes/02bfdbd9de374ba4a813942815562a44/registry/history/c28f1b4b85ae9223c581b6f163ceff407bde7f75aae94051480299ddb318cbf2.json
     sha256: c28f1b4b85ae9223c581b6f163ceff407bde7f75aae94051480299ddb318cbf2
@@ -189,7 +189,7 @@ c_target:
     repositories:
     - source_id: github:949717194
       commit_sha: dc83831dd30661751ed7a8c9773c8549f1b3964c
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -200,7 +200,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/wpf-workflow_2/eval-task-001/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/wpf-workflow_2/eval-task-001/task.toml
   candidate_requirements: {}
   environment_caller_options_source: runs/task_construction/wpf/check-o33wu73g/batch-8914184939f34b199218459c25c4d258/job-0001/run/calls/environment/codex-_s884hxt/prompt.txt
   call_records:
@@ -286,7 +286,7 @@ c_s5_total_timeout_s: 147431
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-gsbks9st/tasks/wpf-workflow_2--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-gsbks9st/tasks/wpf-workflow_2--eval-task-001
 d_harbor_jobs:
 - jobs/wpf-gsbks9st-20261114-072231/config.json
 - jobs/wpf-gsbks9st-retry-23-20261114-082619/config.json

@@ -241,7 +241,7 @@ def discover(
     if not workspace.is_dir():
         raise NotADirectoryError(workspace)
     snapshot_root = resolve_snapshot_root(
-        snapshot_root if snapshot_root is not None else PROJECT_ROOT.parent / "ALE-factory-workspaces/repo-discovery",
+        snapshot_root if snapshot_root is not None else PROJECT_ROOT.parent / "paper2ale-anon-workspaces/repo-discovery",
         PROJECT_ROOT,
     )
     stage_dir = run_dir.expanduser().resolve()

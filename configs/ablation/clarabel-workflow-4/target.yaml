@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/papers/ffcf0b6f321e3c0f330f3ced8308824e978f412a53dd8a56d52d37f077a78111/paper_1-1ae0b007333944d384fc4951f4b429912e0c84d0d1ea00330eddca89f43edeee/7a6532e2a3f20fb305698778f47d1945fc7105fe87c90d79a244ccc912ddaf59.pdf
+  ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-4aztqfpw/0001/papers/ffcf0b6f321e3c0f330f3ced8308824e978f412a53dd8a56d52d37f077a78111/paper_1-1ae0b007333944d384fc4951f4b429912e0c84d0d1ea00330eddca89f43edeee/7a6532e2a3f20fb305698778f47d1945fc7105fe87c90d79a244ccc912ddaf59.pdf
   pointer: 'Clarabel: An interior-point solver for conic programs with quadratic objectives, version of record, §5.3, Fig.
     10 and Appendix A Table 9'
 repository_and_revision:
@@ -14,7 +14,7 @@ target_experiment:
   scope: Use the 64 top-level .dat-s instances in src/problem_sets/sdplib/targets. Compare five configurations, namely Clarabel Rust with and without chordal decomposition, MOSEK, SDPT3 and SeDuMi, allowing
     1800 seconds per problem per configuration.
   data_refs:
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912/src/problem_sets/sdplib/targets
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912/src/problem_sets/sdplib/targets
     pointer: src/problem_sets/sdplib/targets @ 3679912c6bbd3f64c5c962f9d1c09d524561c412, using the 64 top-level .dat-s files.
 execution_context:
   environment: CPU, code-only reproduction; execute the experiment offline according to the paper task constraints, using licenses configured on the host. Dependency installation may use the synthesis call network permissions.

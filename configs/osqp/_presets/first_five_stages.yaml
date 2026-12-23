@@ -5,7 +5,7 @@
 #   python scripts/manual_checks/manual_check_first_five_stages.py --check-only
 #   python scripts/manual_checks/manual_check_first_five_stages.py
 # Explicitly select another integration config: --config configs/osqp/_presets/first_five_stages.yaml
-# All relative paths resolve from the ALE-factory development repository root, regardless of launch directory.
+# All relative paths resolve from the paper2ale-anon development repository root, regardless of launch directory.
 schema_version: "0.1"
 
 # Each stage retains its policy, model, effort, timeout, and other settings in its YAML.
@@ -35,7 +35,7 @@ manual_check:
   max_codex_processes: 2     # Shared process quota per stage batch; null = stage defaults
 
   # Stage 5: one workspace per workflow, with a separate .venv per repo.
-  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  workspaces_dir: ../paper2ale-anon-workspaces/workspaces
   fork_organization: null    # null = current GitHub identity; token is read from environment/gh
   # This configuration uses a single source repo and applies only to workflows without additional independent repos.
   # For multiple repos, set false and set baseline_bindings to the complete directory/sequence binding file.

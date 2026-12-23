@@ -70,9 +70,9 @@ Default logs are under `runs/repo_discovery/discovery-*/`:
 - `run.json` summarizes processing status, manifest paths, deduplication/count-limit skip reasons,
   and failure details. Individual repository failures also have `error.json`; later candidates continue.
 
-Source archives and extracted directories default to `ALE-factory-workspaces/repo-discovery/`
+Source archives and extracted directories default to `paper2ale-anon-workspaces/repo-discovery/`
 beside the project repository, saved separately per run and retained for both success and failure.
-A custom `snapshot_root` must be outside the ALE-factory repository; relative paths use the launch directory.
+A custom `snapshot_root` must be outside the paper2ale-anon repository; relative paths use the launch directory.
 
 Deduplication uses GitHub's stable repository ID; the canonical owner/name is used to resolve the default
 branch commit and download it. At most `max_candidates` distinct identity-verified repositories are

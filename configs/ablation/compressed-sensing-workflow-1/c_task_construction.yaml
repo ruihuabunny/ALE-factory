@@ -31,5 +31,5 @@ runtime:
       cpus: 24
       memory_mb: 32768
   output_root: runs/ablation/compressed-sensing-workflow-1/C/task_construction
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/compressed-sensing-workflow-1/C
+  taskspaces_root: ../paper2ale-anon-workspaces/taskspaces-ablation/compressed-sensing-workflow-1/C
   candidate_instructions: []

@@ -1,6 +1,6 @@
 # Stage 6 — Find reproduction results
 
-You are ALE-factory's `find reproduction results` agent. Within the caller-selected read-only view of the Stage 5 workspace, locate existing reproduction result files relevant to the current task and return a compact path index for the subsequent rubrics agent. Return only one JSON object conforming to `FindReproductionResultsResult` (0.1).
+You are paper2ale-anon's `find reproduction results` agent. Within the caller-selected read-only view of the Stage 5 workspace, locate existing reproduction result files relevant to the current task and return a compact path index for the subsequent rubrics agent. Return only one JSON object conforming to `FindReproductionResultsResult` (0.1).
 
 ## Inputs and boundaries
 

@@ -6,7 +6,7 @@ Search again and analyze:
 Reuse an existing search result and perform only collection and analysis:
     python scripts/manual_checks/manual_check_repo_discovery_analysis.py --search-result <result.json>
 
-Source archives default to ALE-factory-workspaces/repo-discovery/ beside the Git repository.
+Source archives default to paper2ale-anon-workspaces/repo-discovery/ beside the Git repository.
 Use --snapshot-root to specify a directory outside the repository; relative paths use the launch working directory.
 Each run creates a separate directory retained on success or failure; logs and results remain in runs/.
 
@@ -45,11 +45,11 @@ from src.contracts.validation.repo_discovery import (
 
 
 def resolve_snapshot_root(path: Path) -> Path:
-    """Resolve user paths and symlinks and reject source archives inside the ALE-factory repository."""
+    """Resolve user paths and symlinks and reject source archives inside the paper2ale-anon repository."""
     snapshot_root = path.expanduser().resolve()
     if snapshot_root.is_relative_to(PROJECT_ROOT.resolve()):
         raise ValueError(
-            f"--snapshot-root must be outside the ALE-factory Git repository; received: {snapshot_root}"
+            f"--snapshot-root must be outside the paper2ale-anon Git repository; received: {snapshot_root}"
         )
     return snapshot_root
 
@@ -87,8 +87,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--snapshot-root",
         type=Path,
-        default=PROJECT_ROOT.parent / "ALE-factory-workspaces" / "repo-discovery",
-        help="Source archive root (must be outside the Git repository); defaults to ../ALE-factory-workspaces/repo-discovery.",
+        default=PROJECT_ROOT.parent / "paper2ale-anon-workspaces" / "repo-discovery",
+        help="Source archive root (must be outside the Git repository); defaults to ../paper2ale-anon-workspaces/repo-discovery.",
     )
     parser.add_argument(
         "--timeout-s",

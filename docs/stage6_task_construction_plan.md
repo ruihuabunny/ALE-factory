@@ -46,10 +46,10 @@ SFT may later reuse Stage 5 reproduction records and shared context; data select
 
 ## 3. Taskspace directories and material boundaries
 
-Use the sibling directory `ALE-factory-workspaces/taskspaces` alongside the existing `ALE-factory-workspaces/workspaces`:
+Use the sibling directory `paper2ale-anon-workspaces/taskspaces` alongside the existing `paper2ale-anon-workspaces/workspaces`:
 
-- Stage 5 workspace root: `project_root.parent / "ALE-factory-workspaces" / "workspaces"`.
-- Stage 6 taskspace root: `project_root.parent / "ALE-factory-workspaces" / "taskspaces"`.
+- Stage 5 workspace root: `project_root.parent / "paper2ale-anon-workspaces" / "workspaces"`.
+- Stage 6 taskspace root: `project_root.parent / "paper2ale-anon-workspaces" / "taskspaces"`.
 - Per-task directory: `taskspaces/<workflow_id>/<task_id>/`.
 
 Task identity uses `task_id`; rubric revision and task version are bound in the manifest. Paths below are relative to the per-task directory; filenames are draft implementation conventions:

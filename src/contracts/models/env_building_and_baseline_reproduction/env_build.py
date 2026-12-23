@@ -54,7 +54,7 @@ class EnvRuntimeEntrypoint(ContractModel):
         min_length=1, description="Actual bound experiment-environment execution entry point and required prefix arguments; the default WSL/Linux venv uses <absolute_workspace_path>/<repo_path>/.venv/bin/python, independent of factory Python/pip or previous shell activation.",
     )
     working_directory: NonEmptyStr = Field(
-        description="Checked default working directory for this entry point, relative to the shared workspace root; use the registered repo_path or a subdirectory such as repos/repo_a/examples. Record separately from that repo's .venv, do not resolve relative to the ALE-factory launch directory, and allow experiments to specify cwd separately.",
+        description="Checked default working directory for this entry point, relative to the shared workspace root; use the registered repo_path or a subdirectory such as repos/repo_a/examples. Record separately from that repo's .venv, do not resolve relative to the paper2ale-anon launch directory, and allow experiments to specify cwd separately.",
     )
     version: NonEmptyStr | None = Field(description="Actually queried version; null if not queried or unavailable.")
     evidence: list[EvidenceRef] = Field(description="Entry-point evidence obtained; do not require repeated environment checks just to add evidence.")
