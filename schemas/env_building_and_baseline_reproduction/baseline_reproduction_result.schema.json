@@ -429,7 +429,7 @@
           "type": "array"
         },
         "working_directory": {
-          "description": "该入口已检查的默认执行目录，相对于共享 workspace 根；使用登记的 repo_path 或其子目录，如 repos/repo_a/examples。与该 repo 的 .venv 目录分开记录，不按 ALE-factory 启动目录解析；实验可另行明确 cwd。",
+          "description": "该入口已检查的默认执行目录，相对于共享 workspace 根；使用登记的 repo_path 或其子目录，如 repos/repo_a/examples。与该 repo 的 .venv 目录分开记录，不按 paper2ale-anon 启动目录解析；实验可另行明确 cwd。",
           "minLength": 1,
           "title": "Working Directory",
           "type": "string"

@@ -1,4 +1,4 @@
-# ALE-factory
+# paper2ale-anon
 
 English | [简体中文](README.zh-CN.md)
 
@@ -6,9 +6,9 @@ The reported experiments used the Chinese prompts in this version. The English t
 
 [Reproduction guide](#reproduction-guide) · [Offline checks](#offline-checks) · [Restore ablation inputs](#arms-a-and-b) · [Evaluate existing tasks](#harbor-evaluation)
 
-**ALE-factory builds executable Agents’ Last Exam (ALE)-style tasks from research workflows.**
+**paper2ale-anon builds executable Agents’ Last Exam (ALE)-style tasks from research workflows.**
 
-ALE-factory turns papers, research repositories, datasets, and scientific software environments into long-horizon, executable agent tasks. It discovers and screens research workflows, reproduces them in isolated workspaces, constructs public task instructions and private evaluation rubrics, and exports runnable Harbor tasks for candidate evaluation.
+paper2ale-anon turns papers, research repositories, datasets, and scientific software environments into long-horizon, executable agent tasks. It discovers and screens research workflows, reproduces them in isolated workspaces, constructs public task instructions and private evaluation rubrics, and exports runnable Harbor tasks for candidate evaluation.
 
 The unit of construction is a **complete research workflow**: its scientific objective, milestone dependency graph, existing experimental cases, and required deliverables. Tasks preserve the planning, implementation, debugging, experimentation, and integration that make expert work challenging.
 
@@ -71,7 +71,7 @@ source .venv/bin/activate
 
 ### 2. Review and check the paper configuration
 
-Inspect `configs/clarabel/`, especially model names, budgets, source selection, sandbox settings, and output paths. Most workspace paths point to the sibling `../ALE-factory-workspaces/` directory.
+Inspect `configs/clarabel/`, especially model names, budgets, source selection, sandbox settings, and output paths. Most workspace paths point to the sibling `../paper2ale-anon-workspaces/` directory.
 
 ```bash
 ./configs/clarabel/run_clarabel.sh --check-only
@@ -96,7 +96,7 @@ Launcher exit codes: `0` = export completed, `2` = required downstream artifacts
 After the Stage 8 task package audit, set `BATCH` to the export directory printed by Stage 7:
 
 ```bash
-BATCH='../ALE-factory-workspaces/harbor_exports/batch-REPLACE_ME'
+BATCH='../paper2ale-anon-workspaces/harbor_exports/batch-REPLACE_ME'
 .venv-harbor/bin/harbor run -c "$BATCH/rollout_job.yaml" --print-config
 .venv-harbor/bin/harbor run -c "$BATCH/rollout_job.yaml" --dry-run
 "$BATCH/run_rollout.sh"
@@ -224,10 +224,10 @@ Default locations are configuration-dependent; use printed paths, manifests, and
 | `scripts/manual_checks/`, `tests/` | Stage drivers, offline checks, and regression tests |
 | `docs/` | Detailed construction, export, and resume documentation |
 | `runs/integration/` | Main experiment records and resolved handoff configurations |
-| `../ALE-factory-workspaces/repo-discovery/` | Source snapshots |
-| `../ALE-factory-workspaces/workspaces/` | Baseline reproduction workspaces |
-| `../ALE-factory-workspaces/taskspaces/` | Constructed public/private task material, grouped by run for the paper launcher |
-| `../ALE-factory-workspaces/harbor_exports/` | Export batches, datasets, and rollout launchers |
+| `../paper2ale-anon-workspaces/repo-discovery/` | Source snapshots |
+| `../paper2ale-anon-workspaces/workspaces/` | Baseline reproduction workspaces |
+| `../paper2ale-anon-workspaces/taskspaces/` | Constructed public/private task material, grouped by run for the paper launcher |
+| `../paper2ale-anon-workspaces/harbor_exports/` | Export batches, datasets, and rollout launchers |
 | `jobs/` | Harbor trial records when using its default jobs directory |
 
 Migrating an experiment requires its referenced workspaces, taskspaces, private files, and run history as well as the source checkout. Review stored host paths on the destination.
@@ -285,7 +285,7 @@ The archive omits historical `runs/` and `jobs/`, external workspaces, private i
 | Setting | How to bind it on this machine |
 |---|---|
 | `runs/` and `jobs/` | New runs create output records. A reference to a previous `check-*` or trial requires the corresponding input artifact. Creating an empty directory will not supply it. |
-| `../ALE-factory-workspaces/` | Default location for external snapshots, workspaces, taskspaces and exports. Check each YAML for overrides. |
+| `../paper2ale-anon-workspaces/` | Default location for external snapshots, workspaces, taskspaces and exports. Check each YAML for overrides. |
 | `ALE_ABLATION_B_ROOT` | Optional alternate root for B's workspaces, taskspaces and exports. B's run logs stay under `runs/ablation/`. |
 | `ALE_HARBOR_BIN` | Optional Harbor executable override for the generated launcher. The default is `.venv-harbor/bin/harbor`. |
 

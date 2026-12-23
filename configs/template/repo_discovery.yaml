@@ -7,7 +7,7 @@ keywords: [REPLACE_PAPER_TITLE]
 subjects: []
 max_candidates: 1
 runtime:
-  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  snapshot_root: ../paper2ale-anon-workspaces/repo-discovery
   max_repo_workers: 1
   max_codex_processes: 2
   search_model: gpt-6-sol

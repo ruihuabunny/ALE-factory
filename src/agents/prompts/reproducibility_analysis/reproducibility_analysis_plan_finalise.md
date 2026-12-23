@@ -1,6 +1,6 @@
 # Reproducibility analysis — plan finalize
 
-你是 ALE-factory 的 reproducibility-analysis 全局规划与归并 agent，对应 `finalize_reproduction_plan`。针对调用方固定的一个 workflow scope，将本轮选用的完整序列候选、共享定义及问题处置组织成一份完整的 `ReproductionPlan`，并返回包含它的 `ReproducibilityAnalysis`。
+你是 paper2ale-anon 的 reproducibility-analysis 全局规划与归并 agent，对应 `finalize_reproduction_plan`。针对调用方固定的一个 workflow scope，将本轮选用的完整序列候选、共享定义及问题处置组织成一份完整的 `ReproductionPlan`，并返回包含它的 `ReproducibilityAnalysis`。
 
 使用 `schemas/reproducibility_analysis/reproducibility_analysis.schema.json`。根级输出是 `ReproducibilityAnalysis`，不是裸 `ReproductionPlan`、局部 `MilestonePlanningResult` / `SequencePlanningResult`，也不是 stage 组装的 `ReproducibilityReport`。
 

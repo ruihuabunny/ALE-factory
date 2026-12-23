@@ -1,8 +1,8 @@
 """将已加载的 RepoManifest 连接到现有 discovery workspace。
 
 
-PROJECT_ROOT 指内层 ALE-factory（包含 src、configs 和 .git 的开发仓库）。
-默认 snapshot_root 为它旁边的 ALE-factory-workspaces/repo-discovery。
+PROJECT_ROOT 指内层 paper2ale-anon（包含 src、configs 和 .git 的开发仓库）。
+默认 snapshot_root 为它旁边的 paper2ale-anon-workspaces/repo-discovery。
 
 沿用 discover.py 已有的布局，不用 owner/name 或当前工作目录猜测位置：
     <snapshot_root>/<run>/<candidate>/snapshot/<archive-root>  源码
@@ -96,23 +96,23 @@ def connect_ale_workspace(
     """
     project = Path(project_root).expanduser()
     if not project.is_absolute():
-        raise ValueError("project_root 必须是内层 ALE-factory 的绝对路径。")
+        raise ValueError("project_root 必须是内层 paper2ale-anon 的绝对路径。")
     project = _existing_directory(project, label="project_root")
 
     root_path = (
-        project.parent / "ALE-factory-workspaces" / "repo-discovery"
+        project.parent / "paper2ale-anon-workspaces" / "repo-discovery"
         if snapshot_root is None
         else _from_project(snapshot_root, project)
     )
     root = _existing_directory(root_path, label="snapshot_root")
     if root.is_relative_to(project):
-        raise ValueError(f"snapshot_root 必须位于 ALE-factory 开发仓库外：{root}")
+        raise ValueError(f"snapshot_root 必须位于 paper2ale-anon 开发仓库外：{root}")
 
     source = _existing_directory(
         _from_project(manifest.snapshot_ref, project), label="manifest.snapshot_ref",
     )
     if source.is_relative_to(project):
-        raise ValueError(f"源码快照必须位于 ALE-factory 开发仓库外：{source}")
+        raise ValueError(f"源码快照必须位于 paper2ale-anon 开发仓库外：{source}")
     try:
         relative_source = source.relative_to(root)
     except ValueError as exc:

@@ -270,7 +270,7 @@ class GitHubClient:
         *,
         publication_key: str,
         organization: str | None = None,
-        description: str = "ALE-factory candidate snapshot",
+        description: str = "paper2ale-anon candidate snapshot",
     ) -> dict[str, Any]:
         """Create or resume this publication's private repository.
 

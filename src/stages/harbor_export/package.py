@@ -265,7 +265,7 @@ WORKDIR /opt/ale-judge-work
     if set(verifier_environment) - {"network_mode", "allowed_hosts", "cpus", "memory_mb", "storage_mb", "build_timeout_sec"}:
         raise ValueError("Unsupported verifier_environment key; its image must be built from tests/.")
     verifier_environment["workdir"] = "/opt/ale-judge-work"
-    config = dict(schema_version="1.3", task={"name": "ale-factory/" + name},
+    config = dict(schema_version="1.3", task={"name": "paper2ale-anon/" + name},
                   metadata={"stage6_invocation_id": state["invocation_id"]},
                   environment=environment, agent={"timeout_sec": agent_budget},
                   verifier=dict(environment_mode="separate", timeout_sec=judge_budget + 120,

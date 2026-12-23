@@ -70,8 +70,8 @@ d_budget_source:
   s5_runtime: runs/integration_rimless_wheel/check-l0m80v5a/baseline_runtime.json
   s5_allocation: runs/integration_rimless_wheel/check-l0m80v5a/baseline/workflows/baseline-f7122f9ed4c92ea996e3bdd5536fe058ffbf82e--46688afd5427a69b2437e47ea92f5056e3e1d362ee6d2a25ef0b171d9b55409f/run/constraints.json
   s5_selection: runs/integration_rimless_wheel/check-l0m80v5a/handoffs/f7122f9ed4c92ea996e3bdd5536fe058ffbf82e4249909009106a353ea89ca12/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_5/eval-task-001/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_5/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_5/eval-task-001/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_5/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration_rimless_wheel/check-l0m80v5a/baseline/workflows/baseline-f7122f9ed4c92ea996e3bdd5536fe058ffbf82e--46688afd5427a69b2437e47ea92f5056e3e1d362ee6d2a25ef0b171d9b55409f/run/registry/history/2883f115537e235bcfd84364c3fb03182c43ea21196aee4cbe8252eda2d1c1de.json
     sha256: 2883f115537e235bcfd84364c3fb03182c43ea21196aee4cbe8252eda2d1c1de
@@ -110,7 +110,7 @@ c_target:
     repositories:
     - source_id: github:1084398408
       commit_sha: da566c47a96dfada9674f037321e65531488817f
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-gu3qbaao/0001/snapshot/jterrone1-Koopman-for-Rimless-Wheel-da566c4
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -121,7 +121,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_5/eval-task-001/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/rimless-wheel/55eb07aff35d32ab/rimless-wheel-workflow_5/eval-task-001/task.toml
   candidate_requirements: {}
   environment_caller_options_source: runs/integration_rimless_wheel/task_export/55eb07aff35d32ab/attempt-cx4pagjs/batch-2f8ed4e76fb540718406f7f6879359f4/job-0005/run/calls/environment/codex-smur_f99/prompt.txt
   call_records:
@@ -153,7 +153,7 @@ c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-8ysjf55p/tasks/rimless-wheel-workflow_5--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-8ysjf55p/tasks/rimless-wheel-workflow_5--eval-task-001
 d_harbor_jobs:
 - jobs/rimless-wheel-batch-8ysjf55p-20261118-050951/config.json
 d_harbor_candidate:

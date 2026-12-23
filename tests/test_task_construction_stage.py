@@ -29,7 +29,7 @@ class EvalConstructionTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.project = self.root / "ALE-factory"
+        self.project = self.root / "paper2ale-anon"
         self.project.mkdir()
         self.original = self.root / "original"
         self.original.mkdir()
@@ -237,7 +237,7 @@ print(json.dumps({"type":"turn.completed"}))
         self.assertEqual((self.root / "call_order.txt").read_text().splitlines(), [
             "EvalTaskPromptResult", "FindReproductionResultsResult",
         ])
-        task = self.root / "ALE-factory-workspaces/taskspaces/workflow-1/task-1"
+        task = self.root / "paper2ale-anon-workspaces/taskspaces/workflow-1/task-1"
         record = json.loads((task / "construction_manifest.json").read_text())
         self.assertEqual(record["status"], "failed")
         self.assertTrue(Path(record["agent_result_path"]).is_file())
@@ -358,7 +358,7 @@ print(json.dumps({"type":"turn.completed"}))
     def test_runner_failure_retains_materials_and_error(self):
         with self.assertRaises(CodexRunError):
             self.run_stage(env={**self.options["env"], "FIXTURE_MODE": "invalid"})
-        task = self.root / "ALE-factory-workspaces/taskspaces/workflow-1/task-1"
+        task = self.root / "paper2ale-anon-workspaces/taskspaces/workflow-1/task-1"
         self.assertTrue((task / "candidate/repos/source/README.md").is_file())
         self.assertTrue((task / "verifier/reference/repos/source/repaired.py").is_file())
         manifest = json.loads((task / "construction_manifest.json").read_text())
@@ -373,7 +373,7 @@ print(json.dumps({"type":"turn.completed"}))
         self.fixture.write_text(json.dumps(response))
         with self.assertRaises(ValueError):
             self.run_stage()
-        task = self.root / "ALE-factory-workspaces/taskspaces/workflow-1/task-1"
+        task = self.root / "paper2ale-anon-workspaces/taskspaces/workflow-1/task-1"
         self.assertEqual((task / "candidate/repos/source/README.md").read_text(), "Original Discovery repo")
         self.assertFalse((task / "candidate/TASK.md").exists())
         self.assertTrue(list((task / "records/construction").rglob("task_prompt_agent_result.json")))

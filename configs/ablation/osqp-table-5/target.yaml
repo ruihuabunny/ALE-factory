@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf
+  ref: ../paper2ale-anon-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf
   pointer: 'OSQP: an operator splitting solver for quadratic programs，Mathematical Programming Computation 12 (2020),
     637–672，§8.3，Table 5 和 Fig. 5'
 repository_and_revision:

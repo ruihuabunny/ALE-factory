@@ -14,7 +14,7 @@ target_experiment:
   scope: 按 src/run_paper_experiments.jl 中 figure_6 的 40×40 网格、MersenneTwister(12345)、预算 4:4:40 和每组 25 例，对 A-IPP、D-IPP
     共 500 个问题分别计算配对差距、均值和标准误。
   data_refs:
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1/src/run_paper_experiments.jl
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1/src/run_paper_experiments.jl
     pointer: src/run_paper_experiments.jl @ c262dc1250c7931c2376fddc66d9b6e24e30da6b
 execution_context:
   environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。

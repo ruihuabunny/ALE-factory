@@ -15,7 +15,7 @@ manual_check:
   max_candidates: 1
   max_job_workers: null
   max_codex_processes: null
-  workspaces_dir: ../ALE-factory-workspaces/workspaces_ablation/clarabel-workflow-2/C
+  workspaces_dir: ../paper2ale-anon-workspaces/workspaces_ablation/clarabel-workflow-2/C
   fork_organization: null
   source_repo_only: true
   baseline_bindings: null

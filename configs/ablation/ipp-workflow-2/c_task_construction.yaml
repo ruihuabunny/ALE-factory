@@ -26,7 +26,7 @@ runtime:
   web_search: disabled
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   output_root: runs/ablation/ipp-workflow-2/C/task_construction
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces-ablation/ipp-workflow-2/C
+  taskspaces_root: ../paper2ale-anon-workspaces/taskspaces-ablation/ipp-workflow-2/C
   env_requirement_options:
     base_image: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []

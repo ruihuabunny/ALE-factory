@@ -169,7 +169,7 @@ python -m src.contracts.models.quality_suitability_triage.run validate triage_re
 
 ### 4.3 connect_ale_workspace.py
 
-`connect_ale_workspace()` 根据 manifest 的 `snapshot_ref` 和配置的 `snapshot_root` 定位源码与论文缓存。`PROJECT_ROOT` 指向包含 `src`、`configs` 等内容的内层开发仓库；默认外置工作区位于其旁边的 `ALE-factory-workspaces/repo-discovery`。
+`connect_ale_workspace()` 根据 manifest 的 `snapshot_ref` 和配置的 `snapshot_root` 定位源码与论文缓存。`PROJECT_ROOT` 指向包含 `src`、`configs` 等内容的内层开发仓库；默认外置工作区位于其旁边的 `paper2ale-anon-workspaces/repo-discovery`。
 
 | 路径 | 用途 |
 | --- | --- |

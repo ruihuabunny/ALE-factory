@@ -93,4 +93,4 @@ runtime:
       数据集和版本见 https://github.com/osqp/osqp_benchmarks/tree/5c79e870c4bd697383f66f5dff26aea29dc1ebfa/problem_classes/maros_meszaros_data。
     snapshot_root: null
     local_pdfs:
-      paper_1: ../ALE-factory-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf
+      paper_1: ../paper2ale-anon-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf

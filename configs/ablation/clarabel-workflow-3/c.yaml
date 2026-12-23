@@ -73,8 +73,8 @@ d_budget_source:
   s5_runtime: runs/integration/clarabel/check-yubyqboo/baseline_runtime.json
   s5_allocation: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/constraints.json
   s5_selection: runs/integration/clarabel/check-yubyqboo/handoffs/37721e1f4f2390082d0ecf143c46780c007d3bc01a6df3b28ff2dcedefb36c46/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_3/eval-task-001/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_3/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_3/eval-task-001/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_3/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration/clarabel/check-yubyqboo/baseline/workflows/baseline-37721e1f4f2390082d0ecf143c46780c007d3bc--5eb4492d046646978ccec4fd99ddff308950e146c006f25d6b4b1a525d489494/run/registry/history/66f8e4e9363b977d811aa52d8ea6bd86907f698a8d1d57c6445bc070a32efda7.json
     sha256: 66f8e4e9363b977d811aa52d8ea6bd86907f698a8d1d57c6445bc070a32efda7
@@ -115,7 +115,7 @@ c_target:
     repositories:
     - source_id: github:521013678
       commit_sha: 3679912c6bbd3f64c5c962f9d1c09d524561c412
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-4aztqfpw/0001/snapshot/oxfordcontrol-ClarabelBenchmarks-3679912
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -126,7 +126,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_3/eval-task-001/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/clarabel/check-yubyqboo/workflow_3/eval-task-001/task.toml
   candidate_requirements:
     cpus: 24
     memory_mb: 32768
@@ -162,7 +162,7 @@ c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-k9d4xnt1/tasks/workflow_3--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-k9d4xnt1/tasks/workflow_3--eval-task-001
 d_harbor_jobs:
 - jobs/clarabel-osqp-n3-20261109-060937/config.json
 - jobs/2026-11-09__10-15-24/config.json

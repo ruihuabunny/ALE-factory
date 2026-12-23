@@ -75,7 +75,7 @@ execution_constraints:
 
 runtime:
   output_root: runs/quality_suitability_triage
-  # 内层 ALE-factory 开发仓库；source_dir 仍由 collection 从 manifest 取得。
+  # 内层 paper2ale-anon 开发仓库；source_dir 仍由 collection 从 manifest 取得。
   workspace: .
   timeout_s: 1800  # 每次 agent 调用的超时，不是实验/评分资源预算。
   model: gpt-6-sol

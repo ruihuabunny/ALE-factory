@@ -14,7 +14,7 @@ class AblationPathsTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         base = Path(tmp.name).resolve()
         self.project = base / "project"
-        self.parent = base / "ALE-factory-workspaces"
+        self.parent = base / "paper2ale-anon-workspaces"
         self.project.mkdir()
         self.parent.mkdir()
 

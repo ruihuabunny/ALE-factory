@@ -51,7 +51,7 @@ class EnvRuntimeEntrypoint(ContractModel):
         min_length=1, description="实际绑定的实验环境执行入口及必要前缀参数；默认 WSL/Linux venv 使用 <workspace绝对路径>/<repo_path>/.venv/bin/python，不依赖 factory 的 Python/pip 或先前 shell 激活。",
     )
     working_directory: NonEmptyStr = Field(
-        description="该入口已检查的默认执行目录，相对于共享 workspace 根；使用登记的 repo_path 或其子目录，如 repos/repo_a/examples。与该 repo 的 .venv 目录分开记录，不按 ALE-factory 启动目录解析；实验可另行明确 cwd。",
+        description="该入口已检查的默认执行目录，相对于共享 workspace 根；使用登记的 repo_path 或其子目录，如 repos/repo_a/examples。与该 repo 的 .venv 目录分开记录，不按 paper2ale-anon 启动目录解析；实验可另行明确 cwd。",
     )
     version: NonEmptyStr | None = Field(description="实际查询到的版本；未查询或无法取得时 null。")
     evidence: list[EvidenceRef] = Field(description="已取得的入口证据；不要求为补证据重复检查环境。")

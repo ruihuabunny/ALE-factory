@@ -313,7 +313,7 @@ def run_baseline_reproduction_batch(
         raise ValueError(f"run_dir must be a fresh child of {runs_root}.")
     if directory.exists() or directory.is_symlink():
         raise FileExistsError(f"Batch run_dir must be new: {directory}")
-    container = _absolute_path(single.PROJECT_ROOT.parent / "ALE-factory-workspaces" / "workspaces"
+    container = _absolute_path(single.PROJECT_ROOT.parent / "paper2ale-anon-workspaces" / "workspaces"
                                if workspaces_dir is None else workspaces_dir, "workspaces_dir")
     prepared, items = _prepare_jobs(jobs, run_dir=directory, workspaces_dir=container)
     control = (run_control if run_control is not None else CodexRunControl(max_codex_processes)).child()

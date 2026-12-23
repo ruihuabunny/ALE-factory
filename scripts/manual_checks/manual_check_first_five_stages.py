@@ -63,7 +63,7 @@ reference_criteria_refs 使用每条最终序列原有的全部 completion_crite
 entrypoint/smoke_test；只有 dependency 可按实际无依赖声明 not_applicable。
 
 所有记录放在总配置 manual_check.output_root/check-*（随附值 runs/integration），
-执行工作区默认在相邻 ALE-factory-workspaces/workspaces。不可覆盖的进度快照位于 progress/；
+执行工作区默认在相邻 paper2ale-anon-workspaces/workspaces。不可覆盖的进度快照位于 progress/；
 integration_config.json 保存本次配置引用及合并后的参数；
 结束写 manual_check.json。默认 Stage 5 分配新 workspace，不自动 resume。
 --resume-check OLD/manual_check.json [--workflow-id ID] 显式续跑旧 Stage 5；

@@ -107,7 +107,7 @@ def _workspace_path(workspace_id: str, workspace_root: str | Path | None,
     if workspace_root is not None:
         root = absolute_path(workspace_root, "workspace_root", base=project)
     else:
-        container = (project.parent / "ALE-factory-workspaces" / "workspaces"
+        container = (project.parent / "paper2ale-anon-workspaces" / "workspaces"
                      if workspaces_dir is None else absolute_path(workspaces_dir, "workspaces_dir", base=project))
         root = container / workspace_id
     if root.name != workspace_id:

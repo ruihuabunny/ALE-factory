@@ -16,7 +16,7 @@ stages:
     config: configs/template/harbor_export.yaml
 manual_check:
   output_root: runs/integration
-  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  workspaces_dir: ../paper2ale-anon-workspaces/workspaces
   max_candidates: 1
   max_job_workers: 2
   max_codex_processes: 2

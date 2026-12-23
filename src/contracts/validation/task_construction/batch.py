@@ -18,7 +18,7 @@ def validate_batch_output_directory(
         project = Path(options.get("project_root") or project_root).expanduser().resolve()
         taskspaces = options.get("taskspaces_root")
         taskspaces = (Path(taskspaces).expanduser().resolve() if taskspaces is not None
-                      else project.parent / "ALE-factory-workspaces/taskspaces")
+                      else project.parent / "paper2ale-anon-workspaces/taskspaces")
         if directory.is_relative_to(taskspaces) or taskspaces.is_relative_to(directory):
             raise ValueError("Batch records must be separate from taskspaces.")
         for repository in options["repositories"]:

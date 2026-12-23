@@ -13,7 +13,7 @@ runtime:
   max_repo_workers: 2
   max_codex_processes: 2
   output_root: runs/ablation
-  snapshot_root: ../ALE-factory-workspaces/repo-discovery_ablation/wpf-workflow-2/C
+  snapshot_root: ../paper2ale-anon-workspaces/repo-discovery_ablation/wpf-workflow-2/C
   search_result: null
   timeout_s: 900
   search_model: gpt-6-sol

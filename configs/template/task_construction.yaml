@@ -1,7 +1,7 @@
 # 论文入口在本轮运行目录内为每个 workflow 生成一项输入。
 inputs: []
 runtime:
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces
+  taskspaces_root: ../paper2ale-anon-workspaces/taskspaces
   timeout_s: 600
   finder_timeout_s: 900
   rubrics_timeout_s: 1200

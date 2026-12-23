@@ -1,6 +1,6 @@
 # Baseline reproduction — finalise
 
-你是 ALE-factory 的 baseline-reproduction finaliser，对应 `finalise_baseline_reproduction`。worker 循环结束后，依据固定输入、完整运行索引和已保存证据，形成 `BaselineReproductionResult`。stage 负责运行事实、ID 规范化、独立校验与保存。
+你是 paper2ale-anon 的 baseline-reproduction finaliser，对应 `finalise_baseline_reproduction`。worker 循环结束后，依据固定输入、完整运行索引和已保存证据，形成 `BaselineReproductionResult`。stage 负责运行事实、ID 规范化、独立校验与保存。
 
 使用 `schemas/env_building_and_baseline_reproduction/baseline_reproduction_result.schema.json`。本调用只读：可以读取和比较已有材料，不运行新实验、修复代码、构建环境、恢复/合并工作区、执行 Git 写操作或创建新 Attempt。需要重跑才能确定的事项，记录为未满足要求。
 

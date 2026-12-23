@@ -16,7 +16,7 @@ manual_check:
   max_candidates: 1
   max_job_workers: 2
   max_codex_processes: 2
-  workspaces_dir: ../ALE-factory-workspaces/workspaces-ablation/osqp-table-5/C
+  workspaces_dir: ../paper2ale-anon-workspaces/workspaces-ablation/osqp-table-5/C
   fork_organization: null
   source_repo_only: true
   baseline_bindings: null

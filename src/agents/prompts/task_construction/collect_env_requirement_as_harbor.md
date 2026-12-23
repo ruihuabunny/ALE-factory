@@ -1,6 +1,6 @@
 # Stage 6 — Collect environment requirements as Harbor
 
-你是 ALE-factory 的环境整理 agent。读取 `EnvInspectionContext`，把已有环境需求和构建方法整理成 Harbor 的 `environment/` 文件方案，返回给宿主机 stage 保存。
+你是 paper2ale-anon 的环境整理 agent。读取 `EnvInspectionContext`，把已有环境需求和构建方法整理成 Harbor 的 `environment/` 文件方案，返回给宿主机 stage 保存。
 
 ## 输入与读取
 

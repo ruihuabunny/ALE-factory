@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/attempt-0001/acquisition/paper-vor-response.html
+  ref: ../paper2ale-anon-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/attempt-0001/acquisition/paper-vor-response.html
   pointer: 'QOCO: a quadratic objective conic optimizer with custom solver generation，2026-03-28 正式版出版社预览，DOI 10.1007/s12532-026-00311-8。CPU
     builtin benchmark；公开预印本 https://arxiv.org/pdf/2503.12658v4 的 §5.1/Fig. 5 提供实验背景。'
 repository_and_revision:
@@ -13,7 +13,7 @@ target_experiment:
   objective: 用 QOCO 的 CPU builtin 后端运行固定二进制问题集。
   scope: benchmarks/benchmark_runner.c 读取 data_1 的全部 273 个 .bin，逐文件报告状态、迭代、迭代细化、初始化和求解时间。data_2 是论文基准脚本来源。
   data_refs:
-  - ref: ../ALE-factory-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/data/data1-15347cedb5222444426345157d6de6eb47b65ecf
+  - ref: ../paper2ale-anon-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source/reproduction/data/data1-15347cedb5222444426345157d6de6eb47b65ecf
     pointer: qoco-org/qoco-test-problems @ 15347cedb5222444426345157d6de6eb47b65ecf，benchmarks/data gitlink 的 273 个原始
       .bin
   - ref: https://github.com/qoco-org/qoco-benchmarks/tree/d7e00f5880bde2503a216afac57646eb3175e053

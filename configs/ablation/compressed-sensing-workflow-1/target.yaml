@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/papers/f5c19a205212889083e7da0a1932a372c83cd0ed246f9bc3520a8f780a795e20/paper_1-e1a37eaacff4317da14d3bb851e48954995469101cddf8689599ff7d3c400e42/460c5ac0667d82f0b2f380269becc2ecfcffbac22f817f4518a783836452a6f2.pdf
+  ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-1r0oxpu3/0001/papers/f5c19a205212889083e7da0a1932a372c83cd0ed246f9bc3520a8f780a795e20/paper_1-e1a37eaacff4317da14d3bb851e48954995469101cddf8689599ff7d3c400e42/460c5ac0667d82f0b2f380269becc2ecfcffbac22f817f4518a783836452a6f2.pdf
   pointer: 'Compressed sensing: a discrete optimization approach，Version of record; 11 July 2024，§6.1.1 和 §6.1.5，Fig.
     5'
 repository_and_revision:
@@ -14,7 +14,7 @@ target_experiment:
   scope: 按 generateSyntheticData.jl 生成 n=50、m=25、k=10 的配对实例，alpha=0.05:0.05:0.90，每档 100 例。比较 BPD、IRWL1、OMP、BnB_Primal、BnB_Dual、SOC_Relax、SOS
     的解、支持集、时间与下界。
   data_refs:
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978/scripts/generateSyntheticData.jl
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-1r0oxpu3/0001/snapshot/NicholasJohnson2020-DiscreteCompressedSensing.jl-9b3f978/scripts/generateSyntheticData.jl
     pointer: scripts/generateSyntheticData.jl @ 9b3f9785d834d2c9a0dcedfffc6b84dbf7d45aa2
 execution_context:
   environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。

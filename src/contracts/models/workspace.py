@@ -12,7 +12,7 @@ WorkspaceStateRef 定位整个 workspace 的一次固定采集；RepositoryState
 旧 workspace.source_* 单 repo 结构不得静默解释成 workflow workspace。
 
 所有身份、来源、路径和哈希由 stage/runtime 绑定，agent 原样引用。
-workspace 与各来源 snapshot、ALE-factory 控制仓库隔离；不能通过硬链接、
+workspace 与各来源 snapshot、paper2ale-anon 控制仓库隔离；不能通过硬链接、
 符号链接或重叠目录修改来源。各 repo_path 互不重叠，且全部位于同一根内。
 同一 workspace_id 的 workflow、repo 目录及创建血缘保持固定，位置迁移须
 显式登记；parent_state_ref 不能自指或成环，派生时逐 repo 核对来源身份。

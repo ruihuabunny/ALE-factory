@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from the ALE-factory root. The first argument is the filled target directory.
+# Run from the paper2ale-anon root. The first argument is the filled target directory.
 set -euo pipefail
 dir=$(realpath "${1:?缺少目标配置目录}")
 mode=${2:?请选择 check、A 或 B}

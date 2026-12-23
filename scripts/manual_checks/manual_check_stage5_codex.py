@@ -1,6 +1,6 @@
 """Run one small real Codex call through the configured Linux sbx runner.
 
-Place in scripts/manual_checks/ and run from the ALE-factory repository root:
+Place in scripts/manual_checks/ and run from the paper2ale-anon repository root:
     python scripts/manual_checks/manual_check_stage5_codex.py
 
 Uses the configured build model/profile/env, low reasoning effort, no web search,
@@ -28,7 +28,7 @@ def main() -> None:
     args = parser.parse_args()
     project = Path.cwd().resolve()
     if not (project / "src/runtime/codex_runner.py").is_file():
-        parser.error("Run this command from the ALE-factory repository root.")
+        parser.error("Run this command from the paper2ale-anon repository root.")
     sys.path.insert(0, str(project))
 
     from src.config.config_loader import load_baseline_reproduction_config
@@ -54,7 +54,7 @@ def main() -> None:
 
     identifier = "sandbox-codex-" + uuid4().hex[:12]
     records = project / "runs" / "sandbox-checks" / identifier
-    base = (args.workspaces_dir or project.parent / "ALE-factory-workspaces" / "workspaces").resolve()
+    base = (args.workspaces_dir or project.parent / "paper2ale-anon-workspaces" / "workspaces").resolve()
     workspace = base / identifier
     if workspace.is_relative_to(project) or project.is_relative_to(workspace):
         raise ValueError("The synthetic workspace must be outside the factory repository.")

@@ -8,5 +8,5 @@ agents:
       reasoning_effort: max
 
 datasets:
-  - path: "../ALE-factory-workspaces/harbor_exports/batch-3uy81ifk/tasks"
-  - path: "../ALE-factory-workspaces/harbor_exports/batch-cisbg0d3/tasks"
+  - path: "../paper2ale-anon-workspaces/harbor_exports/batch-3uy81ifk/tasks"
+  - path: "../paper2ale-anon-workspaces/harbor_exports/batch-cisbg0d3/tasks"

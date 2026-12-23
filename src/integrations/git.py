@@ -269,7 +269,7 @@ def push_snapshot_repository(
                 '#!/bin/sh\n'
                 'case "$1" in\n'
                 '  *Username*) printf "%s\\n" "x-access-token" ;;\n'
-                '  *) printf "%s\\n" "$ALE_FACTORY_GIT_TOKEN" ;;\n'
+                '  *) printf "%s\\n" "$PAPER2ALE_ANON_GIT_TOKEN" ;;\n'
                 'esac\n',
                 encoding="utf-8",
             )
@@ -278,7 +278,7 @@ def push_snapshot_repository(
                 "-c", "credential.helper=", "-c", "credential.username=x-access-token",
                 "push", "--porcelain", "origin", refspec,
                 env={"GIT_ASKPASS": str(askpass), "GIT_ASKPASS_REQUIRE": "force",
-                     "ALE_FACTORY_GIT_TOKEN": token, "LC_ALL": "C"},
+                     "PAPER2ALE_ANON_GIT_TOKEN": token, "LC_ALL": "C"},
             )
     return GitPublication(
         snapshot.repository_path, remote_url, snapshot.branch, snapshot.commit_sha,

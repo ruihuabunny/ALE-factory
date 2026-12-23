@@ -1,14 +1,14 @@
 # Stage 7 批量导出 Harbor tasks
 
-在 ALE-factory 仓库根目录运行。Stage 6 固定题目和评分标准，Stage 7 从宿主机 taskspaces 导出本地数据集。导出后先由专家审核任务包，再启动 Harbor 执行候选评测。第一版支持 Linux、单步、Dockerfile 任务。
+在 paper2ale-anon 仓库根目录运行。Stage 6 固定题目和评分标准，Stage 7 从宿主机 taskspaces 导出本地数据集。导出后先由专家审核任务包，再启动 Harbor 执行候选评测。第一版支持 Linux、单步、Dockerfile 任务。
 
 ## 初次导出
 
-使用已经生成 Stage 6 taskspaces 的分支和本地文件。配置示例在 `configs/_shared/harbor_export.yaml`。默认扫描 `../ALE-factory-workspaces/taskspaces/*/*/construction_manifest.json`。若只想先测 OSQP，可以把 `taskspaces_root` 换成：
+使用已经生成 Stage 6 taskspaces 的分支和本地文件。配置示例在 `configs/_shared/harbor_export.yaml`。默认扫描 `../paper2ale-anon-workspaces/taskspaces/*/*/construction_manifest.json`。若只想先测 OSQP，可以把 `taskspaces_root` 换成：
 
 ```yaml
 manifests:
-  - ../ALE-factory-workspaces/taskspaces/workflow-osqp-table5/eval-task-001/construction_manifest.json
+  - ../paper2ale-anon-workspaces/taskspaces/workflow-osqp-table5/eval-task-001/construction_manifest.json
 ```
 
 准备好独立 verifier 的 `verifier_base_image`。示例沿用本机私有模板名；它须在运行 Harbor 的 Docker daemon 中可用，包含可从 PATH 运行的 `codex`、Python 3.11+ 及 venv/pip。tests/Dockerfile 使用该镜像作为 FROM，在构建时安装仓库固定版本的 Pydantic。源环境和 verifier 使用各自的 Dockerfile。先查看本机镜像：
@@ -37,7 +37,7 @@ Stage 7 为每个 task 的 `tests/` 统一生成 Docker Compose 配置和 seccom
 每批导出同时生成 `run_rollout.sh`。正式运行用该脚本启动，它会先在当前 Docker daemon 上对共享 verifier 基础镜像检查一次沙箱。检查使用临时 rubric 和 candidate 文件，调用本地 `codex sandbox`，验证可读与写入拒绝后才启动 Harbor。它无需模型，也不初始化 solver 许可。检查失败时先读错误输出；同一批的候选实验尚未启动。
 
 ```bash
-../ALE-factory-workspaces/harbor_exports/batch-xxxx/run_rollout.sh
+../paper2ale-anon-workspaces/harbor_exports/batch-xxxx/run_rollout.sh
 ```
 
 脚本默认使用仓库根目录的 `.venv-harbor/bin/harbor`，可通过 `ALE_HARBOR_BIN` 指定其他可执行文件。实际 verifier 启动 judge 前，还会对当前 rubric 和 candidate 做一次相同的读写检查，诊断保存在 trial 的 `verifier/sandbox_preflight.log`。
@@ -47,7 +47,7 @@ Stage 7 为每个 task 的 `tests/` 统一生成 Docker Compose 配置和 seccom
 ```bash
 python3 -m src.stages.harbor_export.verifier_runtime \
   --image docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1 \
-  --update-exports ../ALE-factory-workspaces/harbor_exports
+  --update-exports ../paper2ale-anon-workspaces/harbor_exports
 ```
 
 更新器只安装共享策略文件；新导出的 task 会带上 judge 前的内部自检。更新器允许重复运行，逐项报告结果；已有自定义 verifier Compose 文件的 task 会报告冲突，需要合并它的配置。对已经保存 artifacts 的 job，更新完成后用 `harbor jobs regrade <原 job 目录> -p <对应的 tasks 目录> -n 1` 生成补评 job。

@@ -74,8 +74,8 @@ d_budget_source:
   s5_runtime: runs/integration_ipp/check-de5knmem/baseline_runtime.json
   s5_allocation: runs/integration_ipp/check-de5knmem/baseline/workflows/baseline-04eac89e7bd41d56f1ff4f178debbbb022dddba--0601655e4660a23082aebfa447f672effb576a3e54052b55263dbf3ed644dbaa/run/constraints.json
   s5_selection: runs/integration_ipp/check-de5knmem/handoffs/04eac89e7bd41d56f1ff4f178debbbb022dddba12a8e4bdf76d685b39c59287f/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/ipp-workflow_2/eval-task-001/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/ipp-workflow_2/eval-task-001/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/ipp-workflow_2/eval-task-001/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/ipp-workflow_2/eval-task-001/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration_ipp/check-de5knmem/baseline/workflows/baseline-04eac89e7bd41d56f1ff4f178debbbb022dddba--0601655e4660a23082aebfa447f672effb576a3e54052b55263dbf3ed644dbaa/run/resumes/ee935e16f48b4dbb8f93c0af15f8cb63/registry/history/9b469e09dedccc0a552827e8bec801a9b26be8955a4b3d277afa76694695edf2.json
     sha256: 9b469e09dedccc0a552827e8bec801a9b26be8955a4b3d277afa76694695edf2
@@ -118,7 +118,7 @@ c_target:
     repositories:
     - source_id: github:730947626
       commit_sha: c262dc1250c7931c2376fddc66d9b6e24e30da6b
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-z04dnqsj/0001/snapshot/sisl-InformativePathPlanning-c262dc1
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -129,7 +129,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/ipp-workflow_2/eval-task-001/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/ipp-workflow_2/eval-task-001/task.toml
   candidate_requirements:
     cpus: 24
     memory_mb: 32768
@@ -173,7 +173,7 @@ c_s5_total_timeout_s: 70628
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-eywknhyv/tasks/ipp-workflow_2--eval-task-001
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-eywknhyv/tasks/ipp-workflow_2--eval-task-001
 d_harbor_jobs:
 - jobs/ipp-eywknhyv-20261111-123339/config.json
 d_harbor_candidate:

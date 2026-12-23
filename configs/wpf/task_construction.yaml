@@ -9,8 +9,8 @@ inputs:
   env_build_path: runs/integration/check-o33wu73g/baseline/workflows/baseline-d9a9763b3150b5199ec292da2d1ca1913f0c827--94bdc63cb815123a9af365fa533b2e399fa51520092545b144cb907318cb380d/run/environment/workflow_env_build_result.json
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-d9a9763b3150b5199ec292da2d1ca191/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-d9a9763b3150b5199ec292da2d1ca191/repos/source
     reference_source_ref: runs/integration/check-o33wu73g/baseline/workflows/baseline-d9a9763b3150b5199ec292da2d1ca1913f0c827--94bdc63cb815123a9af365fa533b2e399fa51520092545b144cb907318cb380d/run/resumes/02bfdbd9de374ba4a813942815562a44/finalise/result.json
 - workflow_id: wpf-workflow_4
   task_id: eval-task-001
@@ -22,8 +22,8 @@ inputs:
   env_build_path: runs/integration/check-o33wu73g/baseline/workflows/baseline-b6b8f2c97837618de4b7b1ca91b561750ec6b8d--d24af0e8be922e9f6503b46c72611a0b93815be216ab313ccb7089bde2b446c8/run/environment/workflow_env_build_result.json
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-b6b8f2c97837618de4b7b1ca91b56175/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-b6b8f2c97837618de4b7b1ca91b56175/repos/source
     reference_source_ref: runs/integration/check-o33wu73g/baseline/workflows/baseline-b6b8f2c97837618de4b7b1ca91b561750ec6b8d--d24af0e8be922e9f6503b46c72611a0b93815be216ab313ccb7089bde2b446c8/run/resumes/2537f8cf35854fee992f47a1d61445d3/finalise/result.json
 - workflow_id: wpf-workflow_3
   task_id: eval-task-001
@@ -35,8 +35,8 @@ inputs:
   env_build_path: runs/integration/check-o33wu73g/baseline/workflows/baseline-aa20be6e8fce954a6e298bca2a092a1b1d41136--58d101406ec9390293745799f4852b1d58eb44a97f912dce977eeb1f587bb2a7/run/environment/workflow_env_build_result.json
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-aa20be6e8fce954a6e298bca2a092a1b/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-aa20be6e8fce954a6e298bca2a092a1b/repos/source
     reference_source_ref: runs/integration/check-o33wu73g/baseline/workflows/baseline-aa20be6e8fce954a6e298bca2a092a1b1d41136--58d101406ec9390293745799f4852b1d58eb44a97f912dce977eeb1f587bb2a7/run/finalise/result.json
 - workflow_id: wpf-workflow_5
   task_id: eval-task-001
@@ -48,8 +48,8 @@ inputs:
   env_build_path: runs/integration/check-o33wu73g/baseline/workflows/baseline-1409a2a4ffa098c86886c1a51b19e8d6e47b7bd--8276d32e05175d8ada13ddd9dcda0563cebd64184291fd483b031746d14d0470/run/environment/workflow_env_build_result.json
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-1409a2a4ffa098c86886c1a51b19e8d6/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-4xsprkmu/0001/snapshot/dominickeehan-wasserstein-probability-flows-dc83831
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-1409a2a4ffa098c86886c1a51b19e8d6/repos/source
     reference_source_ref: runs/integration/check-o33wu73g/baseline/workflows/baseline-1409a2a4ffa098c86886c1a51b19e8d6e47b7bd--8276d32e05175d8ada13ddd9dcda0563cebd64184291fd483b031746d14d0470/run/finalise/result.json
 runtime:
   output_root: runs/task_construction/wpf/check-o33wu73g
@@ -61,4 +61,4 @@ runtime:
   reasoning_effort: high
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces
+  taskspaces_root: ../paper2ale-anon-workspaces/taskspaces

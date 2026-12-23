@@ -6,8 +6,8 @@ inputs:
   - plan-f65be1e9b8f1438f99fb9a50748ff6a8:worker:0001:new:s1
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-5e9bha1y/0001/snapshot/osqp-osqp-1572ae0
-    reference_repository_path: ../ALE-factory-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-5e9bha1y/0001/snapshot/osqp-osqp-1572ae0
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source
     reference_source_ref: null
   baseline_result_path: runs/integration/check-9s5nmobn/baseline/workflows/baseline-f27fec81d149237244f83b5dea584c0c86cdfa3--ea9151c6bc2bfe3a72e1478c2e3e64818a90b3b5cac620ab775a30add6b8bb61/run/resumes/0b7a1328d4fe44b2a60310c836e9cda8/finalise/result.json
   env_inspection_path: runs/integration/check-9s5nmobn/baseline/workflows/baseline-f27fec81d149237244f83b5dea584c0c86cdfa3--ea9151c6bc2bfe3a72e1478c2e3e64818a90b3b5cac620ab775a30add6b8bb61/run/environment/workflow_env_inspection_result.json
@@ -19,8 +19,8 @@ inputs:
   - plan-7cfbca92f9f84e57a71c3ff2ea75cd63:worker:0001:new:sequence
   repositories:
   - repo_id: source
-    snapshot_path: ../ALE-factory-workspaces/repo-discovery/discovery-mvdm8kfg/0001/snapshot/qoco-org-qoco-0198625
-    reference_repository_path: ../ALE-factory-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source
+    snapshot_path: ../paper2ale-anon-workspaces/repo-discovery/discovery-mvdm8kfg/0001/snapshot/qoco-org-qoco-0198625
+    reference_repository_path: ../paper2ale-anon-workspaces/workspaces-qoco/manual-0c60f8d771b4ef21c0ac501ea078f383/repos/source
     reference_source_ref: null
   baseline_result_path: runs/integration-qoco/check-79p9gtqg/baseline/workflows/baseline-0c60f8d771b4ef21c0ac501ea078f3833d76276--d0d82aa2de13b5690e8d8e33999baf573c0b8f9dd218d805dbd57a9da633b133/run/finalise/result.json
   env_inspection_path: runs/integration-qoco/check-79p9gtqg/baseline/workflows/baseline-0c60f8d771b4ef21c0ac501ea078f3833d76276--d0d82aa2de13b5690e8d8e33999baf573c0b8f9dd218d805dbd57a9da633b133/run/environment/workflow_env_inspection_result.json
@@ -35,4 +35,4 @@ runtime:
   reasoning_effort: high
   sandbox_template: docker.io/library/ale-codex-base:mosek-gurobi-wls-copt-v1
   candidate_instructions: []
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces
+  taskspaces_root: ../paper2ale-anon-workspaces/taskspaces

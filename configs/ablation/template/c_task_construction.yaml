@@ -14,7 +14,7 @@ inputs:
     env_build_path: "FILL_C_STAGE5_ENV_BUILD_RESULT"
 runtime:
   output_root: runs/ablation/C/task_construction
-  taskspaces_root: ../ALE-factory-workspaces/taskspaces_ablation
+  taskspaces_root: ../paper2ale-anon-workspaces/taskspaces_ablation
   model: "FILL_D_STAGE6_MODEL"
   reasoning_effort: "FILL_D_STAGE6_EFFORT"
   web_search: "FILL_D_STAGE6_WEB_SEARCH"

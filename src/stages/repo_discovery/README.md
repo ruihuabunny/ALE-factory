@@ -68,8 +68,8 @@ Python 接口的 `run_dir` 是本次运行目录，必须不存在或为空；�
   单仓库失败另存 `error.json`，后续候选继续执行。
 
 源码归档和解压目录默认位于项目仓库旁的
-`ALE-factory-workspaces/repo-discovery/`，每次运行独立保存；成功和失败都保留。
-自定义 `snapshot_root` 必须在 ALE-factory 仓库外，相对路径以启动目录为准。
+`paper2ale-anon-workspaces/repo-discovery/`，每次运行独立保存；成功和失败都保留。
+自定义 `snapshot_root` 必须在 paper2ale-anon 仓库外，相对路径以启动目录为准。
 
 去重使用 GitHub 返回的稳定 repository ID，并使用规范 owner/name 解析默认分支的
 commit 后下载。最多处理 `max_candidates` 个核实身份后的不同仓库（含失败尝试）；

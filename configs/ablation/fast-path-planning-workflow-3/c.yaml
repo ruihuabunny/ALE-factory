@@ -68,8 +68,8 @@ d_budget_source:
   s5_runtime: runs/integration_fast_path_planning/check-1mfi0x3s/baseline_runtime.json
   s5_allocation: runs/integration_fast_path_planning/check-1mfi0x3s/baseline/workflows/baseline-9c8ea244cc0a81feac0c410cf8b716059cbd081--82bff6db76de99e5d204f682fbfaaf790820ad5446f2bf57038dd0131abe61ef/run/constraints.json
   s5_selection: runs/integration_fast_path_planning/check-1mfi0x3s/handoffs/9c8ea244cc0a81feac0c410cf8b716059cbd0815ac1cd81b459d3dfd34c809b3/selection.json
-  d_constructed_manifest: ../ALE-factory-workspaces/taskspaces/workflow_3/fast-path-planning-eval/construction_manifest.json
-  d_baseline_result: ../ALE-factory-workspaces/taskspaces/workflow_3/fast-path-planning-eval/verifier/reference/reports/baseline_result.json
+  d_constructed_manifest: ../paper2ale-anon-workspaces/taskspaces/workflow_3/fast-path-planning-eval/construction_manifest.json
+  d_baseline_result: ../paper2ale-anon-workspaces/taskspaces/workflow_3/fast-path-planning-eval/verifier/reference/reports/baseline_result.json
   d_attempt_index:
     ref: runs/integration_fast_path_planning/check-1mfi0x3s/baseline/workflows/baseline-9c8ea244cc0a81feac0c410cf8b716059cbd081--82bff6db76de99e5d204f682fbfaaf790820ad5446f2bf57038dd0131abe61ef/run/registry/history/83fec2074d6a0121b964ed1a5e60c52953814e9f9b4857819fdf6201b3f6dc84.json
     sha256: 83fec2074d6a0121b964ed1a5e60c52953814e9f9b4857819fdf6201b3f6dc84
@@ -106,7 +106,7 @@ c_target:
     repositories:
     - source_id: github:596774725
       commit_sha: b2a720710bde19e56d98778f13d6cfe75666c432
-      snapshot_ref: ../ALE-factory-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207
+      snapshot_ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-0e2w6j2s/0001/snapshot/cvxgrp-fastpathplanning-b2a7207
       repo_id: source
       repo_path: repos/source
       paper_ids:
@@ -117,7 +117,7 @@ d_stage6:
   writer_limits:
     cpus: 2
     memory_mib: 4096
-  task_config: ../ALE-factory-workspaces/taskspaces/workflow_3/fast-path-planning-eval/task.toml
+  task_config: ../paper2ale-anon-workspaces/taskspaces/workflow_3/fast-path-planning-eval/task.toml
   candidate_requirements: {}
   environment_caller_options_source: runs/integration_fast_path_planning/task_export/check-1mfi0x3s--check-wo2r33qj/stage6/batch-b238f449548e49d68ddc531b1bc2c07e/job-0001/run/calls/environment/codex-km54rmko/prompt.txt
   call_records:
@@ -147,7 +147,7 @@ c_s5_total_timeout_s: 36000
 c_s5_finalise_reserve_s: null
 s4_other_work_s: 0
 s5_other_work_s: 0
-d_harbor_task: ../ALE-factory-workspaces/harbor_exports/batch-vh981p15/tasks/workflow_3--fast-path-planning-eval
+d_harbor_task: ../paper2ale-anon-workspaces/harbor_exports/batch-vh981p15/tasks/workflow_3--fast-path-planning-eval
 d_harbor_jobs:
 - jobs/fast-path-planning-batch-vh981p15-20261115-121000/config.json
 - jobs/fast-path-planning-w3-rubric-fix-20261115-142053/config.json

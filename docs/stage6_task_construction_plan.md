@@ -46,10 +46,10 @@ SFT 后续可复用 Stage 5 复现记录与共享 context，数据选择和整�
 
 ## 3. Taskspace 目录与材料边界
 
-在现有 `ALE-factory-workspaces/workspaces` 旁使用同级目录 `ALE-factory-workspaces/taskspaces`：
+在现有 `paper2ale-anon-workspaces/workspaces` 旁使用同级目录 `paper2ale-anon-workspaces/taskspaces`：
 
-- Stage 5 workspace 根目录：`project_root.parent / "ALE-factory-workspaces" / "workspaces"`。
-- Stage 6 taskspace 根目录：`project_root.parent / "ALE-factory-workspaces" / "taskspaces"`。
+- Stage 5 workspace 根目录：`project_root.parent / "paper2ale-anon-workspaces" / "workspaces"`。
+- Stage 6 taskspace 根目录：`project_root.parent / "paper2ale-anon-workspaces" / "taskspaces"`。
 - 单任务目录：`taskspaces/<workflow_id>/<task_id>/`。
 
 任务身份使用 `task_id`；rubric 修订与任务版本在 manifest 中绑定。下表路径均相对于单任务目录，具体文件名为实施约定草案：

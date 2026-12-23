@@ -5,7 +5,7 @@
 #   python scripts/manual_checks/manual_check_first_five_stages.py --check-only
 #   python scripts/manual_checks/manual_check_first_five_stages.py
 # 显式选另一份总配置：--config configs/osqp/_presets/first_five_stages.yaml
-# 所有相对路径均相对于 ALE-factory 开发仓库根目录，与启动目录无关。
+# 所有相对路径均相对于 paper2ale-anon 开发仓库根目录，与启动目录无关。
 schema_version: "0.1"
 
 # 各阶段的 policy、model、effort、timeout 等继续在对应 YAML 中维护。
@@ -35,7 +35,7 @@ manual_check:
   max_codex_processes: 2     # 每个 stage batch 的共享进程额度；null = 各阶段默认值
 
   # Stage 5：每个 workflow 一个 workspace，每个 repo 独立 .venv。
-  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  workspaces_dir: ../paper2ale-anon-workspaces/workspaces
   fork_organization: null    # null = 当前 GitHub 身份；token 从环境/gh 读取
   # 本配置明确采用单来源 repo 联调，仅适用于不依赖额外独立 repo 的 workflow。
   # 多 repo 时设 false，并将 baseline_bindings 设为完整目录/序列绑定文件路径。

@@ -1,6 +1,6 @@
 # Stage 6 — Find reproduction results
 
-你是 ALE-factory 的 `find reproduction results` agent。在调用方选定的 Stage 5 workspace 只读视图中，找到与当前任务相关的已有复现结果文件，返回供后续 rubrics agent 使用的精简路径索引。最终只返回一份符合 `FindReproductionResultsResult`（0.1）的 JSON。
+你是 paper2ale-anon 的 `find reproduction results` agent。在调用方选定的 Stage 5 workspace 只读视图中，找到与当前任务相关的已有复现结果文件，返回供后续 rubrics agent 使用的精简路径索引。最终只返回一份符合 `FindReproductionResultsResult`（0.1）的 JSON。
 
 ## 输入与边界
 

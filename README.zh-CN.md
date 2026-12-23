@@ -1,4 +1,4 @@
-# ALE-factory
+# paper2ale-anon
 
 [English](README.md) | 简体中文
 
@@ -6,9 +6,9 @@
 
 [复现指南](#复现指南) · [离线检查](#离线检查) · [恢复消融输入](#a-组和-b-组) · [评测已有任务](#harbor-评测)
 
-**ALE-factory 将真实科研工作流转化为 Agents’ Last Exam（ALE）风格的可执行任务。**
+**paper2ale-anon 将真实科研工作流转化为 Agents’ Last Exam（ALE）风格的可执行任务。**
 
-ALE-factory 将论文、科研仓库、数据集和科学软件环境转化为长时程、可执行的 agent 任务。系统完成科研工作流的发现与筛选，在隔离工作区中复现，再构建公开题目与私有评分标准，最终导出为可运行的 Harbor 任务，用于候选 agent 评测。
+paper2ale-anon 将论文、科研仓库、数据集和科学软件环境转化为长时程、可执行的 agent 任务。系统完成科研工作流的发现与筛选，在隔离工作区中复现，再构建公开题目与私有评分标准，最终导出为可运行的 Harbor 任务，用于候选 agent 评测。
 
 任务的构建单位是一个**完整科研工作流**：包括科学目标、里程碑依赖图、已有实验用例及交付物。任务保留真实专家工作中的规划、实现、调试、实验与集成过程。
 
@@ -71,7 +71,7 @@ source .venv/bin/activate
 
 ### 2. 检查论文配置
 
-检查 `configs/clarabel/` 中的模型、预算、来源选择、沙箱设置及输出路径。多数工作区路径指向仓库旁的 `../ALE-factory-workspaces/`。
+检查 `configs/clarabel/` 中的模型、预算、来源选择、沙箱设置及输出路径。多数工作区路径指向仓库旁的 `../paper2ale-anon-workspaces/`。
 
 ```bash
 ./configs/clarabel/run_clarabel.sh --check-only
@@ -96,7 +96,7 @@ source .venv/bin/activate
 完成 Stage 8 任务包审核后，将 `BATCH` 设为 Stage 7 打印的导出目录：
 
 ```bash
-BATCH='../ALE-factory-workspaces/harbor_exports/batch-REPLACE_ME'
+BATCH='../paper2ale-anon-workspaces/harbor_exports/batch-REPLACE_ME'
 .venv-harbor/bin/harbor run -c "$BATCH/rollout_job.yaml" --print-config
 .venv-harbor/bin/harbor run -c "$BATCH/rollout_job.yaml" --dry-run
 "$BATCH/run_rollout.sh"
@@ -224,10 +224,10 @@ Trial 的 verifier 日志包括：
 | `scripts/manual_checks/`、`tests/` | 阶段驱动、离线检查与回归测试 |
 | `docs/` | 构建、导出及续跑的详细说明 |
 | `runs/integration/` | 主实验记录及实际交接配置 |
-| `../ALE-factory-workspaces/repo-discovery/` | 源码快照 |
-| `../ALE-factory-workspaces/workspaces/` | Baseline 复现工作区 |
-| `../ALE-factory-workspaces/taskspaces/` | 构建后的公开与私有任务材料，论文主入口按运行轮次分组 |
-| `../ALE-factory-workspaces/harbor_exports/` | 导出批次、数据集及评测脚本 |
+| `../paper2ale-anon-workspaces/repo-discovery/` | 源码快照 |
+| `../paper2ale-anon-workspaces/workspaces/` | Baseline 复现工作区 |
+| `../paper2ale-anon-workspaces/taskspaces/` | 构建后的公开与私有任务材料，论文主入口按运行轮次分组 |
+| `../paper2ale-anon-workspaces/harbor_exports/` | 导出批次、数据集及评测脚本 |
 | `jobs/` | 使用 Harbor 默认 jobs 目录时的 trial 记录 |
 
 迁移实验时需一并保留被引用的工作区、taskspace、私有文件和运行历史，并核对目标机器上的宿主机路径。
@@ -285,7 +285,7 @@ bash configs/clarabel/run_clarabel.sh
 | 设置 | 本地配置方法 |
 |---|---|
 | `runs/` 和 `jobs/` | 新运行会写入相应记录。指向旧 `check-*` 或 trial 的输入路径需要对应的真实文件，仅创建空目录无法恢复输入。 |
-| `../ALE-factory-workspaces/` | 默认存放外部快照、复现工作区、任务工作区和导出包。具体位置以各 YAML 为准。 |
+| `../paper2ale-anon-workspaces/` | 默认存放外部快照、复现工作区、任务工作区和导出包。具体位置以各 YAML 为准。 |
 | `ALE_ABLATION_B_ROOT` | 可将 B 组的复现工作区、任务工作区及导出包放到另一块磁盘。日志仍保存在 `runs/ablation/` 下。 |
 | `ALE_HARBOR_BIN` | 可覆盖导出脚本使用的 Harbor 程序路径，默认值为 `.venv-harbor/bin/harbor`。 |
 

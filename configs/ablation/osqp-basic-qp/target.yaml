@@ -1,5 +1,5 @@
 paper:
-  ref: ../ALE-factory-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf
+  ref: ../paper2ale-anon-workspaces/workspaces/manual-f27fec81d149237244f83b5dea584c0c/repos/source/.ale-papers/osqp-stanford-attempt1.pdf
   pointer: 'OSQP: an operator splitting solver for quadratic programs，Mathematical Programming Computation 正式发表版本，§§1.1,
     3.1–3.4, Algorithm 1；§8.3 为基准背景'
 repository_and_revision:
@@ -13,7 +13,7 @@ target_experiment:
   objective: 检验 OSQP 在六个内置凸二次规划上的 CPU 求解表现。
   scope: 用 examples/osqp_demo.c 和 examples/problems 中的 cvxqp2_s、qpcblend、qptest、hs21、hs35、primalc1 求解盒约束 QP，逐例比较求解状态、目标及残差。
   data_refs:
-  - ref: ../ALE-factory-workspaces/repo-discovery/discovery-5e9bha1y/0001/snapshot/osqp-osqp-1572ae0/examples/problems
+  - ref: ../paper2ale-anon-workspaces/repo-discovery/discovery-5e9bha1y/0001/snapshot/osqp-osqp-1572ae0/examples/problems
     pointer: examples/problems @ 1572ae068e9ce9ca723cf8223548ade1ff7acc29
 execution_context:
   environment: CPU、纯代码复现，实验运行阶段按论文任务约束离线执行，使用宿主已配置的许可证。安装依赖可使用合成调用的网络权限。

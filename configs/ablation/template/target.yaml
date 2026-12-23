@@ -1,4 +1,4 @@
-# A/B 每个 target 共用此文件。所有本地 ref 从 ALE-factory 根目录解析。
+# A/B 每个 target 共用此文件。所有本地 ref 从 paper2ale-anon 根目录解析。
 # A/B/C 选择同一公开实验和源码版本。复制到目标目录后替换所有 FILL_*。
 paper:
   ref: "FILL_HOST_PAPER_PATH"

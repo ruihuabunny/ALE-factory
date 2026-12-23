@@ -6,7 +6,7 @@
 复用已有 search 结果，只执行采集和 analysis：
     python scripts/manual_checks/manual_check_repo_discovery_analysis.py --search-result <result.json>
 
-源码归档默认保存在 Git 仓库旁的 ALE-factory-workspaces/repo-discovery/。
+源码归档默认保存在 Git 仓库旁的 paper2ale-anon-workspaces/repo-discovery/。
 可用 --snapshot-root 指定仓库外目录；相对路径以启动时的当前目录为基准。
 每次运行创建独立目录，成功或失败后均保留；日志和结果仍保存在 runs/。
 
@@ -45,11 +45,11 @@ from src.contracts.validation.repo_discovery import (
 
 
 def resolve_snapshot_root(path: Path) -> Path:
-    """解析用户路径及符号链接，拒绝把源码归档放入 ALE-factory 仓库。"""
+    """解析用户路径及符号链接，拒绝把源码归档放入 paper2ale-anon 仓库。"""
     snapshot_root = path.expanduser().resolve()
     if snapshot_root.is_relative_to(PROJECT_ROOT.resolve()):
         raise ValueError(
-            f"--snapshot-root 必须位于 ALE-factory Git 仓库外，收到：{snapshot_root}"
+            f"--snapshot-root 必须位于 paper2ale-anon Git 仓库外，收到：{snapshot_root}"
         )
     return snapshot_root
 
@@ -87,8 +87,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--snapshot-root",
         type=Path,
-        default=PROJECT_ROOT.parent / "ALE-factory-workspaces" / "repo-discovery",
-        help="源码归档根目录（必须在 Git 仓库外）；默认 ../ALE-factory-workspaces/repo-discovery。",
+        default=PROJECT_ROOT.parent / "paper2ale-anon-workspaces" / "repo-discovery",
+        help="源码归档根目录（必须在 Git 仓库外）；默认 ../paper2ale-anon-workspaces/repo-discovery。",
     )
     parser.add_argument(
         "--timeout-s",

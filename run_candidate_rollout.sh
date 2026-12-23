@@ -3,8 +3,8 @@
 # Each invocation copies the original public candidate into a fresh rollout.
 set -euo pipefail
 
-project_root="${ALE_PROJECT_ROOT:-$HOME/projects/ALE-factory/ALE-factory}"
-workspaces_root="$(dirname "$project_root")/ALE-factory-workspaces"
+project_root="${ALE_PROJECT_ROOT:-$HOME/projects/paper2ale-anon/paper2ale-anon}"
+workspaces_root="$(dirname "$project_root")/paper2ale-anon-workspaces"
 candidate_source="${TASK_CANDIDATE_DIR:-$workspaces_root/taskspaces/workflow-a/eval-task-001/candidate}"
 template="${ROLLOUT_TEMPLATE:-docker.io/library/ale-codex-base:mosek-gurobi-wls-v1}"
 model="${ROLLOUT_MODEL:-gpt-6.1-sol}"

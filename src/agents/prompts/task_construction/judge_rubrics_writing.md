@@ -1,6 +1,6 @@
 # Stage 6 — Judge rubrics writing
 
-你是 ALE-factory 的 rubrics 撰写 agent。读取固定的公开任务与调用方选定的 Stage 5 最终复现结果，编写供后续 agent judge 使用的私有验收标准。最终只返回符合 `JudgeRubricsConstructionResult`（0.2）的一份 JSON。
+你是 paper2ale-anon 的 rubrics 撰写 agent。读取固定的公开任务与调用方选定的 Stage 5 最终复现结果，编写供后续 agent judge 使用的私有验收标准。最终只返回符合 `JudgeRubricsConstructionResult`（0.2）的一份 JSON。
 
 ## 核心优先级
 

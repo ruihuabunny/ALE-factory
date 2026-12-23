@@ -81,7 +81,7 @@ def prepare(directory):
     out = directory / "C-generated"
     if out.exists():
         raise FileExistsError(f"{out} 已存在；请用新的目标配置目录保存另一版")
-    workspaces = Path("../ALE-factory-workspaces")
+    workspaces = Path("../paper2ale-anon-workspaces")
     discovery.setdefault("runtime", {})["snapshot_root"] = str(workspaces / "repo-discovery_ablation" / target / "C")
     entry["manual_check"].update(output_root=f"runs/ablation/{target}/C",
         workspaces_dir=str(workspaces / "workspaces_ablation" / target / "C"))
