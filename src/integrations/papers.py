@@ -668,6 +668,7 @@ class PaperClient:
         cache_root: Path,
         local_pdf: Path | None = None,
         candidate_urls: Iterable[str] = (),
+        allow_download: bool = True,
     ) -> PaperMaterial:
         """优先复制显式本地 PDF，否则校验缓存，再解析地址并下载。
 
@@ -675,7 +676,8 @@ class PaperClient:
         必须固定版本。不能解析为 needs_resolution；可预期的获取失败为
         failed；错误配置/程序错误抛出。不会修改 paper 或输入 manifest。
 
-        无需 stage 新增参数：自动读取 paper_identity 的 URL/DOI，以及本篇
+        allow_download=False 时只使用本地文件或校验通过的缓存。
+        允许下载时自动读取 paper_identity 的 URL/DOI，以及本篇
         paper.evidence 中的 PDF URL。candidate_urls 是可选的本篇备用来源，
         例如调用方已按 paper_id 归属的 workflow 证据；不自动搜索全 manifest。
         requested_url 记录成功来源的入口，resolved_url 记录最终 PDF 地址，
@@ -703,6 +705,8 @@ class PaperClient:
                 cached = self._load_cache(directory, paper, manifest_sha256, candidate_urls)
                 if cached is not None:
                     return cached
+                if not allow_download:
+                    raise PaperResolutionError("缺少可用的论文 PDF 或已校验的缓存，请提供本地 PDF。")
                 sources = _candidate_sources(paper, candidate_urls)
                 material.requested_url = sources[0].url
             directory.mkdir(parents=True, exist_ok=True)

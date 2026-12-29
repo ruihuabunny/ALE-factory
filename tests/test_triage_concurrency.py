@@ -15,6 +15,7 @@ from threading import Barrier, Event, Lock
 import unittest
 from unittest.mock import patch
 
+import httpx
 import yaml
 
 from src.agents import quality_suitability_triage as agents
@@ -146,6 +147,69 @@ class TriageConcurrencyTests(unittest.TestCase):
 
     def run_stage(self, **overrides):
         return stage.run_quality_suitability_triage(self.prepared, runtime_config={**self.runtime, **overrides})
+
+    def test_remote_workflow_can_still_download_an_indexed_paper(self):
+        data = self.manifest.model_dump(mode="json")
+        url = "https://example.org/paper.pdf"
+        data["analysis"]["paper_hints"][0]["paper_identity"]["url"] = url
+        self.manifest_path.write_text(json.dumps(data), encoding="utf-8")
+
+        def serve_pdf(request, **kwargs):
+            self.assertEqual(str(request.url), url)
+            return httpx.Response(200, request=request, headers={"Content-Type": "application/pdf"},
+                                  content=b"%PDF-1.4\n%%EOF\n")
+
+        with patch("httpx.Client.send", side_effect=serve_pdf) as send:
+            prepared = collection.collect_triage_input(
+                self.manifest_path, workflow_id="w1", scope_id="remote", policy=self.policy,
+                budget_loader=lambda ref: self.budget, snapshot_root=self.snapshot_root,
+            )
+            send.assert_called_once()
+        assert isinstance(prepared, collection.PreparedTriageInput)
+        materials = {m.paper_id: m for m in prepared.paper_materials}
+        self.assertEqual(materials["p2"].status, "ready")
+        self.assertEqual(materials["p1"].status, "needs_resolution")
+
+    def test_local_triplet_uses_pdf_cache_and_dataset_evidence_without_http(self):
+        data = self.manifest.model_dump(mode="json")
+        data.pop("discovery_config")
+        data["repo_identity"].update(source_id="wiscientist:example", repo_url=None)
+        analysis = data["analysis"]
+        analysis["paper_hints"] = [
+            dict(paper_id="p1"),
+            dict(paper_id="p2", paper_identity=dict(url="https://example.org/paper.pdf", doi="10.1234/example")),
+        ]
+        analysis["dataset_hints"] = [dict(dataset_id="d1", paper_refs=["p1"], evidence=[
+            dict(evidence_id="data", location="examples.csv", summary="Local input", basis="observed")])]
+        analysis["candidate_workflows"][0]["workflow_info"]["dataset_refs"] = ["d1"]
+        self.manifest_path.write_text(json.dumps(data), encoding="utf-8")
+        (Path(self.manifest.snapshot_ref) / "examples.csv").write_text("x\n1\n")
+        pdf = self.root / "paper.pdf"
+        pdf.write_bytes(b"%PDF-1.4\n%%EOF\n")
+        with patch("httpx.Client.send", side_effect=AssertionError("unexpected HTTP")) as send:
+            for local_pdfs in ({"p1": pdf}, {}):
+                prepared = collection.collect_triage_input(
+                    self.manifest_path, workflow_id="w1", scope_id="local", policy=self.policy,
+                    budget_loader=lambda ref: self.budget, snapshot_root=self.snapshot_root,
+                    local_pdfs=local_pdfs,
+                )
+                assert isinstance(prepared, collection.PreparedTriageInput)
+                validate_triage_input_semantics(prepared.triage_input, manifest=prepared.discovery.manifest)
+                materials = {m.paper_id: m for m in prepared.paper_materials}
+                self.assertEqual(materials["p1"].status, "ready")
+                self.assertEqual(materials["p1"].sha256, sha256(pdf.read_bytes()).hexdigest())
+                self.assertEqual(materials["p2"].status, "needs_resolution")
+                dataset, = prepared.discovery.datasets
+                self.assertIsNone(dataset.dataset_identity.url)
+                self.assertIsNone(dataset.dataset_identity.persistent_id)
+                self.assertEqual(dataset.evidence[0].location, "examples.csv")
+            send.assert_not_called()
+        prompt = agents._build_prompt(
+            prompt_path=agents._PROMPT_DIR / "research_quality.md", triage_input=prepared.triage_input,
+            manifest=prepared.discovery.manifest, source_dir=prepared.workspace.source_dir,
+            workspace=self.root, paper_materials=prepared.paper_materials, sections=[], output_name="Analysis",
+        )
+        self.assertIn("不为补齐这些元数据而联网", prompt)
 
     def test_direct_workflow_omits_license_context_and_keeps_solver_configuration(self):
         prepared = collection.collect_triage_input(

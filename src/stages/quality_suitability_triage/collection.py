@@ -44,6 +44,7 @@ from src.contracts.models.quality_suitability_triage.triage import (
     TriageInput,
     TriagePolicy,
 )
+from src.contracts.validation.repo_discovery import is_local_git_source
 
 from .connect_ale_workspace import (
     PROJECT_ROOT,
@@ -171,7 +172,8 @@ def collect_triage_input(
     local_pdfs）以它为基准；snapshot_root 沿用 discovery 的目录配置。
     paper_ids / dataset_ids 的选择规则由 connect_repo_discovery 负责。
     local_pdfs 是本次选定 paper_id -> 本地 PDF 路径；未知 ID 直接报错。
-    本地 PDF 的论文身份、版本和许可适用范围仍需后续核验，不改写 manifest。
+    本地 Git 工作流只使用本地 PDF 或校验通过的缓存，不回退到 HTTP。
+    本地 PDF 的论文身份和版本仍需后续核验，不改写 manifest。
 
     reject 在连接 workspace、加载预算及准备论文之前返回，无缓存写入。
     其他情况下，所有选定论文逐篇调用 prepare_paper；预期获取失败由它
@@ -246,6 +248,7 @@ def collect_triage_input(
                 manifest_sha256=discovery.manifest_sha256,
                 cache_root=workspace.papers_dir,
                 local_pdf=pdf_paths.get(paper.paper_id),
+                allow_download=not is_local_git_source(discovery.manifest.repo_identity.source_id),
             )
             for paper in discovery.papers
         )

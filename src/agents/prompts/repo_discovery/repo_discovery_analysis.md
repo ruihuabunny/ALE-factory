@@ -30,7 +30,7 @@ Search 只读取仓库 `README`、许可文件及允许的论文元数据页面�
 
 ## 输入范围的解释
 
-- `venues` 必须非空；多个 venue 按 OR 匹配。
+- `venues` 可省略或置空，表示不限制发表场所。多个 venue 按 OR 匹配。
 
 - `publication_years` 可以为空；为空表示本次没有年份限制，有值时按 OR 匹配。
 
@@ -72,7 +72,7 @@ Search 只读取仓库 `README`、许可文件及允许的论文元数据页面�
 
 | 字段 | 填写规则 |
 | --- | --- |
-| `venue_match` | 有可定位证据确认匹配输入某个 venue 才为 `pass`；确认不匹配为 `fail`；未知或冲突为 `unknown`。由于 `venues` 必填，该检查不使用 `not_applicable` |
+| `venue_match` | 有可定位证据确认匹配输入某个 venue 才为 `pass`；确认不匹配为 `fail`；未知或冲突为 `unknown`。`venues` 为空时使用 `not_applicable` |
 | `year_match` | 年份限制非空时，须确认具体发表年份并核对是否属于输入集合；没有年份限制时用 `not_applicable`，仍如实记录已知的发表年份 |
 
 会议年份以正式会议届次／论文集的规范引用年份为准；期刊年份以出版社对正式版本提供的规范引用年份为准。在线优先与卷期年份冲突且无法确定时，保留未知。

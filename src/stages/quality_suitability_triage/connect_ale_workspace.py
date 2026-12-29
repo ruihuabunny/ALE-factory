@@ -12,12 +12,14 @@ PROJECT_ROOT 指内层 ALE-factory（包含 src、configs 和 .git 的开发仓�
 上游加载和校验；这里不重复业务语义校验，不重新判断 license 或准入。
 路径存在不证明源码内容仍对应 commit_sha；本模块不核验快照完整性。
 
-collection.py 可使用返回值调用现有下载接口：
+collection.py 使用返回值准备论文材料：
     workspace = connect_ale_workspace(manifest)
     material = client.prepare_paper(
         paper,
         manifest_sha256=manifest_sha256,
         cache_root=workspace.papers_dir,
+        local_pdf=pdf_paths.get(paper.paper_id),
+        allow_download=not is_local_git_source(manifest.repo_identity.source_id),
     )
 manifest_sha256 由读取原始 manifest 字节的调用方提供。本模块不重新序列化
 manifest，也不把 papers/ 加入源码快照或修改 manifest.snapshot_ref。

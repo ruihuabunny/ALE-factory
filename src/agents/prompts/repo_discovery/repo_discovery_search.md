@@ -12,7 +12,7 @@
 
 ## 范围解释与搜索
 
-`venues` 必填且非空，多个 venue 按 OR 匹配。`publication_years` 是整数列表；为空表示没有年份限制，有值时按 OR 匹配。Venue 与年份必须同时针对同一篇论文的同一个发表版本判断。
+`venues` 可省略或置空，表示不限制发表场所。多个 venue 按 OR 匹配。`publication_years` 是整数列表；为空表示没有年份限制，有值时按 OR 匹配。Venue 与年份必须同时针对同一篇论文的同一个发表版本判断。
 
 `subjects` 表达研究主题，多个主题按整体意图理解，明确要求交叉研究时才同时要求满足。`subjects=[]` 时 `topic_match` 使用 `not_applicable` 并解释原因。`keywords` 用于扩展检索，不要求所有词逐字出现；`seed_repositories` 可以为空。Seeds 仍接受相同的初筛，不能仅因来自输入就视为已匹配。
 
@@ -48,7 +48,7 @@
 
 `venue_match` 与 `year_match` 分别使用 `ProbeResult`。Venue 缩写与全称应有对应依据，主会、workshop、附属会议和不同期刊不可混用。年份采用正式会议届次／论文集或出版社正式版本的规范引用年份；在线优先与卷期年份冲突且无法确认时保留 `unknown`。不能拼接论文 A 的 venue 与论文 B 的年份，也不能把查询词当作匹配证据。
 
-`venues` 非空，所以 `venue_match` 不使用 `not_applicable`；年份集合为空时 `year_match` 使用 `not_applicable`，已知年份仍如实记录。非空限制下，证据确认匹配才为 `pass`，确认不匹配为 `fail`，未查明或有冲突为 `unknown`。
+`venues` 为空时 `venue_match` 使用 `not_applicable`；年份集合为空时 `year_match` 使用 `not_applicable`，已知年份仍如实记录。非空限制下，证据确认匹配才为 `pass`，确认不匹配为 `fail`，未查明或有冲突为 `unknown`。
 
 `identity_status` 只取 `unconfirmed`、`confirmed`、`conflicting`：有线索未核实、身份有明确证据支持、材料存在未解决冲突。论文身份 `confirmed` 不等于 repo-paper 实现关系已确认。
 

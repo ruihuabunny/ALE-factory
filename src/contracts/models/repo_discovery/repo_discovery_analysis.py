@@ -140,7 +140,7 @@ class CandidatePaper(ContractModel):
     """一篇可能相关的论文；论文身份和 repo-paper 关联分别核验。"""
 
     paper_id: str = Field(min_length=1, description="本次 analysis 内唯一，如 paper_1")
-    paper_identity: PaperIdentity
+    paper_identity: PaperIdentity = Field(default_factory=PaperIdentity)
     identity_status: ResolutionStatus = "unconfirmed"
     research_problem: str | None = None
     contribution_summary: str | None = None
@@ -163,7 +163,7 @@ class CandidateDataset(ContractModel):
     """一个候选数据集；被论文提到不表示已下载或可以再分发。"""
 
     dataset_id: str = Field(min_length=1, description="本次 analysis 内唯一，如 data_1")
-    dataset_identity: DatasetIdentity
+    dataset_identity: DatasetIdentity = Field(default_factory=DatasetIdentity)
     identity_status: ResolutionStatus = "unconfirmed"
     usage_summary: str | None = None
     paper_refs: list[str] = Field(
@@ -238,7 +238,7 @@ class RepoDiscoveryAnalysis(ContractModel):
     paper_hints: list[CandidatePaper] = Field(
         description="含已确认或尚未确认的候选论文；状态在各候选对象内表达"
     )
-    dataset_hints: list[CandidateDataset]
+    dataset_hints: list[CandidateDataset] = Field(default_factory=list)
     evidence: list[EvidenceRef] = Field(
         default_factory=list,
         description="支持 repo_summary 等仓库整体描述的证据；不是其他对象的引用注册表",
@@ -277,7 +277,10 @@ class RepoManifest(ContractModel):
     collection_pending_checks: list[str] = Field(default_factory=list)
 
     analysis: RepoDiscoveryAnalysis
-    discovery_config: DiscoverySpec
+    discovery_config: DiscoverySpec | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+        description="检索时保留原始配置，直接提供论文、仓库和数据集时可省略。",
+    )
     discovery_policy_ref: str | None = Field(
         default=None, description="版本化的搜索、采集及分析策略引用"
     )

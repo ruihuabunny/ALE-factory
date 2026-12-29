@@ -24,9 +24,9 @@ Python 模型是字段与约束的权威定义；本包的 [run.py](run.py) 自�
 
 定义位于 [common.py](common.py)，示例配置是仓库根目录的 [configs/osqp/repo_discovery.yaml](../../../../configs/osqp/repo_discovery.yaml)。
 
-- `venues` 指定目标期刊或会议，必填且非空；`publication_years` 和 `subjects` 分别限制发表年份与研究主题，空列表表示该维度不设限制。
+- `venues` 指定目标期刊或会议，可省略或置空。`publication_years` 和 `subjects` 分别限制发表年份与研究主题，空列表表示该维度不设限制。
 - `keywords` 用于扩展检索；`seed_repositories` 提供起始仓库；`max_candidates` 限制最终交给 analysis 的去重仓库数量，包括保留的 seeds。
-- Search 与 analysis 都以这份配置作为范围依据；stage 将其保存在 `RepoManifest.discovery_config` 中，以便追溯。
+- Search 与 analysis 都以这份配置作为范围依据。检索流程在 `RepoManifest.discovery_config` 中保存原始配置，直接导入可省略该字段。
 
 ### 2. RepoDiscoverySearchResult：搜索阶段的候选线索
 

@@ -25,7 +25,7 @@ class DiscoverySpec(ContractModel):
 
     schema_version: SchemaVersion = "0.2"
     # 各列表内部取并集，venue/year/subject 等不同维度按搜索策略组合。
-    venues: list[str] = Field(min_length=1, description="目标 journal/conference 等")
+    venues: list[str] = Field(default_factory=list, description="目标期刊或会议，留空表示不限制发表场所")
     publication_years: list[int] = Field(default_factory=list)
     subjects: list[str] = Field(default_factory=list, description="目标研究主题")
     keywords: list[str] = Field(default_factory=list, description="搜索扩展词")

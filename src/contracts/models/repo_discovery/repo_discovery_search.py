@@ -48,8 +48,8 @@ analysis prompt 单独规定固定快照的后续核验，不直接沿用 search
    同一仓库下，同一篇同一版本论文合并为一个 hint。版本确实不同才分别保留。
    identity_status=confirmed 需要身份依据，不能同时确认 repo-paper 实现关系。
 3. venue_match 和 year_match 核对同一篇论文的相应发表版本，不能跨论文拼接。
-   venues 必填，因此 venue_match 不使用 not_applicable；年份未限制时 year_match
-   为 not_applicable；subjects 为空时 topic_match 为 not_applicable。
+   venues、publication_years、subjects 未限制时，对应的 venue_match、
+   year_match、topic_match 使用 not_applicable。
    keywords 用于扩展检索，不新增要求逐字匹配全部关键词的 gate。
 4. 所有 ProbeResult 的 pass / fail 有证据；unknown 说明缺口和补查动作。
    README 自述按 declared 记录；元数据未知用 null，不用字符串 "unknown"。

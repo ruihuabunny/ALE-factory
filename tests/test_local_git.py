@@ -7,14 +7,16 @@ import shutil
 import unittest
 from unittest.mock import Mock, patch
 
+from src.contracts.models.repo_discovery.common import DiscoverySpec
 from src.contracts.models.repo_discovery.repo_discovery_analysis import RepoIdentity
 from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from src.contracts.validation.repo_discovery import RepoDiscoverySemanticError, validate_repo_identity_semantics
 from src.integrations.git import run_git
+from src.integrations.papers import PaperClient
 from src.stages.env_building_and_baseline_reproduction import build_repo_env as stage
 from src.stages.env_building_and_baseline_reproduction.baseline_collection import PreparedBaselineReproductionInput
-from src.stages.env_building_and_baseline_reproduction.create_workspace import create_workspace
+from src.stages.env_building_and_baseline_reproduction.create_workspace import _prepare_papers, create_workspace
 from src.stages.env_building_and_baseline_reproduction.git_checkpoints import GitCheckpointStore
 from src.stages.env_building_and_baseline_reproduction.stage_records import workspace_session, workspace_exclusive
 from workflow_workspace_fixtures import WorkflowFixture
@@ -25,6 +27,10 @@ def git(path, *args):
 
 
 class RepositoryIdentityTests(unittest.TestCase):
+    def test_venue_filter_optional(self):
+        self.assertEqual(DiscoverySpec().venues, [])
+        self.assertEqual(DiscoverySpec(venues=["example"]).venues, ["example"])
+
     def test_url_optional_only_for_local_sources(self):
         for source_id in ("local_git:example", "wiscientist:run"):
             identity = RepoIdentity(source_id=source_id, owner="a", name="b")
@@ -89,6 +95,22 @@ class LocalWorkspaceTests(unittest.TestCase):
             inspection_input_id="inspect", build_input_id="build-input", build_id="build",
             id_namespace="local", inspection_options=opts, build_options=opts,
             verification_requirements=[], runtime_context={})
+
+    def test_changed_local_paper_does_not_trigger_http_recovery(self):
+        paper_id = self.prepared.inspection_scope.paper_ids[0]
+        pdf = self.root / "changed.pdf"
+        pdf.write_bytes(b"%PDF-1.4\\n%%EOF\\n")
+        self.prepared.source_materials.update(
+            upstream_source_materials=dict(paper_materials=[
+                dict(paper_id=paper_id, manifest_sha256="b" * 64, sha256="a" * 64,
+                     requested_url="https://example.org/paper.pdf")]),
+            paper_access=[dict(paper_id=paper_id, local_path=str(pdf))],
+        )
+        with patch("httpx.Client.send", side_effect=AssertionError("unexpected HTTP")) as send, PaperClient() as client:
+            materials = _prepare_papers(self.prepared, self.root, client)
+            send.assert_not_called()
+        self.assertEqual(materials[0]["status"], "needs_resolution")
+        self.assertIsNone(materials[0]["local_path"])
 
     def test_pinned_checkout_and_environment_preflight_without_github(self):
         created = self.create()

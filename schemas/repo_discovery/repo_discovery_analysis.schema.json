@@ -97,8 +97,7 @@
         }
       },
       "required": [
-        "dataset_id",
-        "dataset_identity"
+        "dataset_id"
       ],
       "title": "CandidateDataset",
       "type": "object"
@@ -181,8 +180,7 @@
         }
       },
       "required": [
-        "paper_id",
-        "paper_identity"
+        "paper_id"
       ],
       "title": "CandidatePaper",
       "type": "object"
@@ -818,7 +816,6 @@
     "repo_probe",
     "candidate_workflows",
     "paper_hints",
-    "dataset_hints",
     "scan_scope",
     "pending_checks"
   ],

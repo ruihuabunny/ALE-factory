@@ -44,6 +44,7 @@ from ..contracts.models.quality_suitability_triage.research_quality import (
 )
 from ..contracts.models.quality_suitability_triage.triage import TriageInput
 from ..contracts.models.repo_discovery.repo_discovery_analysis import RepoManifest
+from ..contracts.validation.repo_discovery import is_local_git_source
 from ..runtime.codex_runner import CodexRunControl, run_codex
 
 if TYPE_CHECKING:
@@ -126,6 +127,15 @@ def _build_prompt(
         instructions += (
             "\n\n本工作流直接进入分析，无需上游材料许可决定，也无需调查材料授权。"
             "商业求解器等科学计算软件仍按实际运行环境的许可证配置使用，不读取或输出密钥。"
+        )
+    if is_local_git_source(triage_input.source_id):
+        instructions += (
+            "\n\n本地工作流以提供的 PDF、固定提交、数据文件或生成流程为证据。"
+            "论文来源网站、DOI、发表场所和年份，以及数据集网站、发布方和持久标识均可缺省。"
+            "论文证据可用 paper_id 加页码或章节定位，数据证据可用快照内相对路径定位。"
+            "保留输入中的 ID 和空值，不为补齐这些元数据而联网或编造信息，"
+            "也不单凭缺少元数据判定质量不足或不可复现。"
+            "仍需核对论文、实现与数据的对应关系，如实记录材料缺失、版本冲突和访问限制。"
         )
     return (
         with_resource_policy(instructions) + "\n\n## 调用方提供的本次输入\n\n"

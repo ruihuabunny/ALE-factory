@@ -150,7 +150,7 @@ def _validate_request(item: WorkspaceCreationRequest) -> None:
 
 def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Path,
                     client: PaperClient, *, check_allocation: Callable[[], None] | None = None) -> tuple[dict[str, Any], ...]:
-    """Reuse hash-checked local PDFs, otherwise resolve/download indexed URLs.
+    """Reuse verified PDFs. Only remote workflows may fall back to indexed URLs.
 
     Only existing paper IDs/URL/version hints are used; no paper search or
     inferred repo-paper association. Byte changes never replace pinned evidence.
@@ -192,9 +192,10 @@ def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Pat
                     if actual == expected_hash:
                         local = path
                 except OSError:
-                    pass  # The original indexed URL can recover an unavailable local copy.
+                    pass  # Treat an unreadable copy as missing.
         material = client.prepare_paper(candidate, manifest_sha256=record["manifest_sha256"],
-            cache_root=directory, local_pdf=local, candidate_urls=urls)
+            cache_root=directory, local_pdf=local, candidate_urls=urls,
+            allow_download=not is_local_git_source(prepared.inspection_scope.source_id))
         saved = material.to_dict()
         saved["expected_sha256"] = expected_hash
         if material.status == "ready" and expected_hash and material.sha256 != expected_hash:

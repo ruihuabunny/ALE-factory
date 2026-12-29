@@ -97,8 +97,7 @@
         }
       },
       "required": [
-        "dataset_id",
-        "dataset_identity"
+        "dataset_id"
       ],
       "title": "CandidateDataset",
       "type": "object"
@@ -181,8 +180,7 @@
         }
       },
       "required": [
-        "paper_id",
-        "paper_identity"
+        "paper_id"
       ],
       "title": "CandidatePaper",
       "type": "object"
@@ -258,11 +256,10 @@
           "type": "string"
         },
         "venues": {
-          "description": "目标 journal/conference 等",
+          "description": "目标期刊或会议，留空表示不限制发表场所",
           "items": {
             "type": "string"
           },
-          "minItems": 1,
           "title": "Venues",
           "type": "array"
         },
@@ -307,9 +304,6 @@
           "type": "integer"
         }
       },
-      "required": [
-        "venues"
-      ],
       "title": "DiscoverySpec",
       "type": "object"
     },
@@ -647,7 +641,6 @@
         "repo_probe",
         "candidate_workflows",
         "paper_hints",
-        "dataset_hints",
         "scan_scope",
         "pending_checks"
       ],
@@ -1016,7 +1009,16 @@
       "$ref": "#/$defs/RepoDiscoveryAnalysis"
     },
     "discovery_config": {
-      "$ref": "#/$defs/DiscoverySpec"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DiscoverySpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "检索时保留原始配置，直接提供论文、仓库和数据集时可省略。"
     },
     "discovery_policy_ref": {
       "anyOf": [
@@ -1049,8 +1051,7 @@
     "repo_identity",
     "commit_sha",
     "snapshot_ref",
-    "analysis",
-    "discovery_config"
+    "analysis"
   ],
   "title": "RepoManifest",
   "type": "object"
