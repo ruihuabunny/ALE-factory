@@ -19,17 +19,16 @@
 | `TriageInput` | 提供固定的 `source_id`、`commit_sha`、`snapshot_ref`、`scope` 和 `policy` |
 | 本次选定的 `paper_id` | 指定此次调用负责的唯一论文；身份来自对应 manifest 条目 |
 | 已通过上游 validation 与筛选的 `RepoManifest` | 提供仓库、论文、数据集身份，workflow 入口、关联关系、初筛发现和证据线索 |
-| 已通过上游 validation 与筛选的 license gate 结果 | 提供当前材料和用途的许可结论，以及调用方附带的适用义务和限制 |
 | 实际材料及访问上下文 | 提供 `snapshot_root`、论文文件或链接、相关数据说明、配置和材料位置 |
 | `quality_analysis.schema.json` | 约束输出对象的字段、类型、枚举及嵌套结构 |
 
-上游已经完成其输出验证及筛选，直接消费传入结果。不要重新运行 repo-discovery 或 license-gate，不重算 manifest/许可结果哈希，不重新选择 workflow、commit 或许可路径。上游身份和许可结论作为固定上下文；上游关于科研质量的初筛观察作为本轮深入核验的线索，不自动升级成本轮 `pass`。
+直接分析给定的论文和源码。无需材料许可决定，不开展许可调查，缺少该决定不构成质量缺口。沿用固定的仓库身份、workflow 和 commit，不重算 manifest 哈希。上游关于科研质量的初筛观察作为本轮深入核验的线索，不自动升级成本轮 `pass`。
 
 本轮只分析给定 `paper_id` 在 `TriageInput.scope` 中承担的部分，不自动选择 `scope.paper_ids` 的第一篇，也不把所有论文合成一份质量分析。调用方负责将结果与 `paper_id` 绑定为 `PaperQualityAnalysis`；本轮只返回其内部的 `QualityAnalysis`。
 
 `policy` 指 `TriageInput.policy`，质量要求读取 `policy.quality`。沿用调用方提供的有效值，不自行补造另一套默认要求。上游结果可以完整传入，但其中其他 workflows 和无关材料不会因此进入本次范围。
 
-`snapshot_root` 是实际可读的快照目录，版本由输入 `commit_sha` 固定。源码归档可能没有 `.git`；不要利用父目录 Git 状态猜测版本，也不要用线上默认分支替代快照。`manifest_ref`、`license_decision_ref` 和 `snapshot_ref` 是定位信息，不保证原字符串就是本地挂载路径；按调用方给出的内容和访问映射读取材料。
+`snapshot_root` 是实际可读的快照目录，版本由输入 `commit_sha` 固定。源码归档可能没有 `.git`；不要利用父目录 Git 状态猜测版本，也不要用线上默认分支替代快照。`manifest_ref` 和 `snapshot_ref` 是定位信息，不保证原字符串就是本地挂载路径；按调用方给出的内容和访问映射读取材料。
 
 ## 固定身份与本轮填写范围
 
@@ -39,7 +38,7 @@
 - `assessment_scope` 说明固定 workflow、当前论文提供的方法依据或需要复现的具体结果，以及本轮静态核验边界；既不能删除困难目标，也不能自动扩展为复现整篇论文。当前目标所需但材料实际未覆盖的部分写入相应检查和顶层 `coverage`。
 - 本轮分配实验、评估、步骤的局部 ID；证据填写非空临时标签，最终证据 ID 由 stage 规范化；不能重造上游身份。
 
-新增事实或身份疑点写入相关 `CheckResult.reason`、`evidence` 和 `pending_checks`，不静默修改固定身份。若发现未登记的必要数据集，可以使用 `DatasetTraceability.dataset_id=null` 并记录实际可确认的 `DatasetIdentity`；不能编造 manifest ID，也不能声称数据覆盖已完成。相关新材料、用途或身份修正交由调用方处理，原许可结论不会自动扩展。
+新增事实或身份疑点写入相关 `CheckResult.reason`、`evidence` 和 `pending_checks`，不静默修改固定身份。若发现未登记的必要数据集，可以使用 `DatasetTraceability.dataset_id=null` 并记录实际可确认的 `DatasetIdentity`；不能编造 manifest ID，也不能声称数据覆盖已完成。相关新材料、用途或身份修正交由调用方处理。
 
 ## 论文的方法依据与 workflow 的复现目标
 
@@ -193,7 +192,7 @@
 
 “看到论文声称结果 X”只证明来源作出了该声明，不等于直接验证 X。上游提供的证据可作为来源线索或明确注明来源的已有观察使用；不能把未亲自检查的材料描述成本轮独立观察。
 
-每个证据字段嵌入完整对象，不使用只含 ID 的替代对象，不增加顶层证据注册表。license gate 的证据使用另一种结构；不要复制其中的 `quote` 字段，也不要添加 `url`、`path`、`line_start` 等 schema 外字段。定位信息统一放入 `location`。
+每个证据字段嵌入完整对象，不使用只含 ID 的替代对象，不增加顶层证据注册表。不要添加 `quote`、`url`、`path`、`line_start` 等 schema 外字段。定位信息统一放入 `location`。
 
 `evidence_id` 是临时标签，不用于替代证据内容或建立其他对象引用。stage 保存原始输出后，按调用方命名空间及 `location`、`summary`、`basis`、`source_version` 四个字段生成确定性 ID，并去除同一列表内完全相同的证据记录。四个字段不同的记录分别保留；同一来源上的不同判断也应完整写出。规范化不修复缺失证据或错误判断。不要伪造路径、行号、URL、版本或工具观察。
 

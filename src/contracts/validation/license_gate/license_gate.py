@@ -25,6 +25,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 
+from src.contracts.validation.repo_discovery import repo_identity_issues
 from src.contracts.models.license_gate.common import (
     EvidenceRef,
     LicenseAssessment,
@@ -272,7 +273,7 @@ def validate_license_info_semantics(
     不修改任何参数。所有可继续检查的问题收集到 issues，最后统一抛出
     LicenseGateSemanticError。无问题返回 None；不代表准入通过。
     """
-    issues: list[str] = []
+    issues = repo_identity_issues(info.repo_identity)
 
     _check_input_binding(info, expected_input, issues)
     entries = _collect_assessments(info)

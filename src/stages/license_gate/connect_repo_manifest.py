@@ -13,6 +13,7 @@ from src.contracts.models.license_gate.common import (
 )
 from src.contracts.validation.repo_discovery import (
     validate_analysis_semantics,
+    validate_repo_identity_semantics,
 )
 
 
@@ -34,6 +35,7 @@ def _load_manifest(path: Path) -> tuple[RepoManifest, str]:
     manifest = RepoManifest.model_validate_json(raw)
 
     # 复用已有的 ID 唯一性和引用存在性检查。
+    validate_repo_identity_semantics(manifest.repo_identity)
     validate_analysis_semantics(manifest.analysis)
 
     digest = sha256(raw).hexdigest()

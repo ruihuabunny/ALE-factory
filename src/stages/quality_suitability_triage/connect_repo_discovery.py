@@ -6,8 +6,8 @@
 WorkflowAnalysis / CandidatePaper / CandidateDataset，供后续 agent 使用其中的
 probe、证据和待查事项。
 
-本模块独立实现，不依赖 license_gate 的 connector，不重复调用上游 semantic
-validators，也不重新执行 discovery 初筛。只检查本次调用新增的选择参数。
+本模块独立实现，不依赖 license_gate 的 connector，检查仓库身份和本次调用新增的
+选择参数，不重新执行 discovery 初筛或分析校验。
 许可结果、本地快照与预算由其他准备步骤处理，TriageInput 由 collection 组装。
 """
 
@@ -25,6 +25,7 @@ from src.contracts.models.repo_discovery.repo_discovery_analysis import (
     RepoManifest,
     WorkflowAnalysis,
 )
+from src.contracts.validation.repo_discovery import validate_repo_identity_semantics
 
 
 @dataclass(frozen=True)
@@ -49,10 +50,11 @@ class PreparedRepoDiscoveryInput:
 
 
 def _load_manifest(path: Path) -> tuple[RepoManifest, str]:
-    """从同一份字节恢复模型并计算哈希；不重跑上游语义验证。"""
+    """从同一份字节恢复模型并计算哈希，核对仓库身份。"""
 
     raw = path.read_bytes()
     manifest = RepoManifest.model_validate_json(raw)
+    validate_repo_identity_semantics(manifest.repo_identity)
     return manifest, sha256(raw).hexdigest()
 
 

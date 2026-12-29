@@ -73,6 +73,7 @@ from .collection import (
 )
 from ...contracts.validation.repo_discovery import (
     validate_analysis_semantics,
+    validate_repo_identity_semantics,
 )
 
 
@@ -125,6 +126,7 @@ def _identify_candidate(
         source_id=f"github:{metadata['id']}", repo_url=metadata["html_url"],
         owner=metadata["owner"]["login"], name=metadata["name"],
     )
+    validate_repo_identity_semantics(identity)
     record["source_id"] = identity.source_id
     if identity.source_id in seen_ids:
         record.update(status="skipped", reason="duplicate_source_id")

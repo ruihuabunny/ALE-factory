@@ -29,6 +29,7 @@ from src.contracts.models.repo_discovery.repo_discovery_analysis import RepoMani
 from src.contracts.models.repo_discovery.common import EvidenceRef
 from src.integrations.papers import PaperClient
 from src.stages.quality_suitability_triage import batch, collection
+from src.stages.reproducibility_analysis.connect_triage import connect_triage
 from src.stages.quality_suitability_triage import quality_suitability_triage as stage
 from scripts.manual_checks.manual_check_first_three_stages import check_triage
 
@@ -145,6 +146,81 @@ class TriageConcurrencyTests(unittest.TestCase):
 
     def run_stage(self, **overrides):
         return stage.run_quality_suitability_triage(self.prepared, runtime_config={**self.runtime, **overrides})
+
+    def test_direct_workflow_omits_license_context_and_keeps_solver_configuration(self):
+        prepared = collection.collect_triage_input(
+            self.manifest_path, workflow_id="w1", scope_id="direct", policy=self.policy,
+            budget_loader=lambda ref: self.budget, snapshot_root=self.snapshot_root,
+            paper_client=cast(PaperClient, FakePapers()),
+        )
+        assert isinstance(prepared, collection.PreparedTriageInput)
+        self.assertIsNone(prepared.license_gate)
+        validate_triage_input_semantics(prepared.triage_input, manifest=self.manifest)
+        for role in ("research_quality", "ALE_suitability"):
+            prompt = agents._build_prompt(
+                prompt_path=agents._PROMPT_DIR / f"{role}.md", triage_input=prepared.triage_input,
+                manifest=self.manifest, source_dir=prepared.workspace.source_dir,
+                workspace=self.root, paper_materials=[], sections=[], output_name="Analysis",
+            )
+            self.assertNotIn("LicenseGateDecision", prompt)
+            self.assertNotIn("license-review-pass-v1", prompt)
+            self.assertNotIn("license_decision_ref", prompt)
+            self.assertIn("商业求解器", prompt)
+            self.assertIn("禁止主动测量资源用量", prompt)
+            self.assertIn("wall_time", prompt)
+        with patch.object(stage, "analyze_research_quality", side_effect=self.quality) as quality, \
+                patch.object(stage, "analyze_ale_suitability", side_effect=self.suitability) as suitability:
+            result = stage.run_quality_suitability_triage(prepared, runtime_config=self.runtime)
+        for call in quality.call_args_list + suitability.call_args_list:
+            self.assertNotIn("license_decision", call.kwargs)
+        self.assertIsNone(result.license_decision)
+        self.assertFalse((result.run_dir / "upstream_license_decision.json").exists())
+        assert result.report_path is not None and result.report is not None
+        self.assertEqual(TriageReport.model_validate_json(result.report_path.read_bytes()), result.report)
+        self.assertEqual(result.can_proceed, result.report.decision == "allow")
+        for name in ("triage_input.json", "triage_report.json", "paper_materials.json", "run.json"):
+            self.assertNotIn("license_decision", (result.run_dir / name).read_text(encoding="utf-8"))
+
+    def test_remote_repo_requires_url_at_collection_and_semantic_validation(self):
+        data = self.manifest.model_dump(mode="json")
+        del data["repo_identity"]["repo_url"]
+        manifest = RepoManifest.model_validate(data)
+        self.manifest_path.write_text(manifest.model_dump_json(), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "repo_url"):
+            self.collect("w1")
+        with self.assertRaisesRegex(TriageSemanticError, "manifest.repo_identity.repo_url"):
+            validate_triage_input_semantics(self.prepared.triage_input, manifest=manifest, license_decision=self.decision)
+
+    def test_reloading_report_checks_embedded_bindings_without_an_evaluator(self):
+        with patch.object(stage, "analyze_research_quality", side_effect=self.quality), \
+                patch.object(stage, "analyze_ale_suitability", side_effect=self.suitability):
+            result = self.run_stage(parallel_analyses=False)
+        assert result.report is not None
+        path = self.root / "edited_report.json"
+        for field in ("license_decision_ref", "license_decision_sha256", "repo_url"):
+            with self.subTest(field=field):
+                data = result.report.model_dump(mode="json")
+                if field == "repo_url":
+                    quality = data["quality_analyses"][0]["analysis"]
+                    del quality["source_reliability"]["source_traceability"]["repo"][field]
+                else:
+                    del data["triage_input"][field]
+                path.write_text(json.dumps(data), encoding="utf-8")
+                TriageReport.model_validate_json(path.read_bytes())
+                with self.assertRaisesRegex(TriageSemanticError, field):
+                    connect_triage(path)
+
+    def test_supplied_license_binding_cannot_be_partially_dropped(self):
+        fixed = self.prepared.triage_input
+        with self.assertRaises(TriageSemanticError):
+            validate_triage_input_semantics(fixed, manifest=self.manifest)
+        for field in ("license_decision_ref", "license_decision_sha256"):
+            incomplete = type(fixed).model_validate(fixed.model_dump(exclude={field}))
+            with self.assertRaisesRegex(TriageSemanticError, "must be supplied together"):
+                validate_triage_input_semantics(incomplete, manifest=self.manifest, license_decision=self.decision)
+        self.decision_path.unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.collect("w1")
 
     def test_license_allow_and_review_pass_without_overriding_triage_decisions(self):
         with patch.object(stage, "analyze_research_quality", side_effect=self.quality), \

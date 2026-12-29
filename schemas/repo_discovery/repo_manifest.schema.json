@@ -665,11 +665,20 @@
           "type": "string"
         },
         "repo_url": {
-          "format": "uri",
-          "maxLength": 2083,
-          "minLength": 1,
-          "title": "Repo Url",
-          "type": "string"
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "HTTP(S) 仓库地址。local_git:<id> 和 wiscientist:<run_id> 可为空。",
+          "title": "Repo Url"
         },
         "owner": {
           "minLength": 1,
@@ -684,7 +693,6 @@
       },
       "required": [
         "source_id",
-        "repo_url",
         "owner",
         "name"
       ],

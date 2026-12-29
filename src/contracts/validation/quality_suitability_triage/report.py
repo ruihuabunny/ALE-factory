@@ -48,7 +48,9 @@ from ...models.quality_suitability_triage.report import (
 )
 from ...models.quality_suitability_triage.suitability_policy import SUITABILITY_CHECK_PATHS
 from ...models.quality_suitability_triage.triage import TriageInput
+from ..repo_discovery import repo_identity_issues
 from .common import TriageSemanticError, check_unique, index_unique
+from .triage import license_binding_issues
 
 
 class TriageEvaluation(Protocol):
@@ -318,6 +320,17 @@ def _check_deferrals(
             issues.append(f"{path}: no targeted unknown allows deferral to this responsible_stage")
 
 
+def validate_triage_report_bindings(report: TriageReport) -> None:
+    """Check embedded bindings on reload without requiring the original manifest or evaluator."""
+    issues = license_binding_issues(report.triage_input)
+    for index, item in enumerate(report.quality_analyses):
+        source = item.analysis.source_reliability.source_traceability
+        path = f"quality_analyses[{index}].analysis.source_reliability.source_traceability.repo"
+        issues.extend(repo_identity_issues(source.repo, path))
+    if issues:
+        raise TriageSemanticError(issues)
+
+
 def validate_triage_report_semantics(
     report: TriageReport, *, expected_input: TriageInput,
     expected_evaluation: TriageEvaluation,
@@ -329,11 +342,12 @@ def validate_triage_report_semantics(
     expected_evaluation 必须来自当前 policy、分析和已解析预算；它不是 agent
     输出或 report 的另一份副本。Python 无法验证任意调用方提供的对象来源。
     """
+    validate_triage_report_bindings(report)
     issues: list[str] = []
     actual_input = report.triage_input.model_dump(mode="json")
     reference_input = expected_input.model_dump(mode="json")
-    for field in reference_input:
-        if actual_input[field] != reference_input[field]:
+    for field in sorted(actual_input.keys() | reference_input.keys()):
+        if actual_input.get(field) != reference_input.get(field):
             issues.append(f"report.triage_input.{field}: differs from independent expected_input")
     papers = check_unique((item.paper_id for item in report.quality_analyses),
                           "report.quality_analyses.paper_id", issues)
@@ -378,5 +392,5 @@ def validate_triage_report_semantics(
         raise TriageSemanticError(issues)
 
 
-__all__ = ["TriageEvaluation", "validate_triage_report_semantics"]
+__all__ = ["TriageEvaluation", "validate_triage_report_bindings", "validate_triage_report_semantics"]
 

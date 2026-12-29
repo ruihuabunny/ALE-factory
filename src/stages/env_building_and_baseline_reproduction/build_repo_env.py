@@ -32,6 +32,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.env_inspection 
     EnvInspectionResult, EnvRepositoryRef, RepositoryInspectionRecord,
     SequenceRepositoryBinding, WorkflowEnvInspectionResult,
 )
+from src.contracts.validation.repo_discovery import is_local_git_source
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkflowRef, WorkspaceRef, WorkspaceStateRef, RepositoryStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
@@ -210,7 +211,7 @@ def build_repo_env(
     after_agent_call: AgentBoundaryHook | None = None,
     before_agent_call: AgentBoundaryStartHook | None = None,
 ) -> RepositoryEnvironmentRun:
-    """Inspect the discovery snapshot, then build in the fork-backed workspace.
+    """Inspect the discovery snapshot, then build in the isolated checkout.
 
     New run_dir/build_id/namespace per call. No hidden retries or config reads.
     environment_id binds the repo environment, not this build attempt. When
@@ -281,8 +282,18 @@ def build_repo_env(
     match_bindings(creation, dict(status="completed", workspace_ref=created.workspace_ref.model_dump(mode="json"),
         checked_out_commit=scope.commit_sha, repository=expected_repository.model_dump(mode="json"),
         repository_path=str(repo)), "creation_record")
-    match_bindings(creation.get("fork_repository", {}), dict(clone_url=created.fork_url), "creation_record.fork_repository")
-    match_bindings(creation.get("source_repository", {}), dict(clone_url=created.upstream_url), "creation_record.source_repository")
+    local = is_local_git_source(scope.source_id)
+    if local:
+        if created.local_git_path is None or created.fork_url is not None or created.upstream_url is not None:
+            raise ValueError("Expected local Git provenance without fork or upstream URLs")
+        require_separate(logs, created.local_git_path, "Records/local Git source")
+        match_bindings(creation, dict(fork_repository=None, branch=created.branch,
+            source_repository=dict(kind="local_git", path=str(created.local_git_path),
+                                   source_id=scope.source_id, commit_sha=scope.commit_sha,
+                                   snapshot_ref=scope.snapshot_ref)), "creation_record")
+    else:
+        match_bindings(creation.get("fork_repository", {}), dict(clone_url=created.fork_url), "creation_record.fork_repository")
+        match_bindings(creation.get("source_repository", {}), dict(clone_url=created.upstream_url), "creation_record.source_repository")
     if "scope" in creation:
         match_bindings(creation, dict(scope=scope.model_dump(mode="json")), "creation_record")
     policy = prepare_environment_verification(verification_requirements, sequence_ids=scope.sequence_ids)
@@ -334,8 +345,17 @@ def build_repo_env(
                 if response.returncode:
                     raise ValueError("Isolated Git preflight failed.")
                 return response.stdout.decode("utf-8").strip()
-            for remote, expected in (("origin", created.fork_url), ("upstream", created.upstream_url)):
-                match_bindings({remote: preflight(["remote", "get-url", remote])}, {remote: expected}, "workspace.remotes")
+            if local:
+                if preflight(["remote"]):
+                    raise ValueError("Local Git workspace unexpectedly has a remote")
+                # The stage can already have advanced HEAD with its initial checkpoint.
+                active = preflight(["for-each-ref", "--format=%(HEAD)",
+                                    "--contains=" + scope.commit_sha, "refs/heads/" + created.branch])
+                if active != "*":
+                    raise ValueError("Local Git workspace must be on the branch containing the pinned commit")
+            else:
+                for remote, expected in (("origin", created.fork_url), ("upstream", created.upstream_url)):
+                    match_bindings({remote: preflight(["remote", "get-url", remote])}, {remote: expected}, "workspace.remotes")
         if sandbox is None:
             reject_escaping_links(repo)
         logs.mkdir(parents=True)

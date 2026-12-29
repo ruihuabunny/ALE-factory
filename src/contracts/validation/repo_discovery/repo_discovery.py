@@ -1,6 +1,6 @@
 from collections import Counter
 
-from src.contracts.models.repo_discovery import RepoDiscoveryAnalysis
+from src.contracts.models.repo_discovery import RepoDiscoveryAnalysis, RepoIdentity
 
 
 class RepoDiscoverySemanticError(ValueError):
@@ -9,6 +9,25 @@ class RepoDiscoverySemanticError(ValueError):
     def __init__(self, issues: list[str]) -> None:
         self.issues = issues
         super().__init__("\n".join(issues))
+
+
+def is_local_git_source(source_id: str) -> bool:
+    """Local identities are stable across imports. Paths are supplied by the host."""
+    kind, _, name = source_id.partition(":")
+    return kind in {"local_git", "wiscientist"} and bool(name.strip())
+
+
+def repo_identity_issues(identity: RepoIdentity, path: str = "repo_identity") -> list[str]:
+    """Return issues for direct validation or aggregation in a downstream contract."""
+    if identity.repo_url is None and not is_local_git_source(identity.source_id):
+        return [f"{path}.repo_url: remote sources require an HTTP(S) repo_url"]
+    return []
+
+
+def validate_repo_identity_semantics(identity: RepoIdentity) -> None:
+    issues = repo_identity_issues(identity)
+    if issues:
+        raise RepoDiscoverySemanticError(issues)
 
 
 def validate_analysis_semantics(

@@ -8,7 +8,7 @@
 
 ## 1. 阶段目标与处理粒度
 
-本阶段消费 repo discovery 和 license gate 已生成的产物，针对一个固定的 **workflow scope** 完成研究质量与 ALE 任务适用性分析，输出一份 `TriageReport`。
+本阶段读取固定的 `RepoManifest` 和可选的许可决定，针对一个固定的 **workflow scope** 完成研究质量与 ALE 任务适用性分析，输出一份 `TriageReport`。
 
 处理粒度分为三层：
 
@@ -26,7 +26,7 @@
 
 ```mermaid
 flowchart TD
-    U["Discovery manifest 与 license decision"] --> C["Connectors 与 collection"]
+    U["RepoManifest 与可选的许可决定"] --> C["Connectors 与 collection"]
     P["Policy、预算、源码与论文材料"] --> C
     C --> G{"许可是否 reject？"}
     G -->|是| K["SkippedTriageInput 与运行记录"]
@@ -70,7 +70,7 @@ Contract 位于 `src/contracts/models/quality_suitability_triage/`。它们定�
 
 `TriageInput` 包含：
 
-- 上游 `manifest_ref`、`license_decision_ref` 及各自的 SHA-256。
+- 上游 `manifest_ref` 及 SHA-256。提供许可决定时，`license_decision_ref` 和 `license_decision_sha256` 必须成对出现。
 - `source_id`、`commit_sha`、`snapshot_ref`。
 - `scope`：一个 `workflow_id`、选定的 `paper_ids`、`dataset_ids`、`scope_id` 与范围说明。
 - `policy`：本次实际使用的完整 `TriagePolicy`。
@@ -155,7 +155,9 @@ python -m src.contracts.models.quality_suitability_triage.run validate triage_re
 
 ### 4.2 connect_license_gate.py
 
-`connect_license_gate()` 读取原始许可文件，解析 `LicenseGateDecision` 并计算文件哈希，返回 `PreparedLicenseGateInput`。
+单工作流直接接入时可省略 `license_decision_path` 或设为 `null`。此时不读取或生成许可决定，分析提示词不要求调查材料授权。商业求解器等科学计算软件仍按运行环境提供的许可证正常使用。
+
+指定路径时，`connect_license_gate()` 读取原始许可文件，解析 `LicenseGateDecision` 并计算文件哈希，返回 `PreparedLicenseGateInput`。
 
 `passes_license_filter()` 的实际行为是：
 
@@ -191,8 +193,8 @@ collect_triage_input(...) -> PreparedTriageInput | SkippedTriageInput
 其执行过程如下：
 
 1. 以开发仓库根目录解析相对路径。
-2. 调用 discovery 和 license connectors。
-3. 核对许可结果与 manifest 的 `manifest_sha256`、`commit_sha`、`source_id`，并确认选定 workflow 在许可结果内。
+2. 读取 manifest，按 workflow 选取论文与数据。若未提供许可决定，直接进入第 5 步。
+3. 读取许可决定，核对许可结果与 manifest 的 `manifest_sha256`、`commit_sha`、`source_id`，并确认选定 workflow 在许可结果内。
 4. 若许可为 `reject`，立即返回 `SkippedTriageInput`。
 5. 用来源、哈希、scope 和 policy 构造 `TriageInput`。
 6. 检查 `local_pdfs` 只包含当前选定论文的 ID。
@@ -209,7 +211,7 @@ collect_triage_input(...) -> PreparedTriageInput | SkippedTriageInput
 | --- | --- | --- |
 | `triage_input` | 正式输入 contract | 固定 scope、来源与 policy |
 | `discovery` | 完整 manifest 和选定对象 | 为 agent 提供上游上下文，为 validator 提供参照 |
-| `license_gate` | 完整许可决定及文件绑定 | 保留许可状态、义务与待查项 |
+| `license_gate` | 完整许可决定及文件绑定，未提供时为 `None` | 保留许可状态、义务与待查项 |
 | `workspace` | 源码路径与论文缓存路径 | 提供材料访问位置 |
 | `budget_profile` | 实际加载的预算内容 | 传给 suitability，并转换为 evaluator 预算 |
 | `paper_materials` | 全部选定论文的准备记录 | 按 `paper_id` 定位论文和材料缺口 |
@@ -233,7 +235,7 @@ Collection 不生成 prompt、不调用 LLM、不生成报告。它返回结构�
 | `analyze_research_quality()` | 每篇选定论文一次 | 当前 `paper_id` | `QualityAnalysis` |
 | `analyze_ale_suitability()` | 每个 scope 一次 | 已校验的 `quality_analyses` 与实际 `budget_profile` | `SuitabilityAnalysis` |
 
-两个 agent 共用 `triage_input`、完整 manifest、许可决定、论文材料和源码访问路径。Agent 不导入 stages；由 stage 展开 collection 的返回对象，维持单向依赖。
+两个 agent 共用 `triage_input`、完整 manifest、可选许可决定、论文材料和源码访问路径。Agent 不导入 stages；由 stage 展开 collection 的返回对象，维持单向依赖。
 
 ### 6.1 Prompt 与 schema 的配对
 
@@ -341,7 +343,7 @@ Suitability agent 接收完整的原始 `budget_profile`；evaluator 接收 `res
 | 相对于单份 run_dir 的路径 | 内容 |
 | --- | --- |
 | `run.json` | 当前 phase、运行状态、上游绑定、runtime、错误和 `can_proceed` |
-| `upstream_license_decision.json` | 原许可决定；skipped 路径也保存 |
+| `upstream_license_decision.json` | 仅在提供许可决定时写入，包括 skipped 路径 |
 | `triage_input.json`、`upstream_manifest.json` | 本次固定输入与上游上下文 |
 | `budget_profile.json`、`resolved_budget.json` | 原预算与 evaluator 预算 |
 | `paper_materials.json` | 当前 workflow 的材料索引 |
@@ -366,7 +368,7 @@ Suitability agent 接收完整的原始 `budget_profile`；evaluator 接收 `res
 
 ```python
 status == "completed"
-and license_decision.decision in {"allow", "review"}
+and (license_decision is None or license_decision.decision in {"allow", "review"})
 and report is not None
 and report.decision == "allow"
 ```
@@ -386,13 +388,13 @@ and report.decision == "allow"
 | `runtime.budget_profile` | `load_budget_profile()` 读取预算文件 |
 | 其他 runtime 字段 | stage 和模型运行器 |
 
-单份 `main()` 负责 loader→collection→run 的连接。填写 `runtime.collection` 中的 `manifest_path`、`license_decision_path`、`workflow_id`、`scope_id` 后运行：
+单份 `main()` 负责 loader→collection→run 的连接。填写 `runtime.collection` 中的 `manifest_path`、`workflow_id`、`scope_id` 后运行：
 
 ```bash
 python -m src.stages.quality_suitability_triage.quality_suitability_triage --config /absolute/path/to/triage_config.yaml
 ```
 
-仓库模板中这四项仍为 null，不能直接当作已配置好的单份任务。可以使用 batch 或 manual check 为某个 workflow 生成的 `triage_config.yaml`。
+仓库模板中这三项仍为 null，不能直接当作已配置好的单份任务。可以使用 batch 或 manual check 为某个 workflow 生成的 `triage_config.yaml`。
 
 ### 8.2 Batch 从 license batch 展开 workflows
 

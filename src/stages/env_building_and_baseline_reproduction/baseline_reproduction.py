@@ -1264,7 +1264,7 @@ class _BaselineRun:
         self.no_progress = 0 if keys - self.progress else self.no_progress + 1
         self.progress.update(keys)
 
-    def prepare(self, requests: Sequence[WorkspaceCreationRequest], *, github: GitHubClient,
+    def prepare(self, requests: Sequence[WorkspaceCreationRequest], *, github: GitHubClient | None = None,
                 verification_requirements: Mapping[str, Sequence[Mapping[str, Any]]],
                 paper_client: PaperClient | None) -> None:
         assert self.workspace is not None and self.session is not None
@@ -1437,7 +1437,7 @@ class _BaselineRun:
 
 def run_baseline_reproduction(
     prepared: PreparedBaselineReproductionInput, *, workspace_requests: Sequence[WorkspaceCreationRequest],
-    github: GitHubClient, run_dir: Path, options: BaselineRunOptions,
+    github: GitHubClient | None = None, run_dir: Path, options: BaselineRunOptions,
     verification_requirements: Mapping[str, Sequence[Mapping[str, Any]]],
     runtime_context: Mapping[str, Any], read_document: DocumentReader,
     workspaces_dir: Path | None = None, paper_client: PaperClient | None = None,
@@ -1486,6 +1486,11 @@ def run_baseline_reproduction(
         parent_state_ref=None))
     require_separate(root, PROJECT_ROOT, "Workspace/factory")
     require_separate(root, directory, "Workspace/run records")
+    for item in requests:
+        if item.local_git_path is not None:
+            source = Path(item.local_git_path)
+            require_separate(root, source, "Workspace/local Git source")
+            require_separate(directory, source, "Records/local Git source")
     for source in repository_snapshot_roots(prepared).values():
         require_separate(root, source, "Workspace/source snapshot")
         require_separate(directory, source, "Records/source snapshot")

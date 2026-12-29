@@ -23,8 +23,8 @@ class ClonedRepository:
     source_commit_sha: str
     head_commit_sha: str
     branch: str
-    fork_url: str
-    upstream_url: str
+    fork_url: str | None
+    upstream_url: str | None
 
 
 def run_git(

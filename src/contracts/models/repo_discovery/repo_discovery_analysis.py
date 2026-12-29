@@ -95,7 +95,9 @@ class RepoIdentity(ContractModel):
     """由 collector/stage 填写的单个仓库身份。"""
 
     source_id: str = Field(min_length=1, description="如 github:<稳定 repository ID>")
-    repo_url: HttpUrl
+    repo_url: HttpUrl | None = Field(
+        default=None, description="HTTP(S) 仓库地址。local_git:<id> 和 wiscientist:<run_id> 可为空。"
+    )
     owner: str = Field(min_length=1)
     name: str = Field(min_length=1)
 

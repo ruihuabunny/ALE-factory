@@ -1,11 +1,11 @@
 """Collect one workflow's inputs for quality-suitability triage.
 
 
-调用三个现有 connector，解析预算，并用 PaperClient 准备全部选定论文。
+调用 manifest、工作区和可选的许可 connector，解析预算，并用 PaperClient 准备全部选定论文。
 上游结果按已经验证的产物消费；本模块只核对本次文件配对，不重跑上游
 semantic validators / evaluator，不拼 prompt、不调用 agent、不生成报告。
 
-入口规则沿用 passes_license_filter：allow / review 继续，reject 返回明确的
+未提供许可决定时直接准备工作流。提供时沿用 passes_license_filter：allow / review 继续，reject 返回明确的
 SkippedTriageInput。许可 review 及其 pending_checks 原样保留。
 论文 ready / needs_resolution / failed 也原样保留，交给后续分析处理。
 
@@ -73,7 +73,7 @@ class PreparedTriageInput:
 
     triage_input：固定来源、范围和 policy，供 analyses / report 绑定。
     discovery：完整 manifest 及选定 workflow、papers、datasets，保留 probes。
-    license_gate：完整许可决定、文件路径及原始字节哈希。
+    license_gate：可选的完整许可决定、文件路径及原始字节哈希。
     workspace：源码访问路径和该 candidate 共用的论文缓存目录。
     budget_profile：budget_loader 返回内容的独立 JSON 快照。
     paper_materials：与 discovery.papers 同序，每篇均有记录，包括获取失败。
@@ -84,10 +84,10 @@ class PreparedTriageInput:
 
     triage_input: TriageInput
     discovery: PreparedRepoDiscoveryInput
-    license_gate: PreparedLicenseGateInput
     workspace: ALEWorkspace
     budget_profile: dict[str, Any]
     paper_materials: tuple[PaperMaterial, ...]
+    license_gate: PreparedLicenseGateInput | None = None
 
 
 @dataclass(frozen=True)
@@ -148,7 +148,7 @@ def _load_budget_profile(
 
 def collect_triage_input(
     manifest_path: str | Path,
-    license_decision_path: str | Path,
+    license_decision_path: str | Path | None = None,
     *,
     workflow_id: str,
     scope_id: str,
@@ -197,23 +197,22 @@ def collect_triage_input(
         dataset_ids=dataset_ids,
         description=description,
     )
-    license_gate = connect_license_gate(
-        _from_project(license_decision_path, project),
-    )
-    _check_manifest_binding(discovery, license_gate)
-
-    if not passes_license_filter(license_gate.license_decision):
-        return SkippedTriageInput(
-            discovery=discovery,
-            license_gate=license_gate,
-            reason=license_gate.license_decision.reason_summary,
-        )
+    license_gate = None
+    if license_decision_path is not None:
+        license_gate = connect_license_gate(_from_project(license_decision_path, project))
+        _check_manifest_binding(discovery, license_gate)
+        if not passes_license_filter(license_gate.license_decision):
+            return SkippedTriageInput(
+                discovery=discovery,
+                license_gate=license_gate,
+                reason=license_gate.license_decision.reason_summary,
+            )
 
     triage_input = TriageInput(
         manifest_ref=discovery.manifest_ref,
         manifest_sha256=discovery.manifest_sha256,
-        license_decision_ref=license_gate.license_decision_ref,
-        license_decision_sha256=license_gate.license_decision_sha256,
+        license_decision_ref=license_gate.license_decision_ref if license_gate else None,
+        license_decision_sha256=license_gate.license_decision_sha256 if license_gate else None,
         source_id=discovery.manifest.repo_identity.source_id,
         commit_sha=discovery.manifest.commit_sha,
         snapshot_ref=discovery.manifest.snapshot_ref,
@@ -294,8 +293,7 @@ def write_paper_materials(
     payload = {
         "manifest_ref": triage_input.manifest_ref,
         "manifest_sha256": triage_input.manifest_sha256,
-        "license_decision_ref": triage_input.license_decision_ref,
-        "license_decision_sha256": triage_input.license_decision_sha256,
+        **triage_input.model_dump(include={"license_decision_ref", "license_decision_sha256"}),
         "source_id": triage_input.source_id,
         "commit_sha": triage_input.commit_sha,
         "snapshot_ref": triage_input.snapshot_ref,

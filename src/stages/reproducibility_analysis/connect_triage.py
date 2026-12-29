@@ -4,7 +4,7 @@
 完整报告并计算 SHA-256，生成可直接用于 ReproducibilityInput 的来源引用。
 若调用方已有固定引用，同时核对文件位置、哈希、report_id 和原始 decision。
 
-connector 不重跑上游 semantic validator / evaluator，不选择候选、不裁剪
+connector 核对报告内的来源绑定，不重跑上游评估，不选择候选、不裁剪
 TriageContext、不解析快照或预算。完整 scope、检查、证据、许可引用及延期
 事项原样交给 collection；与其他材料的绑定由 collection / validation 核验。
 allow / review / reject 均交给下游；reject 进入 repair 规划，具体动作和
@@ -19,6 +19,7 @@ from pathlib import Path
 
 from src.contracts.models.quality_suitability_triage.report import TriageReport
 from src.contracts.models.reproducibility_analysis.input import TriageReportRef
+from src.contracts.validation.quality_suitability_triage.report import validate_triage_report_bindings
 
 
 @dataclass(frozen=True)
@@ -80,6 +81,7 @@ def connect_triage(
         )
 
     report = TriageReport.model_validate_json(raw)
+    validate_triage_report_bindings(report)
     if expected_ref is not None:
         for field_name in ("report_id", "decision"):
             actual = getattr(report, field_name)

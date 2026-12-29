@@ -7,13 +7,13 @@ collect_triage_input() 的返回值。stage 拆出两个现有 agent 各自需�
 -> 按现有 TriageReport contract 聚合、校验并保存 triage_report.json。
 
 main 只做 loader -> collection -> run 的衔接。配置沿用 policy/runtime 分离：
-runtime.collection 放 manifest_path、license_decision_path、workflow_id、
-scope_id 及 collection 的可选材料参数；runtime.budget_profile 放预算文件路径。
+runtime.collection 放 manifest_path、workflow_id、scope_id 和可选的
+license_decision_path 等材料参数；runtime.budget_profile 放预算文件路径。
 其他 runtime 字段见 RUNTIME_DEFAULTS。CLI 只接收配置和运行参数。
 预算文件仍由 config_loader.load_budget_profile 读取；run 不重新加载材料或预算。
 默认预算格式为 profile_ref + limits，limit 使用 phase/resource/unit/maximum。
 
-上游许可 reject 沿用 collection 的 skipped；allow/review 继续分析。
+直连可省略许可上下文。上游许可 reject 沿用 collection 的 skipped；allow/review 继续分析。
 新增 policy、scope、analysis 和 report 分别校验，不重跑上游筛选。
 许可 allow/review 在 can_proceed 中同等放行；triage 自身的决定仍独立判断。
 运行异常保留日志并原样抛出。
@@ -54,8 +54,7 @@ from src.contracts.validation.quality_suitability_triage.report import validate_
 from src.contracts.validation.quality_suitability_triage.research_quality import validate_quality_analysis_semantics
 from src.contracts.validation.quality_suitability_triage.suitability import validate_suitability_analysis_semantics
 from src.contracts.validation.quality_suitability_triage.triage import (
-    validate_triage_policy_semantics,
-    validate_triage_scope_semantics,
+    validate_triage_input_semantics,
 )
 
 from .collection import (
@@ -93,7 +92,7 @@ class TriageStageResult:
 
     status: Literal["completed", "skipped"]
     run_dir: Path
-    license_decision: LicenseGateDecision
+    license_decision: LicenseGateDecision | None = None
     report: TriageReport | None = None
     skip_reason: str | None = None
 
@@ -105,7 +104,7 @@ class TriageStageResult:
     def can_proceed(self) -> bool:
         return (
             self.status == "completed"
-            and passes_license_filter(self.license_decision)
+            and (self.license_decision is None or passes_license_filter(self.license_decision))
             and self.report is not None
             and self.report.decision == "allow"
         )
@@ -193,7 +192,8 @@ def _agent_inputs(
     return {
         "triage_input": prepared.triage_input.model_copy(deep=True),
         "manifest": prepared.discovery.manifest.model_copy(deep=True),
-        "license_decision": prepared.license_gate.license_decision.model_copy(deep=True),
+        **({"license_decision": prepared.license_gate.license_decision.model_copy(deep=True)}
+           if prepared.license_gate else {}),
         "paper_materials": deepcopy(prepared.paper_materials),
         "source_dir": prepared.workspace.source_dir,
         "run_control": control,
@@ -377,7 +377,7 @@ def run_quality_suitability_triage(
         raise ValueError("output_root must be outside the source snapshot and paper cache.")
     output.mkdir(parents=True, exist_ok=True)
     run_dir = Path(mkdtemp(prefix="quality-suitability-", dir=output)).resolve()
-    license_decision = prepared.license_gate.license_decision
+    license_decision = prepared.license_gate.license_decision if prepared.license_gate else None
     record: dict[str, Any] = {
         "status": "running", "phase": "preparation", "can_proceed": False,
         "started_at": datetime.now(timezone.utc).isoformat(), "run_dir": str(run_dir),
@@ -385,12 +385,16 @@ def run_quality_suitability_triage(
         "scope_id": prepared.discovery.scope.scope_id,
         "manifest_ref": prepared.discovery.manifest_ref,
         "manifest_sha256": prepared.discovery.manifest_sha256,
-        "license_decision_ref": prepared.license_gate.license_decision_ref,
-        "license_decision_sha256": prepared.license_gate.license_decision_sha256,
-        "license_decision": license_decision.decision,
         "runtime": {key: str(value) if isinstance(value, Path) else value
                     for key, value in settings.items()},
     }
+
+    if prepared.license_gate is not None:
+        record.update(
+            license_decision_ref=prepared.license_gate.license_decision_ref,
+            license_decision_sha256=prepared.license_gate.license_decision_sha256,
+            license_decision=prepared.license_gate.license_decision.decision,
+        )
 
     def update_record(**changes: Any) -> None:
         record.update(changes)
@@ -399,15 +403,17 @@ def run_quality_suitability_triage(
     try:
         control.raise_if_cancelled()
         update_record()
-        _write_json(run_dir / "upstream_license_decision.json", license_decision.model_dump(mode="json"))
+        if license_decision is not None:
+            _write_json(run_dir / "upstream_license_decision.json", license_decision.model_dump(mode="json"))
         if isinstance(prepared, SkippedTriageInput):
             update_record(status="skipped", phase="done", skip_reason=prepared.reason,
                           finished_at=datetime.now(timezone.utc).isoformat())
             return TriageStageResult("skipped", run_dir, license_decision, skip_reason=prepared.reason)
 
         expected_input = prepared.triage_input.model_copy(deep=True)
-        validate_triage_policy_semantics(expected_input.policy)
-        validate_triage_scope_semantics(expected_input.scope, manifest=prepared.discovery.manifest)
+        validate_triage_input_semantics(
+            expected_input, manifest=prepared.discovery.manifest, license_decision=license_decision,
+        )
         budget = budget_resolver(expected_input.policy.budget_profile_ref, deepcopy(prepared.budget_profile))
         if not isinstance(budget, ResolvedBudget) or budget.profile_ref != expected_input.policy.budget_profile_ref:
             raise ValueError("budget_resolver must return a ResolvedBudget for this input.")
@@ -432,9 +438,10 @@ def run_quality_suitability_triage(
         summary = (
             f"Triage {evaluation.decision}: {len(evaluation.viable_sequence_ids)}/"
             f"{len(evaluation.sequence_decisions)} candidate sequences allowed; "
-            f"{len(evaluation.deferred_checks)} checks deferred. "
-            f"Upstream license decision remains {license_decision.decision}."
+            f"{len(evaluation.deferred_checks)} checks deferred."
         )
+        if license_decision is not None:
+            summary += f" Upstream license decision remains {license_decision.decision}."
         if evaluation.decision_reasons:
             summary += " " + "; ".join(item.reason for item in evaluation.decision_reasons)
         report = TriageReport(
@@ -511,7 +518,7 @@ def main(argv: list[str] | None = None) -> int:
         "status": result.status, "run_dir": str(result.run_dir),
         "report_path": str(result.report_path) if result.report_path else None,
         "decision": result.report.decision if result.report else None,
-        "license_decision": result.license_decision.decision,
+        **({"license_decision": result.license_decision.decision} if result.license_decision else {}),
         "can_proceed": result.can_proceed, "skip_reason": result.skip_reason,
     }, ensure_ascii=False, indent=2))
     # 0: 可继续；1: 运行异常；2: review；3: reject；4: skipped。

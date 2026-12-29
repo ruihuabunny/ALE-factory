@@ -1,4 +1,4 @@
-"""Create one workflow workspace: verify each source -> fork -> pinned clone.
+"""Create one workflow workspace: verify each local or GitHub source and pin the checkout.
 
 Each repo keeps its own Git history, .venv and local paper materials. Failed
 repos stay in the frozen workspace catalog. No agent, environment installation,
@@ -25,12 +25,14 @@ from src.contracts.models.workspace import WorkspaceRef
 from src.contracts.models.env_building_and_baseline_reproduction.env_inspection import EnvInspectionScope, EnvRepositoryRef
 from src.contracts.models.repo_discovery.common import PaperIdentity
 from src.contracts.models.repo_discovery.repo_discovery_analysis import CandidatePaper
+from src.contracts.validation.repo_discovery import is_local_git_source
 from src.contracts.validation.env_building_and_baseline_reproduction.workspace_semantics import validate_workspace
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     validate_environment_scope, validate_github_source, validate_workspace_fork,
     validate_reproduction_context_projection,
 )
 from src.integrations import git
+from src.integrations.local_git import clone_local_repository
 from src.integrations.github import GitHubClient
 from src.integrations.papers import PaperClient
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl
@@ -51,12 +53,13 @@ class CreatedWorkspace:
     repository: EnvRepositoryRef
     repository_path: Path
     branch: str
-    fork_url: str
-    upstream_url: str
+    fork_url: str | None
+    upstream_url: str | None
     workspace_ref: DocumentRef
     creation_record_ref: DocumentRef
     paper_materials_ref: DocumentRef
     paper_materials: tuple[dict[str, Any], ...]
+    local_git_path: Path | None = None
 
     @property
     def environment_path(self) -> Path:
@@ -71,8 +74,9 @@ class CreatedWorkspace:
 class WorkspaceCreationRequest:
     """One repo request; all requests must use the same workflow/workspace ID."""
     prepared: PreparedBaselineReproductionInput
-    owner: str
-    repo: str
+    owner: str | None = None
+    repo: str | None = None
+    local_git_path: Path | None = None
     workspace_id: str
     branch: str
     fork_organization: str | None = None
@@ -123,9 +127,14 @@ def _repository_record(metadata: dict[str, Any]) -> dict[str, Any]:
 
 
 def _validate_request(item: WorkspaceCreationRequest) -> None:
+    local = is_local_git_source(item.prepared.inspection_scope.source_id)
+    if local != (item.local_git_path is not None):
+        raise ValueError("Only local Git sources require local_git_path")
+    if local and (item.fork_organization is not None or item.fork_name is not None):
+        raise ValueError("A local Git source cannot have a GitHub fork target")
     for label in ("owner", "repo", "fork_organization", "fork_name"):
         value = getattr(item, label)
-        if value is None and label.startswith("fork_"):
+        if value is None and (local or label.startswith("fork_")):
             continue
         if (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", value)
                 or value in {".", ".."} or value.startswith("-")):
@@ -197,7 +206,7 @@ def _prepare_papers(prepared: PreparedBaselineReproductionInput, repository: Pat
 
 def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRef,
                        access: WorkspaceAccess,
-                       workspace_ref: DocumentRef, github: GitHubClient, paper_client: PaperClient,
+                       workspace_ref: DocumentRef, github: GitHubClient | None, paper_client: PaperClient,
                        logs: Path, fork_wait_timeout_s: float, clone_timeout_s: float,
                        allocation: Callable[[float], float] | None = None) -> CreatedWorkspace:
     access.require(workspace, exclusive_workspace=True)
@@ -208,32 +217,47 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
     logs.mkdir(parents=True)
     request_ref = write_json(logs / "request.json", dict(workspace_ref=workspace_ref, scope=scope,
         source_report_ref=prepared.reproduction_context.source.report_ref, owner=item.owner, repo=item.repo,
+        local_git_path=str(item.local_git_path) if item.local_git_path else None,
         branch=item.branch, fork_organization=item.fork_organization, fork_name=item.fork_name,
         fork_wait_timeout_s=fork_wait_timeout_s, clone_timeout_s=clone_timeout_s), record_root=logs)
     step = "verify_source"
     source_record = fork_record = None
+    local_path = None
     def allocate(timeout: float) -> float:
         return timeout if allocation is None else allocation(timeout)
     def checkpoint() -> None:
         allocate(30.0)
     try:
         checkpoint()
-        source = github.get_repository(item.owner, item.repo)
-        validate_github_source(scope, source)
-        source_record = _repository_record(source)
-        write_json(logs / "source.json", source_record, record_root=logs)
-        checkpoint()
-        if github.resolve_commit(item.owner, item.repo, ref=scope.commit_sha) != scope.commit_sha:
-            raise ValueError("GitHub did not resolve the exact discovery commit.")
-        step = "ensure_fork"
-        fork = github.ensure_fork(item.owner, item.repo, organization=item.fork_organization,
-            name=item.fork_name, wait_timeout_s=allocate(fork_wait_timeout_s))
-        validate_workspace_fork(source, fork)
-        fork_record = _repository_record(fork)
-        write_json(logs / "fork.json", fork_record, record_root=logs)
-        step = "clone_fork"
-        cloned = git.clone_pinned_repository(fork_url=fork["clone_url"], upstream_url=source["clone_url"],
-            source_commit_sha=scope.commit_sha, destination=destination, branch=item.branch, timeout_s=allocate(clone_timeout_s))
+        if item.local_git_path is not None:
+            local_path = absolute_path(item.local_git_path, "local_git_path")
+            snapshot = repository_snapshot_roots(prepared)[scope.repo_id]
+            source_record = dict(kind="local_git", path=str(local_path), source_id=scope.source_id,
+                                 commit_sha=scope.commit_sha, snapshot_ref=scope.snapshot_ref)
+            write_json(logs / "source.json", source_record, record_root=logs)
+            step = "clone_local"
+            cloned = clone_local_repository(
+                source=local_path, snapshot=snapshot, source_commit_sha=scope.commit_sha,
+                destination=destination, branch=item.branch, timeout_s=allocate(clone_timeout_s))
+        else:
+            if github is None or item.owner is None or item.repo is None:
+                raise ValueError("GitHub source requires a client, owner and repo")
+            source = github.get_repository(item.owner, item.repo)
+            validate_github_source(scope, source)
+            source_record = _repository_record(source)
+            write_json(logs / "source.json", source_record, record_root=logs)
+            checkpoint()
+            if github.resolve_commit(item.owner, item.repo, ref=scope.commit_sha) != scope.commit_sha:
+                raise ValueError("GitHub did not resolve the exact discovery commit.")
+            step = "ensure_fork"
+            fork = github.ensure_fork(item.owner, item.repo, organization=item.fork_organization,
+                name=item.fork_name, wait_timeout_s=allocate(fork_wait_timeout_s))
+            validate_workspace_fork(source, fork)
+            fork_record = _repository_record(fork)
+            write_json(logs / "fork.json", fork_record, record_root=logs)
+            step = "clone_fork"
+            cloned = git.clone_pinned_repository(fork_url=fork["clone_url"], upstream_url=source["clone_url"],
+                source_commit_sha=scope.commit_sha, destination=destination, branch=item.branch, timeout_s=allocate(clone_timeout_s))
         step = "verify_checkout"
         reject_escaping_links(destination)
         if (cloned.repository_path != destination or cloned.head_commit_sha != scope.commit_sha
@@ -256,7 +280,8 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
         return CreatedWorkspace(workspace=workspace, repository=repository, repository_path=destination,
             branch=cloned.branch, fork_url=cloned.fork_url, upstream_url=cloned.upstream_url,
             workspace_ref=workspace_ref, creation_record_ref=record_ref,
-            paper_materials_ref=papers_ref, paper_materials=papers)
+            paper_materials_ref=papers_ref, paper_materials=papers,
+            local_git_path=local_path)
     except BaseException as exc:
         write_json(logs / "failure.json", dict(
             status="cancelled" if isinstance(exc, (CodexRunCancelled, KeyboardInterrupt, SystemExit)) else
@@ -272,7 +297,7 @@ def _create_repository(item: WorkspaceCreationRequest, *, workspace: WorkspaceRe
 
 
 def create_workspaces(
-    requests: Sequence[WorkspaceCreationRequest], *, github: GitHubClient,
+    requests: Sequence[WorkspaceCreationRequest], *, github: GitHubClient | None = None,
     run_dir: str | Path, workspaces_dir: str | Path | None = None,
     workspace_root: str | Path | None = None, paper_client: PaperClient | None = None,
     fork_wait_timeout_s: float = 180.0, clone_timeout_s: float = 600.0,
@@ -284,7 +309,8 @@ def create_workspaces(
     """Prepare the complete repo catalog in ONE new workflow workspace.
 
     The plural entry point batches repos, not workspace roots. All requests
-    share workspace_id/workflow/catalog; each binds its own scope and fork.
+    share workspace_id/workflow/catalog. Local Git requests use an absolute
+    local_git_path and do not need a GitHub client.
     Original commit SHA is preserved even if the fork default branch moved.
     Caller-owned GitHub/PaperClient instances stay open. Partial failures and
     paper preparation gaps are saved; failed repo registrations are retained.
@@ -339,6 +365,12 @@ def create_workspaces(
     for item in requests:
         allocation(30.0)
         _validate_request(item)
+        if item.local_git_path is not None:
+            source = absolute_path(item.local_git_path, "local_git_path")
+            require_separate(root, source, "Workspace/local Git source")
+            require_separate(logs, source, "Records/local Git source")
+        elif github is None:
+            raise ValueError("GitHub sources require a GitHub client")
         if item.workspace_id != workspace.workspace_id or item.prepared.inspection_scope.repo_id in seen:
             raise ValueError("Repo requests must use one workspace ID and distinct repo IDs.")
         validate_workspace(workspace, workflow=item.prepared.reproduction_context.workflow,
@@ -388,8 +420,9 @@ def create_workspaces(
 
 
 def create_workspace(
-    prepared: PreparedBaselineReproductionInput, *, github: GitHubClient,
-    owner: str, repo: str, workspace_id: str, branch: str, run_dir: str | Path,
+    prepared: PreparedBaselineReproductionInput, *, github: GitHubClient | None = None,
+    owner: str | None = None, repo: str | None = None, local_git_path: Path | None = None,
+    workspace_id: str, branch: str, run_dir: str | Path,
     workspace_root: str | Path | None = None, workspaces_dir: str | Path | None = None,
     fork_organization: str | None = None, fork_name: str | None = None,
     paper_client: PaperClient | None = None, fork_wait_timeout_s: float = 180.0,
@@ -399,6 +432,7 @@ def create_workspace(
 ) -> CreatedWorkspace:
     """Convenience entry for a one-repo catalog; use create_workspaces for multi-repo."""
     request = WorkspaceCreationRequest(prepared=prepared, owner=owner, repo=repo, workspace_id=workspace_id,
+        local_git_path=local_git_path,
         branch=branch, fork_organization=fork_organization, fork_name=fork_name)
     result = create_workspaces([request], github=github, run_dir=run_dir, workspace_root=workspace_root,
         workspaces_dir=workspaces_dir, paper_client=paper_client, fork_wait_timeout_s=fork_wait_timeout_s,

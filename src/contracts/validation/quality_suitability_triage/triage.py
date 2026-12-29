@@ -1,18 +1,18 @@
 """Deterministic validation of triage policy, scope, and input bindings.
 
 复用同目录 common.py；参数须先通过各自的 Pydantic 结构校验。
-许可输入对齐多论文版 LicenseInfo 0.2，不兼容旧的单论文 0.1 接口。
+可选的许可输入对齐多论文版 LicenseInfo 0.2，不兼容旧的单论文 0.1 接口。
 
 职责：检查 CheckRule 跨字段约束、集合去重，以及 TriageInput 与已加载
 manifest / LicenseGateDecision 的来源、版本、workflow 和材料身份绑定。
 本模块不检查 TriageReport，不调用 analysis validators，不生成准入决定。
 
 调用方必须先完成的准备工作：
-- 从 triage_input 的引用读取原始文件，核对 manifest_sha256 和
-  license_decision_sha256，再从同一份字节解析传入的两个模型。
+- 从 triage_input 的引用读取原始文件，核对 manifest_sha256，有许可决定时也核对
+  license_decision_sha256，再从同一份字节解析模型。
 - 确认源码快照实际存在且对应固定 commit；搬移快照时另存本地访问路径，
   不在本函数中 resolve 或改写来源 snapshot_ref。
-- 使用 license gate 已生成的决定，allow/review 同等直接放行。保留原始
+- 若提供 license gate 已生成的决定，allow/review 同等直接放行。保留原始
   材料覆盖、用途和义务记录，不因许可待查项再次否决已准入的 workflow。
 - 解析并固定 policy.budget_profile_ref；解析失败属于准备错误，不能当作
   可延期的资源需求未知，也不能把非空引用字符串当作预算已加载。
@@ -25,7 +25,7 @@ manifest 和 license_decision 须由 stage 独立加载，不能从 agent/report
 CheckRule.required=False 不免除规则配置自洽性；规则是否参与准入、合法
 fail/unknown/N/A 的处理、最低数量和覆盖不足均由 evaluator 按 policy 处理。
 许可 gate 的 reject 则不满足进入本阶段的前置条件。
-所有函数不修改参数、不执行 I/O；失败统一抛 TriageSemanticError。
+所有函数不修改参数、不执行 I/O。validate_* 入口失败时统一抛 TriageSemanticError。
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 from ...models.quality_suitability_triage.common import CheckRule
+from ..repo_discovery import repo_identity_issues
 from .common import TriageSemanticError, check_unique, index_unique
 
 if TYPE_CHECKING:
@@ -238,11 +239,18 @@ def validate_triage_scope_semantics(
         raise TriageSemanticError(issues)
 
 
+def license_binding_issues(triage_input: TriageInput) -> list[str]:
+    """Check the optional reference pair without loading a license decision."""
+    if (triage_input.license_decision_ref is None) != (triage_input.license_decision_sha256 is None):
+        return ["license_decision_ref and license_decision_sha256 must be supplied together"]
+    return []
+
+
 def validate_triage_input_semantics(
     triage_input: TriageInput,
     *,
     manifest: RepoManifest,
-    license_decision: LicenseGateDecision,
+    license_decision: LicenseGateDecision | None = None,
 ) -> None:
     """检查已组装输入，包括 policy、scope 和上游绑定；成功返回 None。
 
@@ -251,7 +259,8 @@ def validate_triage_input_semantics(
     也不把输入自身的 ref/hash 字符串视为文件存在或内容正确的证明。
     不吞掉调用方的结构解析错误，不将非法输入包装成普通 review/reject。
     """
-    issues: list[str] = []
+    issues = repo_identity_issues(manifest.repo_identity, "manifest.repo_identity")
+    issues.extend(license_binding_issues(triage_input))
     _collect_policy_issues(triage_input.policy, issues)
     _collect_scope_issues(triage_input.scope, manifest, issues)
     for field, expected in (
@@ -261,12 +270,16 @@ def validate_triage_input_semantics(
     ):
         if getattr(triage_input, field) != expected:
             issues.append(f"triage_input.{field}: differs from manifest")
-    _collect_license_binding_issues(triage_input, manifest, license_decision, issues)
+    if (triage_input.license_decision_ref is None) != (license_decision is None):
+        issues.append("license_decision must match the presence of the input license binding")
+    elif license_decision is not None:
+        _collect_license_binding_issues(triage_input, manifest, license_decision, issues)
     if issues:
         raise TriageSemanticError(issues)
 
 
 __all__ = [
+    "license_binding_issues",
     "validate_triage_policy_semantics",
     "validate_triage_scope_semantics",
     "validate_triage_input_semantics",

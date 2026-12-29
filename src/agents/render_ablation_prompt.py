@@ -34,6 +34,7 @@ import json
 from pathlib import Path
 import re
 
+from .context.resource_usage import with_resource_policy
 from ..config.config_loader import read_config_mapping
 from ..contracts.models.ablation.single_rollout_synth import (
     SingleRolloutSynthInput,
@@ -95,7 +96,7 @@ def render_synthesis_prompt(
     if counts != Counter(slots.keys()):
         raise ValueError(f"Expected one of each {tuple(slots)} in {template_path}, found {dict(counts)}")
     rendered = _SLOT.sub(lambda match: slots[match[1]], template)
-    return f"{rendered.rstrip()}\n\ninput_id: {json.dumps(payload.input_id, ensure_ascii=False)}\n"
+    return f"{with_resource_policy(rendered)}\n\ninput_id: {json.dumps(payload.input_id, ensure_ascii=False)}\n"
 
 
 def main() -> None:

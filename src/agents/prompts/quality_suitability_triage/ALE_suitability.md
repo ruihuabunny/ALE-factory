@@ -39,13 +39,12 @@
 | --- | --- |
 | `TriageInput` | 提供固定的来源、commit、scope、policy 和预算引用 |
 | 已通过上游 validation 与筛选的 `RepoManifest` | 提供所选 workflow、材料身份、入口、初筛发现和证据线索 |
-| 已通过上游 validation 与筛选的 license gate 结果 | 提供当前范围的许可结论，以及调用方附带的适用义务和用途限制 |
 | 已校验的 `PaperQualityAnalysis` 列表 | 每项包含 `paper_id` 和 `analysis`，提供论文对应的质量分析及组件 ID |
 | 实际材料及访问上下文 | 包含 `snapshot_root`、论文、数据说明、配置等内容或可读取位置 |
 | 已解析的预算内容 | 对应 `policy.budget_profile_ref`，提供实际可使用的资源上限、单位、阶段及适用硬件等已配置信息 |
 | `suitability_analysis.schema.json` | 约束本轮输出的字段、类型、枚举及嵌套结构 |
 
-直接消费已验证、已筛选的上游结果，不重新执行 repo-discovery、license-gate 或质量分析，不重算上游哈希，不修改其身份、检查状态和许可结论。本轮可以按需读取原始材料，为新的适用性命题补充证据；上游某个检查通过不自动证明本轮候选可行。
+直接分析给定的论文和源码。无需材料许可决定，不开展许可调查，缺少该决定不构成适用性缺口。保持上游身份和检查状态，不重新执行质量分析或重算哈希。本轮可以按需读取原始材料，为新的适用性命题补充证据；上游某个检查通过不自动证明本轮候选可行。
 
 `policy` 指 `TriageInput.policy`。本轮使用 `policy.suitability`、`policy.execution_constraints` 和实际解析的预算。不要硬编码 CPU、内存、时间阈值或评分模式，也不要只凭预算引用字符串推断“预算充足”。未获得必要预算内容时，记录该缺口，不虚构默认值或无限额度。
 
@@ -129,7 +128,7 @@
 - `necessity` 仅为 `required`、`optional`、`unknown`；尚未确认的需求不能视为可选。
 - 区分作者原实验使用的硬件与当前选定目标必须使用的硬件，区分加速选项与必需依赖。
 - 区分准备阶段下载或登录与实验、评分运行期的登录和实时服务依赖；网络访问不自动等于调用实时外部服务。
-- 求解器许可证（含本地 `.lic` 文件、在线许可校验和 token 续期）按 `materials.requirements` 中的 `configuration` 记录，不计入运行期 `external_service`，也不单凭许可证推断需要运行期登录。
+- 商业求解器等科学计算软件的运行许可证（含本地 `.lic` 文件、在线许可校验和 token 续期）按 `materials.requirements` 中的 `configuration` 记录，不计入运行期 `external_service`，也不单凭许可证推断需要运行期登录。
 
 `execution.resource_estimates` 中每项 `ResourceEstimate` 包含 `phase`、`resource`、`unit`、`lower_bound`、`upper_bound`、`basis`、`component_refs`、`evidence`。
 
@@ -165,7 +164,7 @@
 
 填写 `data_availability` 和 `dependency_feasibility`。范围内列有数据集或发现数据依赖时，`data_availability` 不能为 N/A；必要数据的 `availability` 为 `unknown` 或 `unavailable` 时，不能声称全部数据可获得。空清单本身不证明无需数据或依赖；静态版本信息也不证明已经成功安装。
 
-发现固定输入尚未登记的必要材料时，可以用本轮局部 `material_id` 记录它；新数据集的 `dataset_id=null`，并在 `missing_information`、相关 `pending_checks` 和 `coverage` 写明需要调用方补充上游处理。已有许可结论不自动覆盖新增材料、变体用途或替代来源，本轮不自行重新作许可判断。
+发现固定输入尚未登记的必要材料时，可以用本轮局部 `material_id` 记录它；新数据集的 `dataset_id=null`，并在 `missing_information`、相关 `pending_checks` 和 `coverage` 写明需要调用方补充上游处理。
 
 ### 4. 提出覆盖同一 scope 的候选序列
 
@@ -290,7 +289,7 @@
 - `location` 是实际快照相对路径及位置，或真实外部 URL 加章节、页码等定位；`summary` 说明证据与本项分析的关系。
 - `basis` 仅为 `observed`、`declared`、`inferred`。材料直接内容、作者声明和本轮静态推断分别标明；推断应说明依据和条件，不能只引用自己提出的设想来证明设想可行。
 - `source_version` 是真实已确认的外部材料版本；未知时为 `null`，不凭模型编造哈希。仓库证据由输入 commit 绑定。
-- license gate 的证据结构不同，不直接复制其 `quote` 字段。本模型不接受新增 `quote`、`url`、`path` 或顶层证据注册表。
+- 本模型不接受新增 `quote`、`url`、`path` 或顶层证据注册表。
 - 所有证据字段嵌入完整对象。`evidence_id` 填写非空临时标签，不作为其他对象的引用，也不需要自行计算哈希。stage 保存原始输出后，按调用方命名空间及 `location`、`summary`、`basis`、`source_version` 四个字段生成确定性 ID，并去除同一列表内完全相同的记录。来自不同论文或质量分析的证据保留真实定位、版本、内容与 basis，由 stage 重新编号；suitability 草稿和最终分析使用同一个命名空间。规范化不修复缺失证据或错误判断。
 - 可以使用输入质量分析中已确认的观察，并注明依据；未独立读取的材料不能写成本轮已直接观察。需要补查的适用性命题仍应读取原材料或保留未知。
 

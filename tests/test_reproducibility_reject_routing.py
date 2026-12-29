@@ -139,6 +139,8 @@ class RejectedReportPlanningTests(unittest.TestCase):
                 request=self.request, prompt_path=prompt_path, **self.runtime)
         prompt = runner.call_args.kwargs["prompt"]
         self.assertIn("license-review-pass-v1", prompt)
+        self.assertIn("禁止主动测量资源用量", prompt)
+        self.assertIn("wall_time", prompt)
         self.assertIn('"decision": "review"', prompt)
         self.assertEqual(materials.source_materials, before)
         self.assertEqual(self.context.upstream_triage.decision, "reject")

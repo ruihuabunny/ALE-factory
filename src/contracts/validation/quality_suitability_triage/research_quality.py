@@ -36,6 +36,7 @@ from ...models.quality_suitability_triage.research_quality import (
 )
 from ...models.quality_suitability_triage.triage import TriageInput
 from ...models.repo_discovery.repo_discovery_analysis import RepoManifest
+from ..repo_discovery import repo_identity_issues
 from .common import (
     TriageSemanticError,
     check_unique,
@@ -108,6 +109,7 @@ def _check_input_binding(
         issues.append(f"paper_id: {paper_id!r} is absent from manifest")
     elif source.paper.model_dump(mode="json") != paper.paper_identity.model_dump(mode="json"):
         issues.append(f"{source_path}.paper: differs from manifest identity for {paper_id!r}")
+    issues.extend(repo_identity_issues(source.repo, f"{source_path}.repo"))
     if source.repo.model_dump(mode="json") != manifest.repo_identity.model_dump(mode="json"):
         issues.append(f"{source_path}.repo: differs from manifest.repo_identity")
 

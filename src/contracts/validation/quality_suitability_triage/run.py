@@ -5,7 +5,7 @@
 加载配置、不调用 LLM、不生成报告，也不提供一个缺少上游上下文的 JSON CLI。
 
 前置条件：所有模型已经过结构校验；stage 已从固定原始字节验证上游哈希，
-加载 manifest/许可决定、核对许可用途及义务、确认源码快照并解析固定预算。
+加载 manifest 和可选的许可决定，确认源码快照并解析固定预算。
 expected_input 必须是调用 agent 前保留的独立输入，不能取自待验证 report。
 本入口不能证明文件存在、许可条款解释正确或自然语言证据真实。
 
@@ -52,7 +52,7 @@ class TriageEvaluator(Protocol):
 
 def validate_triage_analyses_semantics(
     *, expected_input: TriageInput, manifest: RepoManifest,
-    license_decision: LicenseGateDecision,
+    license_decision: LicenseGateDecision | None = None,
     quality_analyses: Sequence[PaperQualityAnalysis],
     suitability_analysis: SuitabilityAnalysis,
 ) -> None:
@@ -91,7 +91,7 @@ def validate_triage_analyses_semantics(
 
 def validate_quality_suitability_triage_semantics(
     report: TriageReport, *, expected_input: TriageInput, manifest: RepoManifest,
-    license_decision: LicenseGateDecision, evaluate: TriageEvaluator,
+    license_decision: LicenseGateDecision | None = None, evaluate: TriageEvaluator,
 ) -> None:
     """完整的语义校验入口；不接收跳过 evaluator 的开关。
 

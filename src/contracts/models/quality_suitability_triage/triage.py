@@ -80,12 +80,10 @@ class TriageInput(ContractModel):
     """由 stage 组装的单个 workflow 输入，不直接从 policy YAML 生成。
 
     stage 解析引用并向 agent 提供该范围的实际材料。它须验证：
-    - manifest/许可决定的文件哈希、source_id、commit 和源码快照一致；
+    - manifest 的文件哈希、source_id、commit 和源码快照一致；
     - scope 中的 workflow/paper/dataset ID 可解析且关联关系正确；
-    - 许可准入将 LicenseGateDecision 的 allow/review 同等直接放行，reject 跳过；
-    - 保留许可决定对材料、用途和义务的实际覆盖及未决事项，review 不代表
-      所有权限已获准；本输入的许可引用指向完整原决定，不只保留 decision；
-    - 新增、替换或扩大的材料范围及用途须重新进行相应许可核验；
+    - 直连工作流可省略许可决定。提供时，allow/review 放行，reject 跳过；
+    - 若提供许可决定，成对保存原始引用及哈希，保留许可事实和待查记录；
     - policy 的预算引用可解析，不能只凭引用字符串假定预算已经配置。
     许可 review 及附带待查记录不再阻断后续分析、构建和复现；来源绑定和
     其他阶段的准入规则独立核对。许可事实原样保留，不因放行自动消除。
@@ -95,8 +93,8 @@ class TriageInput(ContractModel):
     schema_version: SCHEMA_VERSION = "0.1"
     manifest_ref: NonEmptyStr
     manifest_sha256: Sha256
-    license_decision_ref: NonEmptyStr
-    license_decision_sha256: Sha256
+    license_decision_ref: NonEmptyStr | None = Field(default=None, exclude_if=lambda v: v is None)
+    license_decision_sha256: Sha256 | None = Field(default=None, exclude_if=lambda v: v is None)
     source_id: NonEmptyStr
     commit_sha: GitCommitSha
     snapshot_ref: NonEmptyStr

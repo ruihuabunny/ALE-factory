@@ -107,6 +107,8 @@ class TaskConstructionAgentTests(unittest.TestCase):
                     )
                 kwargs = runner.call_args.kwargs
                 self.assertTrue(kwargs["prompt"].startswith("CUSTOM INSTRUCTIONS"))
+                self.assertIn("禁止主动测量资源用量", kwargs["prompt"])
+                self.assertIn("wall_time", kwargs["prompt"])
                 self.assertIn("/stage5/source", kwargs["prompt"])
                 self.assertEqual(kwargs["schema_path"], schema_file)
                 self.assertEqual(kwargs["workspace"], self.workspace)

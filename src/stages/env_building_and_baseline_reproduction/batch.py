@@ -138,7 +138,7 @@ def _prepare_jobs(
     input_ids: set[str] = set()
     reproduction_ids: set[str] = set()
     workspace_ids: set[str] = set()
-    snapshots: set[Path] = set()
+    source_roots: set[Path] = set()
     workspace_roots: list[Path] = []
     for job in jobs:
         if not isinstance(job, BaselineBatchJob) or not isinstance(job.prepared, PreparedBaselineReproductionInput):
@@ -180,8 +180,10 @@ def _prepare_jobs(
             if (row.workspace_id != workspace_id or row.prepared.reproduction_context != context
                     or row.prepared.fixed_parameters != fixed):
                 raise ValueError("Workspace request changes the job's fixed workflow/input binding.")
-            snapshots.update(repository_snapshot_roots(row.prepared).values())
-        snapshots.update(repository_snapshot_roots(prepared).values())
+            source_roots.update(repository_snapshot_roots(row.prepared).values())
+            if row.local_git_path is not None:
+                source_roots.add(_absolute_path(row.local_git_path, "local_git_path"))
+        source_roots.update(repository_snapshot_roots(prepared).values())
         requirements = snapshot_payload(job.verification_requirements, "verification_requirements")
         if source is None and (set(requirements) != catalog or any(not isinstance(rows, list) or
                 any(not isinstance(row, dict) for row in rows) for rows in requirements.values())):
@@ -206,11 +208,11 @@ def _prepare_jobs(
             result_ref=None, stage_input_ref=None, registry_ref=None, materials_ref=None, record_ref=None,
             sequence_assessments=None, plan_completion=None, error=None,
             submitted_at=None, started_at=None, finished_at=None, elapsed_seconds=None))
-    # A workspace for job A must never overlap a snapshot used by job B.
-    for snapshot in snapshots:
-        require_separate(run_dir, snapshot, "Batch records/source snapshot")
+    # A workspace for job A must never overlap a source used by job B.
+    for source_root in source_roots:
+        require_separate(run_dir, source_root, "Batch records/source snapshot or local Git repository")
         for root in workspace_roots:
-            require_separate(root, snapshot, "Workspace/source snapshot")
+            require_separate(root, source_root, "Workspace/source snapshot or local Git repository")
     for i, root in enumerate(workspace_roots):
         require_separate(root, run_dir, "Workspace/batch records")
         for other in workspace_roots[:i]:
@@ -221,7 +223,7 @@ def _prepare_jobs(
 def _run_one(
     job: BaselineBatchJob, *, item: dict[str, Any], options: BaselineRunOptions,
     workspaces_dir: Path, control: CodexRunControl,
-    github_factory: Callable[[], GitHubClient], paper_client_factory: Callable[[], PaperClient],
+    github_factory: Callable[[], GitHubClient] | None, paper_client_factory: Callable[[], PaperClient],
 ) -> _JobOutcome:
     started = monotonic()
     row = deepcopy(item)
@@ -236,8 +238,12 @@ def _run_one(
                     options=deepcopy(options), runtime_context=job.runtime_context,
                     read_document=job.read_document, run_control=control)
             else:
-                github = github_factory()
-                clients.callback(github.close)
+                github = None
+                if any(req.local_git_path is None for req in job.workspace_requests):
+                    if github_factory is None:
+                        raise ValueError("GitHub sources require github_factory")
+                    github = github_factory()
+                    clients.callback(github.close)
                 control.raise_if_cancelled()
                 papers = paper_client_factory()
                 clients.callback(papers.close)
@@ -271,14 +277,14 @@ def _run_one(
 
 def run_baseline_reproduction_batch(
     jobs: Sequence[BaselineBatchJob], *, run_dir: Path,
-    options: BaselineRunOptions, github_factory: Callable[[], GitHubClient],
+    options: BaselineRunOptions, github_factory: Callable[[], GitHubClient] | None = None,
     workspaces_dir: Path | None = None, max_job_workers: int = 2,
     max_codex_processes: int = 2, run_control: CodexRunControl | None = None,
     paper_client_factory: Callable[[], PaperClient] = PaperClient,
 ) -> BaselineBatchResult:
     """Run independent workflows, preserving input order and actual outcomes.
 
-    github_factory and paper_client_factory are called concurrently and must
+    Local-only jobs do not call github_factory. Client factories may run concurrently and must
     return a NEW owned client for each started job. Batch closes those clients,
     including on failure; credentials stay in the caller's factory, never in the
     batch runtime snapshot. Readers are caller-owned and are not closed.
@@ -303,7 +309,7 @@ def run_baseline_reproduction_batch(
             raise ValueError(f"{label} must be a positive integer.")
     if run_control is not None and not isinstance(run_control, CodexRunControl):
         raise TypeError("run_control must be a CodexRunControl.")
-    if not callable(github_factory) or not callable(paper_client_factory):
+    if (github_factory is not None and not callable(github_factory)) or not callable(paper_client_factory):
         raise TypeError("Client factories must be callable.")
     directory = _absolute_path(run_dir, "run_dir")
     runs_root = single.RUNS_ROOT

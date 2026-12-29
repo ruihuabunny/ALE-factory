@@ -126,7 +126,7 @@
 
 `source_checks` 从原检查或原因的真实位置构造 `SourceCheckRef`，保留 `report_id`、`result_pointer`、`check_path`、`paper_id`、`object_ids` 和 `original_status`。decision reason 没有单一检查状态时，`original_status=null`；新发现的问题可无上游引用，但必须有依据。`analysis_check` 只记录本轮真正完成的静态核对，不改写上游状态。
 
-当前复现确实依赖的修复、运行核验或资源测量尚未完成时，相关问题保持 `disposition=open`。只有静态材料已经解决的问题才用 `resolved_by_analysis`，并给出限定命题的 `analysis_check` 与证据；仅定位代码不证明执行成功。按实际需要填写处理步骤、阻塞范围和关闭条件；没有相应定义时列表可为 `[]`，不为保留一个问题强制增加 milestone 或 criterion。填写的引用必须真实有效，不能阻断解决问题的步骤自身。
+当前复现确实依赖的修复、运行核验或墙钟计时尚未完成时，相关问题保持 `disposition=open`。只有静态材料已经解决的问题才用 `resolved_by_analysis`，并给出限定命题的 `analysis_check` 与证据；仅定位代码不证明执行成功。按实际需要填写处理步骤、阻塞范围和关闭条件；没有相应定义时列表可为 `[]`，不为保留一个问题强制增加 milestone 或 criterion。填写的引用必须真实有效，不能阻断解决问题的步骤自身。
 
 ## 资源和复现范围
 

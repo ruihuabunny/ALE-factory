@@ -28,7 +28,7 @@ evaluator 及调用方按职责核验：
 - DeferredCheck 确实来自规则允许延期的 unknown，范围、对象和负责阶段一致；
   不从任意 pending_checks 文本直接推导延期，也不将 unknown 改写为 pass。
 
-这些条件由独立语义校验及 evaluator 负责，本模块不添加 model_validator。
+这些条件由独立语义校验及 evaluator 负责。
 """
 
 from __future__ import annotations

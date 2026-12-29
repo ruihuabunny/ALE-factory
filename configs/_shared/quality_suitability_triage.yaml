@@ -90,9 +90,8 @@ runtime:
   budget_profile: configs/_shared/budgets.yaml
 
   collection:
-    # manual check 自动从本次产物填入下面四项，不需要手抄 ID/路径。
-    # 若直接调用单份 triage stage，请先填写这四项，或使用 manual check
-    # 为每个 workflow 保存的 triage_config.yaml。
+    # 单工作流直连需填写 manifest_path、workflow_id 和 scope_id。
+    # license_decision_path 可省略。提供时仍校验绑定并跳过 reject。
     manifest_path: null
     license_decision_path: null
     workflow_id: null

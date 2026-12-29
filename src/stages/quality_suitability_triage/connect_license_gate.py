@@ -16,6 +16,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from src.contracts.models.license_gate.common import LicenseGateDecision
+from src.contracts.validation.repo_discovery import validate_repo_identity_semantics
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ def connect_license_gate(
     path = Path(decision_path).expanduser().resolve(strict=True)
     raw = path.read_bytes()
     decision = LicenseGateDecision.model_validate_json(raw)
+    validate_repo_identity_semantics(decision.license_info.repo_identity)
     return PreparedLicenseGateInput(
         license_decision_ref=str(path),
         license_decision_sha256=sha256(raw).hexdigest(),
