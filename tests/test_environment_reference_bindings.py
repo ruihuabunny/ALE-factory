@@ -71,7 +71,11 @@ class EnvironmentReferenceBindingTests(unittest.TestCase):
         self.inspection.scope.sequence_ids = ["s"]
         request = dict(input_id="inspect", id_namespace="inspect", scope=self.inspection.scope,
                        reproduction_context=self.f.context)
-        _, expected = validation.prepare_inspection_call(request)
+        saved, bindings = validation.prepare_inspection_call(request)
+        prompt, expected = validation.prepare_inspection_call(saved, for_prompt=True)
+        self.assertEqual(expected, bindings)
+        self.assertEqual(saved["reproduction_context"], self.f.context)
+        self.assertNotIn("source", prompt["reproduction_context"])
         inspected = self.inspection.model_copy(deep=True)
         inspected.input_id = "inspect"
         inspected.scope.sequence_ids = ["t"]
@@ -79,13 +83,39 @@ class EnvironmentReferenceBindingTests(unittest.TestCase):
         request = dict(input_id=self.build.input_id, build_id=self.build.build_id,
             inspection_ref=self.build.inspection_ref, workspace=self.build.workspace,
             input_state_ref=self.build.input_state_ref, id_namespace="build", reproduction_context=self.f.context)
-        _, _, expected = validation.prepare_build_call(self.inspection, request)
+        saved, _, bindings = validation.prepare_build_call(self.inspection, request)
+        prompt, _, expected = validation.prepare_build_call(self.inspection, saved, for_prompt=True)
+        self.assertEqual(expected, bindings)
+        self.assertEqual(saved["reproduction_context"], self.f.context)
+        self.assertNotIn("source", prompt["reproduction_context"])
         self.build.scope.sequence_ids = ["t"]
         self.build.readiness = self.build.readiness[1:]
         gate = validation.make_output_validator(EnvBuildResult, expected,
             output_check=validation.make_build_output_check(self.inspection,
                 sequence_ids=expected["scope"]["sequence_ids"], read_document=self.f.reader))
         gate(self.build.model_dump_json())
+
+    def test_preparation_issues_follow_scoped_milestone_links(self):
+        context = deepcopy(self.f.context)
+        context["sequences"][1]["milestones"][0]["kind"] = "verify"
+        issue = dict(source_checks=[], category="evidence_gap", action="verify",
+                     handling_reason="Verify before running", owner_stage="baseline",
+                     disposition="open", analysis_check=None, affected_target_refs=[],
+                     resolving_milestone_refs=[], blocked_milestone_refs=[], closure_criteria_refs=[],
+                     required_evidence=[], evidence_refs=[])
+        prepare = dict(sequence_id="s", milestone_id="m")
+        verify = dict(sequence_id="t", milestone_id="m")
+        context["issues"] = [
+            dict(issue, issue_id="abi", finding="Check ABI", resolving_milestone_refs=[prepare]),
+            dict(issue, issue_id="sdk", finding="Missing SDK", blocked_milestone_refs=[prepare]),
+            dict(issue, issue_id="other", finding="Verify results", resolving_milestone_refs=[verify]),
+            dict(issue, issue_id="skip", finding="Excluded", disposition="out_of_scope",
+                 resolving_milestone_refs=[prepare]),
+        ]
+        task, _ = validation.prepare_inspection_call(dict(input_id="inspect", id_namespace="inspect",
+            scope=self.inspection.scope, reproduction_context=context), for_prompt=True)
+        self.assertEqual(task["reproduction_context"]["preparation_issues"], [
+            dict(issue_id="abi", finding="Check ABI"), dict(issue_id="sdk", finding="Missing SDK")])
 
     def test_workflow_selection_order_and_inspection_location_may_differ(self):
         inspection = model("workflow_env_inspection_result", self.f.inspection)

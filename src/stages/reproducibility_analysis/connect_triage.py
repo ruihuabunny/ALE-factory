@@ -5,7 +5,7 @@
 若调用方已有固定引用，同时核对文件位置、哈希、report_id 和原始 decision。
 
 connector 不重跑上游 semantic validator / evaluator，不选择候选、不裁剪
-TriageContext、不解析快照或预算。完整 scope、检查、证据、许可引用及延期
+TriageContext、不解析快照或预算。选定 workflow、检查、证据、许可引用及延期
 事项原样交给 collection；与其他材料的绑定由 collection / validation 核验。
 allow / review / reject 均交给下游；reject 进入 repair 规划，具体动作和
 目标由 router / stage 确定。本模块不按 decision 过滤，也不改写原始决定。
@@ -80,6 +80,14 @@ def connect_triage(
         )
 
     report = TriageReport.model_validate_json(raw)
+    # 旧报告缺少 workflow_context 时继续使用原分析。只核对新增交接的归属。
+    workflow = report.workflow_context
+    if workflow is not None and (
+        workflow.workflow_info.workflow_id != report.triage_input.scope.workflow_id
+        or workflow.repo_identity.source_id != report.triage_input.source_id
+        or workflow.manifest_ref != report.triage_input.manifest_ref
+    ):
+        raise ValueError("workflow_context belongs to a different workflow or source.")
     if expected_ref is not None:
         for field_name in ("report_id", "decision"):
             actual = getattr(report, field_name)

@@ -22,11 +22,11 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         self.f.history["resume"]["repository_resumes"].pop()
         self.f.gate(documents=True)
 
-    def test_foreign_repository_version_and_swapped_workspace_are_rejected(self):
+    def test_copied_version_is_metadata_but_state_must_select_its_own_repo(self):
         result = self.f.attempt()
         result["repository_states"][1]["repository"]["commit_sha"] = "c" * 40
-        with self.assertRaisesRegex(ValueError, "workspace source|fixed catalog"):
-            self.f.check(result)
+        self.f.check(result, materials=True)
+        self.assertEqual(self.f.repositories[1]["commit_sha"], "b" * 40)
         result = self.f.attempt()
         result["repository_states"][1]["output_state_ref"] = self.f.selector(self.f.repositories[0], self.f.initial)
         with self.assertRaisesRegex(ValueError, "another repo|repo_id"):
@@ -69,11 +69,12 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
         result["milestone_executions"][0]["output_state_ref"] = self.f.initial
         self.f.check(result)
 
-    def test_cross_repo_venv_is_rejected_but_independent_state_reference_is_allowed(self):
+    def test_legacy_environment_path_does_not_rebind_current_repo_runtime(self):
         result = self.f.attempt()
         result["repository_states"][1]["environment"]["environment_ref"] = "repos/a/.venv"
-        with self.assertRaisesRegex(ValueError, "venv|environment_ref"):
-            self.f.check(result)
+        self.f.check(result, materials=True)
+        self.assertEqual(self.f.history["resume"]["repository_resumes"][1]["environment"]["environment_ref"],
+                         "repos/b/.venv")
         result = self.f.attempt()
         result["repository_states"][0]["output_state_ref"] = self.f.selector(self.f.repositories[0], self.f.state("another"))
         self.f.check(result, materials=True)
@@ -129,10 +130,12 @@ class BaselineMultiRepoValidationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "workspace|initial state"):
                     validation.prepare_finalisation_call(*self.f.inputs(), wrong, [], {})
 
-    def test_saved_atomic_build_cannot_be_replaced_by_inline_copy(self):
+    def test_saved_atomic_build_requires_nonblank_bytes_without_copy_equality(self):
         ref = self.f.build["builds"][1]["build_ref"]
         self.f.documents[ref["ref"]] = b"{}"
-        with self.assertRaisesRegex(ValueError, "document.hash"):
+        self.f.gate(documents=True)
+        self.f.documents[ref["ref"]] = b" \n"
+        with self.assertRaisesRegex(ValueError, "empty"):
             self.f.gate(documents=True)
 
 

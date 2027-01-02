@@ -203,6 +203,11 @@ class EnvBuildResult(ContractModel):
     issues: list[EnvBuildIssue] = Field(description="inspection 问题的处置与本轮新问题，包含有证据的 resolved 和仍未完成的事项。")
     summary: NonEmptyStr = Field(description="概括执行结果、适用范围与限制；不能代替 readiness、检查或问题记录。")
 
+    @property
+    def checks_with_disposition(self) -> set[str]:
+        """已有处置记录的检查 ID。交接时按 issue 状态描述待办，原检查留在构建报告中。"""
+        return {key for issue in self.issues for key in issue.check_ids}
+
 
 class RepositoryBuildRecord(ContractModel):
     """一份已保存的单 repo 构建结果；汇总中选择该 repo 当前交付状态。"""

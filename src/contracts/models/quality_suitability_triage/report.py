@@ -36,6 +36,7 @@ from __future__ import annotations
 from pydantic import AwareDatetime, Field
 
 from .ALE_suitability import SuitabilityAnalysis
+from .agent_context import WorkflowContext
 from .common import (
     SCHEMA_VERSION,
     BlockingAction,
@@ -183,6 +184,10 @@ class TriageReport(ContractModel):
     )
     deferred_checks: list[DeferredCheck] = Field(
         description="evaluator 为合法延期的 unknown 生成；整体 allow/review 按范围交接相关项，无延期时显式 []，不替代原始检查。",
+    )
+    workflow_context: WorkflowContext | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+        description="本次分析采用的 workflow 和数据集索引。旧报告可能缺省。",
     )
 
 

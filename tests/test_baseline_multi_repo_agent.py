@@ -135,6 +135,49 @@ class MultiRepoAgentTests(unittest.TestCase):
             agent.inspect_environment(**options)
         run.assert_not_called()
 
+    def test_environment_prompts_project_only_the_plan_and_keep_full_inspection(self):
+        build, options = self.build_call()
+        inspection = options["inspection_result"].model_dump(mode="json")
+        context = self.f.context
+        context["sequences"][0]["protocol_refs"] = ["mpi"]
+        context["protocols"] = [dict(
+            protocol_id="mpi", description="MPI solver", input_artifact_refs=[], parameters=[], assumptions=[],
+            procedure=["Full scientific procedure"], evaluation_method="Compare solution", randomness_controls=[],
+            execution_requirements=[dict(requirement_id="auth", kind="network", phase="experiment",
+                description="Online licence renewal", necessity="required", evidence=[evidence("network")])],
+            material_requirements=[dict(material_id="mpi", kind="package", name="mpi4py",
+                version_requirement=">=3.1", required_phases=["setup", "experiment"], acquisition_method="pip",
+                missing_information=["Check MPI ABI"], evidence=[evidence("mpi")])],
+            resource_estimates=[], schedule_assumptions=None, pending_issue_refs=[], evidence_refs=[])]
+        before = deepcopy(context)
+        request = dict(input_id=inspection["input_id"], scope=inspection["scope"], id_namespace="inspect",
+                       reproduction_context=context, fixed_parameters={"sequence_ids": ["s"]})
+        _, call = self.invoke(agent.inspect_environment, inspection, request=request,
+            runtime_context=self.unbound_runtime([self.f.repos[1]]), workspace=self.readonly,
+            run_dir=self.f.root / "inspection", timeout_s=7)
+        rendered = section(call["prompt"], "inspection_request")
+        view = rendered["reproduction_context"]
+        self.assertEqual(rendered, dict(request, reproduction_context=view))
+        self.assertEqual(view["sequence_repository_bindings"][0], dict(sequence_id="s", repo_ids=["a", "b", "helper"]))
+        self.assertEqual(view["sequences"][0]["protocol_refs"], ["mpi"])
+        self.assertNotIn("operation", view["sequences"][0]["milestones"][0])
+        self.assertFalse({"source", "oracles", "acceptance_criteria", "reference_evidence"} & view.keys())
+        protocol = view["protocols"][0]
+        self.assertNotIn("procedure", protocol)
+        self.assertEqual(protocol["execution_requirements"], [dict(kind="network", phase="experiment",
+            description="Online licence renewal", necessity="required")])
+        self.assertEqual(protocol["material_requirements"], [dict(kind="package", name="mpi4py",
+            version_requirement=">=3.1", required_phases=["setup", "experiment"], acquisition_method="pip",
+            availability="unknown", missing_information=["Check MPI ABI"])])
+        verification = dict(requirement_id="imports", kind="dependency", sequence_id="s",
+                            requirement_ids=[], allow_not_applicable=False)
+        options["request"].update(reproduction_context=context, context_ref=self.f.save(context),
+                                  verification_requirements=[verification])
+        _, call = self.invoke(agent.build_environment, build, **options)
+        self.assertEqual(section(call["prompt"], "build_request"), dict(options["request"], reproduction_context=view))
+        self.assertEqual(section(call["prompt"], "EnvInspectionResult"), inspection)
+        self.assertEqual(context, before)
+
     def test_build_keeps_complete_workspace_and_selects_only_scope_repo(self):
         raw, options = self.build_call()
         result, call = self.invoke(agent.build_environment, raw, **options)
@@ -301,12 +344,12 @@ class MultiRepoAgentTests(unittest.TestCase):
             **self.worker(seq="t", read_document=self.f.reader, workspaces=workspaces, output_check=calls.append))
         self.assertEqual(len(calls), 2)
 
-    def test_registry_requires_reader_and_input_hash_failure_prevents_dispatch(self):
+    def test_registry_requires_reader_and_invalid_context_structure_prevents_dispatch(self):
         with patch.object(agent, "run_codex") as run, self.assertRaisesRegex(ValueError, "both read_document"):
             agent.reproduce_sequence(**self.worker(workspaces={"ws": model("workspace_ref", self.f.ws)}))
         run.assert_not_called()
         self.f.documents[self.f.fixed["context_ref"]["ref"]] = b"{}"
-        with patch.object(agent, "run_codex") as run, self.assertRaisesRegex(ValueError, "document.hash"):
+        with patch.object(agent, "run_codex") as run, self.assertRaisesRegex(ValueError, "ReproductionContext"):
             agent.reproduce_sequence(**self.worker(read_document=self.f.reader))
         run.assert_not_called()
 
@@ -405,7 +448,7 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(worker_view["sandbox_execution"], before["sandbox_execution"])
         self.assertEqual(runtime, before)
 
-    def test_router_reuses_latest_and_old_summaries_without_result_bodies(self):
+    def test_router_and_worker_reuse_all_summaries_without_result_bodies(self):
         for label in ("Earlier worker summary", "Latest worker summary"):
             result = self.f.attempt()
             result["summary"] = label
@@ -436,10 +479,11 @@ class MultiRepoAgentTests(unittest.TestCase):
                 self.assertNotIn("DETAILED_RESULT_ONLY", call["prompt"])
                 self.assertLess(len(call["prompt"]), 200000)
                 self.assertEqual(options["history_context"].model_dump(mode="json"), before)
-        # The router projection does not trim the worker's authoritative history.
-        _, call = self.invoke(agent.reproduce_sequence, self.f.attempt(), **self.worker())
-        self.assertEqual(section(call["prompt"], "BaselineReproductionHistoryContext")["latest_result"],
-                         self.baseline()["history_context"].model_dump(mode="json")["latest_result"])
+                worker = self.worker(read_document=self.f.reader)
+                _, call = self.invoke(agent.reproduce_sequence, self.f.attempt(), **worker)
+                self.assertEqual(section(call["prompt"], "BaselineReproductionHistoryContext"), history)
+                self.assertNotIn("DETAILED_RESULT_ONLY", call["prompt"])
+                self.assertEqual(worker["history_context"].model_dump(mode="json"), before)
 
     def test_router_keeps_runtime_summary_and_diagnostics_without_result(self):
         record = self.f.retain()
@@ -540,10 +584,14 @@ class MultiRepoAgentTests(unittest.TestCase):
         self.assertEqual(result.source_attempt_refs, [])
         self.assertEqual([seq.completion.status for seq in result.sequences], ["unknown", "unknown"])
 
-    def test_finaliser_rejects_last_attempt_input_as_stage_initial_before_call(self):
+    def test_finaliser_accepts_independent_workspace_checkpoint_but_rejects_foreign_workspace(self):
         records = [self.f.retain(self.f.attempt(after=self.f.state("terminal")))]
-        _, options = self.final_call(records)
-        options["request"]["input_state_ref"] = self.f.history["resume"]["state_ref"]
+        raw, options = self.final_call(records)
+        options["request"]["input_state_ref"] = deepcopy(self.f.history["resume"]["state_ref"])
+        raw["input_state_ref"] = deepcopy(options["request"]["input_state_ref"])
+        result, _ = self.invoke(agent.finalise_baseline_reproduction, raw, **options, read_document=self.f.reader)
+        self.assertEqual(result.input_state_ref.state_id, "terminal")
+        options["request"]["input_state_ref"]["workspace_id"] = "other"
         with patch.object(agent, "run_codex") as run, self.assertRaises(ValueError):
             agent.finalise_baseline_reproduction(**options)
         run.assert_not_called()
@@ -592,6 +640,11 @@ class MultiRepoAgentTests(unittest.TestCase):
 
 
 class PromptContractTests(unittest.TestCase):
+    def test_environment_reproduction_context_schema(self):
+        name = "environment_reproduction_context"
+        schema = json.loads((agent._SCHEMA_DIR / (name + ".schema.json")).read_text())
+        self.assertEqual(schema, CONTRACT_MODELS[name].model_json_schema(mode="validation"))
+
     def test_output_field_lists_and_versions_match_current_contracts(self):
         mapping = {"env_inspection.md": "env_inspection_result", "env_build.md": "env_build_result",
                    "router.md": "baseline_reproduction_routing_decision", "baseline_reproduction_finalise.md": "baseline_reproduction_result"}

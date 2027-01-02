@@ -73,8 +73,8 @@ class GitCapturePublicationTests(unittest.TestCase):
         self.assertEqual(run.failed_step, "capture")
         self.assertFalse(self.registered.exists())
 
-    def test_invalid_observation_is_not_published_as_registered_state(self):
-        Path(self.after.manifest_ref).write_bytes(b"{}")
+    def test_blank_observation_is_not_published_as_registered_state(self):
+        Path(self.after.manifest_ref).write_bytes(b" \n")
         run = self.collect()
         self.assertEqual(self.receipt(run).status, "failed")
         self.assertIsNone(run.result.state_ref)
@@ -113,11 +113,14 @@ class GitCaptureCleanupTests(unittest.TestCase):
         run.options = stage_fixture.options(attempt_limit=1)
         error = SandboxCleanupError("collector writers could not be joined", name="fixture", state_dir=case.root)
         with patch.object(stage.workspace_state, "capture_workspace_state", side_effect=error), \
-                patch.object(run, "preserve_artifacts") as preserve_artifacts:
+                patch.object(run, "preserve_artifacts", wraps=run.preserve_artifacts) as preserve_artifacts:
             with self.assertRaises(SandboxCleanupError) as caught:
                 run.loop()
         self.assertIs(caught.exception, error)
-        preserve_artifacts.assert_not_called()
+        # Output and artifacts are saved after worker cleanup, before the
+        # independent collector starts. Its failure stops all subsequent work.
+        preserve_artifacts.assert_called_once()
+        self.assertTrue((case.root / "attempts/0001/artifacts/index.json").is_file())
         self.assertEqual(run.records, [])
         self.assertIsNone(run.finalisation)
         self.assertEqual((case.root / "attempts/0001/output/raw_output.json").read_bytes(), case.raw[0])

@@ -1,0 +1,23 @@
+schema_version: '0.1'
+stages:
+  repo_discovery:
+    config: configs/prmc_sensitivity/repo_discovery.yaml
+  license_gate:
+    config: configs/prmc_sensitivity/license_gate.yaml
+  quality_suitability_triage:
+    config: configs/prmc_sensitivity/quality_suitability_triage.yaml
+  reproducibility_analysis:
+    config: configs/prmc_sensitivity/reproducibility_analysis.yaml
+  env_building_and_baseline_reproduction:
+    config: configs/prmc_sensitivity/baseline_reproduction.yaml
+  task_construction:
+    config: configs/prmc_sensitivity/task_construction.yaml
+  harbor_export:
+    config: configs/prmc_sensitivity/harbor_export.yaml
+manual_check:
+  output_root: runs/integration-prmc-sensitivity
+  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  max_candidates: 1
+  max_job_workers: 1
+  max_codex_processes: 1
+  source_repo_only: true

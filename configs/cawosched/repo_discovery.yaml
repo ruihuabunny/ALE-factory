@@ -1,0 +1,16 @@
+schema_version: '0.2'
+seed_repositories: ["https://github.com/KIT-EAE/CaWoSched"]
+venues: ["International Conference on Parallel Processing (ICPP)"]
+publication_years: [2025]
+keywords: ["Carbon-Aware Workflow Scheduling with Fixed Mapping and Deadline Constraint"]
+subjects: ["carbon-aware workflow scheduling", "fixed mapping and deadline constraints"]
+max_candidates: 1
+runtime:
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  max_repo_workers: 1
+  max_codex_processes: 1
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  timeout_s: 900

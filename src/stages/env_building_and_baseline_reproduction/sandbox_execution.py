@@ -21,6 +21,7 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 from src.config.sandbox_options import BaselineSandboxOptions
+from src.contracts.models.env_building_and_baseline_reproduction.agent_context import BaselineAgentContext
 from src.contracts.models.env_building_and_baseline_reproduction.reproduction_attempt import BaselineReproductionAttemptResult
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
@@ -38,6 +39,7 @@ from .stage_records import WorkspaceAccess, require_separate, write_bytes, write
 from .agent_boundary import AgentCallOutcome, AgentBoundaryHook, AgentBoundaryCaptureError, AgentBoundaryStartHook
 
 T = TypeVar("T")
+_INPUT_BYTE_LIMIT = 256 * 1024 * 1024
 
 
 class WorkflowSandbox:
@@ -164,8 +166,9 @@ class WorkflowSandbox:
         seen: set[tuple[str, str]] = set()
         locations: list[dict[str, str]] = []
         total = 0
+        deferred: list[Any] = []
 
-        def walk(value: Any, *, artifact: bool = False) -> None:
+        def walk(value: Any, *, artifact: bool = False, defer: bool = False, opaque: bool = False) -> Any:
             nonlocal total
             if isinstance(value, BaseModel):
                 value = value.model_dump(mode="json")
@@ -181,8 +184,8 @@ class WorkflowSandbox:
                     if len(seen) > 4096:
                         self.document_diagnostics.append(dict(ref=key[0], reason="Input expansion limit reached; reference was not materialized."))
                         return
-                    ref = DocumentRef(ref=key[0], sha256=key[1])
                     try:
+                        ref = DocumentRef(ref=key[0], sha256=key[1])
                         cached = None if artifact else self.input_copies.get(key) or self.output_copies.get(key)
                         raw = self._read_current_artifact(ref) if artifact else None
                         if raw is None:
@@ -190,14 +193,14 @@ class WorkflowSandbox:
                                    if cached is not None else self.read_document(ref))
                         raw = read_nonempty_reference(ref, lambda _: raw)
                     except (ValueError, OSError, KeyError, TypeError) as exc:
-                        self.document_diagnostics.append(dict(ref=ref.ref,
+                        self.document_diagnostics.append(dict(ref=key[0],
                             reason=f"Referenced material is unavailable or empty: {exc}"))
                         return
                     digest = sha256(raw).hexdigest()
-                    total += len(raw)
-                    if total > 256 * 1024 * 1024:
+                    if total + len(raw) > _INPUT_BYTE_LIMIT:
                         self.document_diagnostics.append(dict(ref=ref.ref, reason="Input expansion byte limit reached; reference was not materialized."))
                         return
+                    total += len(raw)
                     if cached is not None and Path(cached.ref).is_relative_to(self.directory / "inputs"):
                         path = Path(cached.ref)
                     else:
@@ -210,13 +213,16 @@ class WorkflowSandbox:
                             stream.write(raw)
                     self.input_copies[key] = DocumentRef(ref=str(path), sha256=digest)
                     locations.append(dict(ref=ref.ref, sha256=ref.sha256, host_path=str(path)))
-                    if artifact:
+                    if artifact or opaque:
                         return  # Do not interpret manifest contents or metadata as dependencies.
                     try:
                         document = json.loads(raw)
                     except (ValueError, UnicodeError):
                         pass
                     else:
+                        if defer:
+                            deferred.append(document)
+                            return document
                         walk(document)
                 # Saved directory indexes are records, not requests to reopen files.
                 if isinstance(value.get("root_path"), str) and isinstance(value.get("entries"), list):
@@ -227,7 +233,28 @@ class WorkflowSandbox:
             elif isinstance(value, (list, tuple)):
                 for item in value:
                     walk(item)
+        # A single result can link an entire checkpoint tree. Make the
+        # summaries' direct targets available before expanding those trees.
+        view = payload.get("agent_context") if isinstance(payload, Mapping) else None
+        if isinstance(view, BaselineAgentContext):
+            attempts = [*view.history, *([view.latest] if view.latest else [])]
+            attempts.sort(key=lambda row: (row.contract_status == "valid", -row.attempt_index))
+            logs, artifacts = [], []
+            for row in attempts:
+                for ref in (row.raw_output_ref, row.result_ref, row.execution_log_ref, row.validation_ref):
+                    if ref is not None:
+                        walk(ref, defer=True)
+                runtime = walk(row.runtime_ref, defer=True)
+                if isinstance(runtime, dict) and isinstance(runtime.get("runtime_logs"), dict):
+                    logs.extend(runtime["runtime_logs"].values())
+                report = walk(row.artifact_report_ref, defer=True)
+                if isinstance(report, dict) and isinstance(report.get("items"), list):
+                    artifacts.extend(item.get("stored_ref") for item in report["items"] if isinstance(item, dict))
+            for ref in (*logs, *artifacts):
+                walk(ref, opaque=True)
         walk(payload)
+        for document in deferred:
+            walk(document)
         return locations
 
     def call(self, method: Callable[..., T], *, access: WorkspaceAccess,

@@ -1,0 +1,103 @@
+schema_version: '0.1'
+policy_id: ale-cpu-code-triage
+policy_version: '0.1'
+budget_profile_ref: ale-cpu-manual-v2
+on_incomplete: review
+quality:
+  min_experiments: 1
+  min_evaluations: 1
+  source_reliability:
+    allowed_implementation_origins:
+    - author
+    - third_party
+    - mixed
+  experiments:
+    paper_method_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    paper_method_vs_documentation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    documentation_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    method_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+  evaluations:
+    evaluation_consistency:
+      required: true
+      on_fail: review
+      on_unknown: review
+    design_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+    evaluation_method:
+      evaluation_step_rigor:
+        required: true
+        on_fail: review
+        on_unknown: review
+  experiment_evaluation_alignments:
+    required: true
+    on_fail: review
+    on_unknown: review
+suitability:
+  min_viable_sequences: 1
+  on_insufficient_viable_sequences: review
+  task_construction:
+    min_milestones: 2
+    variant_potential:
+      required: false
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: true
+      defer_to: null
+    variants:
+      min_feasible_variants: 1
+  task_verification:
+    milestones:
+      allowed_grading_modes:
+      - hard
+      - hybrid
+execution_constraints:
+  require_cpu_only: true
+  require_code_only: true
+  allow_login_at_runtime: false
+  allow_live_service_at_runtime: false
+runtime:
+  output_root: runs/quality_suitability_triage
+  workspace: .
+  timeout_s: 1800
+  model: gpt-6.1-sol
+  reasoning_effort: xhigh
+  web_search: live
+  parallel_analyses: false
+  max_workflow_workers: 1
+  max_quality_workers: 1
+  max_codex_processes: 1
+  budget_profile: configs/_shared/budgets.yaml
+  collection:
+    manifest_path: null
+    license_decision_path: null
+    workflow_id: null
+    scope_id: null
+    paper_ids: null
+    dataset_ids: null
+    description: >-
+      Assess the current manifest workflow against Geo-Distributed Workload Scheduling of
+      Cloud Data Centers through Consensus-Based Asynchronous Decentralized Algorithm (2026,
+      https://doi.org/10.1109/TCC.2026.3721771). Focus on CPU experiments with need_data_N4
+      and need_data_N8. First verify the centralized Gurobi objective on each matched workbook
+      using Centralized_cost.py. Compare RE_Synchronous.py and RE_Asynchronous.py using one
+      MPI rank per region. Check topology, feasible dependency sets, lag bounds, penalties,
+      stopping rules and objective gap definitions. Evaluate fixed and stochastic delay
+      effects under comparable settings when supported. Retain per-run convergence histories,
+      normalized residuals, wall time and solver status. Consider N16 only if resources and
+      licensing permit. Leave N32 outside this workstation study.
+    snapshot_root: null
+    local_pdfs: {}

@@ -46,10 +46,12 @@ from src.config.config_loader import (
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl
 from src.contracts.models.license_gate.common import LicenseGateDecision
 from src.contracts.models.quality_suitability_triage.ALE_suitability import SuitabilityAnalysis
+from src.contracts.models.quality_suitability_triage.agent_context import TriageAgentContext
 from src.contracts.models.quality_suitability_triage.report import (
     PaperQualityAnalysis,
     TriageReport,
 )
+from src.contracts.validation.quality_suitability_triage.agent_context import validate_agent_context
 from src.contracts.validation.quality_suitability_triage.report import validate_triage_report_semantics
 from src.contracts.validation.quality_suitability_triage.research_quality import validate_quality_analysis_semantics
 from src.contracts.validation.quality_suitability_triage.suitability import validate_suitability_analysis_semantics
@@ -184,17 +186,17 @@ def _write_json(path: Path, value: Any) -> None:
 
 def _agent_inputs(
     prepared: PreparedTriageInput, settings: Mapping[str, Any], control: CodexRunControl,
+    *, paper_id: str | None = None,
 ) -> dict[str, Any]:
-    """从 collection 展开 agent 业务参数，并传入共享运行控制。
-
-    返回独立副本，避免 agent 修改 stage 用于最终校验的输入快照。
-    source_dir 是目标源码；workspace 是运行目录，两者分别传递。
-    """
+    """按调用裁剪并校验，只有工作副本进入 agent。许可与完整输入保留在 stage。"""
+    context = TriageAgentContext.from_selection(
+        prepared.triage_input, prepared.discovery.workflow_context, prepared.discovery.papers, paper_id=paper_id,
+    )
+    validate_agent_context(context)
+    materials = [m for m in prepared.paper_materials if paper_id is None or m.paper_id == paper_id]
     return {
-        "triage_input": prepared.triage_input.model_copy(deep=True),
-        "manifest": prepared.discovery.manifest.model_copy(deep=True),
-        "license_decision": prepared.license_gate.license_decision.model_copy(deep=True),
-        "paper_materials": deepcopy(prepared.paper_materials),
+        "context": context,
+        "paper_materials": deepcopy(materials),
         "source_dir": prepared.workspace.source_dir,
         "run_control": control,
         **{key: settings[key] for key in (
@@ -229,7 +231,7 @@ def _run_quality(
         paper_dir = run_dir / "quality" / f"{index:04d}"
         _write_json(paper_dir / "paper.json", {"paper_id": paper_id})
         analysis = analyze_research_quality(
-            **_agent_inputs(prepared, settings, control),
+            **_agent_inputs(prepared, settings, control, paper_id=paper_id),
             paper_id=paper_id,
             run_dir=paper_dir / "agent",
         )
@@ -440,6 +442,7 @@ def run_quality_suitability_triage(
         report = TriageReport(
             report_id=f"triage-{uuid4().hex}", created_at=datetime.now(timezone.utc),
             triage_input=expected_input.model_copy(deep=True),
+            workflow_context=prepared.discovery.workflow_context.model_copy(deep=True),
             quality_analyses=[item.model_copy(deep=True) for item in quality_analyses],
             suitability_analysis=suitability_analysis.model_copy(deep=True),
             sequence_decisions=[item.model_copy(deep=True) for item in evaluation.sequence_decisions],

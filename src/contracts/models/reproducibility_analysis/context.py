@@ -1,6 +1,6 @@
 """Typed, source-preserving triage context for reproducibility analysis.
 
-本模块只定义 collection -> agent 的输入视图；不读取报告、不裁剪材料、
+本模块定义 collection 生成的完整交接视图；不读取报告、不裁剪材料、
 不生成 ID、不重新评判检查、不推断共同根因，也不执行语义验证。
 ReproducibilityInput 与现有输出 contracts 保持不变。
 
@@ -51,6 +51,7 @@ from ..quality_suitability_triage.ALE_suitability import (
     MilestoneArtifactRef,
     OracleKind,
 )
+from ..quality_suitability_triage.agent_context import WorkflowContext
 from ..quality_suitability_triage.common import (
     AlignmentAspect,
     DeferredCheck,
@@ -422,16 +423,20 @@ class PlanningRequirementsContext(ContractModel):
 
 
 class TriageContext(ContractModel):
-    """collection 生成、与 ReproducibilityInput 独立传入 agent 的上下文。
+    """collection 生成的完整交接上下文，供归档、校验及按角色裁剪。
 
     所有目录必须显式提供，包括空列表；模型解析成功不证明材料覆盖完整。
     原报告继续作为引用核验依据；本视图不能重新验证为一个 TriageReport。
-    本初版保留选中内容的原文，不包含裁剪算法或跨字段 validator。
+    传给模型的规划和路由视图由 prompt_context 模块分别生成。
     """
 
     schema_version: SCHEMA_VERSION = "0.1"
     input_id: NonEmptyStr = Field(description="与本次 ReproducibilityInput.input_id 完全一致。")
     upstream_triage: TriageReportRef = Field(description="与 input 中相同的固定报告绑定，用于独立保存视图时核验来源版本。")
+    workflow_context: WorkflowContext | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+        description="上游报告中的 workflow、仓库身份与数据集索引。旧报告缺省时按原报告规划。",
+    )
     papers: list[PaperContext] = Field(description="相关论文的身份、核验范围及来源检查。")
     components: list[ComponentContext] = Field(description="相关实验/评估及其必要步骤，每个组件只定义一次。")
     sequences: list[SequenceContext] = Field(description="显式选中候选的连接结果；[] 不表示自动选择全部候选。")

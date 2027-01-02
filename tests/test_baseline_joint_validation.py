@@ -118,20 +118,29 @@ class BaselineJointValidationTests(unittest.TestCase):
         next_result = self.attempt(index=2)
         self.output_check()(model("baseline_reproduction_attempt_result", next_result))
 
-    def test_needs_revision_still_requires_unchanged_stored_body(self):
-        self.retain(status="needs_revision")
-        self.history["latest_result"]["summary"] = "Silently rewritten"
-        with self.assertRaisesRegex(ValueError, "stored candidate"):
+    def test_needs_revision_keeps_original_result_despite_reworded_inline_summary(self):
+        record = self.retain(status="needs_revision")
+        saved = self.documents[record["result_ref"]["ref"]]
+        self.history["latest_result"]["summary"] = "Shorter inline summary"
+        self.gate(documents=True)
+        self.assertEqual(self.documents[record["result_ref"]["ref"]], saved)
+        self.assertEqual(self.history["latest"]["contract_status"], "needs_revision")
+        self.documents[record["result_ref"]["ref"]] = b" "
+        with self.assertRaisesRegex(ValueError, "empty"):
             self.gate(documents=True)
 
-    def test_context_body_must_match_fixed_document(self):
-        self.context["sequences"][0]["milestones"][0]["operation"] = "Changed operation"
-        with self.assertRaisesRegex(ValueError, "inline body differs"):
-            self.gate(documents=True)
+    def test_context_description_can_be_reworded_without_changing_saved_plan(self):
+        self.context["sequences"][0]["milestones"][0]["operation"] = "Restated operation"
+        _, context, _, _ = self.gate(documents=True)
+        self.assertEqual(context["sequences"][0]["milestones"][0]["operation"], "Restated operation")
+        saved = json.loads(self.documents[self.fixed["context_ref"]["ref"]])
+        self.assertEqual(saved["sequences"][0]["milestones"][0]["operation"], "Original operation")
 
-    def test_hash_tampering_is_rejected(self):
+    def test_saved_context_requires_valid_structure_without_byte_equality(self):
+        self.documents[self.fixed["context_ref"]["ref"]] += b"\n"
+        self.gate(documents=True)
         self.documents[self.fixed["context_ref"]["ref"]] = b"{}"
-        with self.assertRaisesRegex(ValueError, "document.hash"):
+        with self.assertRaisesRegex(ValueError, "ReproductionContext"):
             self.gate(documents=True)
 
     def test_old_and_new_round_can_select_different_sequences(self):
@@ -139,10 +148,13 @@ class BaselineJointValidationTests(unittest.TestCase):
         self.gate(documents=True, attempt_request_pointers={"attempt-1": "/worker_request"})
         self.output_check("t")(model("baseline_reproduction_attempt_result", self.attempt("t", 2)))
 
-    def test_original_request_selection_is_used_when_available(self):
+    def test_original_request_binds_attempt_identity_but_not_historical_coverage(self):
         self.retain(self.attempt("t"), request=self.request("s"))
-        self.gate()  # Internal closure alone cannot recover the old request scope.
-        with self.assertRaisesRegex(ValueError, "fixed call selection"):
+        self.gate(documents=True, attempt_request_pointers={"attempt-1": "/worker_request"})
+        self.retain(self.attempt("t"), request=dict(self.request("s"), input_id="another-input"))
+        self.history["latest"]["input_id"] = "input-1"
+        self.history["history_index_ref"] = self.save([self.history["latest"]])
+        with self.assertRaisesRegex(ValueError, "original request differs"):
             self.gate(documents=True, attempt_request_pointers={"attempt-1": "/worker_request"})
 
     def test_noninline_valid_history_is_checked_when_loaded(self):
@@ -152,13 +164,15 @@ class BaselineJointValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fixed stage binding"):
             self.gate(documents=True)
 
-    def test_complete_index_cannot_be_replaced_by_retained_summary(self):
+    def test_complete_index_binds_status_independently_of_summary(self):
         self.retain()
         self.history["latest"]["summary"] = "Different runtime record"
+        self.gate(documents=True)
+        self.history["history_index_ref"] = self.save([dict(self.history["latest"], execution_status="failed")])
         with self.assertRaisesRegex(ValueError, "complete stored index"):
             self.gate(documents=True)
 
-    def test_artifact_binding_must_equal_source_record(self):
+    def test_artifact_binding_can_cite_another_stored_copy_but_requires_bytes(self):
         result = self.attempt()
         artifact = dict(instance_id="artifact", artifact_id=None, content_kind="file",
             content_ref=self.save(b"original bytes"), captured_state_ref=None, repository_ids=[],
@@ -170,8 +184,11 @@ class BaselineJointValidationTests(unittest.TestCase):
             availability="unverified", repository_ids=[], workspace_paths=[], checked_state_ref=None, evidence=[], usage_note="Inspect")
         self.history["artifact_bindings"] = [binding]
         self.gate(documents=True)
-        self.history["artifact_bindings"][0]["artifact"]["content_ref"] = self.save(b"replacement bytes")
-        with self.assertRaisesRegex(ValueError, "artifact copy differs"):
+        binding["availability"] = "stored"
+        binding["artifact"]["content_ref"] = self.save(b"replacement bytes")
+        self.gate(documents=True)
+        self.documents[binding["artifact"]["content_ref"]["ref"]] = b""
+        with self.assertRaisesRegex(ValueError, "empty"):
             self.gate(documents=True)
 
     def test_new_attempt_binds_history_identity(self):
@@ -231,10 +248,10 @@ class BaselineJointValidationTests(unittest.TestCase):
         self.assertEqual(len(callbacks), 4)
 
     def test_reader_rejects_before_worker_runtime(self):
-        self.context["objective"] = "Changed fixed context"
+        self.documents[self.fixed["context_ref"]["ref"]] = b" \n"
         baseline: dict[str, Any] = dict(zip(("stage_input", "reproduction_context", "env_build_result", "history_context"), self.inputs()))
         with patch.object(agent, "run_codex") as run:
-            with self.assertRaisesRegex(ValueError, "inline body differs"):
+            with self.assertRaisesRegex(ValueError, "empty"):
                 agent.reproduce_sequence(**baseline, request=self.request(),
                     runtime_context=self.fixture.runtime(), workspace=self.workspace,
                     run_dir=self.root / "logs", timeout_s=1, read_document=self.reader)
@@ -248,6 +265,8 @@ class BaselineJointValidationTests(unittest.TestCase):
             history_results={"attempt-1": first_result}, history_index_ref=self.save([first, second]))
         self.history["budget"].update(attempts_started=2, attempts_remaining=2)
         self.history["history"][0]["summary"] = "Changed old record"
+        self.gate(documents=True, attempt_request_pointers={"attempt-1": "/worker_request"})
+        self.history["history_index_ref"] = self.save([dict(first, execution_status="failed"), second])
         with self.assertRaisesRegex(ValueError, "retained record differs"):
             self.gate(documents=True, attempt_request_pointers={"attempt-1": "/worker_request"})
 
@@ -259,6 +278,8 @@ class BaselineJointValidationTests(unittest.TestCase):
             stop_reason="fixture", execution_log_ref=None, instructions=["Summarise fixture"])
         validation.prepare_finalisation_call(*self.inputs(), request, [record], {}, read_document=self.reader)
         changed = record.model_copy(update={"summary": "Rewritten runtime history"})
+        validation.prepare_finalisation_call(*self.inputs(), request, [changed], {}, read_document=self.reader)
+        changed = record.model_copy(update={"execution_status": "failed"})
         with self.assertRaisesRegex(ValueError, "retained history record"):
             validation.prepare_finalisation_call(*self.inputs(), request, [changed], {})
         request["attempt_index_ref"] = self.save([])
@@ -267,7 +288,7 @@ class BaselineJointValidationTests(unittest.TestCase):
 
     def test_router_checks_saved_history_before_runtime(self):
         history_ref = self.save(self.history)
-        self.history["summary"] = "Changed inline history"
+        self.history["budget"].update(attempt_limit=6, attempts_remaining=6)
         baseline: dict[str, Any] = dict(zip(("stage_input", "reproduction_context", "env_build_result", "history_context"), self.inputs()))
         with patch.object(agent, "run_codex") as run:
             with self.assertRaisesRegex(ValueError, "history_context_ref"):

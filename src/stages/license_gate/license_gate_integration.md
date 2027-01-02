@@ -117,24 +117,17 @@ Callable[
 
 Agent、prompt、runner、connector、contracts 和 schemas 复用现有项目文件。
 
-配套接口修改只有两处：
-
-1. `load_license_gate_config()` 先取出 `runtime`，再用剩余字段验证 `LicenseGatePolicy`，返回 `(policy, runtime_config)`。
-2. `collect()` 用 `workflow_ids=workflow_ids` 调用 connector，并返回 `(policy, runtime_config, expected_input, repo_manifest)`。
-
-现有代码若还在解包旧返回值，需要同步修改。交付的 stage 已使用四项返回值。
+`collect_prepared()` 返回 `(policy, runtime_config, prepared)`。其中 `prepared` 保存原始 manifest、初始 LicenseInfo 和从同一组选定材料生成的 `manifest_context`。独立调用仍可用 `collect()` 获取 `(policy, runtime_config, expected_input, repo_manifest)`。
 
 ## 6. Stage 怎么把它们接起来
 
 Stage 按顺序执行：
 
-1. `collect()` 读取 policy、runtime 和目标 manifest。
+1. `collect_prepared()` 读取 policy、runtime 和目标 manifest。connector 核对 ID 唯一性，仅解析选中 workflows 直接引用的论文与数据集。
 2. 从 `manifest.snapshot_ref` 取得已经物化的本地快照，建立独立输出目录。
-3. 把初始输入、manifest 和 policy 的副本交给 `analyze_license()`。
-4. 对返回的 `LicenseInfo` 做语义校验；随后执行可选核验回调。
-5. 调用纯 Python evaluator，保存分析、核验记录和决定。
-
-Evaluator 自己也调用同一语义校验函数，使它单独使用时仍能检查输入绑定。这里没有复制两份校验规则。
+3. `analyze_license()` 复用 `prepared.manifest_context` 组装 `LicenseAgentContext`，核对所选 ID 和引用后发送给模型。完整 manifest 和 policy 留在 stage。
+4. 仅在接入核验回调时，先校验返回的 `LicenseInfo`，再把副本交给回调。
+5. evaluator 统一校验输出与初始材料的绑定和许可语义，使用完整 policy 作出决定。stage 保存分析、核验记录和决定。
 
 Runtime 继续只用 `output_root`、`timeout_s`、`model`、`reasoning_effort`。覆盖顺序是调用参数或 CLI 参数优先，其次 YAML，最后默认值。相对路径统一相对于项目根目录，输出目录应在被分析的快照之外。
 

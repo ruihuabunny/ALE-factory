@@ -1,0 +1,23 @@
+schema_version: '0.1'
+stages:
+  repo_discovery:
+    config: configs/asynchronous_admm/repo_discovery.yaml
+  license_gate:
+    config: configs/asynchronous_admm/license_gate.yaml
+  quality_suitability_triage:
+    config: configs/asynchronous_admm/quality_suitability_triage.yaml
+  reproducibility_analysis:
+    config: configs/asynchronous_admm/reproducibility_analysis.yaml
+  env_building_and_baseline_reproduction:
+    config: configs/asynchronous_admm/baseline_reproduction.yaml
+  task_construction:
+    config: configs/asynchronous_admm/task_construction.yaml
+  harbor_export:
+    config: configs/asynchronous_admm/harbor_export.yaml
+manual_check:
+  output_root: runs/integration-asynchronous-admm
+  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  max_candidates: 1
+  max_job_workers: 1
+  max_codex_processes: 1
+  source_repo_only: true

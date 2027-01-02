@@ -1,0 +1,16 @@
+schema_version: '0.2'
+seed_repositories: ["https://github.com/xiaosky9911/TCC_Asychronous-ADMM"]
+venues: ["IEEE Transactions on Cloud Computing (TCC)"]
+publication_years: [2026]
+keywords: ["Geo-Distributed Workload Scheduling of Cloud Data Centers through Consensus-Based Asynchronous Decentralized Algorithm"]
+subjects: ["geo-distributed cloud scheduling", "asynchronous edge-consensus ADMM"]
+max_candidates: 1
+runtime:
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  max_repo_workers: 1
+  max_codex_processes: 1
+  search_model: gpt-6.1-sol
+  analysis_model: gpt-6.1-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  timeout_s: 900

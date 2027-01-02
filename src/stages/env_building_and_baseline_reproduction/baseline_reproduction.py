@@ -45,6 +45,7 @@ from src.config.baseline_options import (
     BaselineRunOptions as BaselineRunOptions, WORKER_ACTIONS as WORKER_ACTIONS,
 )
 from src.config.config_loader import baseline_runtime_snapshot, resolve_baseline_runtime
+from src.contracts.models.env_building_and_baseline_reproduction.agent_context import BaselineAgentContext
 from src.contracts.models.env_building_and_baseline_reproduction.baseline_reproduction import BaselineReproductionResult
 from src.contracts.models.env_building_and_baseline_reproduction.env_build import BuiltEnvironment, EnvBuildResult, WorkflowEnvBuildResult
 from src.contracts.models.env_building_and_baseline_reproduction.git_operations import GitMergeRequest, GitOperationResult, GitResetRequest
@@ -61,6 +62,7 @@ from src.contracts.models.env_building_and_baseline_reproduction.reproduction_re
 from src.contracts.models.env_building_and_baseline_reproduction.router import BaselineReproductionRoutingDecision
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
+from src.contracts.validation.env_building_and_baseline_reproduction.agent_context import prepare_agent_context
 from src.contracts.validation.env_building_and_baseline_reproduction.common import (
     DocumentReader, WorkerAction, json_value, snapshot_payload, strict_json_loads, match_bindings, unique_ids,
 )
@@ -95,7 +97,9 @@ from src.contracts.validation.env_building_and_baseline_reproduction.git_capture
 from .git_operation_history import git_operation_history_context, prepare_git_operation_followups
 from src.contracts.models.env_building_and_baseline_reproduction.git_capture import GitCaptureRequest
 from src.contracts.validation.env_building_and_baseline_reproduction.common import GitDocumentBytes
-from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import environment_history_reference
+from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import (
+    environment_history_reference, read_nonempty_reference,
+)
 from .agent_boundary import AgentCallOutcome, AgentBoundaryCaptureError
 
 @dataclass(frozen=True)
@@ -241,6 +245,7 @@ class _BaselineRun:
         self.states: dict[tuple[str, str], WorkspaceStateRef] = {}
         self.events: list[DocumentRef] = []
         self.records: list[ReproductionAttemptRecord] = []
+        self.inherited_runtime_refs: dict[str, DocumentRef] = {}
         self.request_pointers: dict[str, str] = {}
         self.routers = self.no_progress = self.repeated = self.counter = 0
         self.capture_count = 0
@@ -655,8 +660,51 @@ class _BaselineRun:
             origin = "unavailable"
         record = self.event(role + "-call", dict(role=role, status=status,
             elapsed_s=time.monotonic() - started, call_dir=str(call_dir), raw_origin=origin,
+            runtime_logs=self._runtime_logs(call_dir) if role in WORKER_ACTIONS else {},
             error_ref=error_ref, finished_at=_now()))
         return _Call(result, error, raw, record, error_ref, status)
+
+    def _runtime_logs(self, call_dir: Path) -> dict[str, DocumentRef]:
+        """Expose nonblank runner files via the normal document index, including failed calls."""
+        logs = {}
+        for folder in sorted(call_dir.glob("codex-*")):
+            for name in ("run.json", "stderr.log", "events.jsonl"):
+                path = folder / name
+                try:
+                    raw = self.read(DocumentRef(ref=str(path), sha256="0" * 64))
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
+                if raw.strip():
+                    logs[name] = DocumentRef(ref=str(path), sha256=sha256(raw).hexdigest())
+        return logs
+
+    def _agent_context(self, history: BaselineReproductionHistoryContext,
+                       worker_repo_ids: Sequence[str] | None = None) -> BaselineAgentContext:
+        assert self.build is not None
+        view = prepare_agent_context(self.build, history, worker_repo_ids=worker_repo_ids,
+            read_document=self.read, inspection=self.environment_run.inspection_result if self.environment_run else None)
+        # Older runs only recorded a host call_dir. Index their logs once on
+        # continuation without changing the original ledger or following agent paths.
+        for item in [*view.history, *([view.latest] if view.latest else [])]:
+            if item.attempt_index > self.attempt_offset or item.runtime_ref is None:
+                continue
+            if item.attempt_id not in self.inherited_runtime_refs:
+                self.inherited_runtime_refs[item.attempt_id] = item.runtime_ref
+                try:
+                    event = strict_json_loads(self.read(item.runtime_ref))
+                    record = self.records[item.attempt_index - 1]
+                    call_dir = Path(record.input_ref.ref).parent / "agent"
+                    if (isinstance(event, dict) and "runtime_logs" not in event
+                            and event.get("call_dir") == str(call_dir) and call_dir.is_relative_to(RUNS_ROOT)
+                            and ".." not in call_dir.parts):
+                        logs = self._runtime_logs(call_dir)
+                        if logs:
+                            self.inherited_runtime_refs[item.attempt_id] = self.event("inherited-worker-runtime",
+                                dict(runtime_logs=logs, original_runtime_ref=item.runtime_ref))
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass  # Missing legacy metadata does not change dispatch eligibility.
+            item.runtime_ref = self.inherited_runtime_refs[item.attempt_id]
+        return view
 
     def runtime_context(self, resume: ReproductionResumeContext, *, access: WorkspaceAccess | None = None,
                         write_repo_ids: Sequence[str] = ()) -> dict[str, Any]:
@@ -759,6 +807,7 @@ class _BaselineRun:
             previous_routing_error_ref=self.last_router_error)
         prepared = prepare_routing_call(self.fixed, self.context, build, history, request,
             read_document=self.read, attempt_request_pointers=self.request_pointers)
+        agent_context = self._agent_context(history)
         request = prepared[-2]
         expected = prepared[-1]
         input_ref = self.event("routing-input", dict(request=request, history_context_ref=history_ref,
@@ -768,7 +817,7 @@ class _BaselineRun:
             runtime = self.runtime_context(history.resume, access=access)
             call = self.invoke("route", call_dir, self.options.router, lambda settings, control:
                 call_agent(agents.route_baseline_reproduction, sandbox=self.sandbox, access=access, before_call=self.before_agent_call, stage_input=self.fixed, reproduction_context=self.context,
-                    agent_role="route_baseline_reproduction",
+                    agent_role="route_baseline_reproduction", agent_context=agent_context,
                     env_build_result=build, history_context=history, request=request,
                     runtime_context=runtime, workspace=Path(workspace.workspace_ref), run_dir=call_dir,
                     run_control=control, read_document=self.read, attempt_request_pointers=self.request_pointers, **settings))
@@ -790,6 +839,27 @@ class _BaselineRun:
             return decision
         except (ValueError, UnicodeError) as exc:
             self.last_router_error = self.error("routing-validation", exc)
+            return None
+
+    def _retain_command_log(self, candidate: BaselineReproductionAttemptResult | None,
+                            raw_output: bytes | None) -> DocumentRef | None:
+        """Retain a readable command log even if another field failed validation."""
+        try:
+            if candidate is not None:
+                log = candidate.execution_log_ref
+            elif raw_output is not None:
+                data = strict_json_loads(raw_output)
+                if not isinstance(data, dict) or not data.get("execution_log_ref"):
+                    return None
+                log = DocumentRef.model_validate(data["execution_log_ref"])
+            else:
+                return None
+            if log is not None:
+                read_nonempty_reference(log, self.read)
+                self.archive(log, follow_document_references=False)
+            return log
+        except (OSError, ValueError, KeyError, TypeError):
+            # The rejected bytes and runner logs remain available independently.
             return None
 
     def preserve_artifacts(self, source: DocumentRef, *, attempt_id: str,
@@ -897,6 +967,7 @@ class _BaselineRun:
         task, expected = prepared[4], prepared[-1]
         selected = sorted({repo.repo_id for binding in self.context.sequence_repository_bindings
                            if binding.sequence_id in decision.sequence_ids for repo in binding.repositories})
+        agent_context = self._agent_context(history, selected)
         readers = [repo.repo_id for repo in self.context.repositories if repo.repo_id not in selected]
         directory = self.directory / "attempts" / f"{index:04d}"
         if directory.exists():
@@ -929,7 +1000,7 @@ class _BaselineRun:
                 call = self.invoke(action, call_dir, self.options.workers[action], lambda settings, control:
                     call_agent(method, sandbox=self.sandbox, access=access, write_repo_ids=selected,
                         after_call=outcomes.append, before_call=self.before_agent_call,
-                        agent_role=action,
+                        agent_role=action, agent_context=agent_context,
                         stage_input=self.fixed, reproduction_context=self.context, env_build_result=build,
                         history_context=history, request=task, routing=decision, runtime_context=runtime,
                         workspace=Path(workspace.workspace_ref), run_dir=call_dir, run_control=control,
@@ -983,8 +1054,9 @@ class _BaselineRun:
             if candidate is not None:
                 try:
                     self.archive(candidate)
-                except (ValueError, OSError) as exc:
+                except (ValueError, OSError, KeyError) as exc:
                     problem("semantics", exc)
+            command_log = self._retain_command_log(candidate, call.raw_output)
             try:
                 # No boundary notification means admission failed before the
                 # worker ran. Never checkpoint pre-existing unowned changes.
@@ -1023,7 +1095,6 @@ class _BaselineRun:
                     repo_id=repo.repo_id, attempt_id=attempt_id,
                     environment=None, capture_gaps=gaps)), capture_gaps=gaps))
         execution_status = call.status
-        command_log = None
         accepted = False
         if candidate is not None and not diagnostics and call.error is None:
             try:
@@ -1031,7 +1102,6 @@ class _BaselineRun:
                 # validated report describes whether the requested work ran or was
                 # blocked. An outer timeout/cancellation always takes precedence.
                 execution_status = candidate.execution_status
-                command_log = candidate.execution_log_ref
                 validate = make_baseline_attempt_validator(expected, reproduction_context=self.context,
                     sequence_ids=task["sequence_ids"], reference_criteria_refs=self.fixed["reference_criteria_refs"],
                     history=history, env_build_result=build,
@@ -1044,9 +1114,9 @@ class _BaselineRun:
                     *row.capture_gaps, *(reported[row.repository.repo_id].capture_gaps
                         if row.repository.repo_id in reported else [])]))}, deep=True) for row in rows]
                 accepted = True
-            except (ValueError, OSError) as exc:
+            except (ValueError, OSError, KeyError) as exc:
                 problem("semantics", exc)
-                execution_status, command_log = call.status, None
+                execution_status = call.status
         validation_ref = self.event("attempt-validation", dict(status="valid" if accepted else "needs_revision",
             raw_output_ref=saved.raw_output_ref, result_ref=saved.candidate_result_ref, binding_ref=saved.binding_ref,
             artifact_report_ref=artifact_report_ref,

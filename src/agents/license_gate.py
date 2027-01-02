@@ -10,18 +10,20 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
+from ..contracts.models.license_gate.agent_context import LicenseAgentContext, LicenseManifestContext
 from ..contracts.models.license_gate.common import (
     LicenseGatePolicy,
     LicenseInfo,
 )
 from ..contracts.models.repo_discovery.repo_discovery_analysis import RepoManifest
+from ..contracts.validation.license_gate.agent_context import validate_agent_context
 from ..runtime.codex_runner import CodexRunControl, run_codex
 
 
 
 def analyze_license(
     license_info: LicenseInfo,
-    manifest: RepoManifest,
+    manifest: RepoManifest | LicenseManifestContext,
     policy: LicenseGatePolicy,
     workspace: Path,
     run_dir: Path,
@@ -50,28 +52,20 @@ def analyze_license(
     """
     # 1. 解析快照的绝对路径，确保 prompt 与 runner 使用相同目录。
     workspace = workspace.expanduser().resolve(strict=True)
-    if not workspace.is_dir():
-        raise NotADirectoryError(workspace)
 
-    # 2. 读取固定指令，并把三个输入对象序列化为 JSON 文本。
+    # 2. 复用 connector 的材料选择，直接传完整 manifest 的独立调用在此裁剪。
     instructions = prompt_path.read_text(encoding="utf-8")
-    license_info_json = license_info.model_dump_json(indent=2)
-    manifest_json = manifest.model_dump_json(indent=2)
-    policy_json = policy.model_dump_json(indent=2)
+    context = LicenseAgentContext.from_inputs(license_info, manifest, policy)
+    validate_agent_context(context)
 
-    # 3. 在指令后追加本次运行输入，字段含义与已有 prompt 对应。
+    # 3. 在固定指令后追加本次核查范围与快照位置。
     prompt = (
         f"{instructions}\n\n"
         "## 本次运行输入\n\n"
-        "### 初始 LicenseInfo\n\n"
-        "以下对象是本次许可分析的输入基底，身份和材料清单按指令保留。\n\n"
-        f"```json\n{license_info_json}\n```\n\n"
-        "### 对应的 RepoManifest\n\n"
-        "以下 manifest 提供所选 workflows、材料引用和待核验线索。\n\n"
-        f"```json\n{manifest_json}\n```\n\n"
-        "### LicenseGatePolicy\n\n"
-        "根据 required_uses 确定检查要求，最终准入决定由 evaluator 生成。\n\n"
-        f"```json\n{policy_json}\n```\n\n"
+        "### LicenseAgentContext\n\n"
+        "`license_info` 是初始 LicenseInfo，`manifest` 仅列所选 workflows 和材料核查线索。"
+        "按 `policy.required_uses` 检查各项用途。\n\n"
+        f"```json\n{context.model_dump_json()}\n```\n\n"
         "### 固定源码快照\n\n"
         f"- `snapshot_root`: `{workspace}`\n"
         f"- `commit_sha`: `{license_info.commit_sha}`\n\n"

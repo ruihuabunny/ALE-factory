@@ -79,6 +79,13 @@ class FixtureSession(SandboxSession):
             returncode=result.returncode, elapsed_s=0, stdout_path=stdout, stderr_path=stderr, record_path=record)
 
 
+SOLVER_PATHS = (
+    "GRB_LICENSE_FILE=/home/agent/gurobi.lic",
+    "MOSEKLM_LICENSE_FILE=/home/agent/mosek/mosek.lic",
+    "COPT_LICENSE_DIR=/home/agent/copt/client.ini",
+)
+
+
 class WiringTests(unittest.TestCase):
     def setUp(self):
         self.f = WorkflowFixture(self, count=2)
@@ -223,6 +230,8 @@ class WiringTests(unittest.TestCase):
 
         def fake_codex(**arguments):
             view = section(arguments["prompt"], "router_runtime_context")
+            for path in SOLVER_PATHS:
+                self.assertNotIn(path, arguments["prompt"])
             self.assertNotIn("material_copies", view)
             for key in ("documents", "documents_index", "document_diagnostics"):
                 self.assertNotIn(key, view["sandbox_execution"])
@@ -275,12 +284,17 @@ class WiringTests(unittest.TestCase):
         def fake_codex(**arguments):
             prompt = arguments["prompt"]
             view = section(prompt, "runtime_context")
+            for path in SOLVER_PATHS:
+                self.assertEqual(prompt.count(path), 1)
+            self.assertIn("实际运行的求解器进程", prompt)
+            self.assertNotIn("history.resume.repository_resumes", prompt)
             self.assertNotIn("material_copies", view)
             self.assertNotIn("documents", view["sandbox_execution"])
             self.assertNotIn("document_diagnostics", view["sandbox_execution"])
             self.assertLess(len(prompt), 1048576)
             self.assertEqual(view["git_checkpoints"], runtime["git_checkpoints"])
-            self.assertEqual(section(prompt, "BaselineReproductionHistoryContext"), history.model_dump(mode="json"))
+            self.assertEqual(section(prompt, "BaselineReproductionHistoryContext"),
+                             history.model_dump(mode="json", exclude={"latest_result", "history_results"}))
             self.assertIn("不要 cat 整份索引", prompt)
             descriptor = view["sandbox_execution"]["documents_index"]
             index = json.loads(Path(descriptor["guest_path"]).read_bytes())
@@ -363,6 +377,47 @@ class WiringTests(unittest.TestCase):
         self.assertEqual(refs[1].model_dump(), missing)
         evidence.write_text("later modification")
         self.assertEqual(Path(refs[0].ref).read_bytes(), b"actual repair check")
+
+    def test_environment_prompts_keep_solver_paths_in_project_image_only(self):
+        repo = self.f.repos[0]
+        inspection = self.f.inspection["inspections"][0]["result"]
+        build = self.f.build["builds"][0]["result"]
+        build_request = {k: build[k] for k in ("input_id", "build_id", "inspection_ref", "workspace", "input_state_ref")}
+        runtime = dict(snapshot_root=repo["snapshot_ref"], repository_runtime=[dict(
+            repository=repo, workspace_id=None, workspace_root=None, snapshot_root=repo["snapshot_ref"])])
+        prompts = []
+
+        def fake_codex(**arguments):
+            prompts.append(arguments["prompt"])
+            arguments["output_validator"](json.dumps(inspection if "### inspection_request" in arguments["prompt"] else build))
+            return self.f.root / "already-parsed.json"
+
+        with workspace_exclusive(self.owner) as access, patch.object(agent, "run_codex", side_effect=fake_codex):
+            def inspect(manager, folder):
+                manager.call(agent.inspect_environment, access=access, runtime_context=runtime,
+                    workspace=repo["snapshot_ref"], run_dir=self.f.root / folder, timeout_s=10,
+                    request=dict(input_id=inspection["input_id"], scope=inspection["scope"], id_namespace="inspect",
+                                 reproduction_context=self.f.context))
+            inspect(self.manager, "inspection")
+            self.manager.call(agent.build_environment, access=access, write_repo_ids=["a"],
+                inspection_result=model("env_inspection_result", inspection), runtime_context=self.f.runtime(),
+                workspace=self.f.workspace, run_dir=self.f.root / "build", timeout_s=10,
+                request=dict(build_request, id_namespace="build", reproduction_context=self.f.context))
+            custom = sx.WorkflowSandbox(self.ws, directory=self.f.root / "other-sandbox",
+                snapshots={r["repo_id"]: Path(r["snapshot_ref"]) for r in self.f.repos},
+                options=BaselineSandboxOptions(template="custom:v1"), read_document=self.f.reader)
+            self.addCleanup(custom.close)
+            inspect(custom, "custom")
+        self.assertEqual(len(prompts), 3)
+        self.assertIn("只读检查无需探测许可", prompts[0])
+        self.assertIn("environment.manifest_ref", prompts[1])
+        for path in SOLVER_PATHS:
+            self.assertIn(path, prompts[0])
+            self.assertIn(path, prompts[1])
+            self.assertNotIn(path, prompts[2])
+        for prompt in prompts:
+            self.assertNotIn("Original operation", prompt)
+            self.assertIn("preparation_issues", prompt)
 
     def test_build_adapter_separates_business_root_and_command_cwd_with_wsl_paths(self):
         self.manager.controller = SbxOptions(sbx_bin="sbx.exe", paths=SbxPathMapping(wsl_distribution="Ubuntu"),

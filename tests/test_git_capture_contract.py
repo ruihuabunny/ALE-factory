@@ -115,12 +115,12 @@ class GitCaptureContractTests(unittest.TestCase):
                         validate_git_capture_result(self.value, read_document=self.read)
                     self.documents[reference] = original
 
-    def test_empty_checkpoint_json_target_is_rejected(self):
+    def test_checkpoint_file_is_opaque_even_when_json_value_is_empty(self):
         for raw in (b"{}", b"[]", b"null", b'""'):
             with self.subTest(raw=raw):
                 self.documents[self.after["manifest_ref"]] = raw
-                with self.assertRaisesRegex(ValueError, "reference target is empty"):
-                    validate_git_capture_result(self.value, read_document=self.read)
+                result = validate_git_capture_result(self.value, read_document=self.read)
+                self.assertEqual(result.state_ref.manifest_ref, self.after["manifest_ref"])
 
     def test_without_reader_no_storage_access_is_claimed(self):
         self.documents.clear()

@@ -5,9 +5,10 @@
 在项目根目录运行：
     python -m src.contracts.models.quality_suitability_triage.run
     python -m src.contracts.models.quality_suitability_triage.run export --output-dir schemas
+    python -m src.contracts.models.quality_suitability_triage.run validate agent_context PATH
     python -m src.contracts.models.quality_suitability_triage.run validate triage_report PATH
 
-无子命令时默认导出本阶段的五份 schema。校验使用 Pydantic 的模型字段、
+无子命令时默认导出本阶段的所有已注册 schema。校验使用 Pydantic 的模型字段、
 类型、默认值及基础约束，返回对应模型对象；不证明 ID 引用、材料覆盖、
 证据、许可绑定或准入决定在语义上正确。相关检查由 validation 及 stage
 处理，准入聚合由 evaluator 负责。
@@ -25,6 +26,7 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from .ALE_suitability import SuitabilityAnalysis
+from .agent_context import TriageAgentContext
 from .report import TriageReport
 from .research_quality import QualityAnalysis
 from .triage import TriageInput, TriagePolicy
@@ -37,6 +39,7 @@ from .triage import TriageInput, TriagePolicy
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
     "triage_policy": TriagePolicy,
     "triage_input": TriageInput,
+    "agent_context": TriageAgentContext,
     "quality_analysis": QualityAnalysis,
     "suitability_analysis": SuitabilityAnalysis,
     "triage_report": TriageReport,
@@ -44,15 +47,15 @@ CONTRACT_MODELS: dict[str, type[BaseModel]] = {
 
 
 def export_schemas(output_dir: str | Path | None = None) -> list[Path]:
-    """导出本阶段的五份 JSON Schema，返回它们的绝对路径。
+    """导出本阶段所有已注册的 JSON Schema，返回它们的绝对路径。
 
     output_dir 是所有阶段共享的 schema 根目录；本阶段写入其中的
     quality_suitability_triage/ 子目录。默认使用项目根目录下的 schemas/，
     不受当前工作目录影响。显式相对路径则相对于调用者的工作目录解析。
 
     已注册文件按当前模型重新生成；不删除目录内的其他文件。
-    调用方提供给 agent 的 schema 应选用对应 analysis 模型；triage_report
-    描述由 stage/evaluator 组装的最终产物。
+    agent_context 描述裁剪后的模型输入。模型输出使用对应的 analysis schema，
+    triage_report 描述由 stage/evaluator 组装的最终产物。
     """
     if output_dir is None:
         schema_root = Path(__file__).resolve().parents[4] / "schemas"

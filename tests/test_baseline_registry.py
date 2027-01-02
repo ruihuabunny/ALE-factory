@@ -177,7 +177,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual([x.contract_status for x in records], ["unavailable", "needs_revision"])
         self.assertEqual(records[1].result_ref, ref(second["result_ref"]))
 
-    def test_foreign_record_and_incomplete_repo_catalog_rejected(self):
+    def test_foreign_record_rejected_but_partial_repo_observations_preserved(self):
         record = self.record()
         self.head = self.start(input_ref=record["input_ref"])
         changed = deepcopy(record)
@@ -186,9 +186,11 @@ class RegistryTests(unittest.TestCase):
             self.end(changed)
         changed = deepcopy(record)
         changed["repository_states"].pop()
-        with self.assertRaises(ValueError):
-            self.end(changed)
         self.assertEqual(r.load_registry(self.root, read_document=self.f.reader), self.head)
+        self.head = self.end(changed)
+        _, records = r.read_attempt_history(self.head, read_document=self.f.reader)
+        self.assertEqual([row.repository.repo_id for row in records[0].repository_states],
+                         [row["repository"]["repo_id"] for row in changed["repository_states"]])
 
     def test_idempotent_retry_and_stale_new_write(self):
         self.head = self.state()

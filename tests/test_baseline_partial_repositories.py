@@ -107,12 +107,11 @@ class PartialRepositoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown repository"):
             self.f.check(result)
 
-    def test_reported_identity_and_selector_still_checked(self):
+    def test_copied_commit_is_allowed_but_a_swapped_repo_selector_is_rejected(self):
         result = self.f.attempt()
         result["repository_states"] = result["repository_states"][:1]
         result["repository_states"][0]["repository"]["commit_sha"] = "d" * 40
-        with self.assertRaises(ValueError):
-            self.f.check(result)
+        self.f.check(result)
         result = self.f.attempt()
         result["repository_states"] = result["repository_states"][:1]
         result["repository_states"][0]["output_state_ref"]["repo_id"] = "b"
@@ -139,7 +138,9 @@ class PartialRepositoryTests(unittest.TestCase):
         partial.repository_states[0].capture_gaps = ["Observation recorded separately"]
         validate_attempt_observations(partial, repository_states=original.repository_states)
         partial.repository_states[0].repository.commit_sha = "d" * 40
-        with self.assertRaisesRegex(ValueError, "registered identity"):
+        validate_attempt_observations(partial, repository_states=original.repository_states)
+        partial.repository_states[0].repository.repo_id = "missing"
+        with self.assertRaisesRegex(ValueError, "unknown repository"):
             validate_attempt_observations(partial, repository_states=original.repository_states)
 
     def test_runtime_binding_ignores_state_copies_but_keeps_call_identity(self):

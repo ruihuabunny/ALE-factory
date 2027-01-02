@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 import test_triage_concurrency as fixtures
 
+from src.contracts.models.quality_suitability_triage.agent_context import TriageAgentContext
 from src.contracts.models.quality_suitability_triage.report import TriageReport
 from src.contracts.models.reproducibility_analysis.agent_context import RoutingFeedback
 from src.contracts.models.reproducibility_analysis.planning_result import SequencePlanningResult
@@ -37,7 +38,8 @@ class TerminalReportTests(unittest.TestCase):
             report_id="triage-terminal-test", created_at=datetime.now(timezone.utc),
             triage_input=fixture.prepared.triage_input, quality_analyses=[],
             suitability_analysis=fixture.suitability(
-                triage_input=fixture.prepared.triage_input, quality_analyses=None),
+                context=TriageAgentContext.from_inputs(fixture.prepared.triage_input, fixture.manifest),
+                quality_analyses=None),
             sequence_decisions=[], viable_sequence_ids=[], decision="reject",
             reason_summary="Synthetic incomplete planning", decision_reasons=[], deferred_checks=[],
         )

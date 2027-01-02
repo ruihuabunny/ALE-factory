@@ -1,0 +1,850 @@
+{
+  "$defs": {
+    "AlignmentRequirements": {
+      "additionalProperties": false,
+      "description": "按组件类型指定必须覆盖的论文—代码核验方面。\n\n列表内要求逐项覆盖，不是任选一项。evaluator 对输入范围内的每个组件\n检查相应 aspect 是否有充分覆盖。只检查组件的一个 step 不自动覆盖整个\n组件；不能仅靠已有 checks 的数量或 coverage.status 判断完成。\n不适用的 aspect 仍须说明理由，并遵守 checks.allow_not_applicable。",
+      "properties": {
+        "experiment": {
+          "items": {
+            "enum": [
+              "mathematical_formulation",
+              "computational_algorithm",
+              "assumption",
+              "data_processing",
+              "experiment_setup",
+              "metric_definition",
+              "baseline_definition",
+              "ground_truth",
+              "output_definition",
+              "reported_result_traceability"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Experiment",
+          "type": "array"
+        },
+        "evaluation": {
+          "items": {
+            "enum": [
+              "mathematical_formulation",
+              "computational_algorithm",
+              "assumption",
+              "data_processing",
+              "experiment_setup",
+              "metric_definition",
+              "baseline_definition",
+              "ground_truth",
+              "output_definition",
+              "reported_result_traceability"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evaluation",
+          "type": "array"
+        }
+      },
+      "title": "AlignmentRequirements",
+      "type": "object"
+    },
+    "DatasetContext": {
+      "additionalProperties": false,
+      "description": "保留登记身份供引用。选中范围由 scope.dataset_ids 单独给出。",
+      "properties": {
+        "dataset_id": {
+          "minLength": 1,
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "dataset_identity": {
+          "$ref": "#/$defs/DatasetIdentity"
+        },
+        "paper_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Refs",
+          "type": "array"
+        },
+        "usage_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Usage Summary"
+        },
+        "access_notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Access Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "dataset_identity",
+        "paper_refs",
+        "usage_summary",
+        "access_notes"
+      ],
+      "title": "DatasetContext",
+      "type": "object"
+    },
+    "DatasetIdentity": {
+      "additionalProperties": false,
+      "description": "单个数据集的身份；对应论文通过 paper_refs 关联。",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "persistent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "如 DOI 或数据源稳定标识",
+          "title": "Persistent Id"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "title": "DatasetIdentity",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "可定位的仓库、论文、数据集或外部材料证据。",
+      "properties": {
+        "evidence_id": {
+          "description": "所属分析内的证据记录标识，不是全局材料 ID。采用编号规范化的 stage 会在保存原始输出后按命名空间和完整证据内容生成最终 ID；此时 agent 填写非空临时标签即可。",
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "源码快照内的相对路径及位置，或外部来源 URL 加章节/页码等位置",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "证据内容及它支持的具体判断",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "basis": {
+          "description": "直接观察、来源声明、基于材料推断；均不自动证明实验成功",
+          "enum": [
+            "observed",
+            "declared",
+            "inferred"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "source_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "外部材料版本，如 arXiv v2、数据集 release；仓库证据由 commit 绑定",
+          "title": "Source Version"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "location",
+        "summary",
+        "basis"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "ExecutionConstraints": {
+      "additionalProperties": false,
+      "description": "选定工作流的实验与评测要求；不限制调用 agent 模型的推理硬件。\n\nruntime 指实验与评测运行期。准备阶段的下载或登录需求另在分析中记录，\n不能据此假定运行期也允许联网、登录或访问外部服务。",
+      "properties": {
+        "require_cpu_only": {
+          "default": true,
+          "title": "Require Cpu Only",
+          "type": "boolean"
+        },
+        "require_code_only": {
+          "default": true,
+          "title": "Require Code Only",
+          "type": "boolean"
+        },
+        "allow_login_at_runtime": {
+          "default": false,
+          "title": "Allow Login At Runtime",
+          "type": "boolean"
+        },
+        "allow_live_service_at_runtime": {
+          "default": false,
+          "title": "Allow Live Service At Runtime",
+          "type": "boolean"
+        }
+      },
+      "title": "ExecutionConstraints",
+      "type": "object"
+    },
+    "PaperContext": {
+      "additionalProperties": false,
+      "properties": {
+        "paper_id": {
+          "minLength": 1,
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "paper_identity": {
+          "$ref": "#/$defs/PaperIdentity"
+        }
+      },
+      "required": [
+        "paper_id",
+        "paper_identity"
+      ],
+      "title": "PaperContext",
+      "type": "object"
+    },
+    "PaperIdentity": {
+      "additionalProperties": false,
+      "description": "单篇论文的身份线索；字段允许尚未确定，是否确认由 CandidatePaper 记录。",
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "doi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doi"
+        },
+        "arxiv_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arxiv Id"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "如 arXiv v2 或出版版本",
+          "title": "Version"
+        },
+        "authors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Authors",
+          "type": "array"
+        },
+        "publication_venue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publication Venue"
+        },
+        "publication_year": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publication Year"
+        }
+      },
+      "title": "PaperIdentity",
+      "type": "object"
+    },
+    "PaperResultRef": {
+      "additionalProperties": false,
+      "description": "一个 workflow 候选对应的论文结果；不表示该结果已经复现。",
+      "properties": {
+        "paper_id": {
+          "description": "引用本次 analysis 的 paper_id",
+          "minLength": 1,
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "如 Table 2 / Figure 3 / Section 4.1",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "结果含义，以及与该 workflow 的关系",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "status": {
+          "default": "unconfirmed",
+          "enum": [
+            "unconfirmed",
+            "confirmed",
+            "conflicting"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "paper_id",
+        "location",
+        "summary"
+      ],
+      "title": "PaperResultRef",
+      "type": "object"
+    },
+    "QualityRequirements": {
+      "additionalProperties": false,
+      "properties": {
+        "min_experiments": {
+          "minimum": 1,
+          "title": "Min Experiments",
+          "type": "integer"
+        },
+        "min_evaluations": {
+          "minimum": 1,
+          "title": "Min Evaluations",
+          "type": "integer"
+        },
+        "require_experiment_evaluation_alignments": {
+          "title": "Require Experiment Evaluation Alignments",
+          "type": "boolean"
+        },
+        "require_paper_code_checks": {
+          "title": "Require Paper Code Checks",
+          "type": "boolean"
+        },
+        "required_aspects": {
+          "$ref": "#/$defs/AlignmentRequirements"
+        }
+      },
+      "required": [
+        "min_experiments",
+        "min_evaluations",
+        "require_experiment_evaluation_alignments",
+        "require_paper_code_checks",
+        "required_aspects"
+      ],
+      "title": "QualityRequirements",
+      "type": "object"
+    },
+    "RepoIdentity": {
+      "additionalProperties": false,
+      "description": "由 collector/stage 填写的单个仓库身份。",
+      "properties": {
+        "source_id": {
+          "description": "如 github:<稳定 repository ID>",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "repo_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Repo Url",
+          "type": "string"
+        },
+        "owner": {
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "repo_url",
+        "owner",
+        "name"
+      ],
+      "title": "RepoIdentity",
+      "type": "object"
+    },
+    "SuitabilityRequirements": {
+      "additionalProperties": false,
+      "properties": {
+        "execution_constraints": {
+          "$ref": "#/$defs/ExecutionConstraints"
+        },
+        "budget_profile_ref": {
+          "minLength": 1,
+          "title": "Budget Profile Ref",
+          "type": "string"
+        },
+        "min_viable_sequences": {
+          "minimum": 1,
+          "title": "Min Viable Sequences",
+          "type": "integer"
+        },
+        "min_milestones": {
+          "minimum": 1,
+          "title": "Min Milestones",
+          "type": "integer"
+        },
+        "require_variant_potential": {
+          "title": "Require Variant Potential",
+          "type": "boolean"
+        },
+        "allowed_axes": {
+          "items": {
+            "enum": [
+              "mathematical_assumptions",
+              "problem_formulation",
+              "problem_structure",
+              "problem_scale",
+              "numerical_regime",
+              "data_distribution",
+              "data_quality",
+              "algorithmic_component",
+              "implementation_state",
+              "resource_budget",
+              "accuracy_requirement",
+              "interface_contract",
+              "evaluation_metric",
+              "comparison_baseline",
+              "evaluation_protocol",
+              "boundary_initial_conditions"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed Axes",
+          "type": "array"
+        },
+        "min_feasible_variants": {
+          "minimum": 1,
+          "title": "Min Feasible Variants",
+          "type": "integer"
+        },
+        "allowed_grading_modes": {
+          "items": {
+            "enum": [
+              "hard",
+              "llm",
+              "hybrid"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed Grading Modes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "execution_constraints",
+        "budget_profile_ref",
+        "min_viable_sequences",
+        "min_milestones",
+        "require_variant_potential",
+        "allowed_axes",
+        "min_feasible_variants",
+        "allowed_grading_modes"
+      ],
+      "title": "SuitabilityRequirements",
+      "type": "object"
+    },
+    "TriageScope": {
+      "additionalProperties": false,
+      "description": "一个 workflow 的调用方选定范围；ID 沿用固定 manifest。\n\npaper_ids 是本次需要核验的论文集合，不能默默取第一篇。现有\nQualityAnalysis 是单论文模型，TriageReport.quality_analyses 通过\nPaperQualityAnalysis 将 paper_id 与 analysis 逐份绑定；相关分析共同\n覆盖本范围，缺失论文的分析按 policy 的覆盖规则处理。\ndataset_ids=[] 仅表示输入当前列出的数据集为空，不能据此证明没有\n未识别的数据依赖；这一点由 dataset_coverage 及语义验证处理。",
+      "properties": {
+        "scope_id": {
+          "minLength": 1,
+          "title": "Scope Id",
+          "type": "string"
+        },
+        "workflow_id": {
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "paper_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Paper Ids",
+          "type": "array"
+        },
+        "dataset_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Dataset Ids",
+          "type": "array"
+        },
+        "description": {
+          "description": "选定方法、工作流部分或候选目标的边界；不能代替结构化 ID。",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope_id",
+        "workflow_id",
+        "paper_ids",
+        "dataset_ids",
+        "description"
+      ],
+      "title": "TriageScope",
+      "type": "object"
+    },
+    "WorkflowCandidate": {
+      "additionalProperties": false,
+      "description": "单个候选实验的内容和需求；不包含 stage 的准入决定。",
+      "properties": {
+        "workflow_id": {
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "description": "实验目的和涉及的科学问题",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "entrypoint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "快照内候选入口；未确认用 None",
+          "title": "Entrypoint"
+        },
+        "paper_refs": {
+          "description": "关联的候选 paper_id",
+          "items": {
+            "type": "string"
+          },
+          "title": "Paper Refs",
+          "type": "array"
+        },
+        "dataset_refs": {
+          "description": "关联的候选 dataset_id",
+          "items": {
+            "type": "string"
+          },
+          "title": "Dataset Refs",
+          "type": "array"
+        },
+        "paper_result_refs": {
+          "items": {
+            "$ref": "#/$defs/PaperResultRef"
+          },
+          "title": "Paper Result Refs",
+          "type": "array"
+        },
+        "inputs": {
+          "description": "候选输入、配置、权重等",
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "expected_outputs": {
+          "description": "预期文件、指标或图表；不等于已经设计好 verifier",
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Outputs",
+          "type": "array"
+        },
+        "requires_gpu": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Gpu"
+        },
+        "requires_physical_experiment": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Physical Experiment"
+        },
+        "requires_login_at_runtime": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Login At Runtime"
+        },
+        "requires_live_service_at_runtime": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Live Service At Runtime"
+        },
+        "preparation_notes": {
+          "description": "一次性数据/权重准备条件，与运行时依赖分开",
+          "items": {
+            "type": "string"
+          },
+          "title": "Preparation Notes",
+          "type": "array"
+        },
+        "evidence": {
+          "description": "入口、资源需求、输入输出及关联线索的证据",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "name",
+        "summary"
+      ],
+      "title": "WorkflowCandidate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "仅在调用时生成。质量分析只附本篇身份，适用性分析按 scope 顺序附全部选定论文。",
+  "properties": {
+    "workflow_info": {
+      "$ref": "#/$defs/WorkflowCandidate"
+    },
+    "repo_identity": {
+      "$ref": "#/$defs/RepoIdentity"
+    },
+    "repo_summary": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Repo Summary"
+    },
+    "manifest_ref": {
+      "minLength": 1,
+      "title": "Manifest Ref",
+      "type": "string"
+    },
+    "datasets": {
+      "items": {
+        "$ref": "#/$defs/DatasetContext"
+      },
+      "title": "Datasets",
+      "type": "array"
+    },
+    "scope": {
+      "$ref": "#/$defs/TriageScope"
+    },
+    "commit_sha": {
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+      "title": "Commit Sha",
+      "type": "string"
+    },
+    "papers": {
+      "items": {
+        "$ref": "#/$defs/PaperContext"
+      },
+      "minItems": 1,
+      "title": "Papers",
+      "type": "array"
+    },
+    "requirements": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QualityRequirements"
+        },
+        {
+          "$ref": "#/$defs/SuitabilityRequirements"
+        }
+      ],
+      "title": "Requirements"
+    }
+  },
+  "required": [
+    "workflow_info",
+    "repo_identity",
+    "repo_summary",
+    "manifest_ref",
+    "datasets",
+    "scope",
+    "commit_sha",
+    "papers",
+    "requirements"
+  ],
+  "title": "TriageAgentContext",
+  "type": "object"
+}

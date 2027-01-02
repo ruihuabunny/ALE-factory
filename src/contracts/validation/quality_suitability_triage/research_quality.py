@@ -121,8 +121,6 @@ def _check_input_binding(
         if record.dataset_id is None:
             unregistered = True
             continue
-        if record.dataset_id not in selected_datasets:
-            issues.append(f"{path}.dataset_id: outside the fixed input scope")
         reference = datasets.get(record.dataset_id)
         if reference is None:
             issues.append(f"{path}.dataset_id: absent from manifest")

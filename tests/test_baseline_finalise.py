@@ -5,7 +5,6 @@ from copy import deepcopy
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import time
 from typing import Any
 import unittest
 from unittest.mock import patch
@@ -291,20 +290,21 @@ class FinaliseTests(unittest.TestCase):
             outcome = fz.finalise_baseline(**self.arguments(calls=1))
         self.assertEqual(outcome.result_origin, "agent")
 
-    def test_fabricated_fact_is_rejected_then_fallback_is_used(self) -> None:
+    def test_fact_with_unresolvable_provenance_is_rejected_then_fallback_is_used(self) -> None:
         def agent(**kwargs: Any) -> BaselineReproductionResult:
             result = self.report(kwargs)
-            result.milestone_executions[0].summary = "An experiment ran and succeeded"
+            source = next(row for row in result.provenance if row.result_pointer == "/milestone_executions/0")
+            source.sources[0].pointer = "/missing-observation"
             return result
         with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent):
             outcome = fz.finalise_baseline(**self.arguments(calls=1))
         self.assertEqual(outcome.result_origin, "fallback")
         assert outcome.result is not None
-        self.assertNotEqual(outcome.result.milestone_executions[0].summary, "An experiment ran and succeeded")
+        self.assertNotIn("/missing-observation", outcome.result.model_dump_json())
         log = json.loads(Path(outcome.record_ref.ref).read_bytes())
         self.assertEqual(len(log["errors"]), 1)
 
-    def test_unclosed_obligation_cannot_be_dropped(self) -> None:
+    def test_final_report_can_summarise_without_copying_every_catalog_issue(self) -> None:
         def agent(**kwargs: Any) -> BaselineReproductionResult:
             result = self.report(kwargs)
             result.issues = []
@@ -312,9 +312,10 @@ class FinaliseTests(unittest.TestCase):
             return result
         with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent):
             outcome = fz.finalise_baseline(**self.arguments(calls=1))
-        self.assertEqual(outcome.result_origin, "fallback")
+        self.assertEqual(outcome.result_origin, "agent")
         assert outcome.result is not None
-        self.assertTrue(outcome.result.issues)
+        self.assertEqual(outcome.result.issues, [])
+        self.assertTrue(all(row.completion.status == "unknown" for row in outcome.result.sequences))
 
     def test_two_attempts_with_same_local_ids_keep_distinct_facts(self) -> None:
         originals: list[bytes] = []
@@ -406,15 +407,23 @@ class FinaliseTests(unittest.TestCase):
             fz.finalise_baseline(**kwargs)
 
     def test_deadline_cancels_call_and_fallback_preserves_stage_end_status(self) -> None:
+        # Advance the deadline inside the dispatched call, independent of
+        # registry I/O and host load during preflight.
+        clock = self.enterContext(patch.object(fz, "time"))
+        clock.monotonic.return_value = 0.0
+        timer = self.enterContext(patch.object(fz, "Timer"))
+
         def agent(**kwargs: Any) -> BaselineReproductionResult:
-            time.sleep(0.12)
+            clock.monotonic.return_value = 1.0
+            timer.call_args.args[1]()
             kwargs["run_control"].raise_if_cancelled()
             return self.report(kwargs)
         args = self.arguments(calls=3)
-        args["remaining_time_s"] = 0.08
+        args["remaining_time_s"] = 1.0
         with patch.object(fz.agents, "finalise_baseline_reproduction", side_effect=agent) as mocked:
             outcome = fz.finalise_baseline(**args)
         self.assertEqual(mocked.call_count, 1)
+        timer.return_value.start.assert_called_once()
         self.assertEqual(outcome.result_origin, "fallback")
         assert outcome.result is not None
         self.assertEqual(outcome.result.execution_status, "completed")

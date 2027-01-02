@@ -1,0 +1,23 @@
+schema_version: '0.1'
+stages:
+  repo_discovery:
+    config: configs/parallel_max_dicut/repo_discovery.yaml
+  license_gate:
+    config: configs/parallel_max_dicut/license_gate.yaml
+  quality_suitability_triage:
+    config: configs/parallel_max_dicut/quality_suitability_triage.yaml
+  reproducibility_analysis:
+    config: configs/parallel_max_dicut/reproducibility_analysis.yaml
+  env_building_and_baseline_reproduction:
+    config: configs/parallel_max_dicut/baseline_reproduction.yaml
+  task_construction:
+    config: configs/parallel_max_dicut/task_construction.yaml
+  harbor_export:
+    config: configs/parallel_max_dicut/harbor_export.yaml
+manual_check:
+  output_root: runs/integration-parallel-max-dicut
+  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  max_candidates: 1
+  max_job_workers: 1
+  max_codex_processes: 1
+  source_repo_only: true

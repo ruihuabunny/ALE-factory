@@ -61,16 +61,19 @@ class CheckpointInputTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.f.gate(documents=True)
 
-    def test_empty_source_among_multiple_sources_is_rejected(self):
-        for empty in (b"", b" \n", {}, []):
-            with self.subTest(empty=empty):
+    def test_each_source_among_multiple_sources_requires_nonblank_bytes(self):
+        for raw in (b"", b" \n", b"{}", b"[]"):
+            with self.subTest(raw=raw):
                 self.multiple_sources()
-                ref = self.f.save(empty)
-                invalid = dict(self.other, manifest_ref=ref["ref"], manifest_sha256=ref["sha256"])
-                self.f.history["resume"]["source_state_refs"][1] = invalid
+                ref = self.f.save(raw)
+                source = dict(self.other, manifest_ref=ref["ref"], manifest_sha256=ref["sha256"])
+                self.f.history["resume"]["source_state_refs"][1] = source
                 for row in self.f.history["resume"]["repository_resumes"]:
-                    row["source_state_refs"][1] = self.f.selector(row["repository"], invalid)
-                with self.assertRaises(ValueError):
+                    row["source_state_refs"][1] = self.f.selector(row["repository"], source)
+                if not raw.strip():
+                    with self.assertRaises(ValueError):
+                        self.f.gate(documents=True)
+                else:
                     self.f.gate(documents=True)
 
     def test_missing_input_still_fails(self):
@@ -79,14 +82,17 @@ class CheckpointInputTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.f.check(result, materials=True)
 
-    def test_empty_whole_input_still_fails_without_repo_rows(self):
-        for empty in (b"", b" \n", {}):
-            with self.subTest(empty=empty):
+    def test_whole_input_requires_nonblank_bytes_without_repo_rows(self):
+        for raw in (b"", b" \n", b"{}"):
+            with self.subTest(raw=raw):
                 result = self.with_old_inputs()
                 result["repository_states"] = []
-                ref = self.f.save(empty)
+                ref = self.f.save(raw)
                 result["input_state_ref"].update(manifest_ref=ref["ref"], manifest_sha256=ref["sha256"])
-                with self.assertRaises(ValueError):
+                if not raw.strip():
+                    with self.assertRaises(ValueError):
+                        self.f.check(result, materials=True)
+                else:
                     self.f.check(result, materials=True)
 
     def test_worker_echo_bindings_do_not_reintroduce_resume_equality(self):

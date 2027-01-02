@@ -67,11 +67,13 @@ class GitOperationValidationTests(unittest.TestCase):
         parsed = model("baseline_reproduction_attempt_result", result)
         validate_checkpoint_documents(parsed, read_document=self.f.reader)
 
-    def test_result_endpoints_retain_their_existing_identity_check(self):
+    def test_independent_endpoint_with_same_state_id_requires_available_file(self):
         result = self.attempt(self.request())
         result["output_state_ref"] = deepcopy(self.before["workspace_state_ref"])
         result["output_state_ref"]["state_id"] = "initial"
-        with self.assertRaisesRegex(ValueError, "conflicting manifests"):
+        self.f.check(result, materials=True)
+        result["output_state_ref"]["manifest_ref"] = self.f.save(b" \n")["ref"]
+        with self.assertRaisesRegex(ValueError, "empty"):
             self.f.check(result, materials=True)
 
     def test_merge_accepts_several_sources_including_repeated_identity(self):

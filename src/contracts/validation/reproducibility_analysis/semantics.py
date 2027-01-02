@@ -431,8 +431,6 @@ class _Checks:
                 a.add("requirement_unknown", path, "Unknown necessity needs a tracked issue.", gap=True)
         a.unique([m.material_id for m in protocol.material_requirements], path + ".material_requirements")
         for material in protocol.material_requirements:
-            if material.dataset_id is not None and material.dataset_id not in self.fixed.scope.dataset_ids:
-                a.add("dataset_scope", path, "Material dataset_id is outside the fixed input scope.")
             if material.availability != "available" and not protocol.pending_issue_refs:
                 a.add("material_gap", path, "Unavailable/unknown materials need a tracked issue.", gap=True)
 

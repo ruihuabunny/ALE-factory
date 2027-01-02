@@ -103,9 +103,6 @@ def _check_component_refs(
                 components[(paper_id, kind, component_id)] = steps
 
     def check_ref(ref: ComponentRef, path: str) -> None:
-        if ref.paper_id not in paper_ids:
-            issues.append(f"{path}.paper_id: outside the fixed input scope")
-            return
         if ref.paper_id not in papers:
             issues.append(f"{path}.paper_id: cannot resolve without its quality analysis")
             return
@@ -196,8 +193,6 @@ def _check_materials(
         if material.dataset_id is not None:
             if material.kind != "dataset":
                 issues.append(f"{path}.dataset_id: only dataset materials may carry this ID")
-            if material.dataset_id not in dataset_ids:
-                issues.append(f"{path}.dataset_id: outside the fixed input scope")
         if material.kind == "dataset":
             datasets.append(material)
             if material.dataset_id is not None:

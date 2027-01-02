@@ -1,0 +1,23 @@
+schema_version: '0.1'
+stages:
+  repo_discovery:
+    config: configs/cawosched/repo_discovery.yaml
+  license_gate:
+    config: configs/cawosched/license_gate.yaml
+  quality_suitability_triage:
+    config: configs/cawosched/quality_suitability_triage.yaml
+  reproducibility_analysis:
+    config: configs/cawosched/reproducibility_analysis.yaml
+  env_building_and_baseline_reproduction:
+    config: configs/cawosched/baseline_reproduction.yaml
+  task_construction:
+    config: configs/cawosched/task_construction.yaml
+  harbor_export:
+    config: configs/cawosched/harbor_export.yaml
+manual_check:
+  output_root: runs/integration-cawosched
+  workspaces_dir: ../ALE-factory-workspaces/workspaces
+  max_candidates: 1
+  max_job_workers: 1
+  max_codex_processes: 1
+  source_repo_only: true

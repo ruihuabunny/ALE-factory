@@ -62,6 +62,8 @@ class ArtifactRetentionTests(unittest.TestCase):
             value = self.candidate(kw)
             value["summary"] = None
             value["artifacts"] = [self.artifact("output.txt", f"round {kw['request']['attempt_index']}\n".encode())]
+            log = self.artifact("commands.log", f"log {kw['request']['attempt_index']}".encode())
+            value["execution_log_ref"] = log["content_ref"]
             directory = self.runtime_output(kw, value)
             raise CodexRunError("invalid_output", "Unrelated summary structure failed", directory)
 
@@ -78,6 +80,11 @@ class ArtifactRetentionTests(unittest.TestCase):
             read_document=self.f.reader)
         original = DocumentRef.model_validate(reports[0]["items"][0]["artifact"]["content_ref"])
         self.assertEqual(reader(original), b"round 1\n")
+        previous = self.seen[1]["agent_context"].latest
+        self.assertIsNone(previous.result_ref)
+        self.assertEqual(reader(previous.raw_output_ref), self.raw[0])
+        self.assertEqual(reader(previous.execution_log_ref), b"log 1")
+        self.assertEqual(json.loads(reader(previous.artifact_report_ref)), reports[0])
 
     def test_bad_artifact_and_missing_file_do_not_hide_later_good_artifact(self):
         def mixed(**kw):
@@ -105,6 +112,7 @@ class ArtifactRetentionTests(unittest.TestCase):
             value = self.candidate(kw)
             value["sequences"][0]["selected_execution_ids"] = ["does-not-exist"]
             value["artifacts"] = [self.artifact("debug.csv", b"x,y\n1,2\n")]
+            value["execution_log_ref"] = self.artifact("solver.log", b"not converged")["content_ref"]
             self.runtime_output(kw, value)
             return BaselineReproductionAttemptResult.model_validate(value)
 
@@ -112,6 +120,7 @@ class ArtifactRetentionTests(unittest.TestCase):
         record = self.stage_run.records[0]
         self.assertIsNotNone(record.result_ref)
         self.assertEqual(record.contract_status, "needs_revision")
+        self.assertEqual(self.stage_run.read(record.execution_log_ref), b"not converged")
         self.assertTrue(record.diagnostics)
         item = self.reports()[0]["items"][0]
         self.assertEqual(item["registration_status"], "registered", item["error"])
@@ -135,6 +144,85 @@ class ArtifactRetentionTests(unittest.TestCase):
         self.stage_run.sandbox = manager
         self.addCleanup(manager.close)
         return manager
+
+    def test_next_worker_can_read_rejected_output_and_logs_from_its_sandbox_index(self):
+        manager = self.sandbox()
+        seen = []
+
+        def worker(**kw):
+            seen.append((kw["agent_context"], kw["runtime_context"]["sandbox_execution"]["documents"]))
+            value = self.candidate(kw)
+            if len(seen) == 1:
+                value["execution_log_ref"] = self.artifact("commands.log", b"worker command failed")["content_ref"]
+                value["artifacts"] = [self.artifact("trace.csv")]
+                directory = self.runtime_output(kw, value)
+                (directory / "events.jsonl").write_bytes(b'{"event":"worker stopped"}\n')
+                (directory / "stderr.log").write_bytes(b"runner diagnostic")
+                raise CodexRunError("invalid_output", "Rejected by adapter", directory)
+            return self.worker(**kw)
+
+        self.run_worker(worker, attempts=2)
+        view, documents = seen[1]
+        attempt = view.latest
+        self.assertEqual(attempt, self.seen[1]["agent_context"].latest)
+        self.assertEqual(attempt.contract_status, "needs_revision")
+        self.assertEqual(attempt.execution_status, "failed")
+        self.assertEqual(self.stage_run.records[1].contract_status, "valid")
+        locations = {(item["ref"], item["sha256"]): item["guest_path"] for item in documents}
+
+        def mounted(reference):
+            ref = DocumentRef.model_validate(reference)
+            stored = manager.input_copies[(ref.ref, ref.sha256)]
+            self.assertEqual(locations[(ref.ref, ref.sha256)], str(manager.controller.paths.guest_path(Path(stored.ref))))
+            return Path(stored.ref).read_bytes()
+
+        self.assertEqual(mounted(attempt.raw_output_ref), self.raw[0])
+        self.assertEqual(json.loads(mounted(attempt.result_ref))["attempt_id"], attempt.attempt_id)
+        self.assertEqual(mounted(attempt.execution_log_ref), b"worker command failed")
+        item = json.loads(mounted(attempt.artifact_report_ref))["items"][0]
+        self.assertEqual(mounted(item["stored_ref"]), b"actual experiment output\n")
+        logs = json.loads(mounted(attempt.runtime_ref))["runtime_logs"]
+        self.assertIn("usage", json.loads(mounted(logs["run.json"])))
+        self.assertEqual(mounted(logs["stderr.log"]), b"runner diagnostic")
+        self.assertEqual(mounted(logs["events.jsonl"]), b'{"event":"worker stopped"}\n')
+
+    def test_old_call_directory_is_indexed_once_without_rewriting_prior_history(self):
+        self.run_worker(self.worker)
+        history, _ = self.stage_run.history()
+        previous = history.latest
+        directory = Path(previous.input_ref.ref).parent / "agent"
+        runtime = self.stage_run.event("legacy-call", dict(call_dir=str(directory)))
+        previous.validation_ref = self.stage_run.event("legacy-validation", dict(runtime_ref=runtime))
+        self.stage_run.attempt_offset = 1
+        before = history.model_dump_json()
+        (directory / "codex-fixture/stderr.log").write_bytes(b" \n")
+        router = self.stage_run._agent_context(history)
+        worker = self.stage_run._agent_context(history, ["a"])
+        self.assertEqual(history.model_dump_json(), before)
+        self.assertEqual(router.latest.runtime_ref, worker.latest.runtime_ref)
+        index = json.loads(self.stage_run.read(worker.latest.runtime_ref))
+        self.assertEqual(index["original_runtime_ref"], runtime.model_dump(mode="json"))
+        self.assertEqual(list(index["runtime_logs"]), ["run.json"])
+
+    def test_malformed_nested_reference_does_not_block_next_worker(self):
+        self.sandbox()
+        views = []
+
+        def malformed(**kw):
+            views.append(kw["agent_context"])
+            if len(views) > 1:
+                return self.worker(**kw)
+            value = self.candidate(kw)
+            value["execution_log_ref"] = {"ref": "bad-log", "sha256": "invalid"}
+            directory = self.runtime_output(kw, value)
+            raise CodexRunError("invalid_output", "Malformed command log reference", directory)
+
+        self.run_worker(malformed, attempts=2)
+        self.assertEqual(len(views), 2)
+        self.assertEqual(views[1].latest.contract_status, "needs_revision")
+        self.assertIsNone(views[1].latest.execution_log_ref)
+        self.assertEqual(self.stage_run.read(views[1].latest.raw_output_ref), self.raw[0])
+        self.assertIsNotNone(views[1].latest.runtime_ref)
 
     def test_adapter_rejection_retains_guest_path_after_sandbox_cleanup(self):
         manager = self.sandbox()

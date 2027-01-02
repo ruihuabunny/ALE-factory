@@ -433,50 +433,6 @@
       "title": "ConcernContext",
       "type": "object"
     },
-    "DatasetContext": {
-      "additionalProperties": false,
-      "description": "论文材料中登记的数据身份及相关检查。",
-      "properties": {
-        "source": {
-          "$ref": "#/$defs/ReportRecordRef",
-          "description": "原始 DatasetTraceability 对象。"
-        },
-        "dataset_id": {
-          "anyOf": [
-            {
-              "minLength": 1,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "原数据 ID；未识别时保留 null，不编造 ID。",
-          "title": "Dataset Id"
-        },
-        "dataset": {
-          "$ref": "#/$defs/DatasetIdentity",
-          "description": "沿用原始数据身份描述，不认证谱系或使用授权。"
-        },
-        "check_refs": {
-          "description": "数据与论文/仓库关系的 checks 目录键。",
-          "items": {
-            "minLength": 1,
-            "type": "string"
-          },
-          "title": "Check Refs",
-          "type": "array"
-        }
-      },
-      "required": [
-        "source",
-        "dataset_id",
-        "dataset",
-        "check_refs"
-      ],
-      "title": "DatasetContext",
-      "type": "object"
-    },
     "DatasetIdentity": {
       "additionalProperties": false,
       "description": "单个数据集的身份；对应论文通过 paper_refs 关联。",
@@ -1564,7 +1520,7 @@
         "datasets": {
           "description": "相关数据身份与检查；空列表不证明无需数据。",
           "items": {
-            "$ref": "#/$defs/DatasetContext"
+            "$ref": "#/$defs/src__contracts__models__reproducibility_analysis__context__DatasetContext"
           },
           "title": "Datasets",
           "type": "array"
@@ -1695,6 +1651,61 @@
       "title": "PaperIdentity",
       "type": "object"
     },
+    "PaperResultRef": {
+      "additionalProperties": false,
+      "description": "一个 workflow 候选对应的论文结果；不表示该结果已经复现。",
+      "properties": {
+        "paper_id": {
+          "description": "引用本次 analysis 的 paper_id",
+          "minLength": 1,
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "如 Table 2 / Figure 3 / Section 4.1",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "结果含义，以及与该 workflow 的关系",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "status": {
+          "default": "unconfirmed",
+          "enum": [
+            "unconfirmed",
+            "confirmed",
+            "conflicting"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "paper_id",
+        "location",
+        "summary"
+      ],
+      "title": "PaperResultRef",
+      "type": "object"
+    },
     "PlanningRequirementsContext": {
       "additionalProperties": false,
       "description": "提取上游构造/评分要求，避免拼入整个 TriagePolicy。\n\n这里只保留计划仍需考虑的具体要求，不携带全部准入路由规则。\n若本阶段明确采用不同要求，由调用方另行提供并说明；agent 不自行解除。",
@@ -1812,6 +1823,43 @@
         "description"
       ],
       "title": "PreparationGap",
+      "type": "object"
+    },
+    "RepoIdentity": {
+      "additionalProperties": false,
+      "description": "由 collector/stage 填写的单个仓库身份。",
+      "properties": {
+        "source_id": {
+          "description": "如 github:<稳定 repository ID>",
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "repo_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Repo Url",
+          "type": "string"
+        },
+        "owner": {
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "repo_url",
+        "owner",
+        "name"
+      ],
+      "title": "RepoIdentity",
       "type": "object"
     },
     "ReportRecordRef": {
@@ -2531,10 +2579,299 @@
       ],
       "title": "VerificationContext",
       "type": "object"
+    },
+    "WorkflowCandidate": {
+      "additionalProperties": false,
+      "description": "单个候选实验的内容和需求；不包含 stage 的准入决定。",
+      "properties": {
+        "workflow_id": {
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "description": "实验目的和涉及的科学问题",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "entrypoint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "快照内候选入口；未确认用 None",
+          "title": "Entrypoint"
+        },
+        "paper_refs": {
+          "description": "关联的候选 paper_id",
+          "items": {
+            "type": "string"
+          },
+          "title": "Paper Refs",
+          "type": "array"
+        },
+        "dataset_refs": {
+          "description": "关联的候选 dataset_id",
+          "items": {
+            "type": "string"
+          },
+          "title": "Dataset Refs",
+          "type": "array"
+        },
+        "paper_result_refs": {
+          "items": {
+            "$ref": "#/$defs/PaperResultRef"
+          },
+          "title": "Paper Result Refs",
+          "type": "array"
+        },
+        "inputs": {
+          "description": "候选输入、配置、权重等",
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "expected_outputs": {
+          "description": "预期文件、指标或图表；不等于已经设计好 verifier",
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Outputs",
+          "type": "array"
+        },
+        "requires_gpu": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Gpu"
+        },
+        "requires_physical_experiment": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Physical Experiment"
+        },
+        "requires_login_at_runtime": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Login At Runtime"
+        },
+        "requires_live_service_at_runtime": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Live Service At Runtime"
+        },
+        "preparation_notes": {
+          "description": "一次性数据/权重准备条件，与运行时依赖分开",
+          "items": {
+            "type": "string"
+          },
+          "title": "Preparation Notes",
+          "type": "array"
+        },
+        "evidence": {
+          "description": "入口、资源需求、输入输出及关联线索的证据",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "name",
+        "summary"
+      ],
+      "title": "WorkflowCandidate",
+      "type": "object"
+    },
+    "WorkflowContext": {
+      "additionalProperties": false,
+      "description": "供分析和下游规划共用的单个 workflow 及数据索引，选中范围仍由 scope 指定。",
+      "properties": {
+        "workflow_info": {
+          "$ref": "#/$defs/WorkflowCandidate"
+        },
+        "repo_identity": {
+          "$ref": "#/$defs/RepoIdentity"
+        },
+        "repo_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Repo Summary"
+        },
+        "manifest_ref": {
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "datasets": {
+          "items": {
+            "$ref": "#/$defs/src__contracts__models__quality_suitability_triage__agent_context__DatasetContext"
+          },
+          "title": "Datasets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_info",
+        "repo_identity",
+        "repo_summary",
+        "manifest_ref",
+        "datasets"
+      ],
+      "title": "WorkflowContext",
+      "type": "object"
+    },
+    "src__contracts__models__quality_suitability_triage__agent_context__DatasetContext": {
+      "additionalProperties": false,
+      "description": "保留登记身份供引用。选中范围由 scope.dataset_ids 单独给出。",
+      "properties": {
+        "dataset_id": {
+          "minLength": 1,
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "dataset_identity": {
+          "$ref": "#/$defs/DatasetIdentity"
+        },
+        "paper_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Refs",
+          "type": "array"
+        },
+        "usage_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Usage Summary"
+        },
+        "access_notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Access Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "dataset_identity",
+        "paper_refs",
+        "usage_summary",
+        "access_notes"
+      ],
+      "title": "DatasetContext",
+      "type": "object"
+    },
+    "src__contracts__models__reproducibility_analysis__context__DatasetContext": {
+      "additionalProperties": false,
+      "description": "论文材料中登记的数据身份及相关检查。",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/ReportRecordRef",
+          "description": "原始 DatasetTraceability 对象。"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "原数据 ID；未识别时保留 null，不编造 ID。",
+          "title": "Dataset Id"
+        },
+        "dataset": {
+          "$ref": "#/$defs/DatasetIdentity",
+          "description": "沿用原始数据身份描述，不认证谱系或使用授权。"
+        },
+        "check_refs": {
+          "description": "数据与论文/仓库关系的 checks 目录键。",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Check Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source",
+        "dataset_id",
+        "dataset",
+        "check_refs"
+      ],
+      "title": "DatasetContext",
+      "type": "object"
     }
   },
   "additionalProperties": false,
-  "description": "collection 生成、与 ReproducibilityInput 独立传入 agent 的上下文。\n\n所有目录必须显式提供，包括空列表；模型解析成功不证明材料覆盖完整。\n原报告继续作为引用核验依据；本视图不能重新验证为一个 TriageReport。\n本初版保留选中内容的原文，不包含裁剪算法或跨字段 validator。",
+  "description": "collection 生成的完整交接上下文，供归档、校验及按角色裁剪。\n\n所有目录必须显式提供，包括空列表；模型解析成功不证明材料覆盖完整。\n原报告继续作为引用核验依据；本视图不能重新验证为一个 TriageReport。\n传给模型的规划和路由视图由 prompt_context 模块分别生成。",
   "properties": {
     "schema_version": {
       "const": "0.1",
@@ -2551,6 +2888,18 @@
     "upstream_triage": {
       "$ref": "#/$defs/TriageReportRef",
       "description": "与 input 中相同的固定报告绑定，用于独立保存视图时核验来源版本。"
+    },
+    "workflow_context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkflowContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "上游报告中的 workflow、仓库身份与数据集索引。旧报告缺省时按原报告规划。"
     },
     "papers": {
       "description": "相关论文的身份、核验范围及来源检查。",

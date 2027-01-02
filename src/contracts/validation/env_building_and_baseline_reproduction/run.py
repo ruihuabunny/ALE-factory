@@ -22,6 +22,7 @@ import json
 from pydantic import BaseModel
 
 from ...models.env_building_and_baseline_reproduction.env_build import EnvBuildResult, WorkflowEnvBuildResult
+from ...models.env_building_and_baseline_reproduction.environment_reproduction_context import EnvironmentReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_context import ReproductionContext
 from ...models.env_building_and_baseline_reproduction.reproduction_history_context import (
     BaselineReproductionHistoryContext, ReproductionAttemptRecord, ReproductionArtifactBinding,
@@ -125,29 +126,36 @@ def validate_reproduction_context_projection(
     )
 
 
-def _environment_scope_binding(scope: Mapping[str, Any], request: Mapping[str, Any]) -> dict[str, Any]:
-    """Resolve scope IDs from the provided context, including unreported sequences."""
+def _prepare_environment_context(
+    scope: Mapping[str, Any], task: dict[str, Any], *, for_prompt: bool,
+) -> dict[str, Any]:
+    """Bind all retained IDs before projecting the adapter's detached task."""
     binding = json_value(scope)
-    if request.get("reproduction_context") is not None:
-        context = ReproductionContext.model_validate(request["reproduction_context"])
+    if task.get("reproduction_context") is not None:
+        context = ReproductionContext.model_validate(task["reproduction_context"])
         binding["sequence_ids"] = [seq.sequence_id for seq in context.sequences]
+        if for_prompt:
+            task["reproduction_context"] = EnvironmentReproductionContext.from_context(context).model_dump(mode="json")
     return binding
 
 
-def prepare_inspection_call(request: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+def prepare_inspection_call(
+    request: Mapping[str, Any], *, for_prompt: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     task = validate_inspection_request(request)
-    return task, {"input_id": task["input_id"], "scope": _environment_scope_binding(task["scope"], task)}
+    scope = _prepare_environment_context(task["scope"], task, for_prompt=for_prompt)
+    return task, {"input_id": task["input_id"], "scope": scope}
 
 
 def prepare_build_call(
-    inspection_result: EnvInspectionResult, request: Mapping[str, Any],
+    inspection_result: EnvInspectionResult, request: Mapping[str, Any], *, for_prompt: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     task, inspection = validate_build_request(inspection_result, request)
     expected = {key: task[key] for key in (
         "input_id", "build_id", "inspection_ref", "workspace")}
     if task["input_state_ref"] is not None or task["workspace"] is None:
         expected["input_state_ref"] = task["input_state_ref"]
-    expected["scope"] = _environment_scope_binding(inspection["scope"], task)
+    expected["scope"] = _prepare_environment_context(inspection["scope"], task, for_prompt=for_prompt)
     return task, inspection, expected
 
 

@@ -217,19 +217,22 @@ def collect_baseline_reproduction_input(
 def make_inspection_request(
     prepared: PreparedBaselineReproductionInput, *, input_id: str, id_namespace: str,
 ) -> dict[str, Any]:
-    """Build a detached request accepted by inspect_environment's existing API.
+    """Return the detached request for standalone callers."""
+    request, _ = prepare_repository_inspection(prepared, input_id=input_id, id_namespace=id_namespace)
+    return request
 
-    Stage supplies actual runtime_context, read-only CLI cwd, run_dir, permissions
-    and call budget when dispatching. This function dispatches nothing.
-    """
+
+def prepare_repository_inspection(
+    prepared: PreparedBaselineReproductionInput, *, input_id: str, id_namespace: str,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Prepare the request and its output bindings in one pass before dispatch."""
     request = {"input_id": input_id, "id_namespace": id_namespace,
                "scope": prepared.inspection_scope,
                "fixed_parameters": environment_fixed_parameters(prepared),
                "reproduction_context": prepared.reproduction_context,
                "source_materials": prepared.source_materials,
                "preparation_gaps": prepared.preparation_gaps}
-    task, _ = prepare_inspection_call(request)
-    return task
+    return prepare_inspection_call(request)
 
 
 def environment_fixed_parameters(prepared: PreparedBaselineReproductionInput) -> dict[str, Any]:
@@ -285,4 +288,5 @@ def select_repository_input(prepared: PreparedBaselineReproductionInput, repo_id
 
 
 __all__ = ["PreparedBaselineReproductionInput", "collect_baseline_reproduction_input", "make_inspection_request",
-           "environment_fixed_parameters", "repository_snapshot_roots", "select_repository_input"]
+           "prepare_repository_inspection", "environment_fixed_parameters", "repository_snapshot_roots",
+           "select_repository_input"]

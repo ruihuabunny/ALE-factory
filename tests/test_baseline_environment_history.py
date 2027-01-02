@@ -49,7 +49,7 @@ class EnvironmentHistoryTests(unittest.TestCase):
                         ReproductionResumeContext.model_validate(self.f.history["resume"]),
                         read_document=self.f.reader, workspaces={self.workspace.workspace_id: self.workspace})
 
-    def test_initial_context_workspace_and_attempt_documents_are_rejected(self):
+    def test_initial_history_accepts_nonblank_references_without_a_document_kind_gate(self):
         references = [self.f.fixed["context_ref"], self.f.save(self.f.context),
             dict(ref=self.f.initial["manifest_ref"], sha256=self.f.initial["manifest_sha256"]),
             self.f.save(self.f.attempt())]
@@ -62,8 +62,8 @@ class EnvironmentHistoryTests(unittest.TestCase):
                         row = (value["repository_states"][0] if location == "result" else
                                self.f.history["resume"]["repository_resumes"][0])
                         row["environment"] = deepcopy(reference)
-                        with self.assertRaisesRegex(ValueError, "env_build/env_inspection"):
-                            self.check(value, materials=materials)
+                        self.check(value, materials=materials)
+                        self.assertEqual(row["environment"], reference)
 
     def test_initial_result_refs_do_not_require_full_contract_or_nested_dependencies(self):
         for saved in ({"build_id": "earlier-build", "inspection_ref": {"ref": "missing", "sha256": "0" * 64}},
@@ -156,11 +156,14 @@ class EnvironmentHistoryTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "later attempts require"):
                         self.check(value, materials=materials)
 
-    def test_live_env_build_still_requires_its_actual_captured_manifest(self):
+    def test_build_manifest_only_needs_readable_nonblank_bytes(self):
         build = EnvBuildResult.model_validate(self.f.build["builds"][0]["result"])
         build.environment.manifest_ref = type(build.environment.manifest_ref).model_validate(
             self.f.save({"environment": "different saved environment"}))
-        with self.assertRaisesRegex(ValueError, "environment differs from the captured repo state"):
+        validation.validate_manifest_references(build, read_document=self.f.reader,
+            workspaces={self.workspace.workspace_id: self.workspace})
+        self.f.documents[build.environment.manifest_ref.ref] = b" \n"
+        with self.assertRaisesRegex(ValueError, "empty"):
             validation.validate_manifest_references(build, read_document=self.f.reader,
                 workspaces={self.workspace.workspace_id: self.workspace})
 

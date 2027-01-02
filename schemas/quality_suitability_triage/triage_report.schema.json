@@ -189,6 +189,55 @@
       "title": "ComponentRef",
       "type": "object"
     },
+    "DatasetContext": {
+      "additionalProperties": false,
+      "description": "保留登记身份供引用。选中范围由 scope.dataset_ids 单独给出。",
+      "properties": {
+        "dataset_id": {
+          "minLength": 1,
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "dataset_identity": {
+          "$ref": "#/$defs/DatasetIdentity"
+        },
+        "paper_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paper Refs",
+          "type": "array"
+        },
+        "usage_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Usage Summary"
+        },
+        "access_notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Access Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "dataset_identity",
+        "paper_refs",
+        "usage_summary",
+        "access_notes"
+      ],
+      "title": "DatasetContext",
+      "type": "object"
+    },
     "DatasetIdentity": {
       "additionalProperties": false,
       "description": "单个数据集的身份；对应论文通过 paper_refs 关联。",
@@ -1857,6 +1906,61 @@
       "title": "PaperQualityAnalysis",
       "type": "object"
     },
+    "PaperResultRef": {
+      "additionalProperties": false,
+      "description": "一个 workflow 候选对应的论文结果；不表示该结果已经复现。",
+      "properties": {
+        "paper_id": {
+          "description": "引用本次 analysis 的 paper_id",
+          "minLength": 1,
+          "title": "Paper Id",
+          "type": "string"
+        },
+        "location": {
+          "description": "如 Table 2 / Figure 3 / Section 4.1",
+          "minLength": 1,
+          "title": "Location",
+          "type": "string"
+        },
+        "summary": {
+          "description": "结果含义，以及与该 workflow 的关系",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "status": {
+          "default": "unconfirmed",
+          "enum": [
+            "unconfirmed",
+            "confirmed",
+            "conflicting"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "paper_id",
+        "location",
+        "summary"
+      ],
+      "title": "PaperResultRef",
+      "type": "object"
+    },
     "PotentialMilestone": {
       "additionalProperties": false,
       "description": "单个候选里程碑；尚未生成最终 task instruction 或实际执行轨迹。\n\nmilestone_id 在本分析内唯一，便于 DeferredCheck 引用；例如 seq_1.m1。",
@@ -2962,6 +3066,202 @@
       ],
       "title": "VariantProbe",
       "type": "object"
+    },
+    "WorkflowCandidate": {
+      "additionalProperties": false,
+      "description": "单个候选实验的内容和需求；不包含 stage 的准入决定。",
+      "properties": {
+        "workflow_id": {
+          "minLength": 1,
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "description": "实验目的和涉及的科学问题",
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "entrypoint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "快照内候选入口；未确认用 None",
+          "title": "Entrypoint"
+        },
+        "paper_refs": {
+          "description": "关联的候选 paper_id",
+          "items": {
+            "type": "string"
+          },
+          "title": "Paper Refs",
+          "type": "array"
+        },
+        "dataset_refs": {
+          "description": "关联的候选 dataset_id",
+          "items": {
+            "type": "string"
+          },
+          "title": "Dataset Refs",
+          "type": "array"
+        },
+        "paper_result_refs": {
+          "items": {
+            "$ref": "#/$defs/PaperResultRef"
+          },
+          "title": "Paper Result Refs",
+          "type": "array"
+        },
+        "inputs": {
+          "description": "候选输入、配置、权重等",
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "expected_outputs": {
+          "description": "预期文件、指标或图表；不等于已经设计好 verifier",
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Outputs",
+          "type": "array"
+        },
+        "requires_gpu": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Gpu"
+        },
+        "requires_physical_experiment": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Physical Experiment"
+        },
+        "requires_login_at_runtime": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Login At Runtime"
+        },
+        "requires_live_service_at_runtime": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Live Service At Runtime"
+        },
+        "preparation_notes": {
+          "description": "一次性数据/权重准备条件，与运行时依赖分开",
+          "items": {
+            "type": "string"
+          },
+          "title": "Preparation Notes",
+          "type": "array"
+        },
+        "evidence": {
+          "description": "入口、资源需求、输入输出及关联线索的证据",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "pending_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pending Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "name",
+        "summary"
+      ],
+      "title": "WorkflowCandidate",
+      "type": "object"
+    },
+    "WorkflowContext": {
+      "additionalProperties": false,
+      "description": "供分析和下游规划共用的单个 workflow 及数据索引，选中范围仍由 scope 指定。",
+      "properties": {
+        "workflow_info": {
+          "$ref": "#/$defs/WorkflowCandidate"
+        },
+        "repo_identity": {
+          "$ref": "#/$defs/RepoIdentity"
+        },
+        "repo_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Repo Summary"
+        },
+        "manifest_ref": {
+          "minLength": 1,
+          "title": "Manifest Ref",
+          "type": "string"
+        },
+        "datasets": {
+          "items": {
+            "$ref": "#/$defs/DatasetContext"
+          },
+          "title": "Datasets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_info",
+        "repo_identity",
+        "repo_summary",
+        "manifest_ref",
+        "datasets"
+      ],
+      "title": "WorkflowContext",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -3045,6 +3345,18 @@
       },
       "title": "Deferred Checks",
       "type": "array"
+    },
+    "workflow_context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorkflowContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "本次分析采用的 workflow 和数据集索引。旧报告可能缺省。"
     }
   },
   "required": [

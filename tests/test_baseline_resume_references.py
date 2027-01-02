@@ -33,17 +33,19 @@ class ResumeReferenceTests(unittest.TestCase):
         self.assertIsNone(resume["preparation_log_ref"])
         self.f.gate(documents=True)
 
-    def test_missing_or_empty_resume_checkpoint_is_rejected(self):
-        for content in (None, b"", b" \n", {}, []):
+    def test_resume_checkpoint_must_be_readable_and_nonblank(self):
+        for content in (None, b"", b" \n", b"{}", b"[]"):
             with self.subTest(content=content):
                 state = self.f.state("bad-resume")
                 self.f.history["resume"] = self.f.resume(state)
                 if content is None:
                     del self.f.documents[state["manifest_ref"]]
                 else:
-                    ref = self.f.save(content)
-                    self.f.documents[state["manifest_ref"]] = self.f.documents[ref["ref"]]
-                with self.assertRaises(KeyError if content is None else ValueError):
+                    self.f.documents[state["manifest_ref"]] = content
+                if content is None or not content.strip():
+                    with self.assertRaises(KeyError if content is None else ValueError):
+                        self.f.gate(documents=True)
+                else:
                     self.f.gate(documents=True)
 
     def test_declared_environment_manifests_and_optional_logs_must_exist_and_be_nonblank(self):

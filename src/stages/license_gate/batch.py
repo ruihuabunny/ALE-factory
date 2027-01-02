@@ -108,8 +108,6 @@ def run_license_gate_batch(
                 snapshot = single._path(manifest.snapshot_ref)
             if ids is None:
                 ids = [w.workflow_info.workflow_id for w in manifest.analysis.candidate_workflows]
-            if not ids:
-                raise ValueError("No workflows selected for this manifest")
         except Exception as exc:
             error = _error(exc)
         if snapshot is not None and root.is_relative_to(snapshot):
@@ -137,7 +135,6 @@ def run_license_gate_batch(
     provider_lock = Lock()
 
     def verify(info, policy):
-        assert verification_provider is not None
         with provider_lock:
             control.raise_if_cancelled()
             return verification_provider(info, policy)

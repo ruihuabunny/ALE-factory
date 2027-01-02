@@ -155,6 +155,8 @@ class BaselineMultiRepoIntegrationTests(unittest.TestCase):
         request = {key: deepcopy(output[key]) for key in ("attempt_index_ref", "workspace", "input_state_ref",
             "output_state_ref", "repository_states", "execution_status", "stop_reason", "execution_log_ref")}
         request["instructions"] = ["Retain all required repositories and uncompleted scopes."]
+        request["record_catalog_ref"] = self.f.save({})
+        request["history_context_ref"] = self.f.save(self.f.history)
         def run(**kwargs):
             self.assertEqual(kwargs["sandbox"], "read-only")
             self.assertFalse(kwargs.get("writable_roots"))

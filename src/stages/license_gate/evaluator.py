@@ -101,24 +101,24 @@ def evaluate_license_gate(
     validate_license_info_semantics(info, expected_input=expected_input)
 
     materials = list(_materials(info))
-    assessments = [a for _, _, records in materials for a in records]
-    assessment_ids = {a.assessment_id for a in assessments}
-    obligation_ids = {o.obligation_id for a in assessments
-                      for p in a.permissions for o in p.obligations}
-    handling_by_id = {}
-    for item in handling:
-        if item.obligation_id in handling_by_id:
-            raise ValueError(f"Duplicate obligation handling: {item.obligation_id}")
-        if item.obligation_id not in obligation_ids:
-            raise ValueError(f"Unknown obligation handling: {item.obligation_id}")
-        handling_by_id[item.obligation_id] = item
+    handling_by_id = {item.obligation_id: item for item in handling}
+    if handling:
+        if len(handling_by_id) != len(handling):
+            raise ValueError("Duplicate obligation handling")
+        obligation_ids = {
+            o.obligation_id for _, _, records in materials for a in records
+            for p in a.permissions for o in p.obligations
+        }
+        if unknown := handling_by_id.keys() - obligation_ids:
+            raise ValueError(f"Unknown obligation handling: {sorted(unknown)}")
 
     if checks is not None:
+        assessment_ids = {a.assessment_id for _, _, records in materials for a in records}
         if checks.input_digest != evaluation_digest(info, policy, handling):
             raise ValueError("EvaluationChecks belongs to different input/policy/handling")
-        if set(checks.license_path_evidence) - assessment_ids:
+        if checks.license_path_evidence.keys() - assessment_ids:
             raise ValueError("EvaluationChecks contains unknown assessment IDs")
-        if set(checks.handling_evidence) - set(handling_by_id):
+        if checks.handling_evidence.keys() - handling_by_id.keys():
             raise ValueError("EvaluationChecks contains unknown handling IDs")
         groups = [checks.coverage_evidence, *checks.license_path_evidence.values(),
                   *checks.handling_evidence.values()]
@@ -130,11 +130,11 @@ def evaluate_license_gate(
     reasons: dict[str, list[str]] = {"reject": [], "review": []}
     pending: list[str] = []
     evaluated_scope: set[str] = set()
+    checked_scope = set(info.checked_scope)
 
     def block(outcome: str, message: str, *, unresolved: bool = True) -> None:
-        if message not in reasons[outcome]:
-            reasons[outcome].append(message)
-        if unresolved and message not in pending:
+        reasons[outcome].append(message)
+        if unresolved:
             pending.append(message)
 
     if info.coverage_status != "complete":
@@ -161,12 +161,11 @@ def evaluate_license_gate(
         records: list[LicenseAssessment] = actual[(kind, key)]
         if not records:
             block(policy.on_incomplete, f"{label}: missing license assessments")
-            continue
 
         for assessment in records:
             scope_id = assessment.applicable_scope.scope_id
             evaluated_scope.add(scope_id)
-            if scope_id not in info.checked_scope:
+            if scope_id not in checked_scope:
                 block(policy.on_incomplete, f"{scope_id}: scope evidence check incomplete")
             if checks is None or not checks.license_path_evidence.get(assessment.assessment_id):
                 block(policy.on_unknown, f"{scope_id}: license expression/path applicability not verified")
@@ -177,17 +176,15 @@ def evaluate_license_gate(
                 permission = permissions.get((scenario, action))
                 if permission is None:
                     block(policy.on_incomplete, f"{key_text}: missing required permission assessment")
-                    continue
-                if permission.status == "prohibited":
+                elif permission.status == "prohibited":
                     block("reject", f"{key_text}: prohibited: {permission.reason_summary}", unresolved=False)
                 elif permission.status == "unknown":
                     detail = "; ".join(permission.pending_checks) or permission.reason_summary
                     block(policy.on_unknown, f"{key_text}: unknown: {detail}")
-                elif permission.status == "allowed":
-                    continue
-                elif policy.on_conditional == "review":
-                    block("review", f"{key_text}: policy requires review for conditional permission")
-                else:
+                elif permission.status == "conditional":
+                    if policy.on_conditional == "review":
+                        block("review", f"{key_text}: policy requires review for conditional permission")
+                        continue
                     # allow_with_plan 仍需逐项检查具体义务，而不是只看类型名称。
                     for obligation in permission.obligations:
                         oid = obligation.obligation_id
@@ -211,7 +208,7 @@ def evaluate_license_gate(
 
     # 4. 完整汇总并保存用于决定的快照；不把条件权限改写成 allowed。
     outcome = "reject" if reasons["reject"] else "review" if reasons["review"] else "allow"
-    all_reasons = reasons["reject"] + reasons["review"]
+    all_reasons = dict.fromkeys(reasons["reject"] + reasons["review"])
     return LicenseGateDecision(
         schema_version=info.schema_version,
         decision=outcome,
@@ -220,7 +217,7 @@ def evaluate_license_gate(
         license_info=info.model_copy(deep=True),
         evaluated_scope=sorted(evaluated_scope),
         obligation_handling=[item.model_copy(deep=True) for item in handling],
-        pending_checks=pending,
+        pending_checks=list(dict.fromkeys(pending)),
     )
 
 

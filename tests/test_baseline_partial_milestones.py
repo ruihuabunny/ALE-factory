@@ -83,16 +83,20 @@ class BaselinePartialMilestoneTests(unittest.TestCase):
     def test_reported_producer_matching_version_still_passes(self):
         self.fixture.check(self.consumer_result(include_producer=True))
 
-    def test_reported_producer_mismatching_version_still_fails(self):
+    def test_consumer_can_use_a_saved_version_distinct_from_new_production(self):
         result = self.consumer_result(include_producer=True, same_version=False)
-        with self.assertRaisesRegex(ValueError, "different artifact version"):
-            self.fixture.check(result)
+        self.fixture.check(result, materials=True)
+        self.assertEqual(result["milestone_executions"][0]["input_artifact_instance_ids"], ["data-v1"])
+        self.assertEqual(result["milestone_executions"][1]["output_artifact_instance_ids"], ["data-v2"])
+        self.fixture.documents[result["artifacts"][0]["content_ref"]["ref"]] = b""
+        with self.assertRaisesRegex(ValueError, "empty"):
+            self.fixture.check(result, materials=True)
 
-    def test_consumer_missing_input_still_fails(self):
+    def test_partial_consumer_report_does_not_synthesize_input_bindings(self):
         result = self.consumer_result()
         result["milestone_executions"][0]["input_artifact_instance_ids"] = []
-        with self.assertRaisesRegex(ValueError, "missing required input artifact version"):
-            self.fixture.check(result)
+        self.fixture.check(result, materials=True)
+        self.assertEqual(result["milestone_executions"][0]["input_artifact_instance_ids"], [])
 
     def test_unknown_milestone_still_fails(self):
         result = self.fixture.attempt()

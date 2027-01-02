@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
+from .agent_context import LicenseAgentContext
 from .common import (
     LicenseGateDecision,
     LicenseGatePolicy,
@@ -15,6 +16,7 @@ from .common import (
 
 # 1. 模型注册表：名字 -> Pydantic 模型类。
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
+    "agent_context": LicenseAgentContext,
     "license_info": LicenseInfo,
     "license_gate_policy": LicenseGatePolicy,
     "license_gate_decision": LicenseGateDecision,

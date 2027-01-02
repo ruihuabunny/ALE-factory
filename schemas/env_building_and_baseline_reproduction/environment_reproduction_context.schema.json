@@ -1,0 +1,344 @@
+{
+  "$defs": {
+    "EnvironmentExecutionRequirement": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "phase": {
+          "enum": [
+            "setup",
+            "experiment",
+            "grading"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "necessity": {
+          "enum": [
+            "required",
+            "optional",
+            "unknown"
+          ],
+          "title": "Necessity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "phase",
+        "description",
+        "necessity"
+      ],
+      "title": "EnvironmentExecutionRequirement",
+      "type": "object"
+    },
+    "EnvironmentMaterialRequirement": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "dataset",
+            "weights",
+            "configuration",
+            "package",
+            "runtime",
+            "build_tool",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "version_requirement": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version Requirement"
+        },
+        "required_phases": {
+          "items": {
+            "enum": [
+              "setup",
+              "experiment",
+              "grading"
+            ],
+            "type": "string"
+          },
+          "title": "Required Phases",
+          "type": "array"
+        },
+        "acquisition_method": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Acquisition Method"
+        },
+        "availability": {
+          "enum": [
+            "available",
+            "unavailable",
+            "unknown"
+          ],
+          "title": "Availability",
+          "type": "string"
+        },
+        "missing_information": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "version_requirement",
+        "required_phases",
+        "acquisition_method",
+        "availability",
+        "missing_information"
+      ],
+      "title": "EnvironmentMaterialRequirement",
+      "type": "object"
+    },
+    "EnvironmentMilestone": {
+      "additionalProperties": false,
+      "properties": {
+        "milestone_id": {
+          "minLength": 1,
+          "title": "Milestone Id",
+          "type": "string"
+        },
+        "objective": {
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "purpose": {
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "milestone_id",
+        "objective",
+        "kind",
+        "purpose"
+      ],
+      "title": "EnvironmentMilestone",
+      "type": "object"
+    },
+    "EnvironmentProtocol": {
+      "additionalProperties": false,
+      "properties": {
+        "protocol_id": {
+          "minLength": 1,
+          "title": "Protocol Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "execution_requirements": {
+          "items": {
+            "$ref": "#/$defs/EnvironmentExecutionRequirement"
+          },
+          "title": "Execution Requirements",
+          "type": "array"
+        },
+        "material_requirements": {
+          "items": {
+            "$ref": "#/$defs/EnvironmentMaterialRequirement"
+          },
+          "title": "Material Requirements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "protocol_id",
+        "description",
+        "execution_requirements",
+        "material_requirements"
+      ],
+      "title": "EnvironmentProtocol",
+      "type": "object"
+    },
+    "EnvironmentRepositoryBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sequence Id"
+        },
+        "repo_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Repo Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "repo_ids"
+      ],
+      "title": "EnvironmentRepositoryBinding",
+      "type": "object"
+    },
+    "EnvironmentSequence": {
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "minLength": 1,
+          "title": "Sequence Id",
+          "type": "string"
+        },
+        "objective": {
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "protocol_refs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Protocol Refs",
+          "type": "array"
+        },
+        "milestones": {
+          "items": {
+            "$ref": "#/$defs/EnvironmentMilestone"
+          },
+          "title": "Milestones",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "objective",
+        "protocol_refs",
+        "milestones"
+      ],
+      "title": "EnvironmentSequence",
+      "type": "object"
+    },
+    "PreparationIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "issue_id": {
+          "minLength": 1,
+          "title": "Issue Id",
+          "type": "string"
+        },
+        "finding": {
+          "minLength": 1,
+          "title": "Finding",
+          "type": "string"
+        }
+      },
+      "required": [
+        "issue_id",
+        "finding"
+      ],
+      "title": "PreparationIssue",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "保留入口线索和静态需求。当前 repo 的实际范围与运行权限由外层请求提供。",
+  "properties": {
+    "workflow_id": {
+      "minLength": 1,
+      "title": "Workflow Id",
+      "type": "string"
+    },
+    "objective": {
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "sequence_repository_bindings": {
+      "items": {
+        "$ref": "#/$defs/EnvironmentRepositoryBinding"
+      },
+      "title": "Sequence Repository Bindings",
+      "type": "array"
+    },
+    "sequences": {
+      "items": {
+        "$ref": "#/$defs/EnvironmentSequence"
+      },
+      "title": "Sequences",
+      "type": "array"
+    },
+    "protocols": {
+      "items": {
+        "$ref": "#/$defs/EnvironmentProtocol"
+      },
+      "title": "Protocols",
+      "type": "array"
+    },
+    "preparation_issues": {
+      "items": {
+        "$ref": "#/$defs/PreparationIssue"
+      },
+      "title": "Preparation Issues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "workflow_id",
+    "objective",
+    "sequence_repository_bindings",
+    "sequences",
+    "protocols",
+    "preparation_issues"
+  ],
+  "title": "EnvironmentReproductionContext",
+  "type": "object"
+}

@@ -33,7 +33,7 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 | `handoff.py` | stage 终止状态、未整合候选引用、延期工作和错误摘要 |
 | `run.py` | 顶层 schema 的导出与模型结构校验 |
 | `__init__.py` | 显式导出本包模型 |
-| `context.py` | 裁剪 `TriageReport` 的上下文 |
+| `prompt_context.py` | 从交接记录提取规划和路由各自需要的字段 |
 
 审阅时可先看 `artifact.py`、`acceptance.py`，再看 `milestone.py`、`sequence.py`、`plan.py`。
 输入和报告外壳可以最后调整。
@@ -51,7 +51,7 @@ target、protocol、artifact、oracle、criterion、issue 的定义集中在 pla
 - `ReproducibilityAnalysis.coverage=pass` 只说明其声明范围内的分析完整性。
 - `ReproducibilityAnalysis.plan_changes` 说明本轮怎样修订计划，不表示修改过源码或完成修复。
 
-`run.py` 导出八份顶层 schema，并支持模型结构校验。collection、agent、
+`run.py` 导出已注册的顶层 schema，并支持模型结构校验。collection、agent、
 stage 和语义验证已接入；未新增阶段级准入 policy 或 `ready/reject` 聚合规则。
 agent 的分析输出 schema 不承担运行报告职责。
 
@@ -108,11 +108,16 @@ stage 5 `repo_env_building` 应先读取报告状态及待办，再消费已规�
 整体 `reject` 进入 repair 规划。`viable_sequence_ids` 仍只含序列级 `allow`，
 用于上游计数；本阶段显式选择可包含 `review/reject` 候选，不能只依赖该列表。
 
-`TriageContext` 由 collection 聚合，与 `ReproducibilityInput` 分开传入 agent。
+`TriageContext` 由 collection 聚合，按 `triage_context.schema.json` 归档并用于校验。新报告的 `workflow_context` 携带 Stage 3 原有的 workflow、仓库身份、摘要、数据集索引和 manifest 引用。实际范围由固定 scope 和选定候选确定。旧报告缺省时继续使用原有论文、组件和执行材料，无需重读 discovery 或许可文件。
 `SequenceContext` 内嵌 `MilestoneContext`，其内嵌 `VerificationContext`；
 checks、concerns、原因、延期记录和 evidence 在各自目录定义并引用。
 所有来源 JSON Pointer 指向完整原报告；来源绑定及预算内容由调用方实际解析。
 `preparation_gaps` 保留缺失或无法关联的材料，不伪造 verification 或事实状态。
+
+模型另收固定的 `ReproducibilityInput`，其中保留报告引用、范围和本次执行约束。以下两种视图仅在调用时生成。
+
+- `routing_context.schema.json` 描述 `RoutingAgentContext`。路由读取选中的序列和步骤、依赖、未决检查、原决定原因与延期项。范围外问题仍保存在完整交接记录中。
+- `agent_context.schema.json` 描述 `ReproducibilityAgentContext`。规划、修复和归并保留检查原文、完整组件、方案和证据。evidence 是以 context_evidence_id 为键的字典。证据出现位置和问题分组过程保存在完整交接记录中。
 
 ## 5. target 与 protocol
 

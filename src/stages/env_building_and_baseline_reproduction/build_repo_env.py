@@ -47,7 +47,7 @@ from src.contracts.validation.env_building_and_baseline_reproduction.environment
 )
 from src.contracts.validation.env_building_and_baseline_reproduction.run import (
     make_build_output_check, make_manifest_output_check, make_output_validator,
-    prepare_build_call, prepare_inspection_call, read_verified,
+    prepare_build_call, read_verified,
     validate_reproduction_context_projection, validate_workspace_state,
     make_workflow_build_output_check, validate_workflow_environment_documents,
 )
@@ -56,8 +56,8 @@ from src.sandbox.runner import SandboxCleanupError
 from .sandbox_execution import WorkflowSandbox, call_agent
 from .agent_boundary import AgentBoundaryStartHook, AgentBoundaryHook, AgentBoundaryCaptureError
 from src.runtime.codex_runner import CodexRunCancelled, CodexRunControl, CodexRunError
-from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput, make_inspection_request,
-    environment_fixed_parameters, repository_snapshot_roots)
+from .baseline_collection import (PROJECT_ROOT, PreparedBaselineReproductionInput,
+    prepare_repository_inspection, repository_snapshot_roots)
 from .create_workspace import CreatedWorkspace
 from .stage_records import (
     WorkspaceAccess, WorkspaceSession, absolute_path, local_reader,
@@ -247,7 +247,10 @@ def build_repo_env(
                          ("build_id", build_id), ("id_namespace", id_namespace)):
         nonempty_text(value, label)
     scope = prepared.inspection_scope.model_copy(deep=True)
-    validate_environment_scope(scope, prepared.reproduction_context, environment_fixed_parameters(prepared))
+    inspect_request, inspection_bindings = prepare_repository_inspection(
+        prepared, input_id=inspection_input_id, id_namespace=id_namespace + ":inspect")
+    fixed = inspect_request["fixed_parameters"]
+    validate_environment_scope(scope, prepared.reproduction_context, fixed)
     validate_reproduction_context_projection(prepared.reproduction_context, report=prepared.source_report,
         report_ref=prepared.reproduction_context.source.report_ref,
         sequence_ids=[seq.sequence_id for seq in prepared.reproduction_context.sequences])
@@ -309,9 +312,6 @@ def build_repo_env(
             return read_local(reference)
         raise ValueError(f"Document is outside registered record roots: {reference.ref}")
 
-    inspect_request = make_inspection_request(prepared, input_id=inspection_input_id, id_namespace=id_namespace + ":inspect")
-    inspect_request, inspection_bindings = prepare_inspection_call(inspect_request)
-
     with _environment_access(workspace, run_dir=logs, session=session, access=access,
                              timeout_s=lock_timeout_s, repo_id=scope.repo_id) as held_access:
         if not repo.is_dir() or (root / scope.repo_path).resolve() != root / scope.repo_path:
@@ -342,7 +342,7 @@ def build_repo_env(
         started = time.monotonic()
         context_ref = write_json(logs / "reproduction_context.json", prepared.reproduction_context, record_root=logs)
         write_json(logs / "input.json", dict(
-            fixed_parameters=environment_fixed_parameters(prepared), context_ref=context_ref,
+            fixed_parameters=fixed, context_ref=context_ref,
             workspace=workspace, environment_id=environment_id, creation_record_ref=created.creation_record_ref,
             input_state_ref=initial_state, verification_requirements=policy,
             inspection_settings={k: v for k, v in inspection_args.items() if k != "env"},
@@ -371,9 +371,9 @@ def build_repo_env(
             step = "build_environment"
             request = dict(input_id=build_input_id, build_id=build_id, inspection_ref=inspection_ref,
                 workspace=workspace, input_state_ref=initial_state, id_namespace=id_namespace + ":build",
-                fixed_parameters=environment_fixed_parameters(prepared), context_ref=context_ref,
-                reproduction_context=prepared.reproduction_context, source_materials=prepared.source_materials,
-                preparation_gaps=prepared.preparation_gaps, verification_requirements=policy)
+                fixed_parameters=fixed, context_ref=context_ref,
+                reproduction_context=inspect_request["reproduction_context"], source_materials=inspect_request["source_materials"],
+                preparation_gaps=inspect_request["preparation_gaps"], verification_requirements=policy)
             request, _, bindings = prepare_build_call(inspection, request)
 
             check = make_build_output_check(inspection, read_document=reader,

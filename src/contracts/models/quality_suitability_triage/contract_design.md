@@ -8,14 +8,17 @@
 | `quality_policy.py`、`research_quality.py` | 质量规则及逐论文的 `QualityAnalysis` |
 | `suitability_policy.py`、`ALE_suitability.py` | 执行/材料/构造/评分规则及 workflow 的 `SuitabilityAnalysis` |
 | `triage.py` | `TriagePolicy`、`TriageScope`、stage 组装的 `TriageInput` |
+| `agent_context.py` | `WorkflowContext` 保存工作流与数据索引，`TriageAgentContext` 补充所选论文和当前分析要求 |
 | `report.py` | 逐论文绑定、序列决定、准入原因及完整 `TriageReport` |
-| `run.py` | 本阶段五份 schema 的导出和模型结构校验 |
+| `run.py` | 本阶段所有已注册 schema 的导出和模型结构校验 |
 
 ## 上游输入
 
 调用方读取固定 `RepoManifest` 和完整 `LicenseGateDecision`，保留文件引用、原始字节哈希、来源身份与 scope。工厂许可准入将 `allow/review` 同等直接放行，对 `reject` 返回跳过记录。许可 `review`、待查项和义务原样保留，但不重新阻断后续分析、构建和复现；质量/适用性结果不能把它们改写为许可事实已核实。triage 自身的 review/reject 保持独立处理规则。
 
-`TriageInput` 保存绑定与本次 policy；agent 还需实际获得该范围的论文、快照、许可上下文及已解析预算。引用字符串本身不证明已读材料。输入准备、结构错误或来源冲突与业务层面的 `review/reject` 分别处理。
+`TriageInput` 保存完整绑定与 policy，供校验、聚合、报告和下游追溯。stage 对每次调用构建 `TriageAgentContext`，仅检查每条论文结果引用的 `evidence` 非空。模型可见当前 workflow、scope、固定版本、仓库和论文身份、数据集索引、manifest 引用与对应分析要求。索引用于匹配额外依赖，选定范围仍由 scope 表达。许可决定、许可策略和上游探测记录留在 stage。
+
+质量分析每次提供一篇论文的身份和材料。适用性分析按 scope 顺序提供多篇论文的身份与材料、执行约束及实际预算。获取失败也保留材料记录。`agent_context.schema.json` 描述裁剪后的输入，分析输出和报告仍使用各自的 schema。
 
 ## 分析、聚合与报告
 
@@ -37,7 +40,9 @@ evaluator 按 policy 生成每条 `SequenceDecision`、根级决定、原因、`
 
 交接需按 scope 保留相关原始 `fail/unknown`、带 pending 的 `pass`、`required=False` 的检查、evaluator 独有原因和真实延期记录。`required=False` 影响强制准入，不删除事实；`review` 不等于 `fail`；普通 pending 文本不自动成为 `DeferredCheck`。范围外或归属不明的问题保留来源及说明。
 
-复现分析的 collection 将这些材料聚合为独立 `TriageContext`，与 `ReproducibilityInput` 分开传入 agent。`SequenceContext` 内嵌 milestones，各 milestone 内嵌 verification；checks、原因、延期记录、concerns 与 evidence 集中定义并引用。完整 `TriageReport` 仍是来源依据，所有 JSON Pointer 指向原报告，不随裁剪重新编号。缺失或不能关联的材料记录为准备缺口。
+新报告的 `workflow_context` 保存所选 workflow、仓库身份与摘要、manifest 引用和数据集索引。该字段随报告一起固定，旧报告可以缺省。论文身份由原有逐篇质量分析提供。
+
+复现分析的 collection 将这些材料聚合为独立 `TriageContext`，再按路由或规划职责裁剪模型输入。`SequenceContext` 内嵌 milestones，各 milestone 内嵌 verification；checks、原因、延期记录、concerns 与 evidence 集中定义并引用。完整 `TriageReport` 仍是来源依据，所有 JSON Pointer 指向原报告，不随裁剪重新编号。缺失或不能关联的材料记录为准备缺口。
 
 复现分析输出 `ReproducibilityAnalysis`：完整修订后的 `ReproductionPlan`、必填 `plan_changes` 及分析覆盖说明。`IssueResolutionPlan` 保存问题和关闭条件；安排 repair/verify milestone 不表示已经解决问题。
 
@@ -47,7 +52,8 @@ evaluator 按 policy 生成每条 `SequenceDecision`、根级决定、原因、`
 
 ```bash
 python -m src.contracts.models.quality_suitability_triage.run
+python -m src.contracts.models.quality_suitability_triage.run validate agent_context /path/to/context.json
 python -m src.contracts.models.quality_suitability_triage.run validate triage_report /path/to/report.json
 ```
 
-导出 `triage_policy`、`triage_input`、`quality_analysis`、`suitability_analysis` 和 `triage_report` 五份 schema。结构校验不代替跨对象引用、证据、范围及聚合结果校验；后者由 `src/contracts/validation/quality_suitability_triage/`、evaluator 和调用方分工处理。
+导出 `triage_policy`、`triage_input`、`agent_context`、`quality_analysis`、`suitability_analysis` 和 `triage_report` 六份 schema。结构校验不代替跨对象引用、证据、范围及聚合结果校验；后者由 `src/contracts/validation/quality_suitability_triage/`、evaluator 和调用方分工处理。

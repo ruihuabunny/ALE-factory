@@ -3,7 +3,6 @@
 Run from the repository root:
     python -m unittest discover -s tests -p test_network_access.py -v
 """
-from contextlib import ExitStack
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -19,6 +18,7 @@ from src.config.config_loader import (
     read_config_mapping, resolve_baseline_runtime,
 )
 from src.runtime.codex_runner import run_codex
+from workflow_workspace_fixtures import WorkflowFixture, model
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,39 +132,33 @@ class NetworkAccessTests(unittest.TestCase):
                 load_baseline_reproduction_config(CONFIG, runtime_overrides={role: {"network_access": True}})
 
     def test_config_to_all_writable_agents_to_real_runner(self):
-        # Isolate unrelated business validation; execute real option conversion,
-        # public adapters, prompt assembly, runner and subprocess argv handling.
-        repo = {key: "test" for key in agents.WorkspaceRepositoryRef.model_fields}
-        fixed = {"sequence_ids": ["seq"], "reference_criteria_refs": {"seq": []}}
-        context = {"repositories": [repo], "sequence_repository_bindings": [
-            {"sequence_id": "seq", "repositories": [repo]}]}
-        history = {"resume": {"workspace": {"repositories": [repo]}}}
-        inspection = {"scope": repo}
-        build_task = {"workspace": {"repositories": [repo]}}
-        worker_task = {"sequence_ids": ["seq"]}
-        with ExitStack() as stack:
-            stack.enter_context(patch.object(agents, "validate_call_files", return_value=(
-                self.workspace, self.logs, {}, self.root, "Instructions", self.schema)))
-            stack.enter_context(patch.object(agents, "make_output_validator", return_value=json.loads))
-            stack.enter_context(patch.object(agents, "prepare_build_call", return_value=(build_task, inspection, {})))
-            stack.enter_context(patch.object(agents, "prepare_worker_call", return_value=(
-                fixed, context, {}, history, worker_task, None, {})))
-            stack.enter_context(patch.object(agents, "make_build_output_check", return_value=None))
-            stack.enter_context(patch.object(agents, "make_reproduction_output_check", return_value=None))
+        # Exercise real input preparation and prompt assembly. The offline CLI
+        # returns the observed argv in place of an agent report.
+        fixture = WorkflowFixture(self, count=1)
+        fixed, context, build, history = fixture.inputs()
+        inspection = model("env_inspection_result", fixture.inspection["inspections"][0]["result"])
+        unit = fixture.build["builds"][0]["result"]
+        build_task = {key: unit[key] for key in
+                      ("input_id", "build_id", "inspection_ref", "workspace", "input_state_ref")}
+        build_task["id_namespace"] = "build"
+        common = dict(runtime_context=fixture.runtime(), workspace=fixture.workspace, run_dir=self.logs)
+        with patch.object(agents, "make_output_validator", return_value=json.loads):
             for enabled in (False, True):
                 options = load_baseline_reproduction_config(CONFIG, runtime_overrides={
                     "build": {"network_access": enabled, "codex_bin": str(self.cli), "web_search": "disabled"},
                     "workers": {role: {"network_access": enabled, "codex_bin": str(self.cli),
                                        "web_search": "disabled"} for role in WORKER_ACTIONS},
                 })
-                common = dict(runtime_context={}, workspace=self.workspace, run_dir=self.logs)
-                result = agents.build_environment(inspection_result={}, request={}, **common,
+                result = agents.build_environment(inspection_result=inspection, request=build_task, **common,
                     **options.build.arguments("build_environment"))
                 self.assert_network_flag(result["argv"], enabled)
                 for role in WORKER_ACTIONS:
                     with self.subTest(network=enabled, role=role):
-                        result = getattr(agents, role)(stage_input={}, reproduction_context={},
-                            env_build_result={}, history_context={}, request={}, **common,
+                        request = dict(fixture.request(), action=role)
+                        if role.endswith("milestone"):
+                            request["milestone_refs"] = [dict(sequence_id="s", milestone_id="m")]
+                        result = getattr(agents, role)(stage_input=fixed, reproduction_context=context,
+                            env_build_result=build, history_context=history, request=request, **common,
                             **options.workers[role].arguments(role, 5))
                         self.assert_network_flag(result["argv"], enabled)
 

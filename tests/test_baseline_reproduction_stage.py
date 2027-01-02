@@ -574,8 +574,12 @@ class StageLoopTests(unittest.TestCase):
                 self.assertEqual(saved["access"]["write_repo_ids"], advertised_writers)
 
     def test_rejected_parseable_output_reaches_next_history_without_becoming_valid(self):
+        worker_views = []
+
         def rejected(**kw):
+            worker_views.append(kw["agent_context"])
             value = self.candidate(kw)
+            value["summary"] = "Prepared inputs, execution selection still needs repair."
             value["sequences"][0]["selected_execution_ids"] = ["missing-execution"]
             directory = self.runtime_output(kw, value)
             raise CodexRunError("invalid_output", "Semantic validation rejected candidate", directory)
@@ -585,6 +589,15 @@ class StageLoopTests(unittest.TestCase):
         self.assertTrue(all(row.contract_status == "needs_revision" for row in self.stage_run.records))
         history = self.seen[1]["history_context"]
         self.assertEqual(history.latest_result.sequences[0].selected_execution_ids, ["missing-execution"])
+        router = self.seen[1]["agent_context"]
+        self.assertEqual(router.latest, worker_views[1].latest)
+        self.assertEqual(router.latest.summary, history.latest_result.summary)
+        self.assertEqual(router.latest.contract_status, "needs_revision")
+        self.assertEqual(router.latest.diagnostics, history.latest.diagnostics)
+        self.assertTrue(all(r.dependencies is None for r in router.environment.repositories))
+        selected, = worker_views[1].environment.repositories
+        self.assertEqual(selected.scope.repo_id, "a")
+        self.assertIsNotNone(selected.dependencies)
         self.assertTrue(history.latest.diagnostics)
         self.assertTrue(history.repair_targets)
         self.assertEqual(self.stage_run.read(history.latest.raw_output_ref), self.raw[0])

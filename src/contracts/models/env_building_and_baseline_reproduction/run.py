@@ -30,9 +30,11 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from ..workspace import WorkflowRef, WorkspaceRef, RepositoryStateRef
+from .agent_context import BaselineAgentContext
 from .baseline_reproduction import BaselineReproductionResult
 from .env_build import EnvBuildResult, WorkflowEnvBuildResult
 from .env_inspection import EnvInspectionResult, WorkflowEnvInspectionResult
+from .environment_reproduction_context import EnvironmentReproductionContext
 from .git_capture import GitCaptureRequest, GitCaptureResult
 from .git_operations import GitOperationRequestDocument, GitOperationResult
 from .reproduction_attempt import BaselineReproductionAttemptResult
@@ -47,6 +49,8 @@ _SCHEMA_SUBDIRECTORY = "env_building_and_baseline_reproduction"
 # 注册名称同时用于 validate 的 model 参数和导出文件名。
 # 新增顶层 contract 时在此显式注册；不要复制各模型的字段定义。
 CONTRACT_MODELS: dict[str, type[BaseModel]] = {
+    "agent_context": BaselineAgentContext,
+    "environment_reproduction_context": EnvironmentReproductionContext,
     "workflow_ref": WorkflowRef,
     "workspace_ref": WorkspaceRef,
     "repository_state_ref": RepositoryStateRef,

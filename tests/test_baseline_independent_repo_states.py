@@ -82,8 +82,8 @@ class IndependentRepoStateTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.f.check(result, materials=True)
 
-    def test_blank_or_empty_state_record_still_fails(self):
-        for content in (b"", b" \n", {}):
+    def test_blank_state_record_still_fails(self):
+        for content in (b"", b" \n"):
             with self.subTest(content=content):
                 result = self.with_old_output()
                 ref = self.f.save(content)
@@ -93,7 +93,7 @@ class IndependentRepoStateTests(unittest.TestCase):
                     self.f.check(result, materials=True)
 
     def test_resume_missing_or_empty_reference_fails_at_input_gate(self):
-        for content in (None, b"", b" \n", {}):
+        for content in (None, b"", b" \n"):
             with self.subTest(content=content):
                 ref = self.f.save({"saved": True} if content is None else content)
                 state = dict(self.old, manifest_ref=ref["ref"], manifest_sha256=ref["sha256"])

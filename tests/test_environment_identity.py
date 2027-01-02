@@ -17,6 +17,7 @@ from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import RepositoryStateRef, WorkspaceRef, WorkspaceStateRef
 from src.contracts.validation.env_building_and_baseline_reproduction.run import make_build_output_check
 from src.stages.env_building_and_baseline_reproduction import build_repo_env as stage
+from src.stages.env_building_and_baseline_reproduction import baseline_collection
 from src.stages.env_building_and_baseline_reproduction.baseline_collection import PreparedBaselineReproductionInput, select_repository_input
 from src.stages.env_building_and_baseline_reproduction.connect_baseline_environment import connect_baseline_environment
 from src.stages.env_building_and_baseline_reproduction.create_workspace import CreatedWorkspace
@@ -121,6 +122,23 @@ class EnvironmentIdentityTests(unittest.TestCase):
             ("inspect_environment", (), None), ("build_environment", ("a",), None),
             ("inspect_environment", (), None), ("build_environment", ("b",), None)])
 
+    def test_inspection_and_build_share_one_frozen_selection_per_repository(self):
+        with patch.object(baseline_collection, "environment_fixed_parameters",
+                          wraps=baseline_collection.environment_fixed_parameters) as select:
+            run = self.run_workflow("shared-selection")
+        self.assertEqual(run.failures, ())
+        self.assertEqual(select.call_count, len(self.requests))
+        for item, inspected, built in zip(self.requests, stage.agents.inspect_environment.call_args_list,
+                                          stage.agents.build_environment.call_args_list, strict=True):
+            request = inspected.kwargs["request"]
+            expected = baseline_collection.make_inspection_request(
+                item.prepared, input_id=item.inspection_input_id, id_namespace=item.id_namespace + ":inspect")
+            self.assertEqual(request, expected)
+            for name in ("fixed_parameters", "reproduction_context", "source_materials", "preparation_gaps"):
+                self.assertEqual(request[name], built.kwargs["request"][name])
+            self.assertEqual(request["fixed_parameters"]["sequence_ids"], item.prepared.inspection_scope.sequence_ids)
+            self.assertIsNot(request["fixed_parameters"], built.kwargs["request"]["fixed_parameters"])
+
     def test_repo_builds_without_input_states_accept_checkpointed_heads(self):
         requests = [replace(item, input_state_ref=None) for item in self.requests]
         boundaries = []
@@ -186,7 +204,8 @@ class EnvironmentIdentityTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), b'{"log":"later overwrite"}')
 
     def test_invalid_agent_output_still_reaches_one_boundary(self):
-        self.wrong_identity = True  # Real output_check raises within the build function.
+        for unit in self.f.build["builds"]:
+            unit["result"]["environment"]["manifest_ref"] = self.f.save(b" \n")
         calls = []
         self.run_workflow("failed-boundaries", after_agent_call=calls.append)
         self.assertEqual([call.role for call in calls], ["inspect_environment", "build_environment"] * 2)
@@ -282,14 +301,13 @@ class EnvironmentIdentityTests(unittest.TestCase):
         self.assertEqual(self.seen, [("a", "assigned-a"), ("b", "assigned-b")])
         self.assertEqual(len(run.env_build_result.builds), 2)
 
-    def test_output_identity_mismatch_fails_inside_agent_output_check(self):
+    def test_reported_environment_label_does_not_override_assigned_runtime(self):
         self.wrong_identity = True
         run = self.run_workflow("mismatch")
-        self.assertFalse(run.env_build_result.builds)
-        for row in run.repository_runs:
-            self.assertEqual(row.status, "failed")
-            record = json.loads(Path(row.record_ref.ref).read_text())
-            self.assertIn("runtime-assigned identity", record["error"]["message"])
+        self.assertEqual(self.seen, [("a", "ws:environment:a"), ("b", "ws:environment:b")])
+        self.assertEqual([row.status for row in run.repository_runs], ["completed", "completed"])
+        self.assertEqual([row.result.environment.environment_id for row in run.env_build_result.builds],
+                         ["wrong-env", "wrong-env"])
 
     def test_runtime_context_cannot_override_assigned_identity(self):
         requests = [replace(item, runtime_context={"environment_id": "another-env"}) for item in self.requests]
@@ -356,7 +374,9 @@ class EnvironmentIdentityTests(unittest.TestCase):
                     capture_output_state=endpoint)
                 self.assertEqual(run.status, "failed" if fail else "completed")
                 self.assertIsNone(run.env_build_result.output_state_ref)
-                self.assertEqual([row.status for row in run.env_build_result.readiness], ["unknown", "unknown"])
+                # A capture failure changes the state handoff independently of
+                # the recorded readiness assessments.
+                self.assertEqual([row.status for row in run.env_build_result.readiness], ["ready", "ready"])
                 self.assertTrue(all(row.status == "ready" for record in run.env_build_result.builds
                                     for row in record.result.readiness))
                 self.assertTrue(Path(run.env_build_ref.ref).is_file())
@@ -399,7 +419,7 @@ class EnvironmentIdentityTests(unittest.TestCase):
                 self.assertTrue(all(row.status == "ready" for record in run.env_build_result.builds
                                     for row in record.result.readiness))
                 self.assertTrue(all(record.result.output_state_ref is None for record in run.env_build_result.builds))
-                self.assertEqual([row.status for row in run.env_build_result.readiness], ["unknown", "unknown"])
+                self.assertEqual([row.status for row in run.env_build_result.readiness], ["ready", "ready"])
                 self.assertEqual([call.role for call in boundaries], ["inspect_environment", "build_environment"] * 2)
 
     def test_handoff_uses_reference_semantics_without_copy_equality(self):

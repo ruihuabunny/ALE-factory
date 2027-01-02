@@ -97,16 +97,19 @@ class BaselineAttemptGateTests(unittest.TestCase):
                 with self.assertRaises(KeyError):
                     self.gate()(candidate.model_dump_json())
 
-    def test_raw_gate_rejects_empty_checkpoint_documents(self):
-        for empty in (b"", b" \n", {}, [], None, ""):
-            with self.subTest(empty=empty):
+    def test_raw_gate_checks_checkpoint_bytes_without_interpreting_json_values(self):
+        for raw in (b"", b" \n", b"{}", b"[]", b"null", b'""'):
+            with self.subTest(raw=raw):
                 candidate = self.raw()
-                reference = self.f.save(empty)
+                reference = self.f.save(raw)
                 candidate.input_state_ref = WorkspaceStateRef(
                     workspace_id=self.workspace.workspace_id, state_id="empty",
                     manifest_ref=reference["ref"], manifest_sha256=reference["sha256"])
-                with self.assertRaises(ValueError):
-                    self.gate()(candidate.model_dump_json())
+                if not raw.strip():
+                    with self.assertRaises(ValueError):
+                        self.gate()(candidate.model_dump_json())
+                else:
+                    self.assertEqual(self.gate()(candidate.model_dump_json()), candidate)
 
     def test_raw_availability_gate_does_not_require_full_manifest_dependencies(self):
         candidate = self.raw()

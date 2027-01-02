@@ -17,6 +17,7 @@ from .report import ReproducibilityAnalysis, ReproducibilityReport
 from .sequence import MilestoneSequence, SequenceGroup
 from .target import ClaimRef, ReproductionTarget
 from .context import TriageContext
+from .prompt_context import ReproducibilityAgentContext, RoutingAgentContext
 from .planning_result import MilestonePlanningResult, SequencePlanningResult
 from .router import ReproductionRoutingDecision
 from .revision_context import (
@@ -34,7 +35,7 @@ __all__ = [
     "MilestoneInput", "MilestonePlan", "ReproductionPlan", "ProtocolAssumption",
     "ProtocolParameter", "ReproductionProtocol", "ReproducibilityAnalysis",
     "ReproducibilityReport", "MilestoneSequence", "SequenceGroup", "ClaimRef",
-    "ReproductionTarget", "TriageContext", "MilestonePlanningResult", "SequencePlanningResult",
+    "ReproductionTarget", "TriageContext", "ReproducibilityAgentContext", "RoutingAgentContext", "MilestonePlanningResult", "SequencePlanningResult",
     "ReproductionRoutingDecision", "DeferredWorkItem", "PendingPlanningResult", "StageError", "StageStatus",
     "PlanningRevisionContext", "PlanningRevisionRecord", "PlanningRevisionScope",
     "RevisionValidationIssue",

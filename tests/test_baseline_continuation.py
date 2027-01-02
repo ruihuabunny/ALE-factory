@@ -155,7 +155,10 @@ class ContinuationTests(unittest.TestCase):
         forbidden.assert_not_called()
         self.assertEqual(result.items[0]["workspace_ref"], self.old.workspace.workspace_ref)
         from scripts.manual_checks.manual_check_first_five_stages import check_baseline_item
-        self.assertTrue(check_baseline_item(result.items[0], job)["checked"])
+        summary = check_baseline_item(result.items[0], job)
+        self.assertEqual(summary["result_ref"], result.items[0]["result_ref"])
+        self.assertEqual(summary["attempt_count"], 2)
+        self.assertEqual({s["sequence_id"] for s in summary["sequences"]}, {"s", "t"})
 
     def test_archived_git_document_keeps_original_bytes_after_live_file_changes(self):
         from hashlib import sha256

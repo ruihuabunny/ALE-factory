@@ -93,9 +93,13 @@ def initial_reproduction_resume(
                 state_ref=None, environment=None, source_state_refs=[], preparation_log_ref=None,
                 pending_checks=["The required repository has no retained environment build result."]))
             continue
+        # Preserve explicit follow-ups. A check with a disposition is already
+        # represented by its open/deferred issue or was resolved during build.
+        diagnosed = atomic.checks_with_disposition
         pending = [message for check in atomic.checks for message in check.result.pending_checks]
         pending.extend(f"{check.check_id}: {check.result.reason}"
-                       for check in atomic.checks if check.result.status != "pass")
+                       for check in atomic.checks
+                       if check.check_id not in diagnosed and check.result.status in {"fail", "unknown"})
         pending.extend(item.reason for item in atomic.readiness if item.status != "ready")
         pending.extend(f"{item.issue_id}: {item.description} {item.disposition}"
                        for item in atomic.issues if item.status != "resolved")

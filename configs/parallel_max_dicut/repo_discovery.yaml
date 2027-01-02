@@ -1,0 +1,16 @@
+schema_version: '0.2'
+seed_repositories: ["https://github.com/NicoBertram/par-max-dicut"]
+venues: ["International Symposium on Experimental Algorithms (SEA)"]
+publication_years: [2022]
+keywords: ["A Parallel Framework for Approximate Max-Dicut in Partitionable Graphs"]
+subjects: ["maximum directed cut", "shared-memory parallel graph algorithms"]
+max_candidates: 1
+runtime:
+  snapshot_root: ../ALE-factory-workspaces/repo-discovery
+  max_repo_workers: 1
+  max_codex_processes: 1
+  search_model: gpt-6-sol
+  analysis_model: gpt-6-sol
+  search_reasoning_effort: medium
+  analysis_reasoning_effort: high
+  timeout_s: 900

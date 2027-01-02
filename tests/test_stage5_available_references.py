@@ -2,14 +2,17 @@
 from copy import deepcopy
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from workflow_workspace_fixtures import WorkflowFixture
 from src.contracts.models.env_building_and_baseline_reproduction.run import CONTRACT_MODELS
 from src.contracts.models.reproducibility_analysis.common import DocumentRef
 from src.contracts.models.workspace import WorkspaceRef
 from src.contracts.validation.env_building_and_baseline_reproduction.common import validate_call_files
+from src.contracts.validation.env_building_and_baseline_reproduction.agent_context import prepare_agent_context
 from src.contracts.validation.env_building_and_baseline_reproduction.reference_checks import read_nonempty_reference
 from src.stages.env_building_and_baseline_reproduction.sandbox_execution import WorkflowSandbox
+from src.stages.env_building_and_baseline_reproduction import sandbox_execution
 
 
 class AvailableReferencesTests(unittest.TestCase):
@@ -112,6 +115,36 @@ class AvailableReferencesTests(unittest.TestCase):
         locations = sandbox._documents({"files_manifest_ref": index, "ignored_paths": [missing]})
         self.assertEqual([row["ref"] for row in locations], [index["ref"]])
         self.assertEqual(sandbox.document_diagnostics, [])
+
+    def test_failed_worker_output_and_logs_precede_recursive_checkpoint_expansion(self):
+        sandbox = self.sandbox()
+        record = self.f.retain(status="needs_revision")
+        checkpoint = self.f.save(b"c" * 800)
+        record["result_ref"] = self.f.save(dict(checkpoint=checkpoint))
+        record["raw_output_ref"] = self.f.save(b"worker output")
+        record["execution_log_ref"] = self.f.save(b"command log")
+        events = self.f.save(b"runner events")
+        runtime = self.f.save(dict(runtime_logs={"events.jsonl": events}))
+        artifact = self.f.save(b"saved output")
+        report = self.f.save(dict(items=[dict(stored_ref=artifact)]))
+        record["validation_ref"] = self.f.save(dict(runtime_ref=runtime, artifact_report_ref=report))
+        _, _, build, history = self.f.inputs()
+        view = prepare_agent_context(build, history, worker_repo_ids=["a"], read_document=self.f.reader)
+        required = [record["result_ref"], record["raw_output_ref"], record["execution_log_ref"],
+                    record["validation_ref"], runtime, report, events, artifact]
+        limit = sum(len(self.f.documents[ref["ref"]]) for ref in required)
+        with patch.object(sandbox_execution, "_INPUT_BYTE_LIMIT", limit):
+            locations = sandbox._documents({"agent_context": view})
+        self.assertEqual({row["ref"] for row in locations}, {ref["ref"] for ref in required})
+        self.assertEqual([row["ref"] for row in sandbox.document_diagnostics], [checkpoint["ref"]])
+
+    def test_oversized_document_does_not_use_space_reserved_for_smaller_files(self):
+        sandbox = self.sandbox()
+        large, small = self.f.save(b"oversized"), self.f.save(b"ok")
+        with patch.object(sandbox_execution, "_INPUT_BYTE_LIMIT", 2):
+            locations = sandbox._documents([large, small])
+        self.assertEqual([row["ref"] for row in locations], [small["ref"]])
+        self.assertEqual([row["ref"] for row in sandbox.document_diagnostics], [large["ref"]])
 
     def test_sandbox_records_missing_and_empty_materials(self):
         sandbox = self.sandbox()

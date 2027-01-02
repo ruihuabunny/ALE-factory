@@ -1,0 +1,545 @@
+{
+  "$defs": {
+    "AttemptSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "minLength": 1,
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "attempt_index": {
+          "title": "Attempt Index",
+          "type": "integer"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "execution_status": {
+          "enum": [
+            "completed",
+            "failed",
+            "timed_out",
+            "cancelled",
+            "blocked"
+          ],
+          "title": "Execution Status",
+          "type": "string"
+        },
+        "contract_status": {
+          "enum": [
+            "valid",
+            "needs_revision",
+            "unavailable"
+          ],
+          "title": "Contract Status",
+          "type": "string"
+        },
+        "result_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_output_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "validation_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "execution_log_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runtime_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "artifact_report_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DocumentRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "diagnostics": {
+          "items": {
+            "$ref": "#/$defs/ReproductionAttemptDiagnostic"
+          },
+          "title": "Diagnostics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attempt_id",
+        "attempt_index",
+        "summary",
+        "execution_status",
+        "contract_status",
+        "result_ref",
+        "raw_output_ref",
+        "validation_ref",
+        "execution_log_ref",
+        "diagnostics"
+      ],
+      "title": "AttemptSummary",
+      "type": "object"
+    },
+    "DependencyFile": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "manifest",
+            "lockfile",
+            "constraints",
+            "environment_file",
+            "container_file",
+            "build_script",
+            "ci_config",
+            "documentation",
+            "source_code",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ecosystem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ecosystem"
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "ecosystem"
+      ],
+      "title": "DependencyFile",
+      "type": "object"
+    },
+    "DependencyGap": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "open",
+            "deferred",
+            "fail",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "sequence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sequence Ids",
+          "type": "array"
+        },
+        "related_requirements": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Related Requirements"
+        },
+        "follow_up": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Follow Up"
+        }
+      },
+      "required": [
+        "status",
+        "description",
+        "sequence_ids"
+      ],
+      "title": "DependencyGap",
+      "type": "object"
+    },
+    "DocumentRef": {
+      "additionalProperties": false,
+      "description": "由调用方绑定的文件引用及内容摘要；本模型不读取文件。",
+      "properties": {
+        "ref": {
+          "description": "由调用方解析的固定文件位置或文档引用；此字段不触发读取。",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "所引用文件实际内容的 SHA-256，用于绑定本次输入版本。",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "title": "DocumentRef",
+      "type": "object"
+    },
+    "EnvironmentReadiness": {
+      "additionalProperties": false,
+      "properties": {
+        "sequence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sequence Id"
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "not_ready",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "sequence_id",
+        "status"
+      ],
+      "title": "EnvironmentReadiness",
+      "type": "object"
+    },
+    "EnvironmentScope": {
+      "additionalProperties": false,
+      "properties": {
+        "repo_id": {
+          "minLength": 1,
+          "title": "Repo Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo_id"
+      ],
+      "title": "EnvironmentScope",
+      "type": "object"
+    },
+    "RepositoryEnvironmentContext": {
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/EnvironmentScope"
+        },
+        "inspection_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "complete",
+                "partial",
+                "blocked"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Inspection Status"
+        },
+        "build_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "completed",
+                "failed",
+                "timed_out",
+                "cancelled",
+                "blocked"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Build Status"
+        },
+        "readiness": {
+          "items": {
+            "$ref": "#/$defs/EnvironmentReadiness"
+          },
+          "title": "Readiness",
+          "type": "array"
+        },
+        "unresolved_dependencies": {
+          "items": {
+            "$ref": "#/$defs/DependencyGap"
+          },
+          "title": "Unresolved Dependencies",
+          "type": "array"
+        },
+        "dependencies": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkerDependencies"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "scope",
+        "inspection_status",
+        "build_status",
+        "readiness",
+        "unresolved_dependencies"
+      ],
+      "title": "RepositoryEnvironmentContext",
+      "type": "object"
+    },
+    "ReproductionAttemptDiagnostic": {
+      "additionalProperties": false,
+      "description": "上一轮 validator/runtime 的具体反馈，与科学复现结论分开。",
+      "properties": {
+        "category": {
+          "enum": [
+            "structure",
+            "semantics",
+            "execution",
+            "workspace",
+            "budget",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "source_ref": {
+          "$ref": "#/$defs/ReproductionRecordRef",
+          "description": "精确定位已保存的诊断/运行记录，保留原 code、path 等详细信息所在位置。"
+        },
+        "message": {
+          "description": "原可操作诊断，不把另一版的诊断拼接到此轮，也不改写成已修复。",
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "source_ref",
+        "message"
+      ],
+      "title": "ReproductionAttemptDiagnostic",
+      "type": "object"
+    },
+    "ReproductionRecordRef": {
+      "additionalProperties": false,
+      "description": "定位一份固定文档中的具体记录，可用于复用和问题来源绑定。",
+      "properties": {
+        "document_ref": {
+          "$ref": "#/$defs/DocumentRef"
+        },
+        "pointer": {
+          "description": "相对于该文档根的 JSON Pointer；空字符串表示完整文档，不是自由文本定位说明。",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_ref",
+        "pointer"
+      ],
+      "title": "ReproductionRecordRef",
+      "type": "object"
+    },
+    "WorkerDependencies": {
+      "additionalProperties": false,
+      "description": "仅提供定位安装与构建入口的线索。实际运行入口以 resume 为准。",
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/$defs/DependencyFile"
+          },
+          "title": "Files",
+          "type": "array"
+        },
+        "requirements": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Requirements",
+          "type": "array"
+        },
+        "constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "managers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Managers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "files",
+        "requirements",
+        "constraints",
+        "managers"
+      ],
+      "title": "WorkerDependencies",
+      "type": "object"
+    },
+    "WorkflowEnvironmentContext": {
+      "additionalProperties": false,
+      "properties": {
+        "repositories": {
+          "items": {
+            "$ref": "#/$defs/RepositoryEnvironmentContext"
+          },
+          "title": "Repositories",
+          "type": "array"
+        }
+      },
+      "required": [
+        "repositories"
+      ],
+      "title": "WorkflowEnvironmentContext",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "仅投影环境与历史记录。调度、预算和工作区状态另由 stage 提供。",
+  "properties": {
+    "environment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RepositoryEnvironmentContext"
+        },
+        {
+          "$ref": "#/$defs/WorkflowEnvironmentContext"
+        }
+      ],
+      "title": "Environment"
+    },
+    "latest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AttemptSummary"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "history": {
+      "items": {
+        "$ref": "#/$defs/AttemptSummary"
+      },
+      "title": "History",
+      "type": "array"
+    }
+  },
+  "required": [
+    "environment",
+    "latest",
+    "history"
+  ],
+  "title": "BaselineAgentContext",
+  "type": "object"
+}

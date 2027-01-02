@@ -6,7 +6,7 @@ Run: python -m unittest discover -s tests -p 'test_triage_concurrency.py' -v
 """
 
 from typing import Any, cast
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -22,12 +22,14 @@ from src.contracts.models.license_gate.common import LicenseGateDecision
 from src.contracts.models.quality_suitability_triage.ALE_suitability import ComponentRef, SuitabilityAnalysis
 from src.contracts.models.quality_suitability_triage.research_quality import QualityAnalysis
 from src.contracts.models.quality_suitability_triage.report import TriageReport
+from src.contracts.models.quality_suitability_triage.run import export_schemas, validate_json
 from src.contracts.models.quality_suitability_triage.triage import TriagePolicy
+from src.contracts.validation.quality_suitability_triage.agent_context import validate_agent_context
 from src.contracts.validation.quality_suitability_triage.triage import validate_triage_input_semantics
 from src.contracts.validation.quality_suitability_triage.common import TriageSemanticError
-from src.contracts.models.repo_discovery.repo_discovery_analysis import RepoManifest
+from src.contracts.models.repo_discovery.repo_discovery_analysis import PaperResultRef, RepoManifest
 from src.contracts.models.repo_discovery.common import EvidenceRef
-from src.integrations.papers import PaperClient
+from src.integrations.papers import PaperClient, PaperMaterial
 from src.stages.quality_suitability_triage import batch, collection
 from src.stages.quality_suitability_triage import quality_suitability_triage as stage
 from scripts.manual_checks.manual_check_first_three_stages import check_triage
@@ -38,18 +40,10 @@ def unknown() -> dict[str, Any]:
                 evidence=[], pending_checks=["Verify the synthetic scope"])
 
 
-@dataclass
-class FakeMaterial:
-    paper_id: str
-    local_path: Path | None = None
-
-    def to_dict(self):
-        return dict(paper_id=self.paper_id, local_path=None, status="needs_resolution")
-
-
 class FakePapers:
     def prepare_paper(self, paper, **kwargs):
-        return FakeMaterial(paper.paper_id)
+        return PaperMaterial(manifest_sha256=kwargs["manifest_sha256"], paper_id=paper.paper_id,
+                             status="needs_resolution")
 
 
 class TriageConcurrencyTests(unittest.TestCase):
@@ -115,14 +109,14 @@ class TriageConcurrencyTests(unittest.TestCase):
             snapshot_root=self.snapshot_root, paper_client=cast(PaperClient, FakePapers()), project_root=stage.PROJECT_ROOT)
 
     def quality(self, **kwargs):
-        triage_input, manifest, pid = kwargs["triage_input"], kwargs["manifest"], kwargs["paper_id"]
-        paper = next(p for p in manifest.analysis.paper_hints if p.paper_id == pid)
+        context, pid = kwargs["context"], kwargs["paper_id"]
+        paper = next(p for p in context.papers if p.paper_id == pid)
         return QualityAnalysis.model_validate(dict(
-            assessment_scope=triage_input.scope.description,
+            assessment_scope=context.scope.description,
             source_reliability=dict(implementation_origin="unknown", implementation_origin_check=unknown(),
-                source_traceability=dict(paper=paper.paper_identity, repo=manifest.repo_identity,
+                source_traceability=dict(paper=paper.paper_identity, repo=context.repo_identity,
                     paper_repo_alignment=unknown(), dataset_coverage=unknown())),
-            experiments=[dict(experiment_id=f"exp-{triage_input.scope.workflow_id}-{pid}", description="Synthetic experiment",
+            experiments=[dict(experiment_id=f"exp-{context.scope.workflow_id}-{pid}", description="Synthetic experiment",
                 **{name: unknown() for name in ("method_specification", "paper_method_vs_implementation",
                     "paper_method_vs_documentation", "documentation_vs_implementation", "method_rigor")})],
             paper_code_alignment=dict(coverage=unknown()), coverage=unknown(),
@@ -134,7 +128,7 @@ class TriageConcurrencyTests(unittest.TestCase):
                                                   component_id=q.analysis.experiments[0].experiment_id)
                                              for q in qualities]
         return SuitabilityAnalysis.model_validate(dict(
-            scope_id=kwargs["triage_input"].scope.scope_id,
+            scope_id=kwargs["context"].scope.scope_id,
             execution=dict(requirements=[dict(requirement_id="cpu", kind="hardware", phase="experiment",
                 description="Synthetic CPU requirement", component_refs=refs)],
                 **{name: unknown() for name in ("cpu_compatibility", "code_only_compatibility",
@@ -185,18 +179,89 @@ class TriageConcurrencyTests(unittest.TestCase):
                 validate_triage_input_semantics(self.prepared.triage_input,
                     manifest=self.manifest, license_decision=decision)
 
-    def test_triage_custom_prompt_keeps_license_policy_and_original_decision(self):
+    def test_agent_context_schema_export_and_round_trip(self):
+        exported = export_schemas(self.root)
+        schema = self.root / "quality_suitability_triage" / "agent_context.schema.json"
+        self.assertIn(schema, exported)
+        checked_in = stage.PROJECT_ROOT / "schemas" / schema.relative_to(self.root)
+        self.assertEqual(json.loads(schema.read_bytes()), json.loads(checked_in.read_bytes()))
+        for paper_id in ("p1", None):
+            with self.subTest(paper_id=paper_id):
+                context = stage._agent_inputs(self.prepared, stage._runtime(self.runtime),
+                                              stage.CodexRunControl(2), paper_id=paper_id)["context"]
+                self.assertEqual(validate_json("agent_context", context.model_dump_json()), context)
+
+    def test_custom_quality_prompt_only_receives_current_paper_and_workflow(self):
         path = self.root / "custom-triage.md"
         path.write_text("Use this custom quality prompt.", encoding="utf-8")
-        original = self.decision.model_dump_json()
-        prompt = agents._build_prompt(prompt_path=path,
-            triage_input=self.prepared.triage_input, manifest=self.manifest,
-            license_decision=self.decision, source_dir=Path(self.manifest.snapshot_ref),
-            workspace=self.root, paper_materials=[], sections=[], output_name="QualityAnalysis")
-        self.assertIn("license-review-pass-v1", prompt)
-        self.assertIn('"decision": "review"', prompt)
-        self.assertIn('"coverage_status": "incomplete"', prompt)
-        self.assertEqual(self.decision.model_dump_json(), original)
+        kwargs = stage._agent_inputs(self.prepared, stage._runtime(self.runtime),
+                                    stage.CodexRunControl(2), paper_id="p1")
+        self.assertTrue({"license_decision", "triage_input", "manifest"}.isdisjoint(kwargs))
+        output = self.root / "quality.json"
+        output.write_text(self.quality(**kwargs, paper_id="p1").model_dump_json())
+        with patch.object(agents, "run_codex", return_value=output) as runner:
+            agents.analyze_research_quality(**kwargs, paper_id="p1", prompt_path=path,
+                                            run_dir=self.root / "agent")
+        prompt = runner.call_args.kwargs["prompt"]
+        self.assertIn("Use this custom quality prompt.", prompt)
+        self.assertIn('"workflow_id": "w1"', prompt)
+        self.assertIn('"title": "p1"', prompt)
+        self.assertIn('"required_aspects"', prompt)
+        self.assertIn('"status": "needs_resolution"', prompt)
+        for excluded in ('"w2"', '"title": "p2"', '"paper_id": "p2"', "license-review-pass-v1",
+                         "license_decision", "LicenseGateDecision", "Synthetic upstream review",
+                         "repo_probe", "workflow_probe", "paper_probe", "discovery_config",
+                         "execution_constraints", "on_fail", "defer_to"):
+            self.assertNotIn(excluded, prompt)
+        kwargs["context"].workflow_info.name = "changed"
+        self.assertEqual(self.prepared.discovery.workflow.workflow_info.name, "w1")
+
+    def test_agent_context_only_requires_evidence_for_existing_result_refs(self):
+        settings = stage._runtime(self.runtime)
+        control = stage.CodexRunControl(2)
+        context = stage._agent_inputs(self.prepared, settings, control)["context"]
+        self.assertEqual(context.workflow_info.paper_result_refs, [])
+        evidence = EvidenceRef(evidence_id="e1", location="paper.pdf#page=3",
+                               summary="Reported objective", basis="observed")
+        refs = self.prepared.discovery.workflow.workflow_info.paper_result_refs
+        refs.append(PaperResultRef(paper_id="p1", location="Table 1", summary="Baseline", evidence=[evidence]))
+        context = stage._agent_inputs(self.prepared, settings, control)["context"]
+        context.papers.reverse()
+        validate_agent_context(context)
+
+        refs.append(PaperResultRef(paper_id="p1", location="Table 2", summary="Comparison"))
+        refs.append(PaperResultRef(paper_id="p2", location="Figure 1", summary="Trend", evidence=[]))
+        with self.assertRaises(TriageSemanticError) as error:
+            stage._agent_inputs(self.prepared, settings, control, paper_id="p1")
+        self.assertEqual(len(error.exception.issues), 2)
+        for i in (1, 2):
+            self.assertIn(f"paper_result_refs[{i}].evidence", str(error.exception))
+
+    def test_narrowed_scope_keeps_dataset_index_without_expanding_selection(self):
+        data = self.manifest.model_dump(mode="json")
+        data["analysis"]["candidate_workflows"][0]["workflow_info"]["dataset_refs"] = ["d1", "d2"]
+        data["analysis"]["dataset_hints"] = [
+            dict(dataset_id=did, dataset_identity=dict(name=did, version="v1"), paper_refs=["p1"])
+            for did in ("d1", "d2", "d3")
+        ]
+        manifest = RepoManifest.model_validate(data)
+        self.manifest_path.write_text(manifest.model_dump_json())
+        self.decision.license_info.manifest_sha256 = sha256(self.manifest_path.read_bytes()).hexdigest()
+        self.decision_path.write_text(self.decision.model_dump_json())
+        prepared = collection.collect_triage_input(
+            self.manifest_path, self.decision_path, workflow_id="w1", scope_id="narrow",
+            paper_ids=["p1"], dataset_ids=["d2"], description="Study d2 only",
+            policy=self.policy, budget_loader=lambda ref: self.budget, snapshot_root=self.snapshot_root,
+            paper_client=cast(PaperClient, FakePapers()), project_root=stage.PROJECT_ROOT)
+        assert isinstance(prepared, collection.PreparedTriageInput)
+        for paper_id in ("p1", None):
+            kwargs = stage._agent_inputs(prepared, stage._runtime(self.runtime),
+                                        stage.CodexRunControl(2), paper_id=paper_id)
+            context = kwargs["context"]
+            self.assertEqual(context.scope.dataset_ids, ["d2"])
+            self.assertEqual([p.paper_id for p in context.papers], ["p1"])
+            self.assertEqual([d.dataset_id for d in context.datasets], ["d1", "d2", "d3"])
+            self.assertEqual(context.datasets[2].dataset_identity, manifest.analysis.dataset_hints[2].dataset_identity)
 
     def test_papers_and_suitability_overlap_then_bind_and_keep_scope_order(self):
         barrier = Barrier(3)  # two paper analyses and one suitability draft
@@ -226,17 +291,23 @@ class TriageConcurrencyTests(unittest.TestCase):
             return self.suitability(**kwargs)
 
         before = self.prepared.triage_input.model_dump(mode="json")
-        with patch.object(stage, "analyze_research_quality", side_effect=quality), \
+        with patch.object(stage.TriageAgentContext, "from_inputs", side_effect=AssertionError("reselected scope")), \
+                patch.object(stage, "analyze_research_quality", side_effect=quality), \
                 patch.object(stage, "analyze_ale_suitability", side_effect=suitability):
             result = self.run_stage()
         self.assertEqual(result.status, "completed")
         assert result.report is not None
         assert result.report_path is not None
         self.assertEqual(finalizations, [True])
+        self.assertEqual(result.report.workflow_context, self.prepared.discovery.workflow_context)
         self.assertEqual([q.paper_id for q in result.report.quality_analyses], ["p2", "p1"])
         self.assertEqual(result.report.triage_input.model_dump(mode="json"), before)
         self.assertEqual(result.can_proceed, result.report.decision == "allow")
         self.assertEqual(result.license_decision.decision, "review")
+        self.assertEqual(json.loads((result.run_dir / "upstream_license_decision.json").read_text()),
+                         self.decision.model_dump(mode="json"))
+        self.assertEqual(json.loads((result.run_dir / "upstream_manifest.json").read_text()),
+                         self.manifest.model_dump(mode="json"))
         saved = TriageReport.model_validate_json(result.report_path.read_text())
         self.assertEqual(saved, result.report)
         self.assertTrue((result.run_dir / "suitability_draft.raw.json").is_file())
@@ -363,7 +434,7 @@ class TriageConcurrencyTests(unittest.TestCase):
                     running -= 1
 
         def quality(**kwargs):
-            if kwargs["triage_input"].scope.workflow_id == "w1":
+            if kwargs["context"].scope.workflow_id == "w1":
                 raise ValueError("one workflow fails")
             return self.quality(**kwargs)
 
@@ -444,21 +515,35 @@ class TriageConcurrencyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             stage._runtime({"parallel_analyses": "true"})
 
-    def test_agent_finalization_disables_search_and_keeps_shared_control(self):
-        kwargs = stage._agent_inputs(self.prepared, stage._runtime(self.runtime), stage.CodexRunControl(2))
-        quality = self.quality(**kwargs, paper_id="p2")
+    def test_suitability_modes_keep_scope_budget_and_expected_quality_inputs(self):
+        settings = stage._runtime(self.runtime)
+        control = stage.CodexRunControl(2)
+        kwargs = stage._agent_inputs(self.prepared, settings, control)
+        quality = self.quality(**stage._agent_inputs(self.prepared, settings, control, paper_id="p2"),
+                               paper_id="p2")
         binding = stage.PaperQualityAnalysis(paper_id="p2", analysis=quality)
         draft = self.suitability(**kwargs, quality_analyses=None)
         final = self.suitability(**kwargs, quality_analyses=[binding])
         path = self.root / "agent-output.json"
-        path.write_text(final.model_dump_json(), encoding="utf-8")
-        with patch.object(agents, "run_codex", return_value=path) as runner:
-            agents.analyze_ale_suitability(**kwargs, quality_analyses=[binding], draft_analysis=draft,
-                budget_profile=self.budget, run_dir=self.root / "agent")
-        call = runner.call_args.kwargs
-        self.assertEqual(call["web_search"], "disabled")
-        self.assertIs(call["run_control"], kwargs["run_control"])
-        self.assertIn('"mode": "finalize"', call["prompt"])
+        for mode, analyses, prior in (("draft", None, None), ("full", [binding], None),
+                                      ("finalize", [binding], draft)):
+            with self.subTest(mode=mode), patch.object(agents, "run_codex", return_value=path) as runner:
+                path.write_text((draft if mode == "draft" else final).model_dump_json(), encoding="utf-8")
+                agents.analyze_ale_suitability(**kwargs, quality_analyses=analyses, draft_analysis=prior,
+                    budget_profile=self.budget, run_dir=self.root / "agent")
+                call = runner.call_args.kwargs
+                prompt = call["prompt"]
+                self.assertEqual(call["web_search"], "disabled" if mode == "finalize" else settings["web_search"])
+                self.assertIs(call["run_control"], control)
+                self.assertIn(f'"mode": "{mode}"', prompt)
+                self.assertEqual('"experiment_id": "exp-w1-p2"' in prompt, mode != "draft")
+                self.assertEqual("### 已完成静态研究的适用性草稿" in prompt, mode == "finalize")
+                for expected in ('"title": "p1"', '"title": "p2"', '"maximum": 60',
+                                 '"allowed_grading_modes"', '"execution_constraints"'):
+                    self.assertIn(expected, prompt)
+                for excluded in ('"required_aspects"', "license_decision", "license-review-pass-v1",
+                                 "repo_probe", "workflow_probe", "paper_probe", '"w2"'):
+                    self.assertNotIn(excluded, prompt)
 
 
 if __name__ == "__main__":

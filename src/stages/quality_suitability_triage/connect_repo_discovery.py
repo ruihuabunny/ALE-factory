@@ -2,9 +2,8 @@
 
 
 输入是上游已经验证过的 RepoManifest 文件；本模块读取原始字节、计算哈希、
-选择一个 workflow 及其关联材料，并组装 TriageScope。保留完整的
-WorkflowAnalysis / CandidatePaper / CandidateDataset，供后续 agent 使用其中的
-probe、证据和待查事项。
+选择一个 workflow 及其关联材料，并组装 TriageScope。完整记录供 stage 核验，
+质量分析、适用性分析与下游规划共用同一份 workflow 和数据索引。
 
 本模块独立实现，不依赖 license_gate 的 connector，不重复调用上游 semantic
 validators，也不重新执行 discovery 初筛。只检查本次调用新增的选择参数。
@@ -18,6 +17,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from src.contracts.models.quality_suitability_triage.agent_context import WorkflowContext
 from src.contracts.models.quality_suitability_triage.triage import TriageScope
 from src.contracts.models.repo_discovery.repo_discovery_analysis import (
     CandidateDataset,
@@ -44,6 +44,7 @@ class PreparedRepoDiscoveryInput:
     manifest: RepoManifest
     scope: TriageScope
     workflow: WorkflowAnalysis
+    workflow_context: WorkflowContext
     papers: tuple[CandidatePaper, ...]
     datasets: tuple[CandidateDataset, ...]
 
@@ -176,6 +177,7 @@ def connect_repo_discovery(
         manifest=manifest,
         scope=scope,
         workflow=workflow,
+        workflow_context=WorkflowContext.from_selection(manifest, info, manifest_ref=str(path)),
         papers=papers,
         datasets=datasets,
     )

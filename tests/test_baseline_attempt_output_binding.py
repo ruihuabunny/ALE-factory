@@ -236,9 +236,15 @@ class AttemptOutputBindingTests(unittest.TestCase):
                 self.f.documents[reference["ref"]] = content
             state = WorkspaceStateRef(workspace_id="ws", state_id="missing-state",
                 manifest_ref=reference["ref"], manifest_sha256=reference["sha256"])
-            with self.subTest(content=content), self.assertRaises((ValueError, KeyError)):
-                attempts.bind_attempt_output_state(saved, workspace=self.workspace,
-                    output_state_ref=state, output_dir=self.root / f"invalid-{number}", read_document=self.reader)
+            with self.subTest(content=content):
+                def bind():
+                    return attempts.bind_attempt_output_state(saved, workspace=self.workspace,
+                        output_state_ref=state, output_dir=self.root / f"checkpoint-{number}", read_document=self.reader)
+                if content == b"{}":
+                    self.assertEqual(self.candidate(bind()).output_state_ref, state)
+                else:
+                    with self.assertRaises(KeyError if content is None else ValueError):
+                        bind()
 
     def test_rejected_candidate_keeps_original_errors_and_real_runtime_endpoint(self) -> None:
         raw = self.raw_candidate()

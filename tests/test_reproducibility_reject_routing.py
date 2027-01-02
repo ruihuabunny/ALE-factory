@@ -95,6 +95,14 @@ class RejectedReportPlanningTests(unittest.TestCase):
 
     def runner(self, output):
         def run(**kwargs):
+            prompt = kwargs["prompt"]
+            self.assertNotIn("### TriageContext\n", prompt)
+            if isinstance(output, ReproductionRoutingDecision):
+                self.assertIn("### RoutingAgentContext\n", prompt)
+                self.assertNotIn("### ReproducibilityAgentContext\n", prompt)
+            else:
+                self.assertIn("### ReproducibilityAgentContext\n", prompt)
+                self.assertNotIn("### RoutingAgentContext\n", prompt)
             serialized = output.model_dump_json()
             kwargs["output_validator"](serialized)
             result_path = self.root / "result.json"

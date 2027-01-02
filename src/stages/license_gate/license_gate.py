@@ -22,7 +22,7 @@ from ...contracts.models.license_gate.common import (
     LicenseGateDecision, LicenseGatePolicy, LicenseInfo, ObligationHandling,
 )
 from ...contracts.validation.license_gate.license_gate import validate_license_info_semantics
-from .collection import collect
+from .collection import collect_prepared
 from .evaluator import EvaluationChecks, evaluate_license_gate
 
 
@@ -104,16 +104,16 @@ def run_license_gate(
     """配置/connector -> agent -> evaluator -> 保存决定。
 
     collect 返回 policy、runtime_config、expected_input、repo_manifest。
-    stage 先调用已有语义校验，确认目标未变后才执行核验回调；evaluator 自身也
-    调用同一校验函数，保证它被单独使用时不会绕过输入约束。
+    默认由 evaluator 校验输出。接入外部核验回调时，先确认传给回调的材料身份和许可记录。
     verification_provider 是可选的专门检查器/已核验记录接入点，不是另一轮 LLM。
     它须基于实际核验返回 handling 与 EvaluationChecks；未接入时正常生成待审结果。
     """
-    policy, runtime_config, expected_input, manifest = collect(
+    policy, runtime_config, prepared = collect_prepared(
         _path(config_path, exists=True),
         _path(manifest_path, exists=True),
         workflow_ids=workflow_ids,
     )
+    expected_input, manifest = prepared.license_info, prepared.manifest
     runtime_config.pop("discovery_run", None)  # batch 输入路径不属于单份执行参数。
     runtime = _runtime(runtime_config, {
         "output_root": output_root, "timeout_s": timeout_s,
@@ -131,9 +131,6 @@ def run_license_gate(
     root = Path(runtime["output_root"])
     if root.is_relative_to(workspace):
         raise ValueError("output_root must be outside the target snapshot")
-    for path in (PROMPT_PATH, SCHEMA_PATH):
-        if not path.is_file():
-            raise FileNotFoundError(path)
 
     root.mkdir(parents=True, exist_ok=True)
     stage_dir = Path(tempfile.mkdtemp(prefix="license-gate-", dir=root))
@@ -153,7 +150,7 @@ def run_license_gate(
         # 输入基准保留在 stage；给 agent 独立副本。
         info = analyze_license(
             license_info=expected_input.model_copy(deep=True),
-            manifest=manifest.model_copy(deep=True), policy=policy.model_copy(deep=True),
+            manifest=prepared.manifest_context, policy=policy.model_copy(deep=True),
             workspace=workspace, run_dir=stage_dir / "analysis",
             timeout_s=runtime["timeout_s"], prompt_path=PROMPT_PATH,
             schema_path=SCHEMA_PATH, model=runtime["model"],
@@ -162,10 +159,10 @@ def run_license_gate(
         control.raise_if_cancelled()
         # 尚未通过业务校验的分析单独标注，便于定位错误。
         _write_json(stage_dir / "license_info.raw.json", info.model_dump(mode="json"))
-        validate_license_info_semantics(info, expected_input=expected_input)
         handling: Sequence[ObligationHandling] = ()
         checks = None
         if verification_provider is not None:
+            validate_license_info_semantics(info, expected_input=expected_input)
             handling, checks = verification_provider(
                 info.model_copy(deep=True), policy.model_copy(deep=True),
             )

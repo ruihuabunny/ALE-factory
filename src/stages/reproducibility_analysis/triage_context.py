@@ -27,6 +27,7 @@ from typing import Any, Iterator, Literal, TypeVar
 
 from pydantic import BaseModel
 
+from src.contracts.models.quality_suitability_triage.agent_context import SuitabilityRequirements
 from src.contracts.models.quality_suitability_triage.common import CheckResult, EvidenceRef
 from src.contracts.models.quality_suitability_triage.quality_policy import QUALITY_CHECK_PATHS
 from src.contracts.models.quality_suitability_triage.suitability_policy import SUITABILITY_CHECK_PATHS
@@ -281,8 +282,6 @@ class _Builder:
             if address.sequence_id not in self.selected:
                 return "out_of_scope", "Unselected candidate; record remains unresolved."
             return "in_scope", "Explicitly selected source sequence."
-        if address.paper_id is not None and address.paper_id not in self.papers_in_scope:
-            return "out_of_scope", "The source paper ID is outside the fixed input scope."
         return "in_scope", "Paper or shared workflow record in the fixed scope."
 
     def evidence_refs(self, pointer: str) -> list[str]:
@@ -563,13 +562,12 @@ class _Builder:
             concern_refs=[])
 
     def requirements(self) -> ctx.PlanningRequirementsContext:
-        policy = self.at(_POLICY)
-        construction = policy["task_construction"]
+        requirements = SuitabilityRequirements.from_policy(self.report.triage_input.policy)
         return ctx.PlanningRequirementsContext(
-            source=_source(_POLICY), allowed_grading_modes=policy["task_verification"]["milestones"]["allowed_grading_modes"],
-            min_milestones=construction["min_milestones"], allowed_variant_axes=construction["variants"]["allowed_axes"],
-            variants_required=construction["variant_potential"]["required"],
-            min_feasible_variants=construction["variants"]["min_feasible_variants"])
+            source=_source(_POLICY), allowed_grading_modes=requirements.allowed_grading_modes,
+            min_milestones=requirements.min_milestones, allowed_variant_axes=requirements.allowed_axes,
+            variants_required=requirements.require_variant_potential,
+            min_feasible_variants=requirements.min_feasible_variants)
 
     def concerns(self, decisions: list[ctx.DecisionRecordContext],
                  deferred: list[ctx.DeferredRecordContext]) -> list[ctx.ConcernContext]:
@@ -688,6 +686,8 @@ class _Builder:
         self.attach_concerns(components, sequences, execution, concerns)
         return ctx.TriageContext(
             input_id=self.input.input_id, upstream_triage=self.input.upstream_triage.model_copy(deep=True),
+            workflow_context=(self.report.workflow_context.model_copy(deep=True)
+                              if self.report.workflow_context is not None else None),
             papers=papers, components=components, sequences=sequences, checks=list(self.checks.values()),
             decision_records=decisions, deferred_records=deferred, concerns=concerns, execution=execution,
             planning_requirements=requirements, evidence=list(self.evidence.values()), preparation_gaps=self.gaps)

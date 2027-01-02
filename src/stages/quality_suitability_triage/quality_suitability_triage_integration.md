@@ -95,7 +95,7 @@ Contract 位于 `src/contracts/models/quality_suitability_triage/`。它们定�
 
 ## 3. Schemas 与结构校验
 
-### 3.1 从模型导出五份顶层 schema
+### 3.1 从模型导出顶层 schema
 
 `models/quality_suitability_triage/run.py` 的 `CONTRACT_MODELS` 注册以下模型：
 
@@ -103,6 +103,7 @@ Contract 位于 `src/contracts/models/quality_suitability_triage/`。它们定�
 | --- | --- | --- |
 | `triage_policy` | `TriagePolicy` | `triage_policy.schema.json` |
 | `triage_input` | `TriageInput` | `triage_input.schema.json` |
+| `agent_context` | `TriageAgentContext` | `agent_context.schema.json` |
 | `quality_analysis` | `QualityAnalysis` | `quality_analysis.schema.json` |
 | `suitability_analysis` | `SuitabilityAnalysis` | `suitability_analysis.schema.json` |
 | `triage_report` | `TriageReport` | `triage_report.schema.json` |
@@ -115,7 +116,7 @@ Contract 位于 `src/contracts/models/quality_suitability_triage/`。它们定�
 python -m src.contracts.models.quality_suitability_triage.run export --output-dir schemas
 ```
 
-省略子命令也会导出本阶段的五份 schema。修改 contract 后，应重新导出对应 schema，使 agent 使用的磁盘文件与 Python 模型保持一致。
+省略子命令也会导出本阶段的所有已注册 schema。修改 contract 后，应重新导出对应 schema，使 agent 使用的磁盘文件与 Python 模型保持一致。
 
 ### 3.2 结构约束在什么位置生效
 
@@ -124,6 +125,7 @@ python -m src.contracts.models.quality_suitability_triage.run export --output-di
 | 配置加载 | `TriagePolicy.model_validate(...)` |
 | 读取上游产物 | `RepoManifest.model_validate_json(...)`、`LicenseGateDecision.model_validate_json(...)` |
 | 组装本阶段输入 | 构造 `TriageScope`、`TriageInput` |
+| 裁剪模型输入 | stage 用 `TriageAgentContext.from_selection(...)`，独立调用可用 `from_inputs(...)` |
 | 调用 agent | 将对应 analysis schema 传给 `run_codex` |
 | 解析 agent 输出 | `output_validator=...model_validate_json`，返回后再次解析结果文件 |
 | 组装正式报告 | 构造 `TriageReport(...)` |
@@ -147,7 +149,7 @@ python -m src.contracts.models.quality_suitability_triage.run validate triage_re
 1. 按 `workflow_id` 选择一个 workflow。
 2. 选择该 workflow 已关联的论文和数据集。
 3. 构造 `TriageScope`。
-4. 返回 `PreparedRepoDiscoveryInput`，保留完整 manifest、选定 workflow、论文和数据集对象。
+4. 返回 `PreparedRepoDiscoveryInput`，保留完整 manifest、选定 workflow、论文和数据集对象，并生成供各次分析和报告共用的 `workflow_context`。数据集索引保留所有已登记条目，选中范围由 `scope.dataset_ids` 指定。
 
 `paper_ids=None`、`dataset_ids=None` 表示使用全部关联材料；显式列表可选择子集。缩小材料范围必须提供非空 `description`。当前 contract 要求至少一篇论文，因而 `paper_ids=[]` 不合法；`dataset_ids=[]` 仅表示选定列表为空，不能证明不存在数据依赖。
 
@@ -231,9 +233,9 @@ Collection 不生成 prompt、不调用 LLM、不生成报告。它返回结构�
 | 函数 | 调用次数 | 额外输入 | 输出 |
 | --- | --- | --- | --- |
 | `analyze_research_quality()` | 每篇选定论文一次 | 当前 `paper_id` | `QualityAnalysis` |
-| `analyze_ale_suitability()` | 每个 scope 一次 | 已校验的 `quality_analyses` 与实际 `budget_profile` | `SuitabilityAnalysis` |
+| `analyze_ale_suitability()` | 并行时两次，串行时一次 | 实际预算，定稿时提供草稿与已校验分析，串行时提供已校验分析 | `SuitabilityAnalysis` |
 
-两个 agent 共用 `triage_input`、完整 manifest、许可决定、论文材料和源码访问路径。Agent 不导入 stages；由 stage 展开 collection 的返回对象，维持单向依赖。
+两个 agent 接收 `context: TriageAgentContext`、对应的论文材料和源码访问路径。`_agent_inputs()` 复用 connector 的 `workflow_context` 和已选论文，为每次调用复制所需内容并附上对应分析要求。调用前，`validate_agent_context()` 仅检查每条 `workflow_info.paper_result_refs` 引用的 `evidence` 非空。允许没有论文结果引用。完整 manifest、许可决定和 `TriageInput` 由 stage 保留，用于校验与追溯。
 
 ### 6.1 Prompt 与 schema 的配对
 
@@ -244,7 +246,7 @@ Collection 不生成 prompt、不调用 LLM、不生成报告。它返回结构�
 
 `_build_prompt()` 将模板与本次结构化输入拼接。Quality 显式指定当前唯一论文；suitability 的 `draft` 模式仅接收固定范围及材料/预算，`finalize` 模式同时接收草稿和已校验的逐篇分析绑定列表。原有 `full` 模式保留用于串行执行。
 
-当前单份 stage 会依次成功完成全部论文分析后才调用 suitability。虽然 suitability agent 接口可以表达部分分析缺失，stage 并不会在某篇 agent 调用异常时伪造缺失记录并继续运行。
+质量分析仅附当前论文的身份与材料。适用性分析附所有选定论文的身份与材料。并行模式下，适用性草稿与逐篇质量分析并发，定稿等待全部论文分析通过校验。
 
 ### 6.2 模型运行边界
 

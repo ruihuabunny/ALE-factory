@@ -1,0 +1,103 @@
+schema_version: '0.1'
+policy_id: ale-cpu-code-triage
+policy_version: '0.1'
+budget_profile_ref: ale-cpu-manual-v2
+on_incomplete: review
+quality:
+  min_experiments: 1
+  min_evaluations: 1
+  source_reliability:
+    allowed_implementation_origins:
+    - author
+    - third_party
+    - mixed
+  experiments:
+    paper_method_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    paper_method_vs_documentation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    documentation_vs_implementation:
+      required: true
+      on_fail: review
+      on_unknown: review
+    method_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+  evaluations:
+    evaluation_consistency:
+      required: true
+      on_fail: review
+      on_unknown: review
+    design_rigor:
+      required: true
+      on_fail: review
+      on_unknown: review
+    evaluation_method:
+      evaluation_step_rigor:
+        required: true
+        on_fail: review
+        on_unknown: review
+  experiment_evaluation_alignments:
+    required: true
+    on_fail: review
+    on_unknown: review
+suitability:
+  min_viable_sequences: 1
+  on_insufficient_viable_sequences: review
+  task_construction:
+    min_milestones: 2
+    variant_potential:
+      required: false
+      on_fail: review
+      on_unknown: review
+      allow_not_applicable: true
+      defer_to: null
+    variants:
+      min_feasible_variants: 1
+  task_verification:
+    milestones:
+      allowed_grading_modes:
+      - hard
+      - hybrid
+execution_constraints:
+  require_cpu_only: true
+  require_code_only: true
+  allow_login_at_runtime: false
+  allow_live_service_at_runtime: false
+runtime:
+  output_root: runs/quality_suitability_triage
+  workspace: .
+  timeout_s: 1800
+  model: gpt-6-sol
+  reasoning_effort: xhigh
+  web_search: live
+  parallel_analyses: false
+  max_workflow_workers: 1
+  max_quality_workers: 1
+  max_codex_processes: 1
+  budget_profile: configs/_shared/budgets.yaml
+  collection:
+    manifest_path: null
+    license_decision_path: null
+    workflow_id: null
+    scope_id: null
+    paper_ids: null
+    dataset_ids: null
+    description: >-
+      Assess the current manifest workflow against LLAMP: Assessing Network Latency Tolerance
+      of HPC Applications with Linear Programming (2024,
+      https://doi.org/10.1109/SC41406.2024.00070). Focus on CPU-based LLAMP trace generation
+      and latency analysis. Prioritize the repository LULESH example with eight MPI ranks, -i
+      100 -s 8. Trace the application with scripts/lp_gen.py and check rank coverage,
+      LogGOPSim inputs and the generated LP/MPS. Analyze the same model with
+      mpi-dep-graph/main.py in sensitivity and buffer modes. Record time units, latency range,
+      step, baseline and degradation threshold. Compare against matching simulation evidence
+      when available. Label the single-node example as a reduced reproduction. Do not infer
+      cluster-scale validation or latency injection results from it.
+    snapshot_root: null
+    local_pdfs: {}
